@@ -1,0 +1,193 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
+import crypto from "crypto";
+import { Readable } from "stream";
+import axios from "axios";
+import { downloadMediaMessage } from "zapo-js";
+import { proto } from "./proto.js";
+import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from "./jid.js";
+import { generateMessageIDV2, getContentType, normalizeMessageContent, unixTimestampSeconds } from "./utils.js";
+
+/* ---------------- registri klien aktif ---------------- */
+let activeClient = null;
+export const setActiveClient = c => { activeClient = c; };
+export const getActiveClient = () => activeClient;
+const clientOf = opts => opts?.upload?.client || opts?.client || activeClient;
+
+/* ---------------- sumber media ---------------- */
+const TMP = path.join(os.tmpdir(), "zapo-bot-media");
+const isHttp = s => typeof s === "string" && /^https?:\/\//i.test(s);
+
+async function sniffMime(input) {
+  try {
+    const ft = await import("file-type");
+    const r = Buffer.isBuffer(input) || input instanceof Uint8Array
+      ? await ft.fileTypeFromBuffer(input)
+      : await ft.fileTypeFromFile(input);
+    return r?.mime;
+  } catch { return undefined; }
+}
+
+/** Mengubah berbagai bentuk input media Baileys menjadi input yang diterima zapo. */
+export async function resolveMediaSource(src) {
+  const out = { media: null, mimetype: undefined, cleanup: () => {} };
+  if (src == null) throw new Error("media source kosong");
+  if (src instanceof ArrayBuffer) src = Buffer.from(src);
+  if (Buffer.isBuffer(src) || src instanceof Uint8Array) {
+    out.media = src;
+    out.mimetype = await sniffMime(src);
+    return out;
+  }
+  if (typeof src === "object" && src.stream) src = src.stream;
+  if (src instanceof Readable || typeof src?.pipe === "function") { out.media = src; return out; }
+  let url = typeof src === "string" ? src : src?.url;
+  if (url instanceof URL) url = url.toString();
+  if (typeof url !== "string") throw new Error("Invalid media source");
+  if (url.startsWith("data:")) {
+    const b = Buffer.from(url.split(",")[1] || "", "base64");
+    out.media = b; out.mimetype = await sniffMime(b); return out;
+  }
+  if (isHttp(url)) {
+    fs.mkdirSync(TMP, { recursive: true });
+    const file = path.join(TMP, crypto.randomBytes(8).toString("hex"));
+    const res = await axios.get(url, { responseType: "stream", timeout: 60000, maxRedirects: 5, headers: { "User-Agent": "Mozilla/5.0" } });
+    await new Promise((ok, bad) => {
+      const w = fs.createWriteStream(file);
+      res.data.pipe(w); w.on("finish", ok); w.on("error", bad); res.data.on("error", bad);
+    });
+    out.media = file;
+    out.cleanup = () => fs.rm(file, { force: true }, () => {});
+    const ct = String(res.headers?.["content-type"] || "").split(";")[0].trim();
+    out.mimetype = (await sniffMime(file)) || (ct && ct !== "application/octet-stream" ? ct : undefined);
+    return out;
+  }
+  const p = url.startsWith("file://") ? new URL(url).pathname : url;
+  if (!fs.existsSync(p)) throw new Error(`Invalid media source / file tidak ditemukan: ${p.slice(0, 80)}`);
+  out.media = p;
+  out.mimetype = await sniffMime(p);
+  return out;
+}
+
+export const DEFAULT_MIME = {
+  image: "image/jpeg", video: "video/mp4", audio: "audio/mpeg", document: "application/octet-stream",
+  sticker: "image/webp", ptv: "video/mp4"
+};
+const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker", "ptv"];
+
+async function thumb(buf) {
+  try {
+    const { Jimp } = await import("jimp");
+    const img = await Jimp.read(buf);
+    img.scaleToFit({ w: 96, h: 96 });
+    return await img.getBuffer("image/jpeg");
+  } catch { return undefined; }
+}
+
+/**
+ * Setara prepareWAMessageMedia Baileys: mengunggah media dan mengembalikan Proto.IMessage
+ * berisi `imageMessage` / `videoMessage` / ... lengkap dengan kunci enkripsi.
+ */
+export async function prepareWAMessageMedia(message, options = {}) {
+  const kind = MEDIA_KINDS.find(k => message?.[k] != null);
+  if (!kind) throw new Error("Invalid media type");
+  const client = clientOf(options);
+  if (!client) throw new Error("zapo client belum aktif");
+  const { image, video, audio, document, sticker, ptv, caption, mimetype, fileName, ptt, gifPlayback,
+    seconds, jpegThumbnail, width, height, contextInfo, viewOnce, ...rest } = message;
+  const src = message[kind];
+  const r = await resolveMediaSource(src);
+  try {
+    const mime = mimetype || r.mimetype || DEFAULT_MIME[kind];
+    const up = await client.message.upload(r.media, { type: kind === "audio" && ptt ? "ptt" : kind, mimetype: mime });
+    const node = {
+      url: up.url, directPath: up.directPath, mediaKey: up.mediaKey, fileSha256: up.fileSha256,
+      fileEncSha256: up.fileEncSha256, fileLength: up.fileLength, mediaKeyTimestamp: up.mediaKeyTimestamp,
+      mimetype: mime
+    };
+    if (up.streamingSidecar) node.streamingSidecar = up.streamingSidecar;
+    if (caption !== undefined) node.caption = caption;
+    if (fileName !== undefined) node.fileName = fileName;
+    if (kind === "document" && !node.fileName) node.fileName = "file";
+    if (ptt !== undefined) node.ptt = !!ptt;
+    if (gifPlayback !== undefined) node.gifPlayback = !!gifPlayback;
+    if (seconds !== undefined) node.seconds = seconds;
+    if (width !== undefined) node.width = width;
+    if (height !== undefined) node.height = height;
+    if (viewOnce) node.viewOnce = true;
+    if (contextInfo) node.contextInfo = contextInfo;
+    let t = jpegThumbnail;
+    if (!t && kind === "image" && (Buffer.isBuffer(src) || src instanceof Uint8Array)) t = await thumb(src);
+    if (t) node.jpegThumbnail = t;
+    Object.assign(node, rest);
+    return { [`${kind}Message`]: node };
+  } finally { r.cleanup(); }
+}
+
+export function generateWAMessageFromContent(jid, message, options = {}) {
+  const ts = unixTimestampSeconds(options.timestamp || new Date());
+  const inner = normalizeMessageContent(message);
+  const key = getContentType(inner);
+  const { quoted, userJid } = options;
+  if (quoted?.key && !isJidNewsletter(jid) && key && inner[key] && typeof inner[key] === "object") {
+    const participant = quoted.key.fromMe ? userJid : (quoted.participant || quoted.key.participant || quoted.key.remoteJid);
+    const qm = normalizeMessageContent(quoted.message);
+    const qt = getContentType(qm);
+    if (qt) {
+      const qc = { ...(qm[qt] && typeof qm[qt] === "object" ? qm[qt] : {}) };
+      const quotedMessage = qt === "conversation" ? { conversation: qm[qt] } : { [qt]: (delete qc.contextInfo, qc) };
+      const ci = inner[key].contextInfo || {};
+      ci.participant = jidNormalizedUser(participant);
+      ci.stanzaId = quoted.key.id;
+      ci.quotedMessage = quotedMessage;
+      if (jid !== quoted.key.remoteJid) ci.remoteJid = quoted.key.remoteJid;
+      inner[key].contextInfo = ci;
+    }
+  }
+  if (options.ephemeralExpiration && key && key !== "protocolMessage" && key !== "ephemeralMessage"
+    && !isJidNewsletter(jid) && inner[key] && typeof inner[key] === "object") {
+    inner[key].contextInfo = { ...(inner[key].contextInfo || {}), expiration: options.ephemeralExpiration };
+  }
+  return proto.WebMessageInfo.create({
+    key: { remoteJid: jid, fromMe: true, id: options.messageId || generateMessageIDV2(userJid) },
+    message: { ...message },
+    messageTimestamp: ts,
+    messageStubParameters: [],
+    participant: isJidGroup(jid) || isJidStatusBroadcast(jid) ? userJid : undefined,
+    status: 1
+  });
+}
+export const generateWAMessage = async (jid, content, options = {}) =>
+  generateWAMessageFromContent(jid, content, options);
+
+export const generateForwardMessageContent = (message, forceForward) => {
+  let content = normalizeMessageContent(message.message);
+  if (!content) throw new Error("no content in message");
+  content = { ...content };
+  let key = Object.keys(content)[0];
+  let score = content?.[key]?.contextInfo?.forwardingScore || 0;
+  score += message.key?.fromMe && !forceForward ? 0 : 1;
+  if (key === "conversation") {
+    content.extendedTextMessage = { text: content[key] };
+    delete content.conversation;
+    key = "extendedTextMessage";
+  }
+  const node = { ...(content[key] || {}) };
+  node.contextInfo = score > 0 ? { forwardingScore: score, isForwarded: true } : {};
+  content[key] = node;
+  return content;
+};
+
+/* ---------------- unduh media ---------------- */
+export async function downloadContentFromMessage(downloadable, type) {
+  const name = type === "ptv" ? "ptvMessage" : `${type}Message`;
+  return downloadMediaMessage({ [name]: downloadable });
+}
+export async function downloadMediaMessageCompat(m, type = "buffer") {
+  const stream = await downloadMediaMessage(m.message || m);
+  if (type === "stream") return stream;
+  const chunks = [];
+  for await (const c of stream) chunks.push(Buffer.from(c));
+  return Buffer.concat(chunks);
+}
+export { downloadMediaMessageCompat as downloadMediaMessage };
