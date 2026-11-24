@@ -40,13 +40,15 @@ async function importOne(store, dir, sessionId) {
   return back?.meJid;
 }
 
+const mkStore = file => createStore({
+  backends: { sqlite: createSqliteStore({ path: file, driver: "auto" }) },
+  providers: { ...Object.fromEntries(DOMAINS.map(d => [d, "sqlite"])), messages: "none", threads: "none", contacts: "none" }
+});
 const DOMAINS = ["auth", "signal", "preKey", "session", "identity", "senderKey", "appState", "privacyToken"];
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 if (fs.existsSync(OUT)) { console.error(`✗ ${OUT} sudah ada. Hapus/pindahkan dulu agar tidak menimpa sesi zapo yang aktif.`); process.exit(1); }
-const store = createStore({
-  backends: { sqlite: createSqliteStore({ path: OUT, driver: "auto" }) },
-  providers: { ...Object.fromEntries(DOMAINS.map(d => [d, "sqlite"])), messages: "none", threads: "none", contacts: "none" }
-});
+const JADI_OUT = path.resolve("session_jadibot/jadibots.sqlite");
+let store = null, jadiStore = null;
 
 const jobs = [];
 const src = arg("src");
@@ -65,7 +67,13 @@ if (!jobs.length) { console.error("✗ Tidak ada creds.json Baileys ditemukan.")
 const registry = {};
 for (const j of jobs) {
   console.log(`→ ${j.dir}`);
-  try { if (await importOne(store, j.dir, j.id) && j.jadibot) registry[j.jadibot] = { registeredAt: Date.now() }; }
+  try {
+    if (j.jadibot) {
+      fs.mkdirSync(path.dirname(JADI_OUT), { recursive: true });
+      jadiStore ??= mkStore(JADI_OUT); // jadibot: file SQLite terpisah dari sesi utama
+      if (await importOne(jadiStore, j.dir, j.id)) registry[j.jadibot] = { registeredAt: Date.now() };
+    } else { store ??= mkStore(OUT); await importOne(store, j.dir, j.id); }
+  }
   catch (e) { console.error(`  ✗ gagal: ${e.message}`); }
 }
 if (Object.keys(registry).length) {
@@ -73,5 +81,5 @@ if (Object.keys(registry).length) {
   fs.writeFileSync("session_jadibot/registry.json", JSON.stringify(registry, null, 2));
   console.log(`✓ registry jadibot: ${Object.keys(registry).join(", ")}`);
 }
-await store.destroy?.();
+await store?.destroy?.(); await jadiStore?.destroy?.();
 console.log(`\nSelesai → ${OUT}\nSimpan folder lama (session/, session_jadibot/) sebagai cadangan, lalu jalankan: npm start`);

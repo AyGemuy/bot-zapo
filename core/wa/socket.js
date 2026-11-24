@@ -88,6 +88,7 @@ export class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
     this.client = client;
     this.sessionId = sessionId;
+    this.zstore = arguments[1]?.store;
     this.logger = logger || console;
     this.ev = new Ev();
     this.user = undefined;
@@ -112,10 +113,26 @@ export class WaSocket {
       this._outbox.set(e.id, e.message);
       if (this._outbox.size > 500) this._outbox.delete(this._outbox.keys().next().value);
     });
+    // ---- akses langsung ke API ASLI zapo-js ----
+    // sock.client                -> WaClient   (client.message.send(...), client.on("message", ...), dst.)
+    // sock.message / .group / .chat / .profile / .privacy / .business / .newsletter / .status /
+    //      .broadcastList / .bot / .presence / .auth / .email / .lowlevel / .voip  -> koordinator zapo
+    // sock.conn / sock.zapo / sock.wa   -> alias
+    for (const name of ["auth", "message", "presence", "chat", "group", "newsletter", "status", "broadcastList",
+      "privacy", "profile", "business", "bot", "email", "lowlevel", "mobile", "voip"]) {
+      Object.defineProperty(this, name, { get: () => this.client[name], enumerable: false, configurable: true });
+    }
+    this.conn = this;
+    this.zapo = client;
+    this.wa = client;
     attachEvents(this);
     this._refreshUser();
     this._installMethods();
   }
+  // event zapo asli: sock.on("message", fn) setara client.on("message", fn)
+  on(event, fn) { this.client.on(event, fn); return this; }
+  once(event, fn) { this.client.once(event, fn); return this; }
+  off(event, fn) { this.client.off(event, fn); return this; }
 
   _takeOutgoing(id) { const m = this._outbox.get(id); this._outbox.delete(id); return m; }
   _invalidateGroup() {}
@@ -126,7 +143,11 @@ export class WaSocket {
   }
   async connect() { await this.client.connect(); this._refreshUser(); }
   end() { return this.client.disconnect().catch(() => {}); }
-  async logout() { return this.client.logout(); }
+  // logout permanen yang DIMINTA user: unlink perangkat lalu hapus data sesi ini dari store
+  async logout() {
+    await this.client.logout();
+    await this.zstore?.session(this.sessionId)?.destroy?.().catch?.(() => {});
+  }
   generateMessageTag() { return generateMessageIDV2(this.user?.id); }
 
   _installMethods() {
@@ -322,6 +343,7 @@ export class WaSocket {
     def("query", node => c.lowlevel.query(node));
     def("requestPairingCode", async number => c.auth.requestPairingCode(String(number).replace(/\D/g, "")));
     def("rejectCall", async (callId, callFrom) => {
+      if (c.voip?.getCall?.(callId)) return c.voip.rejectCall(callId);
       const me = S.user?.id;
       return c.lowlevel.sendNode({ tag: "call", attrs: { from: me, to: callFrom }, content: [{ tag: "reject", attrs: { "call-id": callId, "call-creator": callFrom, count: "0" }, content: undefined }] });
     });
@@ -331,7 +353,18 @@ export class WaSocket {
 
 /** Membuat client zapo + fasad. Tidak otomatis connect(). */
 export async function makeWASocket({ store, sessionId = "default", logger, config = {}, mediaProcessor } = {}) {
+  // VoIP (panggilan suara) lewat plugin resmi @zapo-js/voip; dilewati bila paket/peer dependency tidak ada.
+  let plugins = [];
+  if (config.voip !== false) {
+    try {
+      const { voipPlugin } = await import("@zapo-js/voip");
+      plugins = [voipPlugin({ maxConcurrentCalls: config.voipMaxCalls ?? 2, logLevel: "warn" })];
+    } catch (e) {
+      (logger || console).warn?.(`[wa] @zapo-js/voip tidak aktif: ${e?.message || e}`);
+    }
+  }
   const client = new WaClient({
+    plugins,
     store, sessionId,
     deviceBrowser: config.deviceBrowser || "chrome",
     deviceOsDisplayName: config.deviceOs || "Ubuntu",
@@ -340,11 +373,14 @@ export async function makeWASocket({ store, sessionId = "default", logger, confi
     addons: { autoDecrypt: true, persistAllSecrets: true },
     linkPreview: { enabled: false },
     recoverFromClientTooOld: true,
+    // zapo TIDAK boleh menghapus store sendiri saat logout otomatis; penghapusan diputuskan eksplisit oleh bot
+    logoutStoreClear: { auth: false, signal: false, preKey: false, session: false, identity: false, senderKey: false, appState: false,
+      retry: false, groupMetadata: false, deviceList: false, messages: false, messageSecret: false, threads: false, contacts: false, privacyToken: false },
     ...(mediaProcessor ? { media: { processor: mediaProcessor, generateThumbnail: true, generateWaveform: true, normalizeVoiceNote: true } } : {}),
     ...(config.client || {}),
     ...(globalThis.__zapoClientOverrides || {}) // hook uji (test/e2e.mjs); kosong di produksi
   }, logger || createNoopLogger());
-  const sock = new WaSocket(client, { logger, sessionId });
+  const sock = new WaSocket(client, { logger, sessionId, store });
   if (!getActiveClient()) setActiveClient(client);
   globalThis.__zapoOnSocket?.(sock);
   return sock;

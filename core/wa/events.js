@@ -13,6 +13,7 @@ export function toWebMessage(ev) {
       remoteJid: k.remoteJid, id: k.id, fromMe: k.fromMe, participant: k.participant,
       remoteJidAlt: k.remoteJidAlt, participantAlt: k.participantAlt,
       participantJid: isLidP ? k.participantAlt : k.participant,
+      participantLid: isLidP ? k.participant : undefined,
       senderDevice: k.senderDevice
     },
     message: ev.message,
@@ -31,12 +32,53 @@ function learnPair(sock, a, b) {
   else if (isLidUser(b) && !isLidUser(a)) lidMapOf(sock).store([{ lid: b, pn: a }]);
 }
 
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+
+const sha256hex = t => crypto.createHash("sha256").update(Buffer.from(t, "utf8")).digest("hex");
+const POLL_KEYS = ["pollCreationMessage", "pollCreationMessageV2", "pollCreationMessageV3", "pollCreationMessageV5", "pollCreationMessageV6"];
+const pollOf = m => { m = m?.ephemeralMessage?.message || m?.viewOnceMessage?.message || m?.documentWithCaptionMessage?.message || m; for (const k of POLL_KEYS) if (m?.[k]?.options) return m[k]; return null; };
+
+/** Registri opsi poll (id -> nama opsi). zapo hanya memberi nama opsi jika archive pesan aktif; di sini kita simpan sendiri. */
+class PollRegistry {
+  constructor(file) { this.file = file; this.map = new Map(); this.timer = null; this._load(); }
+  _load() { try { for (const [id, v] of Object.entries(JSON.parse(fs.readFileSync(this.file, "utf8")))) this.map.set(id, v); } catch {} }
+  _save() {
+    if (!this.file || this.timer) return;
+    this.timer = setTimeout(() => { this.timer = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(Object.fromEntries(this.map))); } catch {} }, 2000);
+    this.timer.unref?.();
+  }
+  remember(id, message) {
+    const poll = pollOf(message);
+    if (!id || !poll) return;
+    this.map.set(id, poll.options.map(o => o.optionName).filter(Boolean));
+    while (this.map.size > 3000) this.map.delete(this.map.keys().next().value);
+    this._save();
+  }
+  names(id, hashes) {
+    const opts = this.map.get(id) || global.pollMappings?.[id]?.options?.map?.(o => o.optionName || o.name || o) || null;
+    const hex = (hashes || []).map(h => Buffer.from(h).toString("hex"));
+    if (!opts) return hex;
+    const byHash = new Map(opts.map(n => [sha256hex(n), n]));
+    return hex.map(h => byHash.get(h)).filter(Boolean);
+  }
+}
+
+// Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
+// storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
+export const HARD_LOGOUT_REASONS = new Set(["stream_error_device_removed", "stream_error_force_logout", "unknown_companion",
+  "primary_identity_key_change", "invalid_adv_status", "md_opt_out", "account_locked", "user_initiated", "failure_not_authorized"]);
+
 const GROUP_ACTIONS = { add: "add", remove: "remove", promote: "promote", demote: "demote",
   linked_group_promote: "promote", linked_group_demote: "demote" };
 
 export function attachEvents(sock) {
   const { client, ev } = sock;
   const names = new Map();
+  const pendingVotes = new Map(); // id stanza vote -> timer (fallback bila dekripsi addon tidak datang)
+  const polls = (sock.polls = new PollRegistry(path.join(process.cwd(), "session", "poll-options.json")));
+  client.on("message_send", e => polls.remember(e.id, e.message));
 
   client.on("auth_qr", ({ qr }) => ev.emit("connection.update", { qr }));
   client.on("auth_pairing_code", ({ code }) => ev.emit("connection.update", { pairingCode: code }));
@@ -49,7 +91,9 @@ export function attachEvents(sock) {
     } else if (e.status === "connecting") {
       ev.emit("connection.update", { connection: "connecting" });
     } else {
-      const statusCode = e.isLogout ? 401 : (typeof e.code === "number" ? e.code : 428);
+      const hard = e.isLogout ? HARD_LOGOUT_REASONS.has(e.reason) : e.code === 401;
+      const statusCode = hard ? 401 : (e.isLogout ? 428 : (typeof e.code === "number" && e.code !== 401 ? e.code : 428));
+      if (e.isLogout && !hard) console.log(`[wa] logout internal zapo (${e.reason}) — dianggap sementara, sesi TIDAK dihapus`);
       const error = Object.assign(new Error(e.reason || "connection closed"), { output: { statusCode }, reason: e.reason, isBoom: true });
       ev.emit("connection.update", { connection: "close", lastDisconnect: { error, date: new Date() }, reason: e.reason });
     }
@@ -57,6 +101,7 @@ export function attachEvents(sock) {
 
   client.on("message", e => {
     const m = e.message || {};
+    polls.remember(e.key.id, m);
     const wm = toWebMessage(e);
     learnPair(sock, e.key.participant, e.key.participantAlt);
     learnPair(sock, e.key.remoteJid, e.key.remoteJidAlt);
@@ -68,6 +113,14 @@ export function attachEvents(sock) {
       ev.emit("contacts.update", [c]);
     }
     if (m.protocolMessage) return; // ditangani lewat message_protocol -> messages.update
+    if (m.pollUpdateMessage && !m.pollUpdateMessage.vote?.selectedOptions) {
+      // vote terenkripsi: zapo mendekripsinya di message_addon (id stanza sama). Tahan upsert mentah agar
+      // tidak mengambil lock anti-duplikat bot; teruskan hanya bila dekripsi gagal.
+      const t = setTimeout(() => { pendingVotes.delete(e.key.id); ev.emit("messages.upsert", { messages: [wm], type: "notify" }); }, 5000);
+      t.unref?.();
+      pendingVotes.set(e.key.id, t);
+      return;
+    }
     if (m.reactionMessage) {
       ev.emit("messages.reaction", [{ key: m.reactionMessage.key, reaction: { text: m.reactionMessage.text, key: e.key, senderTimestampMs: m.reactionMessage.senderTimestampMs } }]);
     }
@@ -78,7 +131,7 @@ export function attachEvents(sock) {
     const pm = e.protocolMessage;
     if (!pm) return;
     const type = typeof pm.type === "number" ? pm.type : proto.Message.ProtocolMessage.Type[pm.type];
-    const key = { remoteJid: e.key.remoteJid, id: pm.key?.id, fromMe: pm.key?.fromMe ?? false, participant: pm.key?.participant || e.key.participant };
+    const key = { remoteJid: e.key.remoteJid, id: pm.key?.id, fromMe: e.key.fromMe, participant: e.key.participant || pm.key?.participant };
     if (!key.id) return;
     if (type === REVOKE) {
       ev.emit("messages.update", [{ key, update: { messageStubType: STUB_REVOKE, message: null, protocolMessage: { type: REVOKE } } }]);
@@ -93,7 +146,9 @@ export function attachEvents(sock) {
     if (d.kind === "reaction") {
       ev.emit("messages.reaction", [{ key: d.reaction.key || { remoteJid: e.key.remoteJid, id: e.targetMessageId }, reaction: { text: d.reaction.text, key: e.key, senderTimestampMs: d.reaction.senderTimestampMs } }]);
     } else if (d.kind === "poll_vote") {
-      const names = d.selectedOptionNames || [];
+      clearTimeout(pendingVotes.get(e.key.id)); pendingVotes.delete(e.key.id);
+      const hashes = d.pollVote?.selectedOptions || [];
+      const names = d.selectedOptionNames?.length ? d.selectedOptionNames : polls.names(e.targetMessageId, hashes);
       const target = { remoteJid: e.key.remoteJid, id: e.targetMessageId, fromMe: undefined };
       const wm = toWebMessage({ ...e, message: { pollUpdateMessage: { pollCreationMessageKey: target } } });
       wm.pollUpdates = [{ pollUpdateMessageKey: e.key, vote: { selectedOptions: names }, selectedOptionNames: names, senderTimestampMs: d.pollVote?.senderTimestampMs }];
@@ -164,12 +219,30 @@ export function attachEvents(sock) {
     ev.emit("presence.update", { id: chat, presences: { [who]: { lastKnownPresence: st } } });
   });
 
+  // Plugin VoIP mengklaim stanza <call>; terjemahkan event-nya ke event "call" gaya Baileys.
+  // Dedup: bila event "call" mentah juga muncul untuk id+status yang sama, hanya satu yang diteruskan.
+  const seenCall = new Set();
+  const emitCall = c => {
+    const k = `${c.id}:${c.status}`;
+    if (seenCall.has(k)) return;
+    seenCall.add(k); setTimeout(() => seenCall.delete(k), 5000).unref?.();
+    ev.emit("call", [c]);
+  };
+  client.on("voip_call_incoming", call => emitCall({
+    id: call.callId, from: call.callCreator || call.peerJid, chatId: call.groupJid || call.peerJid,
+    date: call.createdAt || new Date(), isVideo: call.mediaType === "video", isGroup: Boolean(call.groupJid || call.isGroupCall), status: "offer"
+  }));
+  client.on("voip_call_ended", call => {
+    if (call.direction === "incoming") emitCall({ id: call.callId, from: call.callCreator || call.peerJid, chatId: call.groupJid || call.peerJid,
+      date: new Date(), isVideo: call.mediaType === "video", isGroup: Boolean(call.groupJid), status: call.stateData?.endReason === "declined" ? "reject" : "terminate" });
+  });
+
   client.on("call", e => {
-    ev.emit("call", [{
+    emitCall({
       id: e.callId, from: e.callCreatorJid || e.callerPnJid, chatId: e.groupJid || e.callCreatorJid,
       date: new Date((e.timestampSeconds || Date.now() / 1000) * 1000), isVideo: e.isVideo, isGroup: Boolean(e.groupJid),
       status: e.type === "offer" ? "offer" : e.type, offline: Boolean(e.offline)
-    }]);
+    });
   });
 
   client.on("blocklist", r => ev.emit("blocklist.set", { blocklist: r.jids || [] }));

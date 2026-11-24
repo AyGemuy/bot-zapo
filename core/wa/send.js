@@ -64,11 +64,27 @@ function buildContacts(c, ci) {
   return { contactsArrayMessage: { displayName: c.displayName || `${list.length} kontak`, contacts: list.map(x => ({ displayName: x.displayName, vcard: x.vcard })), ...(ci ? { contextInfo: ci } : {}) } };
 }
 
+/* ---------- quote ---------- */
+// Menyiapkan quote untuk zapo. Tahan terhadap quote palsu (tanpa key.id) dan participant LID yang
+// dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
+export function buildQuote(q, jid) {
+  if (!q || typeof q !== "object") return undefined;
+  const key = { ...(q.key || {}) };
+  if (!q.key && !q.message) return undefined;
+  if (!key.id) key.id = "3EB0" + Math.random().toString(16).slice(2, 14).toUpperCase() + Date.now().toString(16).toUpperCase().slice(-6);
+  key.remoteJid = key.remoteJid || jid;
+  if (jid.endsWith("@g.us") || jid.endsWith("@broadcast")) {
+    key.participant = key.participant || key.participantAlt || key.participantJid || key.participantLid || q.participant;
+  }
+  let message = q.message;
+  if (!message || typeof message !== "object" || !Object.keys(message).length) message = { conversation: q.text || q.body || " " };
+  return { key, message };
+}
+
 /* ---------- translator utama ---------- */
 export async function translate(sock, jid, content, options) {
   const id = options.messageId || generateMessageIDV2(sock.user?.id);
-  const q = options.quoted;
-  const quote = q?.key?.id ? { key: { ...q.key }, message: q.message } : undefined;
+  const quote = buildQuote(options.quoted, jid);
   const { raw, mentions } = splitContext(content, options);
   const zopts = { id };
   if (quote) zopts.quote = quote;

@@ -39,11 +39,12 @@ function setRegistered(num, on) {
     fs.writeFileSync(REGISTRY_FILE, JSON.stringify(r, null, 2));
   } catch (_) {}
 }
+// Jadibot memakai file SQLite TERPISAH dari sesi utama, sehingga logout/penghapusan sesi utama tidak menyentuh sub-bot.
 async function getSharedStore() {
-  if (!global.zapoStore) {
-    global.zapoStore = await createZapoStore({ file: path.join(process.cwd(), "session", "zapo.sqlite") });
+  if (!global.zapoJadiStore) {
+    global.zapoJadiStore = await createZapoStore({ file: path.join(JADIBOT_DIR, "jadibots.sqlite") });
   }
-  return global.zapoStore;
+  return global.zapoJadiStore;
 }
 const MAX_ATTEMPTS = 3;
 global.jadiBots = global.jadiBots || new Map();
@@ -544,7 +545,7 @@ export async function deleteJadiBot(number) {
   saveDB();
   setRegistered(cleanNum, false);
   try {
-    if (global.zapoStore) await global.zapoStore.session(sessionDbKey).destroy?.();
+    if (global.zapoJadiStore) await global.zapoJadiStore.session(`jadibot_${cleanNum}`).destroy?.();
   } catch (_) {}
   if (fs.existsSync(sessionPath)) {
     try {

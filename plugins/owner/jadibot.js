@@ -135,7 +135,7 @@ export default {
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const keepFiles = ["zapo.sqlite", "zapo.sqlite-", "registry.json", "creds.json", "app-state-sync-version-", "pre-key-", "session-", "sender-key-", "app-state-sync-key-", "lid-mapping-"];
+      const keepFiles = ["zapo.sqlite", "zapo.sqlite-", "jadibots.sqlite", "jadibots.sqlite-", "poll-options.json", "registry.json", "creds.json", "app-state-sync-version-", "pre-key-", "session-", "sender-key-", "app-state-sync-key-", "lid-mapping-"];
       let deleted = 0;
       let corrupted = 0;
       let freedBytes = 0;

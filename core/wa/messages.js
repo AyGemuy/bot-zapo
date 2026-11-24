@@ -130,7 +130,7 @@ export function generateWAMessageFromContent(jid, message, options = {}) {
   const key = getContentType(inner);
   const { quoted, userJid } = options;
   if (quoted?.key && !isJidNewsletter(jid) && key && inner[key] && typeof inner[key] === "object") {
-    const participant = quoted.key.fromMe ? userJid : (quoted.participant || quoted.key.participant || quoted.key.remoteJid);
+    const participant = quoted.key.fromMe ? userJid : (quoted.participant || quoted.key.participant || quoted.key.participantAlt || quoted.key.participantJid || quoted.key.participantLid || quoted.key.remoteJid);
     const qm = normalizeMessageContent(quoted.message);
     const qt = getContentType(qm);
     if (qt) {
@@ -138,7 +138,7 @@ export function generateWAMessageFromContent(jid, message, options = {}) {
       const quotedMessage = qt === "conversation" ? { conversation: qm[qt] } : { [qt]: (delete qc.contextInfo, qc) };
       const ci = inner[key].contextInfo || {};
       ci.participant = jidNormalizedUser(participant);
-      ci.stanzaId = quoted.key.id;
+      ci.stanzaId = quoted.key.id || ("3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase());
       ci.quotedMessage = quotedMessage;
       if (jid !== quoted.key.remoteJid) ci.remoteJid = quoted.key.remoteJid;
       inner[key].contextInfo = ci;

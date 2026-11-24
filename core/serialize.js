@@ -877,7 +877,7 @@ export async function autoFixGroupSession(sock, groupJid) {
     }
     const sessionDir = path.join(process.cwd(), "session");
     if (fs.existsSync(sessionDir)) {
-      const badFiles = fs.readdirSync(sessionDir).filter(f => f.includes(cleanNumId));
+      const badFiles = fs.readdirSync(sessionDir).filter(f => /^(sender-key|session|pre-key)-/.test(f) && f.includes(cleanNumId)); // hanya sisa file Baileys; file zapo tidak pernah cocok
       for (const f of badFiles) {
         try {
           fs.unlinkSync(path.join(sessionDir, f));
@@ -2013,6 +2013,9 @@ export async function SerializeMessage(sock, msg) {
     }
     return safeSendMessage(sock, ctx.id, targetJidOrContent, contentOrOptions);
   };
+  ctx.client = sock.client;
+  ctx.zapo = sock.client;
+  ctx.conn = sock;
   ctx.reply = (text, options = {}) => {
     if (typeof options === "number") options = {
       duration: options
@@ -2032,7 +2035,8 @@ export async function SerializeMessage(sock, msg) {
       quoted: safeQuoted,
       mentions: uniqueMentions,
       ...options
-    }).catch(() => {
+    }).catch(err => {
+      console.log(chalk.yellow("[reply] kirim dengan quote gagal, ulang tanpa quote:"), err?.message || err);
       return safeSendMessage(sock, targetChat, {
         text: cleanText,
         mentions: uniqueMentions,

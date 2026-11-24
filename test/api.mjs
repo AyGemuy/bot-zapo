@@ -87,6 +87,99 @@ ok(sock.user?.jid === "6281234567890@s.whatsapp.net", "sock.user.jid");
 ok(typeof sock.ws.readyState === "number" && sock.ws.readyState === 1, "sock.ws.readyState === 1");
 ok(proto.Message.fromObject({ conversation: "x" }).conversation === "x", "proto.Message.fromObject");
 
+console.log("== akses API asli zapo ==");
+ok(sock.conn === sock && sock.zapo === sock.client && sock.wa === sock.client, "alias sock.conn / sock.zapo / sock.client");
+ok(typeof sock.message?.send === "function" && typeof sock.group?.queryGroupMetadata === "function" && sock.message === sock.client.message, "koordinator zapo langsung: sock.message / sock.group");
+await check("client.message.send (zapo asli, tanpa fasad)", () => sock.client.message.send(JID, "pesan zapo asli").then(r => ({ key: { id: r.id } })), "conversation", m => { if (m.conversation !== "pesan zapo asli") throw new Error("teks"); });
+await check("sock.message.send via koordinator + opsi zapo (quote)", () => sock.message.send(JID, "lewat koordinator", { quote: { key: { remoteJid: JID, id: "Q1", fromMe: false }, message: { conversation: "asal" } } }).then(r => ({ key: { id: r.id } })), "extendedTextMessage", m => { if (m.extendedTextMessage.contextInfo?.stanzaId !== "Q1") throw new Error("quote"); });
+{
+  const seen = [];
+  const h = e => seen.push(e.message?.conversation);
+  sock.on("message", h);
+  await alice.sendConversation("event zapo asli");
+  await new Promise(r => setTimeout(r, 1200));
+  sock.off("message", h);
+  ok(seen.includes("event zapo asli"), "sock.on('message') menerima event zapo asli");
+}
+
+console.log("== VoIP ==");
+ok(sock.voip === sock.client.voip && typeof sock.voip?.startCall === "function" && typeof sock.voip?.acceptCall === "function", "client.voip aktif (sock.voip / sock.client.voip.startCall/acceptCall)");
+{
+  const calls = [];
+  sock.ev.on("call", d => calls.push(...d));
+  sock.client.emit("voip_call_incoming", { callId: "CALL123", peerJid: "6285550001111@s.whatsapp.net", callCreator: "6285550001111@s.whatsapp.net", mediaType: "audio", createdAt: new Date(), direction: "incoming", stateData: { state: "incoming_ringing" } });
+  await new Promise(r => setTimeout(r, 100));
+  ok(calls[0]?.id === "CALL123" && calls[0]?.status === "offer" && calls[0]?.from === "6285550001111@s.whatsapp.net" && calls[0]?.isVideo === false, "voip_call_incoming -> event 'call' gaya Baileys (anticall tetap bekerja)");
+}
+{
+  const { sendCallPanel } = await import("../core/voip-ui.js");
+  global.bot = global.bot || {};
+  const waiter = alice.expectMessage({ timeoutMs: 15000 }); waiter.catch(() => {});
+  await sendCallPanel(sock, JID, { title: "PANGGILAN MASUK", body: "📞 dari 6285550001111", buttons: [["🔗 Join Call", ".voipjoin abc"], ["✅ Jawab", ".voipanswer abc"], ["❌ Tolak", ".voipreject abc"]] });
+  const got = await waiter.catch(() => null);
+  const txt = JSON.stringify(got?.message || {}, (k, v) => (v instanceof Uint8Array ? "<bin>" : v));
+  ok(/voipjoin abc/.test(txt) && /voipanswer abc/.test(txt) && /voipreject abc/.test(txt) && /Join Call/.test(txt), "panel tombol panggilan masuk (Join Call / Jawab / Tolak) terkirim");
+}
+console.log("== keamanan sesi ==");
+{
+  const closes = [];
+  sock.ev.on("connection.update", u => { if (u.connection === "close") closes.push(u); });
+  const fire = (reason, isLogout, code) => sock.client.emit("connection", { status: "close", reason, code, isLogout, isNewLogin: false });
+  fire("syncd_failure", true, null);
+  fire("critical_sync_timeout", true, null);
+  fire("stream_error_device_removed", true, null);
+  fire("stream_error_force_logout", true, 516);
+  fire("stream_error_force_login", false, 515);
+  fire("failure_not_authorized", false, 401);
+  fire("comms_stopped", false, null);
+  const codes = closes.map(c => c.lastDisconnect.error.output.statusCode);
+  ok(codes[0] === 428 && codes[1] === 428, "logout internal zapo (syncd_failure/timeout) -> 428 (reconnect), BUKAN 401");
+  ok(codes[2] === 401 && codes[3] === 401, "logout permanen (device_removed/force_logout) -> 401");
+  ok(codes[4] === 515 && codes[5] === 401 && codes[6] === 428, "515 tetap 515; not_authorized -> 401; lainnya -> 428");
+  ok(sock.client && JSON.stringify(Object.keys(sock.client)).length > 0, "client tetap utuh setelah event close");
+}
+console.log("== poll vote & edit (masuk) ==");
+import("crypto").then(() => {});
+{
+  const crypto = await import("crypto");
+  const hmac = (key, data) => crypto.createHmac("sha256", key).update(data).digest();
+  const secrets = new Map();
+  sock.client.on("message_send", e => { const sec = e.message?.messageContextInfo?.messageSecret; if (sec) secrets.set(e.id, Buffer.from(sec)); });
+  const botPn = sock.user.jid;
+  events.length = 0;
+  const waiterP = alice.expectMessage({ timeoutMs: 10000 }); waiterP.catch(() => {});
+  const pollMsg = await sock.sendMessage(JID, { poll: { name: "Warna?", values: ["Merah", "Biru"], selectableCount: 1 } });
+  const gotPoll = await waiterP;
+  const secret = gotPoll.message?.messageContextInfo?.messageSecret ? Buffer.from(gotPoll.message.messageContextInfo.messageSecret) : secrets.get(pollMsg.key.id);
+  ok(Boolean(secret), "secret poll diterima peer (messageContextInfo.messageSecret)");
+  const optionHash = crypto.createHash("sha256").update("Biru").digest();
+  const payload = Buffer.from(proto.Message.PollVoteMessage.encode({ selectedOptions: [optionHash] }).finish());
+  const encFor = (voter, creator) => {
+    const sign = Buffer.concat([Buffer.from(pollMsg.key.id), Buffer.from(creator), Buffer.from(voter), Buffer.from("Poll Vote"), Buffer.from([1])]);
+    const key = hmac(hmac(Buffer.alloc(32), secret), sign);
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv("aes-256-gcm", key, iv); c.setAAD(Buffer.from(`${pollMsg.key.id}\u0000${voter}`));
+    return { encPayload: Buffer.concat([c.update(payload), c.final(), c.getAuthTag()]), encIv: iv };
+  };
+    events.length = 0;
+  await alice.sendMessage({ pollUpdateMessage: { pollCreationMessageKey: { remoteJid: botPn, fromMe: false, id: pollMsg.key.id }, vote: encFor(JID, botPn), senderTimestampMs: Date.now() } });
+  await new Promise(r => setTimeout(r, 2500));
+  const pv = events.find(([n, d]) => n === "messages.upsert" && d.messages[0]?.pollUpdates)?.[1]?.messages?.[0];
+  ok(pv?.pollUpdates?.[0]?.selectedOptionNames?.[0] === "Biru", "vote poll terdekripsi -> nama opsi 'Biru' (messages.upsert.pollUpdates)");
+  ok(pv?.message?.pollUpdateMessage?.pollCreationMessageKey?.id === pollMsg.key.id, "pollCreationMessageKey menunjuk poll asal");
+
+  // edit pesan dari user
+  const inbound = new Promise(r => sock.ev.once("messages.upsert", d => r(d.messages[0])));
+  await alice.sendConversation("teks awal");
+  const orig = await inbound;
+  events.length = 0;
+  await alice.sendMessage({ protocolMessage: { type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT, key: { remoteJid: botPn, fromMe: true, id: orig.key.id }, editedMessage: { conversation: ".ping" }, timestampMs: Date.now() } });
+  await new Promise(r => setTimeout(r, 2000));
+  const ed = events.find(([n]) => n === "messages.update")?.[1]?.[0];
+  ok(ed?.key?.id === orig.key.id && ed.key.fromMe === false && ed.update?.message?.protocolMessage?.editedMessage?.conversation === ".ping", "edit pesan -> messages.update (key.id asal, fromMe=false, editedMessage)");
+  ok(!events.some(([n, d]) => n === "messages.upsert" && d.messages[0]?.message?.protocolMessage), "tidak ada upsert ganda untuk protocolMessage");
+}
+
 console.log("== grup ==");
 const bob = await server.createFakePeer({ jid: "6285550002222@s.whatsapp.net", displayName: "Bob" }, pipe);
 await bob.sendConversation("sapa bot");

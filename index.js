@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import JSZip from "jszip";
+import { attachVoipUI } from "./core/voip-ui.js";
 import {
   makeWASocket,
   createZapoStore,
@@ -143,7 +144,7 @@ function cleanupSessionFiles(sessionDir = path.join(process.cwd(), "session")) {
     const files = fs.readdirSync(sessionDir);
     let deletedCount = 0;
     for (const file of files) {
-      if (file === "creds.json" || file.startsWith("app-state") || file.startsWith("pre-key")) continue;
+      if (file === "creds.json" || file.startsWith("app-state") || file.startsWith("pre-key") || file.startsWith("zapo.sqlite") || file === "poll-options.json") continue; // WAL/SHM SQLite sah berukuran 0
       const filePath = path.join(sessionDir, file);
       try {
         const stats = fs.statSync(filePath);
@@ -579,6 +580,9 @@ async function createSessionZip(sessionDir) {
         });
       }
       const sock = mainSock;
+      global.conn = sock;
+      attachVoipUI(sock);
+      global.zapoClient = sock.client;
       const savedCreds = await zapoStore.session("main_session").auth.load().catch(() => null);
       const isRegistered = Boolean(savedCreds?.meJid);
       if (!isRegistered && selectedPairing === null) {
@@ -711,14 +715,13 @@ async function createSessionZip(sessionDir) {
             console.log(chalk.red(`[ SESSION ] Sesi tidak valid / Dikeluarkan. Menghapus sesi...`));
             try {
               await sock.client.disconnect().catch(() => {});
-              await zapoStore?.destroy?.().catch?.(() => {});
-              fs.rmSync(sessionDir, {
-                recursive: true,
-                force: true
-              });
-              console.log(chalk.green(`[ SESSION ] Direktori sesi berhasil dihapus.`));
+              await zapoStore?.destroy?.();
+              // dipindah ke cadangan (bukan dihapus) agar bisa dipulihkan bila ternyata salah deteksi
+              const backup = `${sessionDir}.removed-${Date.now()}`;
+              fs.renameSync(sessionDir, backup);
+              console.log(chalk.green(`[ SESSION ] Sesi dipindah ke ${path.basename(backup)} (hapus manual bila sudah yakin).`));
             } catch (e) {
-              console.error(chalk.red(`[ SESSION ] Gagal menghapus direktori sesi:`), e.message);
+              console.error(chalk.red(`[ SESSION ] Gagal memindahkan direktori sesi:`), e.message);
             }
             process.exit(1);
           }
