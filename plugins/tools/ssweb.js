@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -6,7 +7,7 @@ import {
   decodeJid
 } from "../../core/serialize.js";
 const CONFIG = {
-  BASE_URL: `${global.bot?.api?.wudysoft}/api/tools/ssweb`,
+  BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
   TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 };
@@ -195,8 +196,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg?.key ? msg : undefined;
     let targetJid = ctx.chat || ctx.id;
     if (!ctx.isGroup && targetJid?.endsWith("@lid")) {

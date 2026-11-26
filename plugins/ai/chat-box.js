@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { upload } from "../../lib/upload.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/chat-box`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/chat-box`;
 const SESSION_TIMEOUT = 25 * 60 * 1000; // 25 Menit
 
 const CONFIG = {
@@ -43,11 +44,11 @@ let lastCacheFetchTime = 0;
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.chatbox) global.db.chatbox = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.chatbox) app.db.chatbox = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -60,8 +61,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[ChatBox saveDB Error]:", err?.message || err);
@@ -203,8 +204,8 @@ function recordSessionMessage(chatId, messageId, roomId) {
     if (!messageId || !chatId) return;
     initDB();
 
-    if (!global.db.chatbox[chatId]) {
-      global.db.chatbox[chatId] = {
+    if (!app.db.chatbox[chatId]) {
+      app.db.chatbox[chatId] = {
         roomId: roomId || null,
         msgIds: [],
         lastMsgId: null,
@@ -213,7 +214,7 @@ function recordSessionMessage(chatId, messageId, roomId) {
       };
     }
 
-    const s = global.db.chatbox[chatId];
+    const s = app.db.chatbox[chatId];
     if (roomId) s.roomId = roomId;
 
     if (!Array.isArray(s.msgIds)) s.msgIds = [];
@@ -244,14 +245,14 @@ export default {
       if (!chatId) return;
 
       initDB();
-      if (!global.db.chatbox[chatId]) return;
+      if (!app.db.chatbox[chatId]) return;
 
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
 
-      const sessionData = global.db.chatbox[chatId];
+      const sessionData = app.db.chatbox[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.chatbox[chatId];
+        delete app.db.chatbox[chatId];
         saveDB();
         return;
       }
@@ -337,8 +338,8 @@ export default {
 
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "ChatBox";
-      const botFooter = global.bot?.footer || `${botName} • Wudysoft Engine`;
+      const botName = app.config?.name || "ChatBox";
+      const botFooter = app.config?.footer || `${botName} • Wudysoft Engine`;
 
       // 1. Tampilkan Daftar Filter
       if (["--filters", "-filters", "filters", "filterlist", "listfilter"].includes(rawText.toLowerCase())) {
@@ -357,8 +358,8 @@ export default {
 
       // 2. Reset Sesi Obrolan
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.chatbox[chatId]) {
-          delete global.db.chatbox[chatId];
+        if (app.db.chatbox[chatId]) {
+          delete app.db.chatbox[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan ChatBox AI berhasil direset!* Ruang obrolan baru dimulai.");
         }
@@ -453,7 +454,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         }
       }
 
-      const existingSession = global.db.chatbox[chatId];
+      const existingSession = app.db.chatbox[chatId];
       const roomIdToUse = flags.room_id || existingSession?.roomId || null;
 
       // 4. EKSEKUSI MODE: GENERATE GAMBAR

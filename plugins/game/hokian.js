@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -17,11 +18,11 @@ function isDuplicateMessage(msgId) {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.hokian) global.db.hokian = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.hokian) app.db.hokian = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,14 +31,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.hokian?.[chatId]) {
-    delete global.db.hokian[chatId];
+  if (app.db?.hokian?.[chatId]) {
+    delete app.db.hokian[chatId];
     saveDB();
   }
 }
@@ -45,12 +46,12 @@ function clearSession(chatId) {
 function rewardPlayer(jid, name = "", money = 0, exp = 0) {
   if (!jid) return;
   initDB(jid, name);
-  global.db.user[jid].money = Math.max(0, (Number(global.db.user[jid].money) || 0) + money);
-  global.db.user[jid].exp = Math.max(0, (Number(global.db.user[jid].exp) || 0) + exp);
+  app.db.user[jid].money = Math.max(0, (Number(app.db.user[jid].money) || 0) + money);
+  app.db.user[jid].exp = Math.max(0, (Number(app.db.user[jid].exp) || 0) + exp);
   saveDB();
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "https://api.wudysoft.com";
+  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -571,7 +572,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Game Hoki`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -739,13 +740,13 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const chatId = ctx?.id || msg?.key?.remoteJid;
-      if (!chatId || !global.db?.hokian?.[chatId]) return;
+      if (!chatId || !app.db?.hokian?.[chatId]) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
       if (/^[.#/!]?(hokian|hoki|kotakhoki)\s+(buka|open|stop|klaim|claim)/i.test(text)) {
         const msgId = msg?.key?.id;
         if (isDuplicateMessage(msgId)) return;
-        const session = global.db.hokian[chatId];
+        const session = app.db.hokian[chatId];
         if (!session || session.state !== "PLAYING") return;
         const currentPlayer = session.players[session.turnIndex];
         if (currentPlayer.id !== sender) return;
@@ -776,7 +777,7 @@ export default {
       const msgId = msg?.key?.id;
       if (rawText.startsWith("buka") || rawText.startsWith("open")) {
         if (isDuplicateMessage(msgId)) return;
-        const session = global.db.hokian[chatId];
+        const session = app.db.hokian[chatId];
         if (!session || session.state !== "PLAYING") {
           return ctx.reply("❌ Tidak ada sesi game hoki aktif di chat ini.");
         }
@@ -785,27 +786,27 @@ export default {
       }
       if (rawText === "stop" || rawText === "klaim" || rawText === "claim") {
         if (isDuplicateMessage(msgId)) return;
-        const session = global.db.hokian[chatId];
+        const session = app.db.hokian[chatId];
         if (!session || session.state !== "PLAYING") {
           return ctx.reply("❌ Tidak ada sesi game aktif.");
         }
         return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
       }
       if (rawText === "batal" || rawText === "cancel" || rawText === "reset") {
-        if (global.db.hokian[chatId]) {
+        if (app.db.hokian[chatId]) {
           clearSession(chatId);
           return ctx.reply("🛑 Sesi permainan Kotak Misteri berhasil dibatalkan dan dibersihkan.");
         }
         return ctx.reply("❌ Tidak ada sesi yang sedang berlangsung.");
       }
       if (rawText === "solo" || !isGroup) {
-        const existing = global.db.hokian[chatId];
+        const existing = app.db.hokian[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset.");
         }
         const totalBoxes = 16;
         const boxes = generateMysteryBoxes(totalBoxes);
-        global.db.hokian[chatId] = {
+        app.db.hokian[chatId] = {
           sessionId: Date.now(),
           state: "PLAYING",
           isSolo: true,
@@ -823,9 +824,9 @@ export default {
           expireTime: Date.now() + 6e5
         };
         saveDB();
-        return await renderAndSendHokiBoard(sock, ctx, chatId, global.db.hokian[chatId], "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu.");
+        return await renderAndSendHokiBoard(sock, ctx, chatId, app.db.hokian[chatId], "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu.");
       }
-      const activeSession = global.db.hokian[chatId];
+      const activeSession = app.db.hokian[chatId];
       if (rawText === "join" || rawText === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply("❌ Tidak ada lobi yang sedang terbuka. Buat dengan `.hokian`");
@@ -926,7 +927,7 @@ export default {
         });
       }
       clearSession(chatId);
-      global.db.hokian[chatId] = {
+      app.db.hokian[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v49`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v49`,
   DEFAULT_VOICE: "af_heart",
   TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.rekam) global.db.rekam = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.rekam) app.db.rekam = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -60,8 +61,8 @@ export default {
   example: "rekam Halo selamat pagi\nrekam --search female\nrekam I love you --voice af_heart --speed 1.2\nrekam --info\nrekam --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -69,14 +70,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.rekam[senderId] || null;
+      const userSession = app.db.rekam[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.rekam[senderId]) {
-          delete global.db.rekam[senderId];
+        if (app.db.rekam[senderId]) {
+          delete app.db.rekam[senderId];
           saveDB();
         }
         return ctx.reply(`– *R E K A M  A I*\n\n` + `┌ ◦ *Status* : Sesi suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` + `└ ◦ *Action* : Ketik ${prefix}rekam --search <query> untuk mencari suara lain.\n\n` + `${footer}`);
@@ -96,7 +97,7 @@ export default {
           speed: isNaN(speed) ? 1 : speed,
           updatedAt: Date.now()
         };
-        global.db.rekam[senderId] = newSession;
+        app.db.rekam[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *R E K A M  A I*\n\n` + `┌ ◦ *Voice Model* : ${newSession.voice}\n` + `│ ◦ *Speed* : ${newSession.speed}x\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}rekam <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -233,7 +234,7 @@ export default {
       if (!data?.status || !data?.result?.audio_url) {
         throw new Error(data?.result || data?.message || "Gagal mengenerate suara Rekam AI.");
       }
-      global.db.rekam[senderId] = {
+      app.db.rekam[senderId] = {
         voice: selectedVoice,
         speed: payload.speed,
         updatedAt: Date.now()

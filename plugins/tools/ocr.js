@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/ocr/v7`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/ocr/v7`;
 export default {
   name: "ocr",
   aliases: ["imagetotext", "scantext", "textfromimage", "readtext"],
@@ -15,8 +16,8 @@ export default {
   example: "reply gambar atau kirim link gambar",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;

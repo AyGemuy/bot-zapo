@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted,
   metaQuoted
@@ -11,20 +12,20 @@ import {
 import db from "../../data/db.js";
 
 function ensureUserDb(jid, name = "Member") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
   try {
     db?.ensureUser?.(jid);
   } catch (_) {}
-  if (!global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db.user[jid]) {
+    app.db.user[jid] = {
       id: jid,
       name: name,
       lastSeen: 0,
       presence: "offline"
     };
   }
-  return global.db.user[jid];
+  return app.db.user[jid];
 }
 export default {
   name: "listonline",
@@ -42,13 +43,13 @@ export default {
       ctx.react?.("⏳");
       const groupId = ctx.id;
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       const senderJid = (ctx.sender || ctx.from || "").split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
       const selfUser = ensureUserDb(senderJid, ctx.name);
       selfUser.lastSeen = Date.now();
       selfUser.presence = "available";
-      if (!global._presenceListenerAttached && sock.ev) {
-        global._presenceListenerAttached = true;
+      if (!app.runtime.presenceListenerAttached && sock.ev) {
+        app.runtime.presenceListenerAttached = true;
         sock.ev.on("presence.update", async ({
           id,
           presences
@@ -67,13 +68,13 @@ export default {
             const cleanNum = extractNum(cleanJid);
             const userJid = cleanNum ? `${cleanNum}@s.whatsapp.net` : cleanJid;
             const realStatus = data?.lastKnownPresence || data?.presence || "unavailable";
-            global._presenceMap?.set(jid, {
+            app.caches.presence?.set(jid, {
               ...data,
               presence: realStatus,
               timestamp: Date.now()
             });
             if (cleanNum) {
-              global._presenceMap?.set(cleanNum, {
+              app.caches.presence?.set(cleanNum, {
                 ...data,
                 presence: realStatus,
                 timestamp: Date.now()
@@ -87,7 +88,7 @@ export default {
               u.presence = "offline";
             }
           }
-          db?.write?.(global.db);
+          db?.write?.(app.db);
         });
       }
       const groupMeta = await sock.groupMetadata(groupId).catch(() => null);
@@ -119,7 +120,7 @@ export default {
             if (num) userJid = `${num}@s.whatsapp.net`;
           }
           if (!userJid.endsWith("@lid")) {
-            global.lidPhoneCache?.set(rawJid, userJid);
+            app.caches.lidToPhone?.set(rawJid, userJid);
           }
         }
         memberList.push({
@@ -139,8 +140,8 @@ export default {
       await new Promise(resolve => setTimeout(resolve, 2500));
       const onlineList = [];
       const now = Date.now();
-      const usersDb = global.db?.user || db?.user || {};
-      const presenceMap = global._presenceMap || new Map();
+      const usersDb = app.db?.user || db?.user || {};
+      const presenceMap = app.caches.presence || new Map();
       for (const m of memberList) {
         const cleanNumber = extractNum(m.userJid);
         const userData = usersDb[m.userJid] || (cleanNumber ? usersDb[`${cleanNumber}@s.whatsapp.net`] : null) || usersDb[m.rawJid];

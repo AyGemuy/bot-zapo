@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   runtime
 } from "../../core/tools.js";
@@ -14,24 +15,24 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const categories = global.loader?.getCommandsByCategory?.() || {};
+      const categories = app.runtime.loader?.getCommandsByCategory?.() || {};
       const categoryNames = Object.keys(categories).sort();
       const totalFitur = Object.values(categories).flat().length;
-      const botName = global.bot?.name || "Wudysoft";
-      const version = global.bot?.versions || global.bot?.version || "2.0.0";
-      const botFooter = global.bot?.footer || "Wudysoft • Multi-Device";
+      const botName = app.config?.name || "Wudysoft";
+      const version = app.config?.versions || app.config?.version || "2.0.0";
+      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
       const botUptime = runtime(process.uptime());
-      const userData = global.db?.user?.[ctx.sender];
+      const userData = app.db?.user?.[ctx.sender];
       const userNumber = ctx.sender.split("@")[0];
-      const isOwner = userData?.ownerAcces === true || (global.bot?.owner || []).some(o => String(o).replace(/\D/g, "") === userNumber);
+      const isOwner = userData?.ownerAcces === true || (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === userNumber);
       const isPremium = userData?.premium?.status === true || isOwner;
       const userStatus = isOwner ? "Owner" : isPremium ? "Premium" : "Free User";
-      const userLimit = isOwner || isPremium ? "Unlimited" : userData?.limit ?? global.bot?.defaultLimit ?? 20;
+      const userLimit = isOwner || isPremium ? "Unlimited" : userData?.limit ?? app.config?.defaultLimit ?? 20;
       const userLevel = userData?.level || 1;
       const hours = new Date().getHours();
       const greeting = hours < 4 ? "Selamat Malam" : hours < 11 ? "Selamat Pagi" : hours < 15 ? "Selamat Siang" : hours < 18 ? "Selamat Sore" : "Selamat Malam";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      let profilePic = global.bot?.media?.avatar || "https://i.pravatar.cc/400?img=58";
+      let profilePic = app.config?.media?.avatar || "https://i.pravatar.cc/400?img=58";
       try {
         profilePic = await sock.profilePictureUrl(ctx.sender, "image");
       } catch {}
@@ -58,7 +59,7 @@ export default {
         mag: limitVal,
         model: String(randomModel)
       });
-      const bannerApiUrl = `${global.bot?.api?.wudysoft || "https://api.wudysoft.com"}/api/maker/id/v1?${params.toString()}`;
+      const bannerApiUrl = `${app.config?.api?.wudysoft || "https://api.wudysoft.com"}/api/maker/id/v1?${params.toString()}`;
       const a2ui = typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
       if (a2ui) {
         const imageId = a2ui.raw("Image", {
@@ -152,7 +153,7 @@ Saya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah a
       }];
       const baseContextInfo = {
         mentionedJid: [ctx.sender],
-        ...global.bot?.utils?.contextInfo || {
+        ...app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
         }
@@ -188,7 +189,7 @@ Saya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah a
     } catch (e) {
       console.error("[MENU ERROR]", e);
       await ctx.react("❌");
-      ctx.reply(global.bot?.msg?.error || `❌ Gagal menampilkan menu: ${e.message}`);
+      ctx.reply(app.config?.msg?.error || `❌ Gagal menampilkan menu: ${e.message}`);
     }
   }
 };

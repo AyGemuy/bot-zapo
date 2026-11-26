@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -105,7 +106,7 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
-      const res = await axios.get(`${global.bot?.api?.wudysoft}/api/download/tiktok/v21`, {
+      const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/tiktok/v21`, {
         params: {
           url: url
         },

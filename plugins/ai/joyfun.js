@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/joyfun`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/joyfun`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.joyFun) global.db.joyFun = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.joyFun) app.db.joyFun = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -77,8 +78,8 @@ async function requestJoyFun(payload) {
 function recordSessionMessage(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.joyFun[chatId]) {
-    global.db.joyFun[chatId] = {
+  if (!app.db.joyFun[chatId]) {
+    app.db.joyFun[chatId] = {
       token: null,
       model: "JoyFun Spicy",
       resolution: null,
@@ -89,7 +90,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.joyFun[chatId];
+  const s = app.db.joyFun[chatId];
   if (sessionData.token !== undefined) s.token = sessionData.token;
   if (sessionData.model !== undefined) s.model = sessionData.model;
   if (sessionData.resolution !== undefined) s.resolution = sessionData.resolution;
@@ -118,12 +119,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.joyFun[chatId]) return;
+      if (!app.db.joyFun[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.joyFun[chatId];
+      const sessionData = app.db.joyFun[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.joyFun[chatId];
+        delete app.db.joyFun[chatId];
         saveDB();
         return;
       }
@@ -215,8 +216,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.joyFun[chatId]) {
-          delete global.db.joyFun[chatId];
+        if (app.db.joyFun[chatId]) {
+          delete app.db.joyFun[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Anda dapat membuat gambar baru dari awal.");
         }
@@ -284,7 +285,7 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
           }
         }
       }
-      const existingSession = global.db.joyFun[chatId];
+      const existingSession = app.db.joyFun[chatId];
       const modelToUse = flags.model || existingSession?.model || "JoyFun Spicy";
       const tokenToUse = flags.token || existingSession?.token || null;
       const resolutionToUse = flags.resolution || existingSession?.resolution || undefined;

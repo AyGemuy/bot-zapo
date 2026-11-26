@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/tools/paste/v1`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/tools/paste/v1`;
 
 function parseCli(rawInput = "") {
   const tokens = rawInput.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replace(/^["']|["']$/g, "")) || [];
@@ -72,8 +73,8 @@ export default {
   example: ".pastecode --list -p 2 | .pastecode --search query | .pastecode -t 'Judul' -b 'kode'",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || "").trim();

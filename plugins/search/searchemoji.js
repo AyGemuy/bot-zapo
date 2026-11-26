@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExif,
@@ -11,7 +12,7 @@ import {
   stickerPack
 } from "../../lib/pack.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/searchemoji`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/searchemoji`,
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_PACK_LIMIT: 30
@@ -113,8 +114,8 @@ export default {
       } = parseFlags(rawText);
       let cleanPrompt = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const authorName = global.bot?.author?.name || "SearchEmoji";
+      const botName = app.config?.name || "WudysoftBot";
+      const authorName = app.config?.author?.name || "SearchEmoji";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       if (!cleanPrompt && !flags.vendor && flags.index === undefined) {

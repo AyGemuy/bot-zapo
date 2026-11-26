@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 
@@ -211,7 +212,7 @@ function generateCampHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -277,9 +278,9 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Rest & Camp`;
+      const user = app.db.user[ctx.sender];
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Rest & Camp`;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const senderNum = ctx.sender.split("@")[0];
@@ -373,7 +374,7 @@ export default {
         user.pet.affection = Math.min(100, (user.pet.affection || 0) + 5);
         petRestText = `🐾 ${user.pet.name} tidur lelap di sisimu (+5% Sayang).`;
       }
-      db.write(global.db);
+      db.write(app.db);
       await ctx.react("⛺");
       const html = generateCampHTML({
         playerName: userName,

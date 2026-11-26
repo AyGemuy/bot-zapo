@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -96,7 +97,7 @@ Layanan manipulasi dan modifikasi gambar dengan Luckiss AI Engine.
         prompt: prompt || text,
         ...flags
       };
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/img2img/gen/v36`, body, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/img2img/gen/v36`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

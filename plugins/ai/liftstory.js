@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_URL = `${global.bot?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
+const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -75,8 +76,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • LiftStory AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • LiftStory AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,
@@ -134,7 +135,7 @@ Ditemukan ragam gaya visual untuk transformasi foto berbasis AI.
 └  ◦  *Total Kategori* : ${Object.keys(categorized).length} Kategori
 
 Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID template:`;
-        const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {

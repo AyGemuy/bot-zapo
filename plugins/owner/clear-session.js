@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import {
@@ -115,8 +116,8 @@ export default {
       const senderJid = rawSender.includes("@") ? rawSender.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net" : rawSender;
       const userNumber = senderJid.split("@")[0].replace(/\D/g, "");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || `${botName} • Session Maintenance Dispatcher`;
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (cancelId) {
         ctx.react?.("🗑️");
@@ -177,10 +178,10 @@ export default {
       const generatedId = "cs_" + Math.random().toString(36).substring(2, 7);
       const hours = new Date().getHours();
       const greeting = hours < 4 ? "Selamat Malam" : hours < 11 ? "Selamat Pagi" : hours < 15 ? "Selamat Siang" : hours < 18 ? "Selamat Sore" : "Selamat Malam";
-      let mediaOutput = global.bot?.media?.banner1 || global.bot?.media?.thumb || global.bot?.media?.banner2 || null;
+      let mediaOutput = app.config?.media?.banner1 || app.config?.media?.thumb || app.config?.media?.banner2 || null;
       const baseContextInfo = {
         mentionedJid: [senderJid],
-        ...global.bot?.utils?.contextInfo || {
+        ...app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
         }

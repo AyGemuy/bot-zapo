@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -60,11 +61,11 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Owner Manager`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Owner Manager`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const mainAuthorNum = String(global.bot?.author?.number || "").replace(/\D/g, "");
+      const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
       const {
         flags,
         cleanPrompt
@@ -101,19 +102,19 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
         if (noJid === mainAuthorNum) {
           return ctx.reply("❌ Tidak dapat menghapus Owner Utama / Developer bot.");
         }
-        const isCurrentOwner = (global.bot?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) || Boolean(global.db?.user?.[targetJid]?.ownerAcces);
+        const isCurrentOwner = (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) || Boolean(app.db?.user?.[targetJid]?.ownerAcces);
         if (!isCurrentOwner) {
           return ctx.reply(`❌ Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
         }
         await ctx.react("⏳");
-        if (Array.isArray(global.bot?.owner)) {
-          global.bot.owner = global.bot.owner.filter(v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid);
+        if (Array.isArray(app.config?.owner)) {
+          app.config.owner = app.config.owner.filter(v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid);
         }
-        if (global.db?.user?.[targetJid]) {
-          global.db.user[targetJid].ownerAcces = false;
+        if (app.db?.user?.[targetJid]) {
+          app.db.user[targetJid].ownerAcces = false;
         }
         if (typeof db?.write === "function") {
-          db.write(global.db);
+          db.write(app.db);
         }
         const successText = `–  *D E L  O W N E R*
 
@@ -126,7 +127,7 @@ Akses owner berhasil dicabut.
         await ctx.react("✅");
         return;
       }
-      const allOwners = Array.isArray(global.bot?.owner) ? [...new Set(global.bot.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))] : [];
+      const allOwners = Array.isArray(app.config?.owner) ? [...new Set(app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))] : [];
       let deletableOwners = allOwners.filter(num => num !== mainAuthorNum);
       const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(/\D/g, "");
       const isSearch = Boolean(searchQuery && !flags.list);
@@ -161,7 +162,7 @@ Saat ini hanya ada Owner Utama (+${mainAuthorNum}) yang permanen.
           sections: listSections
         })
       }];
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut adalah nomor pemilik bot yang dapat dicabut.
 

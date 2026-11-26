@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import db from "../../data/db.js";
@@ -10,13 +11,13 @@ const CONFIG = {
 };
 
 function initDB(senderId) {
-  if (!global.db) global.db = {};
-  if (!global.db.sfpPending) global.db.sfpPending = {};
+  if (!app.db) app.db = {};
+  if (!app.db.sfpPending) app.db.sfpPending = {};
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -145,8 +146,8 @@ export default {
   example: "sfp\nsfp tts/tts-rich (Reply kode)",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Plugin Manager`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -169,17 +170,17 @@ export default {
         code,
         detectedFilename
       } = await extractCodeAndFilename(sock, ctx, msg);
-      if (!code && global.db.sfpPending[senderId]) {
-        const cached = global.db.sfpPending[senderId];
+      if (!code && app.db.sfpPending[senderId]) {
+        const cached = app.db.sfpPending[senderId];
         if (Date.now() - cached.timestamp < 5 * 60 * 1e3) {
           code = cached.code;
         } else {
-          delete global.db.sfpPending[senderId];
+          delete app.db.sfpPending[senderId];
           saveDB();
         }
       }
       if (code) {
-        global.db.sfpPending[senderId] = {
+        app.db.sfpPending[senderId] = {
           code: code,
           timestamp: Date.now()
         };
@@ -275,7 +276,7 @@ ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "
       if (exactMatch && code) {
         const fullTargetPath = path.join(pluginsDir, exactMatch);
         fs.writeFileSync(fullTargetPath, code, "utf8");
-        delete global.db.sfpPending[senderId];
+        delete app.db.sfpPending[senderId];
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`–  *S A V E  P L U G I N*\n\n` + `┌  ◦  *Status* : Berhasil Diperbarui (Exact Match) 🟢\n` + `│  ◦  *File* : \`${path.basename(exactMatch)}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(exactMatch)}\`\n` + `│  ◦  *Path* : \`plugins/${exactMatch}\`\n` + `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` + `${botFooter}`);
@@ -289,7 +290,7 @@ ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "
           });
         }
         fs.writeFileSync(newFilePath, code, "utf8");
-        delete global.db.sfpPending[senderId];
+        delete app.db.sfpPending[senderId];
         saveDB();
         await ctx.react("✨");
         return ctx.reply(`–  *S A V E  P L U G I N*\n\n` + `┌  ◦  *Status* : Plugin Baru Berhasil Dibuat (Auto-Add) ✨\n` + `│  ◦  *File* : \`${path.basename(normalizedInput)}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(normalizedInput)}\`\n` + `│  ◦  *Path* : \`plugins/${normalizedInput}\`\n` + `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` + `${botFooter}`);

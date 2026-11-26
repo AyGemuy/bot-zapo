@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,37 +7,37 @@ import {
 const GAME_TYPES = {
   gambar: {
     name: "Tebak Gambar",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-gambar`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-gambar`,
     emoji: "🖼️"
   },
   hewan: {
     name: "Tebak Hewan",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-hewan`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-hewan`,
     emoji: "🦁"
   },
   kabupaten: {
     name: "Tebak Kabupaten",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-kabupaten`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-kabupaten`,
     emoji: "🏛️"
   },
   logo: {
     name: "Tebak Logo",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-logo`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-logo`,
     emoji: "📱"
   },
   heroml: {
     name: "Tebak Hero MLBB",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-hero-ml`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-hero-ml`,
     emoji: "⚔️"
   },
   genshin: {
     name: "Tebak Genshin",
-    url: `${global.bot?.api?.wudysoft}/api/game/tebak-hero-genshin`,
+    url: `${app.config?.api?.wudysoft}/api/game/tebak-hero-genshin`,
     emoji: "✨"
   }
 };
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -81,7 +82,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildTebakShowcaseCanvasHtml(gameName, rawImage, clue, question, status = "QUESTION", answer = "") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#38bdf8";
@@ -262,11 +263,11 @@ function buildTebakShowcaseCanvasHtml(gameName, rawImage, clue, question, status
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.tebak) global.db.tebak = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.tebak) app.db.tebak = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -275,8 +276,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -300,9 +301,9 @@ async function fetchMediaBuffer(url) {
   return null;
 }
 async function sendNeoxrTebak(sock, ctx, chatId, textContent, buttons, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -401,12 +402,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.tebak[chatId]) return;
+      if (!app.db.tebak[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.tebak[chatId];
+      const session = app.db.tebak[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.tebak[chatId];
+        delete app.db.tebak[chatId];
         saveDB();
         return;
       }
@@ -424,10 +425,10 @@ export default {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain Cerdas";
         const senderJid = ctx?.sender;
-        delete global.db.tebak[chatId];
+        delete app.db.tebak[chatId];
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].exp = (global.db.user[senderJid].exp || 0) + 250;
+          app.db.user[senderJid].exp = (app.db.user[senderJid].exp || 0) + 250;
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
@@ -488,12 +489,12 @@ Jawaban "${userText}" kurang tepat. Amati visualnya kembali dan coba lagi!`;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = `${app.config?.footer || botName}`;
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       initDB();
-      if (global.db.tebak[chatId]) {
-        const session = global.db.tebak[chatId];
+      if (app.db.tebak[chatId]) {
+        const session = app.db.tebak[chatId];
         if (rawText.includes("--clue") || rawText.includes("--hint") || rawText.includes("hint")) {
           const hintButtons = [{
             name: "quick_reply",
@@ -522,7 +523,7 @@ _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
           const answer = session.answer;
           const hintMessage = session.hintMessage;
           const rawImageUrl = session.rawImageUrl;
-          delete global.db.tebak[chatId];
+          delete app.db.tebak[chatId];
           saveDB();
           const revealCanvasHtml = buildTebakShowcaseCanvasHtml(gameName, rawImageUrl, session.clue, session.question, "REVEALED", answer);
           const {
@@ -705,7 +706,7 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
       }];
       const sentMsg = await sendNeoxrTebak(sock, ctx, chatId, bodyText, buttons, quotedMsg, prefix, cardBuffer, cardUrl);
       const questionMsgId = sentMsg?.key?.id;
-      global.db.tebak[chatId] = {
+      app.db.tebak[chatId] = {
         questionMsgId: questionMsgId,
         gameKey: selectedKey,
         gameName: gameConfig.name,
@@ -720,9 +721,9 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.tebak[chatId] && Date.now() >= global.db.tebak[chatId].expireTime) {
-          const current = global.db.tebak[chatId];
-          delete global.db.tebak[chatId];
+        if (app.db.tebak[chatId] && Date.now() >= app.db.tebak[chatId].expireTime) {
+          const current = app.db.tebak[chatId];
+          delete app.db.tebak[chatId];
           saveDB();
           const timeoutCanvasHtml = buildTebakShowcaseCanvasHtml(current.gameName, current.rawImageUrl, current.clue, current.question, "TIMEOUT", current.answer);
           const {

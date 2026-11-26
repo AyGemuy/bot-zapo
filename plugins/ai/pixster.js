@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/pixster`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/pixster`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.pixsterAi) global.db.pixsterAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.pixsterAi) app.db.pixsterAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -90,8 +91,8 @@ function parseResponseText(resData) {
 function recordSession(chatId, messageId, model, lastMedia) {
   if (!chatId) return;
   initDB();
-  if (!global.db.pixsterAi[chatId]) {
-    global.db.pixsterAi[chatId] = {
+  if (!app.db.pixsterAi[chatId]) {
+    app.db.pixsterAi[chatId] = {
       model: model || "gpt-5-nano",
       last_media: lastMedia || null,
       msgIds: [],
@@ -100,7 +101,7 @@ function recordSession(chatId, messageId, model, lastMedia) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.pixsterAi[chatId];
+  const s = app.db.pixsterAi[chatId];
   if (model) s.model = model;
   if (lastMedia) s.last_media = lastMedia;
   if (messageId) {
@@ -127,12 +128,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.pixsterAi[chatId]) return;
+      if (!app.db.pixsterAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.pixsterAi[chatId];
+      const sessionData = app.db.pixsterAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.pixsterAi[chatId];
+        delete app.db.pixsterAi[chatId];
         saveDB();
         return;
       }
@@ -220,8 +221,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.pixsterAi[chatId]) {
-          delete global.db.pixsterAi[chatId];
+        if (app.db.pixsterAi[chatId]) {
+          delete app.db.pixsterAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Pixster AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -231,7 +232,7 @@ export default {
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.pixsterAi[chatId];
+      const existingSession = app.db.pixsterAi[chatId];
       if (flags.setmodel) {
         const chosenModel = String(flags.setmodel).trim();
         recordSession(chatId, null, chosenModel, existingSession?.last_media);

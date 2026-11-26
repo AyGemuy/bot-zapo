@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -21,8 +22,8 @@ export default {
   example: "Reply audio/voice note dengan perintah .recognize atau ketik .recognize <url_audio>",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const targetQuoted = ctx.quoted || ctx;
@@ -48,7 +49,7 @@ export default {
       }
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/tools/recognize-audio/v2`, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/tools/recognize-audio/v2`, {
         audio: audioUrl
       }, {
         headers: {
@@ -75,7 +76,7 @@ export default {
       const spotifyUrl = spotifyTrackId ? `https://open.spotify.com/track/${spotifyTrackId}` : "";
       const ytVid = ext.youtube?.vid || "";
       const youtubeUrl = ytVid ? `https://youtu.be/${ytVid}` : "";
-      let bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      let bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       if (ytVid) {
         bannerMedia = `https://i.ytimg.com/vi/${ytVid}/hqdefault.jpg`;
       }
@@ -151,7 +152,7 @@ export default {
           },
           limited_time_offer: {
             text: `${title} - ${artist}`,
-            url: spotifyUrl || youtubeUrl || `${global.bot?.api?.wudysoft}`,
+            url: spotifyUrl || youtubeUrl || `${app.config?.api?.wudysoft}`,
             copy_code: `${title} - ${artist}`,
             expiration_time: Date.now() + 3600 * 1e3
           }

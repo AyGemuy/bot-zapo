@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/kaze/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/kaze/v1`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 12e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.kaze) global.db.kaze = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.kaze) app.db.kaze = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -76,8 +77,8 @@ async function requestKazeAI(payload) {
 function recordSessionMessage(chatId, messageId, returnedSession, returnedToken) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.kaze[chatId]) {
-    global.db.kaze[chatId] = {
+  if (!app.db.kaze[chatId]) {
+    app.db.kaze[chatId] = {
       session: returnedSession || null,
       token: returnedToken || null,
       msgIds: [],
@@ -86,7 +87,7 @@ function recordSessionMessage(chatId, messageId, returnedSession, returnedToken)
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.kaze[chatId];
+  const s = app.db.kaze[chatId];
   if (returnedSession) s.session = returnedSession;
   if (returnedToken) s.token = returnedToken;
   if (!Array.isArray(s.msgIds)) s.msgIds = [];
@@ -113,12 +114,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.kaze[chatId]) return;
+      if (!app.db.kaze[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.kaze[chatId];
+      const sessionData = app.db.kaze[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.kaze[chatId];
+        delete app.db.kaze[chatId];
         saveDB();
         return;
       }
@@ -228,8 +229,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.kaze[chatId]) {
-          delete global.db.kaze[chatId];
+        if (app.db.kaze[chatId]) {
+          delete app.db.kaze[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Kaze AI berhasil direset!* Topik baru dimulai.");
         }
@@ -277,7 +278,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
           }
         }
       }
-      const existingSession = global.db.kaze[chatId];
+      const existingSession = app.db.kaze[chatId];
       const sessionToUse = flags.session || existingSession?.session || null;
       const tokenToUse = flags.token || existingSession?.token || null;
       const bodyPayload = {

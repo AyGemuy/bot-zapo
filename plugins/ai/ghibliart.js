@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_URL = `${global.bot?.api?.wudysoft}/api/ai/img2img/ghibli/v5`;
+const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v5`;
 const DEFAULT_PROMPT = "Ghibli art style";
 const CONFIG = {
   TIMEOUT: 9e4,

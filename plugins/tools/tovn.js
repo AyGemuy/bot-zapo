@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -12,8 +13,8 @@ export default {
   example: "Reply video / audio dengan .tovn",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -56,10 +57,10 @@ const HEIST_ROLES = {
 };
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0,
       jail: 0
     };
@@ -68,15 +69,15 @@ function initDB(jid = null) {
 
 function saveDB() {
   if (typeof db?.write === "function") {
-    db.write(global.db);
+    db.write(app.db);
   }
 }
 
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 export default {
@@ -94,14 +95,14 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const jailReleaseTime = global.db.user[senderJid]?.jail || 0;
+      const jailReleaseTime = app.db.user[senderJid]?.jail || 0;
       if (jailReleaseTime > 0) {
         if (Date.now() < jailReleaseTime) {
           if (Math.random() < .25 && typeof ctx?.react === "function") {
             await ctx.react("🚨");
           }
         } else {
-          global.db.user[senderJid].jail = 0;
+          app.db.user[senderJid].jail = 0;
           saveDB();
         }
       }
@@ -114,8 +115,8 @@ export default {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Heist Syndicate`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Heist Syndicate`;
       const userName = ctx.pushname || senderJid.split("@")[0];
       const command = (ctx.command || "").toLowerCase();
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
@@ -123,7 +124,7 @@ export default {
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -234,7 +235,7 @@ Operasi perampokan resmi dibatalkan oleh kapten sindikat.`);
         if (!activeHeists.has(chatId)) {
           return ctx.reply(`❌ Belum ada lobi operasi. Ketik *${prefix}heist* untuk merencanakan perampokan.`);
         }
-        const jailTime = global.db.user[senderJid]?.jail || 0;
+        const jailTime = app.db.user[senderJid]?.jail || 0;
         if (jailTime > Date.now()) {
           const sisaDetik = Math.ceil((jailTime - Date.now()) / 1e3);
           return ctx.reply(`❌ Anda masih berada di dalam sel tahanan selama *${sisaDetik} detik* lagi.`);
@@ -335,7 +336,7 @@ ${crewLines}`;
             allParticipants.forEach(pj => {
               addExp(pj, -penalty);
               initDB(pj);
-              global.db.user[pj].jail = releaseAt;
+              app.db.user[pj].jail = releaseAt;
             });
             saveDB();
             const prisonerLines = allParticipants.map((u, idx, arr) => {
@@ -374,7 +375,7 @@ ${prisonerLines}`;
           buttonTitle: "Ambil Peran"
         });
       }
-      const jailTime = global.db.user[senderJid]?.jail || 0;
+      const jailTime = app.db.user[senderJid]?.jail || 0;
       if (jailTime > Date.now()) {
         const remaining = Math.ceil((jailTime - Date.now()) / 1e3);
         return ctx.reply(`❌ Anda masih berada di dalam sel tahanan selama *${remaining} detik* lagi.`);

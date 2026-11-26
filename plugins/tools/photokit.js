@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/photokit`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
 const CONFIG = {
   TIMEOUT: 18e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -58,8 +59,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • PhotoKit Studio`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • PhotoKit Studio`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,

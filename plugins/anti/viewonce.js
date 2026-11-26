@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   areJidsSameUser
 } from "../../core/wa/index.js";
@@ -19,8 +20,8 @@ export default {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
-      const groupData = global.db?.group?.[ctx.chat] || {};
-      const isAntiViewOnce = groupData?.antiviewonce === true || global.bot?.antiviewonce === true;
+      const groupData = app.db?.group?.[ctx.chat] || {};
+      const isAntiViewOnce = groupData?.antiviewonce === true || app.config?.antiviewonce === true;
       if (!isAntiViewOnce) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const innerMessage = rawMsgObj?.ephemeralMessage?.message || rawMsgObj?.viewOnceMessage?.message || rawMsgObj?.viewOnceMessageV2?.message || rawMsgObj?.viewOnceMessageV2Extension?.message || rawMsgObj?.viewOnceMessageV3?.message || rawMsgObj;
@@ -42,7 +43,7 @@ export default {
       }, {
         quoted: msg
       }).catch(() => {});
-      const forwardFn = copyNForward || global.copyNForward || sock.copyNForward;
+      const forwardFn = copyNForward || app.runtime.copyNForward || sock.copyNForward;
       if (typeof forwardFn === "function") {
         await forwardFn(sock, targetJid, rawMsgObj, false, {}, msg);
       } else {

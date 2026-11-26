@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -22,7 +23,7 @@ export default {
       } else if (rawQuery.includes("--dirasakan") || rawQuery.includes("dirasakan") || rawQuery.includes("-d")) {
         type = "dirasakan";
       }
-      const endpoint = `${global.bot?.api?.wudysoft}/api/info/gempa?type=${type}`;
+      const endpoint = `${app.config?.api?.wudysoft}/api/info/gempa?type=${type}`;
       const response = await axios.get(endpoint, {
         timeout: 15e3
       });
@@ -144,7 +145,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           }]
         }];
       }
-      const footerText = `${global.bot?.name || "WudysoftBot"} • BMKG Indonesia`;
+      const footerText = `${app.config?.name || "WudysoftBot"} • BMKG Indonesia`;
       const buttons = [{
         name: "single_select",
         buttonParamsJson: JSON.stringify({

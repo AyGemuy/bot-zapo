@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -51,19 +52,19 @@ const CAREER_LADDER = {
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.employees) global.db.employees = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.employees) app.db.employees = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0
     };
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -76,8 +77,8 @@ function checkIsBadword(text) {
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 
@@ -103,7 +104,7 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const emp = global.db.employees[senderJid];
+      const emp = app.db.employees[senderJid];
       if (!emp) return;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
       if (!text) return;
@@ -129,8 +130,8 @@ export default {
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Corporate Office`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Corporate Office`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
@@ -139,7 +140,7 @@ export default {
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -170,8 +171,8 @@ export default {
         }
       };
       if (command === "lamar") {
-        if (global.db.employees[senderJid]) {
-          const cur = global.db.employees[senderJid];
+        if (app.db.employees[senderJid]) {
+          const cur = app.db.employees[senderJid];
           const role = CAREER_LADDER[cur.roleId] || CAREER_LADDER.intern;
           return ctx.reply(`–  *E M P L O Y M E N T*
 
@@ -182,7 +183,7 @@ Anda sudah memiliki pekerjaan di perusahaan ini.
 └  ◦  *Action* : Ketik ${prefix}profilkerja untuk memeriksa rapor kerja.`);
         }
         const employeeName = ctx.args?.join(" ") || userName;
-        global.db.employees[senderJid] = {
+        app.db.employees[senderJid] = {
           name: employeeName,
           roleId: "intern",
           kpi: 70,
@@ -224,7 +225,7 @@ Ketik *${prefix}clockin* untuk memulai shift kerja hari ini.`;
           title: "✦ Penerimaan Karyawan ✦"
         });
       }
-      if (!global.db.employees[senderJid] && command !== "kantor") {
+      if (!app.db.employees[senderJid] && command !== "kantor") {
         return ctx.reply(`–  *C O R P O R A T I O N*
 
 Anda belum terdaftar sebagai karyawan perusahaan.
@@ -232,12 +233,12 @@ Anda belum terdaftar sebagai karyawan perusahaan.
 ┌  ◦  *Status* : Pengangguran
 └  ◦  *Apply* : ${prefix}lamar [Nama Lengkap]`);
       }
-      const emp = global.db.employees[senderJid];
+      const emp = app.db.employees[senderJid];
       const currentRole = emp ? CAREER_LADDER[emp.roleId] || CAREER_LADDER.intern : null;
       if (command === "kantor" || command === "kerja") {
-        const totalStaff = Object.keys(global.db.employees).length;
+        const totalStaff = Object.keys(app.db.employees).length;
         let onlineCount = 0;
-        for (const [_, data] of Object.entries(global.db.employees)) {
+        for (const [_, data] of Object.entries(app.db.employees)) {
           if (data.status === "WORKING" || data.status === "LEMBUR") onlineCount++;
         }
         const body = `Hi ${userName}!
@@ -625,15 +626,15 @@ Tag bawahan yang ingin Anda beri surat peringatan.
           return ctx.reply("❌ Anda tidak bisa melayangkan SP ke diri Anda sendiri.");
         }
         initDB(target);
-        if (!global.db.employees[target]) {
+        if (!app.db.employees[target]) {
           return ctx.reply("❌ Orang tersebut belum terdaftar sebagai karyawan perusahaan.");
         }
-        const targetEmp = global.db.employees[target];
+        const targetEmp = app.db.employees[target];
         const reason = ctx.args?.slice(1).join(" ") || "Melanggar tata tertib dan disiplin kantor";
         targetEmp.spLevel = (targetEmp.spLevel || 0) + 1;
         targetEmp.kpi = Math.max(0, (targetEmp.kpi || 0) - 20);
         if (targetEmp.spLevel >= 3) {
-          delete global.db.employees[target];
+          delete app.db.employees[target];
           saveDB();
           const phkText = `–  *T E R M I N A T I O N*
 

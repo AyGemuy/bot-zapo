@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const CRATE_REWARDS = {
@@ -295,7 +296,7 @@ function generateInventoryHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -361,7 +362,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const action = (ctx.cmd || "").toLowerCase();
       const target = (ctx.args[0] || "").toLowerCase();
@@ -411,12 +412,12 @@ export default {
         }
         if ((user.inventory.weapon[itemKey] || 0) > 0) {
           user.equipped.weapon = itemKey;
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("⚔️");
           return ctx.reply(`–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`);
         } else if ((user.inventory.armor[itemKey] || 0) > 0) {
           user.equipped.armor = itemKey;
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("🛡️");
           return ctx.reply(`–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`);
         } else {
@@ -438,7 +439,7 @@ export default {
         user.money = (Number(user.money) || 0) + rewardMoney;
         user.exp = (Number(user.exp) || 0) + rewardExp;
         user.inventory.nature.bait = (user.inventory.nature.bait || 0) + cfg.bait;
-        db.write(global.db);
+        db.write(app.db);
         await ctx.react("🎁");
         const openText = `–  *C R A T E  R E W A R D*\n\n` + `Berhasil membuka peti ${crateType.toUpperCase()} CRATE.\n\n` + `┌  ◦  *Balance* : +Rp ${rewardMoney.toLocaleString("id-ID")}\n` + `│  ◦  *Exp* : +${rewardExp} XP\n` + `│  ◦  *Bait* : +${cfg.bait} Pcs\n` + `└  ◦  *Remaining* : ${user.inventory.crate[crateType]} Crates\n\n` + `Gunakan tombol di bawah untuk membuka kembali atau memeriksa tas.`;
         const openButtons = [{

@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/chatday`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/chatday`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -11,11 +12,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.chatDay) global.db.chatDay = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.chatDay) app.db.chatDay = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -24,8 +25,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -71,8 +72,8 @@ async function requestChatDay(payload) {
 function recordSessionMessage(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.chatDay[chatId]) {
-    global.db.chatDay[chatId] = {
+  if (!app.db.chatDay[chatId]) {
+    app.db.chatDay[chatId] = {
       conversation_id: null,
       visitor_id: null,
       model: "chatday/ai-chat",
@@ -83,7 +84,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.chatDay[chatId];
+  const s = app.db.chatDay[chatId];
   if (sessionData.conversation_id !== undefined) s.conversation_id = sessionData.conversation_id;
   if (sessionData.visitor_id !== undefined) s.visitor_id = sessionData.visitor_id;
   if (sessionData.model !== undefined) s.model = sessionData.model;
@@ -112,12 +113,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.chatDay[chatId]) return;
+      if (!app.db.chatDay[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.chatDay[chatId];
+      const sessionData = app.db.chatDay[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.chatDay[chatId];
+        delete app.db.chatDay[chatId];
         saveDB();
         return;
       }
@@ -192,8 +193,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.chatDay[chatId]) {
-          delete global.db.chatDay[chatId];
+        if (app.db.chatDay[chatId]) {
+          delete app.db.chatDay[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi ChatDay AI berhasil direset!* Riwayat percakapan telah dibersihkan.");
         }
@@ -228,7 +229,7 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.chatDay[chatId];
+      const existingSession = app.db.chatDay[chatId];
       const modelToUse = flags.model || existingSession?.model || "chatday/ai-chat";
       const convToUse = flags.conversation_id || existingSession?.conversation_id || null;
       const visitorToUse = flags.visitor_id || existingSession?.visitor_id || null;

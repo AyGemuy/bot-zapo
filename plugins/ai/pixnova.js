@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -114,7 +115,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
         },
         ...flags
       };
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/pixnova/v1`, body, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/pixnova/v1`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

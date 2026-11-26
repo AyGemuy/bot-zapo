@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/misc/voice/imyfone`;
+const API_URL = `${app.config?.api?.wudysoft}/api/misc/voice/imyfone`;
 const DEFAULT_VOICE_ID = "0001";
 
 function parseFlags(input = "") {
@@ -85,8 +86,8 @@ export default {
   example: "imyfone --text 'Halo selamat pagi' atau imyfone --search naruto",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
     try {
@@ -138,7 +139,7 @@ export default {
         }];
         const apiAccents = (Array.isArray(topVoice.accent) ? topVoice.accent : []).join(", ") || "-";
         const bodyText = `– *I M Y F O N E  -  S E A R C H*\n\n` + `┌ ◦ *Name* : ${topVoice.voice_name || "-"}\n` + `│ ◦ *Type* : ${topVoice.voice_type || "-"}\n` + `│ ◦ *Age* : ${topVoice.voice_age || "-"}\n` + `│ ◦ *Voice ID* : ${topVoice.voice_id || "-"}\n` + `└ ◦ *Accents* : ${apiAccents}\n\n` + `_Pilih model suara pada menu di bawah:_\n\n` + `${footer}`;
-        const bannerMedia = topVoice.avatar_url || topVoice.avatar_url_webp || global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = topVoice.avatar_url || topVoice.avatar_url_webp || app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {

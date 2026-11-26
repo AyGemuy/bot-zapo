@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const USABLE_ITEMS = {
@@ -309,7 +310,7 @@ function generateUseHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -354,7 +355,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 async function handleUseAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   const parts = rawText.split(/\s+/);
   const itemKey = (parts[1] || "").toLowerCase().replace(/\s+/g, "_");
   const qty = Math.max(1, parseInt(parts[2]) || 1);
@@ -378,7 +379,7 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   user.mana = Math.min(user.manaMax || 50, (user.mana || 0) + totalManaHeal);
   const realHpGained = user.hp - hpBefore;
   const realManaGained = user.mana - manaBefore;
-  db.write(global.db);
+  db.write(app.db);
   await ctx.react("🧪");
   const html = generateUseHTML({
     playerName: userName,
@@ -475,7 +476,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const itemKey = ctx.args[0]?.toLowerCase().replace(/\s+/g, "_");
       const qty = Math.max(1, parseInt(ctx.args[1]) || 1);

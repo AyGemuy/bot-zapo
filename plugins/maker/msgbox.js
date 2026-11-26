@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -106,7 +107,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
         btnBg: flags.btnBg || "#c0c0c0",
         ...flags
       };
-      const endpoint = `${global.bot?.api?.wudysoft}/api/maker/message`;
+      const endpoint = `${app.config?.api?.wudysoft}/api/maker/message`;
       const response = await axios.post(endpoint, payload, {
         headers: {
           "Content-Type": "application/json",

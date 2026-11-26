@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/zyra`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/zyra`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.zyraAi) global.db.zyraAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.zyraAi) app.db.zyraAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -87,8 +88,8 @@ async function requestZyraAi(payload = {}) {
 function recordSession(chatId, messageId, updatedHistory, model, lastMedia) {
   if (!chatId) return;
   initDB();
-  if (!global.db.zyraAi[chatId]) {
-    global.db.zyraAi[chatId] = {
+  if (!app.db.zyraAi[chatId]) {
+    app.db.zyraAi[chatId] = {
       history: [],
       model: model || "gemini-2.5-flash",
       last_media: lastMedia || null,
@@ -98,7 +99,7 @@ function recordSession(chatId, messageId, updatedHistory, model, lastMedia) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.zyraAi[chatId];
+  const s = app.db.zyraAi[chatId];
   if (Array.isArray(updatedHistory) && updatedHistory.length > 0) {
     s.history = updatedHistory.slice(-20);
   }
@@ -128,12 +129,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.zyraAi[chatId]) return;
+      if (!app.db.zyraAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.zyraAi[chatId];
+      const sessionData = app.db.zyraAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.zyraAi[chatId];
+        delete app.db.zyraAi[chatId];
         saveDB();
         return;
       }
@@ -221,8 +222,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.zyraAi[chatId]) {
-          delete global.db.zyraAi[chatId];
+        if (app.db.zyraAi[chatId]) {
+          delete app.db.zyraAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Zyra AI berhasil direset!* Silakan mulai obrolan baru.");
         }
@@ -230,7 +231,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!rawText && !isMedia) {
-        const sessionData = global.db.zyraAi[chatId];
+        const sessionData = app.db.zyraAi[chatId];
         const activeModel = sessionData?.model || "gemini-2.5-flash";
         const guideText = `–  *Z Y R A  A I*
 
@@ -274,7 +275,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
         }
       }
       const isImageGen = flags.is_image === true || flags.mode === "image";
-      const existingSession = global.db.zyraAi[chatId];
+      const existingSession = app.db.zyraAi[chatId];
       const activeMedia = uploadedMediaUrl || flags.media || null;
       const modelToUse = flags.model || existingSession?.model || "gemini-2.5-flash";
       if (isImageGen) {

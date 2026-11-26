@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/naturalreaders`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -25,11 +26,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.nrGemini) global.db.nrGemini = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.nrGemini) app.db.nrGemini = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -38,8 +39,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -90,8 +91,8 @@ async function requestNrGemini(payload) {
 function recordSession(chatId, messageId, userPrompt, botReply, model) {
   if (!chatId) return;
   initDB();
-  if (!global.db.nrGemini[chatId]) {
-    global.db.nrGemini[chatId] = {
+  if (!app.db.nrGemini[chatId]) {
+    app.db.nrGemini[chatId] = {
       model: model || CONFIG.DEFAULT_MODEL,
       history: [],
       msgIds: [],
@@ -100,7 +101,7 @@ function recordSession(chatId, messageId, userPrompt, botReply, model) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.nrGemini[chatId];
+  const s = app.db.nrGemini[chatId];
   if (model) s.model = model;
   if (!Array.isArray(s.history)) s.history = [];
   if (userPrompt && botReply) {
@@ -144,12 +145,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.nrGemini[chatId]) return;
+      if (!app.db.nrGemini[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.nrGemini[chatId];
+      const sessionData = app.db.nrGemini[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.nrGemini[chatId];
+        delete app.db.nrGemini[chatId];
         saveDB();
         return;
       }
@@ -211,11 +212,11 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • NaturalReaders Gemini`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • NaturalReaders Gemini`;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.nrGemini[chatId]) {
-          delete global.db.nrGemini[chatId];
+        if (app.db.nrGemini[chatId]) {
+          delete app.db.nrGemini[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Natural Gemini berhasil direset!* Silakan mulai topik baru.");
         }
@@ -253,7 +254,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.nrGemini[chatId];
+      const existingSession = app.db.nrGemini[chatId];
       const modelToUse = flags.model || existingSession?.model || CONFIG.DEFAULT_MODEL;
       const bodyPayload = {
         action: "ask",

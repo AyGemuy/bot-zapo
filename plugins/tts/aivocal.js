@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v59`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v59`,
   DEFAULT_VOICE: "af_kore",
   DEFAULT_VOICE_NAME: "Kore (American Female)",
   DEFAULT_EMOTION: "calm",
@@ -18,11 +19,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.aiVocalTTS) global.db.aiVocalTTS = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.aiVocalTTS) app.db.aiVocalTTS = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -31,8 +32,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -83,8 +84,8 @@ export default {
   example: "aivocal --list\naivocal Hello good morning!\naivocal Wow that's amazing! --emotion happy\naivocal --setemotion angry\naivocal --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -92,14 +93,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.aiVocalTTS[senderId] || null;
+      const userSession = app.db.aiVocalTTS[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.aiVocalTTS[senderId]) {
-          delete global.db.aiVocalTTS[senderId];
+        if (app.db.aiVocalTTS[senderId]) {
+          delete app.db.aiVocalTTS[senderId];
           saveDB();
         }
         return ctx.reply(`– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` + `│ ◦ *Default Emotion* : ${CONFIG.DEFAULT_EMOTION}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG.toUpperCase()}\n` + `└ ◦ *Action* : Ketik ${prefix}aivocal --list untuk melihat daftar suara.\n\n` + `${footer}`);
@@ -119,8 +120,8 @@ export default {
         if (!validEmotions.includes(targetEmotion)) {
           return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Emosi "${targetEmotion}" tidak valid.\n` + `└ ◦ *Pilihan Emosi* : ${validEmotions.join(", ")}\n\n` + `${footer}`);
         }
-        if (!global.db.aiVocalTTS[senderId]) {
-          global.db.aiVocalTTS[senderId] = {
+        if (!app.db.aiVocalTTS[senderId]) {
+          app.db.aiVocalTTS[senderId] = {
             voice: CONFIG.DEFAULT_VOICE,
             name: CONFIG.DEFAULT_VOICE_NAME,
             emotion: targetEmotion,
@@ -128,8 +129,8 @@ export default {
             updatedAt: Date.now()
           };
         } else {
-          global.db.aiVocalTTS[senderId].emotion = targetEmotion;
-          global.db.aiVocalTTS[senderId].updatedAt = Date.now();
+          app.db.aiVocalTTS[senderId].emotion = targetEmotion;
+          app.db.aiVocalTTS[senderId].updatedAt = Date.now();
         }
         saveDB();
         await ctx.react("✅");
@@ -146,7 +147,7 @@ export default {
           speed: Number(flags.speed) || userSession?.speed || 1,
           updatedAt: Date.now()
         };
-        global.db.aiVocalTTS[senderId] = newSession;
+        app.db.aiVocalTTS[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Emotion* : ${newSession.emotion.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}aivocal <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -280,8 +281,8 @@ export default {
       if (!audioBase64) {
         throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari AIVocal.");
       }
-      if (!global.db.aiVocalTTS[senderId]) {
-        global.db.aiVocalTTS[senderId] = {
+      if (!app.db.aiVocalTTS[senderId]) {
+        app.db.aiVocalTTS[senderId] = {
           voice: selectedVoice,
           name: result.voice_name || "Custom Voice",
           emotion: selectedEmotion,
@@ -289,11 +290,11 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.aiVocalTTS[senderId].voice = selectedVoice;
-        if (result.voice_name) global.db.aiVocalTTS[senderId].name = result.voice_name;
-        global.db.aiVocalTTS[senderId].emotion = selectedEmotion;
-        global.db.aiVocalTTS[senderId].speed = selectedSpeed;
-        global.db.aiVocalTTS[senderId].updatedAt = Date.now();
+        app.db.aiVocalTTS[senderId].voice = selectedVoice;
+        if (result.voice_name) app.db.aiVocalTTS[senderId].name = result.voice_name;
+        app.db.aiVocalTTS[senderId].emotion = selectedEmotion;
+        app.db.aiVocalTTS[senderId].speed = selectedSpeed;
+        app.db.aiVocalTTS[senderId].updatedAt = Date.now();
       }
       saveDB();
       const audioBuffer = Buffer.from(audioBase64, "base64");

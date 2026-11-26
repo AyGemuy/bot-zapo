@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 const ORE_TABLE = [{
   key: "ores.stone",
@@ -102,10 +103,10 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • RPG Mining`;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const user = app.db.user[ctx.sender];
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • RPG Mining`;
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const senderNum = ctx.sender.split("@")[0];
@@ -188,7 +189,7 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
       user.cooldown = user.cooldown || {};
       user.cooldown.mine = now;
       const lvlResult = checkLevelUp(user);
-      db.write(global.db);
+      db.write(app.db);
       const lootLines = minedLoot.length ? minedLoot.map((item, idx) => {
         const isLast = idx === minedLoot.length - 1;
         const branch = isLast ? "└" : "│";

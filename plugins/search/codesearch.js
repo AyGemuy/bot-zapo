@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -124,8 +125,8 @@ export default {
   example: "codesearch aygemuy atau codesearch --select 1",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -204,7 +205,7 @@ export default {
         };
         const {
           data
-        } = await axios.post(`${global.bot?.api?.wudysoft}/api/search/code/v2`, payload, {
+        } = await axios.post(`${app.config?.api?.wudysoft}/api/search/code/v2`, payload, {
           headers: {
             "Content-Type": "application/json",
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted
@@ -27,7 +28,7 @@ export default {
     if (typeof db?.ensureUser === "function") {
       db.ensureUser(userJid, ctx.pushname || senderNumber);
     }
-    const userObj = ctx.user || global.db?.user?.[userJid];
+    const userObj = ctx.user || app.db?.user?.[userJid];
     if (userObj) {
       userObj.afk = {
         afkTime: Date.now(),
@@ -35,7 +36,7 @@ export default {
       };
     }
     if (typeof db?.write === "function") {
-      db.write(global.db);
+      db.write(app.db);
     }
     await ctx.react("💤").catch(() => {});
     const timeNow = new Date().toLocaleTimeString("id-ID", {
@@ -53,8 +54,8 @@ Sistem akan otomatis memberitahu siapa saja yang menandai Anda.`;
     const rawMentions = [userJid, `${senderNumber}@s.whatsapp.net`, ...ctx.mentionedJid || [], ...ctx.mentions || [], ...ctx.quoted?.sender ? [ctx.quoted.sender] : [], ...parseMention(reason), ...parseMention(text)];
     const cleanMentions = [...new Set(rawMentions.filter(Boolean).map(j => {
       let clean = decodeJid(String(j).trim());
-      if (clean.endsWith("@lid") && global.lidPhoneCache?.has(clean)) {
-        clean = global.lidPhoneCache.get(clean);
+      if (clean.endsWith("@lid") && app.caches.lidToPhone?.has(clean)) {
+        clean = app.caches.lidToPhone.get(clean);
       }
       const num = clean.split("@")[0].replace(/\D/g, "");
       return num.length >= 6 ? `${num}@s.whatsapp.net` : null;

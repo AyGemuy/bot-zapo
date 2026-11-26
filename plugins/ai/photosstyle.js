@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_URL = `${global.bot?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
+const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
 const VALID_TEMPLATES = ["photo-to-ghibli-anime", "photo-to-cubism", "photo-to-rick-and-morty", "photo-to-gta", "photo-to-sims", "photo-to-south-park-character", "photo-to-claymation"];
 const DEFAULT_TEMPLATE = "photo-to-ghibli-anime";
 const CONFIG = {
@@ -79,8 +80,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • PhotosStyle AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • PhotosStyle AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,
@@ -119,7 +120,7 @@ Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto Anda.
 └  ◦  *Default Ratio* : \`2:3\`
 
 Silakan tentukan style melalui menu pilihan tombol di bawah ini:`;
-        const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {

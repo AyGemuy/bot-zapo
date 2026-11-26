@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -9,8 +10,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const botName = global.bot?.name || "Paimon-bot";
-    const botFooter = global.bot?.footer || `${botName} • Sonic Meme Generator`;
+    const botName = app.config?.name || "Paimon-bot";
+    const botFooter = app.config?.footer || `${botName} • Sonic Meme Generator`;
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const n = Math.floor(Math.random() * 33) + 1;

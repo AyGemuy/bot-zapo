@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/ai/lupin-ai`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/ai/lupin-ai`;
 const CONFIG = {
   DEFAULT_MODEL: "fal-ai/nano-banana",
   TIMEOUT: 45e3,
@@ -30,8 +31,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Lupin AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Lupin AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *L U P I N  A I*

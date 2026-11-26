@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v55`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v55`,
   DEFAULT_SLUG: "anime-girl",
   DEFAULT_VOICE: 0,
   DEFAULT_LANG: "id",
@@ -17,11 +18,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.anyVoiceLab) global.db.anyVoiceLab = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.anyVoiceLab) app.db.anyVoiceLab = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,8 +31,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -82,8 +83,8 @@ export default {
   example: "anyvoicelab --list\nanyvoicelab Halo selamat pagi\nanyvoicelab --slug anime-girl --voice 0 --lang id\nanyvoicelab --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -91,14 +92,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.anyVoiceLab[senderId] || null;
+      const userSession = app.db.anyVoiceLab[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.anyVoiceLab[senderId]) {
-          delete global.db.anyVoiceLab[senderId];
+        if (app.db.anyVoiceLab[senderId]) {
+          delete app.db.anyVoiceLab[senderId];
           saveDB();
         }
         return ctx.reply(`– *A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Slug* : ${CONFIG.DEFAULT_SLUG}\n` + `│ ◦ *Default Voice* : Voice #${CONFIG.DEFAULT_VOICE + 1}\n` + `└ ◦ *Action* : Ketik ${prefix}anyvoicelab --list untuk melihat daftar suara.\n\n` + `${footer}`);
@@ -122,7 +123,7 @@ export default {
           lang: targetLang,
           updatedAt: Date.now()
         };
-        global.db.anyVoiceLab[senderId] = newSession;
+        app.db.anyVoiceLab[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *Slug* : \`${newSession.slug}\`\n` + `│ ◦ *Voice Index* : ${newSession.voice} (${newSession.name})\n` + `│ ◦ *Language* : ${newSession.lang.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}anyvoicelab <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -248,8 +249,8 @@ export default {
       if (!audioBase64) {
         throw new Error(data?.error || result.message || "Gagal mendapatkan audio base64 dari server.");
       }
-      if (!global.db.anyVoiceLab[senderId]) {
-        global.db.anyVoiceLab[senderId] = {
+      if (!app.db.anyVoiceLab[senderId]) {
+        app.db.anyVoiceLab[senderId] = {
           slug: selectedSlug,
           voice: selectedVoice,
           name: result.display_name || `Voice ${selectedVoice + 1}`,
@@ -257,10 +258,10 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.anyVoiceLab[senderId].slug = selectedSlug;
-        global.db.anyVoiceLab[senderId].voice = selectedVoice;
-        global.db.anyVoiceLab[senderId].lang = selectedLang;
-        global.db.anyVoiceLab[senderId].updatedAt = Date.now();
+        app.db.anyVoiceLab[senderId].slug = selectedSlug;
+        app.db.anyVoiceLab[senderId].voice = selectedVoice;
+        app.db.anyVoiceLab[senderId].lang = selectedLang;
+        app.db.anyVoiceLab[senderId].updatedAt = Date.now();
       }
       saveDB();
       const audioBuffer = Buffer.from(audioBase64, "base64");

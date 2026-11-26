@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 import { sendPTT } from "../../lib/audio.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v63`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v63`,
   DEFAULT_VOICE_ID: "af_heart",
   DEFAULT_VOICE_NAME: "Heart (US Female)",
   TIMEOUT: 90000,
@@ -14,11 +15,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.voiceclone) global.db.voiceclone = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.voiceclone) app.db.voiceclone = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -31,8 +32,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[TTSv63 saveDB Error]:", err?.message || err);
@@ -132,7 +133,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "Kokoro AI";
+    const botName = app.config?.name || "Kokoro AI";
     const botFooter = `${botName} • VoiceClone TTS v63`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -144,13 +145,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.voiceclone[senderId] || {};
+      const userSession = app.db.voiceclone[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi Pengguna
       if (flags.reset || rawText === "--reset") {
-        if (global.db.voiceclone[senderId]) {
-          delete global.db.voiceclone[senderId];
+        if (app.db.voiceclone[senderId]) {
+          delete app.db.voiceclone[senderId];
           saveDB();
         }
         return ctx.reply(`– *V O I C E C L O N E  v 6 3*\n\n` +
@@ -169,7 +170,7 @@ export default {
 
         if (usageData?.state) {
           userSession.state = usageData.state;
-          global.db.voiceclone[senderId] = userSession;
+          app.db.voiceclone[senderId] = userSession;
           saveDB();
         }
 
@@ -194,7 +195,7 @@ export default {
         userSession.voice_id = voiceId;
         userSession.voice_name = voiceName;
         userSession.updatedAt = Date.now();
-        global.db.voiceclone[senderId] = userSession;
+        app.db.voiceclone[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");
@@ -220,7 +221,7 @@ export default {
 
         if (voiceData.state) {
           userSession.state = voiceData.state;
-          global.db.voiceclone[senderId] = userSession;
+          app.db.voiceclone[senderId] = userSession;
           saveDB();
         }
 
@@ -344,7 +345,7 @@ export default {
       if (ttsData.result?.remaining_minutes !== undefined) {
         userSession.remaining_minutes = ttsData.result.remaining_minutes;
       }
-      global.db.voiceclone[senderId] = userSession;
+      app.db.voiceclone[senderId] = userSession;
       saveDB();
 
       const audioUrl = ttsData?.result?.audio_url;

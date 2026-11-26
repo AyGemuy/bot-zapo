@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/lengkapi-kalimat`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/lengkapi-kalimat`;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = "QUESTION") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#06b6d4";
@@ -252,11 +253,11 @@ function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = 
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.lengkapiKalimat) global.db.lengkapiKalimat = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.lengkapiKalimat) app.db.lengkapiKalimat = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -265,8 +266,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -292,9 +293,9 @@ function getRawDisplayClue(answer) {
   }).join("");
 }
 async function sendNeoxrLengkapi(sock, ctx, chatId, session, textContent, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -414,12 +415,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.lengkapiKalimat[chatId]) return;
+      if (!app.db.lengkapiKalimat[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.lengkapiKalimat[chatId];
+      const session = app.db.lengkapiKalimat[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.lengkapiKalimat[chatId];
+        delete app.db.lengkapiKalimat[chatId];
         saveDB();
         return;
       }
@@ -433,13 +434,13 @@ export default {
       const cleanAnswer = normalizeText(session.jawaban);
       if (!cleanUser) return;
       if (cleanUser === cleanAnswer) {
-        delete global.db.lengkapiKalimat[chatId];
+        delete app.db.lengkapiKalimat[chatId];
         const senderJid = ctx?.sender || msg?.key?.participant;
         const senderName = ctx?.pushName || ctx?.pushname || "Pemain Cerdas";
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].money = (Number(global.db.user[senderJid].money) || 0) + 3500;
-          global.db.user[senderJid].exp = (Number(global.db.user[senderJid].exp) || 0) + 100;
+          app.db.user[senderJid].money = (Number(app.db.user[senderJid].money) || 0) + 3500;
+          app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 100;
         }
         saveDB();
         const completedSentence = session.pertanyaan.replace(/_{2,}/g, `*${session.jawaban.toUpperCase()}*`);
@@ -510,10 +511,10 @@ Kata "${userText}" belum tepat untuk melengkapi kalimat tersebut. Coba tebakan l
       const chatId = ctx.id;
       initDB();
       if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("batal")) {
-        if (global.db.lengkapiKalimat[chatId]) {
-          const session = global.db.lengkapiKalimat[chatId];
+        if (app.db.lengkapiKalimat[chatId]) {
+          const session = app.db.lengkapiKalimat[chatId];
           const completedSentence = session.pertanyaan.replace(/_{2,}/g, `*${session.jawaban.toUpperCase()}*`);
-          delete global.db.lengkapiKalimat[chatId];
+          delete app.db.lengkapiKalimat[chatId];
           saveDB();
           const revealCanvasHtml = buildLengkapiKalimatCanvasHtml(session.pertanyaan, session.jawaban.toUpperCase(), "REVEALED");
           const {
@@ -548,10 +549,10 @@ _Gunakan perintah \`${prefix}lengkapikalimat\` untuk memulai game baru._`;
         return ctx.reply("❌ Tidak ada sesi Lengkapi Kalimat yang sedang aktif.");
       }
       if (rawText.includes("clue") || rawText.includes("bantuan") || rawText.includes("hint")) {
-        if (!global.db.lengkapiKalimat[chatId]) {
+        if (!app.db.lengkapiKalimat[chatId]) {
           return ctx.reply(`❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}lengkapikalimat*`);
         }
-        const session = global.db.lengkapiKalimat[chatId];
+        const session = app.db.lengkapiKalimat[chatId];
         const clueText = generateClue(session.jawaban);
         const clueMsg = `Hi ${userName}!
 Berikut petunjuk huruf untuk melengkapi kata rumpang.
@@ -564,8 +565,8 @@ Berikut petunjuk huruf untuk melengkapi kata rumpang.
 _Balas langsung pesan ini dengan kata yang tepat!_`;
         return await sendNeoxrLengkapi(sock, ctx, chatId, session, clueMsg, quotedMsg, prefix);
       }
-      if (global.db.lengkapiKalimat[chatId]) {
-        const session = global.db.lengkapiKalimat[chatId];
+      if (app.db.lengkapiKalimat[chatId]) {
+        const session = app.db.lengkapiKalimat[chatId];
         const clueText = generateClue(session.jawaban);
         const activeMsg = `Hi ${userName}!
 Masih ada kuis Lengkapi Kalimat yang sedang berjalan.
@@ -592,7 +593,7 @@ _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
         return ctx.reply("❌ Gagal memuat kuis Lengkapi Kalimat dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 120;
-      global.db.lengkapiKalimat[chatId] = {
+      app.db.lengkapiKalimat[chatId] = {
         pertanyaan: String(data.pertanyaan).trim(),
         jawaban: String(data.jawaban).trim(),
         msgIds: [],
@@ -603,10 +604,10 @@ _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.lengkapiKalimat[chatId] && Date.now() >= global.db.lengkapiKalimat[chatId].expireTime) {
-          const activeSession = global.db.lengkapiKalimat[chatId];
+        if (app.db.lengkapiKalimat[chatId] && Date.now() >= app.db.lengkapiKalimat[chatId].expireTime) {
+          const activeSession = app.db.lengkapiKalimat[chatId];
           const completed = activeSession.pertanyaan.replace(/_{2,}/g, `*${activeSession.jawaban.toUpperCase()}*`);
-          delete global.db.lengkapiKalimat[chatId];
+          delete app.db.lengkapiKalimat[chatId];
           saveDB();
           const timeoutCanvasHtml = buildLengkapiKalimatCanvasHtml(activeSession.pertanyaan, activeSession.jawaban.toUpperCase(), "TIMEOUT");
           const {
@@ -636,9 +637,9 @@ _Ketik \`${prefix}lengkapikalimat\` untuk bermain lagi!_`;
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
-      const clueText = generateClue(global.db.lengkapiKalimat[chatId].jawaban);
-      const displayClueLetters = getRawDisplayClue(global.db.lengkapiKalimat[chatId].jawaban);
-      const canvasHtml = buildLengkapiKalimatCanvasHtml(global.db.lengkapiKalimat[chatId].pertanyaan, displayClueLetters, "QUESTION");
+      const clueText = generateClue(app.db.lengkapiKalimat[chatId].jawaban);
+      const displayClueLetters = getRawDisplayClue(app.db.lengkapiKalimat[chatId].jawaban);
+      const canvasHtml = buildLengkapiKalimatCanvasHtml(app.db.lengkapiKalimat[chatId].pertanyaan, displayClueLetters, "QUESTION");
       const {
         buffer: cardBuffer,
         url: cardUrl
@@ -648,16 +649,16 @@ Lengkapilah kata rumpang pada kalimat/peribahasa berikut.
 
 –  *Q U E S T I O N*
 
-"${global.db.lengkapiKalimat[chatId].pertanyaan}"
+"${app.db.lengkapiKalimat[chatId].pertanyaan}"
 
 –  *G A M E  I N F O*
 
-┌  ◦  *Clue* : [ ${clueText} ] (${global.db.lengkapiKalimat[chatId].jawaban.length} Karakter)
+┌  ◦  *Clue* : [ ${clueText} ] (${app.db.lengkapiKalimat[chatId].jawaban.length} Karakter)
 │  ◦  *Timeout* : ${TIMEOUT_SECONDS} Detik
 └  ◦  *Reward* : +Rp 3.500 | +100 EXP
 
 _Balas (reply) pesan ini langsung dengan kata yang tepat!_`;
-      await sendNeoxrLengkapi(sock, ctx, chatId, global.db.lengkapiKalimat[chatId], questionMsg, quotedMsg, prefix, cardBuffer, cardUrl);
+      await sendNeoxrLengkapi(sock, ctx, chatId, app.db.lengkapiKalimat[chatId], questionMsg, quotedMsg, prefix, cardBuffer, cardUrl);
       await ctx.react("🤔");
     } catch (error) {
       console.error("[Lengkapi Kalimat Error]:", error);

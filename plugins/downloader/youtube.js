@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -13,8 +14,8 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • YouTube Downloader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • YouTube Downloader`;
     if (!url) {
       return ctx.reply(`–  *Y O U T U B E*
 
@@ -33,7 +34,7 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/download/youtube/v78`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/youtube/v78`, {
         url: url,
         format: reqFormat || null,
         quality: reqQuality || null

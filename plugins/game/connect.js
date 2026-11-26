@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -8,7 +9,7 @@ const COLS = 7;
 const P1_COLOR = "#ef4444";
 const P2_COLOR = "#f59e0b";
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -53,7 +54,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildConnect4CanvasHtml(game, statusText = "PLAYING", winCoords = []) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const board = game.board;
   let gridCells = "";
   for (let r = 0; r < ROWS; r++) {
@@ -275,11 +276,11 @@ function buildConnect4CanvasHtml(game, statusText = "PLAYING", winCoords = []) {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.connect4) global.db.connect4 = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.connect4) app.db.connect4 = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -288,8 +289,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -382,8 +383,8 @@ function getBestAiMove(board) {
   return validCols[Math.floor(Math.random() * validCols.length)];
 }
 async function sendNeoxrConnect4(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -494,7 +495,7 @@ export default {
       const colNumber = parseInt(cleanText);
       if (isNaN(colNumber) || colNumber < 1 || colNumber > 7) return;
       const chatId = ctx.id;
-      const game = global.db.connect4[chatId];
+      const game = app.db.connect4[chatId];
       if (!game || game.status !== "PLAYING") return;
       const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
       if (senderJid !== currentTurnJid) return;
@@ -507,8 +508,8 @@ export default {
   },
   execute: async (sock, ctx, msg) => {
     try {
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant;
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
@@ -517,16 +518,16 @@ export default {
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       initDB(senderJid, senderName);
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!global.db.connect4[chatId]) {
+        if (!app.db.connect4[chatId]) {
           return ctx.reply("⚠️ Tidak ada sesi game Connect 4 yang sedang berjalan di chat ini.");
         }
-        const game = global.db.connect4[chatId];
+        const game = app.db.connect4[chatId];
         if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
           return ctx.reply("❌ Kamu bukan peserta dalam pertandingan ini!");
         }
-        delete global.db.connect4[chatId];
+        delete app.db.connect4[chatId];
         saveDB();
         const surrenderText = `Hi ${senderName}!
 Permainan Connect 4 telah dihentikan.
@@ -541,10 +542,10 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         });
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!global.db.connect4[chatId]) {
+        if (!app.db.connect4[chatId]) {
           return ctx.reply(`⚠️ Tidak ada tantangan Connect 4 aktif. Ketik \`${prefix}connect4\` untuk membuat room!`);
         }
-        const game = global.db.connect4[chatId];
+        const game = app.db.connect4[chatId];
         if (game.status !== "WAITING") {
           return ctx.reply("⚠️ Game di chat ini sudah dimulai.");
         }
@@ -573,7 +574,7 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         await ctx.react("🔴");
         return await sendCurrentBoard(sock, ctx, chatId, game, `Duel dimulai! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`, quotedMsg);
       }
-      if (global.db.connect4[chatId]) {
+      if (app.db.connect4[chatId]) {
         return ctx.reply(`⚠️ Masih ada sesi Connect 4 yang sedang berlangsung di chat ini!\nKetik \`${prefix}connect4 cancel\` untuk menghentikannya.`);
       }
       if (subCommand === "bot" || subCommand === "ai") {
@@ -581,7 +582,7 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         const emptyBoard = Array.from({
           length: ROWS
         }, () => Array(COLS).fill(0));
-        global.db.connect4[chatId] = {
+        app.db.connect4[chatId] = {
           chatId: chatId,
           isBot: true,
           status: "PLAYING",
@@ -599,7 +600,7 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
           }
         };
         saveDB();
-        return await sendCurrentBoard(sock, ctx, chatId, global.db.connect4[chatId], `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`, quotedMsg);
+        return await sendCurrentBoard(sock, ctx, chatId, app.db.connect4[chatId], `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`, quotedMsg);
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
@@ -624,7 +625,7 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
       const emptyBoard = Array.from({
         length: ROWS
       }, () => Array(COLS).fill(0));
-      global.db.connect4[chatId] = {
+      app.db.connect4[chatId] = {
         chatId: chatId,
         isBot: false,
         status: "WAITING",
@@ -642,8 +643,8 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.connect4[chatId]?.status === "WAITING") {
-          delete global.db.connect4[chatId];
+        if (app.db.connect4[chatId]?.status === "WAITING") {
+          delete app.db.connect4[chatId];
           saveDB();
           await sock.sendMessage(chatId, {
             text: `⌛ Waktu tantangan Connect 4 habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
@@ -671,7 +672,7 @@ Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
-      const canvasHtml = buildConnect4CanvasHtml(global.db.connect4[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildConnect4CanvasHtml(app.db.connect4[chatId], "WAITING OPPONENT");
       const {
         buffer,
         url
@@ -687,7 +688,7 @@ _Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
 };
 async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg) {
   initDB();
-  const game = global.db.connect4[chatId];
+  const game = app.db.connect4[chatId];
   if (!game || game.status !== "PLAYING") return;
   const currentPlayerNum = game.turn;
   const currentPlayerObj = currentPlayerNum === 1 ? game.player1 : game.player2;
@@ -697,7 +698,7 @@ async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg)
   }
   const winLine = checkWin(game.board, currentPlayerNum);
   if (winLine) {
-    delete global.db.connect4[chatId];
+    delete app.db.connect4[chatId];
     saveDB();
     const winnerName = currentPlayerObj.name;
     const winnerJid = currentPlayerObj.jid;
@@ -705,13 +706,13 @@ async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg)
     let rewardText = "";
     if (!isBotWin && game.bet > 0) {
       initDB(winnerJid, winnerName);
-      global.db.user[winnerJid].money = (Number(global.db.user[winnerJid].money) || 0) + game.bet * 2;
-      global.db.user[winnerJid].exp = (Number(global.db.user[winnerJid].exp) || 0) + 80;
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + game.bet * 2;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 80;
       rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +80 EXP`;
     } else if (!isBotWin) {
       initDB(winnerJid, winnerName);
-      global.db.user[winnerJid].money = (Number(global.db.user[winnerJid].money) || 0) + 4e3;
-      global.db.user[winnerJid].exp = (Number(global.db.user[winnerJid].exp) || 0) + 50;
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + 4e3;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 50;
       rewardText = `+Rp 4.000 & +50 EXP`;
     }
     saveDB();
@@ -738,7 +739,7 @@ _Gunakan perintah \`.connect4\` untuk bermain lagi!_`;
     return await sendNeoxrConnect4(sock, ctx, chatId, winText, "Connect 4 Game Over", playAgainBtn, quotedMsg, winnerJid !== "BOT" ? [winnerJid] : [], buffer, url);
   }
   if (isBoardFull(game.board)) {
-    delete global.db.connect4[chatId];
+    delete app.db.connect4[chatId];
     saveDB();
     const canvasHtml = buildConnect4CanvasHtml(game, "BOARD FULL • DRAW MATCH");
     const {
@@ -765,7 +766,7 @@ _Permainan berakhir imbang tanpa pemenang._`;
     dropCoin(game.board, aiCol, 2);
     const botWinLine = checkWin(game.board, 2);
     if (botWinLine) {
-      delete global.db.connect4[chatId];
+      delete app.db.connect4[chatId];
       saveDB();
       const canvasHtml = buildConnect4CanvasHtml(game, "AI BOT WINS!", botWinLine);
       const {
@@ -797,8 +798,8 @@ _Jangan menyerah! Coba lagi dengan mengetik \`.connect4 bot\`_`;
 }
 async function sendCurrentBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
   const currentCoinColor = game.turn === 1 ? "🔴 Koin Merah" : "🟡 Koin Kuning";
   const buttons = [1, 2, 3, 4, 5, 6, 7].map(num => ({

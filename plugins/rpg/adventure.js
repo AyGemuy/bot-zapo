@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 const DUNGEON_MONSTERS = [{
   name: "Goblin Thief",
@@ -141,10 +142,10 @@ function ensureUserInventory(user) {
 }
 async function renderAdventureUI(sock, ctx, session, battleLog = "", quotedMsg = null) {
   const prefix = ctx.prefix || ".";
-  const user = global.db.user[ctx.sender];
-  const botName = global.bot?.name || "WudysoftBot";
-  const botFooter = global.bot?.footer || `${botName} • Dungeon Raid`;
-  const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+  const user = app.db.user[ctx.sender];
+  const botName = app.config?.name || "WudysoftBot";
+  const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
+  const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
   const {
     bonusAtk,
@@ -236,22 +237,22 @@ export default {
   }) => {
     try {
       const sender = ctx.sender;
-      const user = global.db?.user?.[sender];
+      const user = app.db?.user?.[sender];
       if (!user || !user.adventureSession) return;
       const now = Date.now();
       if (user.adventureSession.expiresAt && now > user.adventureSession.expiresAt) {
         const monsterName = user.adventureSession.monster?.name || "Monster";
         delete user.adventureSession;
-        db.write(global.db);
+        db.write(app.db);
         return ctx.reply(`–  *T I M E  O U T*
 
 Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabur!`);
       }
       const raw = (ctx.text || ctx.body || "").toLowerCase().trim();
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Dungeon Raid`;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const userName = user.name || ctx.pushname || sender.split("@")[0];
       if (["serang", "attack", "sihir", "magic", "heal", "potion", "kabur", "run"].some(cmd => raw.endsWith(cmd))) {
         const action = raw.replace(/^[.!/#]?\s*(adv|adventure|dungeon|raid)\s*/i, "").trim();
@@ -267,7 +268,7 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
         if (action === "kabur" || action === "run") {
           const monsterName = session.monster.name;
           delete user.adventureSession;
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("🏃");
           return ctx.reply(`–  *E S C A P E*
 
@@ -318,7 +319,7 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
           if (m.crate) user.inventory.crate[m.crate] = (user.inventory.crate[m.crate] || 0) + 1;
           if (Math.random() < .5) user.inventory.nature.leather = (user.inventory.nature.leather || 0) + 1;
           const lvlResult = checkLevelUp(user);
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("🏆");
           let winText = `Hi ${userName}!
 Selamat, musuh dungeon berhasil ditaklukkan!
@@ -401,7 +402,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
           user.hp = Math.floor(user.hpMax * .25);
           const penaltyExp = Math.min(user.exp, 60);
           user.exp -= penaltyExp;
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("☠️");
           const defeatMsg = `–  *D E F E A T E D*
 
@@ -415,7 +416,7 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
           return ctx.reply(defeatMsg);
         }
         session.expiresAt = Date.now() + SESSION_TIMEOUT;
-        db.write(global.db);
+        db.write(app.db);
         await renderAdventureUI(sock, ctx, session, log, msg);
         return true;
       }
@@ -426,14 +427,14 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       ensureUserInventory(user);
       const now = Date.now();
       if (user.adventureSession) {
         if (user.adventureSession.expiresAt && now > user.adventureSession.expiresAt) {
           delete user.adventureSession;
-          db.write(global.db);
+          db.write(app.db);
         } else {
           return await renderAdventureUI(sock, ctx, user.adventureSession, "Pertarunganmu masih aktif di dungeon!", msg);
         }
@@ -475,7 +476,7 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       };
       user.cooldown.adventure = now;
       user.cooldown.dungeon = now;
-      db.write(global.db);
+      db.write(app.db);
       await ctx.react("⚔️");
       await renderAdventureUI(sock, ctx, user.adventureSession, `Kamu melangkah ke lantai ${floorIdx + 1} dan dihadang oleh *${monster.name}*!`, msg);
     } catch (err) {

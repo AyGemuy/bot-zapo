@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const VEIN_TYPES = [{
@@ -293,7 +294,7 @@ function generateCavernHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -338,24 +339,24 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function initDB(jid, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.cavern) global.db.cavern = {};
-  if (jid && !global.db.user[jid]) db.ensureUser(jid, name);
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.cavern) app.db.cavern = {};
+  if (jid && !app.db.user[jid]) db.ensureUser(jid, name);
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function cleanExpiredSessions(sender = null) {
-  if (!global.db?.cavern) return;
+  if (!app.db?.cavern) return;
   const now = Date.now();
-  for (const [id, s] of Object.entries(global.db.cavern)) {
-    if (s?.expireTime && now > s.expireTime) delete global.db.cavern[id];
+  for (const [id, s] of Object.entries(app.db.cavern)) {
+    if (s?.expireTime && now > s.expireTime) delete app.db.cavern[id];
   }
-  if (sender && global.db.cavern[sender] && now > global.db.cavern[sender].expireTime) {
-    delete global.db.cavern[sender];
+  if (sender && app.db.cavern[sender] && now > app.db.cavern[sender].expireTime) {
+    delete app.db.cavern[sender];
   }
   saveDB();
 }
@@ -395,7 +396,7 @@ async function sendCavernCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Deep Mine Cavern`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -438,13 +439,13 @@ async function sendCavernCTA(sock, ctx, targetId, {
 async function handleCavernAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanExpiredSessions(sender);
-  const session = global.db.cavern[sender];
+  const session = app.db.cavern[sender];
   if (!session || session.state !== "DIGGING") return;
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const targetVein = parseInt(parts[2]) - 1;
   const prefix = ctx.prefix || ".";
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   const userName = ctx.pushName || sender.split("@")[0];
   session.expireTime = Date.now() + 18e4;
   const hasDiaPickaxe = (user.inventory?.tools?.pickaxe_diamond || 0) > 0;
@@ -544,7 +545,7 @@ async function claimMinecart(sock, ctx, sender, user, session, prefix, userName,
     user.inventory.ores[ore] = (user.inventory.ores[ore] || 0) + qty;
   }
   const depthReached = session.depth * 45;
-  delete global.db.cavern[sender];
+  delete app.db.cavern[sender];
   saveDB();
   const mineralsList = Object.entries(cart.ores).map(([k, v]) => `• ${v}x ${k.toUpperCase()}`).join("\n") || "• Tidak ada mineral terkumpul.";
   const exitText = `🛒 *HASIL EKSPEDISI GUA BAWAH TANAH* 🛒\n\n` + `${reasonText}\n\n` + `┌  ◦  *Kedalaman Akhir* : ${depthReached} Meter\n` + `├  ◦  *Total EXP Didapat* : +${cart.exp} XP\n` + `└  ◦  *Mineral Terangkut* :\n${mineralsList}\n\n` + `Semua mineral telah tersimpan di tas inventaris (*${prefix}inv*) dan siap ditempa di pandai besi (*${prefix}forge*)!`;
@@ -590,14 +591,14 @@ export default {
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
       cleanExpiredSessions(sender);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       if ((user.hp || 0) < 20) {
         return ctx.reply(`❌ Darahmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Beristirahatlah dengan *${prefix}rest* sebelum masuk ke gua berbahaya!`);
       }
-      if (global.db.cavern[sender]) {
+      if (app.db.cavern[sender]) {
         return ctx.reply(`⚠️ Kamu sedang berada di dalam gua tambang! Ketik *${prefix}cavern dig 1* untuk menggali atau *${prefix}cavern claim* untuk naik ke permukaan.`);
       }
-      global.db.cavern[sender] = {
+      app.db.cavern[sender] = {
         sessionId: Date.now(),
         state: "DIGGING",
         depth: 1,
@@ -610,7 +611,7 @@ export default {
         expireTime: Date.now() + 18e4
       };
       saveDB();
-      const hud = await renderCavernHUD(user, global.db.cavern[sender], userName, "Memasuki pintu masuk gua bawah tanah...");
+      const hud = await renderCavernHUD(user, app.db.cavern[sender], userName, "Memasuki pintu masuk gua bawah tanah...");
       const startButtons = [{
         display_text: "⛏️ Gali Urat #1",
         id: `${prefix}cavern dig 1`

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   upload
 } from "../../lib/upload.js";
@@ -15,8 +16,8 @@ export default {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Media Uploader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Media Uploader`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *T O  U R L*

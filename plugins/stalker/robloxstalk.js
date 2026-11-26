@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -18,8 +19,8 @@ export default {
     try {
       const username = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • Roblox Stalker`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • Roblox Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(`–  *R O B L O X  S T A L K*\n\n` + `Silakan masukkan username Roblox yang ingin Anda periksa.\n\n` + `┌  ◦  *Format* : ${prefix}robloxstalk <username>\n` + `└  ◦  *Contoh* : ${prefix}robloxstalk lelia_liyaa`);

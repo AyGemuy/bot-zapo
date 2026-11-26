@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -29,8 +30,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • FlixAritek AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • FlixAritek AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *F L I X A R I T E K  A I*
@@ -113,7 +114,7 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
         body.media = mediaUrl;
         body.image = mediaUrl;
       }
-      const apiUrl = `${global.bot?.api?.wudysoft}/api/ai/video/${version}?action=generate`;
+      const apiUrl = `${app.config?.api?.wudysoft}/api/ai/video/${version}?action=generate`;
       const {
         data
       } = await axios.post(apiUrl, body, {

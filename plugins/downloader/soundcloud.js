@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -35,8 +36,8 @@ export default {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • SoundCloud Downloader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
       const scUrl = extractSoundcloudUrl(rawText);
       if (!scUrl) {
         return ctx.reply(`–  *S O U N D C L O U D*
@@ -49,7 +50,7 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       await ctx.react("⏳");
       let audioData = null;
       try {
-        const v23Url = `${global.bot?.api?.wudysoft}/api/download/soundcloud/v23?url=${encodeURIComponent(scUrl)}`;
+        const v23Url = `${app.config?.api?.wudysoft}/api/download/soundcloud/v23?url=${encodeURIComponent(scUrl)}`;
         const {
           data: res23
         } = await axios.get(v23Url, {
@@ -72,7 +73,7 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       } catch {}
       if (!audioData) {
         try {
-          const v21Url = `${global.bot?.api?.wudysoft}/api/download/soundcloud/v21?url=${encodeURIComponent(scUrl)}`;
+          const v21Url = `${app.config?.api?.wudysoft}/api/download/soundcloud/v21?url=${encodeURIComponent(scUrl)}`;
           const {
             data: res21
           } = await axios.get(v21Url, {

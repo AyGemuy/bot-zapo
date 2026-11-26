@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/anime/animekill`;
+const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekill`;
 const CONFIG = {
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -51,8 +52,8 @@ export default {
   example: "• Cari: .donghua Battle Through The Heavens\n• Detail: .donghua --id walking-the-way-all-alone\n• Streaming: .donghua --id walking-the-way-all-alone -e 1\n• Beranda Populer: .donghua --popular",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Donghua Stream Engine`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Donghua Stream Engine`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {

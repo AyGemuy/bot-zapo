@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  BASE_URL: `${global.bot?.api?.wudysoft}/api/quotes/anime`,
+  BASE_URL: `${app.config?.api?.wudysoft}/api/quotes/anime`,
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   VERSIONS: {
@@ -120,8 +121,8 @@ export default {
         cleanPrompt
       } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • Anime Quotes`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • Anime Quotes`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       let selectedVersion = null;

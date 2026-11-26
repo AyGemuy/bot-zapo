@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/bookwitch`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.bookwitch) global.db.bookwitch = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.bookwitch) app.db.bookwitch = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 1e4,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[BookWitch saveDB Error]:", err?.message || err);
@@ -98,8 +99,8 @@ function recordSession(chatId, messageId, stateToken, messagesCount = 0) {
   try {
     if (!messageId || !chatId) return;
     initDB();
-    if (!global.db.bookwitch[chatId]) {
-      global.db.bookwitch[chatId] = {
+    if (!app.db.bookwitch[chatId]) {
+      app.db.bookwitch[chatId] = {
         state: stateToken || null,
         messagesCount: messagesCount,
         msgIds: [],
@@ -108,7 +109,7 @@ function recordSession(chatId, messageId, stateToken, messagesCount = 0) {
         expireTime: Date.now() + SESSION_TIMEOUT
       };
     }
-    const s = global.db.bookwitch[chatId];
+    const s = app.db.bookwitch[chatId];
     if (stateToken) s.state = stateToken;
     if (messagesCount) s.messagesCount = messagesCount;
     if (!Array.isArray(s.msgIds)) s.msgIds = [];
@@ -138,12 +139,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.bookwitch[chatId]) return;
+      if (!app.db.bookwitch[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.bookwitch[chatId];
+      const sessionData = app.db.bookwitch[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.bookwitch[chatId];
+        delete app.db.bookwitch[chatId];
         saveDB();
         return;
       }
@@ -189,7 +190,7 @@ export default {
       }];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${global.bot?.name || "BookWitch"} • AI Assistant`, buttons, {
+        sentMsg = await ctx.sendCta(bodyText, `${app.config?.name || "BookWitch"} • AI Assistant`, buttons, {
           quoted: msg
         });
       } else {
@@ -223,11 +224,11 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "BookWitch";
+      const botName = app.config?.name || "BookWitch";
       const botFooter = `${botName} • BookWitch AI Assistant`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.bookwitch[chatId]) {
-          delete global.db.bookwitch[chatId];
+        if (app.db.bookwitch[chatId]) {
+          delete app.db.bookwitch[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan BookWitch AI berhasil direset!* Topik baru dapat dimulai.");
         }
@@ -275,7 +276,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
           console.error("[BookWitch Upload Error]:", uploadErr?.message || uploadErr);
         }
       }
-      const existingSession = global.db.bookwitch[chatId];
+      const existingSession = app.db.bookwitch[chatId];
       const stateToUse = flags.state || existingSession?.state || undefined;
       const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan isi gambar ini secara mendalam" : "Halo");
       const bodyPayload = {

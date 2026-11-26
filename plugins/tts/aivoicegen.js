@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v57`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v57`,
   DEFAULT_VOICE: "xoCrBu0Re6807a59702179cfa9e078954784f43e7uPjtUJeN0_neural",
   DEFAULT_VOICE_NAME: "Javanese Neural",
   DEFAULT_LANG: "id-ID",
@@ -17,11 +18,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.aiVoiceGen) global.db.aiVoiceGen = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.aiVoiceGen) app.db.aiVoiceGen = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,8 +31,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -82,8 +83,8 @@ export default {
   example: "aivoicegen --list\naivoicegen Halo selamat pagi\naivoicegen Halo sedulur --lang jv-ID\naivoicegen --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -91,14 +92,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.aiVoiceGen[senderId] || null;
+      const userSession = app.db.aiVoiceGen[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.aiVoiceGen[senderId]) {
-          delete global.db.aiVoiceGen[senderId];
+        if (app.db.aiVoiceGen[senderId]) {
+          delete app.db.aiVoiceGen[senderId];
           saveDB();
         }
         return ctx.reply(`– *A I  V O I C E  G E N E R A T O R*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` + `└ ◦ *Action* : Ketik ${prefix}aivoicegen --list untuk melihat daftar suara.\n\n` + `${footer}`);
@@ -121,7 +122,7 @@ export default {
           lang: targetLang,
           updatedAt: Date.now()
         };
-        global.db.aiVoiceGen[senderId] = newSession;
+        app.db.aiVoiceGen[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *A I  V O I C E  G E N E R A T O R*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}aivoicegen <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -249,18 +250,18 @@ export default {
       if (!audioBase64) {
         throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari server.");
       }
-      if (!global.db.aiVoiceGen[senderId]) {
-        global.db.aiVoiceGen[senderId] = {
+      if (!app.db.aiVoiceGen[senderId]) {
+        app.db.aiVoiceGen[senderId] = {
           voice: selectedVoice,
           name: result.voice_name || "Custom Voice",
           lang: result.language || selectedLang,
           updatedAt: Date.now()
         };
       } else {
-        global.db.aiVoiceGen[senderId].voice = selectedVoice;
-        if (result.voice_name) global.db.aiVoiceGen[senderId].name = result.voice_name;
-        global.db.aiVoiceGen[senderId].lang = result.language || selectedLang;
-        global.db.aiVoiceGen[senderId].updatedAt = Date.now();
+        app.db.aiVoiceGen[senderId].voice = selectedVoice;
+        if (result.voice_name) app.db.aiVoiceGen[senderId].name = result.voice_name;
+        app.db.aiVoiceGen[senderId].lang = result.language || selectedLang;
+        app.db.aiVoiceGen[senderId].updatedAt = Date.now();
       }
       saveDB();
       const audioBuffer = Buffer.from(audioBase64, "base64");

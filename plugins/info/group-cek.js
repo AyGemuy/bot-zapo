@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -17,7 +18,7 @@ function escapeHTML(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -311,7 +312,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Group Inspector`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -433,7 +434,7 @@ export default {
       if (ownerNumber !== "-" && /^\d+$/.test(ownerNumber)) {
         mentions.push(`${ownerNumber}@s.whatsapp.net`);
       }
-      let groupPic = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      let groupPic = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       try {
         if (groupId !== "-") {
           groupPic = await sock.profilePictureUrl(groupId, "image");

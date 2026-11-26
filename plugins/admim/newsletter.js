@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   metaQuoted,
   simpleQuoted
@@ -12,9 +13,9 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
-      const footer = global.bot?.footer || "– Wudysoft • Channel Manager v3.0";
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
+      const footer = app.config?.footer || "– Wudysoft • Channel Manager v3.0";
       const replyWithContext = async (text, options = {}) => {
         return await sock.sendMessage(ctx.id, {
           text: text,
@@ -29,7 +30,7 @@ export default {
       };
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
-      const defaultJid = global.bot?.utils?.newsletterJid || null;
+      const defaultJid = app.config?.utils?.newsletterJid || null;
       if (["info", "detail", "cek"].includes(action)) {
         const target = args[1] || ctx.query?.replace(/^(info|detail|cek)\s*/i, "").trim() || defaultJid;
         if (!target) return replyWithContext(`Format: \`${prefix}ch info <Link Saluran / JID @newsletter>\``);
@@ -98,7 +99,7 @@ Saluran WhatsApp resmi berhasil dibuat!
         const subAction = (args[1] || "").toLowerCase();
         const targetJid = args[2]?.endsWith("@newsletter") ? args[2] : defaultJid;
         const value = (args[2]?.endsWith("@newsletter") ? args.slice(3) : args.slice(2)).join(" ");
-        if (!targetJid) return replyWithContext(`❌ Tentukan JID Saluran atau isi \`global.bot.utils.newsletterJid\``);
+        if (!targetJid) return replyWithContext(`❌ Tentukan JID Saluran atau isi \`app.config.utils.newsletterJid\``);
         ctx.react?.("⏳");
         if (subAction === "name") {
           if (!value) return replyWithContext(`Format: \`${prefix}ch update name [JID] <Nama Baru>\``);

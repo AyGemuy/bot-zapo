@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -51,7 +52,7 @@ export default {
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/lovepal`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/lovepal`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

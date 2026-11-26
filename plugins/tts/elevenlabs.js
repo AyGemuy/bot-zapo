@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 import { sendPTT } from "../../lib/audio.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v65`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v65`,
   DEFAULT_VOICE: "rom",
   DEFAULT_VOICE_NAME: "Rom (Default Multilingual)",
   TIMEOUT: 90000,
@@ -29,11 +30,11 @@ const PRESET_VOICES = [
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.elevenlabs) global.db.elevenlabs = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.elevenlabs) app.db.elevenlabs = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -46,8 +47,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[TTSv65 saveDB Error]:", err?.message || err);
@@ -162,7 +163,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "ElevenLabs AI";
+    const botName = app.config?.name || "ElevenLabs AI";
     const botFooter = `${botName} • ElevenLabs v65`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -174,13 +175,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.elevenlabs[senderId] || {};
+      const userSession = app.db.elevenlabs[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
-        if (global.db.elevenlabs[senderId]) {
-          delete global.db.elevenlabs[senderId];
+        if (app.db.elevenlabs[senderId]) {
+          delete app.db.elevenlabs[senderId];
           saveDB();
         }
         return ctx.reply(`– *E L E V E N L A B S  v 6 5*\n\n` +
@@ -229,7 +230,7 @@ export default {
         userSession.voice = voiceAlias;
         userSession.voice_name = voiceName;
         userSession.updatedAt = Date.now();
-        global.db.elevenlabs[senderId] = userSession;
+        app.db.elevenlabs[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");

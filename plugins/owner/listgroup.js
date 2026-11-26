@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 async function getFilteredGroupList(sock) {
-  const dbGroups = global.db?.group || db?.group || {};
+  const dbGroups = app.db?.group || db?.group || {};
   const listMap = new Map();
   try {
     const participating = await sock.groupFetchAllParticipating();
@@ -52,8 +53,8 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • Group Directory`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • Group Directory`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const groupList = await getFilteredGroupList(sock);
       if (groupList.length === 0) {

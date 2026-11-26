@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { upload } from "../../lib/upload.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/caapis`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
 const CONFIG = {
   TIMEOUT: 120000,
@@ -21,10 +22,10 @@ const PRESET_STYLES = [
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -157,7 +158,7 @@ export default {
 
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "Caapis AI";
+      const botName = app.config?.name || "Caapis AI";
       const botFooter = `${botName} • Visual Art Studio`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
 

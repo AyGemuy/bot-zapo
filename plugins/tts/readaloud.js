@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v34`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v34`,
   TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
   ITEMS_PER_PAGE: 10,
@@ -19,11 +20,11 @@ let cachedVoices = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.readAloud) global.db.readAloud = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.readAloud) app.db.readAloud = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -88,8 +89,8 @@ export default {
   example: "readaloud --search indonesian\nreadaloud halo kawan\nreadaloud --info\nreadaloud --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -97,14 +98,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.readAloud[senderId] || null;
+      const userSession = app.db.readAloud[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.readAloud[senderId]) {
-          delete global.db.readAloud[senderId];
+        if (app.db.readAloud[senderId]) {
+          delete app.db.readAloud[senderId];
           saveDB();
         }
         return ctx.reply(`– *R E A D  A L O U D*\n\n` + `┌ ◦ *Status* : Sesi suara berhasil direset\n` + `└ ◦ *Action* : Ketik ${prefix}readaloud --list untuk memilih karakter baru.\n\n` + `${footer}`);
@@ -127,7 +128,7 @@ export default {
           gender: found ? found.gender : flags.gender || "male",
           updatedAt: Date.now()
         };
-        global.db.readAloud[senderId] = newSession;
+        app.db.readAloud[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *R E A D  A L O U D*\n\n` + `┌ ◦ *Character* : ${newSession.gender === "female" ? "Female" : "Male"} (${newSession.voiceName})\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}readaloud <teks> untuk mulai berbicara._\n\n` + `${footer}`);

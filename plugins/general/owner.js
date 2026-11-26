@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -9,17 +10,17 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       await ctx.react("⏳");
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const rawOwners = [...Array.isArray(global.bot?.owner) ? global.bot.owner.flat(Infinity) : [global.bot?.owner], global.bot?.author?.number].filter(Boolean);
+      const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
       const uniqueOwners = [...new Set(rawOwners.map(v => String(v).replace(/\D/g, "")).filter(Boolean))];
       if (!uniqueOwners.length) {
-        return ctx.reply("❌ Daftar nomor owner belum dikonfigurasi di `global.bot.owner`.");
+        return ctx.reply("❌ Daftar nomor owner belum dikonfigurasi di `app.config.owner`.");
       }
       const mainOwnerNum = uniqueOwners[0];
-      const ownerNameTag = global.bot?.author?.name || `${botName} Developer`;
+      const ownerNameTag = app.config?.author?.name || `${botName} Developer`;
       const contactsData = uniqueOwners.map((num, idx) => {
         const ownerName = idx === 0 ? ownerNameTag : `${botName} Co-Owner #${idx}`;
         return [num, ownerName];
@@ -40,7 +41,7 @@ Berikut adalah informasi kontak resmi dari pengembang sistem *${botName}*.
 
 Jika ada keperluan sewa bot, laporan bug/error, atau upgrade premium, silakan gunakan tombol di bawah.
 _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
-      const footerText = `${global.bot?.footer || botName}`;
+      const footerText = `${app.config?.footer || botName}`;
       const buttons = [{
         name: "cta_url",
         display_text: "💬 Chat WhatsApp",
@@ -71,14 +72,14 @@ _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
           }]
         })
       }];
-      if (global.bot?.utils?.source_urls) {
+      if (app.config?.utils?.source_urls) {
         buttons.push({
           name: "cta_url",
           display_text: "🌐 Saluran Komunitas",
-          url: global.bot.utils.source_urls
+          url: app.config.utils.source_urls
         });
       }
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerMedia,
         title: `✦ ${botName} • Official Developer ✦`,

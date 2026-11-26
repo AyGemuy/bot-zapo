@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   metaQuoted,
   simpleQuoted
@@ -13,7 +14,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       const args = ctx.args || [];
       if (["event", "schedulecall"].includes(cmd)) {
         const raw = ctx.query || args.join(" ") || "";
@@ -99,7 +100,7 @@ Contoh:
           message: "Terima kasih atas pesanan Anda!",
           sellerJid: sock.user.id,
           thumbnail: {
-            url: global.bot?.media?.thumb || "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
+            url: app.config?.media?.thumb || "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
           }
         };
         if (typeof sock.order === "function") {

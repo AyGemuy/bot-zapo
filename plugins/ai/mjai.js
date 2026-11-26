@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -106,7 +107,7 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/image/mjai`, payload, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/image/mjai`, payload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

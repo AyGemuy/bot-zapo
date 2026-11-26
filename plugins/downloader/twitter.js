@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -11,8 +12,8 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(twitter\.com|x\.com)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Twitter Downloader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Twitter Downloader`;
     if (!url) {
       return ctx.reply(`–  *T W I T T E R*
 
@@ -23,7 +24,7 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
     }
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/download/twitter/v6`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/twitter/v6`, {
         url: url
       });
       const json = res.data;

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/thebetter`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/thebetter`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.thebetterAi) global.db.thebetterAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.thebetterAi) app.db.thebetterAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -91,8 +92,8 @@ async function requestTheBetterAi(payload = {}, asBuffer = false) {
 function recordSession(chatId, messageId, mode, lastMedia, themeId, themeName) {
   if (!chatId) return;
   initDB();
-  if (!global.db.thebetterAi[chatId]) {
-    global.db.thebetterAi[chatId] = {
+  if (!app.db.thebetterAi[chatId]) {
+    app.db.thebetterAi[chatId] = {
       mode: mode || "enhance",
       last_media: lastMedia || null,
       theme_id: themeId || null,
@@ -103,7 +104,7 @@ function recordSession(chatId, messageId, mode, lastMedia, themeId, themeName) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.thebetterAi[chatId];
+  const s = app.db.thebetterAi[chatId];
   if (mode) s.mode = mode;
   if (lastMedia) s.last_media = lastMedia;
   if (themeId) s.theme_id = themeId;
@@ -132,12 +133,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.thebetterAi[chatId]) return;
+      if (!app.db.thebetterAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.thebetterAi[chatId];
+      const sessionData = app.db.thebetterAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.thebetterAi[chatId];
+        delete app.db.thebetterAi[chatId];
         saveDB();
         return;
       }
@@ -223,8 +224,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.thebetterAi[chatId]) {
-          delete global.db.thebetterAi[chatId];
+        if (app.db.thebetterAi[chatId]) {
+          delete app.db.thebetterAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi TheBetter AI berhasil direset!* Preferensi template & mode telah dibersihkan.");
         }
@@ -234,7 +235,7 @@ export default {
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.thebetterAi[chatId];
+      const existingSession = app.db.thebetterAi[chatId];
       if (flags.settemplate || flags.settheme) {
         const themeId = String(flags.settemplate || flags.settheme).trim();
         const themeName = flags.name || themeId;

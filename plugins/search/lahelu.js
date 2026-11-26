@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -7,7 +8,7 @@ import {
   writeExifVid
 } from "../../lib/exif.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/lahelu`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/lahelu`,
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
@@ -62,9 +63,9 @@ async function callLaheluApi(action, params = {}) {
   return res?.data;
 }
 async function sendLaheluHelpMenu(sock, ctx, chatId, quotedMsg, prefix = ".") {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footer = global.footer || global.bot?.footer || `_${botName}_`;
-  const bannerImage = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const footer = app.config.footer || app.config?.footer || `_${botName}_`;
+  const bannerImage = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const guideText = `– *L A H E L U*\n\n` + `┌ ◦ *Usage* : ${prefix}lahelu <query>\n` + `│ ◦ *Trending* : ${prefix}lahelu --fyp\n` + `│ ◦ *Post ID* : ${prefix}lahelu --id <post_id>\n` + `│ ◦ *Sticker* : ${prefix}lahelu <query> --sticker\n` + `└ ◦ *Creator* : ${prefix}lahelu --user <username>\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}lahelu gaming\n` + `└ ◦ *Direct ID* : ${prefix}lahelu --id P3hLe7Tq4\n\n` + `_Pilih kategori cepat pada menu tombol di bawah:_\n\n` + `${footer}`;
   const quickRows = [{
     title: "FYP / Rekomendasi",
@@ -140,8 +141,8 @@ export default {
   example: "lahelu\n" + "lahelu wkwk\n" + "lahelu --id P3hLe7Tq4\n" + "lahelu minecraft --sticker\n" + "lahelu --user wolvies",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";

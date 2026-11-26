@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/deck`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
   SPADES: {
     symbol: "♠",
@@ -24,11 +25,11 @@ const SUIT_SYMBOLS = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.deck) global.db.deck = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.deck) app.db.deck = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -37,14 +38,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(sessionKey) {
-  if (global.db?.deck?.[sessionKey]) {
-    delete global.db.deck[sessionKey];
+  if (app.db?.deck?.[sessionKey]) {
+    delete app.db.deck[sessionKey];
     saveDB();
   }
 }
@@ -52,8 +53,8 @@ function clearSession(sessionKey) {
 function rewardPlayer(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   if (!jid || jid.includes("BOT")) return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 async function requestDeck(payload) {
@@ -74,17 +75,17 @@ async function requestDeck(payload) {
 }
 
 function cleanExpiredSessions() {
-  if (!global.db?.deck) return;
+  if (!app.db?.deck) return;
   const now = Date.now();
   let changed = false;
-  for (const [key, session] of Object.entries(global.db.deck)) {
+  for (const [key, session] of Object.entries(app.db.deck)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     if (isExpired) {
       requestDeck({
         action: "delete",
         gameId: session.gameId
       }).catch(() => {});
-      delete global.db.deck[key];
+      delete app.db.deck[key];
       changed = true;
     }
   }
@@ -98,7 +99,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Blackjack 21 Casino`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -142,7 +143,7 @@ async function sendCTA(sock, ctx, targetId, {
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -500,16 +501,16 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
   const action = (parts[1] || "").toLowerCase();
   const chatId = ctx?.id || msg?.key?.remoteJid;
   let sessionKey = null;
-  for (const [key, sess] of Object.entries(global.db.deck)) {
+  for (const [key, sess] of Object.entries(app.db.deck)) {
     if (sess.playerJid === sender) {
       sessionKey = key;
       break;
     }
   }
-  if (!sessionKey || !global.db.deck[sessionKey]) {
+  if (!sessionKey || !app.db.deck[sessionKey]) {
     return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Blackjack aktif. Mulai dengan `.deck`") : null;
   }
-  const session = global.db.deck[sessionKey];
+  const session = app.db.deck[sessionKey];
   const targetChatId = session.chatId;
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -620,8 +621,8 @@ export default {
         return await handleBlackjackAction(sock, ctx, msg, sender, `${prefix}deck ${rawText}`);
       }
       const sessionKey = `${chatId}_${sender}`;
-      if (global.db.deck[sessionKey]) {
-        return await announceBlackjackTable(sock, ctx, chatId, global.db.deck[sessionKey], global.db.deck[sessionKey].lastData, "⚠️ Selesaikan terlebih dahulu meja aktif Anda!", prefix);
+      if (app.db.deck[sessionKey]) {
+        return await announceBlackjackTable(sock, ctx, chatId, app.db.deck[sessionKey], app.db.deck[sessionKey].lastData, "⚠️ Selesaikan terlebih dahulu meja aktif Anda!", prefix);
       }
       await ctx.react("⏳");
       const data = await requestDeck({
@@ -653,7 +654,7 @@ export default {
         await ctx.react("🎉");
         return await announceBlackjackTable(sock, ctx, chatId, newSession, standData, `🔥 *NATURAL BLACKJACK (SKOR 21)!* 🔥\n🎁 Payout 3:2 (+Rp ${prize.toLocaleString("id-ID")} & +450 EXP)!`, prefix);
       }
-      global.db.deck[sessionKey] = newSession;
+      app.db.deck[sessionKey] = newSession;
       saveDB();
       await ctx.react("🃏");
       await announceBlackjackTable(sock, ctx, chatId, newSession, data, "🎲 Kartu dibagikan! Ambil keputusanmu via tombol di bawah.", prefix);

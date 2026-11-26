@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
@@ -17,7 +18,7 @@ import {
 } from "../../lib/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/brat-html");
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/html2vid/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
 const DEFAULT_TPL = "fire";
 const OUT_SIZE = 512;
 const TEXT_PLACEHOLDER = "{{TEXT}}";
@@ -26,11 +27,11 @@ const ITEMS_PER_PAGE = 7;
 const EMOJI_CDN = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/";
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.bratHtml) global.db.bratHtml = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.bratHtml) app.db.bratHtml = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -39,8 +40,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -234,8 +235,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.bratHtml[chatId]) {
-          delete global.db.bratHtml[chatId];
+        if (app.db.bratHtml[chatId]) {
+          delete app.db.bratHtml[chatId];
           saveDB();
           return ctx.reply("🧹 *Tema Brat HTML berhasil direset ke bawaan (fire)!*");
         }
@@ -251,9 +252,9 @@ export default {
         if (!availableTemplates.includes(chosenTheme)) {
           return ctx.reply(`❌ Tema *"${chosenTheme}"* tidak ditemukan!\n\n_Ketik \`${prefix}brathtml --list\` untuk melihat daftar tema._`);
         }
-        if (!global.db.bratHtml[chatId]) global.db.bratHtml[chatId] = {};
-        global.db.bratHtml[chatId].theme = chosenTheme;
-        global.db.bratHtml[chatId].updatedAt = Date.now();
+        if (!app.db.bratHtml[chatId]) app.db.bratHtml[chatId] = {};
+        app.db.bratHtml[chatId].theme = chosenTheme;
+        app.db.bratHtml[chatId].updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`–  *B R A T   H T M L*\n\n` + `┌  ◦  *Tema Aktif* : ${chosenTheme.toUpperCase()}\n` + `└  ◦  *File Template* : \`${chosenTheme}.html\`\n\n` + `_Tema berhasil disimpan! Ketik \`${prefix}brathtml <teks>\` untuk langsung membuat brat dengan tema ini._`);
@@ -320,7 +321,7 @@ export default {
             })
           });
         }
-        const activeTheme = global.db.bratHtml[chatId]?.theme || DEFAULT_TPL;
+        const activeTheme = app.db.bratHtml[chatId]?.theme || DEFAULT_TPL;
         const bodyText = `–  *B R A T   H T M L  -  T E M A*\n\n` + `┌  ◦  *Tema Aktif Saat Ini* : ${activeTheme.toUpperCase()}\n` + `├  ◦  *Total Tema* : ${matchedTemplates.length}\n` + `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` + `_Pilih tema dari menu tombol di bawah untuk menyetel tema brat default:_`;
         const options = {
           params: {
@@ -346,7 +347,7 @@ export default {
         return;
       }
       const text = extractText(cleanText, ctx);
-      const sessionTheme = global.db.bratHtml[chatId]?.theme;
+      const sessionTheme = app.db.bratHtml[chatId]?.theme;
       const activeTheme = sessionTheme || DEFAULT_TPL;
       if (!text || flags.help) {
         const activeDisplay = sessionTheme ? `${sessionTheme.toUpperCase()} (Kustom)` : `${DEFAULT_TPL.toUpperCase()} (Default)`;
@@ -407,8 +408,8 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         });
       } else {
         const exif = {
-          packname: global.bot?.name || "Brat HTML",
-          author: `${tplName.toUpperCase()} • ${global.bot?.author?.name || "Wudysoft"}`,
+          packname: app.config?.name || "Brat HTML",
+          author: `${tplName.toUpperCase()} • ${app.config?.author?.name || "Wudysoft"}`,
           categories: ["🤖"]
         };
         const stickerBuf = await writeExifVid(finalBuf, exif, {});

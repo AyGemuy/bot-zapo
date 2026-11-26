@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/storychat`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -12,11 +13,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.storychat) global.db.storychat = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.storychat) app.db.storychat = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 1e4,
         exp: 0
@@ -29,8 +30,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[StoryChat saveDB Error]:", err?.message || err);
@@ -96,8 +97,8 @@ function recordSession(chatId, messageId, charId, charName, messages = [], avata
   try {
     if (!messageId || !chatId) return;
     initDB();
-    if (!global.db.storychat[chatId]) {
-      global.db.storychat[chatId] = {
+    if (!app.db.storychat[chatId]) {
+      app.db.storychat[chatId] = {
         charId: charId || null,
         charName: charName || "Immersive Storyteller",
         avatarUrl: avatarUrl || null,
@@ -108,7 +109,7 @@ function recordSession(chatId, messageId, charId, charName, messages = [], avata
         expireTime: Date.now() + SESSION_TIMEOUT
       };
     }
-    const s = global.db.storychat[chatId];
+    const s = app.db.storychat[chatId];
     if (charId) s.charId = charId;
     if (charName) s.charName = charName;
     if (avatarUrl) s.avatarUrl = avatarUrl;
@@ -142,12 +143,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.storychat[chatId]) return;
+      if (!app.db.storychat[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.storychat[chatId];
+      const sessionData = app.db.storychat[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.storychat[chatId];
+        delete app.db.storychat[chatId];
         saveDB();
         return;
       }
@@ -221,10 +222,10 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const botFooter = `${global.bot?.name || "StoryChat"} • Immersive AI`;
+      const botFooter = `${app.config?.name || "StoryChat"} • Immersive AI`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.storychat[chatId]) {
-          delete global.db.storychat[chatId];
+        if (app.db.storychat[chatId]) {
+          delete app.db.storychat[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi cerita StoryChat berhasil direset!* Alur cerita baru dapat dimulai.");
         }
@@ -267,7 +268,7 @@ export default {
           })
         }];
         const topChar = list[0];
-        const topBanner = topChar?.avatar_url || topChar?.avatarUrl || global.bot?.media?.banner1 || null;
+        const topBanner = topChar?.avatar_url || topChar?.avatarUrl || app.config?.media?.banner1 || null;
         const bodyText = `Hi ${userName}!\nBerikut adalah daftar karakter terpopuler di *StoryChat*.\n\nSilakan klik tombol *PILIH KARAKTER TRENDING* di bawah untuk langsung berinteraksi dengan karakter favoritmu:`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -375,7 +376,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
         });
       }
       await ctx.react("📖");
-      const existingSession = global.db.storychat[chatId];
+      const existingSession = app.db.storychat[chatId];
       const targetCharId = flags.id || existingSession?.charId || undefined;
       let currentMessages = [];
       if (existingSession && Array.isArray(existingSession.messages)) {

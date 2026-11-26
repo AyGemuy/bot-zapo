@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -29,14 +30,14 @@ Silakan tentukan nomor target atau reply pesan pengguna yang ingin dijadikan own
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const noJid = jid.split("@")[0];
       ensureUser(jid, noJid);
-      if (!global.db.user[jid]) global.db.user[jid] = {};
-      global.db.user[jid].ownerAcces = true;
-      if (!global.bot.owner) global.bot.owner = [];
-      if (!global.bot.owner.includes(noJid)) {
-        global.bot.owner.push(noJid);
+      if (!app.db.user[jid]) app.db.user[jid] = {};
+      app.db.user[jid].ownerAcces = true;
+      if (!app.config.owner) app.config.owner = [];
+      if (!app.config.owner.includes(noJid)) {
+        app.config.owner.push(noJid);
       }
       if (typeof db.write === "function") {
-        db.write(global.db);
+        db.write(app.db);
       }
       const successText = `–  *A D D  O W N E R*
 

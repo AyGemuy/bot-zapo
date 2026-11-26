@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/search/resep/v4`;
+const API_URL = `${app.config?.api?.wudysoft}/api/search/resep/v4`;
 
 function formatImageUrl(path) {
   if (!path || typeof path !== "string") return null;
@@ -49,8 +50,8 @@ export default {
   example: "resep cilok atau resep --slug cilok-21 atau resep --trending",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {

@@ -1,16 +1,17 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  BASE_URL: `${global.bot?.api?.wudysoft}/api/search/font`,
+  BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
-    v1: `${global.bot?.api?.wudysoft}/api/search/font`,
-    v2: `${global.bot?.api?.wudysoft}/api/search/font/v2`,
-    v3: `${global.bot?.api?.wudysoft}/api/search/font/v3`,
-    v4: `${global.bot?.api?.wudysoft}/api/search/font/v4`,
-    v6: `${global.bot?.api?.wudysoft}/api/search/font/v6`,
-    v7: `${global.bot?.api?.wudysoft}/api/search/font/v7`
+    v1: `${app.config?.api?.wudysoft}/api/search/font`,
+    v2: `${app.config?.api?.wudysoft}/api/search/font/v2`,
+    v3: `${app.config?.api?.wudysoft}/api/search/font/v3`,
+    v4: `${app.config?.api?.wudysoft}/api/search/font/v4`,
+    v6: `${app.config?.api?.wudysoft}/api/search/font/v6`,
+    v7: `${app.config?.api?.wudysoft}/api/search/font/v7`
   },
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
@@ -169,8 +170,8 @@ export default {
   example: "font arial\nfont bebas -v v1\nfont vintage -v v3\nfont -u https://www.dafont.com/bebas-neue.font",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -222,7 +223,7 @@ export default {
           title: "PILIH ENGINE / VERSI API",
           rows: versionRows
         }];
-        const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
         const bodyText = `– *F O N T  -  E N G I N E*\n\n` + `┌ ◦ *Query* : ${targetQuery}\n` + `│ ◦ *Engines* : 6 Provider (v1 - v7)\n` + `└ ◦ *Action* : Pilih engine provider pada tombol di bawah\n\n` + `${footer}`;
         const buttons = [{
           name: "single_select",

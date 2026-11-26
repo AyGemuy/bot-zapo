@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExifImg,
@@ -180,8 +181,8 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
         finalPack = rawPack;
         finalAuthor = rawAuthor;
       } else {
-        finalPack = rawPack || global.bot?.name || "Wudysoft Bot";
-        finalAuthor = rawAuthor || global.bot?.author?.name || "Wudysoft";
+        finalPack = rawPack || app.config?.name || "Wudysoft Bot";
+        finalAuthor = rawAuthor || app.config?.author?.name || "Wudysoft";
       }
       const exif = {
         packname: finalPack || "",

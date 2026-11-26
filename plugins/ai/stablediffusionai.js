@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/stable-ai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/stable-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.stableAi) global.db.stableAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.stableAi) app.db.stableAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -80,8 +81,8 @@ async function requestStableAi(params = {}) {
 function recordSession(chatId, messageId, androidId, lastImage, style, model) {
   if (!chatId) return;
   initDB();
-  if (!global.db.stableAi[chatId]) {
-    global.db.stableAi[chatId] = {
+  if (!app.db.stableAi[chatId]) {
+    app.db.stableAi[chatId] = {
       android_id: androidId || null,
       last_image: lastImage || null,
       style: style || "Ghibli Anime",
@@ -92,7 +93,7 @@ function recordSession(chatId, messageId, androidId, lastImage, style, model) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.stableAi[chatId];
+  const s = app.db.stableAi[chatId];
   if (androidId) s.android_id = androidId;
   if (lastImage) s.last_image = lastImage;
   if (style) s.style = style;
@@ -121,12 +122,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.stableAi[chatId]) return;
+      if (!app.db.stableAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.stableAi[chatId];
+      const sessionData = app.db.stableAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.stableAi[chatId];
+        delete app.db.stableAi[chatId];
         saveDB();
         return;
       }
@@ -212,8 +213,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.stableAi[chatId]) {
-          delete global.db.stableAi[chatId];
+        if (app.db.stableAi[chatId]) {
+          delete app.db.stableAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi Stable Diffusion berhasil direset!* Preferensi telah dikembalikan ke awal.");
         }
@@ -223,7 +224,7 @@ export default {
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.stableAi[chatId];
+      const existingSession = app.db.stableAi[chatId];
       const activeAndroidId = flags.android_id || existingSession?.android_id || undefined;
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
         await ctx.react("⏳");

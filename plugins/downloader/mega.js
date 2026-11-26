@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -11,8 +12,8 @@ export default {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Mega Downloader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Mega Downloader`;
     if (!url) {
       return ctx.reply(`–  *M E G A*
 
@@ -23,7 +24,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
     }
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/download/mega/v1`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/mega/v1`, {
         url: url,
         output: "base64"
       }, {

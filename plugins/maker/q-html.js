@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
@@ -17,11 +18,11 @@ const MAX_TEXT_LEN = 250;
 const ITEMS_PER_PAGE = 7;
 
 function initDB(jid, name) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.qhtml) global.db.qhtml = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.qhtml) app.db.qhtml = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,7 +31,7 @@ function initDB(jid, name) {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function escapeHtml(text) {
@@ -155,7 +156,7 @@ async function extractMediaBase64(ctx, msg) {
   return null;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -297,8 +298,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
-        if (global.db.qhtml[chatId]) {
-          delete global.db.qhtml[chatId];
+        if (app.db.qhtml[chatId]) {
+          delete app.db.qhtml[chatId];
           saveDB();
           return ctx.reply(`🧹 *Tema QHTML direset ke default (${DEFAULT_TPL})!*`);
         }
@@ -314,9 +315,9 @@ export default {
         if (!available.includes(chosen)) {
           return ctx.reply(`❌ Tema *"${chosen}"* tidak ditemukan!\n\n_Ketik \`${prefix}qhtml --list\` untuk daftar tema._`);
         }
-        if (!global.db.qhtml[chatId]) global.db.qhtml[chatId] = {};
-        global.db.qhtml[chatId].theme = chosen;
-        global.db.qhtml[chatId].updatedAt = Date.now();
+        if (!app.db.qhtml[chatId]) app.db.qhtml[chatId] = {};
+        app.db.qhtml[chatId].theme = chosen;
+        app.db.qhtml[chatId].updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *Q H T M L*\n\n┌ ◦ *Tema Aktif* : ${chosen.toUpperCase()}\n└ ◦ *File* : \`${chosen}.html\`\n\n_Tema tersimpan! Ketik \`${prefix}qhtml <teks>\` untuk render._`);
@@ -383,7 +384,7 @@ export default {
             })
           });
         }
-        const activeTheme = global.db.qhtml[chatId]?.theme || DEFAULT_TPL;
+        const activeTheme = app.db.qhtml[chatId]?.theme || DEFAULT_TPL;
         const bodyText = `– *Q H T M L  -  T E M A*\n\n┌ ◦ *Tema Aktif* : ${activeTheme.toUpperCase()}\n├ ◦ *Total* : ${matched.length}\n└ ◦ *Halaman* : ${page} / ${totalPages}\n\n_Pilih tema dari tombol di bawah:_`;
         const options = {
           params: {
@@ -409,7 +410,7 @@ export default {
       const mediaBase64 = await extractMediaBase64(ctx, msg);
       const text = extractText(cleanText, ctx);
       if (!text && !mediaBase64 && !flags.help || flags.help) {
-        const sessionTheme = global.db.qhtml[chatId]?.theme;
+        const sessionTheme = app.db.qhtml[chatId]?.theme;
         const activeDisplay = sessionTheme ? `${sessionTheme.toUpperCase()} (Kustom)` : `${DEFAULT_TPL.toUpperCase()} (Default)`;
         const guideText = `– *Q H T M L*\n\n` + `Render template HTML menjadi gambar (Mendukung Teks & Gambar).\n\n` + `┌ ◦ *Tema Aktif* : ${activeDisplay}\n` + `├ ◦ *Render teks* : \`${prefix}qhtml Halo Dunia\`\n` + `├ ◦ *Render gambar* : Balas/Kirim gambar dengan caption \`${prefix}qhtml [opsional teks]\`\n` + `├ ◦ *Pilih tema* : \`${prefix}qhtml --list\`\n` + `├ ◦ *Set default* : \`${prefix}qhtml --settheme <tema>\`\n` + `└ ◦ *Sekali pakai* : \`${prefix}qhtml --t <tema> [teks]\`\n\n` + `*Placeholder bawaan:*\n` + `\`{{media}}\` \`{{message}}\` \`{{clock}}\` \`{{time}}\` \`{{date}}\` \`{{battery}}\` \`{{carrier}}\` \`{{messageTime}}\``;
         return ctx.reply(guideText, {
@@ -420,7 +421,7 @@ export default {
         return ctx.reply(`❌ Teks terlalu panjang (max ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`);
       }
       await ctx.react("⏳");
-      const sessionTheme = global.db.qhtml[chatId]?.theme;
+      const sessionTheme = app.db.qhtml[chatId]?.theme;
       const tplName = (typeof flags.template === "string" ? flags.template : sessionTheme || DEFAULT_TPL).toLowerCase().trim();
       const template = loadTemplate(tplName);
       const values = buildAutoValues(flags, cleanText, ctx, mediaBase64);

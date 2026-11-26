@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -28,8 +29,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • DeepSpicy AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • DeepSpicy AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *D E E P S P I C Y  A I*
@@ -109,7 +110,7 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
       if (numOutputs > 1) body.num_outputs = numOutputs;
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/deepspicy`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/deepspicy`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

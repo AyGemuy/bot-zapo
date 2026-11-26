@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/sound/soundboard`;
+const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
 const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
 
 function parseFlags(input = "") {
@@ -57,7 +58,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,

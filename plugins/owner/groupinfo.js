@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -11,8 +12,8 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Group Intelligence`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Group Intelligence`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let targetJid = ctx.id;
       let inviteCode = "";
@@ -57,7 +58,7 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
         try {
           groupPp = await sock.profilePictureUrl(targetJid, "image");
         } catch (e) {
-          groupPp = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/nurea0.jpg";
+          groupPp = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/nurea0.jpg";
         }
       }
       const info = inviteInfo || metadata;

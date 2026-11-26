@@ -9,7 +9,7 @@ import { fileURLToPath } from "url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "zapo-e2e-"));
-for (const d of ["core", "plugins", "lib", "data", "assets", "package.json", "index.js"]) {
+for (const d of ["core", "plugins", "lib", "data", "assets", "server", "web", "package.json", "index.js"]) {
   if (fs.existsSync(path.join(root, d))) fs.cpSync(path.join(root, d), path.join(work, d), { recursive: true });
 }
 fs.symlinkSync(path.join(root, "node_modules"), path.join(work, "node_modules"));
@@ -42,21 +42,46 @@ const fakeStdin = new PassThrough();
 Object.defineProperty(process, "stdin", { value: fakeStdin, configurable: true });
 const answer = setInterval(() => { if (!mainSock?.client?.getState?.().connected) { fakeStdin.write("no\n"); console.log("[e2e] stdin <- no"); } }, 4000);
 
+process.env.PORT = process.env.PORT || String(31000 + Math.floor(Math.random() * 20000));
+process.env.WEB_TOKEN = "e2e-token-1234567890";
+const web = async (p, o = {}) => { const r = await fetch(`http://127.0.0.1:${process.env.PORT}${p}`, { method: o.method || "GET", headers: { Authorization: `Bearer ${process.env.WEB_TOKEN}`, "X-Requested-With": "webui", "Content-Type": "application/json" }, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
+if (process.env.E2E_LEGACY) {
+  // sesi Baileys lama (kasus screenshot): hanya creds.json
+  fs.mkdirSync(path.join(work, "session"), { recursive: true });
+  fs.copyFileSync(process.env.E2E_LEGACY, path.join(work, "session/creds.json"));
+}
 await import(path.join(work, "index.js"));
 // ID peer palsu berformat "3EB0…" dianggap bot Baileys oleh heuristik bot lama; matikan penambahan ke pool hanya di test
 if (global.botJidPool) global.botJidPool.add = () => global.botJidPool;
 
 const wait = async (fn, ms, what) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 100)); } throw new Error("timeout: " + what); };
+if (process.env.E2E_LEGACY) {
+  console.log("[e2e] mode LEGACY: menunggu migrasi otomatis & hasil login...");
+  const t0 = Date.now();
+  while (Date.now() - t0 < 150000 && !mainSock?.user?.jid && !QR) await new Promise(r => setTimeout(r, 500));
+  const ss = (await web("/api/session")).json;
+  console.log("[e2e] LEGACY hasil:", mainSock?.user?.jid ? "ONLINE tanpa QR (migrasi sukses)" : QR ? "QR muncul (sesi lama ditolak → re-pair otomatis)" : "TIMEOUT");
+  console.log("[e2e] LEGACY migration:", JSON.stringify(ss?.migration && { status: ss.migration.status, backup: ss.migration.legacyBackup }), "| backups:", (ss?.backups || []).map(b => b.name).join(", "));
+  const dirs = fs.readdirSync(work).filter(f => f.startsWith("session")); console.log("[e2e] LEGACY dirs:", dirs.join(", "));
+  await server.stop().catch(() => {}); process.exit(0);
+}
 const regPipe = await server.waitForAuthenticatedPipeline(240000);
 console.log("[e2e] bot tersambung ke fake server, memulai pairing...");
 await server.runPairing(regPipe, { deviceJid: "6281234567890:1@s.whatsapp.net", deviceLid: "55512345678@lid" }, async () => {
   await wait(() => QR, 30000, "QR");
+  const wq = await web("/api/session/qr"); console.log("[e2e] WEB /api/session/qr ->", wq.status, /^data:image\/png/.test(wq.json?.dataUrl || "") ? "PNG data URL" : JSON.stringify(wq.json));
   const [, , identB64, advB64] = QR.split(",");
   return { advSecretKey: Buffer.from(advB64, "base64"), identityPublicKey: Buffer.from(identB64, "base64") };
 });
 const pipe = await server.waitForNextAuthenticatedPipeline(30000);
 await wait(() => mainSock.user?.jid, 15000, "sock.user");
 console.log("[e2e] bot online sebagai", mainSock.user.jid);
+{
+  const st = (await web("/api/status")).json, cm = (await web("/api/commands")).json, lg = (await web("/api/logs?limit=2000")).json;
+  console.log(`[e2e] WEB status: koneksi=${st.connection.status} akun=${st.user?.id} perintah=${st.counts.commands} (commands API=${cm.total}) voip=${st.zapo.voip} port=${st.web.port}`);
+  console.log("[e2e] WEB log memuat 'CONNECTED':", lg.logs.some(l => /CONNECTED/.test(l.text)), "| memuat baris plugin LOADED:", lg.logs.some(l => /LOADED/.test(l.text)));
+  console.log("[e2e] WEB /health:", (await fetch(`http://127.0.0.1:${process.env.PORT}/health`).then(r => r.json())).connected);
+}
 
 const alice = await server.createFakePeer({ jid: (process.env.E2E_PEER || "6285550001111") + "@s.whatsapp.net", displayName: "Alice" }, pipe);
 const cmds = process.argv.slice(2).length ? process.argv.slice(2) : [".ping"];
@@ -99,6 +124,36 @@ if (process.env.E2E_LISTEN) {
     const m = o.message, ed = m.protocolMessage?.editedMessage;
     console.log("[e2e] (listen)", Object.keys(m).filter(k => k !== "messageContextInfo")[0], ed ? "EDIT→ " + (ed.conversation || ed.extendedTextMessage?.text) : describe(m).text);
   }
+}
+if (process.env.E2E_RELOGIN) {
+  console.log("[e2e] RELOGIN: memanggil POST /api/session/logout (confirm)...");
+  const r = await web("/api/session/logout", { method: "POST", body: { confirm: true } });
+  console.log("[e2e] RELOGIN api ->", r.status, r.json?.message);
+  const { app: appState } = await import(path.join(work, "core/state.js"));
+  const rp = await server.waitForAuthenticatedPipeline(150000);
+  await server.runPairing(rp, { deviceJid: "6281234567890:1@s.whatsapp.net", deviceLid: "55512345678@lid" }, async () => {
+    await wait(() => appState.runtime.pairing.qr, 40000, "QR baru");
+    const [, , identB64, advB64] = appState.runtime.pairing.qr.split(",");
+    return { advSecretKey: Buffer.from(advB64, "base64"), identityPublicKey: Buffer.from(identB64, "base64") };
+  });
+  const qrWeb = await web("/api/session/qr").catch(() => null);
+  console.log("[e2e] RELOGIN QR baru via web:", qrWeb?.status);
+  await server.waitForNextAuthenticatedPipeline(40000);
+  let st2 = null;
+  for (let i = 0; i < 30; i++) { await new Promise(x => setTimeout(x, 1000)); st2 = (await web("/api/status")).json; if (st2?.connection?.status === "open" && st2?.user) break; }
+  const ss = (await web("/api/session")).json;
+  console.log("[e2e] RELOGIN hasil: koneksi=" + st2?.connection?.status, "akun=" + (st2?.user?.id ? "ada" : "-"), "| cadangan:", (ss?.backups || []).map(b => b.name).join(",") || "-");
+}
+if (process.env.E2E_JADI) {
+  const num = "6285550007777";
+  const st = await web("/api/jadibot/start", { method: "POST", body: { number: num, mode: "qr" } });
+  console.log("[e2e] JADIBOT start ->", st.status, JSON.stringify({ number: st.json?.number, status: st.json?.status, mode: st.json?.pending?.mode }));
+  await new Promise(r => setTimeout(r, 3000));
+  const list = (await web("/api/jadibot")).json;
+  console.log("[e2e] JADIBOT list:", JSON.stringify((list?.bots || []).map(b => ({ n: b.number, s: b.status, pend: Boolean(b.pending) }))));
+  const stop = await web(`/api/jadibot/${num}/stop`, { method: "POST", body: {} }); console.log("[e2e] JADIBOT stop ->", stop.status, JSON.stringify(stop.json));
+  const del = await web(`/api/jadibot/${num}`, { method: "DELETE" }); console.log("[e2e] JADIBOT delete ->", del.status, JSON.stringify(del.json));
+  const list2 = (await web("/api/jadibot")).json; console.log("[e2e] JADIBOT list setelah hapus:", (list2?.bots || []).length);
 }
 // ---- skenario edit & poll (hanya jika diminta) ----
 if (process.env.E2E_EXTRA) {

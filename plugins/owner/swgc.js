@@ -1,7 +1,8 @@
+import { app } from "../../core/state.js";
 import {
   getMessagePayload
 } from "../../core/serialize.js";
-global.swgcDrafts = global.swgcDrafts || new Map();
+app.sessions.swgcDrafts = app.sessions.swgcDrafts || new Map();
 
 function getFullText(m) {
   if (!m) return "";
@@ -47,12 +48,12 @@ async function sendGroupStory(sock, jid, mediaType, buffer, caption) {
 }
 async function getGroups(sock) {
   const list = new Map();
-  if (global.groupCache) {
-    for (const [jid, val] of global.groupCache.entries()) {
+  if (app.caches.group) {
+    for (const [jid, val] of app.caches.group.entries()) {
       if (jid.endsWith("@g.us")) list.set(jid, val?.data?.subject || "Grup WhatsApp");
     }
   }
-  const dbGroups = global.db?.group || {};
+  const dbGroups = app.db?.group || {};
   for (const [jid, val] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && !val?.bans && !list.has(jid)) {
       list.set(jid, val?.subject || val?.name || "Grup WhatsApp");
@@ -86,10 +87,10 @@ export default {
       const matchId = rawText.match(/--id=([a-zA-Z0-9_-]+)/i);
       if (matchTo && matchId) {
         ctx.react?.("⏳");
-        const draft = global.swgcDrafts.get(matchId[1]);
+        const draft = app.sessions.swgcDrafts.get(matchId[1]);
         if (!draft) return ctx.reply("❌ Draft sudah kedaluwarsa, silakan buat ulang.");
         await sendGroupStory(sock, matchTo[1], draft.mediaType, draft.buffer, draft.caption);
-        global.swgcDrafts.delete(matchId[1]);
+        app.sessions.swgcDrafts.delete(matchId[1]);
         ctx.react?.("✅");
         return ctx.reply(`✅ Status grup berhasil diunggah ke \`${matchTo[1]}\``);
       }
@@ -134,12 +135,12 @@ export default {
       const groups = await getGroups(sock);
       if (!groups.length) return ctx.reply("❌ Tidak ada daftar grup yang tersedia.");
       const draftId = "sw_" + Math.random().toString(36).slice(2, 7);
-      global.swgcDrafts.set(draftId, {
+      app.sessions.swgcDrafts.set(draftId, {
         mediaType: mediaType,
         buffer: buffer,
         caption: fullCaption
       });
-      setTimeout(() => global.swgcDrafts.delete(draftId), 3e5);
+      setTimeout(() => app.sessions.swgcDrafts.delete(draftId), 3e5);
       const rows = [];
       if (ctx.isGroup || ctx.id?.endsWith("@g.us")) {
         rows.push({

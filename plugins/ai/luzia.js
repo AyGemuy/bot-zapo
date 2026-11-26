@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { upload } from "../../lib/upload.js";
 
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/luzia`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/luzia`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3; // 25 Menit
 const CONFIG = {
   TIMEOUT: 12e4,
@@ -54,11 +55,11 @@ const PRESET_CHARACTERS = [
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.luzia) global.db.luzia = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.luzia) app.db.luzia = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 1e4,
         exp: 0
@@ -71,8 +72,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[Luzia saveDB Error]:", err?.message || err);
@@ -133,8 +134,8 @@ async function requestLuziaAPI(payload = {}) {
 function recordSessionMessage(chatId, messageId, characterData, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.luzia[chatId]) {
-    global.db.luzia[chatId] = {
+  if (!app.db.luzia[chatId]) {
+    app.db.luzia[chatId] = {
       character: characterData?.id || "LuzIA",
       character_name: characterData?.name || "Luzia",
       state: returnedState || null,
@@ -144,7 +145,7 @@ function recordSessionMessage(chatId, messageId, characterData, returnedState) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.luzia[chatId];
+  const s = app.db.luzia[chatId];
   if (characterData) {
     s.character = characterData.id;
     s.character_name = characterData.name;
@@ -221,14 +222,14 @@ export default {
       if (!chatId) return;
 
       initDB();
-      if (!global.db.luzia[chatId]) return;
+      if (!app.db.luzia[chatId]) return;
 
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
 
-      const sessionData = global.db.luzia[chatId];
+      const sessionData = app.db.luzia[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.luzia[chatId];
+        delete app.db.luzia[chatId];
         saveDB();
         return;
       }
@@ -334,8 +335,8 @@ export default {
       const prefix = ctx.prefix || ".";
 
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.luzia[chatId]) {
-          delete global.db.luzia[chatId];
+        if (app.db.luzia[chatId]) {
+          delete app.db.luzia[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Luzia AI berhasil direset!* Topik baru dimulai.");
         }
@@ -347,8 +348,8 @@ export default {
       const setCharTarget = flags.setchar || (cleanPrompt.toLowerCase().startsWith("setchar ") ? cleanPrompt.slice(8).trim() : null);
       if (setCharTarget) {
         const charSelected = resolveCharacter(setCharTarget);
-        if (!global.db.luzia[chatId]) {
-          global.db.luzia[chatId] = {
+        if (!app.db.luzia[chatId]) {
+          app.db.luzia[chatId] = {
             character: charSelected.id,
             character_name: charSelected.name,
             state: null,
@@ -358,9 +359,9 @@ export default {
             expireTime: Date.now() + SESSION_TIMEOUT
           };
         } else {
-          global.db.luzia[chatId].character = charSelected.id;
-          global.db.luzia[chatId].character_name = charSelected.name;
-          global.db.luzia[chatId].updatedAt = Date.now();
+          app.db.luzia[chatId].character = charSelected.id;
+          app.db.luzia[chatId].character_name = charSelected.name;
+          app.db.luzia[chatId].updatedAt = Date.now();
         }
         saveDB();
 
@@ -377,7 +378,7 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
 
       if ((!rawText && !isMedia) || flags.list) {
-        const activeCharId = global.db.luzia[chatId]?.character || "LuzIA";
+        const activeCharId = app.db.luzia[chatId]?.character || "LuzIA";
         const currentActive = resolveCharacter(activeCharId);
 
         const rows = PRESET_CHARACTERS.map(c => ({
@@ -402,7 +403,7 @@ export default {
 
         if (typeof ctx.sendCta === "function") {
           try {
-            return await ctx.sendCta(guideText, `${global.bot?.name || "Luzia"} • AI Assistant`, buttons, {
+            return await ctx.sendCta(guideText, `${app.config?.name || "Luzia"} • AI Assistant`, buttons, {
               image: currentActive.avatar,
               quoted: msg
             });
@@ -424,7 +425,7 @@ export default {
         } catch (_) {}
       }
 
-      const existingSession = global.db.luzia[chatId];
+      const existingSession = app.db.luzia[chatId];
       const targetChar = resolveCharacter(flags.character || existingSession?.character || "LuzIA");
       const stateToUse = existingSession?.state || null;
 

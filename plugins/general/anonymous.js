@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -7,24 +8,24 @@ import {
 import db from "../../data/db.js";
 
 function initDB() {
-  if (!global.db) global.db = {};
-  if (!global.db.anonymous) {
-    global.db.anonymous = {
+  if (!app.db) app.db = {};
+  if (!app.db.anonymous) {
+    app.db.anonymous = {
       queue: [],
       rooms: {}
     };
   }
-  if (!Array.isArray(global.db.anonymous.queue)) {
-    global.db.anonymous.queue = [];
+  if (!Array.isArray(app.db.anonymous.queue)) {
+    app.db.anonymous.queue = [];
   }
-  if (typeof global.db.anonymous.rooms !== "object" || global.db.anonymous.rooms === null) {
-    global.db.anonymous.rooms = {};
+  if (typeof app.db.anonymous.rooms !== "object" || app.db.anonymous.rooms === null) {
+    app.db.anonymous.rooms = {};
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db).catch(() => {});
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db).catch(() => {});
   }
 }
 
@@ -35,7 +36,7 @@ function maskNumber(jid = "") {
   return `+${num.slice(0, 4)}-****-${num.slice(-3)}`;
 }
 async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const extractedMentions = (bodyText.match(/@(\d+)/g) || []).map(v => `${v.replace("@", "")}@s.whatsapp.net`);
   const mentions = Array.from(new Set([targetJid, ...extractedMentions]));
   const options = {
@@ -91,7 +92,7 @@ export default {
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const partnerJid = global.db.anonymous.rooms[senderJid];
+      const partnerJid = app.db.anonymous.rooms[senderJid];
       if (!partnerJid) return;
       const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
       const p = ctx?.prefix || ".";
@@ -139,8 +140,8 @@ export default {
       }
       ctx?.react?.("⏳");
       initDB();
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Anonymous Service`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Anonymous Service`;
       const p = ctx?.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const subCommand = (ctx?.args?.[0] || ctx?.query || "").trim().toLowerCase();
@@ -158,9 +159,9 @@ export default {
         id: `${p}anon stop`
       }];
       if (["stop", "keluar", "end", "leave"].includes(subCommand)) {
-        const queueIdx = global.db.anonymous.queue.indexOf(userJid);
+        const queueIdx = app.db.anonymous.queue.indexOf(userJid);
         if (queueIdx !== -1) {
-          global.db.anonymous.queue.splice(queueIdx, 1);
+          app.db.anonymous.queue.splice(queueIdx, 1);
           saveDB();
           ctx?.react?.("🛑");
           const cancelMsg = `–  *A N O N Y M O U S*
@@ -171,10 +172,10 @@ export default {
 Anda telah berhasil keluar dari antrean pencarian partner.`;
           return await sendAnonCta(sock, ctx, userJid, cancelMsg, botFooter, buttonsDefault, quotedMsg);
         }
-        const partnerJid = global.db.anonymous.rooms[userJid];
+        const partnerJid = app.db.anonymous.rooms[userJid];
         if (partnerJid) {
-          delete global.db.anonymous.rooms[userJid];
-          delete global.db.anonymous.rooms[partnerJid];
+          delete app.db.anonymous.rooms[userJid];
+          delete app.db.anonymous.rooms[partnerJid];
           saveDB();
           ctx?.react?.("🛑");
           const userStopMsg = `–  *A N O N Y M O U S*
@@ -212,10 +213,10 @@ Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`, {
         });
       }
       if (["next", "skip", "lewati"].includes(subCommand)) {
-        const partnerJid = global.db.anonymous.rooms[userJid];
+        const partnerJid = app.db.anonymous.rooms[userJid];
         if (partnerJid) {
-          delete global.db.anonymous.rooms[userJid];
-          delete global.db.anonymous.rooms[partnerJid];
+          delete app.db.anonymous.rooms[userJid];
+          delete app.db.anonymous.rooms[partnerJid];
           saveDB();
           const partnerSkipMsg = `–  *A N O N Y M O U S*
 
@@ -227,14 +228,14 @@ Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`, {
             id: `${p}anon start`
           }], null);
         }
-        const qIndex = global.db.anonymous.queue.indexOf(userJid);
+        const qIndex = app.db.anonymous.queue.indexOf(userJid);
         if (qIndex !== -1) {
-          global.db.anonymous.queue.splice(qIndex, 1);
+          app.db.anonymous.queue.splice(qIndex, 1);
           saveDB();
         }
       }
       if (["start", "cari", "next", "skip", "lewati", "find"].includes(subCommand)) {
-        if (global.db.anonymous.rooms[userJid]) {
+        if (app.db.anonymous.rooms[userJid]) {
           ctx?.react?.("❓");
           return ctx.reply(`–  *A N O N Y M O U S*
 
@@ -245,7 +246,7 @@ Gunakan \`${p}anon next\` untuk berganti partner atau \`${p}anon stop\` untuk ke
             mentions: [userJid]
           });
         }
-        if (global.db.anonymous.queue.includes(userJid)) {
+        if (app.db.anonymous.queue.includes(userJid)) {
           ctx?.react?.("⏳");
           return ctx.reply(`–  *A N O N Y M O U S*
 
@@ -256,10 +257,10 @@ Sistem sedang mencari partner online, mohon bersabar sejenak...`, {
             mentions: [userJid]
           });
         }
-        if (global.db.anonymous.queue.length > 0) {
-          const partnerJid = global.db.anonymous.queue.shift();
-          global.db.anonymous.rooms[userJid] = partnerJid;
-          global.db.anonymous.rooms[partnerJid] = userJid;
+        if (app.db.anonymous.queue.length > 0) {
+          const partnerJid = app.db.anonymous.queue.shift();
+          app.db.anonymous.rooms[userJid] = partnerJid;
+          app.db.anonymous.rooms[partnerJid] = userJid;
           saveDB();
           const connectedButtons = [{
             name: "quick_reply",
@@ -291,7 +292,7 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
           await sendAnonCta(sock, ctx, userJid, userTextNotif, botFooter, connectedButtons, quotedMsg);
           return await sendAnonCta(sock, ctx, partnerJid, partnerTextNotif, botFooter, connectedButtons, null);
         }
-        global.db.anonymous.queue.push(userJid);
+        app.db.anonymous.queue.push(userJid);
         saveDB();
         ctx?.react?.("🔍");
         const waitingButtons = [{
@@ -303,15 +304,15 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
 
 ┌  ◦  *User* : @${userNum}
 │  ◦  *Status* : Mencari Partner...
-└  ◦  *Antrean* : ${global.db.anonymous.queue.length} Menunggu
+└  ◦  *Antrean* : ${app.db.anonymous.queue.length} Menunggu
 
 Mohon tunggu sebentar, sistem sedang menghubungkanmu dengan pengguna lain.`;
         return await sendAnonCta(sock, ctx, userJid, waitingMsg, botFooter, waitingButtons, quotedMsg);
       }
-      const isChatting = Boolean(global.db.anonymous.rooms[userJid]);
-      const isQueued = global.db.anonymous.queue.includes(userJid);
+      const isChatting = Boolean(app.db.anonymous.rooms[userJid]);
+      const isQueued = app.db.anonymous.queue.includes(userJid);
       const statusText = isChatting ? "Connected" : isQueued ? "Waiting in Queue" : "Idle";
-      const totalRooms = Math.floor(Object.keys(global.db.anonymous.rooms).length / 2);
+      const totalRooms = Math.floor(Object.keys(app.db.anonymous.rooms).length / 2);
       const statusMsg = `–  *A N O N Y M O U S  C H A T*
 
 Format penggunaan:
@@ -323,7 +324,7 @@ Format penggunaan:
 
 ┌  ◦  *User* : @${userNum}
 │  ◦  *Status* : ${statusText}
-│  ◦  *Antrean* : ${global.db.anonymous.queue.length} Menunggu
+│  ◦  *Antrean* : ${app.db.anonymous.queue.length} Menunggu
 └  ◦  *Sesi Aktif* : ${totalRooms} Room
 
 Layanan obrolan rahasia secara anonim tanpa menampilkan nomor asli.`;

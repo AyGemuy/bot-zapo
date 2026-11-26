@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -29,7 +30,7 @@ export default {
         await ctx.react("❌");
         return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/clothoff`, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/clothoff`, {
         image: uploadRes.url
       }, {
         responseType: "arraybuffer",

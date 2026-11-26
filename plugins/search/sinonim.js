@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/sinonim`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/sinonim`;
 export default {
   name: "sinonim",
   aliases: ["persamaankata", "thesaurus", "antonim", "synonym"],
@@ -13,8 +14,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const prefix = ctx?.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();

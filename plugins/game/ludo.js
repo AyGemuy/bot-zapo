@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const getApiUrl = () => {
-  const rawApi = global.bot?.api?.wudysoft || "https://api.wudysoft.com";
+  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   return `https://${cleanApi}/api/game/ludo`;
 };
@@ -28,11 +29,11 @@ const PLAYER_COLORS = [{
 const DICE_EMOJIS = ["", "⚀ (1)", "⚁ (2)", "⚂ (3)", "⚃ (4)", "⚄ (5)", "⚅ (6)"];
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.ludo) global.db.ludo = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.ludo) app.db.ludo = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -41,8 +42,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function callLudoApi(payload) {
@@ -88,7 +89,7 @@ function formatPlayerList(players) {
 async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg) {
   const currentPlayer = session.players[session.turnIndex];
   const prefix = ctx?.prefix || ".";
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const buttons = [];
   if (session.status === "waiting") {
     buttons.push({
@@ -169,7 +170,7 @@ async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg)
       })
     });
   }
-  const footerText = `${global.bot?.footer || botName} • Ludo (${session.totalPlayers}P)`;
+  const footerText = `${app.config?.footer || botName} • Ludo (${session.totalPlayers}P)`;
   if (typeof ctx?.sendCta === "function") {
     await ctx.sendCta(textCaption, footerText, buttons, {
       title: `✦ Ludo Arena • ${session.totalPlayers} Players ✦`,
@@ -198,7 +199,7 @@ async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg)
 function resetTurnTimer(sock, ctx, chatId) {
   setTimeout(async () => {
     initDB();
-    const session = global.db.ludo[chatId];
+    const session = app.db.ludo[chatId];
     if (session && session.status === "playing" && Date.now() >= session.expireTime) {
       const afkPlayer = session.players[session.turnIndex];
       session.lastDice = null;
@@ -224,7 +225,7 @@ Waktu giliran habis (AFK).
 async function handleBotTurn(sock, ctx, chatId, session) {
   setTimeout(async () => {
     try {
-      const active = global.db.ludo[chatId];
+      const active = app.db.ludo[chatId];
       if (!active || active.status !== "playing") return;
       const botPlayer = active.players[active.turnIndex];
       if (!botPlayer || !botPlayer.isBot) return;
@@ -281,7 +282,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       }
       const pState = active.state[playerKey];
       if (pState.a === 57 && pState.b === 57 && pState.c === 57 && pState.d === 57) {
-        delete global.db.ludo[chatId];
+        delete app.db.ludo[chatId];
         saveDB();
         const winMsg = `–  *W I N N E R*
 
@@ -333,10 +334,10 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.ludo[chatId]) return;
+      if (!app.db.ludo[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.ludo[chatId];
+      const session = app.db.ludo[chatId];
       const senderJid = ctx?.sender;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
       if (!text || text.startsWith(`${ctx?.prefix || "."}ludo`)) return;
@@ -469,9 +470,9 @@ ${formatPlayerList(session.players)}
           }
           const pState = session.state[playerKey];
           if (pState.a === 57 && pState.b === 57 && pState.c === 57 && pState.d === 57) {
-            delete global.db.ludo[chatId];
+            delete app.db.ludo[chatId];
             initDB(currentPlayer.jid, currentPlayer.name);
-            global.db.user[currentPlayer.jid].exp = (global.db.user[currentPlayer.jid].exp || 0) + 500;
+            app.db.user[currentPlayer.jid].exp = (app.db.user[currentPlayer.jid].exp || 0) + 500;
             saveDB();
             const winMsg = `–  *W I N N E R*\n\nSelamat! ${currentPlayer.color.emoji} ${currentPlayer.name} berhasil memenangkan permainan Ludo! (+500 EXP) 🏆`;
             await ctx.reply(winMsg);
@@ -537,9 +538,9 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         }
         const pState = session.state[playerKey];
         if (pState.a === 57 && pState.b === 57 && pState.c === 57 && pState.d === 57) {
-          delete global.db.ludo[chatId];
+          delete app.db.ludo[chatId];
           initDB(currentPlayer.jid, currentPlayer.name);
-          global.db.user[currentPlayer.jid].exp = (global.db.user[currentPlayer.jid].exp || 0) + 500;
+          app.db.user[currentPlayer.jid].exp = (app.db.user[currentPlayer.jid].exp || 0) + 500;
           saveDB();
           const winMsg = `–  *W I N N E R*\n\nSelamat! ${currentPlayer.color.emoji} ${currentPlayer.name} berhasil memenangkan permainan Ludo! (+500 EXP) 🏆`;
           await ctx.reply(winMsg);
@@ -580,12 +581,12 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const senderJid = ctx.sender;
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       initDB(senderJid, ctx.pushname || "Pemain");
       if (rawText.includes("cancel") || rawText.includes("keluar") || rawText.includes("batal")) {
-        if (global.db.ludo[chatId]) {
-          const session = global.db.ludo[chatId];
-          delete global.db.ludo[chatId];
+        if (app.db.ludo[chatId]) {
+          const session = app.db.ludo[chatId];
+          delete app.db.ludo[chatId];
           saveDB();
           await callLudoApi({
             action: "delete",
@@ -596,8 +597,8 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         return ctx.reply("❌ Tidak ada sesi Ludo yang sedang berjalan.");
       }
       if (rawText.includes("addbot")) {
-        if (!global.db.ludo[chatId]) return ctx.reply(`❌ Belum ada room. Buat terlebih dahulu dengan *${prefix}ludo*`);
-        const session = global.db.ludo[chatId];
+        if (!app.db.ludo[chatId]) return ctx.reply(`❌ Belum ada room. Buat terlebih dahulu dengan *${prefix}ludo*`);
+        const session = app.db.ludo[chatId];
         if (session.status !== "waiting") return ctx.reply("⚠️ Permainan Ludo sudah dimulai!");
         if (session.players.length >= session.totalPlayers) return ctx.reply("❌ Slot pemain sudah penuh!");
         const playerNum = session.players.length + 1;
@@ -639,7 +640,7 @@ ${formatPlayerList(session.players)}
         return ctx.reply(`🤖 *${botName} AI* berhasil ditambahkan (${color.emoji} ${color.name})!\nSlot Pemain: *${session.players.length}/${session.totalPlayers}*`);
       }
       if (rawText.includes("bot") || rawText.includes("solo") || rawText.includes("ai")) {
-        if (global.db.ludo[chatId]) {
+        if (app.db.ludo[chatId]) {
           return ctx.reply(`⚠️ Masih ada game Ludo aktif!\nKetik *${prefix}ludo cancel* untuk membatalkan.`);
         }
         let totalPlayers = 2;
@@ -673,7 +674,7 @@ ${formatPlayerList(session.players)}
             isBot: true
           });
         }
-        global.db.ludo[chatId] = {
+        app.db.ludo[chatId] = {
           id: game.id,
           totalPlayers: totalPlayers,
           status: "playing",
@@ -700,13 +701,13 @@ ${formatPlayerList(players)}
 └  ◦  *Action* : Silakan kocok dadu untuk melangkah`;
         resetTurnTimer(sock, ctx, chatId);
         await ctx.react("🎲");
-        return await sendLudoBoard(sock, ctx, chatId, global.db.ludo[chatId], startCaption, quotedMsg);
+        return await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], startCaption, quotedMsg);
       }
       if (rawText.includes("join") || rawText.includes("masuk")) {
-        if (!global.db.ludo[chatId]) {
+        if (!app.db.ludo[chatId]) {
           return ctx.reply(`❌ Belum ada room Ludo. Buat terlebih dahulu dengan *${prefix}ludo create [2|3|4]*`);
         }
-        const session = global.db.ludo[chatId];
+        const session = app.db.ludo[chatId];
         if (session.status !== "waiting") return ctx.reply("⚠️ Permainan Ludo sudah dimulai!");
         if (session.players.some(p => p.jid === senderJid)) return ctx.reply("⚠️ Kamu sudah berada di dalam room!");
         const playerNum = session.players.length + 1;
@@ -744,8 +745,8 @@ ${formatPlayerList(session.players)}
         return ctx.reply(`✅ *${ctx.pushname || "Pemain"}* berhasil bergabung (${color.emoji} ${color.name})!\n` + `Slot Pemain: *${session.players.length}/${session.totalPlayers}*`);
       }
       if (rawText.includes("start") || rawText.includes("mulai")) {
-        if (!global.db.ludo[chatId]) return ctx.reply("❌ Tidak ada room aktif.");
-        const session = global.db.ludo[chatId];
+        if (!app.db.ludo[chatId]) return ctx.reply("❌ Tidak ada room aktif.");
+        const session = app.db.ludo[chatId];
         if (session.players[0].jid !== senderJid) {
           return ctx.reply("⚠️ Hanya pembuat room (Host) yang dapat memulai permainan.");
         }
@@ -775,8 +776,8 @@ ${formatPlayerList(session.players)}
         return await sendLudoBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
       }
       if (rawText.includes("roll") || rawText.includes("kocok")) {
-        if (!global.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
-        const session = global.db.ludo[chatId];
+        if (!app.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
+        const session = app.db.ludo[chatId];
         const currentPlayer = session.players[session.turnIndex];
         if (currentPlayer.isBot) {
           return ctx.reply(`⚠️ Sekarang giliran 🤖 *${currentPlayer.name}* (Bot). Harap tunggu!`);
@@ -829,9 +830,9 @@ ${formatPlayerList(session.players)}
           }
           const pState = session.state[playerKey];
           if (pState.a === 57 && pState.b === 57 && pState.c === 57 && pState.d === 57) {
-            delete global.db.ludo[chatId];
+            delete app.db.ludo[chatId];
             initDB(currentPlayer.jid, currentPlayer.name);
-            global.db.user[currentPlayer.jid].exp = (global.db.user[currentPlayer.jid].exp || 0) + 500;
+            app.db.user[currentPlayer.jid].exp = (app.db.user[currentPlayer.jid].exp || 0) + 500;
             saveDB();
             const winMsg = `–  *W I N N E R*\n\nSelamat! ${currentPlayer.color.emoji} ${currentPlayer.name} berhasil memenangkan permainan Ludo! (+500 EXP) 🏆`;
             return ctx.reply(winMsg);
@@ -873,8 +874,8 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         return await sendLudoBoard(sock, ctx, chatId, session, rollCaption, quotedMsg);
       }
       if (rawText.includes("move")) {
-        if (!global.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
-        const session = global.db.ludo[chatId];
+        if (!app.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
+        const session = app.db.ludo[chatId];
         const currentPlayer = session.players[session.turnIndex];
         if (currentPlayer.isBot) {
           return ctx.reply(`⚠️ Sekarang giliran 🤖 *${currentPlayer.name}* (Bot). Harap tunggu!`);
@@ -901,9 +902,9 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         }
         const pState = session.state[playerKey];
         if (pState.a === 57 && pState.b === 57 && pState.c === 57 && pState.d === 57) {
-          delete global.db.ludo[chatId];
+          delete app.db.ludo[chatId];
           initDB(currentPlayer.jid, currentPlayer.name);
-          global.db.user[currentPlayer.jid].exp = (global.db.user[currentPlayer.jid].exp || 0) + 500;
+          app.db.user[currentPlayer.jid].exp = (app.db.user[currentPlayer.jid].exp || 0) + 500;
           saveDB();
           const winMsg = `–  *W I N N E R*\n\nSelamat! ${currentPlayer.color.emoji} ${currentPlayer.name} berhasil memenangkan permainan Ludo! (+500 EXP) 🏆`;
           return ctx.reply(winMsg);
@@ -932,7 +933,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         }
         return;
       }
-      if (global.db.ludo[chatId]) {
+      if (app.db.ludo[chatId]) {
         return ctx.reply(`⚠️ Masih ada game Ludo aktif!\nKetik *${prefix}ludo cancel* untuk membatalkan.`);
       }
       let totalPlayers = 4;
@@ -950,7 +951,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       const game = data.game;
       const hostColor = PLAYER_COLORS[0];
       const hostName = ctx.pushname || "Player 1";
-      global.db.ludo[chatId] = {
+      app.db.ludo[chatId] = {
         id: game.id,
         totalPlayers: totalPlayers,
         status: "waiting",
@@ -983,7 +984,7 @@ Room Ludo Multiplayer telah dibuka.
 └  ◦  ${hostColor.emoji} ${hostName} (${hostColor.name})
 
 _Gunakan tombol di bawah untuk bergabung atau ketik \`${prefix}ludo addbot\` untuk bermain dengan Bot._`;
-      await sendLudoBoard(sock, ctx, chatId, global.db.ludo[chatId], lobbyCaption, quotedMsg);
+      await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], lobbyCaption, quotedMsg);
       await ctx.react("🎲");
     } catch (error) {
       console.error("[Ludo Execute Error]:", error);

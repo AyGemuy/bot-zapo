@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   convert,
   writeExif
@@ -89,8 +90,8 @@ Balas (reply) media dan tentukan format tujuan konversi.
         const stickerBuffer = await writeExif({
           url: downloadUrl
         }, {
-          packname: global.bot?.name || "Wudysoft Bot",
-          author: global.bot?.author?.name || "Wudysoft"
+          packname: app.config?.name || "Wudysoft Bot",
+          author: app.config?.author?.name || "Wudysoft"
         }).catch(() => null);
         await sock.sendMessage(ctx.id, {
           sticker: stickerBuffer ? stickerBuffer : {

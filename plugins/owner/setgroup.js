@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -134,17 +135,17 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setgroup").toLowerCase();
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Group Security & Automation`;
       const chatId = ctx.chat || ctx.id;
       if (typeof db.ensureGroup === "function") {
         db.ensureGroup(chatId);
       } else {
-        if (!global.db) global.db = {};
-        if (!global.db.group) global.db.group = {};
-        if (!global.db.group[chatId]) {
-          global.db.group[chatId] = {
+        if (!app.db) app.db = {};
+        if (!app.db.group) app.db.group = {};
+        if (!app.db.group[chatId]) {
+          app.db.group[chatId] = {
             from: chatId,
             config: {},
             bans: false,
@@ -163,7 +164,7 @@ export default {
           };
         }
       }
-      const groupData = global.db.group[chatId];
+      const groupData = app.db.group[chatId];
       const groupName = ctx.groupName || chatId.split("@")[0];
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -198,7 +199,7 @@ Silakan masukkan template pesan sambutan untuk member baru.
 └  ◦  \`{date}\` / \`{time}\` : Waktu bergabung`);
         }
         groupData.welcome = customText;
-        if (typeof db.write === "function") db.write(global.db);
+        if (typeof db.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
         return ctx.reply(`–  *S E T  W E L C O M E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan sambutan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`, {
           quoted: quotedMsg
@@ -222,7 +223,7 @@ Silakan masukkan template pesan perpisahan member keluar.
 └  ◦  \`{time}\` : Waktu keluar`);
         }
         groupData.leave = customText;
-        if (typeof db.write === "function") db.write(global.db);
+        if (typeof db.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
         return ctx.reply(`–  *S E T  L E A V E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan perpisahan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`, {
           quoted: quotedMsg
@@ -269,7 +270,7 @@ ${allKeys}`);
         const adm1 = admins[0] ? `@${admins[0].id.split("@")[0].slice(0, 10)}` : "@Admin_1";
         const adm2 = admins[1] ? `@${admins[1].id.split("@")[0].slice(0, 10)}` : "@Admin_2";
         const adm3 = admins[2] ? `@${admins[2].id.split("@")[0].slice(0, 10)}` : "@Admin_3";
-        let mediaOutput = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        let mediaOutput = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
         try {
           const groupPayload = {
             sub_title: "PROTOCOL: ENCRYPTED_COMM",
@@ -302,7 +303,7 @@ ${allKeys}`);
           };
           const {
             data
-          } = await axios.post(`${global.bot?.api?.wudysoft}/api/maker/grup/v1`, groupPayload, {
+          } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/grup/v1`, groupPayload, {
             responseType: "arraybuffer",
             headers: {
               "Content-Type": "application/json"
@@ -411,7 +412,7 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
       }
       const item = GROUP_FEATURES[targetKey];
       groupData[item.key] = targetVal;
-      if (typeof db.write === "function") db.write(global.db);
+      if (typeof db.write === "function") db.write(app.db);
       if (typeof ctx.react === "function") await ctx.react(targetVal ? "✅" : "🛑");
       const successText = `–  *S E T  G R O U P*
 

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ const GRID_SIZE = 5;
 const LETTERS = ["A", "B", "C", "D", "E"];
 const SHIP_SIZES = [3, 2, 1];
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -52,7 +53,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const p1 = game.player1;
   const p2 = game.player2 || {
     name: "Menunggu Lawan...",
@@ -248,11 +249,11 @@ function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.battleship) global.db.battleship = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.battleship) app.db.battleship = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -261,8 +262,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -330,8 +331,8 @@ function getAiTorpedoTarget(shots) {
   return [0, 0];
 }
 async function sendNeoxrBattleship(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -446,7 +447,7 @@ export default {
       const rowIndex = LETTERS.indexOf(rowLetter);
       const colIndex = colNum - 1;
       const chatId = ctx.id;
-      const game = global.db.battleship[chatId];
+      const game = app.db.battleship[chatId];
       if (!game || game.status !== "PLAYING") return;
       const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
       if (senderJid !== currentTurnJid) return;
@@ -459,8 +460,8 @@ export default {
   },
   execute: async (sock, ctx, msg) => {
     try {
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant;
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
@@ -469,16 +470,16 @@ export default {
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       initDB(senderJid, senderName);
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!global.db.battleship[chatId]) {
+        if (!app.db.battleship[chatId]) {
           return ctx.reply("⚠️ Tidak ada perang armada kapal yang aktif di chat ini.");
         }
-        const game = global.db.battleship[chatId];
+        const game = app.db.battleship[chatId];
         if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
           return ctx.reply("❌ Kamu bukan admiral dalam peperangan ini!");
         }
-        delete global.db.battleship[chatId];
+        delete app.db.battleship[chatId];
         saveDB();
         const surrenderText = `Hi ${senderName}!
 Armada kapal telah menarik diri dari medan pertempuran.
@@ -493,10 +494,10 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         });
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!global.db.battleship[chatId]) {
+        if (!app.db.battleship[chatId]) {
           return ctx.reply(`⚠️ Tidak ada tantangan perang laut aktif. Ketik \`${prefix}battleship\` untuk menantang lawan!`);
         }
-        const game = global.db.battleship[chatId];
+        const game = app.db.battleship[chatId];
         if (game.status !== "WAITING") {
           return ctx.reply("⚠️ Pertempuran armada kapal di chat ini sudah dimulai.");
         }
@@ -529,12 +530,12 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         await ctx.react("⚓");
         return await sendRadarBoard(sock, ctx, chatId, game, `Pertempuran laut dimulai! @${game.player1.jid.split("@")[0]} meluncurkan torpedo pertama.`, quotedMsg);
       }
-      if (global.db.battleship[chatId]) {
+      if (app.db.battleship[chatId]) {
         return ctx.reply(`⚠️ Masih ada peperangan kapal yang sedang aktif di chat ini!\nKetik \`${prefix}battleship cancel\` untuk membatalkannya.`);
       }
       if (subCommand === "bot" || subCommand === "ai") {
         await ctx.react("🤖");
-        global.db.battleship[chatId] = {
+        app.db.battleship[chatId] = {
           chatId: chatId,
           isBot: true,
           status: "PLAYING",
@@ -559,7 +560,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
           }
         };
         saveDB();
-        return await sendRadarBoard(sock, ctx, chatId, global.db.battleship[chatId], `Mode Sonar Solo vs AI Bot aktif! Tembakkan torpedo pertamamu (misal: A1).`, quotedMsg);
+        return await sendRadarBoard(sock, ctx, chatId, app.db.battleship[chatId], `Mode Sonar Solo vs AI Bot aktif! Tembakkan torpedo pertamamu (misal: A1).`, quotedMsg);
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
@@ -581,7 +582,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         }
       }
       await ctx.react("⚓");
-      global.db.battleship[chatId] = {
+      app.db.battleship[chatId] = {
         chatId: chatId,
         isBot: false,
         status: "WAITING",
@@ -602,8 +603,8 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.battleship[chatId]?.status === "WAITING") {
-          delete global.db.battleship[chatId];
+        if (app.db.battleship[chatId]?.status === "WAITING") {
+          delete app.db.battleship[chatId];
           saveDB();
           await sock.sendMessage(chatId, {
             text: `⌛ Waktu tantangan perang laut habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
@@ -631,7 +632,7 @@ Tantangan tempur armada laut Battleship Sonar telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`;
-      const canvasHtml = buildBattleshipCanvasHtml(global.db.battleship[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildBattleshipCanvasHtml(app.db.battleship[chatId], "WAITING OPPONENT");
       const {
         buffer,
         url
@@ -647,7 +648,7 @@ _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`
 };
 async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) {
   initDB();
-  const game = global.db.battleship[chatId];
+  const game = app.db.battleship[chatId];
   if (!game || game.status !== "PLAYING") return;
   const shooterNum = game.turn;
   const shooter = shooterNum === 1 ? game.player1 : game.player2;
@@ -660,7 +661,7 @@ async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) 
   const totalEnemyShipCells = target.ships.flat().filter(Boolean).length;
   const totalHits = shooter.shots.flat().filter(s => s === "HIT").length;
   if (totalHits >= totalEnemyShipCells) {
-    delete global.db.battleship[chatId];
+    delete app.db.battleship[chatId];
     saveDB();
     const winnerName = shooter.name;
     const winnerJid = shooter.jid;
@@ -668,13 +669,13 @@ async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) 
     let rewardText = "";
     if (!isBotWin && game.bet > 0) {
       initDB(winnerJid, winnerName);
-      global.db.user[winnerJid].money = (Number(global.db.user[winnerJid].money) || 0) + game.bet * 2;
-      global.db.user[winnerJid].exp = (Number(global.db.user[winnerJid].exp) || 0) + 90;
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + game.bet * 2;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 90;
       rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +90 EXP`;
     } else if (!isBotWin) {
       initDB(winnerJid, winnerName);
-      global.db.user[winnerJid].money = (Number(global.db.user[winnerJid].money) || 0) + 4500;
-      global.db.user[winnerJid].exp = (Number(global.db.user[winnerJid].exp) || 0) + 60;
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + 4500;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 60;
       rewardText = `+Rp 4.500 & +60 EXP`;
     }
     saveDB();
@@ -709,7 +710,7 @@ _Gunakan perintah \`.battleship\` untuk memulai pertempuran baru!_`;
     const p1ShipCells = game.player1.ships.flat().filter(Boolean).length;
     const aiHits = game.player2.shots.flat().filter(s => s === "HIT").length;
     if (aiHits >= p1ShipCells) {
-      delete global.db.battleship[chatId];
+      delete app.db.battleship[chatId];
       saveDB();
       const canvasHtml = buildBattleshipCanvasHtml(game, "BOT DESTROYED YOUR FLEET!");
       const {
@@ -742,8 +743,8 @@ _Coba atur strategi baru dengan mengetik \`.battleship bot\`_`;
 }
 async function sendRadarBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
   const buttons = [{
     name: "quick_reply",

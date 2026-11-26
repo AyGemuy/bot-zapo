@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import { prepareWAMessageMedia } from "../../core/wa/index.js";
 import axios from "axios";
 import {
@@ -168,8 +169,8 @@ export default {
           customPack = cleanText.trim();
         }
 
-        const finalPack = (flags.pack !== undefined && typeof flags.pack !== "boolean" ? String(flags.pack).trim() : customPack) || global.bot?.name || "Sticker Reaction";
-        const finalAuthor = (flags.author !== undefined && typeof flags.author !== "boolean" ? String(flags.author).trim() : customAuthor) || global.bot?.author?.name || "Bot";
+        const finalPack = (flags.pack !== undefined && typeof flags.pack !== "boolean" ? String(flags.pack).trim() : customPack) || app.config?.name || "Sticker Reaction";
+        const finalAuthor = (flags.author !== undefined && typeof flags.author !== "boolean" ? String(flags.author).trim() : customAuthor) || app.config?.author?.name || "Bot";
 
         const exif = {
           packname: finalPack,

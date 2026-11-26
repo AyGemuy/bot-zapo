@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted,
   metaQuoted
@@ -29,8 +30,8 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const replyWithContext = async (text, options = {}) => {
         return await sock.sendMessage(ctx.id, {
@@ -80,7 +81,7 @@ export default {
             if (b.banDate) resText += `│  ◦  *Waktu Banned* : ${new Date(b.banDate).toLocaleString("id-ID")}\n`;
           }
         }
-        resText += `└  ◦  *Audited By* : ${global.bot?.name || "Wudysoft Intelligence"}`;
+        resText += `└  ◦  *Audited By* : ${app.config?.name || "Wudysoft Intelligence"}`;
         return replyWithContext(resText);
       }
       if (["profile", "user", "bizprofile"].includes(cmd)) {
@@ -320,7 +321,7 @@ export default {
     } catch (error) {
       console.error("[USER Plugin Error]:", error);
       ctx.react?.("❌");
-      const errText = global.bot?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat memproses permintaan.";
+      const errText = app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat memproses permintaan.";
       ctx.reply(`${errText}\n\n*Detail*: ${error?.message || error}`);
     }
   }

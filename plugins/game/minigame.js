@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   getMiniGames
 } from "../../lib/game.js";
@@ -60,8 +61,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Mini Game Hub`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Mini Game Hub`;
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
       const targetJid = ctx.id || msg.key?.remoteJid;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
@@ -154,7 +155,7 @@ export default {
         title: "⚡ PILIHAN CEPAT",
         rows: navRows
       }];
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut daftar game HTML5 yang siap dimainkan secara realtime.
 

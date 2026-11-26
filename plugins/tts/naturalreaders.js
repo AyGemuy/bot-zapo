@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v56`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v56`,
   DEFAULT_VOICE: "161",
   DEFAULT_VOICE_NAME: "Ardi",
   DEFAULT_LANG: "id-ID",
@@ -19,11 +20,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.naturalReaders) global.db.naturalReaders = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.naturalReaders) app.db.naturalReaders = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -84,8 +85,8 @@ export default {
   example: "naturalreaders --list\nnaturalreaders Halo selamat pagi semua\nnaturalreaders Hello world --lang en-US --voice Andrew\nnaturalreaders --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -93,14 +94,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.naturalReaders[senderId] || null;
+      const userSession = app.db.naturalReaders[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.naturalReaders[senderId]) {
-          delete global.db.naturalReaders[senderId];
+        if (app.db.naturalReaders[senderId]) {
+          delete app.db.naturalReaders[senderId];
           saveDB();
         }
         return ctx.reply(`– *N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME} (ID: ${CONFIG.DEFAULT_VOICE})\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` + `│ ◦ *Default Engine* : ${CONFIG.DEFAULT_ENGINE.toUpperCase()}\n` + `└ ◦ *Action* : Ketik ${prefix}naturalreaders --list untuk melihat daftar suara.\n\n` + `${footer}`);
@@ -129,7 +130,7 @@ export default {
           speed: targetSpeed,
           updatedAt: Date.now()
         };
-        global.db.naturalReaders[senderId] = newSession;
+        app.db.naturalReaders[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `│ ◦ *Engine* : ${newSession.engine.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}naturalreaders <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -262,8 +263,8 @@ export default {
       if (!audioBase64) {
         throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari server.");
       }
-      if (!global.db.naturalReaders[senderId]) {
-        global.db.naturalReaders[senderId] = {
+      if (!app.db.naturalReaders[senderId]) {
+        app.db.naturalReaders[senderId] = {
           voice: selectedVoice,
           name: result.voice_name || "Custom Voice",
           lang: result.language || selectedLang,
@@ -272,12 +273,12 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.naturalReaders[senderId].voice = selectedVoice;
-        if (result.voice_name) global.db.naturalReaders[senderId].name = result.voice_name;
-        global.db.naturalReaders[senderId].lang = result.language || selectedLang;
-        global.db.naturalReaders[senderId].engine = result.engine || selectedEngine;
-        global.db.naturalReaders[senderId].speed = selectedSpeed;
-        global.db.naturalReaders[senderId].updatedAt = Date.now();
+        app.db.naturalReaders[senderId].voice = selectedVoice;
+        if (result.voice_name) app.db.naturalReaders[senderId].name = result.voice_name;
+        app.db.naturalReaders[senderId].lang = result.language || selectedLang;
+        app.db.naturalReaders[senderId].engine = result.engine || selectedEngine;
+        app.db.naturalReaders[senderId].speed = selectedSpeed;
+        app.db.naturalReaders[senderId].updatedAt = Date.now();
       }
       saveDB();
       const audioBuffer = Buffer.from(audioBase64, "base64");

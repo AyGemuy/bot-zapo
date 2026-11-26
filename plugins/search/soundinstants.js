@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/sound/soundinstants`;
+const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
 const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
 const formatSize = bytes => {
   if (!bytes || bytes === 0) return "-";
@@ -64,7 +65,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,
@@ -194,7 +195,7 @@ export default {
         rows: categoryRows
       }];
       const headerTitle = actionType === "search" ? `Search: "${searchQuery}"` : `Kategori: ${actionType.toUpperCase()}`;
-      const previewThumb = global.bot?.media?.banner1 || global.bot?.media?.icon1 || "https://files.catbox.moe/xlwh4j.jpg";
+      const previewThumb = app.config?.media?.banner1 || app.config?.media?.icon1 || "https://files.catbox.moe/xlwh4j.jpg";
       const bodyText = `🔊 *SOUNDINSTANTS*\n\n` + `• *Filter:* ${headerTitle}\n` + `• *Total Ditemukan:* ${totalItems} Suara (Halaman ${activePage}/${totalPages})\n\n` + `_Pilih suara pada menu di bawah untuk memutar audio!_`;
       const footerText = `${botName} • SoundInstants Memes`;
       const buttons = [{

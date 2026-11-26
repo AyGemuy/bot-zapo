@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   metaQuoted,
   simpleQuoted
@@ -12,9 +13,9 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
-      const footer = global.bot?.footer || "– Wudysoft • Multi-Device v3.0";
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
+      const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
       const replyWithContext = async (text, options = {}) => {
         return await sock.sendMessage(ctx.id, {
           text: text,

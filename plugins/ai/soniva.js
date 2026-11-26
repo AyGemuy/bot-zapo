@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/ai/music/soniva`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
   TIMEOUT: 45e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

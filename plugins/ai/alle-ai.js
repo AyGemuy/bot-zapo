@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/alle-ai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/alle-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 12e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.alleAi) global.db.alleAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.alleAi) app.db.alleAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -77,8 +78,8 @@ async function requestAlleAi(payload) {
 function recordSessionMessage(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.alleAi[chatId]) {
-    global.db.alleAi[chatId] = {
+  if (!app.db.alleAi[chatId]) {
+    app.db.alleAi[chatId] = {
       conversation: null,
       token: null,
       model: null,
@@ -91,7 +92,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.alleAi[chatId];
+  const s = app.db.alleAi[chatId];
   if (sessionData.conversation !== undefined) s.conversation = sessionData.conversation;
   if (sessionData.token !== undefined) s.token = sessionData.token;
   if (sessionData.model !== undefined) s.model = sessionData.model;
@@ -122,12 +123,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.alleAi[chatId]) return;
+      if (!app.db.alleAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.alleAi[chatId];
+      const sessionData = app.db.alleAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.alleAi[chatId];
+        delete app.db.alleAi[chatId];
         saveDB();
         return;
       }
@@ -243,8 +244,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.alleAi[chatId]) {
-          delete global.db.alleAi[chatId];
+        if (app.db.alleAi[chatId]) {
+          delete app.db.alleAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi Alle AI berhasil direset!* Riwayat obrolan dan preferensi telah dibersihkan.");
         }
@@ -295,7 +296,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
           }
         }
       }
-      const existingSession = global.db.alleAi[chatId];
+      const existingSession = app.db.alleAi[chatId];
       const conversationToUse = flags.conversation || existingSession?.conversation || null;
       const tokenToUse = flags.token || existingSession?.token || null;
       const modelToUse = flags.model || existingSession?.model || undefined;

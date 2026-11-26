@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -123,14 +124,14 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const chatId = ctx.chat || ctx.id;
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Event Simulation Engine`;
       const groupName = ctx.groupName || chatId.split("@")[0];
       if (typeof db.ensureGroup === "function") {
         db.ensureGroup(chatId);
       }
-      const groupData = global.db?.group?.[chatId] || {};
+      const groupData = app.db?.group?.[chatId] || {};
       const args = ctx.args || [];
       const subCmd = (args[0] || "").toLowerCase().trim();
       if (!subCmd || subCmd === "help" || subCmd === "list" || subCmd === "menu") {
@@ -219,7 +220,7 @@ Jenis simulasi event \`${subCmd}\` tidak dikenali.
       if (typeof ctx.react === "function") await ctx.react("🚀");
       if (targetEvent.type === "participant") {
         const lockKey = `ptcp_${chatId}_${targetEvent.action}_${[ targetUser ].sort().join("_")}`;
-        if (global.botEventLocks) global.botEventLocks.delete(lockKey);
+        if (app.runtime.eventLocks) app.runtime.eventLocks.delete(lockKey);
         sock.ev.emit("group-participants.update", {
           id: chatId,
           author: ctx.sender,
@@ -252,7 +253,7 @@ Event simulasi berhasil ditembakkan ke sistem bot.`;
           updatePayload.desc = customText;
         }
         const lockKey = `grp_${chatId}_${Object.keys(updatePayload).sort().join("_")}`;
-        if (global.botEventLocks) global.botEventLocks.delete(lockKey);
+        if (app.runtime.eventLocks) app.runtime.eventLocks.delete(lockKey);
         sock.ev.emit("groups.update", [updatePayload]);
         const successText = `–  *S I M U L A T E*
 
@@ -269,7 +270,7 @@ Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
       }
       if (targetEvent.type === "join-request") {
         const lockKey = `joinreq_${chatId}_${targetUser}_created`;
-        if (global.botEventLocks) global.botEventLocks.delete(lockKey);
+        if (app.runtime.eventLocks) app.runtime.eventLocks.delete(lockKey);
         sock.ev.emit("group.join-request", {
           id: chatId,
           author: ctx.sender,
@@ -292,8 +293,8 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
       if (targetEvent.type === "delete") {
         const dummyMsgText = args.slice(1).join(" ").trim() || "Ini adalah pesan simulasi teks yang ditarik oleh pengirim.";
         const fakeMsgId = `SIM_DEL_${Date.now()}`;
-        if (!global.msgStore) global.msgStore = new Map();
-        global.msgStore.set(fakeMsgId, {
+        if (!app.caches.messages) app.caches.messages = new Map();
+        app.caches.messages.set(fakeMsgId, {
           rawMessage: {
             conversation: dummyMsgText
           },
@@ -304,7 +305,7 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
           timestamp: Date.now()
         });
         const delLockKey = `antidel_${fakeMsgId}`;
-        if (global.botEventLocks) global.botEventLocks.delete(delLockKey);
+        if (app.runtime.eventLocks) app.runtime.eventLocks.delete(delLockKey);
         sock.ev.emit("messages.update", [{
           key: {
             remoteJid: chatId,

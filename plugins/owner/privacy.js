@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -26,8 +27,8 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Privacy & Security Engine`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Privacy & Security Engine`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const typeMatch = rawQuery.match(/--type=([a-zA-Z0-9_-]+)/i);
@@ -272,7 +273,7 @@ Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
           }]
         })
       }];
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         params: {
           bottom_sheet: {

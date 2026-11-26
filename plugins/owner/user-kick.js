@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -5,24 +6,24 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.group) global.db.group = {};
+  if (!app.db) app.db = {};
+  if (!app.db.group) app.db.group = {};
   if (chatId) {
     if (typeof db?.ensureGroup === "function") {
       db.ensureGroup(chatId);
     }
-    if (!global.db.group[chatId]) {
-      global.db.group[chatId] = {};
+    if (!app.db.group[chatId]) {
+      app.db.group[chatId] = {};
     }
-    if (!Array.isArray(global.db.group[chatId].memberTimers)) {
-      global.db.group[chatId].memberTimers = [];
+    if (!Array.isArray(app.db.group[chatId].memberTimers)) {
+      app.db.group[chatId].memberTimers = [];
     }
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -95,7 +96,7 @@ async function safeGroupParticipantsUpdate(sock, chatId, jids, action) {
 async function executeMemberAction(sock, chatId, targets, action, adminJid = "") {
   try {
     const isAdd = action === "add";
-    const botContext = global.bot?.utils?.contextInfo || {};
+    const botContext = app.config?.utils?.contextInfo || {};
     const results = await safeGroupParticipantsUpdate(sock, chatId, targets, isAdd ? "add" : "remove");
     const successList = [];
     const failedList = [];
@@ -169,12 +170,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
       initDB(chatId);
-      const timers = global.db.group[chatId]?.memberTimers;
+      const timers = app.db.group[chatId]?.memberTimers;
       if (Array.isArray(timers) && timers.length > 0) {
         const now = Date.now();
         const expired = timers.filter(t => now >= t.targetTime);
         if (expired.length > 0) {
-          global.db.group[chatId].memberTimers = timers.filter(t => now < t.targetTime);
+          app.db.group[chatId].memberTimers = timers.filter(t => now < t.targetTime);
           saveDB();
           for (const item of expired) {
             await executeMemberAction(sock, chatId, item.targets, item.action, item.adminJid);
@@ -188,10 +189,10 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || "– Wudysoft • Multi-Device";
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       const chatId = ctx.id || ctx.chat;
       if (!ctx.isGroup && !chatId?.endsWith("@g.us")) {
         if (typeof ctx.react === "function") await ctx.react("❌");
@@ -212,10 +213,10 @@ export default {
       const actionTitle = isAdd ? "ADD" : "KICK";
       const rawText = (ctx.query || ctx.text || "").toLowerCase();
       if (rawText.includes("cancel") || rawText.includes("batal")) {
-        const existingTimers = global.db.group[chatId].memberTimers || [];
+        const existingTimers = app.db.group[chatId].memberTimers || [];
         const filtered = existingTimers.filter(t => t.action !== actionType);
         if (filtered.length !== existingTimers.length) {
-          global.db.group[chatId].memberTimers = filtered;
+          app.db.group[chatId].memberTimers = filtered;
           saveDB();
           if (typeof ctx.react === "function") await ctx.react("✅");
           return ctx.reply(`–  *T I M E R  C A N C E L E D*
@@ -255,7 +256,7 @@ Silakan tentukan target peserta grup yang ingin diproses.
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (duration.ms > 0) {
         const targetTimestamp = Date.now() + duration.ms;
-        global.db.group[chatId].memberTimers.push({
+        app.db.group[chatId].memberTimers.push({
           action: actionType,
           targets: targets,
           targetTime: targetTimestamp,
@@ -266,11 +267,11 @@ Silakan tentukan target peserta grup yang ingin diproses.
         saveDB();
         setTimeout(async () => {
           initDB(chatId);
-          const currentTimers = global.db.group[chatId]?.memberTimers || [];
+          const currentTimers = app.db.group[chatId]?.memberTimers || [];
           const taskIndex = currentTimers.findIndex(t => t.action === actionType && t.targetTime === targetTimestamp);
           if (taskIndex !== -1) {
             const task = currentTimers[taskIndex];
-            global.db.group[chatId].memberTimers.splice(taskIndex, 1);
+            app.db.group[chatId].memberTimers.splice(taskIndex, 1);
             saveDB();
             await executeMemberAction(sock, chatId, task.targets, task.action, task.adminJid);
           }
@@ -316,7 +317,7 @@ Target akan diproses otomatis oleh sistem setelah waktu tercapai.`;
     } catch (err) {
       console.error("[MEMBER ACTION ERROR]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errText = global.bot?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
+      const errText = app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
       ctx.reply(`${errText}\n\n*Detail*: ${err.message || err}`);
     }
   }

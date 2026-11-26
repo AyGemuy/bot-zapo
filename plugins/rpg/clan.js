@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 
 function initClanDB() {
-  if (!global.db) global.db = {};
-  if (!global.db.clans) global.db.clans = {};
+  if (!app.db) app.db = {};
+  if (!app.db.clans) app.db.clans = {};
 }
 
 function generateClanHTML(clan) {
@@ -50,7 +51,7 @@ function generateClanHTML(clan) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -111,7 +112,7 @@ export default {
       if (/^[.#/!]?clan\s+(create|donate|donasi)/i.test(text)) {
         initClanDB();
         db.ensureUser(sender, ctx.pushName);
-        const user = global.db.user[sender];
+        const user = app.db.user[sender];
         const parts = text.split(/\s+/);
         const action = parts[1].toLowerCase();
         if (action === "create") {
@@ -119,17 +120,17 @@ export default {
           if (!clanName) return ctx.reply("Format: .clan create <NamaKlan>");
           if (user.clan) return ctx.reply("❌ Kamu sudah terdaftar di klan lain!");
           if ((user.money || 0) < 25e4) return ctx.reply("❌ Butuh Rp 250.000 untuk mendirikan bendera klan.");
-          if (global.db.clans[clanName]) return ctx.reply("❌ Nama klan tersebut sudah dipakai!");
+          if (app.db.clans[clanName]) return ctx.reply("❌ Nama klan tersebut sudah dipakai!");
           user.money -= 25e4;
           user.clan = clanName;
-          global.db.clans[clanName] = {
+          app.db.clans[clanName] = {
             name: clanName,
             leader: sender,
             level: 1,
             treasury: 0,
             members: [sender]
           };
-          db.write(global.db);
+          db.write(app.db);
           return ctx.reply(`🏰 *KLAN BERHASIL DIDIRIKAN!*\n\nKlan *${clanName.toUpperCase()}* resmi berdiri dengan @${sender.split("@")[0]} sebagai komandan!`, {
             mentions: [sender]
           });
@@ -141,12 +142,12 @@ export default {
             return ctx.reply("❌ Saldo tidak mencukupi untuk jumlah donasi tersebut.");
           }
           user.money -= amount;
-          const clan = global.db.clans[user.clan];
+          const clan = app.db.clans[user.clan];
           clan.treasury += amount;
           if (clan.treasury >= clan.level * 5e5) {
             clan.level += 1;
           }
-          db.write(global.db);
+          db.write(app.db);
           return ctx.reply(`🪙 *DONASI BENTENG BERHASIL!*\n\nMenyetor *Rp ${amount.toLocaleString("id-ID")}* ke kas klan *${clan.name.toUpperCase()}*!`);
         }
       }
@@ -158,12 +159,12 @@ export default {
     try {
       initClanDB();
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
-      if (!user.clan || !global.db.clans[user.clan]) {
+      if (!user.clan || !app.db.clans[user.clan]) {
         return ctx.reply(`🏰 *ALIANSI & KLAN RPG* 🏰\n\nKamu belum memiliki klan!\n• Buat Klan Baru (Rp 250k): *${prefix}clan create <NamaKlan>*\n• Donasi Kas: *${prefix}clan donate <Jumlah>*`);
       }
-      const clan = global.db.clans[user.clan];
+      const clan = app.db.clans[user.clan];
       const html = generateClanHTML(clan);
       const {
         buffer

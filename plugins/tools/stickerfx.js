@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import {
   writeExif
 } from "../../lib/exif.js";
 import {
   downloadMediaNode
 } from "../../core/serialize.js";
-global.stickerFxSessions = global.stickerFxSessions || new Map();
+app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
   circle: {
     title: "Circle Crop",
@@ -94,8 +95,8 @@ export default {
     prefix,
     query
   }) => {
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
     let effectKey = resolveEffectKey(rawEffectInput);
@@ -110,7 +111,7 @@ export default {
         break;
       }
     }
-    const cachedSession = global.stickerFxSessions.get(sessionKey);
+    const cachedSession = app.sessions.stickerFx.get(sessionKey);
     const hasValidSession = cachedSession && Date.now() - cachedSession.time < 5 * 60 * 1e3;
     if (!mediaTarget && !hasValidSession) {
       const helpText = `– *S T I C K E R  F X*\n\n` + `┌ ◦ *Usage* : ${prefix}stickerfx <filter>\n` + `│ ◦ *Quoted* : Balas foto/video/stiker dengan ${prefix}stickerfx\n` + `└ ◦ *Function* : Memberikan efek visual khusus pada stiker WhatsApp\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Menu* : Balas media dengan ${prefix}stickerfx\n` + `└ ◦ *Direct* : ${prefix}stickerfx pixel (sambil balas media)\n\n` + `${footer}`;
@@ -123,7 +124,7 @@ export default {
         await ctx.react("❌");
         return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal mengunduh media\n` + `└ ◦ *Info* : File media tidak dapat diproses dari WhatsApp.\n\n` + `${footer}`);
       }
-      global.stickerFxSessions.set(sessionKey, {
+      app.sessions.stickerFx.set(sessionKey, {
         buffer: downloadedBuffer,
         mime: mime,
         time: Date.now()
@@ -163,8 +164,8 @@ export default {
     }
     try {
       const metadata = {
-        packname: global.bot?.packname || "Paimon Bot",
-        author: global.bot?.author || botName
+        packname: app.config?.packname || "Paimon Bot",
+        author: app.config?.author || botName
       };
       const stickerBuffer = await writeExif({
         data: finalBuffer,
@@ -176,7 +177,7 @@ export default {
       }, {
         quoted: msg
       });
-      global.stickerFxSessions.delete(sessionKey);
+      app.sessions.stickerFx.delete(sessionKey);
     } catch (err) {
       console.error("[STICKER FX ERROR]:", err);
       await ctx.react("❌");

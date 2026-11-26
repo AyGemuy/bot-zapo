@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const RECIPES = {
@@ -341,7 +342,7 @@ function generateCraftHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -386,7 +387,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 async function handleCraftAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   const parts = rawText.split(/\s+/);
   const targetItem = (parts[1] || "").toLowerCase();
   const prefix = ctx.prefix || ".";
@@ -407,7 +408,7 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
   user.inventory[recipe.cat] = user.inventory[recipe.cat] || {};
   user.inventory[recipe.cat][targetItem] = (user.inventory[recipe.cat][targetItem] || 0) + 1;
   user.exp = (user.exp || 0) + 40;
-  db.write(global.db);
+  db.write(app.db);
   await ctx.react("🔨");
   const html = generateCraftHTML({
     playerName: userName,
@@ -489,7 +490,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const targetItem = (ctx.args[0] || "").toLowerCase();
       const userName = ctx.pushname || ctx.sender.split("@")[0];

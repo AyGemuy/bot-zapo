@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -49,7 +50,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRoles = false) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const players = game?.players || [];
   const isNight = phaseText.includes("NIGHT");
   const isDay = phaseText.includes("DAY");
@@ -247,11 +248,11 @@ function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRo
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.werewolf) global.db.werewolf = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.werewolf) app.db.werewolf = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -260,13 +261,13 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function sendNeoxrWw(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -371,7 +372,7 @@ export default {
       initDB();
       const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
       if (!isGroup) {
-        const gameEntry = Object.entries(global.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
+        const gameEntry = Object.entries(app.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
         if (!gameEntry) return;
         const [groupId, game] = gameEntry;
         const player = game.players.find(p => p.jid === senderJid);
@@ -382,7 +383,7 @@ export default {
       }
       if (isGroup) {
         const groupId = ctx.id;
-        const game = global.db.werewolf[groupId];
+        const game = app.db.werewolf[groupId];
         if (!game || game.status !== "DAY") return;
         const voter = game.players.find(p => p.jid === senderJid);
         if (!voter || !voter.isAlive) return;
@@ -400,8 +401,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
@@ -411,7 +412,7 @@ export default {
       initDB(senderJid, senderName);
       if (!isGroup) {
         if (["act", "aksi", "kill", "check", "protect"].includes(subCommand)) {
-          const gameEntry = Object.entries(global.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
+          const gameEntry = Object.entries(app.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
           if (!gameEntry) {
             return ctx.reply("⚠️ Kamu sedang tidak berada dalam sesi malam game Werewolf.");
           }
@@ -423,10 +424,10 @@ export default {
       }
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {
-        if (!global.db.werewolf[groupId]) {
+        if (!app.db.werewolf[groupId]) {
           return ctx.reply(`⚠️ Belum ada lobby Werewolf yang dibuka. Ketik \`${prefix}ww create\` untuk membuka room!`);
         }
-        const game = global.db.werewolf[groupId];
+        const game = app.db.werewolf[groupId];
         if (game.status !== "LOBBY") {
           return ctx.reply("⚠️ Game Werewolf di grup ini sudah dimulai.");
         }
@@ -462,10 +463,10 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
         });
       }
       if (["start", "mulai"].includes(subCommand)) {
-        if (!global.db.werewolf[groupId]) {
+        if (!app.db.werewolf[groupId]) {
           return ctx.reply(`⚠️ Buat lobby terlebih dahulu dengan mengetik \`${prefix}ww create\``);
         }
-        const game = global.db.werewolf[groupId];
+        const game = app.db.werewolf[groupId];
         if (game.status !== "LOBBY") {
           return ctx.reply("⚠️ Game Werewolf sudah berjalan!");
         }
@@ -475,7 +476,7 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
         return await startGameSession(sock, ctx, groupId);
       }
       if (["vote", "pilih"].includes(subCommand)) {
-        const game = global.db.werewolf[groupId];
+        const game = app.db.werewolf[groupId];
         if (!game || game.status !== "DAY") {
           return ctx.reply("⚠️ Sesi voting eksekusi desa belum dibuka.");
         }
@@ -490,26 +491,26 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
         return await processVote(sock, ctx, groupId, senderJid, targetNum);
       }
       if (["stop", "cancel", "batal", "delete"].includes(subCommand)) {
-        if (!global.db.werewolf[groupId]) {
+        if (!app.db.werewolf[groupId]) {
           return ctx.reply("⚠️ Tidak ada sesi Werewolf yang aktif di grup ini.");
         }
-        const game = global.db.werewolf[groupId];
+        const game = app.db.werewolf[groupId];
         if (game.host !== senderJid) {
           return ctx.reply("❌ Hanya host (pembuat room) yang berhak membatalkan permainan.");
         }
-        delete global.db.werewolf[groupId];
+        delete app.db.werewolf[groupId];
         saveDB();
         return ctx.reply("🛑 Sesi permainan Werewolf berhasil dibatalkan.");
       }
-      if (global.db.werewolf[groupId]) {
-        const game = global.db.werewolf[groupId];
+      if (app.db.werewolf[groupId]) {
+        const game = app.db.werewolf[groupId];
         if (game.status === "LOBBY") {
           return ctx.reply(`⚠️ Lobby sudah dibuka sebelumnya! Ketik \`${prefix}ww join\` untuk ikut bergabung (${game.players.length} pemain).`);
         }
         return ctx.reply("⚠️ Masih ada game Werewolf yang sedang berlangsung di grup ini!");
       }
       await ctx.react("🐺");
-      global.db.werewolf[groupId] = {
+      app.db.werewolf[groupId] = {
         groupId: groupId,
         host: senderJid,
         status: "LOBBY",
@@ -556,7 +557,7 @@ Lobby desa misterius Werewolf Village telah dibuka!
 ┌  ◦  [1] @${senderJid.split("@")[0]}
 
 _Ketuk tombol Join di bawah atau ketik \`${prefix}ww join\` untuk bergabung!_`;
-      const canvasHtml = buildWerewolfCanvasHtml(global.db.werewolf[groupId], "LOBBY RECRUITMENT", 1);
+      const canvasHtml = buildWerewolfCanvasHtml(app.db.werewolf[groupId], "LOBBY RECRUITMENT", 1);
       const {
         buffer,
         url
@@ -571,7 +572,7 @@ _Ketuk tombol Join di bawah atau ketik \`${prefix}ww join\` untuk bergabung!_`;
 };
 async function startGameSession(sock, ctx, groupId) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   const count = game.players.length;
   let roles = [];
@@ -628,7 +629,7 @@ _Simpan rahasiamu rapat-rapat dan jangan biarkan warga lain mengetahuinya!_`;
 }
 async function enterNightPhase(sock, ctx, groupId) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   game.status = "NIGHT";
   game.expireTime = Date.now() + 60 * 1e3;
@@ -675,14 +676,14 @@ _Pemilik peran malam, buka Private Chat (PC) bot sekarang untuk memilih targetmu
   }
   setTimeout(async () => {
     initDB();
-    if (global.db.werewolf[groupId]?.status === "NIGHT" && Date.now() >= global.db.werewolf[groupId].expireTime) {
+    if (app.db.werewolf[groupId]?.status === "NIGHT" && Date.now() >= app.db.werewolf[groupId].expireTime) {
       await resolveNightPhase(sock, ctx, groupId);
     }
   }, 60 * 1e3);
 }
 async function handleNightAction(sock, ctx, groupId, playerJid, input) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   const player = game.players.find(p => p.jid === playerJid);
   const alivePlayers = game.players.filter(p => p.isAlive);
@@ -723,7 +724,7 @@ async function handleNightAction(sock, ctx, groupId, playerJid, input) {
 }
 async function resolveNightPhase(sock, ctx, groupId) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   let victimJid = null;
   if (game.nightActions.killTarget) {
@@ -741,7 +742,7 @@ async function resolveNightPhase(sock, ctx, groupId) {
 }
 async function enterDayPhase(sock, ctx, groupId, victimJid) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   game.status = "DAY";
   game.expireTime = Date.now() + 60 * 1e3;
@@ -775,14 +776,14 @@ Matahari terbit di hari ke-${game.dayCount}. Sesi voting desa dibuka! ☀️\n\n
   await sendNeoxrWw(sock, ctx, game.groupId, morningNews, "Waktu Voting: 60s", buttons, null, mentions, buffer, url);
   setTimeout(async () => {
     initDB();
-    if (global.db.werewolf[groupId]?.status === "DAY" && Date.now() >= global.db.werewolf[groupId].expireTime) {
+    if (app.db.werewolf[groupId]?.status === "DAY" && Date.now() >= app.db.werewolf[groupId].expireTime) {
       await resolveDayVoting(sock, ctx, groupId);
     }
   }, 60 * 1e3);
 }
 async function processVote(sock, ctx, groupId, voterJid, targetNum) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   const voter = game.players.find(p => p.jid === voterJid);
   const alivePlayers = game.players.filter(p => p.isAlive);
@@ -803,7 +804,7 @@ async function processVote(sock, ctx, groupId, voterJid, targetNum) {
 }
 async function resolveDayVoting(sock, ctx, groupId) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return;
   const alivePlayers = game.players.filter(p => p.isAlive);
   const voteCounts = {};
@@ -847,7 +848,7 @@ async function resolveDayVoting(sock, ctx, groupId) {
 }
 async function checkWinConditions(sock, ctx, groupId) {
   initDB();
-  const game = global.db.werewolf[groupId];
+  const game = app.db.werewolf[groupId];
   if (!game) return false;
   const alive = game.players.filter(p => p.isAlive);
   const wolves = alive.filter(p => p.role === "werewolf");
@@ -859,7 +860,7 @@ async function checkWinConditions(sock, ctx, groupId) {
     winnerTeam = "WEREWOLVES";
   }
   if (!winnerTeam) return false;
-  delete global.db.werewolf[groupId];
+  delete app.db.werewolf[groupId];
   saveDB();
   const prefix = ctx?.prefix || ".";
   let winText = "";
@@ -890,7 +891,7 @@ Kawanan Werewolf berhasil membantai mayoritas warga desa! 🐺
   });
   for (const p of game.players) {
     initDB(p.jid, p.name);
-    const user = global.db.user[p.jid];
+    const user = app.db.user[p.jid];
     if (user) {
       const isWinner = winnerTeam === "VILLAGERS" && p.role !== "werewolf" || winnerTeam === "WEREWOLVES" && p.role === "werewolf";
       if (isWinner) {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -8,7 +9,7 @@ function getAccuWeatherIconUrl(iconNum) {
   return `https://developer.accuweather.com/sites/default/files/${String(iconNum).padStart(2, "0")}-s.png`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -59,7 +60,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • AccuWeather Report`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -548,7 +549,7 @@ export default {
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/info/cuaca/accuweather`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/info/cuaca/accuweather`, {
         query: cityQuery
       });
       const data = res.data;

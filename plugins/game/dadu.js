@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
@@ -17,17 +18,17 @@ import {
 } from "../../lib/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/dadu");
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/html2vid/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
 const DEFAULT_THEME = "original";
 const DEFAULT_BET = 500;
 const OUT_SIZE = 512;
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.dice) global.db.dice = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.dice) app.db.dice = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0,
@@ -37,8 +38,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -143,7 +144,7 @@ async function createDiceStickerBuffer(htmlContent, themeName) {
     await cropTo512(rawFile, cropFile);
     const finalVid = fs.readFileSync(cropFile);
     const exif = {
-      packname: global.bot?.name || "Dice Master",
+      packname: app.config?.name || "Dice Master",
       author: `${themeName.toUpperCase()} • 3D Dice`,
       categories: ["🎲"]
     };
@@ -164,7 +165,7 @@ async function sendCTA(sock, ctx, targetId, {
   mentions = [],
   quoted = null
 }) {
-  const botName = global.bot?.name || "Neoxr Bot";
+  const botName = app.config?.name || "Neoxr Bot";
   const finalFooter = footer || `${botName} • 3D Dice Game`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -222,7 +223,7 @@ export default {
         text += `\n_Pilih salah satu tema dari daftar di atas._`;
         return ctx.reply(text);
       }
-      global.db.user[sender].diceTheme = chosen;
+      app.db.user[sender].diceTheme = chosen;
       saveDB();
       return ctx.reply(`– *D I C E  -  T E M A*\n\n┌ ◦ *Status* : Sukses\n└ ◦ *Tema Aktif* : \`${chosen}.html\`\n\n_Tema berhasil disimpan!_`);
     }
@@ -250,11 +251,11 @@ export default {
         asVideo = true;
       }
     }
-    const userMoney = Number(global.db.user[sender].money) || 0;
+    const userMoney = Number(app.db.user[sender].money) || 0;
     if (userMoney < bet) {
       return ctx.reply(`– *D I C E  -  E R R O R*\n\n` + `┌ ◦ *Status* : Saldo Tidak Cukup\n` + `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n` + `└ ◦ *Saldo Anda* : Rp ${userMoney.toLocaleString("id-ID")}`);
     }
-    const currentTheme = global.db.user[sender].diceTheme || DEFAULT_THEME;
+    const currentTheme = app.db.user[sender].diceTheme || DEFAULT_THEME;
     if (isSolo || !ctx.isGroup) {
       await ctx.react("🎲");
       const playerDice = Math.floor(Math.random() * 6) + 1;
@@ -287,15 +288,15 @@ export default {
       resultText += `└ ◦ *Tema* : \`${currentTheme}.html\`\n\n`;
       if (isWin) {
         const prizeExp = Math.floor(bet * .5);
-        global.db.user[sender].money += bet;
-        global.db.user[sender].exp += prizeExp;
+        app.db.user[sender].money += bet;
+        app.db.user[sender].exp += prizeExp;
         resultText += `*HASIL : MENANG*\n`;
         resultText += `Selamat! Anda mendapatkan *+Rp ${bet.toLocaleString("id-ID")} Money* dan *+${prizeExp} EXP*.`;
       } else if (isDraw) {
         resultText += `*HASIL : SERI*\n`;
         resultText += `Poin seimbang! Uang taruhan dikembalikan penuh.`;
       } else {
-        global.db.user[sender].money -= bet;
+        app.db.user[sender].money -= bet;
         resultText += `*HASIL : KALAH*\n`;
         resultText += `Anda kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
       }
@@ -314,7 +315,7 @@ export default {
         quoted: quotedMsg
       });
     }
-    const activeLobby = global.db.dice[chatId];
+    const activeLobby = app.db.dice[chatId];
     if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
       if (!activeLobby || activeLobby.state !== "LOBBY") {
         return ctx.reply(`– *D I C E*\n\n❌ Tidak ada room lobi dadu yang terbuka saat ini.`);
@@ -378,11 +379,11 @@ export default {
       const totalPool = activeLobby.bet * players.length;
       const prizePerWinner = Math.floor(totalPool / winners.length);
       players.forEach(p => {
-        global.db.user[p.id].money -= activeLobby.bet;
+        app.db.user[p.id].money -= activeLobby.bet;
       });
       winners.forEach(w => {
-        global.db.user[w.id].money += prizePerWinner;
-        global.db.user[w.id].exp += 500;
+        app.db.user[w.id].money += prizePerWinner;
+        app.db.user[w.id].exp += 500;
       });
       const winnerDice = winners[0].score;
       const winnerTheme = winners[0].theme;
@@ -391,7 +392,7 @@ export default {
         stickerBuf,
         videoBuf
       } = await createDiceStickerBuffer(htmlContent, winnerTheme);
-      delete global.db.dice[chatId];
+      delete app.db.dice[chatId];
       saveDB();
       if (asVideo) {
         await sock.sendMessage(chatId, {
@@ -431,8 +432,8 @@ export default {
       });
     }
     if (["batal", "stop", "cancel"].includes(rawText.toLowerCase())) {
-      if (global.db.dice[chatId]) {
-        delete global.db.dice[chatId];
+      if (app.db.dice[chatId]) {
+        delete app.db.dice[chatId];
         saveDB();
         return ctx.reply(`– *D I C E*\n\n🧹 Sesi room dadu berhasil dibatalkan dan dibersihkan.`);
       }
@@ -442,7 +443,7 @@ export default {
       return ctx.reply(`– *D I C E*\n\n⚠️ Lobi sudah ada dengan taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.\nKetik \`${prefix}dice join\` untuk bergabung.`);
     }
     const hostGeneratedScore = Math.floor(Math.random() * 6) + 1;
-    global.db.dice[chatId] = {
+    app.db.dice[chatId] = {
       state: "LOBBY",
       host: sender,
       bet: bet,

@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/search/group-wa/v9`;
+const API_URL = `${app.config?.api?.wudysoft}/api/search/group-wa/v9`;
 
 function parseFlags(input = "") {
   const flags = {};
@@ -41,8 +42,8 @@ export default {
   example: "gcsearch jb atau gcsearch anime --limit 10",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -92,7 +93,7 @@ export default {
         };
       });
       const topGroup = groupList[0];
-      const previewThumb = topGroup?.image || global.bot?.media?.banner1 || "https://files.catbox.moe/nurea0.jpg";
+      const previewThumb = topGroup?.image || app.config?.media?.banner1 || "https://files.catbox.moe/nurea0.jpg";
       const categoryTop = topGroup?.details?.category ? topGroup.details.category.replace(/_/g, " ") : "-";
       const descTop = (topGroup?.description || "Tidak ada deskripsi.").slice(0, 80);
       const bodyText = `– *G R O U P  S E A R C H*\n\n` + `┌ ◦ *Query* : "${searchQuery}"\n` + `│ ◦ *Total* : ${data.total || groupList.length} Grup\n` + `│ ◦ *Top Group* : ${topGroup.title}\n` + `│ ◦ *Category* : ${categoryTop}\n` + `└ ◦ *Description* : ${descTop}...\n\n` + `_Pilih grup pada menu di bawah untuk memeriksa atau bergabung:_\n\n` + `${footer}`;

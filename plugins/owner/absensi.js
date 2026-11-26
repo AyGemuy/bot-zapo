@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   metaQuoted,
@@ -5,24 +6,24 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.group) global.db.group = {};
+  if (!app.db) app.db = {};
+  if (!app.db.group) app.db.group = {};
   if (chatId) {
     if (typeof db?.ensureGroup === "function") {
       db.ensureGroup(chatId);
     }
-    if (!global.db.group[chatId]) {
-      global.db.group[chatId] = {};
+    if (!app.db.group[chatId]) {
+      app.db.group[chatId] = {};
     }
-    if (!global.db.group[chatId].absen) {
-      global.db.group[chatId].absen = null;
+    if (!app.db.group[chatId].absen) {
+      app.db.group[chatId].absen = null;
     }
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -43,7 +44,7 @@ function getMentionsList(absenList = []) {
 async function getUserRole(sock, chatId, userJid, ctx = {}) {
   const cleanJid = cleanUserJid(userJid);
   const phone = cleanJid.replace(/[^0-9]/g, "");
-  const owners = global.owner || global.bot?.owner || [];
+  const owners = app.config.owner || app.config?.owner || [];
   const isOwner = ctx?.isOwner || ctx?.isROwner || owners.some(o => {
     const oNum = typeof o === "string" ? o.replace(/[^0-9]/g, "") : String(o?.[0] || o?.id || "").replace(/[^0-9]/g, "");
     return oNum && oNum === phone;
@@ -177,8 +178,8 @@ function renderAbsenBoard(absenData, groupName) {
   return text.trim();
 }
 async function sendAbsenCtaHelper(sock, ctx, chatId, textContent, sections = [], buttonTitle = "Menu Presensi", quotedMsg = null) {
-  const botName = global.bot?.name || "Paimon-bot";
-  const footerText = global.bot?.footer || `${botName} • Attendance System`;
+  const botName = app.config?.name || "Paimon-bot";
+  const footerText = app.config?.footer || `${botName} • Attendance System`;
   const buttons = [{
     name: "single_select",
     buttonParamsJson: JSON.stringify({
@@ -231,7 +232,7 @@ async function sendAbsenCtaHelper(sock, ctx, chatId, textContent, sections = [],
 }
 async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, groupName, ctx = {}) {
   initDB(chatId);
-  const groupDb = global.db.group[chatId];
+  const groupDb = app.db.group[chatId];
   const absen = groupDb?.absen;
   if (!absen || !absen.active) return;
   const validJid = cleanUserJid(userJid);
@@ -304,7 +305,7 @@ export default {
       const chatId = ctx?.chat || ctx?.id || m?.key?.remoteJid;
       if (chatId && chatId.endsWith("@g.us")) {
         initDB(chatId);
-        const groupDb = global.db.group[chatId];
+        const groupDb = app.db.group[chatId];
         const absen = groupDb?.absen;
         if (absen && absen.active && absen.expiresAt && Date.now() >= absen.expiresAt) {
           absen.active = false;
@@ -360,7 +361,7 @@ export default {
       const userName = ctx.pushName || ctx.pushname || tagNumber || "Anggota";
       const isUserAdmin = Boolean(ctx.isAdmin || ctx.isOwner || ctx.isROwner);
       initDB(chatId);
-      const groupDb = global.db.group[chatId];
+      const groupDb = app.db.group[chatId];
       let absen = groupDb.absen;
       const args = Array.isArray(ctx.args) ? ctx.args : [];
       const firstArg = (args[0] || "").toLowerCase().trim();
@@ -401,8 +402,8 @@ export default {
           return ctx.reply("⚠️ Sedang tidak ada sesi absensi yang aktif.");
         }
         absen.active = false;
-        if (absen.pollId && global.pollMappings?.[absen.pollId]) {
-          delete global.pollMappings[absen.pollId];
+        if (absen.pollId && app.sessions.pollMappings?.[absen.pollId]) {
+          delete app.sessions.pollMappings[absen.pollId];
         }
         saveDB();
         const allMentions = getMentionsList(absen.list);
@@ -437,8 +438,8 @@ export default {
           if (typeof ctx?.react === "function") await ctx.react("🚫");
           return ctx.reply("❌ Hanya *Admin Grup* yang dapat mereset data absensi.");
         }
-        if (absen?.pollId && global.pollMappings?.[absen.pollId]) {
-          delete global.pollMappings[absen.pollId];
+        if (absen?.pollId && app.sessions.pollMappings?.[absen.pollId]) {
+          delete app.sessions.pollMappings[absen.pollId];
         }
         groupDb.absen = null;
         saveDB();
@@ -517,8 +518,8 @@ export default {
           });
         }
         const pollId = sentPoll?.key?.id || sentPoll?.id;
-        global.pollMappings = global.pollMappings || {};
-        global.pollMappings[pollId] = {
+        app.sessions.pollMappings = app.sessions.pollMappings || {};
+        app.sessions.pollMappings[pollId] = {
           chatId: chatId,
           options: [{
             name: "Hadir",

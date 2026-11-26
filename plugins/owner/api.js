@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -12,7 +13,7 @@ async function getOpenApiSpec() {
   try {
     const {
       data
-    } = await axios.get(`${global.bot?.api?.wudysoft}/api/openapi`);
+    } = await axios.get(`${app.config?.api?.wudysoft}/api/openapi`);
     openapiCache = data;
     lastCacheTime = Date.now();
     return openapiCache;
@@ -96,7 +97,7 @@ export default {
         if (!matchedPath) {
           await ctx.react("❌");
           const suggestions = paths.filter(p => p.toLowerCase().includes(endpoint.toLowerCase())).slice(0, 5).map(p => `• \`${p.replace(/^\/+/, "").replace(/^api\//, "")}\``).join("\n");
-          return ctx.reply(`❌ Endpoint \`${endpoint}\` tidak ditemukan di OpenAPI!\n\n` + (suggestions ? `*Saran endpoint terkait:*\n${suggestions}` : `Cek dokumentasi: ${global.bot?.api?.wudysoft}/api/openapi`));
+          return ctx.reply(`❌ Endpoint \`${endpoint}\` tidak ditemukan di OpenAPI!\n\n` + (suggestions ? `*Saran endpoint terkait:*\n${suggestions}` : `Cek dokumentasi: ${app.config?.api?.wudysoft}/api/openapi`));
         }
         const methods = Object.keys(openapi.paths[matchedPath]);
         method = methods.includes("post") && rawPayload ? "POST" : methods[0].toUpperCase();
@@ -105,7 +106,7 @@ export default {
       const headers = parsePayload(rawHeaders) || {};
       const reqConfig = {
         method: method,
-        url: `${global.bot?.api?.wudysoft}/api/${endpoint}`,
+        url: `${app.config?.api?.wudysoft}/api/${endpoint}`,
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
           ...typeof headers === "object" ? headers : {}

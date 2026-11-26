@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/anime/ruangkomiku`,
+  API_URL: `${app.config?.api?.wudysoft}/api/anime/ruangkomiku`,
   TIMEOUT: 45e3,
   CHAPTERS_PER_PAGE: 15
 };
@@ -57,8 +58,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Ruangkomiku`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Ruangkomiku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

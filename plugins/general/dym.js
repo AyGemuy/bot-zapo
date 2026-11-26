@@ -1,15 +1,16 @@
+import { app } from "../../core/state.js";
 import similarity from "similarity";
 import db from "../../data/db.js";
 
 function initDB() {
-  if (!global.db) global.db = {};
-  if (!global.db.dym) global.db.dym = {};
-  if (!global.db.user) global.db.user = {};
+  if (!app.db) app.db = {};
+  if (!app.db.dym) app.db.dym = {};
+  if (!app.db.user) app.db.user = {};
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 export default {
@@ -27,7 +28,7 @@ export default {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const rawText = (ctx.text || ctx.body || "").trim();
       if (!rawText) return;
-      const prefixConfig = global.bot?.prefix || ["!", ".", "/", "#"];
+      const prefixConfig = app.config?.prefix || ["!", ".", "/", "#"];
       let usedPrefix = ctx.prefix || "";
       let hasPrefix = Boolean(usedPrefix);
       if (!hasPrefix) {
@@ -60,7 +61,7 @@ export default {
       }
       if (/^(.)\1{2,}$/.test(cleanInput)) return;
       if (/^https?:\/\//i.test(inputCmd)) return;
-      const loaderObj = cmd || global.cmd || global.loader;
+      const loaderObj = cmd || app.runtime.loader || app.runtime.loader;
       if (!loaderObj) return;
       const commandMap = new Map();
       if (typeof loaderObj.getCommandsByCategory === "function") {
@@ -100,7 +101,7 @@ export default {
       initDB();
       const cooldownKey = `${chatId}_${sender}`;
       const now = Date.now();
-      const lastTime = global.db.dym[cooldownKey] || 0;
+      const lastTime = app.db.dym[cooldownKey] || 0;
       if (now - lastTime < 3500) return;
       const minSimilarity = hasPrefix ? .58 : .65;
       const matches = [];
@@ -118,7 +119,7 @@ export default {
         }
       }
       if (matches.length === 0) return;
-      global.db.dym[cooldownKey] = now;
+      app.db.dym[cooldownKey] = now;
       saveDB();
       matches.sort((a, b) => b.rating - a.rating);
       const uniqueMatches = [];
@@ -132,7 +133,7 @@ export default {
       }
       if (uniqueMatches.length === 0) return;
       const best = uniqueMatches[0];
-      const displayPrefix = hasPrefix ? usedPrefix : global.bot?.noprefix ? "" : ".";
+      const displayPrefix = hasPrefix ? usedPrefix : app.config?.noprefix ? "" : ".";
       if (typeof ctx.react === "function") await ctx.react("🤔").catch(() => {});
       const mentionTag = `@${sender.split("@")[0]}`;
       const formattedInput = `${hasPrefix ? usedPrefix : ""}${inputCmd}`;
@@ -148,7 +149,7 @@ Perintah *${formattedInput}* tidak terdaftar di sistem.
 └  ◦  *Options* : ${uniqueMatches.length} Saran Perintah
 
 Pilih perintah yang sesuai melalui menu di bawah.`;
-      const footerText = global.bot?.footer || global.bot?.name || "WhatsApp Bot";
+      const footerText = app.config?.footer || app.config?.name || "WhatsApp Bot";
       let sent = false;
       const rows = uniqueMatches.map(item => ({
         id: `${displayPrefix}${item.target}`,
@@ -185,7 +186,7 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
             },
             contextInfo: {
               mentionedJid: [sender],
-              ...global.bot?.utils?.contextInfo || {}
+              ...app.config?.utils?.contextInfo || {}
             },
             quoted: msg
           });

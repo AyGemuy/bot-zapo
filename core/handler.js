@@ -1,3 +1,4 @@
+import { app } from "./state.js";
 import chalk from "chalk";
 import {
   jidNormalizedUser,
@@ -31,7 +32,7 @@ import {
   A2UI
 } from "./serialize.js";
 const cooldowns = new Map();
-global.avatarCache = global.avatarCache || new Map();
+app.caches.avatar = app.caches.avatar || new Map();
 const AVATAR_CACHE_TTL = 30 * 60 * 1e3;
 const withTimeout = (promise, ms = 2e3) => {
   let timer;
@@ -45,21 +46,21 @@ async function getCachedAvatar(sock, jid, fallback = null) {
   let clean = decodeJid(jid);
   if (clean.endsWith("@lid")) {
     const rawNum = clean.split("@")[0].split(":")[0];
-    const mapped = global.lidPhoneCache?.get(rawNum);
+    const mapped = app.caches.lidToPhone?.get(rawNum);
     if (mapped) clean = `${mapped}@s.whatsapp.net`;
   }
   if (clean.includes("@lid")) return fallback;
-  const cached = global.avatarCache.get(clean);
+  const cached = app.caches.avatar.get(clean);
   if (cached && Date.now() - cached.time < AVATAR_CACHE_TTL) return cached.url || fallback;
   try {
     const url = await Promise.race([sock.profilePictureUrl(clean, "image").catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]) || fallback;
-    global.avatarCache.set(clean, {
+    app.caches.avatar.set(clean, {
       url: url,
       time: Date.now()
     });
     return url;
   } catch {
-    global.avatarCache.set(clean, {
+    app.caches.avatar.set(clean, {
       url: fallback,
       time: Date.now()
     });
@@ -87,7 +88,7 @@ function sanitizeQuotedMessage(msg, targetJid, isGroup) {
   let participant = msg.key.participant || msg.participant;
   if (participant && participant.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
-    const cachedNum = global.lidPhoneCache?.get(lidNum);
+    const cachedNum = app.caches.lidToPhone?.get(lidNum);
     if (cachedNum) {
       participant = `${cachedNum}@s.whatsapp.net`;
     }
@@ -144,7 +145,7 @@ async function sendInteractiveViewOnce(sock, jid, {
   const isGroup = cleanJid.endsWith("@g.us");
   const safeMentions = sanitizeMentions(mentions);
   const botContext = {
-    ...global.bot?.utils?.contextInfo,
+    ...app.config?.utils?.contextInfo,
     mentionedJid: safeMentions,
     forwardingScore: 999,
     isForwarded: true
@@ -183,7 +184,7 @@ async function sendInteractiveViewOnce(sock, jid, {
       });
       return await a2ui.send(sock, cleanJid, {
         bodyText: body || "\0",
-        footer: footer || global.bot?.footer || "– Wudysoft • Multi-Device",
+        footer: footer || app.config?.footer || "– Wudysoft • Multi-Device",
         buttons: formattedButtons,
         contextInfo: botContext,
         quoted: safeQuoted
@@ -346,7 +347,7 @@ function generateLevelUpCard({
   model
 }) {
   try {
-    const baseApi = (global.bot?.api?.wudysoft || "https://api.wudysoft.com").replace(/\/+$/, "");
+    const baseApi = (app.config?.api?.wudysoft || "https://api.wudysoft.com").replace(/\/+$/, "");
     const now = new Date();
     const estDate = `EST. ${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
     const selectedModel = model ?? Math.floor(Math.random() * 5) + 1;
@@ -393,7 +394,7 @@ function _lidToPhone(jid) {
   const clean = decodeJid(jid);
   if (!clean.endsWith("@lid")) return clean;
   const lidNum = clean.split("@")[0].split(":")[0];
-  const cached = global.lidPhoneCache?.get(lidNum);
+  const cached = app.caches.lidToPhone?.get(lidNum);
   return cached ? `${cached}@s.whatsapp.net` : null;
 }
 async function resolveLidFast(jid, sock, alt = null, participants = []) {
@@ -406,7 +407,7 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
     const altClean = decodeJid(alt);
     const num = extractNum(altClean);
     if (num) {
-      global.lidPhoneCache.set(clean.split("@")[0].split(":")[0], num);
+      app.caches.lidToPhone.set(clean.split("@")[0].split(":")[0], num);
       return altClean;
     }
   }
@@ -418,14 +419,14 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
       if (!pLid || !pPhone || pPhone.endsWith("@lid")) continue;
       const pLidKey = pLid.split("@")[0].split(":")[0];
       const pNum = extractNum(pPhone);
-      if (pLidKey && pNum) global.lidPhoneCache.set(pLidKey, pNum);
+      if (pLidKey && pNum) app.caches.lidToPhone.set(pLidKey, pNum);
       if (pLidKey === lidKey && pNum) return decodeJid(pPhone);
     }
   }
   try {
     const resolved = await Promise.race([resolveLidToJid(clean, sock, alt, participants), new Promise((_, rej) => setTimeout(() => rej(new Error("lid_timeout")), LID_TIMEOUT))]);
     if (resolved && !resolved.endsWith("@lid")) {
-      global.lidPhoneCache.set(clean.split("@")[0].split(":")[0], extractNum(resolved));
+      app.caches.lidToPhone.set(clean.split("@")[0].split(":")[0], extractNum(resolved));
       return resolved;
     }
   } catch (_) {}
@@ -435,13 +436,13 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   cmd
 }) {
   if (!ctx || !msg) return;
-  global.cmd = cmd;
-  global.loader = cmd;
-  global.msgStore = global.msgStore || new Map();
+  app.runtime.loader = cmd;
+  app.runtime.loader = cmd;
+  app.caches.messages = app.caches.messages || new Map();
   const keyId = msg.key?.id || ctx.key?.id;
   if (keyId) {
-    const existingCache = global.msgStore.get(keyId);
-    global.msgStore.set(keyId, {
+    const existingCache = app.caches.messages.get(keyId);
+    app.caches.messages.set(keyId, {
       ...typeof existingCache === "object" && existingCache !== null ? existingCache : {},
       ...ctx,
       msg: msg,
@@ -455,9 +456,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       quoted: ctx.quoted || null,
       timestamp: Date.now()
     });
-    if (global.msgStore.size > 2500) {
-      const oldestKey = global.msgStore.keys().next().value;
-      global.msgStore.delete(oldestKey);
+    if (app.caches.messages.size > 2500) {
+      const oldestKey = app.caches.messages.keys().next().value;
+      app.caches.messages.delete(oldestKey);
     }
   }
   const rawSender = ctx.sender || msg.key?.participant || msg.key?.remoteJid;
@@ -483,7 +484,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   const botLid = sock.user?.lid ? decodeJid(sock.user.lid) : null;
   const botJid = jidNormalizedUser(botId || "");
   const isBotMyself = Boolean(isFromMe || areJidsSameUser(sender, botJid) || botLid && areJidsSameUser(sender, botLid) || senderAlt && areJidsSameUser(senderAlt, botJid) || senderAlt && botLid && areJidsSameUser(senderAlt, botLid));
-  const rawOwners = [...Array.isArray(global.bot?.owner) ? global.bot.owner.flat(Infinity) : [global.bot?.owner], global.bot?.author?.number].filter(Boolean);
+  const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
   const ownerNumbers = new Set();
   const ownerJids = new Set();
   for (const o of rawOwners) {
@@ -501,39 +502,39 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
     });
   };
   let isOwnerJid = checkIsOwner([sender, senderAlt, userPhoneJid, ctx.sender, ctx.senderAlt, ctx.userPhoneJid, ctx.senderNumber, rawSender, rawSenderAlt]);
-  let isOwner = isOwnerJid || isFromMe && global.bot?.selfbot === true || ctx.isOwner === true;
-  let isROwner = isOwnerJid || isFromMe && global.bot?.selfbot === true || ctx.isROwner === true;
+  let isOwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isOwner === true;
+  let isROwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isROwner === true;
   const isBaileys = Boolean(ctx.isBaileys || msgId && (msgId.startsWith("BAE5") || msgId.startsWith("B1E") || msgId.startsWith("XYZ0") || msgId.startsWith("3EB0") && msgId.length >= 22 && !isOwner && !isBotMyself));
   const isRealUserDevice = Boolean(!isBaileys && (/^3A.{18}$/.test(msgId) || /^([0-9A-F]{21}|[0-9A-F]{32})$/i.test(msgId) || /^(3EB0.{16}|3EB0.{18})$/.test(msgId)));
-  global.botJidPool = global.botJidPool || new Set();
+  app.runtime.jidPool = app.runtime.jidPool || new Set();
   const cleanTargetJid = decodeJid(userPhoneJid);
-  const targetUserDb = global.db?.user?.[cleanTargetJid];
+  const targetUserDb = app.db?.user?.[cleanTargetJid];
   if (isOwner || isBotMyself || isRealUserDevice) {
-    if (global.botJidPool.has(cleanTargetJid) || global.botJidPool.has(decodeJid(sender))) {
-      global.botJidPool.delete(cleanTargetJid);
-      global.botJidPool.delete(decodeJid(sender));
+    if (app.runtime.jidPool.has(cleanTargetJid) || app.runtime.jidPool.has(decodeJid(sender))) {
+      app.runtime.jidPool.delete(cleanTargetJid);
+      app.runtime.jidPool.delete(decodeJid(sender));
     }
     if (targetUserDb && targetUserDb.isBot === true && !isBotMyself) {
       targetUserDb.isBot = false;
       targetUserDb.unbannedBotAt = Date.now();
-      db.write(global.db).catch(() => {});
+      db.write(app.db).catch(() => {});
     }
   }
-  const isExternalBot = Boolean(!isOwner && !isBotMyself && !isRealUserDevice && (isBaileys || ctx.isBot || global.botJidPool.has(decodeJid(sender)) || global.botJidPool.has(cleanTargetJid)));
+  const isExternalBot = Boolean(!isOwner && !isBotMyself && !isRealUserDevice && (isBaileys || ctx.isBot || app.runtime.jidPool.has(decodeJid(sender)) || app.runtime.jidPool.has(cleanTargetJid)));
   const isBot = isBotMyself || isExternalBot;
   const autoEnsureUserDb = (jid, name) => {
     if (!jid) return null;
     const clean = decodeJid(jid);
     db.ensureUser?.(clean, name);
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.user[clean]) global.db.user[clean] = {};
-    const u = global.db.user[clean];
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.user[clean]) app.db.user[clean] = {};
+    const u = app.db.user[clean];
     if (typeof u.chatCount !== "object" || !u.chatCount) u.chatCount = {};
     if (typeof u.exp !== "number") u.exp = 0;
     if (typeof u.money !== "number") u.money = 1e3;
     if (typeof u.level !== "number") u.level = 1;
-    if (typeof u.limit !== "number") u.limit = global.bot?.limit?.free || global.bot?.defaultLimit || 20;
+    if (typeof u.limit !== "number") u.limit = app.config?.limit?.free || app.config?.defaultLimit || 20;
     if (typeof u.registered !== "boolean") u.registered = false;
     if (!u.name) u.name = name || extractNum(clean);
     if (isBotMyself) {
@@ -541,10 +542,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       u.isOfficialBot = true;
     } else if (clean === userPhoneJid && isExternalBot && !isOwner) {
       u.isBot = true;
-      global.botJidPool.add(clean);
+      app.runtime.jidPool.add(clean);
     } else if (isOwner || isRealUserDevice) {
       u.isBot = false;
-      global.botJidPool.delete(clean);
+      app.runtime.jidPool.delete(clean);
     }
     return u;
   };
@@ -552,16 +553,16 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   if (isGroup && chatId) {
     try {
       db.ensureGroup?.(chatId);
-      groupData = global.db?.group?.[chatId] || null;
+      groupData = app.db?.group?.[chatId] || null;
       const targetChatJid = isBotMyself ? botJid : userPhoneJid;
-      const targetName = isBotMyself ? global.bot?.name || "Bot" : rawSenderName || senderNumber;
+      const targetName = isBotMyself ? app.config?.name || "Bot" : rawSenderName || senderNumber;
       const uDb = autoEnsureUserDb(targetChatJid, targetName);
       if (uDb) {
         uDb.chatCount[chatId] = (uDb.chatCount[chatId] || 0) + 1;
       }
     } catch (_) {}
   }
-  if (isBotMyself && !global.bot?.selfbot) return;
+  if (isBotMyself && !app.config?.selfbot) return;
   const rawSenderName = String(ctx.pushname || ctx.pushName || "");
   const userData = autoEnsureUserDb(userPhoneJid, rawSenderName || senderNumber);
   if (userData?.ownerAcces === true) isOwner = true;
@@ -587,15 +588,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   ctx.isPremium = isPremium;
   ctx.user = userData;
   ctx.groupData = isGroup ? groupData : null;
-  ctx.db = global.db;
+  ctx.db = app.db;
   ctx.botJid = botJid;
   if (isGroup) {
     try {
-      let cachedMeta = global.groupCache?.get(chatId)?.data;
+      let cachedMeta = app.caches.group?.get(chatId)?.data;
       if (!cachedMeta) {
         cachedMeta = await withTimeout(sock.groupMetadata(chatId), 3e3);
         if (cachedMeta) {
-          global.groupCache?.set(chatId, {
+          app.caches.group?.set(chatId, {
             data: cachedMeta,
             time: Date.now()
           });
@@ -610,8 +611,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       }
       if (!isOwner) {
         isOwnerJid = checkIsOwner([ctx.sender, ctx.senderAlt, ctx.userPhoneJid, ctx.senderNumber, sender, userPhoneJid]);
-        isOwner = isOwnerJid || isFromMe && global.bot?.selfbot === true || ctx.isOwner || userData?.ownerAcces === true;
-        isROwner = isOwnerJid || isFromMe && global.bot?.selfbot === true || ctx.isROwner;
+        isOwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isOwner || userData?.ownerAcces === true;
+        isROwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isROwner;
         isPremium = Boolean(userData?.premium?.status || isOwner);
         ctx.isOwner = isOwner;
         ctx.isROwner = isROwner;
@@ -643,7 +644,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   }
   ctx.text = textBody;
   ctx.body = textBody;
-  const isAntiBotActive = isGroup && (global.bot?.antiBot === true || groupData?.antibot === true);
+  const isAntiBotActive = isGroup && (app.config?.antiBot === true || groupData?.antibot === true);
   if (isAntiBotActive && isExternalBot && !isFromMe && !isOwner) {
     if (ctx.isBotAdmin) {
       await ctx.delete().catch(() => {});
@@ -663,7 +664,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       title: "–  A N T I - B O T",
       subtitle: "Aktivitas Bot Terdeteksi",
       body: antiBotNotice,
-      footer: global.bot?.name || "Wudysoft",
+      footer: app.config?.name || "Wudysoft",
       buttons: buttons,
       mentions: [userPhoneJid]
     });
@@ -676,21 +677,21 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
     const afkDuration = formatDuration(Date.now() - userAfkTime);
     const reason = userData.afk.reason || "Tanpa alasan";
     delete userData.afk;
-    if (global.db?.user?.[userPhoneJid]) delete global.db.user[userPhoneJid].afk;
-    if (global.db?.user?.[ctx.sender]) delete global.db.user[ctx.sender].afk;
-    db.write(global.db).catch(() => {});
+    if (app.db?.user?.[userPhoneJid]) delete app.db.user[userPhoneJid].afk;
+    if (app.db?.user?.[ctx.sender]) delete app.db.user[ctx.sender].afk;
+    db.write(app.db).catch(() => {});
     await ctx.reply(`–  *A F K  -  D O N E*\n\n` + `Selamat datang kembali @${senderNumber}! Mode AFK telah dinonaktifkan.\n\n` + `┌  ◦  *Reason* : ${reason}\n` + `└  ◦  *Duration* : ${afkDuration}`, {
       mentions: [userPhoneJid]
     });
   } else if (userData?.afk && userAfkTime <= 0) {
     delete userData.afk;
-    if (global.db?.user?.[userPhoneJid]) delete global.db.user[userPhoneJid].afk;
-    if (global.db?.user?.[ctx.sender]) delete global.db.user[ctx.sender].afk;
+    if (app.db?.user?.[userPhoneJid]) delete app.db.user[userPhoneJid].afk;
+    if (app.db?.user?.[ctx.sender]) delete app.db.user[ctx.sender].afk;
   }
   if (ctx.mentionedJid?.length > 0) {
     for (const jid of ctx.mentionedJid) {
       let phoneJid = await resolveLidFast(decodeJid(jid), sock, null, ctx.participants || []);
-      const targetUser = global.db?.user?.[phoneJid];
+      const targetUser = app.db?.user?.[phoneJid];
       const targetAfkTime = Number(targetUser?.afk?.afkTime || targetUser?.afk?.time || 0);
       if (targetUser?.afk && targetAfkTime > 0 && Date.now() - targetAfkTime > 5e3) {
         const afkDuration = formatDuration(Date.now() - targetAfkTime);
@@ -726,8 +727,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   }
   if (isGroup && groupData?.bans === true && !isOwner && !ctx.isAdmin) return;
   if (isGroup && groupData?.mute === true && !isOwner && !ctx.isAdmin) return;
-  if (global.bot?.self === true && !isOwner) return;
-  if (global.bot?.maintenance === true && !isOwner) {
+  if (app.config?.self === true && !isOwner) return;
+  if (app.config?.maintenance === true && !isOwner) {
     return ctx.reply(`–  *M A I N T E N A N C E*\n\nSistem sedang dalam tahap pemeliharaan. Silakan coba kembali beberapa saat lagi.`);
   }
   if (userData?.banned === true && !isOwner) {
@@ -735,7 +736,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   }
   let command = null;
   const groupPrefix = isGroup && groupData?.prefix ? [groupData.prefix] : null;
-  const prefixConfig = groupPrefix || global.bot?.prefix || ["!", ".", "/", "#"];
+  const prefixConfig = groupPrefix || app.config?.prefix || ["!", ".", "/", "#"];
   let matchedPrefix = null;
   if (prefixConfig instanceof RegExp) {
     matchedPrefix = textBody.match(prefixConfig)?.[0] || null;
@@ -758,7 +759,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       command = findCmd;
     }
   }
-  if (!command && (global.bot?.noprefix || !matchedPrefix) && textBody) {
+  if (!command && (app.config?.noprefix || !matchedPrefix) && textBody) {
     const parts = textBody.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replace(/^["']|["']$/g, "")) || [];
     const firstWord = (parts[0] || "").toLowerCase();
     const directCmd = cmd?.getCommand?.(firstWord);
@@ -790,7 +791,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       ctx: ctx,
       cmd: cmd,
       db: {
-        data: global.db?.cmd || {}
+        data: app.db?.cmd || {}
       },
       isOwner: isOwner,
       isROwner: isROwner,
@@ -811,7 +812,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   }
   userSpamMap.set(spamKey, Date.now());
   userSpamMap.set(`${spamKey}_cmd`, ctx.cmd);
-  const cdTime = (command.cooldown || global.bot?.cooldown || 3) * 1e3;
+  const cdTime = (command.cooldown || app.config?.cooldown || 3) * 1e3;
   const userCdKey = `${userPhoneJid}_${chatId}_${command.name || ctx.cmd}`;
   const now = Date.now();
   if (cooldowns.has(userCdKey) && !isOwner && !ctx.isEdited) {
@@ -842,13 +843,13 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   const chatText = isGroup ? chalk.cyan(ctx.groupMetadata?.subject || groupData?.subject || "Group") : chalk.green("Private Chat");
   const commandText = chalk.yellowBright.bold(`${ctx.prefix || ""}${ctx.cmd}`);
   console.log(`${chalk.gray(`[ ${time} ]`)} ${typeTag}${editTag} ➔ ${commandText} ${chalk.gray("from")} ${userText} ${chalk.gray("in")} ${chatText}`);
-  const msgs = global.bot?.msg || {};
+  const msgs = app.config?.msg || {};
   const inAppButtons = [{
     name: "inapp_signup",
     buttonParamsJson: "{}"
   }];
   const replyInApp = async (text, title = "A C C E S S  D E N I E D") => {
-    const footerText = global.bot?.footer || global.bot?.watermark || "– Wudysoft • Multi-Device";
+    const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     try {
       return await ctx.reply(text, {
         title: title,
@@ -903,9 +904,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       return await replyInApp(msgs.limit || `–  *O U T  O F  L I M I T*\n\nLimit harian kamu telah habis. Limit akan di-reset setiap pukul 00.00 WIB.`, "LIMIT EXCEEDED");
     }
     userData.limit = userLimit - 1;
-    db.write(global.db).catch(() => {});
+    db.write(app.db).catch(() => {});
   }
-  if (global.bot?.autoRead !== false && msg.key) {
+  if (app.config?.autoRead !== false && msg.key) {
     sock.readMessages([msg.key]).catch(() => {});
   }
   const execFn = command.execute || command.run || command.handler || command.default || (typeof command === "function" ? command : null);
@@ -942,42 +943,42 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       order: () => typeof sock.order === "function" ? sock.order() : null
     };
     await execFn.call(command, sock, ctx, msg, extra);
-    global.db.stats = global.db.stats || {};
-    if (typeof global.db.stats[ctx.cmd] !== "object") {
-      const oldHits = Number(global.db.stats[ctx.cmd]) || 0;
-      global.db.stats[ctx.cmd] = {
+    app.db.stats = app.db.stats || {};
+    if (typeof app.db.stats[ctx.cmd] !== "object") {
+      const oldHits = Number(app.db.stats[ctx.cmd]) || 0;
+      app.db.stats[ctx.cmd] = {
         success: oldHits,
         error: 0,
         lastHit: Date.now()
       };
     }
-    global.db.stats[ctx.cmd].success = (global.db.stats[ctx.cmd].success || 0) + 1;
-    global.db.stats[ctx.cmd].lastHit = Date.now();
-    global.db.totalHits = (global.db.totalHits || 0) + 1;
-    global.db.totalSuccess = (global.db.totalSuccess || 0) + 1;
+    app.db.stats[ctx.cmd].success = (app.db.stats[ctx.cmd].success || 0) + 1;
+    app.db.stats[ctx.cmd].lastHit = Date.now();
+    app.db.totalHits = (app.db.totalHits || 0) + 1;
+    app.db.totalSuccess = (app.db.totalSuccess || 0) + 1;
     if (userData) {
       const multiplier = isPremium ? 2 : 1;
       userData.exp = (userData.exp || 0) + (Math.floor(Math.random() * 15) + 5) * multiplier;
       userData.money = (userData.money || 0) + (Math.floor(Math.random() * 10) + 2) * multiplier;
-      db.write(global.db).catch(() => {});
+      db.write(app.db).catch(() => {});
     }
   } catch (err) {
     console.error(chalk.redBright(`[COMMAND ERROR : ${ctx.cmd}]`), err);
-    global.db.stats = global.db.stats || {};
-    if (typeof global.db.stats[ctx.cmd] !== "object") {
-      const oldHits = Number(global.db.stats[ctx.cmd]) || 0;
-      global.db.stats[ctx.cmd] = {
+    app.db.stats = app.db.stats || {};
+    if (typeof app.db.stats[ctx.cmd] !== "object") {
+      const oldHits = Number(app.db.stats[ctx.cmd]) || 0;
+      app.db.stats[ctx.cmd] = {
         success: oldHits,
         error: 0,
         lastHit: Date.now()
       };
     }
-    global.db.stats[ctx.cmd].error = (global.db.stats[ctx.cmd].error || 0) + 1;
-    global.db.stats[ctx.cmd].lastError = String(err?.message || err).slice(0, 150);
-    global.db.stats[ctx.cmd].lastErrorTime = Date.now();
-    global.db.totalHits = (global.db.totalHits || 0) + 1;
-    global.db.totalError = (global.db.totalError || 0) + 1;
-    db.write(global.db).catch(() => {});
+    app.db.stats[ctx.cmd].error = (app.db.stats[ctx.cmd].error || 0) + 1;
+    app.db.stats[ctx.cmd].lastError = String(err?.message || err).slice(0, 150);
+    app.db.stats[ctx.cmd].lastErrorTime = Date.now();
+    app.db.totalHits = (app.db.totalHits || 0) + 1;
+    app.db.totalError = (app.db.totalError || 0) + 1;
+    db.write(app.db).catch(() => {});
     const raw = String(err?.message || err || "Unknown").replace(new RegExp("```", "g"), "'''");
     const safeMsg = raw.length > 400 ? raw.slice(0, 400) + "..." : raw;
     const fence = "```";
@@ -1019,7 +1020,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
         userData.mana = userData.manaMax;
         const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof contactQuoted === "function" ? contactQuoted(ctx) : msg?.key ? sanitizeQuotedMessage(msg, chatId, isGroup) : undefined;
         const rankName = getRankTitle(newLevel);
-        const botName = global.bot?.name || "Neoxr Bot";
+        const botName = app.config?.name || "Neoxr Bot";
         const prefix = ctx.prefix || ".";
         const bodyText = `“ Selamat kepada @${senderNumber}, level karakter kamu berhasil meningkat! ”\n\n` + `┌  ◦  *User* : @${senderNumber}\n` + `│  ◦  *Level* : Lv. ${oldLevel} ➔ *Lv. ${newLevel}*\n` + `│  ◦  *Role/Rank* : \`${rankName}\`\n` + `└  ◦  *Progress* : +${needed} EXP\n\n` + `–  *A T T R I B U T E S*\n\n` + `┌  ◦  *Max HP* : +20 (${userData.hpMax})\n` + `│  ◦  *Max Mana* : +10 (${userData.manaMax})\n` + `│  ◦  *Attack* : +3 (${userData.atk})\n` + `└  ◦  *Defense* : +2 (${userData.def})\n\n` + `_Gunakan tombol di bawah untuk memeriksa profil status atau petualangan kamu._`;
         const listSections = [{
@@ -1107,7 +1108,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
             footer: bodyText,
             buttons: a2uiButtons,
             contextInfo: {
-              ...global.bot?.utils?.contextInfo,
+              ...app.config?.utils?.contextInfo,
               forwardingScore: 999,
               isForwarded: true,
               mentionedJid: sanitizeMentions([userPhoneJid])
@@ -1127,7 +1128,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
         needed = typeof getExpNeeded === "function" ? getExpNeeded(userData.level) : 1e3;
       }
       if (hasLeveledUp) {
-        db.write(global.db).catch(() => {});
+        db.write(app.db).catch(() => {});
       }
     } catch (lvlErr) {
       console.error(chalk.red("[RPG LEVEL UP ERROR]"), lvlErr.message);

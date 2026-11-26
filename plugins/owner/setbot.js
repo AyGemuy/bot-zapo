@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -117,19 +118,19 @@ function findKey(query) {
 }
 const getState = (ctx, item) => {
   const chatId = ctx.chat || ctx.id;
-  return item.scope === "group" ? Boolean(global.db?.group?.[chatId]?.[item.key]) : Boolean(global.bot?.[item.key]);
+  return item.scope === "group" ? Boolean(app.db?.group?.[chatId]?.[item.key]) : Boolean(app.config?.[item.key]);
 };
 const setState = (ctx, item, val) => {
   const chatId = ctx.chat || ctx.id;
   if (item.scope === "group") {
-    global.db = global.db || {};
-    global.db.group = global.db.group || {};
-    global.db.group[chatId] = global.db.group[chatId] || {};
-    global.db.group[chatId][item.key] = val;
-    if (typeof db?.write === "function") db.write(global.db);
+    app.db = app.db || {};
+    app.db.group = app.db.group || {};
+    app.db.group[chatId] = app.db.group[chatId] || {};
+    app.db.group[chatId][item.key] = val;
+    if (typeof db?.write === "function") db.write(app.db);
   } else {
-    if (!global.bot) global.bot = {};
-    global.bot[item.key] = val;
+    if (!app.config) app.config = {};
+    app.config[item.key] = val;
   }
 };
 
@@ -171,7 +172,7 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Bot Control Panel`;
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -217,7 +218,7 @@ ${groupKeys}
       const isMenuCall = freeTokens.length === 0 && !flags.key && ["setbot", "botsetting", "botsettings"].includes(cmd) || flags.list;
       if (isMenuCall) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        let avatarUrl = global.bot?.media?.avatar || "https://picsum.photos/seed/cyber/200/200";
+        let avatarUrl = app.config?.media?.avatar || "https://picsum.photos/seed/cyber/200/200";
         try {
           avatarUrl = await sock.profilePictureUrl(ctx.chat || ctx.id, "image");
         } catch {
@@ -225,11 +226,11 @@ ${groupKeys}
             avatarUrl = await sock.profilePictureUrl(sock.user?.id, "image");
           } catch {}
         }
-        const botOwners = (global.bot?.owner || []).map(v => String(v).replace(/\D/g, ""));
+        const botOwners = (app.config?.owner || []).map(v => String(v).replace(/\D/g, ""));
         const adm1 = botOwners[0] ? `@${botOwners[0].slice(0, 10)}` : "@System_Root";
         const adm2 = botOwners[1] ? `@${botOwners[1].slice(0, 10)}` : "@Davi_AI";
-        const totalUsers = Object.keys(global.db?.user || {}).length || 1;
-        let mediaOutput = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        const totalUsers = Object.keys(app.db?.user || {}).length || 1;
+        let mediaOutput = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
         try {
           const cardPayload = {
             sub_title: "PROTOCOL: SYSTEM_CONTROL",
@@ -241,9 +242,9 @@ ${groupKeys}
             u_title: "Registered Users",
             desc_title: "System Status",
             desc: "Pusat konfigurasi dan kontrol otomatisasi bot. Atur keamanan grup dan pengaturan bot global secara realtime.",
-            tag_a: global.bot?.self ? "SELF_MODE" : "PUBLIC_OK",
-            tag_b: global.bot?.autoRead ? "AUTOREAD_ON" : "PRO_VIBES",
-            tag_c: global.bot?.maintenance ? "MAINTENANCE" : "ONLINE_24H",
+            tag_a: app.config?.self ? "SELF_MODE" : "PUBLIC_OK",
+            tag_b: app.config?.autoRead ? "AUTOREAD_ON" : "PRO_VIBES",
+            tag_c: app.config?.maintenance ? "MAINTENANCE" : "ONLINE_24H",
             adm_title: "Root Operators",
             adm_name: adm1,
             adm_stat: "ROOT",
@@ -262,7 +263,7 @@ ${groupKeys}
           };
           const {
             data
-          } = await axios.post(`${global.bot?.api?.wudysoft}/api/maker/grup/v1`, cardPayload, {
+          } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/grup/v1`, cardPayload, {
             responseType: "arraybuffer",
             headers: {
               "Content-Type": "application/json"

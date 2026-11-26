@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -30,7 +31,7 @@ const WIRE_COLORS = [{
   hex: "#eceff1"
 }];
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -312,11 +313,11 @@ function buildBombCanvasHtml(game, statusText = "ARMED", timerSeconds = 60) {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.bombs) global.db.bombs = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.bombs) app.db.bombs = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -325,13 +326,13 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function sendNeoxrBomb(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -421,7 +422,7 @@ async function sendNeoxrBomb(sock, ctx, targetJid, bodyText, footerText, buttons
 }
 async function applyWireSetup(sock, ctx, groupId, wireInput) {
   initDB();
-  const game = global.db.bombs[groupId];
+  const game = app.db.bombs[groupId];
   if (!game || game.status !== "SETTING_UP") return;
   const matchedWire = WIRE_COLORS.find(w => w.id === wireInput || w.num === wireInput || wireInput.includes(w.id) || wireInput.includes(w.name.toLowerCase()));
   if (!matchedWire) {
@@ -467,11 +468,11 @@ export default {
       initDB();
       const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
       if (!isGroup) {
-        const setupEntry = Object.entries(global.db.bombs).find(([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid);
+        const setupEntry = Object.entries(app.db.bombs).find(([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid);
         if (!setupEntry) return;
         const [groupId, game] = setupEntry;
         if (Date.now() > game.expireTime) {
-          delete global.db.bombs[groupId];
+          delete app.db.bombs[groupId];
           saveDB();
           return ctx.reply("⌛ Waktu penyetelan kabel bom di private chat telah habis.");
         }
@@ -481,10 +482,10 @@ export default {
       }
       if (isGroup) {
         const groupId = ctx.id;
-        const game = global.db.bombs[groupId];
+        const game = app.db.bombs[groupId];
         if (!game || game.status !== "ARMED") return;
         if (Date.now() > game.expireTime) {
-          delete global.db.bombs[groupId];
+          delete app.db.bombs[groupId];
           saveDB();
           await distributeReward(game.planterJid, game.planterName, null, null, game.bet, "timeout");
           const bombHtml = buildBombCanvasHtml(game, "TIMEOUT", 0);
@@ -502,7 +503,7 @@ Waktu defuse telah habis! DUAAARRRRR! 💥💥
 └  ◦  *Status* : Kehabisan Waktu (60s)
 
 _Bom meledak dan pemasang bom memenangkan sesi ini._`;
-          const footerText = `${global.bot?.footer || global.bot?.name || "WudysoftBot"}`;
+          const footerText = `${app.config?.footer || app.config?.name || "WudysoftBot"}`;
           await sendNeoxrBomb(sock, ctx, groupId, timeOutText, footerText, [{
             name: "quick_reply",
             display_text: "💣 Pasang Bom Baru",
@@ -526,8 +527,8 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
   execute: async (sock, ctx, msg) => {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushname || ctx?.pushName || senderJid.split("@")[0];
@@ -537,7 +538,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       initDB(senderJid, senderName);
       if (!isGroup) {
         if (subCommand === "set") {
-          const setupEntry = Object.entries(global.db.bombs).find(([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid);
+          const setupEntry = Object.entries(app.db.bombs).find(([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid);
           if (!setupEntry) {
             return ctx.reply("❌ Sesi penyetelan kabel tidak ditemukan atau sudah kedaluwarsa.");
           }
@@ -548,9 +549,9 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         return ctx.reply("❌ *Fitur ini hanya dapat dijalankan di dalam Grup!*");
       }
       const groupId = ctx.id;
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       if (subCommand === "cut" || subCommand === "potong") {
-        const game = global.db.bombs[groupId];
+        const game = app.db.bombs[groupId];
         if (!game || game.status !== "ARMED") {
           return ctx.reply("⚠️ Tidak ada bom aktif yang siap dijinakkan di grup ini.");
         }
@@ -558,19 +559,19 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         return await handleCutWire(sock, ctx, groupId, targetWire, senderJid, senderName, prefix, quotedMsg);
       }
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!global.db.bombs[groupId]) {
+        if (!app.db.bombs[groupId]) {
           return ctx.reply("⚠️ Tidak ada sesi bom yang aktif saat ini.");
         }
-        const game = global.db.bombs[groupId];
+        const game = app.db.bombs[groupId];
         if (game.planterJid !== senderJid) {
           return ctx.reply("❌ Hanya pemasang bom yang berhak membatalkan sesi ini.");
         }
-        delete global.db.bombs[groupId];
+        delete app.db.bombs[groupId];
         saveDB();
         return ctx.reply("🛑 Sesi bom berhasil dibatalkan.");
       }
-      if (global.db.bombs[groupId]) {
-        const existing = global.db.bombs[groupId];
+      if (app.db.bombs[groupId]) {
+        const existing = app.db.bombs[groupId];
         if (existing.status === "SETTING_UP") {
           return ctx.reply(`⏳ @${existing.planterJid.split("@")[0]} sedang menyetel kabel jebakan di Private Chat!`, {
             mentions: [existing.planterJid]
@@ -595,7 +596,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         }
       }
       await ctx.react("⏳");
-      global.db.bombs[groupId] = {
+      app.db.bombs[groupId] = {
         groupId: groupId,
         planterJid: senderJid,
         planterName: senderName,
@@ -609,8 +610,8 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       };
       saveDB();
       setTimeout(async () => {
-        if (global.db.bombs[groupId]?.status === "SETTING_UP") {
-          delete global.db.bombs[groupId];
+        if (app.db.bombs[groupId]?.status === "SETTING_UP") {
+          delete app.db.bombs[groupId];
           saveDB();
           await sock.sendMessage(groupId, {
             text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
@@ -662,10 +663,10 @@ _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
 };
 async function armBombInGroup(sock, ctx, groupId) {
   initDB();
-  const game = global.db.bombs[groupId];
+  const game = app.db.bombs[groupId];
   if (!game) return;
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const buttons = WIRE_COLORS.map(w => ({
     name: "quick_reply",
@@ -702,10 +703,10 @@ _Pilih dan potong kabel menggunakan tombol di bawah atau ketik nomor 1 - 5 di ch
 }
 async function handleCutWire(sock, ctx, groupId, wireInput, defuserJid, defuserName, prefix, quotedMsg) {
   initDB();
-  const game = global.db.bombs[groupId];
+  const game = app.db.bombs[groupId];
   if (!game) return;
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   if (defuserJid === game.planterJid) {
     return ctx.reply("❌ Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
   }
@@ -725,7 +726,7 @@ async function handleCutWire(sock, ctx, groupId, wireInput, defuserJid, defuserN
   game.cutWires.push(wireId);
   saveDB();
   if (wireId === game.defuseWire) {
-    delete global.db.bombs[groupId];
+    delete app.db.bombs[groupId];
     saveDB();
     const rewardMsg = await distributeReward(defuserJid, defuserName, game.planterJid, game.planterName, game.bet, "defuse");
     const winText = `Hi ${defuserName}!
@@ -751,7 +752,7 @@ _Gunakan perintah \`${prefix}bomb\` untuk memulai game kembali._`;
     }], quotedMsg, [defuserJid, game.planterJid], buffer, url);
   }
   if (wireId === game.detonateWire) {
-    delete global.db.bombs[groupId];
+    delete app.db.bombs[groupId];
     saveDB();
     const rewardMsg = await distributeReward(game.planterJid, game.planterName, defuserJid, defuserName, game.bet, "explode");
     const boomText = `Hi All!
@@ -808,8 +809,8 @@ _Segera pilih kabel berikutnya sebelum timer habis!_`;
 async function distributeReward(winnerJid, winnerName, loserJid, loserName, bet, type) {
   if (winnerJid) initDB(winnerJid, winnerName);
   if (loserJid) initDB(loserJid, loserName);
-  const winner = global.db.user[winnerJid];
-  const loser = loserJid ? global.db.user[loserJid] : null;
+  const winner = app.db.user[winnerJid];
+  const loser = loserJid ? app.db.user[loserJid] : null;
   let text = "";
   if (bet > 0) {
     if (winner && loser) {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v44`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v44`,
   TIMEOUT: 9e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
   ITEMS_PER_PAGE: 10,
@@ -20,11 +21,11 @@ let cachedModels = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.voiceAi) global.db.voiceAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.voiceAi) app.db.voiceAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -33,8 +34,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -84,8 +85,8 @@ export default {
   example: "voiceai --search donald\nvoiceai halo kawan\nvoiceai --info\nvoiceai --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -93,14 +94,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.voiceAi[senderId] || null;
+      const userSession = app.db.voiceAi[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.voiceAi[senderId]) {
-          delete global.db.voiceAi[senderId];
+        if (app.db.voiceAi[senderId]) {
+          delete app.db.voiceAi[senderId];
           saveDB();
         }
         return ctx.reply(`– *V O I C E  A I*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `└ ◦ *Action* : Ketik ${prefix}voiceai --list untuk memilih model baru.\n\n` + `${footer}`);
@@ -126,7 +127,7 @@ export default {
           volume: Number(flags.volume || 1),
           updatedAt: Date.now()
         };
-        global.db.voiceAi[senderId] = newSession;
+        app.db.voiceAi[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *V O I C E  A I*\n\n` + `┌ ◦ *Model* : ${newSession.modelName}\n` + `│ ◦ *Model ID* : ${newSession.modelId}\n` + `│ ◦ *Emotion* : ${newSession.emotion}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}voiceai <teks> untuk mulai berbicara._\n\n` + `${footer}`);

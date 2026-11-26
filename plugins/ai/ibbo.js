@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/ibbo`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/ibbo`;
 const AVAILABLE_MODELS = ["nano-banana-lite", "nano-banana", "nano-banana-2", "nano-banana-pro", "gptimage2", "gptimage25-flare", "gptimage25-sunburst"];
 const AVAILABLE_ASPECT_RATIOS = ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "2:1", "1:2", "3:1", "1:3", "21:9", "9:21", "5:4", "4:5"];
 const AVAILABLE_RESOLUTIONS = ["1K", "2K", "4K"];
@@ -61,8 +62,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Ibbo AI Studio`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Ibbo AI Studio`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -31,10 +32,10 @@ const DEFAULT_CRIMES = [{
 }];
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0
     };
   }
@@ -42,15 +43,15 @@ function initDB(jid = null) {
 
 function saveDB() {
   if (typeof db?.write === "function") {
-    db.write(global.db);
+    db.write(app.db);
   }
 }
 
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 export default {
@@ -116,8 +117,8 @@ Kotak suara sementara dewan juri:
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Courtroom`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Courtroom`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
@@ -126,7 +127,7 @@ Kotak suara sementara dewan juri:
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }

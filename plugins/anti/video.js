@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   areJidsSameUser
 } from "../../core/wa/index.js";
@@ -14,8 +15,8 @@ export default {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
-      const groupData = global.db?.group?.[ctx.chat] || {};
-      const isAntiVideo = groupData?.antivideo === true || global.bot?.antivideo === true;
+      const groupData = app.db?.group?.[ctx.chat] || {};
+      const isAntiVideo = groupData?.antivideo === true || app.config?.antivideo === true;
       if (!isAntiVideo) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
       const innerMessage = rawMsgObj?.ephemeralMessage?.message || rawMsgObj?.viewOnceMessage?.message || rawMsgObj?.viewOnceMessageV2?.message || rawMsgObj?.documentWithCaptionMessage?.message || rawMsgObj;
@@ -30,7 +31,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const senderNum = senderJid ? senderJid.split("@")[0] : "User";
-      const botName = global.bot?.name || "Security";
+      const botName = app.config?.name || "Security";
       const botFooter = `${botName} • Group Protection`;
       const warningText = `–  *A N T I - V I D E O*
 

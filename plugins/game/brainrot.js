@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildBrainrotCanvasHtml(charImage, characters = [], status = "GUESS THE MEME") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const isSolved = status === "SOLVED";
   const optionsHtml = characters.map((c, i) => `
     <div class="opt-card">
@@ -233,11 +234,11 @@ function buildBrainrotCanvasHtml(charImage, characters = [], status = "GUESS THE
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.brainrot) global.db.brainrot = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.brainrot) app.db.brainrot = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -246,8 +247,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -290,12 +291,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.brainrot[chatId]) return;
+      if (!app.db.brainrot[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.brainrot[chatId];
+      const session = app.db.brainrot[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.brainrot[chatId];
+        delete app.db.brainrot[chatId];
         saveDB();
         return;
       }
@@ -322,10 +323,10 @@ export default {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain";
         const senderJid = ctx?.sender;
-        delete global.db.brainrot[chatId];
+        delete app.db.brainrot[chatId];
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].exp = (global.db.user[senderJid].exp || 0) + 200;
+          app.db.user[senderJid].exp = (app.db.user[senderJid].exp || 0) + 200;
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
@@ -374,18 +375,18 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
   execute: async (sock, ctx, msg) => {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (rawText.includes("end") || rawText.includes("batal") || rawText.includes("nyerah") || rawText.includes("surrender")) {
-        if (global.db.brainrot[chatId]) {
-          const session = global.db.brainrot[chatId];
+        if (app.db.brainrot[chatId]) {
+          const session = app.db.brainrot[chatId];
           const targetChar = session.characters[session.correctIndex];
-          delete global.db.brainrot[chatId];
+          delete app.db.brainrot[chatId];
           saveDB();
           const surrenderText = `Hi ${userName}!
 Kamu telah menyerah pada ronde kuis ini.
@@ -405,15 +406,15 @@ _Gunakan perintah \`${prefix}brainrot\` untuk memulai game baru._`;
         }
         return ctx.reply("❌ Tidak ada sesi game Brainrot yang sedang aktif di chat ini.");
       }
-      if (global.db.brainrot[chatId] && ["1", "2", "3", "4"].includes(rawText)) {
-        const session = global.db.brainrot[chatId];
+      if (app.db.brainrot[chatId] && ["1", "2", "3", "4"].includes(rawText)) {
+        const session = app.db.brainrot[chatId];
         const selectedIndex = parseInt(rawText, 10) - 1;
         const targetChar = session.characters[session.correctIndex];
         if (selectedIndex === session.correctIndex) {
           const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
-          delete global.db.brainrot[chatId];
+          delete app.db.brainrot[chatId];
           initDB(ctx.sender, userName);
-          global.db.user[ctx.sender].exp = (global.db.user[ctx.sender].exp || 0) + 200;
+          app.db.user[ctx.sender].exp = (app.db.user[ctx.sender].exp || 0) + 200;
           saveDB();
           await ctx.react("🎉");
           const winMessage = `Hi ${userName}!
@@ -443,7 +444,7 @@ _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
           });
         }
       }
-      if (global.db.brainrot[chatId]) {
+      if (app.db.brainrot[chatId]) {
         const warningBody = `Hi ${userName}!
 Masih ada sesi tebak karakter Brainrot yang sedang aktif.
 
@@ -581,7 +582,7 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
           });
         }
       }
-      global.db.brainrot[chatId] = {
+      app.db.brainrot[chatId] = {
         questionMsgId: questionMsgId,
         audioMsgId: sentAudioMsg?.key?.id || null,
         characters: characters,
@@ -592,10 +593,10 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.brainrot[chatId] && Date.now() >= global.db.brainrot[chatId].expireTime) {
-          const current = global.db.brainrot[chatId];
+        if (app.db.brainrot[chatId] && Date.now() >= app.db.brainrot[chatId].expireTime) {
+          const current = app.db.brainrot[chatId];
           const ans = current.characters[current.correctIndex];
-          delete global.db.brainrot[chatId];
+          delete app.db.brainrot[chatId];
           saveDB();
           const timeoutText = `Hi All!
 Waktu tebak karakter Brainrot telah habis! ⌛

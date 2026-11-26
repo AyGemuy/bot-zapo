@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -16,8 +17,8 @@ export default {
   example: ".accjoin (atau .accjoin all / .accjoin reject <nomor>)",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const chatId = ctx.chat;
     try {
@@ -100,7 +101,7 @@ export default {
         });
       });
       const bodyText = `– *A C C  J O I N*\n\n` + `┌ ◦ *Group* : ${ctx.groupMetadata?.subject || "Grup Ini"}\n` + `│ ◦ *Pending* : ${requestList.length} Permintaan\n` + `└ ◦ *Action* : Pilih aksi pada tombol menu di bawah\n\n` + `${footer}`;
-      const bannerMedia = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const buttons = [{
         name: "quick_reply",
         buttonParamsJson: JSON.stringify({

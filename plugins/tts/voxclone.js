@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v45`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v45`,
   DEFAULT_VOICE: "id-ID-Standard-A",
   TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.voxClone) global.db.voxClone = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.voxClone) app.db.voxClone = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -53,7 +54,7 @@ function parseFlags(rawStr = "") {
 }
 async function requestVoxClone(payload, senderId) {
   initDB(senderId);
-  const userSession = global.db.voxClone[senderId];
+  const userSession = app.db.voxClone[senderId];
   if (userSession?.state && !payload.state) {
     payload.state = userSession.state;
   }
@@ -73,14 +74,14 @@ async function requestVoxClone(payload, senderId) {
       throw new Error(data?.error || data?.message || "Response status false dari server.");
     }
     if (data.state) {
-      if (!global.db.voxClone[senderId]) {
-        global.db.voxClone[senderId] = {
+      if (!app.db.voxClone[senderId]) {
+        app.db.voxClone[senderId] = {
           voice: CONFIG.DEFAULT_VOICE,
           state: null
         };
       }
-      global.db.voxClone[senderId].state = data.state;
-      global.db.voxClone[senderId].updatedAt = Date.now();
+      app.db.voxClone[senderId].state = data.state;
+      app.db.voxClone[senderId].updatedAt = Date.now();
       saveDB();
     }
     return data;
@@ -88,8 +89,8 @@ async function requestVoxClone(payload, senderId) {
     if (payload.state) {
       console.warn(`[VoxClone] Sesi state kedaluwarsa untuk user ${senderId}. Memulai auto-refresh sesi baru...`);
       delete payload.state;
-      if (global.db.voxClone[senderId]) {
-        global.db.voxClone[senderId].state = null;
+      if (app.db.voxClone[senderId]) {
+        app.db.voxClone[senderId].state = null;
         saveDB();
       }
       const retryRes = await makeRequest(payload);
@@ -98,14 +99,14 @@ async function requestVoxClone(payload, senderId) {
         throw new Error(retryData?.error || retryData?.message || "Gagal saat auto-refresh sesi.");
       }
       if (retryData.state) {
-        if (!global.db.voxClone[senderId]) {
-          global.db.voxClone[senderId] = {
+        if (!app.db.voxClone[senderId]) {
+          app.db.voxClone[senderId] = {
             voice: CONFIG.DEFAULT_VOICE,
             state: null
           };
         }
-        global.db.voxClone[senderId].state = retryData.state;
-        global.db.voxClone[senderId].updatedAt = Date.now();
+        app.db.voxClone[senderId].state = retryData.state;
+        app.db.voxClone[senderId].updatedAt = Date.now();
         saveDB();
         console.log(`[VoxClone] Sesi state baru berhasil disimpan untuk user ${senderId}.`);
       }
@@ -123,8 +124,8 @@ export default {
   example: "voxclone --search id-ID\nvoxclone Halo selamat pagi\nvoxclone --info\nvoxclone --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -132,14 +133,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.voxClone[senderId] || null;
+      const userSession = app.db.voxClone[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.voxClone[senderId]) {
-          delete global.db.voxClone[senderId];
+        if (app.db.voxClone[senderId]) {
+          delete app.db.voxClone[senderId];
           saveDB();
         }
         return ctx.reply(`– *V O X  C L O N E*\n\n` + `┌ ◦ *Status* : Sesi suara & token berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` + `└ ◦ *Action* : Ketik ${prefix}voxclone --search <query> untuk mencari suara.\n\n` + `${footer}`);
@@ -157,7 +158,7 @@ export default {
           state: userSession?.state || null,
           updatedAt: Date.now()
         };
-        global.db.voxClone[senderId] = newSession;
+        app.db.voxClone[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *V O X  C L O N E*\n\n` + `┌ ◦ *Voice* : ${newSession.voice}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}voxclone <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -273,14 +274,14 @@ export default {
       if (!audioUrl) {
         throw new Error(data?.error || data?.message || "Gagal mendapatkan URL audio.");
       }
-      if (!global.db.voxClone[senderId]) {
-        global.db.voxClone[senderId] = {
+      if (!app.db.voxClone[senderId]) {
+        app.db.voxClone[senderId] = {
           voice: selectedVoice,
           state: null
         };
       }
-      global.db.voxClone[senderId].voice = selectedVoice;
-      global.db.voxClone[senderId].updatedAt = Date.now();
+      app.db.voxClone[senderId].voice = selectedVoice;
+      app.db.voxClone[senderId].updatedAt = Date.now();
       saveDB();
       await sendPTT(sock, targetJid, audioUrl, quotedMsg);
       await ctx.react("🎙️");

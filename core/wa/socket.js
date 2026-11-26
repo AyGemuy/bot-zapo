@@ -1,3 +1,4 @@
+import { app } from "../state.js";
 // Fasad "sock" bergaya Baileys di atas WaClient (zapo-js).
 import { EventEmitter } from "events";
 import fs from "fs";
@@ -47,7 +48,7 @@ class LidMapping extends EventEmitter {
       if (this.lid2pn.get(l) === p) continue;
       this.lid2pn.set(l, p); this.pn2lid.set(p, l); added.push({ lid: l, pn: p });
       const ln = l.split("@")[0], pnn = p.split("@")[0];
-      global.lidPhoneCache?.set(ln, pnn); global.phoneLidCache?.set(pnn, ln);
+      app.caches.lidToPhone?.set(ln, pnn); app.caches.phoneToLid?.set(pnn, ln);
     }
     if (added.length) { this.emit("update", added); this.sock.ev.emit("lid-mapping.update", Object.fromEntries(added.map(a => [a.lid, a.pn]))); }
   }

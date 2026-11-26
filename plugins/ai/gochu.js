@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/gochu`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/gochu`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.gochuAi) global.db.gochuAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.gochuAi) app.db.gochuAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -62,7 +63,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestGochuAi(params = {}, chatId = null) {
-  let session = chatId && global.db.gochuAi?.[chatId] ? global.db.gochuAi[chatId] : null;
+  let session = chatId && app.db.gochuAi?.[chatId] ? app.db.gochuAi[chatId] : null;
   let currentState = params.state || session?.state || undefined;
   const runRequest = async stateVal => {
     const qParams = {
@@ -85,20 +86,20 @@ async function requestGochuAi(params = {}, chatId = null) {
       throw new Error(data?.error || data?.message || "Gagal memproses permintaan ke Gochu AI.");
     }
     if (data?.state && chatId) {
-      if (!global.db.gochuAi[chatId]) global.db.gochuAi[chatId] = {};
-      global.db.gochuAi[chatId].state = data.state;
+      if (!app.db.gochuAi[chatId]) app.db.gochuAi[chatId] = {};
+      app.db.gochuAi[chatId].state = data.state;
       saveDB();
     }
     return data;
   } catch (err) {
     const errMsg = err.response?.data?.error || err.message || "";
     if (currentState && /auth|cookie|token|unauthorized|session/i.test(errMsg)) {
-      if (global.db.gochuAi[chatId]) global.db.gochuAi[chatId].state = null;
+      if (app.db.gochuAi[chatId]) app.db.gochuAi[chatId].state = null;
       const {
         data
       } = await runRequest(undefined);
       if (data?.status && data?.state && chatId) {
-        global.db.gochuAi[chatId].state = data.state;
+        app.db.gochuAi[chatId].state = data.state;
         saveDB();
       }
       return data;
@@ -110,8 +111,8 @@ async function requestGochuAi(params = {}, chatId = null) {
 function recordSession(chatId, messageId, returnedState, charId, charName) {
   if (!chatId) return;
   initDB();
-  if (!global.db.gochuAi[chatId]) {
-    global.db.gochuAi[chatId] = {
+  if (!app.db.gochuAi[chatId]) {
+    app.db.gochuAi[chatId] = {
       state: returnedState || null,
       char_id: charId || "suzume",
       char_name: charName || "Suzume",
@@ -121,7 +122,7 @@ function recordSession(chatId, messageId, returnedState, charId, charName) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.gochuAi[chatId];
+  const s = app.db.gochuAi[chatId];
   if (returnedState) s.state = returnedState;
   if (charId) s.char_id = charId;
   if (charName) s.char_name = charName;
@@ -149,12 +150,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.gochuAi[chatId]) return;
+      if (!app.db.gochuAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.gochuAi[chatId];
+      const sessionData = app.db.gochuAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.gochuAi[chatId];
+        delete app.db.gochuAi[chatId];
         saveDB();
         return;
       }
@@ -239,8 +240,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.gochuAi[chatId]) {
-          delete global.db.gochuAi[chatId];
+        if (app.db.gochuAi[chatId]) {
+          delete app.db.gochuAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Gochu AI berhasil direset!* Silakan mulai obrolan baru.");
         }
@@ -253,11 +254,11 @@ export default {
       if (flags.setchar) {
         const charId = String(flags.setchar).trim();
         const charName = flags.name || charId;
-        if (!global.db.gochuAi[chatId]) global.db.gochuAi[chatId] = {};
-        global.db.gochuAi[chatId].char_id = charId;
-        global.db.gochuAi[chatId].char_name = charName;
-        global.db.gochuAi[chatId].updatedAt = Date.now();
-        global.db.gochuAi[chatId].expireTime = Date.now() + SESSION_TIMEOUT;
+        if (!app.db.gochuAi[chatId]) app.db.gochuAi[chatId] = {};
+        app.db.gochuAi[chatId].char_id = charId;
+        app.db.gochuAi[chatId].char_name = charName;
+        app.db.gochuAi[chatId].updatedAt = Date.now();
+        app.db.gochuAi[chatId].expireTime = Date.now() + SESSION_TIMEOUT;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`–  *G O C H U  A I*\n\n┌  ◦  *Karakter Aktif* : ${charName}\n└  ◦  *ID Karakter* : \`${charId}\`\n\n_Ketik \`${prefix}gochu <pesan>\` atau reply pesan untuk mulai berbicara._`);
@@ -356,7 +357,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!rawText && !isMedia) {
-        const sessionData = global.db.gochuAi[chatId];
+        const sessionData = app.db.gochuAi[chatId];
         const activeChar = sessionData?.char_name || sessionData?.char_id || "Suzume (Default)";
         const guideText = `–  *G O C H U  A I*
 
@@ -398,7 +399,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
           }
         }
       }
-      const existingSession = global.db.gochuAi[chatId];
+      const existingSession = app.db.gochuAi[chatId];
       const targetCharId = flags.char_id || existingSession?.char_id || "suzume";
       const targetCharName = existingSession?.char_name || targetCharId;
       const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Look at this image" : "Hello");

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/algolia`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/algolia`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.algoliaAi) global.db.algoliaAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.algoliaAi) app.db.algoliaAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -78,8 +79,8 @@ async function requestAlgoliaAi(payload) {
 function recordSession(chatId, messageId, returnedChatId, updatedMessages) {
   if (!chatId) return;
   initDB();
-  if (!global.db.algoliaAi[chatId]) {
-    global.db.algoliaAi[chatId] = {
+  if (!app.db.algoliaAi[chatId]) {
+    app.db.algoliaAi[chatId] = {
       chat_id: returnedChatId || null,
       messages: [],
       msgIds: [],
@@ -88,7 +89,7 @@ function recordSession(chatId, messageId, returnedChatId, updatedMessages) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.algoliaAi[chatId];
+  const s = app.db.algoliaAi[chatId];
   if (returnedChatId) s.chat_id = returnedChatId;
   if (Array.isArray(updatedMessages) && updatedMessages.length > 0) {
     s.messages = updatedMessages.slice(-16);
@@ -117,12 +118,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.algoliaAi[chatId]) return;
+      if (!app.db.algoliaAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.algoliaAi[chatId];
+      const sessionData = app.db.algoliaAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.algoliaAi[chatId];
+        delete app.db.algoliaAi[chatId];
         saveDB();
         return;
       }
@@ -217,8 +218,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.algoliaAi[chatId]) {
-          delete global.db.algoliaAi[chatId];
+        if (app.db.algoliaAi[chatId]) {
+          delete app.db.algoliaAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Algolia AI berhasil direset!* Silakan ajukan topik baru.");
         }
@@ -262,7 +263,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
           }
         }
       }
-      const existingSession = global.db.algoliaAi[chatId];
+      const existingSession = app.db.algoliaAi[chatId];
       const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan gambar ini" : "Halo");
       const payload = {
         prompt: promptText,

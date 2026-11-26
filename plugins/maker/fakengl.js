@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -34,7 +35,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
         params: {
           text: text,
           backgroundColor: bgColor,
-          key: global.api?.termaiKey || "Bell409"
+          key: app.config.api?.termaiKey || "Bell409"
         },
         responseType: "arraybuffer",
         headers: {

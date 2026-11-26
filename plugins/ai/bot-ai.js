@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted
@@ -32,11 +33,11 @@ const FORWARD_DELAY_MAX = 800;
 const FORWARDING_SCORE = false;
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.aiBot) global.db.aiBot = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.aiBot) app.db.aiBot = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       aiBotSelected: null,
       money: 1e4,
@@ -46,8 +47,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -89,12 +90,12 @@ function sleep(ms) {
 
 function autoDetectBot(senderId, chatId) {
   initDB(senderId);
-  const userSelected = global.db.user?.[senderId]?.aiBotSelected;
+  const userSelected = app.db.user?.[senderId]?.aiBotSelected;
   if (userSelected) {
     const bot = findBotByKey(userSelected);
     if (bot) return bot;
   }
-  const chatSession = global.db.aiBot?.[chatId];
+  const chatSession = app.db.aiBot?.[chatId];
   if (chatSession?.botKey) {
     const bot = findBotByKey(chatSession.botKey);
     if (bot) return bot;
@@ -150,7 +151,7 @@ export default {
         if (senderBot) break;
       }
       if (!senderBot) return;
-      const allSessions = global.db.aiBot || {};
+      const allSessions = app.db.aiBot || {};
       const matchedList = [];
       for (const [sessionChatId, session] of Object.entries(allSessions)) {
         if (!session?.botKey) continue;
@@ -214,8 +215,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
-        if (global.db.aiBot?.[chatId]) {
-          delete global.db.aiBot[chatId];
+        if (app.db.aiBot?.[chatId]) {
+          delete app.db.aiBot[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi AI Bot berhasil direset!*");
         }
@@ -230,9 +231,9 @@ export default {
         }
         forcedBot = bot;
         rawText = (setMatch[2] || "").trim();
-        if (global.db.user[senderId]) global.db.user[senderId].aiBotSelected = bot.key;
-        if (!global.db.aiBot[chatId]) global.db.aiBot[chatId] = {};
-        const sess = global.db.aiBot[chatId];
+        if (app.db.user[senderId]) app.db.user[senderId].aiBotSelected = bot.key;
+        if (!app.db.aiBot[chatId]) app.db.aiBot[chatId] = {};
+        const sess = app.db.aiBot[chatId];
         sess.botKey = bot.key;
         sess.botJid = bot.jid;
         sess.botName = bot.name;
@@ -305,8 +306,8 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
         return ctx.reply(`ℹ️ Kirim pesan, contoh:\n\`${prefix}aibot Halo, siapa kamu?\``);
       }
       await ctx.react("💭");
-      if (!global.db.aiBot[chatId]) global.db.aiBot[chatId] = {};
-      const session = global.db.aiBot[chatId];
+      if (!app.db.aiBot[chatId]) app.db.aiBot[chatId] = {};
+      const session = app.db.aiBot[chatId];
       session.botKey = targetBot.key;
       session.botJid = targetBot.jid;
       session.botName = targetBot.name;
@@ -369,7 +370,7 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
       const startedAt = session.awaitingSince;
       setTimeout(() => {
         try {
-          const s = global.db.aiBot?.[sessionKey];
+          const s = app.db.aiBot?.[sessionKey];
           if (s && s.awaitingResponse && s.awaitingSince === startedAt) {
             s.awaitingResponse = false;
             s.updatedAt = Date.now();

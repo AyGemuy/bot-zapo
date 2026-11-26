@@ -46,6 +46,31 @@ Hal yang perlu diketahui:
   - Panggilan **masuk** (jika `global.bot.anticall` mati): owner menerima panel **✅ Jawab / ❌ Tolak** (+ **🔗 Join Call** untuk panggilan grup, juga saat panggilan grup terlewat). `global.bot.voipAutoAnswer = true` menjawab panggilan 1:1 otomatis. Perintah `.voipanswer/.voipreject/.voipjoin` khusus owner.
   - Kontrol teks tetap ada: `.voipend [force]`, `.voipsilent`, `.voipreact <emoji>`, `.voiplist`.
 
+## Dashboard web (server live listen port)
+Bot kini menjalankan server HTTP bawaan (tanpa framework) saat start: `Dashboard aktif di http://localhost:<port>`.
+- **Port**: env `PORT` / `SERVER_PORT` (otomatis di panel hosting) → `config.web.port` → 3000. Host `0.0.0.0` (ubah dengan env `HOST`). Matikan dengan `WEB_ENABLED=false` atau `config.web.enabled=false`.
+- **Login**: token dicetak di konsol saat boot (`Token login: …`) dan disimpan di `data/web-token.txt`; bisa ditetapkan lewat env `WEB_TOKEN`. Cookie `HttpOnly`+`SameSite=Strict`, pembatasan 8 percobaan/10 menit/IP, header CSP/X-Frame-Options, aksi tulis wajib header `X-Requested-With`. Letakkan di belakang HTTPS (reverse proxy) bila diakses lewat internet.
+- `/health` (publik, tanpa data sensitif) untuk monitor uptime.
+
+| Halaman | Fungsi |
+|---|---|
+| `/` Dashboard | status koneksi, akun, uptime, RAM, jumlah user/grup/perintah/jadibot, kirim pesan cepat, log terbaru |
+| `/logs` Live Log | stream real-time (SSE), filter level, cari, jeda, unduh, bersihkan; warna ANSI; token/rahasia otomatis disamarkan |
+| `/pairing` Sesi & Pairing | **QR login & pairing code dari browser**, reconnect, *logout & pairing ulang* (sesi dipindah ke cadangan), info migrasi & cadangan |
+| `/jadibot` | tambah (pairing code / QR), pantau, restart, stop, hapus sub-bot |
+| `/commands` | semua perintah per kategori + pencarian |
+| `/groups` | grup (live dari WhatsApp atau dari database) |
+| `/users` | cari user, premium/banned, ban/unban |
+| `/settings` | saklar runtime (anticall, voipAutoAnswer, autoRead, self, maintenance, …) disimpan di `data/runtime-settings.json` |
+
+## Auto-migrasi Baileys → zapo
+Saat boot, bila belum ada sesi zapo **dan** ada `session/creds.json` Baileys, bot memigrasikannya otomatis (`core/migrate-baileys.js`), memverifikasi hasilnya, lalu memindahkan file lama ke `session/legacy-baileys-<waktu>/` (tidak dihapus). Sub-bot di `session_jadibot/<nomor>/` ikut dimigrasi ke `session_jadibot/jadibots.sqlite`. Bila gagal, bot lanjut ke pairing biasa (file lama tidak disentuh). Skrip manual: `npm run migrate-session`.
+
+**Penanganan 401 (`failure_not_authorized`)**: WhatsApp kadang menolak login sesaat setelah tersambung. Bot mencoba sekali lagi setelah 8 detik; bila ditolak lagi, sesi dipindah ke `session.removed-<waktu>` (bukan dihapus) dan bot **otomatis memulai pairing baru** (QR/pairing code — juga lewat dashboard) tanpa keluar dari proses. Jika sesi hasil migrasi yang ditolak, log menyebutkannya (sesi Baileys lama kemungkinan sudah ter-logout dari HP).
+
+## Struktur state: `global.*` → `app.*`
+`core/state.js` adalah sumber kebenaran tunggal: `app.config`, `app.db`, `app.runtime.*`, `app.jadibot.*`, `app.caches.*`, `app.stores.*`, `app.sessions.*`. Seluruh core, lib, server **dan 381 plugin (4.385 referensi)** sudah diganti ke `app.*` memakai `scripts/codemod-globals.mjs` (tervalidasi: sintaks, 405 plugin termuat, e2e edit/poll lulus). Nama `global.db`, `global.bot`, dst. tetap hidup sebagai alias getter/setter ke `app`, jadi plugin baru yang masih menulis `global.db` tidak patah. Untuk plugin baru: `import { app } from "../../core/state.js"`.
+
 ## Perbaikan: sesi hilang setelah call selesai
 Penyebab yang ditemukan (bukan satu, tetapi rantai yang bisa menghapus sesi):
 1. zapo bisa *logout sendiri* karena alasan internal (`syncd_failure`, `*_timeout`, `storage_quota_exceeded`, …) dan secara default **menghapus kredensial dari store**. Kini `logoutStoreClear` semua `false` — zapo tidak pernah menghapus store sendiri.
@@ -63,6 +88,8 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 ## Pengujian (tanpa WhatsApp sungguhan, memakai `@zapo-js/fake-server`)
 - `npm run test:e2e` — menjalankan **`index.js` asli**: QR → pairing → online → perintah dari kontak palsu (`.ping`, `.menu`, `.owner`, `.userinfo` membalas; rich-response 12 KB & kutipan utuh).
 - `E2E_EXTRA=1 npm run test:e2e .qtest` — termasuk edit-jadi-perintah dan vote poll (terenkripsi) yang memicu perintah.
+- `npm test` — `api` (44), `persist` (8), `web` (30: auth/CSRF/SSE/QR/rate-limit/traversal), `web-ui` (33: tiap halaman di jsdom, tanpa error JS & anti-XSS).
+- E2E ekstra: `E2E_RELOGIN=1` (logout dari dashboard → cadangan → QR baru → login lagi), `E2E_LEGACY=<creds.json>` (auto-migrasi sesi Baileys → online tanpa QR), `E2E_JADI=1` (API jadibot).
 - `node test/api.mjs` — 44 cek fasad (+ klasifikasi logout): semua bentuk `sendMessage`, event masuk, grup (metadata, promote, subject, pesan grup masuk).
 - Sintaks 100% file lolos; seluruh 405 plugin termuat.
 - Migrasi sesi divalidasi pada `creds.json` Anda (identitas perangkat terbaca utuh).

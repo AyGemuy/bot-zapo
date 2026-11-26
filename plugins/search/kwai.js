@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/kwai`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/kwai`,
   TIMEOUT: 35e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
 };
@@ -64,8 +65,8 @@ export default {
   example: "kwai https://www.kwai.com/@snapdouyin/video/5238680903365743246\n" + "kwai Jedag Jedug\n" + "kwai --user snapdouyin\n" + "kwai --home",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";

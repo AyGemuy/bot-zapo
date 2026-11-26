@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const RECIPES = [{
@@ -230,7 +231,7 @@ function generateKitchenHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -275,13 +276,13 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function initDB(jid, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (jid && !global.db.user[jid]) db.ensureUser(jid, name);
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (jid && !app.db.user[jid]) db.ensureUser(jid, name);
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function cleanExpiredBuffs(user) {
@@ -301,7 +302,7 @@ async function sendCookCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Tavern Kitchen`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -362,7 +363,7 @@ async function renderKitchenHUD(user, userName) {
 }
 async function handleCookAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   user.buffs = user.buffs || {};
   user.inventory = user.inventory || {};
   const parts = rawText.split(/\s+/);
@@ -442,7 +443,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       const hud = await renderKitchenHUD(user, userName);
       const buttons = [{
         display_text: "🥩 Masak Steak (#1)",

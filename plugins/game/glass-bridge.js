@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -5,7 +6,7 @@ import {
 } from "../../lib/quoted.js";
 const TOTAL_STEPS = 8;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildGlassBridgeCanvasHtml(game, statusText = "GAME IN PROGRESS") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const currentStep = game.currentStep;
   const revealedSteps = game.revealedSteps || [];
   let bridgeRows = "";
@@ -159,11 +160,11 @@ function buildGlassBridgeCanvasHtml(game, statusText = "GAME IN PROGRESS") {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.glassbridge) global.db.glassbridge = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.glassbridge) app.db.glassbridge = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -172,7 +173,7 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function generateBridgeSafePaths() {
@@ -183,8 +184,8 @@ function generateBridgeSafePaths() {
   return paths;
 }
 async function sendNeoxrGlassBridge(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -321,8 +322,8 @@ function doOneJump(game, choice) {
   };
 }
 async function handleVictory(sock, ctx, chatId, game, winner, quotedMsg, extraLog = "") {
-  if (global.db.glassbridge[chatId]) {
-    delete global.db.glassbridge[chatId];
+  if (app.db.glassbridge[chatId]) {
+    delete app.db.glassbridge[chatId];
     saveDB();
   }
   const isBotWin = winner.jid === "BOT";
@@ -330,13 +331,13 @@ async function handleVictory(sock, ctx, chatId, game, winner, quotedMsg, extraLo
   if (!isBotWin && game.bet > 0) {
     const totalPrize = game.bet * game.players.length;
     initDB(winner.jid, winner.name);
-    global.db.user[winner.jid].money = (Number(global.db.user[winner.jid].money) || 0) + totalPrize;
-    global.db.user[winner.jid].exp = (Number(global.db.user[winner.jid].exp) || 0) + 150;
+    app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + totalPrize;
+    app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 150;
     rewardText = `+Rp ${totalPrize.toLocaleString()} & +150 EXP`;
   } else if (!isBotWin) {
     initDB(winner.jid, winner.name);
-    global.db.user[winner.jid].money = (Number(global.db.user[winner.jid].money) || 0) + 25e3;
-    global.db.user[winner.jid].exp = (Number(global.db.user[winner.jid].exp) || 0) + 100;
+    app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + 25e3;
+    app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 100;
     rewardText = `+Rp 25.000 & +100 EXP`;
   }
   saveDB();
@@ -361,8 +362,8 @@ _Ketik \`.glassbridge\` untuk memulai tantangan berikutnya!_`;
   }], quotedMsg, winner.jid !== "BOT" ? [winner.jid] : [], buffer, url);
 }
 async function handleDefeat(sock, ctx, chatId, game, lastPlayer, quotedMsg, extraLog = "") {
-  if (global.db.glassbridge[chatId]) {
-    delete global.db.glassbridge[chatId];
+  if (app.db.glassbridge[chatId]) {
+    delete app.db.glassbridge[chatId];
     saveDB();
   }
   const canvasHtml = buildGlassBridgeCanvasHtml(game, "ALL PLAYERS ELIMINATED");
@@ -387,8 +388,8 @@ _Ketik \`.glassbridge\` untuk mencoba keberuntungan kembali._`;
 }
 async function sendBridgeStatus(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const activePlayer = game.players[game.activePlayerIndex] || {
     name: "Unknown",
     jid: "UNKNOWN"
@@ -451,7 +452,7 @@ async function runBotTurn(sock, ctx, chatId, game, previousNotice, quotedMsg) {
 }
 async function handleStepJump(sock, ctx, chatId, choice, senderJid, quotedMsg) {
   initDB();
-  const game = global.db.glassbridge[chatId];
+  const game = app.db.glassbridge[chatId];
   if (!game || game.status !== "PLAYING") return;
   const activePlayer = game.players[game.activePlayerIndex];
   if (!activePlayer) return;
@@ -495,7 +496,7 @@ export default {
       if (userText.startsWith(prefix) && !userText.startsWith(`${prefix}kaca`) && !userText.startsWith(`${prefix}glassbridge`)) return;
       const cleanText = userText.replace(`${prefix}kaca`, "").replace(`${prefix}glassbridge`, "").trim();
       const chatId = ctx.id;
-      const game = global.db.glassbridge[chatId];
+      const game = app.db.glassbridge[chatId];
       if (!game || game.status !== "PLAYING") return;
       const activePlayer = game.players[game.activePlayerIndex];
       if (!activePlayer || activePlayer.jid !== senderJid) return;
@@ -514,8 +515,8 @@ export default {
   },
   execute: async (sock, ctx, msg) => {
     try {
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
       if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
@@ -525,12 +526,12 @@ export default {
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       initDB(senderJid, senderName);
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!global.db.glassbridge[chatId]) {
+        if (!app.db.glassbridge[chatId]) {
           return ctx.reply("⚠️ Tidak ada permainan Jembatan Kaca yang sedang aktif di chat ini.");
         }
-        delete global.db.glassbridge[chatId];
+        delete app.db.glassbridge[chatId];
         saveDB();
         return await sock.sendMessage(chatId, {
           text: `Hi ${senderName}!\nPermainan Squid Game: Glass Bridge telah dihentikan oleh VIP.\n\n–  *S U R R E N D E R*\n\n_Ketik \`${prefix}glassbridge\` untuk membuka sesi baru._`
@@ -539,10 +540,10 @@ export default {
         });
       }
       if (["join", "gabung", "ikut"].includes(subCommand)) {
-        if (!global.db.glassbridge[chatId]) {
+        if (!app.db.glassbridge[chatId]) {
           return ctx.reply(`⚠️ Belum ada lobby jembatan kaca yang dibuka. Ketik \`${prefix}glassbridge\` untuk membuat room!`);
         }
-        const game = global.db.glassbridge[chatId];
+        const game = app.db.glassbridge[chatId];
         if (game.status !== "WAITING") return ctx.reply("⚠️ Permainan jembatan kaca sudah dimulai!");
         if (game.players.some(p => p.jid === senderJid)) return ctx.reply("⚠️ Kamu sudah terdaftar dalam antrean peserta!");
         if (game.players.length >= 8) return ctx.reply("⚠️ Batas maksimal peserta (8 orang) telah penuh!");
@@ -567,8 +568,8 @@ export default {
         });
       }
       if (["start", "mulai"].includes(subCommand)) {
-        if (!global.db.glassbridge[chatId]) return ctx.reply(`⚠️ Buat room terlebih dahulu dengan \`${prefix}glassbridge\``);
-        const game = global.db.glassbridge[chatId];
+        if (!app.db.glassbridge[chatId]) return ctx.reply(`⚠️ Buat room terlebih dahulu dengan \`${prefix}glassbridge\``);
+        const game = app.db.glassbridge[chatId];
         if (game.status !== "WAITING") return ctx.reply("⚠️ Permainan sudah dimulai!");
         game.status = "PLAYING";
         game.currentStep = 0;
@@ -578,12 +579,12 @@ export default {
         await ctx.react("🚶");
         return await sendBridgeStatus(sock, ctx, chatId, game, `Permainan dimulai! Peserta #1 @${game.players[0].jid.split("@")[0]} melangkah ke deret kaca pertama.`, quotedMsg);
       }
-      if (global.db.glassbridge[chatId]) {
+      if (app.db.glassbridge[chatId]) {
         return ctx.reply(`⚠️ Masih ada permainan Jembatan Kaca yang aktif!\nKetik \`${prefix}glassbridge cancel\` untuk membatalkannya.`);
       }
       if (subCommand === "bot" || subCommand === "ai" || subCommand === "solo") {
         await ctx.react("🦑");
-        global.db.glassbridge[chatId] = {
+        app.db.glassbridge[chatId] = {
           chatId: chatId,
           isBot: true,
           status: "PLAYING",
@@ -604,7 +605,7 @@ export default {
           }]
         };
         saveDB();
-        return await sendBridgeStatus(sock, ctx, chatId, global.db.glassbridge[chatId], `Mode Solo Squid Game aktif! Kamu adalah pelari pertama. Pilih kaca KIRI atau KANAN!`, quotedMsg);
+        return await sendBridgeStatus(sock, ctx, chatId, app.db.glassbridge[chatId], `Mode Solo Squid Game aktif! Kamu adalah pelari pertama. Pilih kaca KIRI atau KANAN!`, quotedMsg);
       }
       let betAmount = 0;
       for (const arg of args) {
@@ -621,7 +622,7 @@ export default {
         }
       }
       await ctx.react("🦑");
-      global.db.glassbridge[chatId] = {
+      app.db.glassbridge[chatId] = {
         chatId: chatId,
         isBot: false,
         status: "WAITING",
@@ -640,8 +641,8 @@ export default {
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.glassbridge[chatId]?.status === "WAITING") {
-          delete global.db.glassbridge[chatId];
+        if (app.db.glassbridge[chatId]?.status === "WAITING") {
+          delete app.db.glassbridge[chatId];
           saveDB();
           await sock.sendMessage(chatId, {
             text: `⌛ Waktu persiapan Jembatan Kaca habis! Sesi dibatalkan.`,
@@ -673,7 +674,7 @@ Pintu arena Jembatan Kaca Maut Squid Game telah dibuka!
 └  ◦  *Timeout Sesi* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}glassbridge join\` untuk mengambil rompi nomor antrean!_`;
-      const canvasHtml = buildGlassBridgeCanvasHtml(global.db.glassbridge[chatId], "WAITING PLAYERS");
+      const canvasHtml = buildGlassBridgeCanvasHtml(app.db.glassbridge[chatId], "WAITING PLAYERS");
       const {
         buffer,
         url

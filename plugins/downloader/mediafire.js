@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_V3 = `${global.bot?.api?.wudysoft}/api/download/mediafire/v3`;
-const API_V2 = `${global.bot?.api?.wudysoft}/api/download/mediafire/v2`;
+const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
+const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
 const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
 const formatBytes = bytes => {
   if (!bytes || isNaN(bytes)) return "-";
@@ -94,8 +95,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • MediaFire Downloader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • MediaFire Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {

@@ -1,3 +1,4 @@
+import { app } from "./state.js";
 import {
   createRequire
 } from "module";
@@ -397,11 +398,11 @@ export const makeJid = input => {
   return clean.includes("@s.whatsapp.net") ? clean : `${clean}@s.whatsapp.net`;
 };
 export const ensureUser = (jid, name) => {
-  if (!global.db) return;
-  if (!global.db.user[jid]) {
-    global.db.user[jid] = newUserTemplate(name);
+  if (!app.db) return;
+  if (!app.db.user[jid]) {
+    app.db.user[jid] = newUserTemplate(name);
   }
-  const u = global.db.user[jid];
+  const u = app.db.user[jid];
   if (!u.premium) u.premium = {
     status: false,
     expiredAt: null

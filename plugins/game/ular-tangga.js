@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -73,11 +74,11 @@ const PLAYER_ROLES = [{
 }];
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.snakes) global.db.snakes = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.snakes) app.db.snakes = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -86,14 +87,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.snakes?.[chatId]) {
-    delete global.db.snakes[chatId];
+  if (app.db?.snakes?.[chatId]) {
+    delete app.db.snakes[chatId];
     saveDB();
   }
 }
@@ -101,27 +102,27 @@ function clearSession(chatId) {
 function rewardWinner(jid, name = "", prizeMoney = 15e3, prizeExp = 500) {
   if (!jid || jid.includes("BOT")) return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 
 function checkAndCleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.snakes) return;
+  if (!app.db?.snakes) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.snakes)) {
+  for (const [cId, session] of Object.entries(app.db.snakes)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.snakes[cId];
+      delete app.db.snakes[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.snakes[currentChatId]) {
-    const s = global.db.snakes[currentChatId];
+  if (currentChatId && app.db.snakes[currentChatId]) {
+    const s = app.db.snakes[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.snakes[currentChatId];
+      delete app.db.snakes[currentChatId];
       changed = true;
     }
   }
@@ -129,12 +130,12 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
 }
 
 function purgePlayerFromOtherSessions(playerJid) {
-  if (!global.db?.snakes || !playerJid || playerJid.includes("BOT")) return;
+  if (!app.db?.snakes || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.snakes)) {
+  for (const [cId, session] of Object.entries(app.db.snakes)) {
     if (session.state === "LOBBY") {
       if (session.host === playerJid) {
-        delete global.db.snakes[cId];
+        delete app.db.snakes[cId];
         changed = true;
       } else if (Array.isArray(session.players)) {
         const idx = session.players.indexOf(playerJid);
@@ -166,7 +167,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Ular Tangga Arena`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -289,7 +290,7 @@ function generateBoardHTML(players, lastDice = null, lastActionNote = "") {
   let playersPodHTML = "";
   players.forEach(p => {
     const isBot = p.id.includes("BOT");
-    const rawName = isBot ? `🤖 ${p.name}` : global.db?.user?.[p.id]?.name || p.id.split("@")[0];
+    const rawName = isBot ? `🤖 ${p.name}` : app.db?.user?.[p.id]?.name || p.id.split("@")[0];
     const cleanName = rawName.length > 13 ? rawName.slice(0, 11) + ".." : rawName;
     playersPodHTML += `
       <div class="player-pod ${p.isTurn ? "pod-active" : ""}">
@@ -591,7 +592,7 @@ function generateBoardHTML(players, lastDice = null, lastActionNote = "") {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "https://api.wudysoft.com";
+  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -687,7 +688,7 @@ async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
   });
 }
 async function handleRollDice(sock, ctx, chatId, sender) {
-  const session = global.db.snakes?.[chatId];
+  const session = app.db.snakes?.[chatId];
   if (!session || session.state !== "PLAYING") {
     return ctx.reply("❌ Tidak ada sesi permainan aktif di room ini.");
   }
@@ -745,7 +746,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
     try {
-      const active = global.db.snakes?.[chatId];
+      const active = app.db.snakes?.[chatId];
       if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING") return;
       const bot = active.players.find(p => p.id === active.turn);
       if (!bot || !active.turn.includes("BOT")) return;
@@ -792,12 +793,12 @@ async function handleBotTurn(sock, ctx, chatId, session) {
 }
 async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   clearSession(chatId);
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const players = [];
   playerList.forEach((item, idx) => {
     const pId = typeof item === "string" ? item : item.id;
     const isThisBot = pId.includes("BOT");
-    const pName = isThisBot ? item.name || `${botName} AI ${idx > 0 ? idx : ""}`.trim() : item.name || global.db?.user?.[pId]?.name || pId.split("@")[0];
+    const pName = isThisBot ? item.name || `${botName} AI ${idx > 0 ? idx : ""}`.trim() : item.name || app.db?.user?.[pId]?.name || pId.split("@")[0];
     if (!isThisBot) {
       initDB(pId);
       purgePlayerFromOtherSessions(pId);
@@ -810,7 +811,7 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
     });
   });
   const now = Date.now();
-  global.db.snakes[chatId] = {
+  app.db.snakes[chatId] = {
     sessionId: now,
     state: "PLAYING",
     isBot: isBot,
@@ -821,9 +822,9 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
     expireTime: now + 6e5
   };
   saveDB();
-  await renderAndSendBoard(sock, ctx, chatId, global.db.snakes[chatId], "🏁 Permainan dimulai! Semua pemain siap di Kotak 1.");
+  await renderAndSendBoard(sock, ctx, chatId, app.db.snakes[chatId], "🏁 Permainan dimulai! Semua pemain siap di Kotak 1.");
   if (players[0].id.includes("BOT")) {
-    await handleBotTurn(sock, ctx, chatId, global.db.snakes[chatId]);
+    await handleBotTurn(sock, ctx, chatId, app.db.snakes[chatId]);
   }
 }
 export default {
@@ -844,7 +845,7 @@ export default {
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
       const chatId = ctx?.id || msg?.key?.remoteJid;
-      if (!chatId || !global.db?.snakes?.[chatId]) return;
+      if (!chatId || !app.db?.snakes?.[chatId]) return;
       if (/^[.#/!]?(ulartangga|snakes|ut)\s+(roll|kocok|dadu)/i.test(text)) {
         const msgId = msg?.key?.id;
         if (isDuplicateMessage(msgId)) return;
@@ -864,7 +865,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = BG_IMAGE_URL;
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
       const botJid = rawBotJid.includes(":") ? `${rawBotJid.split(":")[0]}@s.whatsapp.net` : rawBotJid;
       initDB(sender, senderName);
@@ -875,7 +876,7 @@ export default {
         return await handleRollDice(sock, ctx, chatId, sender);
       }
       if (rawText === "stop" || rawText === "batal" || rawText === "reset") {
-        if (global.db.snakes[chatId]) {
+        if (app.db.snakes[chatId]) {
           clearSession(chatId);
           const restartButtons = [{
             name: "quick_reply",
@@ -899,7 +900,7 @@ export default {
         return ctx.reply("❌ Tidak ada sesi yang sedang berlangsung.");
       }
       if (rawText === "bot" || rawText === "solo" || rawText === "ai") {
-        const existing = global.db.snakes[chatId];
+        const existing = app.db.snakes[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Permainan masih berjalan! Ketik `.ulartangga stop` terlebih dahulu.");
         }
@@ -913,7 +914,7 @@ export default {
         return await startGame(sock, ctx, chatId, playerList, true);
       }
       if (rawText === "addbot") {
-        const activeSession = global.db.snakes[chatId];
+        const activeSession = app.db.snakes[chatId];
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply("❌ Tidak ada lobi yang sedang terbuka.");
         }
@@ -975,14 +976,14 @@ export default {
         }], true);
       }
       if (mentioned.length > 0) {
-        const existing = global.db.snakes[chatId];
+        const existing = app.db.snakes[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Permainan masih berlangsung di grup ini!");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startGame(sock, ctx, chatId, participants, false);
       }
-      const activeSession = global.db.snakes[chatId];
+      const activeSession = app.db.snakes[chatId];
       if (rawText === "join" || rawText === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply("❌ Tidak ada lobby yang sedang terbuka.");
@@ -1088,7 +1089,7 @@ export default {
       }
       clearSession(chatId);
       purgePlayerFromOtherSessions(sender);
-      global.db.snakes[chatId] = {
+      app.db.snakes[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

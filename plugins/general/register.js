@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import crypto from "crypto";
 import axios from "axios";
 import {
@@ -6,7 +7,7 @@ import {
 } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 async function generateSecurityCard(avatarUrl) {
-  const defaultBg = global.bot?.media?.banner1 || global.bot?.media?.banner2 || global.bot?.media?.thumb || "https://files.catbox.moe/8ugr9a.jpg";
+  const defaultBg = app.config?.media?.banner1 || app.config?.media?.banner2 || app.config?.media?.thumb || "https://files.catbox.moe/8ugr9a.jpg";
   try {
     const payload = {
       avatar: avatarUrl,
@@ -17,7 +18,7 @@ async function generateSecurityCard(avatarUrl) {
       userTime: 6048e5,
       suspectTime: 6048e5
     };
-    const response = await axios.post(`${global.bot?.api?.wudysoft}/api/canvas/canvafy/security?t=${Date.now()}`, payload, {
+    const response = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/security?t=${Date.now()}`, payload, {
       responseType: "arraybuffer",
       timeout: 15e3,
       headers: {
@@ -98,19 +99,19 @@ export default {
     try {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const cmd = (ctx.command || ctx.cmd || "register").toLowerCase();
-      const user = global.db?.user?.[ctx.sender];
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || `${botName} • Multi-Device`;
-      const channelUrl = global.bot?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+      const user = app.db?.user?.[ctx.sender];
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || `${botName} • Multi-Device`;
+      const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const senderNum = ctx.sender.split("@")[0];
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      let profilePic = global.bot?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+      let profilePic = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {
         profilePic = await sock.profilePictureUrl(ctx.sender, "image");
       } catch {}
       const baseContextInfo = {
         mentionedJid: [ctx.sender],
-        ...global.bot?.utils?.contextInfo || {
+        ...app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
         }
@@ -178,7 +179,7 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
         delete user.gender;
         delete user.age;
         if (typeof db?.write === "function") {
-          await db.write(global.db).catch(() => {});
+          await db.write(app.db).catch(() => {});
         }
         await ctx.react("🗑️");
         return ctx.reply(`–  *U N R E G I S T E R  S U K S E S*\n\n` + `┌  ◦  *Status* : Berhasil Direset 🗑️\n` + `│  ◦  *User* : @${senderNum}\n` + `└  ◦  *Info* : Data registrasi Anda telah dihapus dari sistem.\n\n` + `_Ketik \`${prefix}register\` kapan saja jika Anda ingin mendaftar kembali._`, {
@@ -190,7 +191,7 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
         await ctx.react("⏳");
         const mediaCard = await generateSecurityCard(profilePic);
         const userStatus = user.ownerAcces ? "Owner" : user.premium?.status ? "Premium" : "Free User";
-        const userLimit = user.ownerAcces || user.premium?.status ? "Unlimited" : user.limit ?? global.bot?.defaultLimit ?? 20;
+        const userLimit = user.ownerAcces || user.premium?.status ? "Unlimited" : user.limit ?? app.config?.defaultLimit ?? 20;
         const regDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString("id-ID", {
           day: "numeric",
           month: "short",
@@ -446,10 +447,10 @@ Silakan tentukan *Gender* dan *Kategori Umur* Anda dari menu pilihan di bawah un
       if (typeof db?.ensureUser === "function") {
         db.ensureUser(ctx.sender, finalName);
       }
-      if (!global.db.user) global.db.user = {};
-      if (!global.db.user[ctx.sender]) global.db.user[ctx.sender] = {};
-      const defaultLimit = global.bot?.defaultLimit || 20;
-      const uDb = global.db.user[ctx.sender];
+      if (!app.db.user) app.db.user = {};
+      if (!app.db.user[ctx.sender]) app.db.user[ctx.sender] = {};
+      const defaultLimit = app.config?.defaultLimit || 20;
+      const uDb = app.db.user[ctx.sender];
       uDb.name = finalName;
       uDb.gender = finalGender;
       uDb.age = finalAge;
@@ -459,7 +460,7 @@ Silakan tentukan *Gender* dan *Kategori Umur* Anda dari menu pilihan di bawah un
       uDb.limit = (uDb.limit || 0) + defaultLimit;
       uDb.money = (uDb.money || 0) + 1e3;
       if (typeof db?.write === "function") {
-        await db.write(global.db).catch(() => {});
+        await db.write(app.db).catch(() => {});
       }
       const mediaCard = await generateSecurityCard(profilePic);
       const bodySuccess = `Hi ${finalName}!
@@ -557,7 +558,7 @@ Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
     } catch (e) {
       console.error("[REGISTER ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(global.bot?.msg?.error || `❌ Registrasi gagal: ${e.message}`);
+      ctx.reply(app.config?.msg?.error || `❌ Registrasi gagal: ${e.message}`);
     }
   }
 };

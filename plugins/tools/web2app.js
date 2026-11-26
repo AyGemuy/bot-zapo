@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload,
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/tools/web2app/v6`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/tools/web2app/v6`;
 export default {
   name: "web2app",
   aliases: ["webtoapk", "makeapk", "html2app"],
@@ -16,8 +17,8 @@ export default {
   example: "web2app <url> [--name AppName] [--pkg com.app.name] atau web2app status <build_id>",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let text = (ctx.query || ctx.text || "").trim();

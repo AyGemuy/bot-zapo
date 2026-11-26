@@ -1,0 +1,157 @@
+// Server HTTP bawaan (tanpa framework): dashboard web + API + health check.
+// Port: env PORT / SERVER_PORT (panel hosting) > config.web.port > 3000. Host: 0.0.0.0.
+import http from "http";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import chalk from "chalk";
+import { app } from "../core/state.js";
+import { logBus, getLogs } from "../core/logger.js";
+import * as api from "./api.js";
+import { HttpError } from "./api.js";
+import { resolveToken, checkToken, isAuthed, cookieHeader, clearCookieHeader, loginAllowed, loginFailed, loginOk } from "./auth.js";
+
+const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
+const PAGES = { "/": "index.html", "/logs": "logs.html", "/pairing": "pairing.html", "/jadibot": "jadibot.html", "/commands": "commands.html", "/groups": "groups.html", "/users": "users.html", "/settings": "settings.html", "/login": "login.html" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+const SECURITY = {
+  "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+};
+
+// [method, pola, handler, opsi]
+const ROUTES = [
+  ["GET", "/api/status", () => api.status()],
+  ["GET", "/api/logs", api.logs], ["POST", "/api/logs/clear", api.logsClear],
+  ["GET", "/api/session", () => api.session()], ["GET", "/api/session/qr", api.sessionQr], ["POST", "/api/session/pair", api.sessionPair],
+  ["POST", "/api/session/:action", api.sessionAction],
+  ["GET", "/api/jadibot", api.jadibotList], ["POST", "/api/jadibot/start", api.jadibotStart], ["GET", "/api/jadibot/:num", api.jadibotGet],
+  ["POST", "/api/jadibot/:num/stop", api.jadibotStop], ["POST", "/api/jadibot/:num/restart", api.jadibotRestart], ["DELETE", "/api/jadibot/:num", api.jadibotDelete],
+  ["GET", "/api/commands", () => api.commands()], ["GET", "/api/groups", api.groups],
+  ["GET", "/api/users", api.users], ["POST", "/api/users/:id/:action", api.userAction],
+  ["GET", "/api/settings", () => api.settings()], ["POST", "/api/settings", api.settingSet],
+  ["POST", "/api/send", api.send]
+].map(([method, pattern, handler]) => {
+  const keys = [];
+  const re = new RegExp("^" + pattern.replace(/:([a-z]+)/gi, (_, k) => (keys.push(k), "([^/]+)")) + "$");
+  return { method, re, keys, handler };
+});
+
+const clientIp = req => req.socket.remoteAddress || "?";
+function sendJson(res, status, data, extra = {}) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, { ...SECURITY, "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(body), ...extra });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on("data", c => { size += c.length; if (size > 65536) { reject(new HttpError(413, "Body terlalu besar")); req.destroy(); } else chunks.push(c); });
+    req.on("end", () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf-8")) : {}); } catch { reject(new HttpError(400, "JSON tidak valid")); } });
+    req.on("error", reject);
+  });
+}
+function serveFile(res, file, cacheable) {
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, SECURITY); return res.end("Not found"); }
+    res.writeHead(200, { ...SECURITY, ...(cacheable ? { "Cache-Control": "public, max-age=300" } : {}), "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.end(data);
+  });
+}
+
+function handleSse(req, res) {
+  res.writeHead(200, { ...SECURITY, "Content-Type": "text/event-stream; charset=utf-8", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  res.write("retry: 3000\n\n");
+  const since = +new URL(req.url, "http://x").searchParams.get("since") || 0;
+  for (const e of getLogs({ since, limit: 300 })) res.write(`id: ${e.id}\ndata: ${JSON.stringify(e)}\n\n`);
+  const onLog = e => res.write(`id: ${e.id}\ndata: ${JSON.stringify(e)}\n\n`);
+  logBus.on("log", onLog);
+  const ping = setInterval(() => res.write(": ping\n\n"), 20e3);
+  req.on("close", () => { clearInterval(ping); logBus.off("log", onLog); });
+}
+
+async function route(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+
+  if (p === "/health") return sendJson(res, 200, { ok: true, uptime: Math.floor(process.uptime()), connected: Boolean(app.runtime.connection.status === "open") });
+
+  if (p.startsWith("/assets/")) {
+    const file = path.join(WEB_DIR, "assets", path.basename(p));
+    return serveFile(res, file, true);
+  }
+  if (p === "/api/login" && req.method === "POST") {
+    const ip = clientIp(req);
+    if (!loginAllowed(ip)) return sendJson(res, 429, { error: "Terlalu banyak percobaan. Coba lagi 10 menit lagi." });
+    const body = await readBody(req);
+    if (!checkToken(String(body.token || "").trim())) { loginFailed(ip); return sendJson(res, 401, { error: "Token salah." }); }
+    loginOk(ip);
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookieHeader() });
+  }
+  if (p === "/api/logout" && req.method === "POST") return sendJson(res, 200, { ok: true }, { "Set-Cookie": clearCookieHeader() });
+
+  if (PAGES[p]) {
+    if (p !== "/login" && !isAuthed(req)) { res.writeHead(302, { Location: "/login" }); return res.end(); }
+    return serveFile(res, path.join(WEB_DIR, PAGES[p]), false);
+  }
+
+  if (!p.startsWith("/api/")) { res.writeHead(404, SECURITY); return res.end("Not found"); }
+  if (!isAuthed(req)) return sendJson(res, 401, { error: "Belum login." });
+  if (p === "/api/logs/stream") return handleSse(req, res);
+  if (req.method !== "GET" && req.headers["x-requested-with"] !== "webui") return sendJson(res, 403, { error: "Header X-Requested-With wajib." });
+
+  for (const r of ROUTES) {
+    if (r.method !== req.method) continue;
+    const m = r.re.exec(p);
+    if (!m) continue;
+    const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    const body = req.method === "GET" ? {} : await readBody(req);
+    const out = await r.handler({ req, url, params, body, query: Object.fromEntries(url.searchParams) });
+    return sendJson(res, 200, out);
+  }
+  return sendJson(res, 404, { error: "Endpoint tidak ditemukan." });
+}
+
+let server = null;
+export function resolvePort() {
+  const n = +(process.env.PORT || process.env.SERVER_PORT || app.config?.web?.port || 3000);
+  return Number.isInteger(n) && n > 0 && n < 65536 ? n : 3000;
+}
+
+export async function startWebServer() {
+  if (server) return server;
+  const cfg = app.config?.web || {};
+  if (cfg.enabled === false || process.env.WEB_ENABLED === "false") { console.log(chalk.gray("[ WEB ] Dashboard dinonaktifkan.")); return null; }
+  api.loadRuntimeSettings();
+  const token = resolveToken(cfg.token);
+  const port = resolvePort();
+  const host = process.env.HOST || cfg.host || "0.0.0.0";
+
+  server = http.createServer((req, res) => {
+    route(req, res).catch(err => {
+      const status = err instanceof HttpError ? err.status : 500;
+      if (status === 500) console.error("[ WEB ] error:", err?.stack || err);
+      if (!res.headersSent) sendJson(res, status, { error: status === 500 ? "Kesalahan internal server." : err.message });
+      else res.end();
+    });
+  });
+  server.keepAliveTimeout = 65e3;
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, resolve);
+  }).catch(e => {
+    server = null;
+    throw new Error(e.code === "EADDRINUSE" ? `Port ${port} sedang dipakai` : e.message);
+  });
+  const real = server.address().port;
+  app.runtime.web = { port: real, host, startedAt: Date.now() };
+  const shown = host === "0.0.0.0" ? "localhost" : host;
+  console.log(chalk.cyan("[ WEB ] ") + `Dashboard aktif di ${chalk.bold(`http://${shown}:${real}`)} (listen ${host}:${real})`);
+  console.log(chalk.cyan("[ WEB ] ") + `Token login: ${chalk.bold.white(token)}  ${chalk.gray(process.env.WEB_TOKEN ? "(dari env WEB_TOKEN)" : "(disimpan di data/web-token.txt)")}`);
+  return server;
+}
+
+export function stopWebServer() {
+  return new Promise(r => (server ? server.close(() => { server = null; r(); }) : r()));
+}
+export { server as webServer };

@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/tebak-lagu/v2`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildTebakLaguCanvasHtml(options = {}, clue = "", status = "NOW PLAYING", answerTitle = "") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isCorrect ? "#10b981" : isTimeout ? "#ef4444" : "#ec4899";
@@ -301,11 +302,11 @@ function buildTebakLaguCanvasHtml(options = {}, clue = "", status = "NOW PLAYING
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.tebakLagu) global.db.tebakLagu = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.tebakLagu) app.db.tebakLagu = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -314,8 +315,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -353,12 +354,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.tebakLagu[chatId]) return;
+      if (!app.db.tebakLagu[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.tebakLagu[chatId];
+      const session = app.db.tebakLagu[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.tebakLagu[chatId];
+        delete app.db.tebakLagu[chatId];
         saveDB();
         return;
       }
@@ -376,10 +377,10 @@ export default {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain Cerdas";
         const senderJid = ctx?.sender;
-        delete global.db.tebakLagu[chatId];
+        delete app.db.tebakLagu[chatId];
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].exp = (global.db.user[senderJid].exp || 0) + 300;
+          app.db.user[senderJid].exp = (app.db.user[senderJid].exp || 0) + 300;
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
@@ -439,12 +440,12 @@ Pilihan "${userText}" kurang tepat. Dengarkan kembali audio voice note dan coba 
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = `${app.config?.footer || botName}`;
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
       initDB();
-      if (global.db.tebakLagu[chatId]) {
-        const session = global.db.tebakLagu[chatId];
+      if (app.db.tebakLagu[chatId]) {
+        const session = app.db.tebakLagu[chatId];
         if (rawText.includes("--clue") || rawText.includes("--hint") || rawText.includes("hint")) {
           const hintButtons = [{
             name: "quick_reply",
@@ -470,7 +471,7 @@ _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
         if (rawText.includes("--nyerah") || rawText.includes("--surrender") || rawText.includes("nyerah")) {
           const answer = session.answer;
           const key = session.key;
-          delete global.db.tebakLagu[chatId];
+          delete app.db.tebakLagu[chatId];
           saveDB();
           const revealCanvasHtml = buildTebakLaguCanvasHtml(session.options, answer, "REVEALED", answer);
           const {
@@ -646,7 +647,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
           quoted: sentMsg || quotedMsg
         });
       }
-      global.db.tebakLagu[chatId] = {
+      app.db.tebakLagu[chatId] = {
         questionMsgId: questionMsgId,
         audioMsgId: sentAudioMsg?.key?.id || null,
         answer: answer.trim(),
@@ -659,9 +660,9 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.tebakLagu[chatId] && Date.now() >= global.db.tebakLagu[chatId].expireTime) {
-          const current = global.db.tebakLagu[chatId];
-          delete global.db.tebakLagu[chatId];
+        if (app.db.tebakLagu[chatId] && Date.now() >= app.db.tebakLagu[chatId].expireTime) {
+          const current = app.db.tebakLagu[chatId];
+          delete app.db.tebakLagu[chatId];
           saveDB();
           const timeoutCanvasHtml = buildTebakLaguCanvasHtml(current.options, current.answer, "TIMEOUT", current.answer);
           const {

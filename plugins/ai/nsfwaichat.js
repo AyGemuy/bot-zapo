@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/ai/nsfwaichat`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const formatTemplate = (text, userName, charName) => {
   if (!text || typeof text !== "string") return text;
@@ -11,11 +12,11 @@ const formatTemplate = (text, userName, charName) => {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.nsfwAiChat) global.db.nsfwAiChat = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.nsfwAiChat) app.db.nsfwAiChat = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -24,16 +25,16 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function recordSessionMessage(chatId, messageId, botId) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.nsfwAiChat[chatId]) {
-    global.db.nsfwAiChat[chatId] = {
+  if (!app.db.nsfwAiChat[chatId]) {
+    app.db.nsfwAiChat[chatId] = {
       botId: botId || null,
       msgIds: [],
       lastMsgId: null,
@@ -41,7 +42,7 @@ function recordSessionMessage(chatId, messageId, botId) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.nsfwAiChat[chatId];
+  const s = app.db.nsfwAiChat[chatId];
   if (botId) s.botId = botId;
   if (!Array.isArray(s.msgIds)) s.msgIds = [];
   if (!s.msgIds.includes(messageId)) {
@@ -67,12 +68,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.nsfwAiChat[chatId]) return;
+      if (!app.db.nsfwAiChat[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.nsfwAiChat[chatId];
+      const sessionData = app.db.nsfwAiChat[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.nsfwAiChat[chatId];
+        delete app.db.nsfwAiChat[chatId];
         saveDB();
         return;
       }
@@ -159,8 +160,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (text === "--reset" || text === "--clear" || text === "reset" || text === "clear") {
-        if (global.db.nsfwAiChat[chatId]) {
-          delete global.db.nsfwAiChat[chatId];
+        if (app.db.nsfwAiChat[chatId]) {
+          delete app.db.nsfwAiChat[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi obrolan karakter berhasil direset!*");
         }
@@ -196,7 +197,7 @@ export default {
         prompt = prompt.replace(pageMatch[0], "").trim();
       }
       if (!botId) {
-        const existingSession = global.db.nsfwAiChat[chatId];
+        const existingSession = app.db.nsfwAiChat[chatId];
         if (existingSession?.botId) {
           botId = existingSession.botId;
         } else if (quotedText) {

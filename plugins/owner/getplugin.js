@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import {
@@ -119,8 +120,8 @@ export default {
   example: "gfp\ngfp tts/tts-rich\ngfp -p 2",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Plugin Manager`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const targetJid = ctx.chat || ctx.id;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;

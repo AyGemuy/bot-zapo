@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const SHOP_ITEMS = {
@@ -374,7 +375,7 @@ function generateShopHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -419,7 +420,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 async function handleShopAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   const parts = rawText.split(/\s+/);
   const action = (parts[0] || "").toLowerCase().replace(/^[.#/!]/, "");
   const itemKey = (parts[1] || "").toLowerCase();
@@ -438,7 +439,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     inv[itemKey] -= finalQty;
     const totalSell = item.sell * finalQty;
     user.money = (Number(user.money) || 0) + totalSell;
-    db.write(global.db);
+    db.write(app.db);
     await ctx.react("💰");
     const html = generateShopHTML({
       playerName: userName,
@@ -500,7 +501,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     user.inventory = user.inventory || {};
     user.inventory[item.category] = user.inventory[item.category] || {};
     user.inventory[item.category][itemKey] = (user.inventory[item.category][itemKey] || 0) + finalQty;
-    db.write(global.db);
+    db.write(app.db);
     await ctx.react("🛒");
     const html = generateShopHTML({
       playerName: userName,
@@ -585,7 +586,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || "").toLowerCase();
       const args = ctx.args || [];

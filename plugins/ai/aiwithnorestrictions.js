@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/aiwithnorestrictions`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/aiwithnorestrictions`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.aiwithnorestrictions) global.db.aiwithnorestrictions = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.aiwithnorestrictions) app.db.aiwithnorestrictions = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 1e4,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[AiNoRestrictions saveDB Error]:", err?.message || err);
@@ -101,8 +102,8 @@ function recordSession(chatId, messageId, stateToken, resultChatId = null, model
   try {
     if (!messageId || !chatId) return;
     initDB();
-    if (!global.db.aiwithnorestrictions[chatId]) {
-      global.db.aiwithnorestrictions[chatId] = {
+    if (!app.db.aiwithnorestrictions[chatId]) {
+      app.db.aiwithnorestrictions[chatId] = {
         state: stateToken || null,
         chatId: resultChatId || null,
         model: model || "C",
@@ -113,7 +114,7 @@ function recordSession(chatId, messageId, stateToken, resultChatId = null, model
         expireTime: Date.now() + SESSION_TIMEOUT
       };
     }
-    const s = global.db.aiwithnorestrictions[chatId];
+    const s = app.db.aiwithnorestrictions[chatId];
     if (stateToken) s.state = stateToken;
     if (resultChatId) s.chatId = resultChatId;
     if (model) s.model = model;
@@ -145,12 +146,12 @@ export default {
       const targetChat = ctx?.id || msg?.key?.remoteJid;
       if (!targetChat) return;
       initDB();
-      if (!global.db.aiwithnorestrictions[targetChat]) return;
+      if (!app.db.aiwithnorestrictions[targetChat]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.aiwithnorestrictions[targetChat];
+      const sessionData = app.db.aiwithnorestrictions[targetChat];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.aiwithnorestrictions[targetChat];
+        delete app.db.aiwithnorestrictions[targetChat];
         saveDB();
         return;
       }
@@ -199,7 +200,7 @@ export default {
       }];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${global.bot?.name || "AI"} • Unrestricted Mode`, buttons, {
+        sentMsg = await ctx.sendCta(bodyText, `${app.config?.name || "AI"} • Unrestricted Mode`, buttons, {
           quoted: msg
         });
       } else {
@@ -233,11 +234,11 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "AI";
+      const botName = app.config?.name || "AI";
       const botFooter = `${botName} • Unrestricted AI Engine`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
-        if (global.db.aiwithnorestrictions[chatId]) {
-          delete global.db.aiwithnorestrictions[chatId];
+        if (app.db.aiwithnorestrictions[chatId]) {
+          delete app.db.aiwithnorestrictions[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi obrolan AI With No Restrictions berhasil direset!* Sesi baru dimulai.");
         }
@@ -286,7 +287,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
           console.error("[AiNoRestrictions Upload Error]:", uploadErr?.message || uploadErr);
         }
       }
-      const existingSession = global.db.aiwithnorestrictions[chatId];
+      const existingSession = app.db.aiwithnorestrictions[chatId];
       const stateToUse = flags.state || existingSession?.state || undefined;
       const chatIdToUse = flags.chat_id || existingSession?.chatId || undefined;
       const modelToUse = flags.model || existingSession?.model || "C";

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -5,11 +6,11 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.mines) global.db.mines = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.mines) app.db.mines = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -18,14 +19,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.mines?.[chatId]) {
-    delete global.db.mines[chatId];
+  if (app.db?.mines?.[chatId]) {
+    delete app.db.mines[chatId];
     saveDB();
   }
 }
@@ -33,27 +34,27 @@ function clearSession(chatId) {
 function rewardPlayer(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   if (!jid || jid.includes("BOT")) return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 
 function cleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.mines) return;
+  if (!app.db?.mines) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.mines)) {
+  for (const [cId, session] of Object.entries(app.db.mines)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.mines[cId];
+      delete app.db.mines[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.mines[currentChatId]) {
-    const s = global.db.mines[currentChatId];
+  if (currentChatId && app.db.mines[currentChatId]) {
+    const s = app.db.mines[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.mines[currentChatId];
+      delete app.db.mines[currentChatId];
       changed = true;
     }
   }
@@ -61,12 +62,12 @@ function cleanExpiredSessions(currentChatId = null) {
 }
 
 function purgePlayerFromOtherSessions(playerJid) {
-  if (!global.db?.mines || !playerJid) return;
+  if (!app.db?.mines || !playerJid) return;
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.mines)) {
+  for (const [cId, session] of Object.entries(app.db.mines)) {
     if (session.state === "LOBBY") {
       if (session.host === playerJid) {
-        delete global.db.mines[cId];
+        delete app.db.mines[cId];
         changed = true;
       } else if (Array.isArray(session.players)) {
         const idx = session.players.indexOf(playerJid);
@@ -81,7 +82,7 @@ function purgePlayerFromOtherSessions(playerJid) {
 }
 const MULTIPLIERS = [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.2, 7.5, 11, 16.5, 26, 42, 75];
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -525,7 +526,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Bomberman Mines`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -648,7 +649,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   const action = (parts[1] || "").toLowerCase();
   const tileParam = parseInt(parts[2]);
   const targetChatId = parts[3] || parts[2] || ctx?.id;
-  const session = global.db.mines[targetChatId];
+  const session = app.db.mines[targetChatId];
   if (!session) {
     return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Mines yang sedang berjalan.") : null;
   }
@@ -817,7 +818,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
   if (isSolo) {
     initDB(playerIds[0]);
     purgePlayerFromOtherSessions(playerIds[0]);
-    global.db.mines[chatId] = {
+    app.db.mines[chatId] = {
       sessionId: now,
       state: "PLAYING",
       mode: "SOLO",
@@ -834,11 +835,11 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
       purgePlayerFromOtherSessions(pId);
       return {
         id: pId,
-        name: global.db?.user?.[pId]?.name || pId.split("@")[0],
+        name: app.db?.user?.[pId]?.name || pId.split("@")[0],
         score: 0
       };
     });
-    global.db.mines[chatId] = {
+    app.db.mines[chatId] = {
       sessionId: now,
       state: "PLAYING",
       mode: "MULTI",
@@ -850,7 +851,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
     };
   }
   saveDB();
-  await announceMinesBoard(sock, ctx, chatId, global.db.mines[chatId], "Arena Bomberman siap dimulai!", prefix);
+  await announceMinesBoard(sock, ctx, chatId, app.db.mines[chatId], "Arena Bomberman siap dimulai!", prefix);
 }
 export default {
   name: "mines",
@@ -888,14 +889,14 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanExpiredSessions(chatId);
       if (/^(open|cashout|stop|nyerah|batal)/i.test(rawText)) {
         return await handleMinesAction(sock, ctx, msg, sender, `${prefix}mines ${rawText}`);
       }
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
-        if (global.db.mines[chatId]) {
+        if (app.db.mines[chatId]) {
           clearSession(chatId);
           const restartButtons = [{
             name: "quick_reply",
@@ -920,7 +921,7 @@ export default {
         return ctx.reply("❌ Tidak ada sesi Mines yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "solo") {
-        const existing = global.db.mines[chatId];
+        const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada permainan yang berjalan. Tekan tombol Akhiri Game terlebih dahulu.");
         }
@@ -928,14 +929,14 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
       if (mentioned.length > 0) {
-        const existing = global.db.mines[chatId];
+        const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Sedang ada permainan aktif di room ini. Ketik `.mines stop` terlebih dahulu.");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startMinesGame(sock, ctx, chatId, participants, false, prefix);
       }
-      const activeSession = global.db.mines[chatId];
+      const activeSession = app.db.mines[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply(`❌ Tidak ada lobby Mines yang terbuka. Buka baru dengan \`${prefix}mines\``);
@@ -1025,7 +1026,7 @@ export default {
       }
       clearSession(chatId);
       purgePlayerFromOtherSessions(sender);
-      global.db.mines[chatId] = {
+      app.db.mines[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

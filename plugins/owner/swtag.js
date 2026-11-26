@@ -1,7 +1,8 @@
+import { app } from "../../core/state.js";
 import {
   getMessagePayload
 } from "../../core/serialize.js";
-global.swMentionDrafts = global.swMentionDrafts || new Map();
+app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
   if (!m) return "";
@@ -51,8 +52,8 @@ async function sendGroupStoryWithMention(sock, targetJid, mediaType, buffer, cap
 }
 async function getGroups(sock) {
   const list = new Map();
-  if (global.groupCache) {
-    for (const [jid, val] of global.groupCache.entries()) {
+  if (app.caches.group) {
+    for (const [jid, val] of app.caches.group.entries()) {
       if (jid.endsWith("@g.us")) {
         list.set(jid, {
           subject: val?.data?.subject || "Grup WhatsApp",
@@ -61,7 +62,7 @@ async function getGroups(sock) {
       }
     }
   }
-  const dbGroups = global.db?.group || {};
+  const dbGroups = app.db?.group || {};
   for (const [jid, val] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && !val?.bans && !list.has(jid)) {
       list.set(jid, {
@@ -104,11 +105,11 @@ export default {
       if (matchTo && matchId) {
         ctx.react?.("⏳");
         const targetJid = matchTo[1];
-        const draft = global.swMentionDrafts.get(matchId[1]);
+        const draft = app.sessions.swMentionDrafts.get(matchId[1]);
         if (!draft) return ctx.reply("❌ Draft kedaluwarsa atau sudah terkirim.");
         let memberJids = [];
         try {
-          const cached = global.groupCache?.get(targetJid)?.data;
+          const cached = app.caches.group?.get(targetJid)?.data;
           if (cached?.participants?.length) {
             memberJids = cached.participants.map(p => p.jid || p.id).filter(Boolean);
           } else if (typeof sock.groupMetadata === "function") {
@@ -120,7 +121,7 @@ export default {
         } catch (_) {}
         memberJids = [...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))];
         await sendGroupStoryWithMention(sock, targetJid, draft.mediaType, draft.buffer, draft.caption, memberJids);
-        global.swMentionDrafts.delete(matchId[1]);
+        app.sessions.swMentionDrafts.delete(matchId[1]);
         ctx.react?.("✅");
         return ctx.reply(`–  *S W  M E N T I O N*\n\n` + `┌  ◦  *Status* : Berhasil Terunggah ✅\n` + `│  ◦  *Target Grup* : \`${targetJid}\`\n` + `│  ◦  *Total Mention* : ${memberJids.length} Member\n` + `└  ◦  *Tipe* : ${(draft.mediaType || "TEXT").toUpperCase()}`);
       }
@@ -142,12 +143,12 @@ export default {
       const groups = await getGroups(sock);
       if (!groups.length) return ctx.reply("❌ Tidak ada grup yang tersedia.");
       const draftId = "swm_" + Math.random().toString(36).slice(2, 7);
-      global.swMentionDrafts.set(draftId, {
+      app.sessions.swMentionDrafts.set(draftId, {
         mediaType: mediaType,
         buffer: buffer,
         caption: fullCaption
       });
-      setTimeout(() => global.swMentionDrafts.delete(draftId), 3e5);
+      setTimeout(() => app.sessions.swMentionDrafts.delete(draftId), 3e5);
       const rows = [];
       if (ctx.isGroup || ctx.id?.endsWith("@g.us")) {
         rows.push({

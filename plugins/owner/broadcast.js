@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function getActiveGroups(sock) {
-  const dbGroups = global.db?.group || {};
+  const dbGroups = app.db?.group || {};
   const activeList = [];
   try {
     if (sock && typeof sock.groupFetchAllParticipating === "function") {
@@ -33,7 +34,7 @@ async function getActiveGroups(sock) {
 }
 
 function getActivePrivateUsers(sock) {
-  const dbUsers = global.db?.user || {};
+  const dbUsers = app.db?.user || {};
   const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "");
   const userList = [];
   for (const [jid, data] of Object.entries(dbUsers)) {
@@ -79,7 +80,7 @@ export default {
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
   execute: async (sock, ctx, msg) => {
-    const footerText = global.bot?.footer || global.bot?.watermark || "– Wudysoft • Multi-Device";
+    const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();

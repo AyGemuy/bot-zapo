@@ -1,14 +1,15 @@
+import { app } from "../../core/state.js";
 import crypto from "crypto";
 import chalk from "chalk";
 import db from "../../data/db.js";
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.stickerCmd) global.db.stickerCmd = {};
-  if (!global.db.stats) global.db.stats = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.stickerCmd) app.db.stickerCmd = {};
+  if (!app.db.stats) app.db.stats = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0,
@@ -18,8 +19,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 const stickerCooldowns = new Map();
@@ -86,11 +87,11 @@ export default {
           }
         } catch (_) {}
       }
-      if (!shaHex || !global.db.stickerCmd[shaHex]) return false;
-      const targetEntry = global.db.stickerCmd[shaHex];
+      if (!shaHex || !app.db.stickerCmd[shaHex]) return false;
+      const targetEntry = app.db.stickerCmd[shaHex];
       const boundCommand = (targetEntry?.command || "").trim();
       if (!boundCommand) return false;
-      const prefixConfig = global.bot?.prefix || ["!", ".", "/", "#"];
+      const prefixConfig = app.config?.prefix || ["!", ".", "/", "#"];
       let matchedPrefix = "";
       if (prefixConfig instanceof RegExp) {
         matchedPrefix = boundCommand.match(prefixConfig)?.[0] || "";
@@ -117,10 +118,10 @@ export default {
       ctx.args = cmdArgs;
       ctx.query = cmdQuery;
       ctx.isStickerCmd = true;
-      if (global.bot?.autoRead !== false) sock.readMessages([msg.key]).catch(() => {});
-      if (global.bot?.autoTyping) sock.sendPresenceUpdate("composing", ctx.chat).catch(() => {});
+      if (app.config?.autoRead !== false) sock.readMessages([msg.key]).catch(() => {});
+      if (app.config?.autoTyping) sock.sendPresenceUpdate("composing", ctx.chat).catch(() => {});
       const userPhoneJid = ctx.userPhoneJid || ctx.sender;
-      const cdTime = (commandObj.cooldown || global.bot?.cooldown || 3) * 1e3;
+      const cdTime = (commandObj.cooldown || app.config?.cooldown || 3) * 1e3;
       const userCdKey = `stk_${userPhoneJid}_${cmdName}`;
       const now = Date.now();
       if (stickerCooldowns.has(userCdKey) && !isOwner) {
@@ -144,8 +145,8 @@ export default {
       const locationTag = ctx.isGroup ? chalk.hex("#38BDF8")(`[${groupSubject}]`) : chalk.hex("#A855F7")("[Private Chat]");
       const cmdFormatted = chalk.hex("#10B981").bold(`${matchedPrefix}${cmdName}`);
       console.log(`${chalk.hex("#475569")(`[${time}]`)} ${badge}${stickerBadge} ${chalk.hex("#EF4444")("⚡")} ${cmdFormatted} ${chalk.hex("#64748B")("from")} ${userTag} ${chalk.hex("#64748B")("in")} ${locationTag}`);
-      const msgs = global.bot?.msg || {};
-      const userData = global.db?.user?.[userPhoneJid] || {};
+      const msgs = app.config?.msg || {};
+      const userData = app.db?.user?.[userPhoneJid] || {};
       if (commandObj.owner && !isOwner) {
         await ctx.reply(msgs.owner || "❌ Perintah stiker ini hanya untuk Owner Bot.");
         return true;
@@ -195,8 +196,8 @@ export default {
         isBotAdmin: ctx.isBotAdmin
       };
       await execFn.call(commandObj, sock, ctx, msg, extraPayload);
-      global.db.stats[cmdName] = (global.db.stats[cmdName] || 0) + 1;
-      global.db.totalHits = (global.db.totalHits || 0) + 1;
+      app.db.stats[cmdName] = (app.db.stats[cmdName] || 0) + 1;
+      app.db.totalHits = (app.db.totalHits || 0) + 1;
       if (userData) {
         userData.exp = (userData.exp || 0) + Math.floor(Math.random() * 15) + 5;
         userData.money = (userData.money || 0) + Math.floor(Math.random() * 10) + 2;
@@ -215,12 +216,12 @@ export default {
       const alias = (ctx.cmd || ctx.command || "stickercmd").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Sticker Command`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Sticker Command`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (rawQuery.startsWith("--get")) {
         const targetHash = rawQuery.replace(/^--get\s*/i, "").trim().toLowerCase();
-        const item = global.db.stickerCmd[targetHash];
+        const item = app.db.stickerCmd[targetHash];
         if (!item) {
           return ctx.reply("❌ Stiker tidak ditemukan di database.");
         }
@@ -241,7 +242,7 @@ Gambar stiker tidak memiliki arsip data di database.
         }
       }
       if (alias === "listcmd" || rawQuery.startsWith("--list")) {
-        const entries = Object.entries(global.db.stickerCmd);
+        const entries = Object.entries(app.db.stickerCmd);
         if (!entries.length) {
           return ctx.reply(`–  *S T I C K E R  C M D*
 
@@ -344,7 +345,7 @@ Pilih stiker dari menu di bawah untuk mengirim stiker fisiknya ke chat.`;
         if (ctx.quoted) {
           const qSha = ctx.quoted.msg?.fileSha256 || ctx.quoted.media?.fileSha256;
           const shaHex = getSha256Hex(qSha);
-          if (shaHex && global.db.stickerCmd[shaHex]) {
+          if (shaHex && app.db.stickerCmd[shaHex]) {
             foundHash = shaHex;
           }
           if (!foundHash && (ctx.quoted.mediaType === "sticker" || /webp/i.test(ctx.quoted.mimetype || ""))) {
@@ -357,14 +358,14 @@ Pilih stiker dari menu di bawah untuk mengirim stiker fisiknya ke chat.`;
               }
               if (buf && Buffer.isBuffer(buf)) {
                 const bufHash = crypto.createHash("sha256").update(buf).digest("hex").toLowerCase();
-                if (global.db.stickerCmd[bufHash]) foundHash = bufHash;
+                if (app.db.stickerCmd[bufHash]) foundHash = bufHash;
               }
             } catch {}
           }
         }
         if (!foundHash && targetText) {
           const cleanTarget = targetText.replace(/^[!./#]/, "");
-          const matchEntry = Object.entries(global.db.stickerCmd).find(([, v]) => {
+          const matchEntry = Object.entries(app.db.stickerCmd).find(([, v]) => {
             const cmdClean = v.command.toLowerCase().replace(/^[!./#]/, "");
             return v.command.toLowerCase() === targetText || v.command.toLowerCase() === `${prefix}${targetText}` || cmdClean === cleanTarget;
           });
@@ -381,8 +382,8 @@ Stiker perintah tidak ditemukan di dalam database.
 
 Lihat daftar lengkap perintah stiker di *${prefix}listcmd*.`);
         }
-        const deletedCmd = global.db.stickerCmd[foundHash]?.command || "Command";
-        delete global.db.stickerCmd[foundHash];
+        const deletedCmd = app.db.stickerCmd[foundHash]?.command || "Command";
+        delete app.db.stickerCmd[foundHash];
         saveDB();
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         return ctx.reply(`–  *D E L  C M D*
@@ -426,21 +427,21 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Gagal mengenali identitas stiker.");
         }
-        const isUpdate = Boolean(global.db.stickerCmd[sha256Hex]);
+        const isUpdate = Boolean(app.db.stickerCmd[sha256Hex]);
         const creatorNumber = ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
         const creatorName = ctx.pushname || ctx.pushName || (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
         const startsWithPrefix = /^[!./#]/.test(commandToBind);
         const finalNoPrefix = isForcedNoPrefix || !startsWithPrefix;
-        global.db.stickerCmd[sha256Hex] = {
+        app.db.stickerCmd[sha256Hex] = {
           command: commandToBind,
           noPrefix: finalNoPrefix,
           hash: sha256Hex,
-          data: stickerBuffer && Buffer.isBuffer(stickerBuffer) ? stickerBuffer.toString("base64") : global.db.stickerCmd[sha256Hex]?.data || null,
+          data: stickerBuffer && Buffer.isBuffer(stickerBuffer) ? stickerBuffer.toString("base64") : app.db.stickerCmd[sha256Hex]?.data || null,
           creator: ctx.sender,
           creatorName: creatorName,
           creatorNumber: creatorNumber,
           updatedAt: Date.now(),
-          createdAt: global.db.stickerCmd[sha256Hex]?.createdAt || Date.now()
+          createdAt: app.db.stickerCmd[sha256Hex]?.createdAt || Date.now()
         };
         saveDB();
         if (typeof ctx.react === "function") await ctx.react("✅");

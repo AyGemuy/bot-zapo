@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/scanqr/v2`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/scanqr/v2`;
 
 function parseFlags(input = "") {
   const flags = {};
@@ -39,8 +40,8 @@ export default {
   example: "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Barcode & QR Reader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Barcode & QR Reader`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;

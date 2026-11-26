@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/wiki`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/wiki`,
   TIMEOUT: 35e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
@@ -79,7 +80,7 @@ export default {
       } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query) {
         return ctx.reply(`📚 *WIKIPEDIA ENSIKLOPEDIA INDONESIA*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 *Cari Topik/Tokoh:* \`${prefix}wiki <kata_kunci>\`\n` + `  👉 *Cari Artikel Lengkap:* \`${prefix}wiki <kata_kunci> --full\`\n` + `  👉 *Cari via Reply Pesan:* Balas pesan berisi teks dengan \`${prefix}wiki\`\n\n` + `📌 *Contoh Perintah:*\n` + `• \`${prefix}wiki Prabowo Subianto\`\n` + `• \`${prefix}wiki Black Hole\`\n` + `• \`${prefix}wiki Indonesia --full\``);

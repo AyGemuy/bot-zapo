@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -51,8 +52,8 @@ export default {
   example: "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Command Analytics`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Command Analytics`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
@@ -61,7 +62,7 @@ export default {
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const loaderCmd = global.cmd || global.loader;
+      const loaderCmd = app.runtime.loader || app.runtime.loader;
       const cmdMap = new Map();
       if (loaderCmd?.commands instanceof Map) {
         for (const [name, obj] of loaderCmd.commands.entries()) {
@@ -77,7 +78,7 @@ export default {
           if (!cmdMap.has(n)) cmdMap.set(n, c);
         }
       }
-      const dbStats = global.db?.stats || {};
+      const dbStats = app.db?.stats || {};
       for (const cmdKey of Object.keys(dbStats)) {
         if (!cmdMap.has(cmdKey)) {
           cmdMap.set(cmdKey, {

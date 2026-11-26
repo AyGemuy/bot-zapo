@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/anime/mangatoon`;
+const API_URL = `${app.config?.api?.wudysoft}/api/anime/mangatoon`;
 const CONFIG = {
   TIMEOUT: 45e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -50,8 +51,8 @@ export default {
   example: "• Cari: .mangatoon Demon Slayer\n• Pilih Bab: .mangatoon --id 6307265\n• Baca Bab: .mangatoon --id 6307265 -e 1\n• Kirim Dokumen: .mangatoon --id 6307265 -e 1 --doc",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • MangaToon Reader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • MangaToon Reader`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -52,18 +53,18 @@ const VEHICLE_CATALOG = [{
 }];
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.garages) global.db.garages = {};
-  if (!global.db.licenses) global.db.licenses = {};
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.garages) app.db.garages = {};
+  if (!app.db.licenses) app.db.licenses = {};
   if (jid) {
-    if (!global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db.user[jid]) {
+      app.db.user[jid] = {
         exp: 0
       };
     }
-    if (!global.db.garages[jid]) {
-      global.db.garages[jid] = {
+    if (!app.db.garages[jid]) {
+      app.db.garages[jid] = {
         currentVehicle: null,
         vehicles: [],
         fuel: 100,
@@ -71,8 +72,8 @@ function initDB(jid = null) {
         tuneStage: 0
       };
     }
-    if (!global.db.licenses[jid]) {
-      global.db.licenses[jid] = {
+    if (!app.db.licenses[jid]) {
+      app.db.licenses[jid] = {
         simC: false,
         simA: false
       };
@@ -82,22 +83,22 @@ function initDB(jid = null) {
 
 function saveDB() {
   if (typeof db?.write === "function") {
-    db.write(global.db);
+    db.write(app.db);
   }
 }
 
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 
 function getUserExp(jid) {
   if (!jid) return 0;
   initDB(jid);
-  return global.db.user[jid].exp || 0;
+  return app.db.user[jid].exp || 0;
 }
 export default {
   name: "kendaraan",
@@ -115,7 +116,7 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const userGarage = global.db.garages[senderJid];
+      const userGarage = app.db.garages[senderJid];
       if (!userGarage?.currentVehicle) return;
       if (userGarage.hasBrong && Math.random() < .25 && typeof ctx?.react === "function") {
         await ctx.react("💨");
@@ -124,7 +125,7 @@ export default {
       if (activeRaid && !activeRaid.fineList.has(senderJid)) {
         const vehicle = userGarage.currentVehicle;
         if (vehicle.immuneRaid) return;
-        const userSim = global.db.licenses[senderJid] || {
+        const userSim = app.db.licenses[senderJid] || {
           simC: false,
           simA: false
         };
@@ -169,19 +170,19 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Satlantas & Garage`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Satlantas & Garage`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(senderJid);
-      const myGarage = global.db.garages[senderJid];
-      const mySim = global.db.licenses[senderJid];
+      const myGarage = app.db.garages[senderJid];
+      const mySim = app.db.licenses[senderJid];
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -733,7 +734,7 @@ Tantang kawan Anda adu cepat di jalan tol.
           return ctx.reply("❌ Anda tidak bisa balapan melawan diri sendiri.");
         }
         initDB(target);
-        const opponentGarage = global.db.garages[target];
+        const opponentGarage = app.db.garages[target];
         if (!opponentGarage?.currentVehicle) {
           return ctx.reply("❌ Lawan yang Anda tantang belum memiliki kendaraan di garasinya.");
         }

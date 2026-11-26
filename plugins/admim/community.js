@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   metaQuoted,
@@ -5,10 +6,10 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(communityId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.community) global.db.community = {};
-  if (communityId && !global.db.community[communityId]) {
-    global.db.community[communityId] = {
+  if (!app.db) app.db = {};
+  if (!app.db.community) app.db.community = {};
+  if (communityId && !app.db.community[communityId]) {
+    app.db.community[communityId] = {
       subject: "",
       linkedGroups: [],
       createdAt: Date.now()
@@ -17,8 +18,8 @@ function initDB(communityId = null) {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 export default {
@@ -31,9 +32,9 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
-      const footer = global.bot?.footer || "– Wudysoft • Community Manager";
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
+      const footer = app.config?.footer || "– Wudysoft • Community Manager";
       const replyWithContext = async (text, options = {}) => {
         return await sock.sendMessage(ctx.id, {
           text: text,
@@ -58,7 +59,7 @@ export default {
         ctx.react?.("⏳");
         const result = await sock.communityCreate(subject, description || "");
         initDB(result.id);
-        global.db.community[result.id].subject = subject;
+        app.db.community[result.id].subject = subject;
         saveDB();
         let inviteCode = "";
         try {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v53`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v53`,
   DEFAULT_VOICE: "ja-JP-NanamiNeural",
   DEFAULT_LANG: "ja-JP",
   TIMEOUT: 6e4,
@@ -16,11 +17,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.toolversal) global.db.toolversal = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.toolversal) app.db.toolversal = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -29,8 +30,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -81,8 +82,8 @@ export default {
   example: "toolversal --list\ntoolversal Konnichiwa minna-san\ntoolversal --lang ja-JP --voice ja-JP-NanamiNeural\ntoolversal --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -90,14 +91,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.toolversal[senderId] || null;
+      const userSession = app.db.toolversal[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.toolversal[senderId]) {
-          delete global.db.toolversal[senderId];
+        if (app.db.toolversal[senderId]) {
+          delete app.db.toolversal[senderId];
           saveDB();
         }
         return ctx.reply(`– *T O O L V E R S A L  T T S*\n\n` + `┌ ◦ *Status* : Sesi model suara anime berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` + `└ ◦ *Action* : Ketik ${prefix}toolversal --list untuk memilih karakter baru.\n\n` + `${footer}`);
@@ -123,7 +124,7 @@ export default {
           style: flags.style || userSession?.style || "",
           updatedAt: Date.now()
         };
-        global.db.toolversal[senderId] = newSession;
+        app.db.toolversal[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *T O O L V E R S A L  T T S*\n\n` + `┌ ◦ *Model Voice* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `│ ◦ *Speed Rate* : ${newSession.rate}x\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}toolversal <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -254,8 +255,8 @@ export default {
       if (!audioUrl && !audioBase64) {
         throw new Error(data?.error || result.message || "Gagal mendapatkan audio dari server.");
       }
-      if (!global.db.toolversal[senderId]) {
-        global.db.toolversal[senderId] = {
+      if (!app.db.toolversal[senderId]) {
+        app.db.toolversal[senderId] = {
           voice: selectedVoice,
           name: flags.name || selectedVoice,
           lang: selectedLang,
@@ -264,11 +265,11 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.toolversal[senderId].voice = selectedVoice;
-        global.db.toolversal[senderId].lang = selectedLang;
-        global.db.toolversal[senderId].rate = speedRate;
-        global.db.toolversal[senderId].pitch = pitchVal;
-        global.db.toolversal[senderId].updatedAt = Date.now();
+        app.db.toolversal[senderId].voice = selectedVoice;
+        app.db.toolversal[senderId].lang = selectedLang;
+        app.db.toolversal[senderId].rate = speedRate;
+        app.db.toolversal[senderId].pitch = pitchVal;
+        app.db.toolversal[senderId].updatedAt = Date.now();
       }
       saveDB();
       const audioSource = audioUrl && audioUrl.startsWith("http") ? audioUrl : Buffer.from(audioBase64, "base64");

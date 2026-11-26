@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_BASE = `${global.bot?.api?.wudysoft}/api/ai/pornworks`;
+const API_BASE = `${app.config?.api?.wudysoft}/api/ai/pornworks`;
 export default {
   name: "pornworks",
   aliases: ["pwai", "pornwork"],
@@ -25,7 +26,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         return ctx.reply(`🔞 *PORNWORKS AI GENERATOR & UNDRESS*\n\n` + `*Cara Penggunaan:*\n` + `• *Text-to-Image (T2I):*\n` + `  └ \`${prefix}pornworks a beautiful woman in sunset\`\n\n` + `• *Image-to-Image (I2I):*\n` + `  └ Reply/kirim gambar: \`${prefix}pornworks make it realistic\`\n\n` + `• *Mode Undress (Wajib Gambar):*\n` + `  └ Reply/kirim gambar: \`${prefix}pornworks --undress\`\n\n` + `*Opsi Flag:*\n` + `• \`--undress\` : Mengaktifkan mode undress\n` + `• \`--token <token>\` : Token sesi akun (opsional)`);

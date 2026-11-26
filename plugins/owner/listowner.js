@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -41,8 +42,8 @@ export default {
   example: ".owner atau .owner -s 628xxx atau .owner -c atau .owner --help",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.bot?.footer || `${botName} • Official Directory`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config?.footer || `${botName} • Official Directory`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
@@ -63,9 +64,9 @@ export default {
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const mainAuthorNum = String(global.bot?.author?.number || global.bot?.owner?.[0] || "").replace(/\D/g, "");
-      const mainAuthorName = global.bot?.author?.name || global.bot?.ownerName || "Main Developer";
-      const rawOwners = Array.isArray(global.bot?.owner) ? global.bot.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
+      const mainAuthorNum = String(app.config?.author?.number || app.config?.owner?.[0] || "").replace(/\D/g, "");
+      const mainAuthorName = app.config?.author?.name || app.config?.ownerName || "Main Developer";
+      const rawOwners = Array.isArray(app.config?.owner) ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
       let uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
       if (flags.contact) {
         const contacts = uniqueOwners.map(num => ({
@@ -91,7 +92,7 @@ export default {
         await ctx.react("❌");
         return ctx.reply(`–  *N O T  F O U N D*\n\n` + `Nomor owner tidak ditemukan untuk query: *"${searchQuery}"*`);
       }
-      let devAvatar = global.bot?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+      let devAvatar = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       if (mainAuthorNum) {
         try {
           const pp = await sock.profilePictureUrl(`${mainAuthorNum}@s.whatsapp.net`, "image");
@@ -135,9 +136,9 @@ export default {
     } catch (e) {
       console.error("[ListOwner AIRich Error]:", e?.message || e);
       await ctx.react("❌");
-      const mainAuthorNum = String(global.bot?.author?.number || "").replace(/\D/g, "");
-      const mainAuthorName = global.bot?.author?.name || "Main Developer";
-      const rawOwners = Array.isArray(global.bot?.owner) ? global.bot.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
+      const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
+      const mainAuthorName = app.config?.author?.name || "Main Developer";
+      const rawOwners = Array.isArray(app.config?.owner) ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
       const uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
       let fallbackText = `–  *O W N E R  D I R E C T O R Y*\n\n` + `┌  ◦  *Developer* : ${mainAuthorName} (+${mainAuthorNum})\n`;
       const coOwners = uniqueOwners.filter(num => num !== mainAuthorNum);

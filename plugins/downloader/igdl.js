@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -10,8 +11,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Instagram Downloader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Instagram Downloader`;
     if (!url) {
       return ctx.reply(`–  *I N S T A G R A M*
 
@@ -22,7 +23,7 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
     }
     try {
       await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/download/instagram/v35`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/instagram/v35`, {
         url: url
       });
       const data = res.data;

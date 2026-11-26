@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   makeJid,
   ensureUser
@@ -108,7 +109,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Premium Subscription Manager`;
       const {
@@ -162,7 +163,7 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
       }
       if (!durationInput && actionInput !== "remove") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        const userDb = global.db?.user?.[targetJid] || {};
+        const userDb = app.db?.user?.[targetJid] || {};
         const isPrem = Boolean(userDb.premium?.status && (userDb.premium.expiredAt > Date.now() || userDb.premium.expiredAt === Number.MAX_SAFE_INTEGER));
         const currentExp = isPrem ? formatDate(userDb.premium.expiredAt) : "Tidak Aktif";
         const listSections = [{
@@ -199,7 +200,7 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
             sections: listSections
           })
         }];
-        const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const bodyText = `–  *S E T  P R E M I U M*
 
 ┌  ◦  *Target* : @${cleanNum}
@@ -236,22 +237,22 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
         return;
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      if (!global.db.user[targetJid]) {
-        global.db.user[targetJid] = {};
+      if (!app.db.user[targetJid]) {
+        app.db.user[targetJid] = {};
       }
-      if (!global.db.user[targetJid].premium) {
-        global.db.user[targetJid].premium = {
+      if (!app.db.user[targetJid].premium) {
+        app.db.user[targetJid].premium = {
           status: false,
           expiredAt: 0
         };
       }
-      const userPremium = global.db.user[targetJid].premium;
+      const userPremium = app.db.user[targetJid].premium;
       const now = Date.now();
       if (actionInput === "remove" || actionInput === "del" || actionInput === "min") {
         userPremium.status = false;
         userPremium.expiredAt = 0;
         if (typeof db?.write === "function") {
-          db.write(global.db);
+          db.write(app.db);
         }
         const removeText = `–  *S E T  P R E M I U M*
 
@@ -287,7 +288,7 @@ Format durasi *"${durationInput}"* tidak valid.
       }
       userPremium.status = true;
       if (typeof db?.write === "function") {
-        db.write(global.db);
+        db.write(app.db);
       }
       const successText = `–  *S E T  P R E M I U M*
 

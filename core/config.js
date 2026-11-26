@@ -1,4 +1,5 @@
-global.bot = {
+import { app } from "./state.js";
+app.config = {
   name: "wudysoft",
   version: "2.0.0",
   versions: "2.0.0",
@@ -27,6 +28,13 @@ global.bot = {
   autoRead: false,
   autoTyping: true,
   autoBio: true,
+  // Dashboard web (live log, pairing/QR, jadibot, dll). Port otomatis dari env PORT/SERVER_PORT panel hosting.
+  // Token login: env WEB_TOKEN, atau diisi di sini, atau dibuat otomatis di data/web-token.txt.
+  web: {
+    enabled: true,
+    port: undefined,
+    token: undefined
+  },
   anticall: true,
   anticallBlock: false,
   antiBot: false,

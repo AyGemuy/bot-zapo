@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const WEAPON_BONUS = {
@@ -287,7 +288,7 @@ function generateHeroCardHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -332,13 +333,13 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function initDB(jid, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (jid && !global.db.user[jid]) db.ensureUser(jid, name);
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (jid && !app.db.user[jid]) db.ensureUser(jid, name);
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function ensureStats(user) {
@@ -380,7 +381,7 @@ async function sendHeroCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Master Soul Card`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -461,7 +462,7 @@ async function renderMasterHeroHUD(user, userName) {
 }
 async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   ensureStats(user);
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
@@ -571,7 +572,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       const hud = await renderMasterHeroHUD(user, userName);
       const buttons = [{
         display_text: "💪 +1 STR",

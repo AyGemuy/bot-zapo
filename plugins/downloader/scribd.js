@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_API = `${global.bot?.api?.wudysoft}/api/download/scribd`;
+const BASE_API = `${app.config?.api?.wudysoft}/api/download/scribd`;
 
 function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "0 B";
@@ -30,8 +31,8 @@ export default {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Scribd Downloader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Scribd Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (!rawText) {
         return ctx.reply(`–  *S C R I B D*

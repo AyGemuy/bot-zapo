@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/random/cerpen/v3`;
+const API_URL = `${app.config?.api?.wudysoft}/api/random/cerpen/v3`;
 
 function parseFlags(input) {
   const flags = {};
@@ -50,7 +51,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("📖");
       const {
@@ -88,7 +89,7 @@ Cerita pendek tidak ditemukan.
       const isiCerita = (cerpen.isi || "").replace(/\r\n/g, "\n").trim();
       const likes = cerpen.likes || "0";
       const returnedToken = data.token || "";
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `–  *C E R P E N*
 
 ┌  ◦  *Judul* : ${judul}
@@ -135,7 +136,7 @@ Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen l
           },
           limited_time_offer: {
             text: `✦ ${judul} (${kategori}) ✦`,
-            url: `${global.bot?.api?.wudysoft || ""}`,
+            url: `${app.config?.api?.wudysoft || ""}`,
             copy_code: `*${judul}*\n\n${isiCerita}`,
             expiration_time: Date.now() + 3600 * 1e3
           }

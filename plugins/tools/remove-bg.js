@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   removeBgBuffer,
   writeExif
@@ -18,8 +19,8 @@ export default {
       const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia || /image|sticker/i.test(mime);
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • AI Image Tools`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • AI Image Tools`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (!isMedia) {
         return ctx.reply(`–  *R E M O V E  B G*
@@ -46,8 +47,8 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
       const sendAsSticker = rawQuery.includes("--sticker") || rawQuery.includes("-s");
       if (sendAsSticker) {
         const exif = {
-          packname: global.bot?.name || "Wudysoft Bot",
-          author: global.bot?.author?.name || "Wudysoft",
+          packname: app.config?.name || "Wudysoft Bot",
+          author: app.config?.author?.name || "Wudysoft",
           categories: ["✨"]
         };
         const stickerBuffer = await writeExif(transparentBuffer, exif);

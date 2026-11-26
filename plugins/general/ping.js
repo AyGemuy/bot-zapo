@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import os from "os";
 import fs from "fs";
 import path from "path";
@@ -191,8 +192,8 @@ export default {
     try {
       await ctx.react("⏳");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || "Wudysoft • System Monitor";
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || "Wudysoft • System Monitor";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const oldTime = performance.now();
       const [{
@@ -228,7 +229,7 @@ export default {
       const now = moment().tz("Asia/Jakarta");
       const times = now.locale("id").format("HH:mm:ss [WIB]");
       const serverUptime = formatTime(os.uptime());
-      const totalDbUsers = Object.keys(global.db?.user || {}).length;
+      const totalDbUsers = Object.keys(app.db?.user || {}).length;
       const dlSpeed = speedData ? formatSpeed(speedData.download) : "0.00 Mbps";
       const upSpeed = speedData ? formatSpeed(speedData.upload) : "0.00 Mbps";
       const stPing = speedData?.ping ? `${Number(speedData.ping).toFixed(1)} ms` : `${latency} ms`;
@@ -699,7 +700,7 @@ export default {
     } catch (e) {
       console.error("[PING ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(global.bot?.msg?.error || `❌ Terjadi kesalahan pada sistem: ${e.message}`);
+      ctx.reply(app.config?.msg?.error || `❌ Terjadi kesalahan pada sistem: ${e.message}`);
     }
   }
 };

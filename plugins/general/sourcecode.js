@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -21,7 +22,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       await ctx.react("⏳");
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
@@ -47,7 +48,7 @@ export default {
       const repoSize = formatBytes((data.size || 0) * 1024);
       const license = data.license?.name || "MIT License";
       const ownerName = data.owner?.login || "AyGemuy";
-      const avatarUrl = data.owner?.avatar_url || global.bot?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+      const avatarUrl = data.owner?.avatar_url || app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       const updatedAt = data.updated_at ? new Date(data.updated_at).toLocaleDateString("id-ID", {
         day: "numeric",
         month: "short",

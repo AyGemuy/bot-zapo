@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -10,11 +11,11 @@ const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.couples) global.db.couples = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.couples) app.db.couples = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0
     };
   }
@@ -22,7 +23,7 @@ function initDB(jid = null) {
 
 function saveDB() {
   if (typeof db?.write === "function") {
-    db.write(global.db);
+    db.write(app.db);
   }
 }
 
@@ -38,8 +39,8 @@ function checkIsBadword(text) {
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 
@@ -67,22 +68,22 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const session = global.db.couples[senderJid];
+      const session = app.db.couples[senderJid];
       if (!session || session.groupId !== chatId) return;
       const partnerJid = session.partner;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
       if (!text) return;
       if (checkIsBadword(text)) {
         session.lovePoints = Math.max(0, (session.lovePoints || 0) - 10);
-        if (global.db.couples[partnerJid]) {
-          global.db.couples[partnerJid].lovePoints = session.lovePoints;
+        if (app.db.couples[partnerJid]) {
+          app.db.couples[partnerJid].lovePoints = session.lovePoints;
         }
         saveDB();
         addExp(senderJid, -25);
         if (typeof ctx?.react === "function") await ctx.react("💔");
         if (session.lovePoints <= 0) {
-          delete global.db.couples[senderJid];
-          delete global.db.couples[partnerJid];
+          delete app.db.couples[senderJid];
+          delete app.db.couples[partnerJid];
           saveDB();
           addExp(senderJid, -50);
           addExp(partnerJid, -50);
@@ -119,9 +120,9 @@ Terdeteksi kata kasar dari pasangan.
         if (now - (session.lastReward || 0) < 1e4) return;
         session.lovePoints = (session.lovePoints || 0) + 2;
         session.lastReward = now;
-        if (global.db.couples[partnerJid]) {
-          global.db.couples[partnerJid].lovePoints = session.lovePoints;
-          global.db.couples[partnerJid].lastReward = now;
+        if (app.db.couples[partnerJid]) {
+          app.db.couples[partnerJid].lovePoints = session.lovePoints;
+          app.db.couples[partnerJid].lastReward = now;
         }
         saveDB();
         addExp(senderJid, 15);
@@ -154,8 +155,8 @@ Hubungan asmara semakin harmonis.
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Relationship`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Relationship`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
@@ -164,7 +165,7 @@ Hubungan asmara semakin harmonis.
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -195,15 +196,15 @@ Hubungan asmara semakin harmonis.
         }
       };
       if (command === "jodoh" && (!ctx.args || ctx.args.length === 0)) {
-        const isCoupled = Boolean(global.db.couples[senderJid]);
-        const partnerJid = global.db.couples[senderJid]?.partner;
+        const isCoupled = Boolean(app.db.couples[senderJid]);
+        const partnerJid = app.db.couples[senderJid]?.partner;
         const body = `Hi ${userName}!
 Sistem asmara & perjodohan grup.
 
 –  *R E L A T I O N S H I P*
 
 ┌  ◦  *Status* : ${isCoupled ? `Berpacaran dengan @${partnerJid.split("@")[0]}` : "Jomblo Mandiri"}
-${isCoupled ? `│  ◦  *Love Points* : ${global.db.couples[senderJid].lovePoints || 0} Pts\n` : ""}└  ◦  *Action* : Ketik ${prefix}cekjodoh untuk melihat kartu cinta
+${isCoupled ? `│  ◦  *Love Points* : ${app.db.couples[senderJid].lovePoints || 0} Pts\n` : ""}└  ◦  *Action* : Ketik ${prefix}cekjodoh untuk melihat kartu cinta
 
 Gunakan menu di bawah untuk mengelola hubungan asmara Anda.`;
         const menuSections = [{
@@ -253,7 +254,7 @@ Gunakan menu di bawah untuk mengelola hubungan asmara Anda.`;
         });
       }
       if (command === "cekjodoh") {
-        if (!global.db.couples[senderJid]) {
+        if (!app.db.couples[senderJid]) {
           const body = `–  *R E L A T I O N S H I P*
 
 Anda belum memiliki pasangan aktif.
@@ -269,7 +270,7 @@ Anda belum memiliki pasangan aktif.
           }];
           return await sendInteractive(body, botFooter, buttons);
         }
-        const session = global.db.couples[senderJid];
+        const session = app.db.couples[senderJid];
         const partnerJid = session.partner;
         const durasiHari = Math.floor((Date.now() - (session.createdAt || Date.now())) / 864e5);
         const body = `Hi ${userName}!
@@ -297,8 +298,8 @@ Tingkatkan interaksi dengan membalas pesan pasangan di grup untuk memperoleh bon
         });
       }
       if (command === "tembak" || command === "nembak") {
-        if (global.db.couples[senderJid]) {
-          const curPartner = global.db.couples[senderJid].partner;
+        if (app.db.couples[senderJid]) {
+          const curPartner = app.db.couples[senderJid].partner;
           return ctx.reply(`⚠️ Anda sudah berpacaran dengan @${curPartner.split("@")[0]}.\nPutuskan hubungan terlebih dahulu (*${prefix}putus*) jika ingin berganti pasangan.`, {
             mentions: [curPartner]
           });
@@ -315,8 +316,8 @@ Silakan tag orang yang ingin Anda jadikan pasangan.
         if (target === senderJid) {
           return ctx.reply("❌ Anda tidak bisa menyatakan cinta pada diri sendiri.");
         }
-        if (global.db.couples[target]) {
-          const theirPartner = global.db.couples[target].partner;
+        if (app.db.couples[target]) {
+          const theirPartner = app.db.couples[target].partner;
           return ctx.reply(`❌ Target sudah menjadi pasangan resmi dari @${theirPartner.split("@")[0]}.`, {
             mentions: [theirPartner]
           });
@@ -399,11 +400,11 @@ Pilih opsi di bawah untuk menerima atau menolak lamaran cinta.`;
           createdAt: Date.now(),
           lastReward: 0
         };
-        global.db.couples[senderJid] = {
+        app.db.couples[senderJid] = {
           ...coupleBase,
           partner: proposer
         };
-        global.db.couples[proposer] = {
+        app.db.couples[proposer] = {
           ...coupleBase,
           partner: senderJid
         };
@@ -476,13 +477,13 @@ Tetap tegar, masih banyak kesempatan lain menantimu.`;
         });
       }
       if (command === "putus" || command === "cerai") {
-        if (!global.db.couples[senderJid]) {
+        if (!app.db.couples[senderJid]) {
           return ctx.reply(`❌ Anda sedang tidak berpacaran dengan siapa pun. Ketik *${prefix}tembak @user* untuk mengajak seseorang.`);
         }
-        const session = global.db.couples[senderJid];
+        const session = app.db.couples[senderJid];
         const partner = session.partner;
-        delete global.db.couples[senderJid];
-        delete global.db.couples[partner];
+        delete app.db.couples[senderJid];
+        delete app.db.couples[partner];
         saveDB();
         addExp(senderJid, -30);
         addExp(partner, -30);
@@ -508,14 +509,14 @@ Status kalian berdua kembali menjadi jomblo mandiri.`;
         });
       }
       if (command === "jodohku") {
-        if (global.db.couples[senderJid]) {
-          const partner = global.db.couples[senderJid].partner;
+        if (app.db.couples[senderJid]) {
+          const partner = app.db.couples[senderJid].partner;
           return ctx.reply(`❌ Kamu sudah berpacaran dengan @${partner.split("@")[0]}. Ketik *${prefix}cekjodoh* untuk melihat status asmara.`, {
             mentions: [partner]
           });
         }
         const metadata = await sock.groupMetadata(chatId);
-        const candidates = metadata.participants.map(p => p.id).filter(id => id !== senderJid && !id.includes("bot") && !global.db.couples[id]);
+        const candidates = metadata.participants.map(p => p.id).filter(id => id !== senderJid && !id.includes("bot") && !app.db.couples[id]);
         if (candidates.length === 0) {
           return ctx.reply("❌ Semua anggota di grup ini sudah memiliki pasangan atau tidak tersedia.");
         }

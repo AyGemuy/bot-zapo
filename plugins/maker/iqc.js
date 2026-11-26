@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -41,7 +42,7 @@ Silakan masukkan teks pesan yang ingin dibuat.
           signal: 4,
           battery: "85",
           carrier: carrier,
-          key: global.api?.termaiKey || "Bell409"
+          key: app.config.api?.termaiKey || "Bell409"
         },
         responseType: "arraybuffer",
         headers: {

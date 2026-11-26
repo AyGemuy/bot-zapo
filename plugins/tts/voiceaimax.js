@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 import { sendPTT } from "../../lib/audio.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v66`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v66`,
   DEFAULT_VOICE_ID: "x5tvfc5X0Qh4cqmLpgrs",
   DEFAULT_VOICE_NAME: "Indonesian HD Voice",
   DEFAULT_LANG: "id",
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.voiceaimax) global.db.voiceaimax = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.voiceaimax) app.db.voiceaimax = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[TTSv66 saveDB Error]:", err?.message || err);
@@ -135,7 +136,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "VoiceAiMax";
+    const botName = app.config?.name || "VoiceAiMax";
     const botFooter = `${botName} • Speech 2.8 HD v66`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -147,13 +148,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.voiceaimax[senderId] || {};
+      const userSession = app.db.voiceaimax[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
-        if (global.db.voiceaimax[senderId]) {
-          delete global.db.voiceaimax[senderId];
+        if (app.db.voiceaimax[senderId]) {
+          delete app.db.voiceaimax[senderId];
           saveDB();
         }
         return ctx.reply(`– *V O I C E A I M A X  v 6 6*\n\n` +
@@ -172,7 +173,7 @@ export default {
 
         if (infoData?.state) {
           userSession.state = infoData.state;
-          global.db.voiceaimax[senderId] = userSession;
+          app.db.voiceaimax[senderId] = userSession;
           saveDB();
         }
 
@@ -198,7 +199,7 @@ export default {
         userSession.voice_id = voiceId;
         userSession.voice_name = voiceName;
         userSession.updatedAt = Date.now();
-        global.db.voiceaimax[senderId] = userSession;
+        app.db.voiceaimax[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");
@@ -233,7 +234,7 @@ export default {
 
         if (voiceData.state) {
           userSession.state = voiceData.state;
-          global.db.voiceaimax[senderId] = userSession;
+          app.db.voiceaimax[senderId] = userSession;
           saveDB();
         }
 
@@ -361,7 +362,7 @@ export default {
 
       if (ttsData.state) {
         userSession.state = ttsData.state;
-        global.db.voiceaimax[senderId] = userSession;
+        app.db.voiceaimax[senderId] = userSession;
         saveDB();
       }
 

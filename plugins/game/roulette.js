@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -49,7 +50,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildRouletteCanvasHtml(game, statusText = "DUEL READY", deathChance = "16.7%") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const currentChamber = game?.currentChamber || 0;
   const isShot = statusText === "BOOM! SHOT DEAD";
   const isClick = statusText === "CLICK! EMPTY";
@@ -295,11 +296,11 @@ function buildRouletteCanvasHtml(game, statusText = "DUEL READY", deathChance = 
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.roulette) global.db.roulette = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.roulette) app.db.roulette = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -308,13 +309,13 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function sendNeoxrRoulette(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -417,14 +418,14 @@ export default {
       if (!isGroup) return;
       const groupId = ctx.id;
       initDB();
-      const game = global.db.roulette[groupId];
+      const game = app.db.roulette[groupId];
       if (!game || game.status !== "PLAYING") return;
       const senderJid = ctx?.sender || msg?.key?.participant;
       if (!senderJid) return;
       if (Date.now() > game.expireTime) {
         const loser = game.player1.jid === game.turnJid ? game.player1 : game.player2;
         const winner = game.player1.jid === game.turnJid ? game.player2 : game.player1;
-        delete global.db.roulette[groupId];
+        delete app.db.roulette[groupId];
         saveDB();
         const timeoutText = `Hi All!
 Waktu giliran telah habis! 🐔
@@ -458,21 +459,21 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         return ctx.reply("❌ Game Duel Russian Roulette hanya dapat dimainkan di dalam Grup.");
       }
       const groupId = ctx.id;
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Koboi";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(senderJid, senderName);
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       const args = ctx?.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!global.db.roulette[groupId]) {
+        if (!app.db.roulette[groupId]) {
           return ctx.reply(`⚠️ Tidak ada tantangan duel aktif. Ketik \`${prefix}roulette\` untuk menantang seseorang!`);
         }
-        const game = global.db.roulette[groupId];
+        const game = app.db.roulette[groupId];
         if (game.status !== "WAITING") {
           return ctx.reply("⚠️ Duel di grup ini sudah berjalan!");
         }
@@ -535,25 +536,25 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         return await sendNeoxrRoulette(sock, ctx, groupId, startDuelText, footerText, buttons, quotedMsg, [game.player1.jid, game.player2.jid, game.turnJid], buffer, url);
       }
       if (["shoot", "tembak", "dor"].includes(subCommand)) {
-        if (!global.db.roulette[groupId] || global.db.roulette[groupId].status !== "PLAYING") {
+        if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
           return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
         }
         return await handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg);
       }
       if (["spin", "putar"].includes(subCommand)) {
-        if (!global.db.roulette[groupId] || global.db.roulette[groupId].status !== "PLAYING") {
+        if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
           return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
         }
         return await handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg);
       }
       if (["batal", "cancel", "surrender", "nyerah"].includes(subCommand)) {
-        if (!global.db.roulette[groupId]) {
+        if (!app.db.roulette[groupId]) {
           return ctx.reply("⚠️ Tidak ada sesi duel roulette yang aktif.");
         }
-        const game = global.db.roulette[groupId];
+        const game = app.db.roulette[groupId];
         if (game.status === "WAITING") {
           if (game.player1.jid !== senderJid) return ctx.reply("❌ Hanya penantang yang berhak membatalkan tantangan.");
-          delete global.db.roulette[groupId];
+          delete app.db.roulette[groupId];
           saveDB();
           return ctx.reply("🛑 Tantangan duel roulette dibatalkan.");
         }
@@ -563,13 +564,13 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
           }
           const winner = game.player1.jid === senderJid ? game.player2 : game.player1;
           const loser = game.player1.jid === senderJid ? game.player1 : game.player2;
-          delete global.db.roulette[groupId];
+          delete app.db.roulette[groupId];
           saveDB();
           await handleGameOver(sock, ctx, groupId, game, winner, loser, "surrender");
           return;
         }
       }
-      if (global.db.roulette[groupId]) {
+      if (app.db.roulette[groupId]) {
         return ctx.reply("⚠️ Masih ada duel roulette yang sedang berlangsung di grup ini!");
       }
       const mentioned = ctx?.mentionedJid || [];
@@ -595,7 +596,7 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       const chambers = [false, false, false, false, false, false];
       const bulletIndex = Math.floor(Math.random() * 6);
       chambers[bulletIndex] = true;
-      global.db.roulette[groupId] = {
+      app.db.roulette[groupId] = {
         groupId: groupId,
         status: "WAITING",
         bet: betAmount,
@@ -613,8 +614,8 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       };
       saveDB();
       setTimeout(async () => {
-        if (global.db.roulette[groupId]?.status === "WAITING") {
-          delete global.db.roulette[groupId];
+        if (app.db.roulette[groupId]?.status === "WAITING") {
+          delete app.db.roulette[groupId];
           saveDB();
           await sock.sendMessage(groupId, {
             text: `⌛ Waktu tantangan duel habis! Tidak ada yang berani menerima tantangan dari @${senderJid.split("@")[0]}.`,
@@ -644,7 +645,7 @@ Tantangan maut Russian Roulette telah dilemparkan!
 
 _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyawa!_`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildRouletteCanvasHtml(global.db.roulette[groupId], "WAITING OPPONENT", "16.7%");
+      const canvasHtml = buildRouletteCanvasHtml(app.db.roulette[groupId], "WAITING OPPONENT", "16.7%");
       const {
         buffer,
         url
@@ -659,10 +660,10 @@ _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyaw
 };
 async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
   initDB();
-  const game = global.db.roulette[groupId];
+  const game = app.db.roulette[groupId];
   if (!game) return;
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
     return ctx.reply(`⚠️ Bukan giliranmu! Saat ini giliran @${game.turnJid.split("@")[0]} memegang pistol.`, {
@@ -673,7 +674,7 @@ async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
   const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
   const opponent = game.player1.jid === senderJid ? game.player2 : game.player1;
   if (isBullet) {
-    delete global.db.roulette[groupId];
+    delete app.db.roulette[groupId];
     saveDB();
     await ctx.react("💥");
     const canvasHtml = buildRouletteCanvasHtml(game, "BOOM! SHOT DEAD", "100%");
@@ -735,10 +736,10 @@ _Ketuk tombol di bawah atau ketik "tembak" di chat!_`;
 }
 async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
   initDB();
-  const game = global.db.roulette[groupId];
+  const game = app.db.roulette[groupId];
   if (!game) return;
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
     return ctx.reply("⚠️ Bukan giliranmu untuk memutar silinder!");
@@ -783,9 +784,9 @@ _Silinder telah berhenti berputar. Pelatuk tetap harus ditarik!_`;
 function startTurnTimer(sock, ctx, groupId) {
   setTimeout(async () => {
     initDB();
-    const g = global.db.roulette[groupId];
+    const g = app.db.roulette[groupId];
     if (g && g.status === "PLAYING" && Date.now() >= g.expireTime) {
-      delete global.db.roulette[groupId];
+      delete app.db.roulette[groupId];
       saveDB();
       const loser = g.player1.jid === g.turnJid ? g.player1 : g.player2;
       const winner = g.player1.jid === g.turnJid ? g.player2 : g.player1;
@@ -803,13 +804,13 @@ _Peserta kabur karena ketakutan. Kemenangan otomatis diberikan!_`;
   }, 45 * 1e3);
 }
 async function handleGameOver(sock, ctx, groupId, game, winner, loser, reason, customHeader = "", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   initDB(winner.jid, winner.name);
   initDB(loser.jid, loser.name);
-  const wUser = global.db.user[winner.jid];
-  const lUser = global.db.user[loser.jid];
+  const wUser = app.db.user[winner.jid];
+  const lUser = app.db.user[loser.jid];
   let rewardMsg = "";
   if (game.bet > 0) {
     if (wUser && lUser) {

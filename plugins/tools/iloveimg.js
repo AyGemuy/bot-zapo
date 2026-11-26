@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -5,7 +6,7 @@ import {
 import {
   upload
 } from "../../lib/upload.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/iloveimg`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/iloveimg`;
 const MODE_MAP = {
   removebg: "remove-background",
   nobg: "remove-background",
@@ -42,8 +43,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const prefix = ctx?.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
     const isMedia = Boolean(ctx?.isMedia || ctx?.quoted?.isMedia || msg?.message?.imageMessage || ctx?.quoted?.message?.imageMessage || ctx?.quoted?.msg?.mimetype?.includes("image"));
     const rawCommand = (ctx?.command || "").toLowerCase();

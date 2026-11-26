@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const WEAPON_BONUS = {
@@ -42,41 +43,41 @@ const RAID_BOSSES = [{
 }];
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.raid) global.db.raid = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.raid) app.db.raid = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
     db.ensureUser(jid, name);
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function clearSession(chatId) {
-  if (global.db?.raid?.[chatId]) {
-    delete global.db.raid[chatId];
+  if (app.db?.raid?.[chatId]) {
+    delete app.db.raid[chatId];
     saveDB();
   }
 }
 
 function checkAndCleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.raid) return;
+  if (!app.db?.raid) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.raid)) {
+  for (const [cId, session] of Object.entries(app.db.raid)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.raid[cId];
+      delete app.db.raid[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.raid[currentChatId]) {
-    const s = global.db.raid[currentChatId];
+  if (currentChatId && app.db.raid[currentChatId]) {
+    const s = app.db.raid[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.raid[currentChatId];
+      delete app.db.raid[currentChatId];
       changed = true;
     }
   }
@@ -118,7 +119,7 @@ function generateRaidBattleHTML(data) {
   const bossHpPct = Math.max(0, Math.min(100, Math.round(bossHp / bossMaxHp * 100)));
   let playersListHTML = "";
   players.forEach((p, idx) => {
-    const u = global.db?.user?.[p.id] || {};
+    const u = app.db?.user?.[p.id] || {};
     const pName = u.name || p.id.split("@")[0];
     const dmgPct = Math.min(100, Math.round((p.damageDealt || 0) / bossMaxHp * 100));
     playersListHTML += `
@@ -318,7 +319,7 @@ function generateRaidBattleHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -368,7 +369,7 @@ async function sendRaidCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • World Boss Raid`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -410,14 +411,14 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   checkAndCleanExpiredSessions();
   const chatId = ctx.id;
-  const session = global.db.raid[chatId];
+  const session = app.db.raid[chatId];
   if (!session || session.state !== "BATTLE") return;
   const playerObj = session.players.find(p => p.id === sender);
   if (!playerObj) return;
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const prefix = ctx.prefix || ".";
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   session.expireTime = Date.now() + 3e5;
   const {
     totalAtk,
@@ -483,7 +484,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     session.players.sort((a, b) => (b.damageDealt || 0) - (a.damageDealt || 0));
     let winText = `🎊 *WORLD BOSS BERHASIL DITUMBANGKAN!* 🎊\n\n` + `👹 *Target:* ${b.name} berhasil dimusnahkan oleh pasukan party!\n\n` + `🏆 *KONTRIBUSI DAMAGE PARTY:*\n`;
     session.players.forEach((p, idx) => {
-      const u = global.db.user[p.id];
+      const u = app.db.user[p.id];
       if (u) {
         u.money = (Number(u.money) || 0) + b.goldReward;
         u.exp = (Number(u.exp) || 0) + b.expReward;
@@ -592,7 +593,7 @@ export default {
       const rawText = (ctx.query || "").trim().toLowerCase();
       initDB(sender, ctx.pushName || "");
       checkAndCleanExpiredSessions(chatId);
-      const activeSession = global.db.raid[chatId];
+      const activeSession = app.db.raid[chatId];
       if (rawText === "stop" || rawText === "batal") {
         if (!activeSession) return ctx.reply("❌ Tidak ada sesi Raid yang aktif di grup ini.");
         if (activeSession.host !== sender) {
@@ -721,7 +722,7 @@ export default {
         return ctx.reply(`⚠️ Sedang ada ekspedisi Raid aktif di grup ini (${activeSession.state}). Ketik *${prefix}raid join* untuk bergabung!`);
       }
       clearSession(chatId);
-      global.db.raid[chatId] = {
+      app.db.raid[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

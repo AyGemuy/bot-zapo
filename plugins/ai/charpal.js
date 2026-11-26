@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/charpal`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/charpal`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -43,12 +44,12 @@ const PRESET_CHARACTERS = [{
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.charpal) global.db.charpal = {};
-    if (!global.db.charpal_characters) global.db.charpal_characters = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.charpal) app.db.charpal = {};
+    if (!app.db.charpal_characters) app.db.charpal_characters = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 1e4,
         exp: 0
@@ -61,8 +62,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[CharPal saveDB Error]:", err?.message || err);
@@ -114,7 +115,7 @@ function parseFlags(input = "") {
 function getAllCharacters() {
   try {
     initDB();
-    const customList = Object.values(global.db.charpal_characters || {});
+    const customList = Object.values(app.db.charpal_characters || {});
     return [...PRESET_CHARACTERS, ...customList];
   } catch (err) {
     console.error("[CharPal getAllCharacters Error]:", err?.message || err);
@@ -155,8 +156,8 @@ function recordSession(chatId, messageId, characterData, history = []) {
   try {
     if (!messageId || !chatId) return;
     initDB();
-    if (!global.db.charpal[chatId]) {
-      global.db.charpal[chatId] = {
+    if (!app.db.charpal[chatId]) {
+      app.db.charpal[chatId] = {
         character: characterData?.alias || "liam",
         role_uuid: characterData?.role_uuid,
         character_name: characterData?.name,
@@ -167,7 +168,7 @@ function recordSession(chatId, messageId, characterData, history = []) {
         expireTime: Date.now() + SESSION_TIMEOUT
       };
     }
-    const s = global.db.charpal[chatId];
+    const s = app.db.charpal[chatId];
     if (characterData) {
       s.character = characterData.alias;
       s.role_uuid = characterData.role_uuid;
@@ -203,12 +204,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.charpal[chatId]) return;
+      if (!app.db.charpal[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.charpal[chatId];
+      const sessionData = app.db.charpal[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.charpal[chatId];
+        delete app.db.charpal[chatId];
         saveDB();
         return;
       }
@@ -286,7 +287,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botFooter = `${global.bot?.name || "CharPal"} • Roleplay AI Engine`;
+      const botFooter = `${app.config?.name || "CharPal"} • Roleplay AI Engine`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const {
         flags,
@@ -314,14 +315,14 @@ export default {
         if (PRESET_CHARACTERS.some(p => p.alias === alias)) {
           return ctx.reply(`❌ Alias \`${alias}\` sudah digunakan oleh karakter preset sistem! Gunakan alias lain.`);
         }
-        global.db.charpal_characters[alias] = {
+        app.db.charpal_characters[alias] = {
           role_uuid: flags.role_uuid || "596119627990315548",
           name: name,
           alias: alias,
           gender: flags.gender || "Custom",
           tagline: flags.tagline || `Karakter kustom buatan komunitas.`,
           greeting: greeting,
-          image_url: uploadedMediaUrl || global.bot?.media?.banner1 || "https://os.charmsa.app/avatars/596119627990315548_manual.png",
+          image_url: uploadedMediaUrl || app.config?.media?.banner1 || "https://os.charmsa.app/avatars/596119627990315548_manual.png",
           author: ctx.pushname || ctx.sender?.split("@")[0] || "User",
           createdAt: Date.now(),
           isPreset: false
@@ -342,10 +343,10 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
       }
       if (flags.edit) {
         const targetAlias = (typeof flags.edit === "string" ? flags.edit : flags.alias || flags.character || "").toString().toLowerCase().trim();
-        if (!targetAlias || !global.db.charpal_characters[targetAlias]) {
+        if (!targetAlias || !app.db.charpal_characters[targetAlias]) {
           return ctx.reply(`❌ Karakter kustom dengan alias \`${targetAlias || "-"}\` tidak ditemukan di database.`);
         }
-        const charItem = global.db.charpal_characters[targetAlias];
+        const charItem = app.db.charpal_characters[targetAlias];
         if (flags.name) charItem.name = flags.name.trim();
         if (flags.greeting) charItem.greeting = flags.greeting.trim();
         if (flags.gender) charItem.gender = flags.gender.trim();
@@ -361,14 +362,14 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
         if (PRESET_CHARACTERS.some(p => p.alias === targetAlias)) {
           return ctx.reply(`❌ Karakter \`${targetAlias}\` adalah karakter bawaan sistem dan tidak dapat dihapus.`);
         }
-        if (!global.db.charpal_characters[targetAlias]) {
+        if (!app.db.charpal_characters[targetAlias]) {
           return ctx.reply(`❌ Karakter kustom \`${targetAlias}\` tidak ditemukan.`);
         }
-        const deletedName = global.db.charpal_characters[targetAlias].name;
-        delete global.db.charpal_characters[targetAlias];
+        const deletedName = app.db.charpal_characters[targetAlias].name;
+        delete app.db.charpal_characters[targetAlias];
         saveDB();
-        if (global.db.charpal[chatId]?.character === targetAlias) {
-          delete global.db.charpal[chatId];
+        if (app.db.charpal[chatId]?.character === targetAlias) {
+          delete app.db.charpal[chatId];
           saveDB();
         }
         await ctx.react("🗑️");
@@ -421,8 +422,8 @@ _Mulai cerita: \`${prefix}charpal --char ${found.alias} <pesan>\`_`;
         });
       }
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase()) || flags.reset) {
-        if (global.db.charpal[chatId]) {
-          delete global.db.charpal[chatId];
+        if (app.db.charpal[chatId]) {
+          delete app.db.charpal[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi obrolan roleplay berhasil direset!* Cerita dimulai kembali dari awal.");
         }
@@ -474,7 +475,7 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
         }
       }
       await ctx.react("💬");
-      const existingSession = global.db.charpal[chatId];
+      const existingSession = app.db.charpal[chatId];
       let targetCharQuery = flags.character;
       if (!targetCharQuery && existingSession?.character) {
         targetCharQuery = existingSession.character;

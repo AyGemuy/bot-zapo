@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
-const API_URL = `${global.bot?.api?.wudysoft}/api/download/savetube/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/download/savetube/v1`;
 async function fetchThumbnailBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -33,8 +34,8 @@ export default {
       const rawArgs = ctx.args || [];
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • SaveTube Downloader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • SaveTube Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const textToSearch = rawArgs.join(" ") + " " + (ctx.quoted?.text || "");
       const matchedUrl = textToSearch.match(/https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/[^\s]+/i);

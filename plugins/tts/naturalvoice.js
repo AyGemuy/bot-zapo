@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
@@ -5,7 +6,7 @@ import { sendPTT } from "../../lib/audio.js";
 import { upload } from "../../lib/upload.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v64`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v64`,
   DEFAULT_SPEAKER: "Adam",
   DEFAULT_TTS_TYPE: "kokoro",
   TIMEOUT: 120000,
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.naturalvoice) global.db.naturalvoice = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.naturalvoice) app.db.naturalvoice = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[TTSv64 saveDB Error]:", err?.message || err);
@@ -133,7 +134,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "Natural Voice AI";
+    const botName = app.config?.name || "Natural Voice AI";
     const botFooter = `${botName} • VoxLab Engine v64`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -145,13 +146,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.naturalvoice[senderId] || {};
+      const userSession = app.db.naturalvoice[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi Pengguna
       if (flags.reset || rawText === "--reset") {
-        if (global.db.naturalvoice[senderId]) {
-          delete global.db.naturalvoice[senderId];
+        if (app.db.naturalvoice[senderId]) {
+          delete app.db.naturalvoice[senderId];
           saveDB();
         }
         return ctx.reply(`– *N A T U R A L  V O I C E  v 6 4*\n\n` +
@@ -185,7 +186,7 @@ export default {
         userSession.tts_type = ttsType;
         if (mimicId) userSession.mimic_speaker = mimicId;
         userSession.updatedAt = Date.now();
-        global.db.naturalvoice[senderId] = userSession;
+        app.db.naturalvoice[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");
@@ -212,7 +213,7 @@ export default {
 
         if (voiceData.state) {
           userSession.state = voiceData.state;
-          global.db.naturalvoice[senderId] = userSession;
+          app.db.naturalvoice[senderId] = userSession;
           saveDB();
         }
 
@@ -331,7 +332,7 @@ export default {
 
         if (cloneData.state) {
           userSession.state = cloneData.state;
-          global.db.naturalvoice[senderId] = userSession;
+          app.db.naturalvoice[senderId] = userSession;
           saveDB();
         }
 
@@ -392,7 +393,7 @@ export default {
 
       if (ttsData.state) {
         userSession.state = ttsData.state;
-        global.db.naturalvoice[senderId] = userSession;
+        app.db.naturalvoice[senderId] = userSession;
         saveDB();
       }
 

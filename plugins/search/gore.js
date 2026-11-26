@@ -1,14 +1,15 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  BASE_URL: `${global.bot?.api?.wudysoft}/api/search/gore`,
+  BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
-    v1: `${global.bot?.api?.wudysoft}/api/search/gore/v1`,
-    v2: `${global.bot?.api?.wudysoft}/api/search/gore/v2`,
-    v3: `${global.bot?.api?.wudysoft}/api/search/gore/v3`,
-    v4: `${global.bot?.api?.wudysoft}/api/search/gore/v4`
+    v1: `${app.config?.api?.wudysoft}/api/search/gore/v1`,
+    v2: `${app.config?.api?.wudysoft}/api/search/gore/v2`,
+    v3: `${app.config?.api?.wudysoft}/api/search/gore/v3`,
+    v4: `${app.config?.api?.wudysoft}/api/search/gore/v4`
   },
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
@@ -133,8 +134,8 @@ export default {
   example: "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/chatex`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/chatex`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.chatEx) global.db.chatEx = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.chatEx) app.db.chatEx = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -75,8 +76,8 @@ async function requestChatEx(payload) {
 function recordSessionMessage(chatId, messageId, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.chatEx[chatId]) {
-    global.db.chatEx[chatId] = {
+  if (!app.db.chatEx[chatId]) {
+    app.db.chatEx[chatId] = {
       state: returnedState || null,
       msgIds: [],
       lastMsgId: null,
@@ -84,7 +85,7 @@ function recordSessionMessage(chatId, messageId, returnedState) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.chatEx[chatId];
+  const s = app.db.chatEx[chatId];
   if (returnedState) s.state = returnedState;
   if (!Array.isArray(s.msgIds)) s.msgIds = [];
   if (!s.msgIds.includes(messageId)) {
@@ -110,12 +111,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.chatEx[chatId]) return;
+      if (!app.db.chatEx[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.chatEx[chatId];
+      const sessionData = app.db.chatEx[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.chatEx[chatId];
+        delete app.db.chatEx[chatId];
         saveDB();
         return;
       }
@@ -212,8 +213,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.chatEx[chatId]) {
-          delete global.db.chatEx[chatId];
+        if (app.db.chatEx[chatId]) {
+          delete app.db.chatEx[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan ChatEx AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -256,7 +257,7 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
           }
         }
       }
-      const existingSession = global.db.chatEx[chatId];
+      const existingSession = app.db.chatEx[chatId];
       const stateToUse = flags.state || existingSession?.state || null;
       const promptText = cleanPrompt || flags.prompt || (uploadedImageUrl ? "Jelaskan gambar ini secara detail" : "Halo");
       const bodyPayload = {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import chalk from "chalk";
@@ -12,11 +13,11 @@ function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
   try {
     const cleanId = groupJid.split("@")[0].replace(/\D/g, "");
-    if (global.groupCache) global.groupCache.delete(groupJid);
-    if (global.jadibotGroupCache) global.jadibotGroupCache.delete(groupJid);
-    if (global.authKeysStore) {
-      if (global.authKeysStore instanceof Map) {
-        for (const [sess, keys] of global.authKeysStore.entries()) {
+    if (app.caches.group) app.caches.group.delete(groupJid);
+    if (app.jadibot.groupCache) app.jadibot.groupCache.delete(groupJid);
+    if (app.caches.authKeys) {
+      if (app.caches.authKeys instanceof Map) {
+        for (const [sess, keys] of app.caches.authKeys.entries()) {
           if (keys && typeof keys === "object") {
             for (const k in keys) {
               if (k.includes(cleanId)) {
@@ -26,9 +27,9 @@ function purgeGroupSenderKeysMemory(groupJid) {
             }
           }
         }
-      } else if (typeof global.authKeysStore === "object") {
-        for (const sess in global.authKeysStore) {
-          const keys = global.authKeysStore[sess];
+      } else if (typeof app.caches.authKeys === "object") {
+        for (const sess in app.caches.authKeys) {
+          const keys = app.caches.authKeys[sess];
           if (keys && typeof keys === "object") {
             for (const k in keys) {
               if (k.includes(cleanId)) {
@@ -58,14 +59,14 @@ async function getActiveGroupsFromCache(sock) {
       }
     } catch (_) {}
   }
-  if (global.groupCache) {
-    for (const [jid, cacheObj] of global.groupCache.entries()) {
+  if (app.caches.group) {
+    for (const [jid, cacheObj] of app.caches.group.entries()) {
       if (jid.endsWith("@g.us") && cacheObj?.data?.subject) {
         groupsMap.set(jid, cacheObj.data);
       }
     }
   }
-  const dbGroups = global.db?.group || {};
+  const dbGroups = app.db?.group || {};
   for (const [jid, data] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && !groupsMap.has(jid) && data?.bans !== true) {
       if (data?.subject || data?.name) {
@@ -89,8 +90,8 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Group Session Doctor`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Group Session Doctor`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const argsText = (ctx.args?.join(" ") || "").trim();
       const recoverGroupDeep = async jid => {
@@ -99,7 +100,7 @@ export default {
           if (!cleanId.endsWith("@g.us")) return false;
           const clearedKeys = purgeGroupSenderKeysMemory(cleanId);
           await sock.sendPresenceUpdate("available", cleanId).catch(() => {});
-          let meta = global.groupCache?.get(cleanId)?.data || null;
+          let meta = app.caches.group?.get(cleanId)?.data || null;
           if (!meta && typeof sock.groupMetadata === "function") {
             meta = await sock.groupMetadata(cleanId).catch(() => null);
           }

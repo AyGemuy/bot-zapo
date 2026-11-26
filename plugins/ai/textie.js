@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/textie`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/textie`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.textieAi) global.db.textieAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.textieAi) app.db.textieAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -85,8 +86,8 @@ async function requestTextieAi(payload = {}) {
 function recordSession(chatId, messageId, updatedMessages, isTest = false) {
   if (!chatId) return;
   initDB();
-  if (!global.db.textieAi[chatId]) {
-    global.db.textieAi[chatId] = {
+  if (!app.db.textieAi[chatId]) {
+    app.db.textieAi[chatId] = {
       messages: [],
       test: Boolean(isTest),
       msgIds: [],
@@ -95,7 +96,7 @@ function recordSession(chatId, messageId, updatedMessages, isTest = false) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.textieAi[chatId];
+  const s = app.db.textieAi[chatId];
   if (Array.isArray(updatedMessages) && updatedMessages.length > 0) {
     s.messages = updatedMessages.slice(-20);
   }
@@ -124,12 +125,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.textieAi[chatId]) return;
+      if (!app.db.textieAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.textieAi[chatId];
+      const sessionData = app.db.textieAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.textieAi[chatId];
+        delete app.db.textieAi[chatId];
         saveDB();
         return;
       }
@@ -221,8 +222,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.textieAi[chatId]) {
-          delete global.db.textieAi[chatId];
+        if (app.db.textieAi[chatId]) {
+          delete app.db.textieAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Textie AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -266,7 +267,7 @@ Asisten percakapan cerdas yang responsif, adaptif, dan akurat berbasis Textie AI
           }
         }
       }
-      const existingSession = global.db.textieAi[chatId];
+      const existingSession = app.db.textieAi[chatId];
       const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
       const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? `Media attached: ${uploadedMediaUrl}` : "Halo");
       currentMessages.push({

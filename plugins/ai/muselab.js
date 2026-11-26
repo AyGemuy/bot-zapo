@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/muselab`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/muselab`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -17,11 +18,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.muselabAi) global.db.muselabAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.muselabAi) app.db.muselabAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,8 +31,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -67,7 +68,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestMuseLab(params = {}, chatId = null) {
-  let session = chatId && global.db.muselabAi?.[chatId] ? global.db.muselabAi[chatId] : null;
+  let session = chatId && app.db.muselabAi?.[chatId] ? app.db.muselabAi[chatId] : null;
   let currentState = params.state || session?.state || undefined;
   const runRequest = async stateVal => {
     const qParams = {
@@ -90,20 +91,20 @@ async function requestMuseLab(params = {}, chatId = null) {
       throw new Error(data?.error || data?.message || "Gagal memproses permintaan ke MuseLab AI.");
     }
     if (data?.state && chatId) {
-      if (!global.db.muselabAi[chatId]) global.db.muselabAi[chatId] = {};
-      global.db.muselabAi[chatId].state = data.state;
+      if (!app.db.muselabAi[chatId]) app.db.muselabAi[chatId] = {};
+      app.db.muselabAi[chatId].state = data.state;
       saveDB();
     }
     return data;
   } catch (err) {
     const errMsg = err.response?.data?.error || err.response?.data?.message || err.message || "";
     if (currentState && /sesi|auth|state|token|koin tidak mencukupi|point/i.test(errMsg)) {
-      if (global.db.muselabAi[chatId]) global.db.muselabAi[chatId].state = null;
+      if (app.db.muselabAi[chatId]) app.db.muselabAi[chatId].state = null;
       const {
         data
       } = await runRequest(undefined);
       if (data?.status && data?.state && chatId) {
-        global.db.muselabAi[chatId].state = data.state;
+        app.db.muselabAi[chatId].state = data.state;
         saveDB();
       }
       return data;
@@ -133,8 +134,8 @@ async function pollTaskStatus(taskId, state, serviceType, chatId) {
 function recordSession(chatId, messageId, returnedState, lastMedia, templateId, templateTitle) {
   if (!chatId) return;
   initDB();
-  if (!global.db.muselabAi[chatId]) {
-    global.db.muselabAi[chatId] = {
+  if (!app.db.muselabAi[chatId]) {
+    app.db.muselabAi[chatId] = {
       state: returnedState || null,
       last_media: lastMedia || null,
       template_id: templateId || null,
@@ -145,7 +146,7 @@ function recordSession(chatId, messageId, returnedState, lastMedia, templateId, 
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.muselabAi[chatId];
+  const s = app.db.muselabAi[chatId];
   if (returnedState) s.state = returnedState;
   if (lastMedia) s.last_media = lastMedia;
   if (templateId) s.template_id = templateId;
@@ -174,12 +175,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.muselabAi[chatId]) return;
+      if (!app.db.muselabAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.muselabAi[chatId];
+      const sessionData = app.db.muselabAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.muselabAi[chatId];
+        delete app.db.muselabAi[chatId];
         saveDB();
         return;
       }
@@ -289,8 +290,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.muselabAi[chatId]) {
-          delete global.db.muselabAi[chatId];
+        if (app.db.muselabAi[chatId]) {
+          delete app.db.muselabAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi MuseLab AI berhasil direset!* Preferensi template dan media dibersihkan.");
         }
@@ -300,7 +301,7 @@ export default {
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.muselabAi[chatId];
+      const existingSession = app.db.muselabAi[chatId];
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
         await ctx.react("⏳");
         const res = await requestMuseLab({

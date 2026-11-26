@@ -1,3 +1,4 @@
+import { app } from "./state.js";
 import * as Baileys from "./wa/index.js";
 import crypto from "crypto";
 import axios from "axios";
@@ -38,9 +39,9 @@ const {
 } = Baileys;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-global.lidPhoneCache = global.lidPhoneCache || new Map();
-global.msgStore = global.msgStore || new Map();
-global.albumStore = global.albumStore || new Map();
+app.caches.lidToPhone = app.caches.lidToPhone || new Map();
+app.caches.messages = app.caches.messages || new Map();
+app.caches.album = app.caches.album || new Map();
 const inFlightLidLookups = new Map();
 if (!Button.prototype.setHeader) {
   Button.prototype.setHeader = function(title = "", subtitle = "") {
@@ -183,7 +184,7 @@ export function decodeJid(jid = "") {
 }
 export const cleanId = id => id ? id.split("@")[0].split(":")[0] + "@" + (id.split("@")[1] || "s.whatsapp.net") : "";
 export const extractNum = id => id ? String(id).split("@")[0].split(":")[0].replace(/\D/g, "") : "";
-export async function resolveLidProactively(sock, lid, cache = global.lidPhoneCache, timeoutMs = 5e3) {
+export async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, timeoutMs = 5e3) {
   if (!sock || !lid) return {
     status: "skipped",
     jid: null
@@ -297,17 +298,17 @@ export async function resolveLidToJid(targetJid = "", sock = null, altJid = null
   const rawAlt = String(altJid || "").trim();
   if (rawAlt && !rawAlt.endsWith("@lid") && (rawAlt.endsWith("@s.whatsapp.net") || /^\d{6,}$/.test(rawAlt))) {
     const res = decodeJid(rawAlt.endsWith("@s.whatsapp.net") ? rawAlt : `${rawAlt}@s.whatsapp.net`);
-    if (rawTarget.endsWith("@lid")) global.lidPhoneCache.set(rawTarget, res);
+    if (rawTarget.endsWith("@lid")) app.caches.lidToPhone.set(rawTarget, res);
     return res;
   }
   const cleanTarget = decodeJid(rawTarget);
   if (!cleanTarget.endsWith("@lid")) return cleanTarget;
-  if (global.lidPhoneCache.has(cleanTarget)) return global.lidPhoneCache.get(cleanTarget);
+  if (app.caches.lidToPhone.has(cleanTarget)) return app.caches.lidToPhone.get(cleanTarget);
   if (sock?.user) {
     const botId = decodeJid(sock.user.id || sock.user.jid || "");
     const botLid = sock.user.lid ? decodeJid(sock.user.lid) : null;
     if (botLid && cleanTarget === botLid) {
-      global.lidPhoneCache.set(cleanTarget, botId);
+      app.caches.lidToPhone.set(cleanTarget, botId);
       return botId;
     }
   }
@@ -317,7 +318,7 @@ export async function resolveLidToJid(targetJid = "", sock = null, altJid = null
       const pn = await lidMapping.getPNForLID(cleanTarget);
       if (pn && typeof pn === "string") {
         const res = decodeJid(pn.endsWith("@s.whatsapp.net") ? pn : `${pn}@s.whatsapp.net`);
-        global.lidPhoneCache.set(cleanTarget, res);
+        app.caches.lidToPhone.set(cleanTarget, res);
         return res;
       }
     }
@@ -329,18 +330,18 @@ export async function resolveLidToJid(targetJid = "", sock = null, altJid = null
         const num = String(found.phoneNumber).replace(/\D/g, "");
         if (num.length >= 6) {
           const res = `${num}@s.whatsapp.net`;
-          global.lidPhoneCache.set(cleanTarget, res);
+          app.caches.lidToPhone.set(cleanTarget, res);
           return res;
         }
       }
       if (found.id && !found.id.endsWith("@lid")) {
         const res = decodeJid(found.id);
-        global.lidPhoneCache.set(cleanTarget, res);
+        app.caches.lidToPhone.set(cleanTarget, res);
         return res;
       }
       if (found.jid && !found.jid.endsWith("@lid")) {
         const res = decodeJid(found.jid);
-        global.lidPhoneCache.set(cleanTarget, res);
+        app.caches.lidToPhone.set(cleanTarget, res);
         return res;
       }
     }
@@ -355,13 +356,13 @@ export async function resolveLidToJid(targetJid = "", sock = null, altJid = null
           const num = String(p.phoneNumber).replace(/\D/g, "");
           if (num.length >= 6) {
             const res = `${num}@s.whatsapp.net`;
-            global.lidPhoneCache.set(cleanTarget, res);
+            app.caches.lidToPhone.set(cleanTarget, res);
             return res;
           }
         }
         if (p.id && !p.id.endsWith("@lid")) {
           const res = decodeJid(p.id);
-          global.lidPhoneCache.set(cleanTarget, res);
+          app.caches.lidToPhone.set(cleanTarget, res);
           return res;
         }
       }
@@ -371,19 +372,19 @@ export async function resolveLidToJid(targetJid = "", sock = null, altJid = null
   for (const [jid, contact] of Object.entries(contacts)) {
     if (contact?.lid && decodeJid(contact.lid) === cleanTarget && jid.endsWith("@s.whatsapp.net")) {
       const res = decodeJid(jid);
-      global.lidPhoneCache.set(cleanTarget, res);
+      app.caches.lidToPhone.set(cleanTarget, res);
       return res;
     }
     if (contact?.id && decodeJid(contact.id) === cleanTarget && contact?.phoneJid) {
       const res = decodeJid(contact.phoneJid);
-      global.lidPhoneCache.set(cleanTarget, res);
+      app.caches.lidToPhone.set(cleanTarget, res);
       return res;
     }
   }
-  const dbUsers = global.db?.user || {};
+  const dbUsers = app.db?.user || {};
   for (const [dbJid, u] of Object.entries(dbUsers)) {
     if (dbJid.endsWith("@s.whatsapp.net") && (u?.lid === cleanTarget || u?.userLid === cleanTarget)) {
-      global.lidPhoneCache.set(cleanTarget, dbJid);
+      app.caches.lidToPhone.set(cleanTarget, dbJid);
       return dbJid;
     }
   }
@@ -402,7 +403,7 @@ export function lidToJid(targetJid = "", sock = null, altJid = null, groupPartic
   }
   const cleanTarget = decodeJid(rawTarget);
   if (!cleanTarget.endsWith("@lid")) return cleanTarget;
-  if (global.lidPhoneCache?.has(cleanTarget)) return global.lidPhoneCache.get(cleanTarget);
+  if (app.caches.lidToPhone?.has(cleanTarget)) return app.caches.lidToPhone.get(cleanTarget);
   return cleanTarget;
 }
 export async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg") {
@@ -689,7 +690,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
       let clean = decodeJid(String(item).trim());
       if (clean.endsWith("@lid")) {
         if (typeof resolveLidToJid === "function") clean = resolveLidToJid(clean, sock);
-        else if (global.lidPhoneCache?.has(clean)) clean = global.lidPhoneCache.get(clean);
+        else if (app.caches.lidToPhone?.has(clean)) clean = app.caches.lidToPhone.get(clean);
       }
       if (clean.endsWith("@s.whatsapp.net") || clean.endsWith("@lid")) return clean;
       const num = clean.replace(/\D/g, "");
@@ -697,7 +698,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
     }).filter(Boolean))];
     const isControl = content && typeof content === "object" && Object.keys(content).some(k => NON_CONTENT_KEYS.has(k));
     if (!isControl && content && typeof content === "object") {
-      const botCfg = global.bot || {};
+      const botCfg = app.config || {};
       const botUtils = botCfg.utils || {};
       if (content.title === undefined && botUtils.title) content.title = botUtils.title;
       if (content.subtitle === undefined && botUtils.subtitle) content.subtitle = botUtils.subtitle;
@@ -840,7 +841,7 @@ export function cleanQuotedForTarget(quoted, targetJid) {
   let participant = quoted.key.participant || quoted.participant;
   if (participant && participant.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
-    const cachedNum = global.lidPhoneCache?.get(lidNum);
+    const cachedNum = app.caches.lidToPhone?.get(lidNum);
     participant = cachedNum ? `${cachedNum}@s.whatsapp.net` : undefined;
   }
   const sanitized = {
@@ -863,10 +864,10 @@ export async function autoFixGroupSession(sock, groupJid) {
     const cleanId = decodeJid(groupJid);
     if (!cleanId.endsWith("@g.us")) return;
     const cleanNumId = cleanId.split("@")[0].replace(/\D/g, "");
-    if (global.groupCache) global.groupCache.delete(cleanId);
-    if (global.jadibotGroupCache) global.jadibotGroupCache.delete(cleanId);
-    if (global.authKeysStore) {
-      const stores = typeof global.authKeysStore === "object" ? Object.values(global.authKeysStore) : [];
+    if (app.caches.group) app.caches.group.delete(cleanId);
+    if (app.jadibot.groupCache) app.jadibot.groupCache.delete(cleanId);
+    if (app.caches.authKeys) {
+      const stores = typeof app.caches.authKeys === "object" ? Object.values(app.caches.authKeys) : [];
       for (const st of stores) {
         if (st && typeof st === "object") {
           for (const key in st) {
@@ -886,8 +887,8 @@ export async function autoFixGroupSession(sock, groupJid) {
     }
     if (typeof sock?.groupMetadata === "function") {
       const freshMeta = await Promise.race([sock.groupMetadata(cleanId).catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]);
-      if (freshMeta && global.groupCache) {
-        global.groupCache.set(cleanId, {
+      if (freshMeta && app.caches.group) {
+        app.caches.group.set(cleanId, {
           data: freshMeta,
           time: Date.now()
         });
@@ -899,7 +900,7 @@ const NON_CONTENT_KEYS = new Set(["delete", "react", "edit", "pin", "poll", "pol
 
 function buildMusicAnnotation(music = {}) {
   const title = String(music.title || "Original Audio");
-  const author = String(music.author || music.artist || global.bot?.name || "Meta AI");
+  const author = String(music.author || music.artist || app.config?.name || "Meta AI");
   const songId = String(music.songId || music.id || Math.floor(1e5 + Math.random() * 9e5));
   return {
     polygonVertices: [{
@@ -1337,7 +1338,7 @@ export const downloadMediaNode = async (target, customType = null) => {
   } catch (err) {
     const errMsg = err?.message || String(err);
     const isIgnored = /404|410|expired|rate-overlimit|bad decrypt|stream ended|mediaKey/i.test(errMsg);
-    if (!isIgnored && global.bot?.debug) {
+    if (!isIgnored && app.config?.debug) {
       console.warn(chalk.yellow(`[DownloadMedia Warning]: ${errMsg}`));
     }
     return null;
@@ -1474,7 +1475,7 @@ export async function copyNForward(sock, jid, message, forwardingScore = true, o
 export async function SerializeMessage(sock, msg) {
   if (!msg) return null;
   if (msg.key?.id) {
-    global.msgStore.set(msg.key.id, {
+    app.caches.messages.set(msg.key.id, {
       key: msg.key,
       message: msg.message,
       sender: msg.key?.participant || msg.participant || msg.key?.remoteJid,
@@ -1482,8 +1483,8 @@ export async function SerializeMessage(sock, msg) {
     });
     const rawMsg = msg.message || {};
     if (rawMsg.albumMessage) {
-      if (!global.albumStore.has(msg.key.id)) {
-        global.albumStore.set(msg.key.id, {
+      if (!app.caches.album.has(msg.key.id)) {
+        app.caches.album.set(msg.key.id, {
           expectedCount: (rawMsg.albumMessage.expectedImageCount || 0) + (rawMsg.albumMessage.expectedVideoCount || 0),
           items: []
         });
@@ -1492,13 +1493,13 @@ export async function SerializeMessage(sock, msg) {
     const assoc = rawMsg.associatedChildMessage?.messageContextInfo?.messageAssociation || rawMsg[Object.keys(rawMsg)[0]]?.contextInfo?.messageAssociation;
     if (assoc && assoc.associationType === 1 && assoc.parentMessageKey?.id) {
       const parentId = assoc.parentMessageKey.id;
-      if (!global.albumStore.has(parentId)) {
-        global.albumStore.set(parentId, {
+      if (!app.caches.album.has(parentId)) {
+        app.caches.album.set(parentId, {
           expectedCount: 0,
           items: []
         });
       }
-      global.albumStore.get(parentId).items.push(rawMsg);
+      app.caches.album.get(parentId).items.push(rawMsg);
     }
   }
   if (typeof sock.appendTextMessage !== "function") {
@@ -1550,10 +1551,10 @@ export async function SerializeMessage(sock, msg) {
   const participantJid = msg.key?.participantJid || null;
   const participantAlt = msg.key?.participantAlt || null;
   if (msg.key?.participant && participantJid) {
-    global.lidPhoneCache.set(decodeJid(msg.key.participant), decodeJid(participantJid));
+    app.caches.lidToPhone.set(decodeJid(msg.key.participant), decodeJid(participantJid));
   }
   if (remoteJid?.endsWith("@lid") && remoteJidAlt) {
-    global.lidPhoneCache.set(decodeJid(remoteJid), decodeJid(remoteJidAlt));
+    app.caches.lidToPhone.set(decodeJid(remoteJid), decodeJid(remoteJidAlt));
   }
   const isGroup = isJidGroup ? isJidGroup(remoteJid) : remoteJid.endsWith("@g.us");
   const isStatus = Boolean(remoteJid === "status@broadcast" || remoteJid.startsWith("status@"));
@@ -1594,7 +1595,7 @@ export async function SerializeMessage(sock, msg) {
   ctx.fromMe = Boolean(msg.key?.fromMe);
   ctx.isFromMe = ctx.fromMe;
   ctx.isBot = areJidsSameUser(ctx.sender, botId) || botLid && areJidsSameUser(ctx.sender, botLid) || ctx.senderAlt && areJidsSameUser(ctx.senderAlt, botId) || ctx.senderAlt && botLid && areJidsSameUser(ctx.senderAlt, botLid);
-  const rawOwners = [...Array.isArray(global.bot?.owner) ? global.bot.owner.flat(Infinity) : [global.bot?.owner], global.bot?.author?.number].filter(Boolean);
+  const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
   const ownerNumbers = new Set();
   const ownerJids = new Set();
   for (const o of rawOwners) {
@@ -1606,7 +1607,7 @@ export async function SerializeMessage(sock, msg) {
   }
   for (const num of ownerNumbers) {
     if (ctx.senderNumber === num && rawSender.endsWith("@lid")) {
-      global.lidPhoneCache.set(rawSender, `${num}@s.whatsapp.net`);
+      app.caches.lidToPhone.set(rawSender, `${num}@s.whatsapp.net`);
       ctx.sender = `${num}@s.whatsapp.net`;
       ctx.userPhoneJid = `${num}@s.whatsapp.net`;
     }
@@ -1619,10 +1620,10 @@ export async function SerializeMessage(sock, msg) {
     });
   };
   const isOwnerJid = checkIsOwner([ctx.sender, ctx.senderAlt, ctx.userPhoneJid, ctx.senderNumber, rawSender, rawSenderAlt]);
-  const userData = global.db?.user?.[ctx.userPhoneJid] || global.db?.user?.[ctx.sender] || null;
+  const userData = app.db?.user?.[ctx.userPhoneJid] || app.db?.user?.[ctx.sender] || null;
   ctx.user = userData;
-  ctx.groupData = ctx.isGroup ? global.db?.group?.[ctx.chat] || null : null;
-  ctx.db = global.db || {};
+  ctx.groupData = ctx.isGroup ? app.db?.group?.[ctx.chat] || null : null;
+  ctx.db = app.db || {};
   ctx.isROwner = isOwnerJid || ctx.isFromMe;
   ctx.isOwner = ctx.isFromMe || ctx.isBot || isOwnerJid || userData?.ownerAcces === true;
   ctx.isPremium = Boolean(userData?.premium?.status || ctx.isOwner);
@@ -1667,7 +1668,7 @@ export async function SerializeMessage(sock, msg) {
   }
   ctx.selectedId = selectedId;
   ctx.selectedRowId = selectedRowId;
-  const prefixConfig = global.bot?.prefix || ["!", ".", "/", "#"];
+  const prefixConfig = app.config?.prefix || ["!", ".", "/", "#"];
   const contextInfo = m?.contextInfo || parsedMsg?.contextInfo || m?.extendedTextMessage?.contextInfo || m?.imageMessage?.contextInfo || m?.videoMessage?.contextInfo || m?.documentMessage?.contextInfo || m?.stickerMessage?.contextInfo || m?.audioMessage?.contextInfo || rawMessage?.messageContextInfo || null;
   ctx.contextInfo = contextInfo;
   ctx.quoted = null;
@@ -1688,7 +1689,7 @@ export async function SerializeMessage(sock, msg) {
     const qMediaType = isMediaInQuoted ? nestedMedia ? resolveMediaType(nestedMedia) : qMtype.replace(/Message/gi, "").toLowerCase() : null;
     const isQuotedAnimated = Boolean(qMsg?.stickerMessage?.isAnimated || qMedia?.isAnimated || false);
     const quotedStanzaId = String(contextInfo.stanzaId || contextInfo.id || contextInfo.stanzaID || contextInfo.quotedMessageId || (contextInfo.remoteJid === "status@broadcast" ? "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase() : "") || "").trim();
-    const cachedQuoted = global.msgStore?.get(quotedStanzaId);
+    const cachedQuoted = app.caches.messages?.get(quotedStanzaId);
     let groupParticipantsList = [];
     if (ctx.isGroup) {
       groupParticipantsList = sock?.store?.groupMetadata?.[ctx.id]?.participants || sock?.chats?.[ctx.id]?.participants || [];
@@ -1930,18 +1931,18 @@ export async function SerializeMessage(sock, msg) {
     ctx.args = parts.slice(1);
     ctx.query = text.slice((parts[0] || "").length).trim();
   }
-  global.groupMetadataCache = global.groupMetadataCache || new Map();
+  app.caches.groupMeta = app.caches.groupMeta || new Map();
   ctx.groupMetadata = async () => {
     if (!ctx.isGroup) return null;
     const now = Date.now();
-    if (global.groupMetadataCache.has(ctx.chat)) {
-      const cached = global.groupMetadataCache.get(ctx.chat);
+    if (app.caches.groupMeta.has(ctx.chat)) {
+      const cached = app.caches.groupMeta.get(ctx.chat);
       if (now - cached.time < 1e4) return cached.data;
     }
     try {
       const metadata = await sock.groupMetadata(ctx.chat);
       if (metadata) {
-        global.groupMetadataCache.set(ctx.chat, {
+        app.caches.groupMeta.set(ctx.chat, {
           data: metadata,
           time: now
         });
@@ -2230,7 +2231,7 @@ export async function SerializeMessage(sock, msg) {
     const jid = decodeJid(params.jid || ctx.chat);
     const btnV2 = new ButtonV2(sock);
     if (params.text || params.contentText) btnV2.setBody(params.text || params.contentText);
-    if (params.footer || params.footerText) btnV2.setFooter(params.footer || params.footerText || global.bot?.footer || "");
+    if (params.footer || params.footerText) btnV2.setFooter(params.footer || params.footerText || app.config?.footer || "");
     if (params.locationMessage) {
       await btnV2.setLocation(params.locationMessage.jpegThumbnail || params.locationMessage.thumbnail, params.locationMessage.name, params.locationMessage.address);
     } else if (params.imageMessage || params.image) {
@@ -2258,7 +2259,7 @@ export async function SerializeMessage(sock, msg) {
     const btnV2 = new ButtonV2(sock);
     btnV2.setBody(text);
     btnV2.setFooter(footer);
-    await btnV2.setLocation(location.thumbnail || location.image || location.thumb || location.jpegThumbnail || location.thumbnailUrl, location.name || title || global.bot?.name || "Location Card", location.address || `📍 ${new Date().toLocaleDateString("id-ID")}`);
+    await btnV2.setLocation(location.thumbnail || location.image || location.thumb || location.jpegThumbnail || location.thumbnailUrl, location.name || title || app.config?.name || "Location Card", location.address || `📍 ${new Date().toLocaleDateString("id-ID")}`);
     for (const b of buttons || []) {
       if (b.nativeFlowInfo || b.buttonId && b.buttonText) {
         btnV2.addRawButton(b);
@@ -2590,8 +2591,8 @@ export async function SerializeMessage(sock, msg) {
   ctx.download = async (customMedia = null) => {
     try {
       if (customMedia) return await downloadMediaNode(customMedia);
-      if (ctx.isAlbum && ctx.albumParentId && global.albumStore.has(ctx.albumParentId)) {
-        const albumData = global.albumStore.get(ctx.albumParentId);
+      if (ctx.isAlbum && ctx.albumParentId && app.caches.album.has(ctx.albumParentId)) {
+        const albumData = app.caches.album.get(ctx.albumParentId);
         if (albumData?.items?.length > 0) {
           const buffers = await Promise.all(albumData.items.map(item => downloadMediaNode(item)));
           return buffers.filter(Boolean);
@@ -2633,7 +2634,7 @@ export async function SerializeMessage(sock, msg) {
   });
   const resolveQuotedFromStore = async targetId => {
     if (!targetId) return null;
-    const store = global.msgStore || null;
+    const store = app.caches.messages || null;
     if (!store) return null;
     let cached = store.get(targetId);
     if (!cached) {

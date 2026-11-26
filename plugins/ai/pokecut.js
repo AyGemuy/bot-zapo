@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -62,7 +63,7 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
           }
         }
       }
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/pokecut`, body, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/pokecut`, body, {
         responseType: "arraybuffer",
         headers: {
           "Content-Type": "application/json",

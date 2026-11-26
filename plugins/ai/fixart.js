@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -28,8 +29,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • FixArt AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • FixArt AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *F I X A R T  A I*
@@ -77,7 +78,7 @@ Layanan render visual dan rekayasa foto berbasis kecerdasan buatan dengan fitur 
       }
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/fixart`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/fixart`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

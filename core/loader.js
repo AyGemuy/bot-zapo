@@ -1,3 +1,4 @@
+import { app } from "./state.js";
 import fs from "fs";
 import path from "path";
 import {
@@ -14,8 +15,8 @@ export class CommandLoader {
     this.beforeHandlers = [];
     this.watcher = null;
     this._timers = new Map();
-    global.loader = this;
-    global.cmd = this;
+    app.runtime.loader = this;
+    app.runtime.loader = this;
     this._ensureDir();
   }
   _ensureDir() {
@@ -64,9 +65,9 @@ export class CommandLoader {
         before: fn.before || null,
         execute: async (sock, ctx, msg) => {
           const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "").split("@")[0].split(":")[0].replace(/\D/g, "");
-          const rawOwners = [...Array.isArray(global.bot?.owner) ? global.bot.owner.flat(Infinity) : [global.bot?.owner], global.bot?.author?.number].filter(Boolean);
+          const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
           const owners = rawOwners.map(v => String(v).split("@")[0].split(":")[0].replace(/\D/g, ""));
-          const isOwner = ctx.isOwner === true || msg.key?.fromMe || ctx.isFromMe || owners.includes(cleanSenderNumber) || global.db?.user?.[ctx.sender]?.ownerAcces === true;
+          const isOwner = ctx.isOwner === true || msg.key?.fromMe || ctx.isFromMe || owners.includes(cleanSenderNumber) || app.db?.user?.[ctx.sender]?.ownerAcces === true;
           if (fn.command instanceof RegExp) {
             const withoutPrefix = ctx.prefix ? (ctx.text || "").slice(ctx.prefix.length).trim() : (ctx.text || "").trim();
             fn.command.lastIndex = 0;
@@ -77,7 +78,7 @@ export class CommandLoader {
             sock: sock,
             ctx: ctx,
             db: {
-              data: global.db?.cmd || {}
+              data: app.db?.cmd || {}
             },
             args: ctx.args || [],
             text: ctx.query || "",

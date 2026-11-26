@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/appzoneai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/appzoneai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.appZoneAi) global.db.appZoneAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.appZoneAi) app.db.appZoneAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -76,8 +77,8 @@ async function requestAppZone(payload) {
 function recordSessionMessage(chatId, messageId, updatedMessages, model) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.appZoneAi[chatId]) {
-    global.db.appZoneAi[chatId] = {
+  if (!app.db.appZoneAi[chatId]) {
+    app.db.appZoneAi[chatId] = {
       model: model || null,
       messages: [],
       msgIds: [],
@@ -86,7 +87,7 @@ function recordSessionMessage(chatId, messageId, updatedMessages, model) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.appZoneAi[chatId];
+  const s = app.db.appZoneAi[chatId];
   if (model) s.model = model;
   if (Array.isArray(updatedMessages) && updatedMessages.length > 0) {
     s.messages = updatedMessages.slice(-20);
@@ -115,12 +116,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.appZoneAi[chatId]) return;
+      if (!app.db.appZoneAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.appZoneAi[chatId];
+      const sessionData = app.db.appZoneAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.appZoneAi[chatId];
+        delete app.db.appZoneAi[chatId];
         saveDB();
         return;
       }
@@ -222,8 +223,8 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.appZoneAi[chatId]) {
-          delete global.db.appZoneAi[chatId];
+        if (app.db.appZoneAi[chatId]) {
+          delete app.db.appZoneAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan AppZone AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -269,7 +270,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         }
         mediaUrl = uploadRes.url;
       }
-      const existingSession = global.db.appZoneAi[chatId];
+      const existingSession = app.db.appZoneAi[chatId];
       const modelToUse = flags.model || existingSession?.model || undefined;
       const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
       const finalPrompt = cleanPrompt || (mediaUrl ? "Deskripsikan dan jelaskan gambar ini secara mendalam." : "Halo!");

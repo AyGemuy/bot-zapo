@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -230,7 +231,7 @@ function generateLeaderboardHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -284,8 +285,8 @@ export default {
     try {
       await ctx.react?.("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • RPG Engine`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • RPG Engine`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const rawInput = (ctx.args?.join(" ") || ctx.text || "").trim();
@@ -297,7 +298,7 @@ export default {
       if (!STATS_MAP[inputCategory]) inputCategory = "level";
       const currentStat = STATS_MAP[inputCategory];
       const targetDbKey = currentStat.key || inputCategory;
-      const usersData = global.db?.user || global.db?.data?.user || {};
+      const usersData = app.db?.user || app.db?.data?.user || {};
       const allUsers = Object.entries(usersData).filter(([, u]) => u && typeof u === "object");
       if (allUsers.length === 0) {
         await ctx.react?.("❌");

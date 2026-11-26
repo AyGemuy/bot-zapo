@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  SEARCH_V1_URL: `${global.bot?.api?.wudysoft}/api/search/twibbon/v1`,
-  SEARCH_V2_URL: `${global.bot?.api?.wudysoft}/api/search/twibbon/v2`,
-  MAKER_URL: `${global.bot?.api?.wudysoft}/api/maker/twibbon/v1`,
+  SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
+  SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
+  MAKER_URL: `${app.config?.api?.wudysoft}/api/maker/twibbon/v1`,
   TIMEOUT: 45e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
 };
@@ -98,8 +99,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Twibbon Generator`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Twibbon Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

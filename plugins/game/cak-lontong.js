@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/cak-lontong`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildCaklontongCanvasHtml(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const isSolved = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
   const statusColor = isSolved ? "#22c55e" : isTimeout ? "#ef4444" : "#f59e0b";
@@ -240,11 +241,11 @@ function buildCaklontongCanvasHtml(soal, displayClueOrAnswer, status = "QUESTION
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.caklontong) global.db.caklontong = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.caklontong) app.db.caklontong = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -253,8 +254,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -280,9 +281,9 @@ function getRawDisplayClue(answer) {
   }).join("");
 }
 async function sendNeoxrCaklontong(sock, ctx, chatId, session, textContent, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -402,12 +403,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.caklontong[chatId]) return;
+      if (!app.db.caklontong[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.caklontong[chatId];
+      const session = app.db.caklontong[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.caklontong[chatId];
+        delete app.db.caklontong[chatId];
         saveDB();
         return;
       }
@@ -421,13 +422,13 @@ export default {
       const cleanAnswer = normalizeText(session.jawaban);
       if (!cleanUser) return;
       if (cleanUser === cleanAnswer) {
-        delete global.db.caklontong[chatId];
+        delete app.db.caklontong[chatId];
         const senderJid = ctx?.sender || msg?.key?.participant;
         const senderName = ctx?.pushName || ctx?.pushname || "Pemain Cerdas";
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].money = (Number(global.db.user[senderJid].money) || 0) + 4e3;
-          global.db.user[senderJid].exp = (Number(global.db.user[senderJid].exp) || 0) + 120;
+          app.db.user[senderJid].money = (Number(app.db.user[senderJid].money) || 0) + 4e3;
+          app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 120;
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
@@ -502,9 +503,9 @@ Gunakan sudut pandang dan logika nyeleneh khas Cak Lontong!`;
       const chatId = ctx.id;
       initDB();
       if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("batal")) {
-        if (global.db.caklontong[chatId]) {
-          const session = global.db.caklontong[chatId];
-          delete global.db.caklontong[chatId];
+        if (app.db.caklontong[chatId]) {
+          const session = app.db.caklontong[chatId];
+          delete app.db.caklontong[chatId];
           saveDB();
           const surrenderCanvasHtml = buildCaklontongCanvasHtml(session.soal, session.jawaban.toUpperCase(), "REVEALED", session.deskripsi);
           const {
@@ -543,10 +544,10 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
         return ctx.reply("❌ Tidak ada sesi kuis Cak Lontong yang sedang aktif.");
       }
       if (rawText.includes("clue") || rawText.includes("bantuan") || rawText.includes("hint")) {
-        if (!global.db.caklontong[chatId]) {
+        if (!app.db.caklontong[chatId]) {
           return ctx.reply(`❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}caklontong*`);
         }
-        const session = global.db.caklontong[chatId];
+        const session = app.db.caklontong[chatId];
         const clueText = generateClue(session.jawaban);
         const clueMsg = `Hi ${userName}!
 Berikut adalah petunjuk huruf untuk teka-teki saat ini.
@@ -559,8 +560,8 @@ Berikut adalah petunjuk huruf untuk teka-teki saat ini.
 _Balas (reply) langsung pesan ini dengan jawaban logikamu!_`;
         return await sendNeoxrCaklontong(sock, ctx, chatId, session, clueMsg, quotedMsg, prefix);
       }
-      if (global.db.caklontong[chatId]) {
-        const session = global.db.caklontong[chatId];
+      if (app.db.caklontong[chatId]) {
+        const session = app.db.caklontong[chatId];
         const clueText = generateClue(session.jawaban);
         const activeMsg = `Hi ${userName}!
 Masih ada kuis Cak Lontong yang belum terpecahkan.
@@ -587,7 +588,7 @@ _Balas pesan kuis sebelumnya langsung untuk menebak._`;
         return ctx.reply("❌ Gagal memuat kuis Cak Lontong dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 120;
-      global.db.caklontong[chatId] = {
+      app.db.caklontong[chatId] = {
         index: data.index,
         soal: data.soal,
         jawaban: String(data.jawaban).trim(),
@@ -600,9 +601,9 @@ _Balas pesan kuis sebelumnya langsung untuk menebak._`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.caklontong[chatId] && Date.now() >= global.db.caklontong[chatId].expireTime) {
-          const activeSession = global.db.caklontong[chatId];
-          delete global.db.caklontong[chatId];
+        if (app.db.caklontong[chatId] && Date.now() >= app.db.caklontong[chatId].expireTime) {
+          const activeSession = app.db.caklontong[chatId];
+          delete app.db.caklontong[chatId];
           saveDB();
           const timeoutCanvasHtml = buildCaklontongCanvasHtml(activeSession.soal, activeSession.jawaban.toUpperCase(), "TIMEOUT", activeSession.deskripsi);
           const {
@@ -636,9 +637,9 @@ _Ketik \`${prefix}caklontong\` untuk bermain lagi!_`;
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
-      const clueText = generateClue(global.db.caklontong[chatId].jawaban);
-      const displayClueLetters = getRawDisplayClue(global.db.caklontong[chatId].jawaban);
-      const canvasHtml = buildCaklontongCanvasHtml(global.db.caklontong[chatId].soal, displayClueLetters, "QUESTION");
+      const clueText = generateClue(app.db.caklontong[chatId].jawaban);
+      const displayClueLetters = getRawDisplayClue(app.db.caklontong[chatId].jawaban);
+      const canvasHtml = buildCaklontongCanvasHtml(app.db.caklontong[chatId].soal, displayClueLetters, "QUESTION");
       const {
         buffer: cardBuffer,
         url: cardUrl
@@ -648,16 +649,16 @@ Pecahkan teka-teki logika nyeleneh dari Cak Lontong berikut.
 
 –  *Q U E S T I O N*
 
-"${global.db.caklontong[chatId].soal}"
+"${app.db.caklontong[chatId].soal}"
 
 –  *G A M E  I N F O*
 
-┌  ◦  *Clue* : [ ${clueText} ] (${global.db.caklontong[chatId].jawaban.length} Karakter)
+┌  ◦  *Clue* : [ ${clueText} ] (${app.db.caklontong[chatId].jawaban.length} Karakter)
 │  ◦  *Timeout* : ${TIMEOUT_SECONDS} Detik
 └  ◦  *Reward* : +Rp 4.000 | +120 EXP
 
 _Balas (reply) pesan ini langsung dengan jawaban logikamu!_`;
-      await sendNeoxrCaklontong(sock, ctx, chatId, global.db.caklontong[chatId], questionMsg, quotedMsg, prefix, cardBuffer, cardUrl);
+      await sendNeoxrCaklontong(sock, ctx, chatId, app.db.caklontong[chatId], questionMsg, quotedMsg, prefix, cardBuffer, cardUrl);
       await ctx.react("🤔");
     } catch (error) {
       console.error("[Cak Lontong Error]:", error);

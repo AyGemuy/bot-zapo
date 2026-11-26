@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/search/lyrics/v13`;
+const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -12,11 +13,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.geniusLyrics) global.db.geniusLyrics = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.geniusLyrics) app.db.geniusLyrics = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -25,8 +26,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -70,7 +71,7 @@ function extractLyricsDom(node) {
   return "";
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -251,8 +252,8 @@ async function requestLyrics(params = {}) {
 function recordSession(chatId, messageId, lastQuery, lastSongId, songTitle) {
   if (!chatId) return;
   initDB();
-  if (!global.db.geniusLyrics[chatId]) {
-    global.db.geniusLyrics[chatId] = {
+  if (!app.db.geniusLyrics[chatId]) {
+    app.db.geniusLyrics[chatId] = {
       query: lastQuery || null,
       last_song_id: lastSongId || null,
       title: songTitle || null,
@@ -262,7 +263,7 @@ function recordSession(chatId, messageId, lastQuery, lastSongId, songTitle) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.geniusLyrics[chatId];
+  const s = app.db.geniusLyrics[chatId];
   if (lastQuery) s.query = lastQuery;
   if (lastSongId) s.last_song_id = lastSongId;
   if (songTitle) s.title = songTitle;
@@ -290,12 +291,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.geniusLyrics[chatId]) return;
+      if (!app.db.geniusLyrics[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.geniusLyrics[chatId];
+      const sessionData = app.db.geniusLyrics[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.geniusLyrics[chatId];
+        delete app.db.geniusLyrics[chatId];
         saveDB();
         return;
       }
@@ -388,8 +389,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.geniusLyrics[chatId]) {
-          delete global.db.geniusLyrics[chatId];
+        if (app.db.geniusLyrics[chatId]) {
+          delete app.db.geniusLyrics[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi pencarian lirik berhasil direset!*");
         }

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 export default {
   name: "autolevelup",
@@ -12,7 +13,7 @@ export default {
     const prefix = ctx.prefix || ".";
     const senderNum = (ctx.sender || "").split("@")[0];
     if (!["on", "off", "enable", "disable", "1", "0"].includes(opt)) {
-      const isAuto = global.db?.group?.[ctx.chat]?.autolevelup !== false;
+      const isAuto = app.db?.group?.[ctx.chat]?.autolevelup !== false;
       const guideText = `Hi @${senderNum}!
 Pengaturan notifikasi kartu gambar evolusi RPG saat anggota grup naik level.
 
@@ -26,11 +27,11 @@ Pengaturan notifikasi kartu gambar evolusi RPG saat anggota grup naik level.
       });
     }
     const isEnable = ["on", "enable", "1"].includes(opt);
-    global.db.group = global.db.group || {};
-    global.db.group[ctx.chat] = global.db.group[ctx.chat] || {};
-    global.db.group[ctx.chat].autolevelup = isEnable;
+    app.db.group = app.db.group || {};
+    app.db.group[ctx.chat] = app.db.group[ctx.chat] || {};
+    app.db.group[ctx.chat].autolevelup = isEnable;
     if (typeof db?.write === "function") {
-      db.write(global.db);
+      db.write(app.db);
     }
     await ctx.react(isEnable ? "✅" : "❌");
     const groupName = ctx.groupMetadata?.subject || "Grup ini";

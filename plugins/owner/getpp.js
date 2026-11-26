@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -65,7 +66,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
         if (!clean) continue;
         if (clean.endsWith("@lid")) {
           const lidNum = clean.split("@")[0].split(":")[0];
-          const cached = global.lidPhoneCache?.get(lidNum);
+          const cached = app.caches.lidToPhone?.get(lidNum);
           if (cached) {
             clean = `${cached}@s.whatsapp.net`;
           } else if (typeof resolveLidToJid === "function") {

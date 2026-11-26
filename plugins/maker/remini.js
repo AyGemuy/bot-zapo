@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -42,7 +43,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan kualitasnya.
       } = await axios.get("https://api.termai.cc/api/tools/remini", {
         params: {
           url: imageUrlInput,
-          key: global.api?.termaiKey || "Bell409"
+          key: app.config.api?.termaiKey || "Bell409"
         },
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

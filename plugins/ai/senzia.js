@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -31,8 +32,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Senzia AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Senzia AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const helpText = `–  *S E N Z I A  A I*
@@ -71,7 +72,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         else if (lowerText.includes("i2i")) type = "i2i";
         const {
           data
-        } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/senzia`, {
+        } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/senzia`, {
           action: "models",
           type: type
         }, {
@@ -167,7 +168,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       }
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/senzia`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/senzia`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted,
   metaQuoted
@@ -13,8 +14,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Group Manager`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Group Manager`;
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const input = (ctx.args?.[0] || ctx.query || "").trim();
       const match = input.match(LINK_REGEX);
@@ -103,7 +104,7 @@ Bot sudah terdaftar dan aktif di dalam grup tersebut.
           }
           if (typeof db.ensureGroup === "function") {
             db.ensureGroup(resolvedChatId);
-            await db.write?.(global.db).catch(() => {});
+            await db.write?.(app.db).catch(() => {});
           }
           sock.sendMessage(resolvedChatId, {
             text: `Hi everyone!

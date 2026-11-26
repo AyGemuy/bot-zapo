@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -127,7 +128,7 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
       if (resolution) body.resolution = String(resolution);
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/clotheschange`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/clotheschange`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

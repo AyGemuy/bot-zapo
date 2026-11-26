@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import { simpleQuoted } from "../../lib/quoted.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/anime/shinigami`,
-  PDF_API_URL: `${global.bot?.api?.wudysoft}/api/tools/img2pdf/v2`,
+  API_URL: `${app.config?.api?.wudysoft}/api/anime/shinigami`,
+  PDF_API_URL: `${app.config?.api?.wudysoft}/api/tools/img2pdf/v2`,
   TIMEOUT: 45e3,
   PDF_TIMEOUT: 120e3,
   CHAPTERS_PER_PAGE: 15,
@@ -84,8 +85,8 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Shinigami ID`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Shinigami ID`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
 

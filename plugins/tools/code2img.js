@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -42,8 +43,8 @@ export default {
   example: "code2img --v6 --theme dracula console.log('Hello World')",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
@@ -59,7 +60,7 @@ export default {
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const apiUrl = `${global.bot?.api?.wudysoft}/api/maker/carbon/v${version}`;
+      const apiUrl = `${app.config?.api?.wudysoft}/api/maker/carbon/v${version}`;
       const bodyPayload = {
         code: codeText,
         ...rest

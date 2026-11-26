@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   jidNormalizedUser,
   areJidsSameUser
@@ -35,17 +36,17 @@ export default {
       if (rawVoter && !rawVoter.endsWith("@g.us")) voterSet.add(jidNormalizedUser(rawVoter));
       const alt = m.key?.participantAlt || m.key?.remoteJidAlt;
       if (alt) voterSet.add(jidNormalizedUser(alt));
-      global._pollVoterHistory = global._pollVoterHistory || new Map();
+      app.sessions.pollVoters = app.sessions.pollVoters || new Map();
       const voterKey = [...voterSet].find(j => j.endsWith("@s.whatsapp.net")) || [...voterSet][0] || ctx.sender;
       const historyKey = `${creationMsgKey.id}_${voterKey}`;
-      const prevVotes = global._pollVoterHistory.get(historyKey) || [];
+      const prevVotes = app.sessions.pollVoters.get(historyKey) || [];
       const currentVotes = [...selectedNames];
-      global._pollVoterHistory.set(historyKey, currentVotes);
+      app.sessions.pollVoters.set(historyKey, currentVotes);
       const newlyAddedHash = currentVotes.find(n => !prevVotes.includes(n));
       if (!newlyAddedHash) return true;
       let responseText = newlyAddedHash || "";
-      if (global.pollMappings?.[creationMsgKey.id]) {
-        const mapped = global.pollMappings[creationMsgKey.id].options?.find(o => o.name === responseText);
+      if (app.sessions.pollMappings?.[creationMsgKey.id]) {
+        const mapped = app.sessions.pollMappings[creationMsgKey.id].options?.find(o => o.name === responseText);
         if (mapped?.id || mapped?.cmd) {
           responseText = mapped.id || mapped.cmd;
         }
@@ -56,11 +57,11 @@ export default {
         const resolved = await resolveLidToJid(activeVoter, sock, null, ctx.participants || []).catch(() => null);
         if (resolved && !resolved.endsWith("@lid")) activeVoter = resolved;
       }
-      global.botEventLocks = global.botEventLocks || new Set();
+      app.runtime.eventLocks = app.runtime.eventLocks || new Set();
       const lockKey = `poll_action:${creationMsgKey.id}_${activeVoter}_${newlyAddedHash}`;
-      if (global.botEventLocks.has(lockKey)) return true;
-      global.botEventLocks.add(lockKey);
-      setTimeout(() => global.botEventLocks.delete(lockKey), 3e3);
+      if (app.runtime.eventLocks.has(lockKey)) return true;
+      app.runtime.eventLocks.add(lockKey);
+      setTimeout(() => app.runtime.eventLocks.delete(lockKey), 3e3);
       const voterNum = (activeVoter || "").split("@")[0] || ctx.senderNumber || "User";
       console.log(chalk.gray(`[ POLL ] `) + chalk.cyan(`@${voterNum}`) + chalk.gray(` memilih: `) + chalk.greenBright.bold(`"${responseText}"`));
       const isFromMe = areJidsSameUser(activeVoter, sock.user?.id);
@@ -79,12 +80,12 @@ export default {
       };
       const fakeCtx = await SerializeMessage(sock, fakeMsg);
       if (fakeCtx) {
-        fakeCtx.loader = cmd || global.loader;
+        fakeCtx.loader = cmd || app.runtime.loader;
         fakeCtx.isPollVote = true;
         fakeCtx.text = responseText;
         fakeCtx.body = responseText;
         UpsertMsgHandle(sock, fakeMsg, fakeCtx, {
-          cmd: cmd || global.loader
+          cmd: cmd || app.runtime.loader
         }).catch(err => {
           console.error(chalk.red("[POLL EXEC ERROR]"), err.message);
         });

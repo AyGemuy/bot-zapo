@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExifImg,
@@ -6,8 +7,8 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_URL_STATIC = `${global.bot?.api?.wudysoft}/api/maker/brat/v1`;
-const BASE_URL_VIDEO = `${global.bot?.api?.wudysoft}/api/maker/brat/video`;
+const BASE_URL_STATIC = `${app.config?.api?.wudysoft}/api/maker/brat/v1`;
+const BASE_URL_VIDEO = `${app.config?.api?.wudysoft}/api/maker/brat/video`;
 
 function parseBratFlags(input = "") {
   const flags = {};
@@ -84,8 +85,8 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
       let [mainText, customPack, customAuthor] = cleanText.split("|").map(s => s.trim());
       if (!mainText) mainText = cleanText;
       const exif = {
-        packname: flags.pack || customPack || global.bot?.name || "Wudysoft Bot",
-        author: flags.author || customAuthor || global.bot?.author?.name || "Brat Maker",
+        packname: flags.pack || customPack || app.config?.name || "Wudysoft Bot",
+        author: flags.author || customAuthor || app.config?.author?.name || "Brat Maker",
         categories: flags.emojis ? String(flags.emojis).split(",") : ["🟩"]
       };
       let mediaBuffer = null;

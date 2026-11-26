@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const COMMODITIES = {
@@ -46,7 +47,7 @@ const COMMODITIES = {
 };
 
 function getDailyMarket() {
-  if (!global.db.market || Date.now() - (global.db.market.lastUpdate || 0) > 864e5) {
+  if (!app.db.market || Date.now() - (app.db.market.lastUpdate || 0) > 864e5) {
     const prices = {};
     for (const [key, item] of Object.entries(COMMODITIES)) {
       const multiplier = .6 + Math.random() * 1.2;
@@ -56,13 +57,13 @@ function getDailyMarket() {
         pct: Math.round(Math.abs(multiplier - 1) * 100)
       };
     }
-    global.db.market = {
+    app.db.market = {
       prices: prices,
       lastUpdate: Date.now()
     };
-    if (typeof db?.write === "function") db.write(global.db);
+    if (typeof db?.write === "function") db.write(app.db);
   }
-  return global.db.market.prices;
+  return app.db.market.prices;
 }
 
 function generateMarketHTML(prices, userInv) {
@@ -114,7 +115,7 @@ function generateMarketHTML(prices, userInv) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -180,7 +181,7 @@ export default {
           return ctx.reply(`❌ Komoditas *${itemKey}* tidak terdaftar di bursa.`);
         }
         db.ensureUser(sender, ctx.pushName);
-        const user = global.db.user[sender];
+        const user = app.db.user[sender];
         const prices = getDailyMarket();
         const itemInfo = COMMODITIES[itemKey];
         const owned = user.inventory?.[itemInfo.cat]?.[itemKey] || 0;
@@ -191,7 +192,7 @@ export default {
         const totalPrice = prices[itemKey].price * sellQty;
         user.inventory[itemInfo.cat][itemKey] -= sellQty;
         user.money = (Number(user.money) || 0) + totalPrice;
-        db.write(global.db);
+        db.write(app.db);
         return ctx.reply(`💰 *TRANSAKSI BURSA SELESAI!*\n\nBerhasil melepas *${sellQty}x ${itemInfo.name}* seharga *Rp ${totalPrice.toLocaleString("id-ID")}*!\nSaldo telah ditambahkan.`);
       }
     } catch (e) {
@@ -201,7 +202,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const prices = getDailyMarket();
       const html = generateMarketHTML(prices, user.inventory || {});

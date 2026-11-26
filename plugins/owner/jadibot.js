@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import db from "../../data/db.js";
@@ -10,14 +11,14 @@ import {
   getJadiBotsList,
   cleanJadibotSession
 } from "../../core/jadibot.js";
-global.jadibotTimers = global.jadibotTimers || new Map();
+app.jadibot.timers = app.jadibot.timers || new Map();
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.jadibot) global.db.jadibot = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.jadibot) app.db.jadibot = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -26,18 +27,18 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function clearJadibotSession(sock, targetKey, autoDelete = true) {
   initDB();
-  if (global.jadibotTimers.has(targetKey)) {
-    const timer = global.jadibotTimers.get(targetKey);
+  if (app.jadibot.timers.has(targetKey)) {
+    const timer = app.jadibot.timers.get(targetKey);
     clearTimeout(timer);
-    global.jadibotTimers.delete(targetKey);
+    app.jadibot.timers.delete(targetKey);
   }
-  const session = global.db.jadibot[targetKey];
+  const session = app.db.jadibot[targetKey];
   if (!session) return;
   if (autoDelete && session.msgKey && sock) {
     try {
@@ -46,7 +47,7 @@ async function clearJadibotSession(sock, targetKey, autoDelete = true) {
       });
     } catch (_) {}
   }
-  delete global.db.jadibot[targetKey];
+  delete app.db.jadibot[targetKey];
   saveDB();
 }
 
@@ -79,8 +80,8 @@ export default {
       initDB();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const senderNum = sender?.split("@")[0]?.replace(/\D/g, "");
-      if (!senderNum || !global.db.jadibot[senderNum]) return false;
-      const session = global.db.jadibot[senderNum];
+      if (!senderNum || !app.db.jadibot[senderNum]) return false;
+      const session = app.db.jadibot[senderNum];
       const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
       const userText = (ctx?.text || ctx?.body || msg?.message?.conversation || "").trim().toLowerCase();
       const isQuoting = quotedStanzaId && session.msgKey?.id === quotedStanzaId;
@@ -121,8 +122,8 @@ export default {
       targetNum = "62" + targetNum.slice(1);
     }
     const targetPrivateJid = `${targetNum}@s.whatsapp.net`;
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Jadibot Manager`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Jadibot Manager`;
     if (["clean", "cleansession", "cs"].includes(subCmd) || command === "cleanbot") {
       let cleanTarget = targetNum;
       if (!isOwner && cleanTarget !== myNum) {
@@ -425,7 +426,7 @@ export default {
           });
           if (sentMsg?.key) {
             initDB();
-            global.db.jadibot[targetNum] = {
+            app.db.jadibot[targetNum] = {
               chatId: targetPrivateJid,
               msgKey: sentMsg.key,
               mode: "qr",
@@ -433,9 +434,9 @@ export default {
             };
             saveDB();
             const timer = setTimeout(async () => {
-              if (global.db.jadibot[targetNum]) {
-                const s = global.db.jadibot[targetNum];
-                delete global.db.jadibot[targetNum];
+              if (app.db.jadibot[targetNum]) {
+                const s = app.db.jadibot[targetNum];
+                delete app.db.jadibot[targetNum];
                 saveDB();
                 if (attempt >= max) {
                   await deleteJadiBot(targetNum);
@@ -446,9 +447,9 @@ export default {
                   });
                 } catch (_) {}
               }
-              global.jadibotTimers.delete(targetNum);
+              app.jadibot.timers.delete(targetNum);
             }, 30 * 1e3);
-            global.jadibotTimers.set(targetNum, timer);
+            app.jadibot.timers.set(targetNum, timer);
           }
         }
       });
@@ -524,7 +525,7 @@ export default {
           }
           if (sentMsg?.key) {
             initDB();
-            global.db.jadibot[targetNum] = {
+            app.db.jadibot[targetNum] = {
               chatId: targetPrivateJid,
               msgKey: sentMsg.key,
               mode: "pair",
@@ -533,9 +534,9 @@ export default {
             };
             saveDB();
             const timer = setTimeout(async () => {
-              if (global.db.jadibot[targetNum]) {
-                const s = global.db.jadibot[targetNum];
-                delete global.db.jadibot[targetNum];
+              if (app.db.jadibot[targetNum]) {
+                const s = app.db.jadibot[targetNum];
+                delete app.db.jadibot[targetNum];
                 saveDB();
                 if (attempt >= max) {
                   await deleteJadiBot(targetNum);
@@ -546,9 +547,9 @@ export default {
                   });
                 } catch (_) {}
               }
-              global.jadibotTimers.delete(targetNum);
+              app.jadibot.timers.delete(targetNum);
             }, 120 * 1e3);
-            global.jadibotTimers.set(targetNum, timer);
+            app.jadibot.timers.set(targetNum, timer);
           }
         }
       });

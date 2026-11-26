@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/orion-ai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/orion-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -14,11 +15,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.orionAi) global.db.orionAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.orionAi) app.db.orionAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -77,8 +78,8 @@ async function requestOrion(payload) {
 function recordSessionMessage(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.orionAi[chatId]) {
-    global.db.orionAi[chatId] = {
+  if (!app.db.orionAi[chatId]) {
+    app.db.orionAi[chatId] = {
       chatId: null,
       chatModel: null,
       imageModel: null,
@@ -88,7 +89,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.orionAi[chatId];
+  const s = app.db.orionAi[chatId];
   if (sessionData.chatId !== undefined) s.chatId = sessionData.chatId;
   if (sessionData.chatModel !== undefined) s.chatModel = sessionData.chatModel;
   if (sessionData.imageModel !== undefined) s.imageModel = sessionData.imageModel;
@@ -116,12 +117,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.orionAi[chatId]) return;
+      if (!app.db.orionAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.orionAi[chatId];
+      const sessionData = app.db.orionAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.orionAi[chatId];
+        delete app.db.orionAi[chatId];
         saveDB();
         return;
       }
@@ -229,8 +230,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.orionAi[chatId]) {
-          delete global.db.orionAi[chatId];
+        if (app.db.orionAi[chatId]) {
+          delete app.db.orionAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Orion AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -339,7 +340,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
         await ctx.react("🎨");
         return;
       }
-      const existingSession = global.db.orionAi[chatId];
+      const existingSession = app.db.orionAi[chatId];
       const chatModelToUse = flags.chatModel || flags.model || existingSession?.chatModel || null;
       const chatIdToUse = flags.chatId || existingSession?.chatId || null;
       const bodyPayload = {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -7,22 +8,22 @@ import {
 } from "../../lib/quoted.js";
 const UPSCALE_VERSIONS = [{
   version: "v38",
-  url: `${global.bot?.api?.wudysoft}/api/tools/upscale/v38`,
+  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v38`,
   paramKey: "image",
   extractUrl: data => data?.result?.file_url || (typeof data?.result === "string" ? data.result : null)
 }, {
   version: "v37",
-  url: `${global.bot?.api?.wudysoft}/api/tools/upscale/v37`,
+  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v37`,
   paramKey: "image",
   extractUrl: data => data?.result || data?.images?.[0]?.url
 }, {
   version: "v35",
-  url: `${global.bot?.api?.wudysoft}/api/tools/upscale/v35`,
+  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v35`,
   paramKey: "imageUrl",
   extractUrl: data => data?.result || data?.info?.raw_response?.res?.image?.url
 }, {
   version: "v33",
-  url: `${global.bot?.api?.wudysoft}/api/tools/upscale/v33`,
+  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v33`,
   paramKey: "imageUrl",
   extractUrl: data => typeof data?.result === "string" ? data.result : null
 }];
@@ -114,7 +115,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
             primaryImage = await sock.profilePictureUrl(target, "image");
           }
         } catch {
-          primaryImage = global.bot?.media?.avatar || null;
+          primaryImage = app.config?.media?.avatar || null;
         }
       }
       if (!primaryImage) {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -11,7 +12,7 @@ import {
 import {
   webpToPNG
 } from "../../lib/media.js";
-const BASE_API = global.bot?.api?.wudysoft || "";
+const BASE_API = app.config?.api?.wudysoft || "";
 const PRIMARY_API = `${BASE_API}/api/maker/memegen/v1`;
 
 function encodeMemegen(text = "") {
@@ -85,8 +86,8 @@ export default {
       }
       if (rest.top) topText = String(rest.top).trim();
       if (rest.bottom) bottomText = String(rest.bottom).trim();
-      const customPack = rest.pack || rest.packname || (rest.wm ? String(rest.wm).split("|")[0] : "") || global.bot?.name || "Wudysoft Bot";
-      const customAuthor = rest.author || (rest.wm ? String(rest.wm).split("|")[1] : "") || global.bot?.author?.name || "Wudysoft";
+      const customPack = rest.pack || rest.packname || (rest.wm ? String(rest.wm).split("|")[0] : "") || app.config?.name || "Wudysoft Bot";
+      const customAuthor = rest.author || (rest.wm ? String(rest.wm).split("|")[1] : "") || app.config?.author?.name || "Wudysoft";
       let imageUrl = rest.link || rest.url || rest.image || "";
       if (!imageUrl && !isMedia && !topText && !bottomText) {
         return ctx.reply(`–  *S M E M E*

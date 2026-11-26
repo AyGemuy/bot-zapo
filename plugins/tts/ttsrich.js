@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   spawn
 } from "child_process";
@@ -10,7 +11,7 @@ import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v54`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
   DEFAULT_ANIME_VOICE: "anime-girl",
   DEFAULT_LANG: "english",
@@ -23,11 +24,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.anyToSpeech) global.db.anyToSpeech = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.anyToSpeech) app.db.anyToSpeech = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -36,7 +37,7 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function parseFlags(rawStr = "") {
@@ -358,8 +359,8 @@ export default {
   example: "ttsrich Halo semua, ini demo visualizer\n" + "ttsrich --anime Konnichiwa minna!\n" + "ttsrich --voice Kore --lang indonesian Selamat pagi",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const stamp = Date.now();
@@ -378,7 +379,7 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.anyToSpeech[senderId] || null;
+      const userSession = app.db.anyToSpeech[senderId] || null;
       const {
         flags,
         cleanText
@@ -439,8 +440,8 @@ export default {
       if (!buf.length) throw new Error("Hasil konversi ffmpeg kosong.");
       const base64 = buf.toString("base64");
       const sizeKb = (buf.length / 1024).toFixed(1);
-      if (!global.db.anyToSpeech[senderId]) {
-        global.db.anyToSpeech[senderId] = {
+      if (!app.db.anyToSpeech[senderId]) {
+        app.db.anyToSpeech[senderId] = {
           voice: selectedVoice,
           name: flags.name || selectedVoice,
           anime: isAnime,
@@ -448,8 +449,8 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.anyToSpeech[senderId].voice = selectedVoice;
-        global.db.anyToSpeech[senderId].updatedAt = Date.now();
+        app.db.anyToSpeech[senderId].voice = selectedVoice;
+        app.db.anyToSpeech[senderId].updatedAt = Date.now();
       }
       saveDB();
       const displayName = flags.name || userSession?.name || selectedVoice;

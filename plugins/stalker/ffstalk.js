@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -39,8 +40,8 @@ export default {
     try {
       const text = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • Free Fire Stalker`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • Free Fire Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const uidMatch = text.match(/\b\d{6,12}\b/);
       const uid = uidMatch ? uidMatch[0] : null;
@@ -48,7 +49,7 @@ export default {
         return ctx.reply(`–  *F R E E  F I R E  S T A L K*\n\n` + `Silakan masukkan UID Free Fire akun target yang ingin diperiksa.\n\n` + `┌  ◦  *Format* : ${prefix}stalkff <uid>\n` + `└  ◦  *Contoh* : ${prefix}stalkff 12345678`);
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const apiUrl = `${global.bot?.api?.wudysoft}/api/stalker/free-fire/v4?uid=${encodeURIComponent(uid)}`;
+      const apiUrl = `${app.config?.api?.wudysoft}/api/stalker/free-fire/v4?uid=${encodeURIComponent(uid)}`;
       const {
         data: res
       } = await axios.get(apiUrl, {

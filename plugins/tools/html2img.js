@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -11,8 +12,8 @@ export default {
   example: "html2img <h1>Halo Dunia</h1> [--v 5] [--width 800] [--height 600]",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       let htmlCode = "";
       let flagText = ctx.args?.join(" ") || "";
@@ -88,7 +89,7 @@ export default {
         length: 26
       }, (_, i) => i + 1);
       const versionQueue = [requestedVersion, ...allVersions.filter(v => v !== requestedVersion)];
-      const rawApi = global.bot?.api?.wudysoft || "";
+      const rawApi = app.config?.api?.wudysoft || "";
       const apiBase = rawApi.replace(/\/+$/, "");
       let finalImageUrl = null;
       let usedVersion = null;

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -28,8 +29,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • MagicEraser AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • MagicEraser AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *M A G I C  E R A S E R*
@@ -64,7 +65,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
       }
       const {
         data
-      } = await axios.get(`${global.bot?.api?.wudysoft}/api/ai/magiceraser/v2`, {
+      } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magiceraser/v2`, {
         params: params,
         headers: {
           "User-Agent": CONFIG.USER_AGENT

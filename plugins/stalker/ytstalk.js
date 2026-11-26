@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -19,8 +20,8 @@ export default {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • YouTube Stalker`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • YouTube Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(`–  *Y O U T U B E  S T A L K*\n\n` + `Silakan masukkan username atau handle channel YouTube yang ingin Anda periksa.\n\n` + `┌  ◦  *Format* : ${prefix}ytstalk <handle/username>\n` + `└  ◦  *Contoh* : ${prefix}ytstalk wonaaay`);

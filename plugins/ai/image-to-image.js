@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -28,8 +29,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Image-to-Image AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Image-to-Image AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *I M A G E  T O  I M A G E*
@@ -78,7 +79,7 @@ Layanan manipulasi dan transformasi visual kecerdasan buatan berbasis multi-turn
       }
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/image-to-image`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/image-to-image`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

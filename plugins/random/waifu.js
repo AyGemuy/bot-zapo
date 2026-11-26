@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_API = `${global.bot?.api?.wudysoft}/api/anime/waifu`;
+const BASE_API = `${app.config?.api?.wudysoft}/api/anime/waifu`;
 
 function parseFlags(input) {
   const flags = {};
@@ -53,7 +54,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const {
@@ -259,7 +260,7 @@ Gambar waifu acak berhasil dimuat.`;
           },
           limited_time_offer: {
             text: `✦ ${botName} - Anime Waifu Collection ✦`,
-            url: bannerImage || `${global.bot?.api?.wudysoft || ""}`,
+            url: bannerImage || `${app.config?.api?.wudysoft || ""}`,
             copy_code: bannerImage || "",
             expiration_time: Date.now() + 3600 * 1e3
           }

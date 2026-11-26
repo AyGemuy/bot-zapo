@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -28,35 +29,35 @@ const CURSE_TYPES = {
 };
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.curses) global.db.curses = {};
-  if (!global.db.wards) global.db.wards = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.curses) app.db.curses = {};
+  if (!app.db.wards) app.db.wards = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0
     };
   }
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 
 function getUserExp(jid) {
   if (!jid) return 0;
   initDB(jid);
-  return global.db.user[jid].exp || 0;
+  return app.db.user[jid].exp || 0;
 }
 export default {
   name: "santet",
@@ -74,11 +75,11 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const curse = global.db.curses[senderJid];
+      const curse = app.db.curses[senderJid];
       if (!curse) return;
       const now = Date.now();
       if (now > curse.expireAt) {
-        delete global.db.curses[senderJid];
+        delete app.db.curses[senderJid];
         saveDB();
         const endText = `–  *C U R S E  E N D E D*
 
@@ -120,8 +121,8 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Shaman Clinic`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Shaman Clinic`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
@@ -130,7 +131,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -163,7 +164,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       if (command === "pagargaib" || command === "jimat") {
         const WARD_COST = 200;
         const now = Date.now();
-        const activeWard = global.db.wards[senderJid];
+        const activeWard = app.db.wards[senderJid];
         if (activeWard && activeWard.expireAt > now) {
           const sisaMenit = Math.ceil((activeWard.expireAt - now) / 6e4);
           return ctx.reply(`–  *P A G A R  G A I B*
@@ -183,7 +184,7 @@ Modal mahar tidak mencukupi.
         }
         addExp(senderJid, -WARD_COST);
         const expireAt = now + 24 * 60 * 60 * 1e3;
-        global.db.wards[senderJid] = {
+        app.db.wards[senderJid] = {
           expireAt: expireAt,
           wardName: "Rajah Kebal Santet"
         };
@@ -219,7 +220,7 @@ Perisai pagar gaib berhasil diaktifkan.
         const target = mentioned[0] || senderJid;
         const isSelf = target === senderJid;
         initDB(target);
-        if (!global.db.curses[target]) {
+        if (!app.db.curses[target]) {
           return ctx.reply(isSelf ? "✨ Tubuh Anda bersih, tidak ada hawa santet yang menempel." : `✨ Sahabat @${target.split("@")[0]} bersih dan tidak sedang terkena santet apapun.`, {
             mentions: [target]
           });
@@ -234,8 +235,8 @@ Biaya infak ruqyah tidak mencukupi.
 └  ◦  *Your EXP* : ${getUserExp(senderJid)} EXP`);
         }
         addExp(senderJid, -RUQYAH_COST);
-        const curseData = global.db.curses[target];
-        delete global.db.curses[target];
+        const curseData = app.db.curses[target];
+        delete app.db.curses[target];
         saveDB();
         const body = `–  *R U Q Y A H*
 
@@ -262,22 +263,22 @@ Pengaruh santet telah dinetralisir sepenuhnya.`;
         const target = mentioned[0] || senderJid;
         const now = Date.now();
         initDB(target);
-        const targetWard = global.db.wards[target];
+        const targetWard = app.db.wards[target];
         let statusWard = "Tidak ada";
         if (targetWard && targetWard.expireAt > now) {
           const sisaMenit = Math.ceil((targetWard.expireAt - now) / 6e4);
           statusWard = `${targetWard.wardName} (${sisaMenit}m)`;
         } else if (targetWard && targetWard.expireAt <= now) {
-          delete global.db.wards[target];
+          delete app.db.wards[target];
           saveDB();
         }
-        const targetCurse = global.db.curses[target];
+        const targetCurse = app.db.curses[target];
         let statusCurse = "Bersih";
         if (targetCurse && targetCurse.expireAt > now) {
           const sisaMenit = Math.ceil((targetCurse.expireAt - now) / 6e4);
           statusCurse = `${targetCurse.curseName} (${sisaMenit}m)`;
         } else if (targetCurse && targetCurse.expireAt <= now) {
-          delete global.db.curses[target];
+          delete app.db.curses[target];
           saveDB();
         }
         const body = `–  *T E R A W A N G*
@@ -301,7 +302,7 @@ Ketik *${prefix}ruqyah* jika ada kutukan yang terdeteksi.`;
           })
         }];
         return await sendInteractive(body, botFooter, buttons, {
-          mentions: [target, ...global.db.curses[target] ? [global.db.curses[target].casterJid] : []],
+          mentions: [target, ...app.db.curses[target] ? [app.db.curses[target].casterJid] : []],
           title: `✦ Penerawangan Gaib ✦`
         });
       }
@@ -411,10 +412,10 @@ Mahar tidak mencukupi untuk ${selectedCurse.name}.
 └  ◦  *Your EXP* : ${userExp} EXP`);
         }
         const now = Date.now();
-        const targetWard = global.db.wards[target];
+        const targetWard = app.db.wards[target];
         if (targetWard && targetWard.expireAt > now) {
           addExp(senderJid, -selectedCurse.cost);
-          global.db.curses[senderJid] = {
+          app.db.curses[senderJid] = {
             casterJid: target,
             curseType: selectedCurse.id,
             curseName: selectedCurse.name,
@@ -443,14 +444,14 @@ Kutukan ${selectedCurse.name} kini berbalik menghantam pengirim sendiri.`;
             title: `✦ Santet Memantul Balik ✦`
           });
         }
-        const targetCurse = global.db.curses[target];
+        const targetCurse = app.db.curses[target];
         if (targetCurse && targetCurse.expireAt > now) {
           return ctx.reply(`⚠️ Target @${target.split("@")[0]} masih menanggung kutukan santet lain. Tunggu sampai masa kutukannya habis.`, {
             mentions: [target]
           });
         }
         addExp(senderJid, -selectedCurse.cost);
-        global.db.curses[target] = {
+        app.db.curses[target] = {
           casterJid: senderJid,
           curseType: selectedCurse.id,
           curseName: selectedCurse.name,

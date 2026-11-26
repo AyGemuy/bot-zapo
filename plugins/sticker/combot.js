@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExif,
@@ -11,7 +12,7 @@ import {
   stickerPack
 } from "../../lib/pack.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/sticker/combot`,
+  API_URL: `${app.config?.api?.wudysoft}/api/sticker/combot`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -143,9 +144,9 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Combot Stickers`;
-      const authorName = global.bot?.author?.name || "Combot Stickers";
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Combot Stickers`;
+      const authorName = app.config?.author?.name || "Combot Stickers";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

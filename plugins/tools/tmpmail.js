@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import * as cheerio from "cheerio";
 import {
   simpleQuoted,
   metaQuoted
 } from "../../lib/quoted.js";
-const BASE_URL = `${global.bot?.api?.wudysoft}/api/mails/v40`;
+const BASE_URL = `${app.config?.api?.wudysoft}/api/mails/v40`;
 const formatSize = bytes => {
   if (!bytes || isNaN(bytes)) return "0 B";
   const k = 1024;
@@ -20,14 +21,14 @@ export default {
   execute: async (sock, ctx, msg) => {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
-    const channelUrl = global.bot?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
-    const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.thumb || "https://picsum.photos/seed/email/800/400";
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
+    const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+    const bannerMedia = app.config?.media?.banner1 || app.config?.media?.thumb || "https://picsum.photos/seed/email/800/400";
     const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const baseContextInfo = {
       mentionedJid: [ctx.sender],
-      ...global.bot?.utils?.contextInfo || {
+      ...app.config?.utils?.contextInfo || {
         forwardingScore: 999,
         isForwarded: true
       }

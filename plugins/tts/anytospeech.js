@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,7 +8,7 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v54`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
   DEFAULT_ANIME_VOICE: "anime-girl",
   DEFAULT_LANG: "english",
@@ -17,11 +18,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.anyToSpeech) global.db.anyToSpeech = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.anyToSpeech) app.db.anyToSpeech = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,8 +31,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -82,8 +83,8 @@ export default {
   example: "anytospeech --anime --list\nanytospeech Halo selamat pagi\nanytospeech --info\nanytospeech --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -91,14 +92,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.anyToSpeech[senderId] || null;
+      const userSession = app.db.anyToSpeech[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.anyToSpeech[senderId]) {
-          delete global.db.anyToSpeech[senderId];
+        if (app.db.anyToSpeech[senderId]) {
+          delete app.db.anyToSpeech[senderId];
           saveDB();
         }
         return ctx.reply(`– *A N Y  T O  S P E E C H*\n\n` + `┌ ◦ *Status* : Sesi karakter & model suara berhasil direset\n` + `│ ◦ *Default Mode* : Standard (${CONFIG.DEFAULT_VOICE})\n` + `└ ◦ *Action* : Ketik ${prefix}anytospeech --list untuk memilih karakter baru.\n\n` + `${footer}`);
@@ -123,7 +124,7 @@ export default {
           provider: flags.provider || userSession?.provider || "gemini",
           updatedAt: Date.now()
         };
-        global.db.anyToSpeech[senderId] = newSession;
+        app.db.anyToSpeech[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *A N Y  T O  S P E E C H*\n\n` + `┌ ◦ *Model Voice* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Mode* : ${isAnime ? "Anime / Famous" : "Standard TTS"}\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}anytospeech <teks> untuk mulai berbicara._\n\n` + `${footer}`);
@@ -259,8 +260,8 @@ export default {
       if (!audioUrl) {
         throw new Error(data?.error || data?.result?.message || "Gagal mendapatkan URL audio.");
       }
-      if (!global.db.anyToSpeech[senderId]) {
-        global.db.anyToSpeech[senderId] = {
+      if (!app.db.anyToSpeech[senderId]) {
+        app.db.anyToSpeech[senderId] = {
           voice: selectedVoice,
           name: flags.name || selectedVoice,
           anime: isAnime,
@@ -268,8 +269,8 @@ export default {
           updatedAt: Date.now()
         };
       } else {
-        global.db.anyToSpeech[senderId].voice = selectedVoice;
-        global.db.anyToSpeech[senderId].updatedAt = Date.now();
+        app.db.anyToSpeech[senderId].voice = selectedVoice;
+        app.db.anyToSpeech[senderId].updatedAt = Date.now();
       }
       saveDB();
       await sendPTT(sock, targetJid, audioUrl, quotedMsg);

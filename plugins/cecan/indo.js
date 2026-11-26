@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -151,8 +152,8 @@ export default {
         cleanPrompt
       } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • Cecan Gallery`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();
       const cecanDb = await fetchCecanData();

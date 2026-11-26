@@ -1,0 +1,60 @@
+// Menangkap output console ke ring buffer (untuk halaman Live Log) tanpa mengubah output asli.
+import { EventEmitter } from "events";
+import util from "util";
+
+const MAX = 3000;
+const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
+// token JWT/Turso, header Bearer, dan parameter token umum tidak boleh bocor ke dashboard
+const SECRETS = [
+  [/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/g, "[token-disembunyikan]"],
+  [/(authToken|auth_token|token|apikey|api_key|password|secret)(["']?\s*[:=]\s*["']?)([A-Za-z0-9_\-./+=]{12,})/gi, "$1$2[disembunyikan]"],
+  [/(Bearer\s+)[A-Za-z0-9_\-./+=]{12,}/gi, "$1[disembunyikan]"]
+];
+
+export const logBus = new EventEmitter();
+logBus.setMaxListeners(0);
+const buffer = [];
+let seq = 0;
+
+export const stripAnsi = s => String(s).replace(ANSI, "");
+export const redact = s => SECRETS.reduce((t, [re, rep]) => t.replace(re, rep), String(s));
+
+function guessLevel(text, fallback) {
+  if (fallback !== "info") return fallback;
+  if (/\b(ERROR|ERR\b|FATAL|UNCAUGHT|UNHANDLED|ANTI-CRASH|gagal|failed)\b|✗|❌/i.test(text)) return "error";
+  if (/\b(WARN|WARNING|PERINGATAN|RECONNECT|dihentikan|ditutup)\b/i.test(text)) return "warn";
+  if (/\b(CONNECTED|BERHASIL|SUCCESS|LOADED|ONLINE)\b|✓|✅/i.test(text)) return "ok";
+  return "info";
+}
+
+export function pushLog(level, args) {
+  let raw;
+  try { raw = util.format(...args); } catch { raw = args.map(String).join(" "); }
+  raw = redact(raw);
+  const text = stripAnsi(raw);
+  if (!text.trim()) return null;
+  const entry = { id: ++seq, ts: Date.now(), level: guessLevel(text, level), text, raw };
+  buffer.push(entry);
+  if (buffer.length > MAX) buffer.splice(0, buffer.length - MAX);
+  logBus.emit("log", entry);
+  return entry;
+}
+
+let installed = false;
+export function installLogCapture() {
+  if (installed) return;
+  installed = true;
+  for (const [m, level] of [["log", "info"], ["info", "info"], ["warn", "warn"], ["error", "error"], ["debug", "info"]]) {
+    const orig = console[m].bind(console);
+    console[m] = (...a) => { try { pushLog(level, a); } catch {} orig(...a); };
+  }
+}
+
+export const getLogs = ({ since = 0, limit = 500, level, q } = {}) => {
+  let list = buffer.filter(e => e.id > since);
+  if (level && level !== "all") list = list.filter(e => e.level === level);
+  if (q) { const n = String(q).toLowerCase(); list = list.filter(e => e.text.toLowerCase().includes(n)); }
+  return list.slice(-limit);
+};
+export const clearLogs = () => { buffer.length = 0; };
+export const lastLogId = () => seq;

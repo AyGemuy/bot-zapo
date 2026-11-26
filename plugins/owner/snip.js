@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -79,8 +80,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Syntax Highlighter`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Syntax Highlighter`;
       const supportedLanguages = ["javascript", "js", "typescript", "ts", "python", "py", "html", "css", "json", "php", "java", "cpp", "c", "csharp", "go", "golang", "rust", "sql", "bash", "sh", "markdown"];
       let language = "javascript";
       let codeContent = "";

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const WEAPON_DATA = {
@@ -265,7 +266,7 @@ function generateArmoryHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -357,7 +358,7 @@ async function renderArmoryHUD(user, userName, statusMsg = "") {
 }
 async function handleEquipAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   user.equipped = user.equipped || {
     weapon: null,
     armor: null
@@ -373,7 +374,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       if (!user.equipped.weapon) return ctx.reply("⚠️ Kamu sedang tidak memasang senjata apapun.");
       const old = user.equipped.weapon;
       user.equipped.weapon = null;
-      db.write(global.db);
+      db.write(app.db);
       const hud = await renderArmoryHUD(user, userName, `Senjata ${WEAPON_DATA[old]?.name || old} berhasil dilepas.`);
       return ctx.reply(`🔓 Senjata *${WEAPON_DATA[old]?.name || old}* telah dilepas kembali ke tas.`);
     }
@@ -381,14 +382,14 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       if (!user.equipped.armor) return ctx.reply("⚠️ Kamu sedang tidak memakai baju zirah apapun.");
       const old = user.equipped.armor;
       user.equipped.armor = null;
-      db.write(global.db);
+      db.write(app.db);
       const hud = await renderArmoryHUD(user, userName, `Baju zirah ${ARMOR_DATA[old]?.name || old} berhasil dilepas.`);
       return ctx.reply(`🔓 Zirah *${ARMOR_DATA[old]?.name || old}* telah dilepas kembali ke tas.`);
     }
     if (target === "all" || target === "semua") {
       user.equipped.weapon = null;
       user.equipped.armor = null;
-      db.write(global.db);
+      db.write(app.db);
       return ctx.reply("🔓 Seluruh senjata dan baju zirah telah berhasil dilepas dari slot aktif.");
     }
   }
@@ -398,7 +399,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
         return ctx.reply(`❌ Kamu tidak memiliki *${WEAPON_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`);
       }
       user.equipped.weapon = target;
-      db.write(global.db);
+      db.write(app.db);
       await ctx.react("⚔️");
       const stats = calculateEquipmentStats(user);
       const hud = await renderArmoryHUD(user, userName, `Senjata ${WEAPON_DATA[target].name} dipasang (+${stats.wpnTotalBonus} ATK).`);
@@ -449,7 +450,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
         return ctx.reply(`❌ Kamu tidak memiliki *${ARMOR_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`);
       }
       user.equipped.armor = target;
-      db.write(global.db);
+      db.write(app.db);
       await ctx.react("🛡️");
       const stats = calculateEquipmentStats(user);
       const hud = await renderArmoryHUD(user, userName, `Baju zirah ${ARMOR_DATA[target].name} dipakai (+${stats.armTotalBonus} DEF).`);
@@ -522,7 +523,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || "").toLowerCase();
       const targetItem = (ctx.args[0] || "").toLowerCase().replace(/\s+/g, "_");

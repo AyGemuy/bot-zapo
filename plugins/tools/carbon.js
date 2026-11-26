@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_API = `${global.bot?.api?.wudysoft}/api/maker/carbon`;
+const BASE_API = `${app.config?.api?.wudysoft}/api/maker/carbon`;
 const THEMES = {
   v1: ["seti", "dracula", "monokai", "solarized", "nord", "panda"],
   v3: ["tokyoNight", "dracula", "cyberpunk", "monokai", "synthwave", "rosePine", "githubDark", "nord", "outrun", "catppuccin", "gruvbox", "oneDark", "neon", "ember"],
@@ -54,8 +55,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const footer = global.footer || `_${botName}_`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footer = app.config.footer || `_${botName}_`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
       let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -99,7 +100,7 @@ export default {
           })
         }];
         const bodyText = `– *C A R B O N  -  T H E M E S*\n\n` + `Pilih variasi engine & tema di bawah untuk mengubah kode sumber menjadi tangkapan layar estetik.\n\n` + `┌ ◦ *Engine v3* : SnippetStudio (Glassmorphism & Window)\n` + `│ ◦ *Engine v7* : Ray.so (Clean Gradient Vibe)\n` + `│ ◦ *Engine v6* : Carbon.now.sh Official Style\n` + `└ ◦ *Engine v1* : Carbonara Classic (Light/Dark)\n\n` + `${footer}`;
-        const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {
@@ -233,7 +234,7 @@ export default {
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "carbon"}\n\n` + `${global.footer || `_${global.bot?.name || "WudysoftBot"}_`}`);
+      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "carbon"}\n\n` + `${app.config.footer || `_${app.config?.name || "WudysoftBot"}_`}`);
     }
   }
 };

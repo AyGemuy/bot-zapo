@@ -1,20 +1,21 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/akinator/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.akinator) global.db.akinator = {};
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.akinator) app.db.akinator = {};
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function fetchMediaBuffer(url) {
@@ -44,8 +45,8 @@ function getAnswerId(input) {
   return null;
 }
 async function sendAkinatorQuestion(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
-  const botName = global.bot?.name || "WudysoftBot";
-  const botFooter = global.bot?.footer || `${botName} • Mini Games`;
+  const botName = app.config?.name || "WudysoftBot";
+  const botFooter = app.config?.footer || `${botName} • Mini Games`;
   const choices = session.choices && session.choices.length > 0 ? session.choices : [{
     id: "0",
     text: "Iya"
@@ -158,12 +159,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.akinator[chatId]) return;
+      if (!app.db.akinator[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.akinator[chatId];
+      const session = app.db.akinator[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.akinator[chatId];
+        delete app.db.akinator[chatId];
         saveDB();
         return;
       }
@@ -201,7 +202,7 @@ Pilihan tidak valid. Ketik angka 0 sampai 4 (atau: ya, tidak, tidak tahu, mungki
         timeout: 3e4
       });
       if (data?.finished === true) {
-        delete global.db.akinator[chatId];
+        delete app.db.akinator[chatId];
         saveDB();
         const charName = data.name_proposition || "Karakter Tidak Diketahui";
         const charDesc = data.description_proposition || "-";
@@ -244,8 +245,8 @@ Apakah tebakan Akinator tepat sasaran?`;
         saveDB();
         setTimeout(async () => {
           initDB();
-          if (global.db.akinator[chatId] && Date.now() >= global.db.akinator[chatId].expireTime) {
-            delete global.db.akinator[chatId];
+          if (app.db.akinator[chatId] && Date.now() >= app.db.akinator[chatId].expireTime) {
+            delete app.db.akinator[chatId];
             saveDB();
             const timeoutText = `–  *T I M E  O U T*
 
@@ -269,12 +270,12 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Mini Games`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Mini Games`;
       initDB();
       if (rawText.includes("--end") || rawText.includes("--batal") || rawText.includes("--reset") || rawText.includes("nyerah") || rawText.includes("stop")) {
-        if (global.db.akinator[chatId]) {
-          delete global.db.akinator[chatId];
+        if (app.db.akinator[chatId]) {
+          delete app.db.akinator[chatId];
           saveDB();
           const surrenderMsg = `–  *S U R R E N D E R*
 
@@ -288,9 +289,9 @@ Permainan Akinator telah dihentikan.`;
         return ctx.reply("❌ Tidak ada sesi permainan Akinator yang sedang aktif.");
       }
       const choiceId = getAnswerId(rawText);
-      if (global.db.akinator[chatId] && choiceId !== null) {
+      if (app.db.akinator[chatId] && choiceId !== null) {
         await ctx.react("⏳");
-        const session = global.db.akinator[chatId];
+        const session = app.db.akinator[chatId];
         const {
           data
         } = await axios.post(API_URL, {
@@ -305,7 +306,7 @@ Permainan Akinator telah dihentikan.`;
           timeout: 3e4
         });
         if (data?.finished === true) {
-          delete global.db.akinator[chatId];
+          delete app.db.akinator[chatId];
           saveDB();
           const charName = data.name_proposition || "Karakter";
           const charDesc = data.description_proposition || "-";
@@ -348,8 +349,8 @@ Apakah tebakan Akinator tepat sasaran?`;
           saveDB();
           setTimeout(async () => {
             initDB();
-            if (global.db.akinator[chatId] && Date.now() >= global.db.akinator[chatId].expireTime) {
-              delete global.db.akinator[chatId];
+            if (app.db.akinator[chatId] && Date.now() >= app.db.akinator[chatId].expireTime) {
+              delete app.db.akinator[chatId];
               saveDB();
               const timeoutText = `–  *T I M E  O U T*
 
@@ -364,8 +365,8 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
           return;
         }
       }
-      if (global.db.akinator[chatId]) {
-        const session = global.db.akinator[chatId];
+      if (app.db.akinator[chatId]) {
+        const session = app.db.akinator[chatId];
         const warningBody = `–  *A C T I V E  G A M E*
 
 Masih ada sesi Akinator yang sedang berlangsung.
@@ -415,7 +416,7 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
         return ctx.reply("❌ Gagal memulai sesi Akinator dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 180;
-      global.db.akinator[chatId] = {
+      app.db.akinator[chatId] = {
         id: data.id,
         step: data.step || 0,
         question: data.question,
@@ -428,8 +429,8 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.akinator[chatId] && Date.now() >= global.db.akinator[chatId].expireTime) {
-          delete global.db.akinator[chatId];
+        if (app.db.akinator[chatId] && Date.now() >= app.db.akinator[chatId].expireTime) {
+          delete app.db.akinator[chatId];
           saveDB();
           const timeoutText = `–  *T I M E  O U T*
 
@@ -439,7 +440,7 @@ Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
           });
         }
       }, TIMEOUT_SECONDS * 1e3);
-      await sendAkinatorQuestion(sock, ctx, chatId, global.db.akinator[chatId], quotedMsg, prefix);
+      await sendAkinatorQuestion(sock, ctx, chatId, app.db.akinator[chatId], quotedMsg, prefix);
       await ctx.react("🧞‍♂️");
     } catch (error) {
       console.error("[Akinator Execute Error]:", error);

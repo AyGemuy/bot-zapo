@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -67,7 +68,7 @@ Layanan render visual instan untuk pembuatan gambar baru atau pengeditan foto ya
       }
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/ezimgeditor`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/ezimgeditor`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

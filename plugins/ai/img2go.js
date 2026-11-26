@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -65,7 +66,7 @@ Layanan rendering dan rekayasa gambar berbasis kecerdasan buatan (Text-to-Image 
       if (imageUrl) {
         body.image = imageUrl;
       }
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/img2go`, body, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/img2go`, body, {
         responseType: "arraybuffer",
         headers: {
           "Content-Type": "application/json",

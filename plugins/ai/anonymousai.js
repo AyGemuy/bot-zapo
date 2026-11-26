@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -6,7 +7,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/anonymousai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/anonymousai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 75e3,
@@ -15,11 +16,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.anonAi) global.db.anonAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.anonAi) app.db.anonAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -28,8 +29,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -81,8 +82,8 @@ async function requestAnonymousAi(payload) {
 function recordSession(chatId, messageId, tool, updatedHistory) {
   if (!chatId) return;
   initDB();
-  if (!global.db.anonAi[chatId]) {
-    global.db.anonAi[chatId] = {
+  if (!app.db.anonAi[chatId]) {
+    app.db.anonAi[chatId] = {
       tool: tool || CONFIG.DEFAULT_TOOL,
       history: [],
       msgIds: [],
@@ -91,7 +92,7 @@ function recordSession(chatId, messageId, tool, updatedHistory) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.anonAi[chatId];
+  const s = app.db.anonAi[chatId];
   if (tool) s.tool = tool;
   if (Array.isArray(updatedHistory) && updatedHistory.length > 0) {
     s.history = updatedHistory.slice(-14);
@@ -120,12 +121,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.anonAi[chatId]) return;
+      if (!app.db.anonAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.anonAi[chatId];
+      const sessionData = app.db.anonAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.anonAi[chatId];
+        delete app.db.anonAi[chatId];
         saveDB();
         return;
       }
@@ -210,11 +211,11 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Anonymous AI`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Anonymous AI`;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.anonAi[chatId]) {
-          delete global.db.anonAi[chatId];
+        if (app.db.anonAi[chatId]) {
+          delete app.db.anonAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi obrolan Anonymous AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -267,7 +268,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
           }
         }
       }
-      const existingSession = global.db.anonAi[chatId];
+      const existingSession = app.db.anonAi[chatId];
       const activeTool = flags.tool || existingSession?.tool || CONFIG.DEFAULT_TOOL;
       const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan dan analisis berkas media ini" : "Halo");
       const payload = {

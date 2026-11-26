@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -24,7 +25,7 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`📸 *SNAPPYIT AI IMAGE PROCESSOR*\n\n` + `Harap kirim atau balas (reply) foto yang ingin diproses!\n\n` + `👉 *Cara Penggunaan:*\n` + `• Balas gambar: \`${prefix}snappyit\`\n` + `• Kustom vibe & count: \`${prefix}snappyit --vibe soft --count 1\`\n` + `• Dengan Token Akun: \`${prefix}snappyit --token <token_jwt>\`\n\n` + `*Opsi Parameter Flag:*\n` + `• \`--vibe <soft|hard|...>\` (Default: \`soft\`)\n` + `• \`--count <1-4>\` (Default: \`1\`)\n` + `• \`--token <jwt_token>\` (Opsional untuk melanjutkan sesi akun)`);
@@ -65,7 +66,7 @@ export default {
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/snappyit`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/snappyit`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

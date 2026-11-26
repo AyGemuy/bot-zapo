@@ -1,3 +1,4 @@
+import { app } from "../state.js";
 // Menerjemahkan event WaClient (zapo) menjadi event bergaya Baileys pada sock.ev
 import { proto } from "./proto.js";
 import { isLidUser, jidNormalizedUser } from "./jid.js";
@@ -57,7 +58,7 @@ class PollRegistry {
     this._save();
   }
   names(id, hashes) {
-    const opts = this.map.get(id) || global.pollMappings?.[id]?.options?.map?.(o => o.optionName || o.name || o) || null;
+    const opts = this.map.get(id) || app.sessions.pollMappings?.[id]?.options?.map?.(o => o.optionName || o.name || o) || null;
     const hex = (hashes || []).map(h => Buffer.from(h).toString("hex"));
     if (!opts) return hex;
     const byHash = new Map(opts.map(n => [sha256hex(n), n]));

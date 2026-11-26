@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/search/chord/v4`;
+const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -12,11 +13,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.chordGuitar) global.db.chordGuitar = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.chordGuitar) app.db.chordGuitar = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -25,8 +26,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -62,7 +63,7 @@ function parseFlags(input = "") {
   };
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -231,8 +232,8 @@ async function requestChord(params = {}) {
 function recordSession(chatId, messageId, lastQuery, lastChordId, chordTitle) {
   if (!chatId) return;
   initDB();
-  if (!global.db.chordGuitar[chatId]) {
-    global.db.chordGuitar[chatId] = {
+  if (!app.db.chordGuitar[chatId]) {
+    app.db.chordGuitar[chatId] = {
       query: lastQuery || null,
       last_chord_id: lastChordId || null,
       title: chordTitle || null,
@@ -242,7 +243,7 @@ function recordSession(chatId, messageId, lastQuery, lastChordId, chordTitle) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.chordGuitar[chatId];
+  const s = app.db.chordGuitar[chatId];
   if (lastQuery) s.query = lastQuery;
   if (lastChordId) s.last_chord_id = lastChordId;
   if (chordTitle) s.title = chordTitle;
@@ -270,12 +271,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.chordGuitar[chatId]) return;
+      if (!app.db.chordGuitar[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.chordGuitar[chatId];
+      const sessionData = app.db.chordGuitar[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.chordGuitar[chatId];
+        delete app.db.chordGuitar[chatId];
         saveDB();
         return;
       }
@@ -355,12 +356,12 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const footer = global.footer || global.bot?.footer || `_${botName}_`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footer = app.config.footer || app.config?.footer || `_${botName}_`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.chordGuitar[chatId]) {
-          delete global.db.chordGuitar[chatId];
+        if (app.db.chordGuitar[chatId]) {
+          delete app.db.chordGuitar[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi pencarian chord berhasil direset!*");
         }

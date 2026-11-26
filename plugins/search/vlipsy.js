@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/fun/vlipsy`;
+const API_URL = `${app.config?.api?.wudysoft}/api/fun/vlipsy`;
 
 function parseFlags(input = "") {
   const flags = {};
@@ -59,7 +60,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const {
         flags,
@@ -144,7 +145,7 @@ export default {
       const startIndex = (activePage - 1) * itemsPerPage;
       const currentPageItems = clipList.slice(startIndex, startIndex + itemsPerPage);
       const topClip = clipList[0];
-      const previewThumb = topClip.thumbnail || global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const previewThumb = topClip.thumbnail || app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const clipRows = currentPageItems.map(c => ({
         title: c.title.slice(0, 24),
         description: `Durasi: ${c.duration || 0}s • Klik untuk unduh`,

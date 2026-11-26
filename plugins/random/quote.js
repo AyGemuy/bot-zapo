@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
@@ -13,7 +14,7 @@ const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/quotes-html");
 const DEFAULT_THEME = "aura";
 const ITEMS_PER_PAGE = 7;
 const CONFIG = {
-  BASE_URL: `${global.bot?.api?.wudysoft}/api/quotes`,
+  BASE_URL: `${app.config?.api?.wudysoft}/api/quotes`,
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   CATEGORIES: {
@@ -63,13 +64,13 @@ const CONFIG = {
 };
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.quotesHtml) global.db.quotesHtml = {};
+  if (!app.db) app.db = {};
+  if (!app.db.quotesHtml) app.db.quotesHtml = {};
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -166,7 +167,7 @@ function loadAndInjectTemplate(themeName, {
   return html;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -226,12 +227,12 @@ export default {
         cleanPrompt
       } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Neoxr Bot";
-      const botFooter = global.bot?.footer || `${botName} • Daily Quotes`;
+      const botName = app.config?.name || "Neoxr Bot";
+      const botFooter = app.config?.footer || `${botName} • Daily Quotes`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (flags.reset || ["--reset", "reset", "--clear"].includes(rawText.toLowerCase())) {
-        if (global.db.quotesHtml[chatId]) {
-          delete global.db.quotesHtml[chatId];
+        if (app.db.quotesHtml[chatId]) {
+          delete app.db.quotesHtml[chatId];
           saveDB();
           return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n🧹 *Tema quotes berhasil direset ke mode acak/default!*`);
         }
@@ -243,9 +244,9 @@ export default {
         if (!available.includes(chosen)) {
           return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n` + `❌ Tema *"${chosen}"* tidak ditemukan di folder template!\n\n` + `_Ketik \`${prefix}quotes --list\` untuk melihat daftar tema yang tersedia._`);
         }
-        if (!global.db.quotesHtml[chatId]) global.db.quotesHtml[chatId] = {};
-        global.db.quotesHtml[chatId].theme = chosen;
-        global.db.quotesHtml[chatId].updatedAt = Date.now();
+        if (!app.db.quotesHtml[chatId]) app.db.quotesHtml[chatId] = {};
+        app.db.quotesHtml[chatId].theme = chosen;
+        app.db.quotesHtml[chatId].updatedAt = Date.now();
         saveDB();
         if (typeof ctx.react === "function") await ctx.react("✅");
         return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n` + `┌  ◦  *Status* : Berhasil Disetel\n` + `├  ◦  *Tema Aktif* : ${chosen.toUpperCase()}\n` + `└  ◦  *File* : \`${chosen}.html\`\n\n` + `_Tema ini akan selalu digunakan untuk banner quotes Anda. Ketik \`${prefix}quotes\` untuk mencoba!_`);
@@ -310,7 +311,7 @@ export default {
             })
           });
         }
-        const currentActiveTheme = global.db.quotesHtml[chatId]?.theme || "Acak / Random";
+        const currentActiveTheme = app.db.quotesHtml[chatId]?.theme || "Acak / Random";
         const bodyText = `–  *Q U O T E S  -  T E M A  L I S T*\n\n` + `┌  ◦  *Tema Aktif Saat Ini* : ${currentActiveTheme.toUpperCase()}\n` + `├  ◦  *Total Template* : ${matched.length} Desain\n` + `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` + `_Pilih salah satu tema dari daftar menu di bawah untuk menyetelnya sebagai banner bawaan:_`;
         const options = {
           params: {
@@ -348,7 +349,7 @@ export default {
       }
       const catInfo = CONFIG.CATEGORIES[selectedCategory];
       const availableThemes = listQuoteTemplates();
-      const savedTheme = global.db.quotesHtml[chatId]?.theme;
+      const savedTheme = app.db.quotesHtml[chatId]?.theme;
       let chosenTheme = flags.theme?.toLowerCase() || savedTheme;
       if (!chosenTheme || !availableThemes.includes(chosenTheme)) {
         chosenTheme = availableThemes[Math.floor(Math.random() * availableThemes.length)] || DEFAULT_THEME;
@@ -394,7 +395,7 @@ export default {
         })
       }];
       const options = {
-        image: bannerBuffer || global.bot?.media?.banner1 || null,
+        image: bannerBuffer || app.config?.media?.banner1 || null,
         params: {
           bottom_sheet: {
             in_thread_buttons_limit: 2,

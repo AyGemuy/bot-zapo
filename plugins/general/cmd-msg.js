@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import {
   copyNForward,
   decodeJid
 } from "../../core/serialize.js";
 import db from "../../data/db.js";
-global.db = global.db || {};
-global.db.customMsg = global.db.customMsg || {};
+app.db = app.db || {};
+app.db.customMsg = app.db.customMsg || {};
 
 function extractPageNumber(query = "", args = []) {
   const match = query.match(/--page[=\s]+(\d+)/i) || query.match(/--p[=\s]+(\d+)/i);
@@ -26,7 +27,7 @@ export default {
   }) => {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
-      const customMsgDb = global.db?.customMsg || {};
+      const customMsgDb = app.db?.customMsg || {};
       const keys = Object.keys(customMsgDb);
       if (!keys.length) return;
       const fullText = (ctx.text || ctx.body || "").trim();
@@ -79,10 +80,10 @@ export default {
       const alias = (ctx.cmd || ctx.command || "custommsg").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Custom Message`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Custom Message`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      global.db.customMsg = global.db.customMsg || {};
+      app.db.customMsg = app.db.customMsg || {};
       if (alias === "getmsg") {
         const targetKeyword = rawQuery.toLowerCase().replace(/^[.!/#]/, "").trim();
         if (!targetKeyword) {
@@ -93,7 +94,7 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
 ┌  ◦  *Format* : ${prefix}getmsg <kata_kunci>
 └  ◦  *Example* : ${prefix}getmsg donasi`);
         }
-        const item = global.db.customMsg[targetKeyword];
+        const item = app.db.customMsg[targetKeyword];
         if (!item || !item.message) {
           return ctx.reply(`❌ Pesan dengan kata kunci *"${targetKeyword}"* tidak ditemukan di database.`);
         }
@@ -123,7 +124,7 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
         return;
       }
       if (alias === "listmsg" || rawQuery.startsWith("--list")) {
-        const list = Object.values(global.db.customMsg);
+        const list = Object.values(app.db.customMsg);
         if (!list.length) {
           return ctx.reply(`–  *M E S S A G E  L I S T*
 
@@ -223,11 +224,11 @@ Pilih pesan melalui menu di bawah atau ketik langsung kata kuncinya di chat.`;
         let foundKey = null;
         let targetKey = rawQuery.replace(/^--del\s*/i, "").trim().toLowerCase();
         targetKey = targetKey.replace(/^[.!/#]/, "").trim();
-        if (targetKey && global.db.customMsg[targetKey]) {
+        if (targetKey && app.db.customMsg[targetKey]) {
           foundKey = targetKey;
         }
         if (!foundKey && targetKey) {
-          const matchEntry = Object.entries(global.db.customMsg).find(([k, v]) => k.toLowerCase() === targetKey || v.keyword?.toLowerCase() === targetKey);
+          const matchEntry = Object.entries(app.db.customMsg).find(([k, v]) => k.toLowerCase() === targetKey || v.keyword?.toLowerCase() === targetKey);
           if (matchEntry) foundKey = matchEntry[0];
         }
         if (!foundKey) {
@@ -241,9 +242,9 @@ Pesan tidak ditemukan di dalam database.
 
 Lihat daftar lengkap kata kunci di *${prefix}listmsg*.`);
         }
-        const deletedName = global.db.customMsg[foundKey]?.keyword || foundKey;
-        delete global.db.customMsg[foundKey];
-        if (typeof db?.write === "function") db.write(global.db);
+        const deletedName = app.db.customMsg[foundKey]?.keyword || foundKey;
+        delete app.db.customMsg[foundKey];
+        if (typeof db?.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         return ctx.reply(`–  *D E L  M S G*
 
@@ -278,10 +279,10 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
           cleanMessage.message = cleanMessage.message.viewOnceMessageV2Extension.message;
         }
         const messageType = ctx.quoted.mediaType || ctx.quoted.mtype?.replace(/Message$/i, "") || "text";
-        const isUpdate = Boolean(global.db.customMsg[keyword]);
+        const isUpdate = Boolean(app.db.customMsg[keyword]);
         const creatorNumber = ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
         const creatorName = ctx.pushname || ctx.pushName || (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
-        global.db.customMsg[keyword] = {
+        app.db.customMsg[keyword] = {
           keyword: keyword,
           type: messageType,
           message: cleanMessage,
@@ -289,9 +290,9 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
           creatorName: creatorName,
           creatorNumber: creatorNumber,
           updatedAt: Date.now(),
-          createdAt: global.db.customMsg[keyword]?.createdAt || Date.now()
+          createdAt: app.db.customMsg[keyword]?.createdAt || Date.now()
         };
-        if (typeof db?.write === "function") db.write(global.db);
+        if (typeof db?.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
         const statusText = isUpdate ? "diperbarui" : "disimpan";
         return ctx.reply(`–  *A D D  M S G*

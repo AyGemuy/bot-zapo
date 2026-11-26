@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const V17_URL = `${global.bot?.api?.wudysoft}/api/tools/cek-resi/v17`;
-const V18_URL = `${global.bot?.api?.wudysoft}/api/tools/cek-resi/v18`;
+const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
+const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
 const ITEMS_PER_PAGE = 8;
 const POPULAR_COURIERS = [{
   name: "J&T Express",
@@ -82,7 +83,7 @@ function parseResiFlags(rawStr) {
   };
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -349,8 +350,8 @@ export default {
   example: "resi 11004324915349 (Pilih kurir via tombol)\nresi anteraja 11004324915349\nresi --list (Daftar ekspedisi)",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {

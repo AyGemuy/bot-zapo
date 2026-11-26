@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -19,8 +20,8 @@ export default {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • TikTok Stalker`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • TikTok Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(`–  *T I K T O K  S T A L K*\n\n` + `Silakan masukkan username TikTok yang ingin Anda telusuri.\n\n` + `┌  ◦  *Format* : ${prefix}ttstalk <username>\n` + `└  ◦  *Contoh* : ${prefix}ttstalk fitya_taa`);

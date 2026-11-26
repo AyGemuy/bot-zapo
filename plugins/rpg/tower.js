@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const WEAPON_BONUS = {
@@ -354,7 +355,7 @@ function generateTowerHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -399,24 +400,24 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function initDB(jid, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.tower) global.db.tower = {};
-  if (jid && !global.db.user[jid]) db.ensureUser(jid, name);
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.tower) app.db.tower = {};
+  if (jid && !app.db.user[jid]) db.ensureUser(jid, name);
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function cleanExpiredSessions(sender = null) {
-  if (!global.db?.tower) return;
+  if (!app.db?.tower) return;
   const now = Date.now();
-  for (const [id, s] of Object.entries(global.db.tower)) {
-    if (s?.expireTime && now > s.expireTime) delete global.db.tower[id];
+  for (const [id, s] of Object.entries(app.db.tower)) {
+    if (s?.expireTime && now > s.expireTime) delete app.db.tower[id];
   }
-  if (sender && global.db.tower[sender] && now > global.db.tower[sender].expireTime) {
-    delete global.db.tower[sender];
+  if (sender && app.db.tower[sender] && now > app.db.tower[sender].expireTime) {
+    delete app.db.tower[sender];
   }
   saveDB();
 }
@@ -482,7 +483,7 @@ async function sendTowerCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Menara Langit`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -525,12 +526,12 @@ async function sendTowerCTA(sock, ctx, targetId, {
 async function handleTowerAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanExpiredSessions(sender);
-  const session = global.db.tower[sender];
+  const session = app.db.tower[sender];
   if (!session || session.state !== "EXPLORING") return;
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const prefix = ctx.prefix || ".";
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   const userName = ctx.pushName || sender.split("@")[0];
   session.expireTime = Date.now() + 18e4;
   const userWpn = WEAPON_BONUS[user.equipped?.weapon] || 0;
@@ -571,7 +572,7 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
     if (user.hp <= 0) {
       user.hp = 1;
       const lostGold = Math.floor(session.loot.gold * .5);
-      delete global.db.tower[sender];
+      delete app.db.tower[sender];
       saveDB();
       return ctx.reply(`💀 *KAMU TEWAS DI LANTAI ${session.floor}!* 💀\n\nTubuhmu dihempas keluar dari Menara. Kamu kehilangan 50% jarahan (-Rp ${lostGold.toLocaleString("id-ID")}).\nGunakan *${prefix}rest* untuk memulihkan diri!`);
     }
@@ -670,7 +671,7 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
       bonus = "\n📦 *Bonus Ekspedisi Tinggi:* +1x MYTHIC CRATE!";
     }
     const reach = session.floor;
-    delete global.db.tower[sender];
+    delete app.db.tower[sender];
     saveDB();
     const claimText = `🎉 *EVAKUASI MENARA BERHASIL!* 🎉\n\n` + `Petualang @${userName} mundur dengan selamat dari *Lantai ${reach}*.\n\n` + `–  *H A S I L  J A R A H A N*\n\n` + `┌  ◦  *Total Gold* : +Rp ${l.gold.toLocaleString("id-ID")}\n` + `├  ◦  *Total EXP* : +${l.exp} XP\n` + `└  ◦  *Mineral* : ${Object.entries(l.ores).map(([ k, v ]) => `${v}x ${k.toUpperCase()}`).join(", ") || "Tidak ada"}` + `${bonus}\n\nSeluruh jarahan telah diamankan ke tas inventaris Anda.`;
     const exitButtons = [{
@@ -716,16 +717,16 @@ export default {
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
       cleanExpiredSessions(sender);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       if ((user.hp || 0) < 25) {
         return ctx.reply(`❌ Tubuhmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Istirahatlah dengan *${prefix}rest* sebelum mendaki!`);
       }
-      if (global.db.tower[sender]) {
-        const s = global.db.tower[sender];
+      if (app.db.tower[sender]) {
+        const s = app.db.tower[sender];
         return ctx.reply(`⚠️ Kamu sedang bertualang di *Lantai ${s.floor}* Menara Langit! Ketik *${prefix}tower next* untuk melangkah atau *${prefix}tower claim* untuk evakuasi.`);
       }
       const firstEvent = generateFloorEvent(1);
-      global.db.tower[sender] = {
+      app.db.tower[sender] = {
         sessionId: Date.now(),
         state: "EXPLORING",
         floor: 1,
@@ -738,7 +739,7 @@ export default {
         expireTime: Date.now() + 18e4
       };
       saveDB();
-      const hud = await renderCurrentStateHUD(user, global.db.tower[sender], userName);
+      const hud = await renderCurrentStateHUD(user, app.db.tower[sender], userName);
       const startButtons = [];
       if (firstEvent.type === "MONSTER") {
         startButtons.push({

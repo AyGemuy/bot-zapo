@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -5,14 +6,14 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.group) global.db.group = {};
+  if (!app.db) app.db = {};
+  if (!app.db.group) app.db.group = {};
   if (chatId) {
     if (typeof db?.ensureGroup === "function") {
       db.ensureGroup(chatId);
     }
-    if (!global.db.group[chatId]) {
-      global.db.group[chatId] = {
+    if (!app.db.group[chatId]) {
+      app.db.group[chatId] = {
         announce: false,
         timer: null
       };
@@ -21,8 +22,8 @@ function initDB(chatId = null) {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -140,10 +141,10 @@ async function safeGroupLeave(sock, chatId) {
 async function executeTimerFromDB(sock, chatId, action) {
   try {
     initDB(chatId);
-    const groupDb = global.db.group[chatId];
+    const groupDb = app.db.group[chatId];
     const groupName = groupDb.subject || "Grup WhatsApp";
     groupDb.timer = null;
-    const botContext = global.bot?.utils?.contextInfo || {};
+    const botContext = app.config?.utils?.contextInfo || {};
     if (action === "open") {
       await safeGroupSettingUpdate(sock, chatId, "not_announcement");
       groupDb.announce = false;
@@ -176,9 +177,9 @@ Waktu hitung mundur telah habis, sekarang hanya admin yang dapat mengirim pesan 
   }
 }
 async function sendGroupActionMessage(sock, ctx, chatId, textContent, buttons = [], quotedMsg = null) {
-  const botName = global.bot?.name || "Wudysoft";
-  const footerText = global.bot?.footer || "– Wudysoft • Multi-Device";
-  const botContext = global.bot?.utils?.contextInfo || {};
+  const botName = app.config?.name || "Wudysoft";
+  const footerText = app.config?.footer || "– Wudysoft • Multi-Device";
+  const botContext = app.config?.utils?.contextInfo || {};
   const options = {
     jid: chatId,
     to: chatId,
@@ -260,7 +261,7 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
       initDB(chatId);
-      const groupDb = global.db.group[chatId];
+      const groupDb = app.db.group[chatId];
       if (groupDb?.timer?.active && Date.now() >= groupDb.timer.targetTime) {
         await executeTimerFromDB(sock, chatId, groupDb.timer.action);
       }
@@ -272,8 +273,8 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       if (!ctx.isGroup && !["aigroup"].includes(ctx.cmd || ctx.command)) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.reply(botMsg.group || "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*.");
@@ -287,7 +288,7 @@ export default {
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const senderNum = ctx.senderNumber || (ctx.sender ? ctx.sender.split("@")[0] : "Admin");
       initDB(chatId);
-      const groupDb = global.db.group[chatId];
+      const groupDb = app.db.group[chatId];
       if (cmd === "promote" || cmd === "demote") {
         if (!ctx.isBotAdmin) {
           if (typeof ctx?.react === "function") await ctx.react("❌");
@@ -512,7 +513,7 @@ Atau ubah akses pesan langsung melalui tombol di bawah:`;
           saveDB();
           setTimeout(async () => {
             initDB(chatId);
-            const currentTimer = global.db.group?.[chatId]?.timer;
+            const currentTimer = app.db.group?.[chatId]?.timer;
             if (currentTimer?.active && currentTimer?.targetTime === targetTimestamp) {
               await executeTimerFromDB(sock, chatId, "open");
             }
@@ -564,7 +565,7 @@ Semua anggota sekarang dapat mengirim pesan kembali ke grup ini.`;
           saveDB();
           setTimeout(async () => {
             initDB(chatId);
-            const currentTimer = global.db.group?.[chatId]?.timer;
+            const currentTimer = app.db.group?.[chatId]?.timer;
             if (currentTimer?.active && currentTimer?.targetTime === targetTimestamp) {
               await executeTimerFromDB(sock, chatId, "close");
             }
@@ -606,7 +607,7 @@ Sekarang hanya admin yang dapat mengirim pesan ke grup ini.`;
     } catch (error) {
       console.error("[GROUP MANAGEMENT Error]:", error);
       if (typeof ctx?.react === "function") await ctx.react("❌");
-      const errText = global.bot?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
+      const errText = app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
       ctx.reply(`${errText}\n\n*Detail*: ${error?.message || error}`);
     }
   }

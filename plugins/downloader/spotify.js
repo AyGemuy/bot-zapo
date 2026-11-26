@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  SEARCH_URL: `${global.bot?.api?.wudysoft}/api/search/spotify/v3`,
-  DOWNLOAD_URL: `${global.bot?.api?.wudysoft}/api/download/spotify/v6`,
+  SEARCH_URL: `${app.config?.api?.wudysoft}/api/search/spotify/v3`,
+  DOWNLOAD_URL: `${app.config?.api?.wudysoft}/api/download/spotify/v6`,
   API_TIMEOUT: 6e4,
   SPOTIFY_TRACK_REGEX: /https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([a-zA-Z0-9]+)/i
 };
@@ -34,8 +35,8 @@ export default {
         rawText = ctx.quoted.text.trim();
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Bot";
-      const botFooter = global.bot?.footer || `${botName} • Spotify Downloader`;
+      const botName = app.config?.name || "Bot";
+      const botFooter = app.config?.footer || `${botName} • Spotify Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.id || ctx.chat;
@@ -148,7 +149,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
 Ditemukan *${trackItems.length}* lagu untuk pencarian: \`${rawText}\`
 
 Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
-      const bannerMedia = topTrack.album?.images?.[0]?.url || global.bot?.media?.banner1 || null;
+      const bannerMedia = topTrack.album?.images?.[0]?.url || app.config?.media?.banner1 || null;
       const ctaOptions = {
         image: bannerMedia,
         params: {

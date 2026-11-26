@@ -1,10 +1,11 @@
+import { app } from "../../core/state.js";
 import {
   ffmpeg
 } from "../../lib/exif.js";
 import {
   downloadMediaNode
 } from "../../core/serialize.js";
-global.audioFxSessions = global.audioFxSessions || new Map();
+app.sessions.audioFx = app.sessions.audioFx || new Map();
 const FILTERS = {
   slowreverb: {
     title: "Slowed + Reverb",
@@ -85,8 +86,8 @@ export default {
     prefix,
     query
   }) => {
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
     let effectKey = resolveAudioEffectKey(rawEffectInput);
@@ -101,7 +102,7 @@ export default {
         break;
       }
     }
-    const cachedSession = global.audioFxSessions.get(sessionKey);
+    const cachedSession = app.sessions.audioFx.get(sessionKey);
     const hasValidSession = cachedSession && Date.now() - cachedSession.time < 5 * 60 * 1e3;
     if (!mediaTarget && !hasValidSession) {
       const helpText = `– *A U D I O  F X*\n\n` + `┌ ◦ *Usage* : ${prefix}audiofx <filter>\n` + `│ ◦ *Quoted* : Balas audio/VN/video dengan ${prefix}audiofx\n` + `└ ◦ *Function* : Modifikasi suara dengan preset efek DSP & FFmpeg\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Menu* : Balas audio dengan ${prefix}audiofx\n` + `└ ◦ *Direct* : ${prefix}audiofx slowreverb (sambil balas audio)\n\n` + `${footer}`;
@@ -114,7 +115,7 @@ export default {
         await ctx.react("❌");
         return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal mengunduh audio\n` + `└ ◦ *Info* : File media tidak dapat diproses dari WhatsApp.\n\n` + `${footer}`);
       }
-      global.audioFxSessions.set(sessionKey, {
+      app.sessions.audioFx.set(sessionKey, {
         buffer: downloadedBuffer,
         mime: mime,
         time: Date.now()
@@ -161,7 +162,7 @@ export default {
       }, {
         quoted: msg
       });
-      global.audioFxSessions.delete(sessionKey);
+      app.sessions.audioFx.delete(sessionKey);
     } catch (err) {
       console.error("[FFMPEG AUDIO FX ERROR]:", err);
       await ctx.react("❌");

@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/wattpad`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/wattpad`,
   TIMEOUT: 3e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   DEFAULT_LIMIT: 20,
@@ -77,8 +78,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Wattpad Reader`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Wattpad Reader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
@@ -123,7 +124,7 @@ export default {
         const title = partRes?.title || "Bab Wattpad";
         const storyTitle = partRes?.group?.title || "Cerita Wattpad";
         const author = partRes?.group?.user?.name || "-";
-        const coverImg = partRes?.group?.cover || global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        const coverImg = partRes?.group?.cover || app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
         const chunkSize = 3500;
         const totalTextPages = Math.ceil(fullText.length / chunkSize) || 1;
         const currentTextPage = Math.min(Math.max(pageNum, 1), totalTextPages);

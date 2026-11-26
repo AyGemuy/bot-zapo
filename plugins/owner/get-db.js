@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   performance
 } from "perf_hooks";
@@ -18,7 +19,7 @@ function formatBytes(bytes) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 async function getTursoStats() {
-  const config = global.bot?.turso;
+  const config = app.config?.turso;
   if (!config?.url || !config?.token) {
     return {
       connected: false,
@@ -65,18 +66,18 @@ export default {
   owner: true,
   execute: async (sock, ctx, msg) => {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const sub = (ctx.args?.[0] || "").toLowerCase();
       const targetParam = ctx.args?.[1];
       if (sub === "backup") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        if (global.db) await db.write(global.db);
-        const jsonString = JSON.stringify(global.db || {}, null, 2);
+        if (app.db) await db.write(app.db);
+        const jsonString = JSON.stringify(app.db || {}, null, 2);
         const buffer = Buffer.from(jsonString, "utf-8");
-        const docCaption = `– *D A T A B A S E  -  B A C K U P*\n\n` + `┌ ◦ *Size* : ${formatBytes(buffer.length)}\n` + `│ ◦ *Total Users* : ${Object.keys(global.db?.user || {}).length} Pengguna\n` + `│ ◦ *Total Groups* : ${Object.keys(global.db?.group || {}).length} Grup\n` + `│ ◦ *Engine* : In-Memory Buffer (Zero Disk)\n` + `└ ◦ *Time* : ${new Date().toLocaleString("id-ID", {
+        const docCaption = `– *D A T A B A S E  -  B A C K U P*\n\n` + `┌ ◦ *Size* : ${formatBytes(buffer.length)}\n` + `│ ◦ *Total Users* : ${Object.keys(app.db?.user || {}).length} Pengguna\n` + `│ ◦ *Total Groups* : ${Object.keys(app.db?.group || {}).length} Grup\n` + `│ ◦ *Engine* : In-Memory Buffer (Zero Disk)\n` + `└ ◦ *Time* : ${new Date().toLocaleString("id-ID", {
 timeZone: "Asia/Jakarta"
 })} WIB\n\n` + `_Berkas cadangan basis data berhasil diekspor._\n\n` + `${footer}`;
         await sock.sendMessage(ctx.id, {
@@ -92,7 +93,7 @@ timeZone: "Asia/Jakarta"
       }
       if (sub === "sync") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        await db.write(global.db);
+        await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
         const syncText = `– *D A T A B A S E  -  S Y N C*\n\n` + `┌ ◦ *Status* : Sukses\n` + `└ ◦ *Engine* : Turso Cloud SQLite\n\n` + `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` + `${footer}`;
         return ctx.reply(syncText, {
@@ -101,7 +102,7 @@ timeZone: "Asia/Jakarta"
       }
       if (sub === "resetlimit") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        const defaultLimit = global.bot?.defaultLimit || 20;
+        const defaultLimit = app.config?.defaultLimit || 20;
         const totalReset = typeof db.resetAllLimits === "function" ? db.resetAllLimits(defaultLimit) : 0;
         if (typeof ctx.react === "function") await ctx.react("✅");
         const resetLimitText = `– *R E S E T  L I M I T*\n\n` + `┌ ◦ *Status* : Sukses\n` + `│ ◦ *Users* : ${totalReset} Pengguna\n` + `└ ◦ *Default Limit* : ${defaultLimit} Limit\n\n` + `_Limit harian seluruh pengguna berhasil dikembalikan ke default._\n\n` + `${footer}`;
@@ -123,14 +124,14 @@ timeZone: "Asia/Jakarta"
           const noUserText = `– *D E L E T E  U S E R*\n\n` + `┌ ◦ *Usage* : ${prefix}db deluser <nomor/@user>\n` + `└ ◦ *Example* : ${prefix}db deluser 6281234567890\n\n` + `${footer}`;
           return ctx.reply(noUserText);
         }
-        if (!global.db.user?.[targetJid]) {
+        if (!app.db.user?.[targetJid]) {
           return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Pengguna tidak ditemukan\n` + `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` + `${footer}`, {
             mentions: [targetJid],
             quoted: quotedMsg
           });
         }
-        delete global.db.user[targetJid];
-        await db.write(global.db);
+        delete app.db.user[targetJid];
+        await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         const delUserSuccess = `– *D E L E T E  U S E R*\n\n` + `┌ ◦ *Status* : Sukses Terhapus\n` + `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` + `_Data pengguna berhasil dibersihkan dari basis data._\n\n` + `${footer}`;
         return ctx.reply(delUserSuccess, {
@@ -143,11 +144,11 @@ timeZone: "Asia/Jakarta"
         if (!targetGroup.endsWith("@g.us")) {
           return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : ID grup tidak valid\n` + `└ ◦ *Example* : ${prefix}db delgroup 120363xxx@g.us\n\n` + `${footer}`);
         }
-        if (!global.db.group?.[targetGroup]) {
+        if (!app.db.group?.[targetGroup]) {
           return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Data grup tidak ditemukan\n` + `└ ◦ *Target* : ${targetGroup}\n\n` + `${footer}`);
         }
-        delete global.db.group[targetGroup];
-        await db.write(global.db);
+        delete app.db.group[targetGroup];
+        await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("🗑️");
         const delGroupSuccess = `– *D E L E T E  G R O U P*\n\n` + `┌ ◦ *Status* : Sukses Terhapus\n` + `└ ◦ *Target* : ${targetGroup}\n\n` + `_Seluruh konfigurasi grup berhasil di-reset ke awal._\n\n` + `${footer}`;
         return ctx.reply(delGroupSuccess, {
@@ -155,10 +156,10 @@ timeZone: "Asia/Jakarta"
         });
       }
       if (sub === "resetstats") {
-        global.db.cmd = {};
-        global.db.stats = {};
-        global.db.totalHits = 0;
-        await db.write(global.db);
+        app.db.cmd = {};
+        app.db.stats = {};
+        app.db.totalHits = 0;
+        await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
         const resetStatsText = `– *R E S E T  S T A T S*\n\n` + `┌ ◦ *Status* : Sukses\n` + `└ ◦ *Total Hits* : 0 Commands\n\n` + `_Seluruh riwayat statistik hit dan aktivitas perintah telah dikosongkan._\n\n` + `${footer}`;
         return ctx.reply(resetStatsText, {
@@ -167,11 +168,11 @@ timeZone: "Asia/Jakarta"
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const tursoStats = await getTursoStats();
-      const totalUsers = Object.keys(global.db?.user || {}).length;
-      const totalGroups = Object.keys(global.db?.group || {}).length;
-      const registeredUsers = Object.values(global.db?.user || {}).filter(u => u.registered).length;
-      const premiumUsers = Object.values(global.db?.user || {}).filter(u => u.premium?.status || u.ownerAcces).length;
-      const totalHits = global.db?.totalHits || 0;
+      const totalUsers = Object.keys(app.db?.user || {}).length;
+      const totalGroups = Object.keys(app.db?.group || {}).length;
+      const registeredUsers = Object.values(app.db?.user || {}).filter(u => u.registered).length;
+      const premiumUsers = Object.values(app.db?.user || {}).filter(u => u.premium?.status || u.ownerAcces).length;
+      const totalHits = app.db?.totalHits || 0;
       const bodyText = `– *D A T A B A S E*\n\n` + `┌ ◦ *Status* : ${tursoStats.connected ? "Connected (Cloud)" : "Disconnected"}\n` + `│ ◦ *Data Size* : ${tursoStats.size || "0 B"}\n` + `│ ◦ *Latency* : ${tursoStats.ping || "Timeout"}\n` + `│ ◦ *Endpoint* : ${tursoStats.url || "-"}\n` + `└ ◦ *Storage* : In-Memory / Zero Disk\n\n` + `– *S T A T I S T I C*\n\n` + `┌ ◦ *Total Users* : ${totalUsers} Pengguna\n` + `│ ◦ *Registered* : ${registeredUsers} Pengguna\n` + `│ ◦ *Premium* : ${premiumUsers} Pengguna\n` + `│ ◦ *Total Groups* : ${totalGroups} Grup\n` + `└ ◦ *Total Hits* : ${totalHits} Perintah\n\n` + `_Pilih opsi administrasi basis data pada tombol di bawah:_\n\n` + `${footer}`;
       const sections = [{
         title: "SINKRONISASI & CADANGAN",
@@ -189,7 +190,7 @@ timeZone: "Asia/Jakarta"
         rows: [{
           title: "Reset Limit Semua User",
           id: `${prefix}db resetlimit`,
-          description: `Kembalikan limit non-prem ke default (${global.bot?.defaultLimit || 20})`
+          description: `Kembalikan limit non-prem ke default (${app.config?.defaultLimit || 20})`
         }, {
           title: "Reset Hit & Statistik",
           id: `${prefix}db resetstats`,
@@ -219,7 +220,7 @@ timeZone: "Asia/Jakarta"
           id: `${prefix}db backup`
         })
       }];
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.thumb || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.thumb || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerMedia,
         params: {
@@ -230,7 +231,7 @@ timeZone: "Asia/Jakarta"
             button_title: "Buka Menu Database"
           }
         },
-        contextInfo: global.bot?.utils?.contextInfo || {
+        contextInfo: app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
         },

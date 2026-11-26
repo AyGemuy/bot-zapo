@@ -1,12 +1,13 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/anime-quiz`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -51,7 +52,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const stats = session?.data?.stats || {};
   const quiz = session?.data?.quiz || {};
   const choices = quiz?.choices || [];
@@ -275,11 +276,11 @@ function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.animeQuiz) global.db.animeQuiz = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.animeQuiz) app.db.animeQuiz = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -288,8 +289,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -337,8 +338,8 @@ ${choiceText}
 _Pilih opsi dari tombol menu di bawah atau balas chat dengan huruf (A / B / C / D)!_`;
 }
 async function sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const botFooter = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const botFooter = `${app.config?.footer || botName}`;
   const choices = session.data.quiz?.choices || [];
   const qNum = session.data.question_number || 1;
   const rawImageUrl = session.data.quiz?.image || "https://files.catbox.moe/g2e6i5.jpg";
@@ -470,12 +471,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.animeQuiz[chatId]) return;
+      if (!app.db.animeQuiz[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.animeQuiz[chatId];
+      const session = app.db.animeQuiz[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.animeQuiz[chatId];
+        delete app.db.animeQuiz[chatId];
         saveDB();
         return;
       }
@@ -510,8 +511,8 @@ export default {
         if (typeof ctx?.react === "function") await ctx.react("✅");
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].exp = (Number(global.db.user[senderJid].exp) || 0) + 150;
-          global.db.user[senderJid].money = (Number(global.db.user[senderJid].money) || 0) + 3e3;
+          app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 150;
+          app.db.user[senderJid].money = (Number(app.db.user[senderJid].money) || 0) + 3e3;
           saveDB();
         }
         const winNotif = `Hi ${senderName}!
@@ -538,8 +539,8 @@ _Memuat pertanyaan level berikutnya..._`;
         saveDB();
         setTimeout(async () => {
           initDB();
-          if (global.db.animeQuiz[chatId] && Date.now() >= global.db.animeQuiz[chatId].expireTime) {
-            delete global.db.animeQuiz[chatId];
+          if (app.db.animeQuiz[chatId] && Date.now() >= app.db.animeQuiz[chatId].expireTime) {
+            delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
             await sock.sendMessage(chatId, {
@@ -559,7 +560,7 @@ _Memuat pertanyaan level berikutnya..._`;
         if (typeof ctx?.react === "function") await ctx.react("❌");
         const remainingLives = resultData?.stats?.lives ?? 0;
         if (remainingLives <= 0) {
-          delete global.db.animeQuiz[chatId];
+          delete app.db.animeQuiz[chatId];
           saveDB();
           const gameOverText = `Hi Survivors!
 Seluruh nyawa kuis telah habis! 💀
@@ -596,8 +597,8 @@ Tebakan "${chosenItem.name}" tidak tepat.
         });
         setTimeout(async () => {
           initDB();
-          if (global.db.animeQuiz[chatId] && Date.now() >= global.db.animeQuiz[chatId].expireTime) {
-            delete global.db.animeQuiz[chatId];
+          if (app.db.animeQuiz[chatId] && Date.now() >= app.db.animeQuiz[chatId].expireTime) {
+            delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
             await sock.sendMessage(chatId, {
@@ -624,8 +625,8 @@ Tebakan "${chosenItem.name}" tidak tepat.
       const chatId = ctx.id;
       initDB();
       if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("stop")) {
-        if (global.db.animeQuiz[chatId]) {
-          delete global.db.animeQuiz[chatId];
+        if (app.db.animeQuiz[chatId]) {
+          delete app.db.animeQuiz[chatId];
           saveDB();
           const surrenderMsg = `Hi ${userName}!
 Sesi Anime Quiz telah dihentikan oleh pemain.
@@ -641,8 +642,8 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         }
         return ctx.reply("❌ Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
       }
-      if (global.db.animeQuiz[chatId]) {
-        const session = global.db.animeQuiz[chatId];
+      if (app.db.animeQuiz[chatId]) {
+        const session = app.db.animeQuiz[chatId];
         const canvasHtml = buildAnimeQuizCanvasHtml(session, "CURRENT QUIZ");
         const {
           buffer,
@@ -657,7 +658,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         return ctx.reply("❌ Gagal memuat data Anime Quiz dari server. Silakan coba sesaat lagi.");
       }
       const timeLimit = initialData.time_limit || DEFAULT_TIMEOUT;
-      global.db.animeQuiz[chatId] = {
+      app.db.animeQuiz[chatId] = {
         apiSession: initialData.session,
         data: initialData,
         msgIds: [],
@@ -668,8 +669,8 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.animeQuiz[chatId] && Date.now() >= global.db.animeQuiz[chatId].expireTime) {
-          delete global.db.animeQuiz[chatId];
+        if (app.db.animeQuiz[chatId] && Date.now() >= app.db.animeQuiz[chatId].expireTime) {
+          delete app.db.animeQuiz[chatId];
           saveDB();
           const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
           await sock.sendMessage(chatId, {
@@ -677,12 +678,12 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
           });
         }
       }, timeLimit * 1e3);
-      const canvasHtml = buildAnimeQuizCanvasHtml(global.db.animeQuiz[chatId], "GUESS THE CHARACTER");
+      const canvasHtml = buildAnimeQuizCanvasHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
       const {
         buffer: cardBuffer,
         url: cardUrl
       } = await renderHtmlToImage(canvasHtml);
-      await sendAnimeQuizMessage(sock, ctx, chatId, global.db.animeQuiz[chatId], quotedMsg, prefix, cardBuffer, cardUrl);
+      await sendAnimeQuizMessage(sock, ctx, chatId, app.db.animeQuiz[chatId], quotedMsg, prefix, cardBuffer, cardUrl);
       await ctx.react("🎌");
     } catch (error) {
       console.error("[Anime Quiz Execute Error]:", error);

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const FALLBACK = {
@@ -10,9 +11,9 @@ const FALLBACK = {
 let reminderTimeout = null;
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.sholat) {
-    global.db.sholat = {
+  if (!app.db) app.db = {};
+  if (!app.db.sholat) {
+    app.db.sholat = {
       settings: {
         city: "Makassar",
         enabled: true
@@ -30,8 +31,8 @@ function initDB(chatId = null) {
       chats: {}
     };
   }
-  if (chatId && !global.db.sholat.chats[chatId]) {
-    global.db.sholat.chats[chatId] = {
+  if (chatId && !app.db.sholat.chats[chatId]) {
+    app.db.sholat.chats[chatId] = {
       enabled: true,
       city: "Makassar"
     };
@@ -39,14 +40,14 @@ function initDB(chatId = null) {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function stopActiveReminder() {
   initDB();
-  global.db.sholat.activeReminder = {
+  app.db.sholat.activeReminder = {
     status: false,
     name: "",
     endTime: 0
@@ -73,17 +74,17 @@ async function getSchedule(city = "Makassar") {
     timeZone: "Asia/Makassar"
   }));
   const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-  if (global.db.sholat.cache?.date === today && global.db.sholat.cache?.list) {
-    return global.db.sholat.cache.list;
+  if (app.db.sholat.cache?.date === today && app.db.sholat.cache?.list) {
+    return app.db.sholat.cache.list;
   }
   try {
-    const baseApi = (global.bot?.api?.wudysoft || "").replace(/\/+$/, "");
+    const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
     const res = await axios.get(`${baseApi}/api/info/jadwal-sholat/v3?city=${encodeURIComponent(city)}`, {
       timeout: 8e3
     });
     const pt = res.data?.prayerTimes;
     if (pt) {
-      global.db.sholat.cache = {
+      app.db.sholat.cache = {
         date: today,
         list: {
           Subuh: to24(pt.fajr),
@@ -94,16 +95,16 @@ async function getSchedule(city = "Makassar") {
         }
       };
       saveDB();
-      return global.db.sholat.cache.list;
+      return app.db.sholat.cache.list;
     }
   } catch {
-    global.db.sholat.cache = {
+    app.db.sholat.cache = {
       date: today,
       list: FALLBACK
     };
     saveDB();
   }
-  return global.db.sholat.cache.list;
+  return app.db.sholat.cache.list;
 }
 export default {
   name: "autoshlat",
@@ -137,7 +138,7 @@ Aamiin ya Rabbal 'Alamin 🤲✨`, {
         mentions: [senderJid]
       });
     }
-    const activeReminder = global.db.sholat.activeReminder;
+    const activeReminder = app.db.sholat.activeReminder;
     if (activeReminder?.status && Date.now() < activeReminder.endTime) {
       const sisaDetik = Math.max(1, Math.ceil((activeReminder.endTime - Date.now()) / 1e3));
       const reminderNotice = `–  *P R A Y E R  A L E R T*
@@ -161,7 +162,7 @@ Silakan tekan tombol di bawah untuk mematikan atau konfirmasi.`;
         })
       }];
       if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(reminderNotice, global.bot?.footer || "Auto Sholat", buttons, {
+        await ctx.sendCta(reminderNotice, app.config?.footer || "Auto Sholat", buttons, {
           quoted: msg,
           mentions: [senderJid]
         });
@@ -178,18 +179,18 @@ Silakan tekan tombol di bawah untuk mematikan atau konfirmasi.`;
       }));
       const timeNow = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
       const today = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-      if (timeNow === "00:01" && Object.keys(global.db.sholat.sentLocks || {}).length > 0) {
-        global.db.sholat.sentLocks = {};
+      if (timeNow === "00:01" && Object.keys(app.db.sholat.sentLocks || {}).length > 0) {
+        app.db.sholat.sentLocks = {};
         saveDB();
       }
-      const city = global.db.sholat.chats[targetChat]?.city || global.db.sholat.settings?.city || "Makassar";
+      const city = app.db.sholat.chats[targetChat]?.city || app.db.sholat.settings?.city || "Makassar";
       const schedule = await getSchedule(city);
       for (const [waktu, jam] of Object.entries(schedule)) {
         if (timeNow === jam) {
           const lockKey = `${today}_${waktu}_${targetChat}`;
-          if (global.db.sholat.sentLocks[lockKey]) continue;
-          global.db.sholat.sentLocks[lockKey] = true;
-          global.db.sholat.activeReminder = {
+          if (app.db.sholat.sentLocks[lockKey]) continue;
+          app.db.sholat.sentLocks[lockKey] = true;
+          app.db.sholat.activeReminder = {
             status: true,
             name: waktu,
             endTime: Date.now() + 5e3
@@ -219,7 +220,7 @@ _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
             })
           }];
           if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(bodyText, global.bot?.footer || "Auto Sholat", buttons, {
+            await ctx.sendCta(bodyText, app.config?.footer || "Auto Sholat", buttons, {
               quoted: msg
             });
           } else {
@@ -240,14 +241,14 @@ _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
     initDB(ctx.chat);
     const targetChat = ctx.chat || ctx.id;
     const prefix = ctx.prefix || ".";
-    const city = global.db.sholat.chats[targetChat]?.city || "Makassar";
+    const city = app.db.sholat.chats[targetChat]?.city || "Makassar";
     const schedule = await getSchedule(city);
     let text = `–  *J A D W A L  S H O L A T*\n\n`;
     text += `Wilayah : *${city}*\n\n`;
     for (const [waktu, jam] of Object.entries(schedule)) {
       text += `┌  ◦  *${waktu}* : ${jam} WITA\n`;
     }
-    text += `└  ◦  *Status Auto* : ${global.db.sholat.chats[targetChat]?.enabled ? "Aktif" : "Nonaktif"}\n\n`;
+    text += `└  ◦  *Status Auto* : ${app.db.sholat.chats[targetChat]?.enabled ? "Aktif" : "Nonaktif"}\n\n`;
     text += `_Pengingat otomatis aktif 5 detik tepat saat adzan tiba._`;
     return ctx.reply(text);
   }

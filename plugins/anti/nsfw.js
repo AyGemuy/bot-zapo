@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   areJidsSameUser
 } from "../../core/wa/index.js";
@@ -6,8 +7,8 @@ import {
   upload
 } from "../../lib/upload.js";
 const CONFIG = {
-  V4_URL: `${global.bot?.api?.wudysoft}/api/tools/nsfw-check/v4`,
-  V1_URL: `${global.bot?.api?.wudysoft}/api/tools/nsfw-check/v1`,
+  V4_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v4`,
+  V1_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v1`,
   TIMEOUT: 45e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
@@ -72,8 +73,8 @@ export default {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
-      const groupData = global.db?.group?.[ctx.chat] || {};
-      const isAntiNsfw = groupData?.antinsfw === true || global.bot?.antinsfw === true;
+      const groupData = app.db?.group?.[ctx.chat] || {};
+      const isAntiNsfw = groupData?.antinsfw === true || app.config?.antinsfw === true;
       if (!isAntiNsfw) return;
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
@@ -106,7 +107,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const senderNum = senderJid ? senderJid.split("@")[0] : "User";
-      const botName = global.bot?.name || "Security";
+      const botName = app.config?.name || "Security";
       const botFooter = `${botName} • Anti-NSFW Guardian`;
       const warningText = `–  *A N T I - N S F W*
 

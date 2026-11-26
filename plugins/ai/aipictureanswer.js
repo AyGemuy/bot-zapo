@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/aipictureanswer`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -81,8 +82,8 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "Bot";
-      const botFooter = global.bot?.footer || `${botName} • AI Homework Solver`;
+      const botName = app.config?.name || "Bot";
+      const botFooter = app.config?.footer || `${botName} • AI Homework Solver`;
       const targetChat = ctx.id || ctx.chat;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const directUrl = parseImageUrl(rawText) || parseImageUrl(ctx.quoted?.text || "");

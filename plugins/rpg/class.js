@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const CLASSES = {
@@ -107,7 +108,7 @@ function generateClassHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -170,7 +171,7 @@ export default {
         const target = (parts[2] || parts[1]).toLowerCase();
         if (!CLASSES[target]) return;
         db.ensureUser(sender, ctx.pushName);
-        const user = global.db.user[sender];
+        const user = app.db.user[sender];
         const prefix = ctx.prefix || ".";
         if (user.jobClass === target) {
           return ctx.reply(`⚠️ Kamu sudah mengemban profesi *${CLASSES[target].name}*!`);
@@ -181,7 +182,7 @@ export default {
         }
         user.money -= cost;
         user.jobClass = target;
-        db.write(global.db);
+        db.write(app.db);
         const c = CLASSES[target];
         return ctx.reply(`🎉 *CLASS AWAKENING BERHASIL!* 🎉\n\nKamu kini resmi menjadi *${c.name}*!\n• +${c.bonusAtk} ATK | +${c.bonusDef} DEF\n• +${c.bonusHp} Max HP | +${c.bonusMp} Max MP\n• Skill Pasif: *${c.skill}*!`);
       }
@@ -192,7 +193,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const html = generateClassHTML({

@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/download/terabox/v21`,
+  API_URL: `${app.config?.api?.wudysoft}/api/download/terabox/v21`,
   API_TIMEOUT: 6e4,
   ITEMS_PER_PAGE: 10
 };
@@ -108,8 +109,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
-      const botFooter = global.bot?.footer || `${botName} • TeraBox Downloader`;
+      const botName = app.config?.name || "Paimon-bot";
+      const botFooter = app.config?.footer || `${botName} • TeraBox Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -315,7 +316,7 @@ Berikut daftar berkas TeraBox yang ditemukan.
 
 Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
 \`${prefix}terabox -u "${targetUrl}" -i <1-${totalFiles}>\``;
-      const bannerMedia = topItemOnPage.thumbnail || global.bot?.media?.banner1 || null;
+      const bannerMedia = topItemOnPage.thumbnail || app.config?.media?.banner1 || null;
       const ctaOptions = {
         image: bannerMedia,
         params: {

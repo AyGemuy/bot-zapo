@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -8,9 +9,9 @@ import {
 import {
   upload
 } from "../../lib/upload.js";
-global.voicechangerSession = global.voicechangerSession || new Map();
+app.sessions.voicechanger = app.sessions.voicechanger || new Map();
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/voice-changer/v2`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/voice-changer/v2`,
   TIMEOUT: 12e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
@@ -57,20 +58,20 @@ export default {
   example: "voicechanger --search trump\nreply audio lalu ketik: voicechanger\nvoicechanger --info\nvoicechanger --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
       let rawText = (ctx.query || "").trim();
-      const userSession = global.voicechangerSession.get(senderId) || null;
+      const userSession = app.sessions.voicechanger.get(senderId) || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        global.voicechangerSession.delete(senderId);
+        app.sessions.voicechanger.delete(senderId);
         return ctx.reply(`– *V O I C E  C H A N G E R*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `└ ◦ *Action* : Ketik ${prefix}vc --search <nama> untuk mencari model baru.\n\n` + `${footer}`);
       }
       if (flags.info || flags.status || rawText === "--info") {
@@ -88,7 +89,7 @@ export default {
           voice: voiceId,
           name: voiceName
         };
-        global.voicechangerSession.set(senderId, newSession);
+        app.sessions.voicechanger.set(senderId, newSession);
         await ctx.react("✅");
         return ctx.reply(`– *V O I C E  C H A N G E R*\n\n` + `┌ ◦ *Model* : ${newSession.name}\n` + `│ ◦ *Tone ID* : ${newSession.voice}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Kirim atau balas audio/VN dengan ${prefix}vc untuk mulai mengubah suara._\n\n` + `${footer}`);
       }
@@ -218,8 +219,8 @@ export default {
       if (!outputAudioUrl) {
         throw new Error(data?.result?.error_message || data?.error || "Gagal mendapatkan output URL audio.");
       }
-      const current = global.voicechangerSession.get(senderId) || {};
-      global.voicechangerSession.set(senderId, {
+      const current = app.sessions.voicechanger.get(senderId) || {};
+      app.sessions.voicechanger.set(senderId, {
         ...current,
         voice: selectedVoice
       });

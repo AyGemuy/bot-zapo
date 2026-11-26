@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted,
   metaQuoted
@@ -33,17 +34,17 @@ export default {
       const groupNumId = groupId.split("@")[0].replace(/\D/g, "");
       const rawQuoted = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg?.key ? msg : undefined;
       const quotedMsg = cleanQuotedForTarget(rawQuoted, groupId);
-      const botContext = global.bot?.utils?.contextInfo || {};
-      const cachedMeta = global.groupCache?.get(groupId)?.data;
-      const groupData = global.db?.group?.[groupId];
+      const botContext = app.config?.utils?.contextInfo || {};
+      const cachedMeta = app.caches.group?.get(groupId)?.data;
+      const groupData = app.db?.group?.[groupId];
       const groupSubject = cachedMeta?.subject || groupData?.subject || ctx.groupMetadata?.subject || "Grup WhatsApp";
       const totalMemberInCache = cachedMeta?.participants?.length || groupData?.memberCount || null;
       const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
       const botLid = sock.user?.lid ? decodeJid(sock.user.lid) : null;
       const botNumber = extractNum(botId);
-      const rawOwners = [...Array.isArray(global.bot?.owner) ? global.bot.owner.flat(Infinity) : [global.bot?.owner], global.bot?.author?.number].filter(Boolean);
+      const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
       const ownerNumbers = new Set(rawOwners.map(o => String(o).replace(/\D/g, "")).filter(n => n.length >= 6));
-      const usersDb = global.db?.user || db?.user || {};
+      const usersDb = app.db?.user || db?.user || {};
       const userMap = new Map();
       let groupTotalMessages = 0;
       for (const [rawJid, uData] of Object.entries(usersDb)) {
@@ -61,7 +62,7 @@ export default {
         let cleanJid = decodeJid(rawJid);
         if (cleanJid.endsWith("@lid")) {
           const lidNum = cleanJid.split("@")[0].split(":")[0];
-          const cachedPhone = global.lidPhoneCache?.get(lidNum);
+          const cachedPhone = app.caches.lidToPhone?.get(lidNum);
           if (cachedPhone) {
             cleanJid = `${cachedPhone}@s.whatsapp.net`;
           }
@@ -69,7 +70,7 @@ export default {
         const cleanNumber = extractNum(cleanJid);
         const isOwnerAccount = ownerNumbers.has(cleanNumber);
         const isOfficialBot = Boolean(cleanJid === botId || botLid && cleanJid === botLid || cleanNumber && botNumber && cleanNumber === botNumber || uData.isOfficialBot === true);
-        const isExternalBot = Boolean(!isOwnerAccount && !isOfficialBot && (uData.isBot === true || global.botJidPool?.has(cleanJid)));
+        const isExternalBot = Boolean(!isOwnerAccount && !isOfficialBot && (uData.isBot === true || app.runtime.jidPool?.has(cleanJid)));
         groupTotalMessages += count;
         const currentData = userMap.get(cleanJid) || {
           jid: cleanJid,

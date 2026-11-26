@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -83,7 +84,7 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
             primaryImage = await sock.profilePictureUrl(target, "image");
           }
         } catch {
-          primaryImage = global.bot?.media?.avatar;
+          primaryImage = app.config?.media?.avatar;
         }
       }
       const payload = {
@@ -96,7 +97,7 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
       if (intensity !== null && !isNaN(intensity)) {
         payload.intensity = intensity;
       }
-      const response = await axios.post(`${global.bot?.api?.wudysoft}/api/canvas/canvafy/filter`, payload, {
+      const response = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/filter`, payload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

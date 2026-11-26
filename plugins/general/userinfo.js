@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   makeJid
@@ -25,14 +26,14 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || "Wudysoft • Multi-Device";
-      const channelUrl = global.bot?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
+      const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       let targetJid = ctx.sender;
       if (ctx.args && ctx.args[0]) {
         const cleanSender = ctx.sender.replace(/\D/g, "");
-        const owners = (global.bot?.owner || []).map(v => String(v).replace(/\D/g, ""));
-        const isOwner = owners.includes(cleanSender) || global.db?.user?.[ctx.sender]?.ownerAcces === true;
+        const owners = (app.config?.owner || []).map(v => String(v).replace(/\D/g, ""));
+        const isOwner = owners.includes(cleanSender) || app.db?.user?.[ctx.sender]?.ownerAcces === true;
         if (!isOwner) {
           return ctx.reply("❌ Kamu tidak memiliki izin untuk melihat profil pengguna lain!");
         }
@@ -42,7 +43,7 @@ export default {
       if (typeof db?.ensureUser === "function") {
         db.ensureUser(targetJid, targetJid.split("@")[0]);
       }
-      const user = global.db?.user?.[targetJid] || {};
+      const user = app.db?.user?.[targetJid] || {};
       const isPremium = user.premium?.status === true;
       const isOwner = user.ownerAcces === true;
       const now = Date.now();
@@ -75,7 +76,7 @@ export default {
       const userName = user.name || ctx.pushname || targetJid.split("@")[0];
       const targetNumber = targetJid.split("@")[0];
       const userLimit = isOwner || isPremium ? "Unlimited" : user.limit ?? 0;
-      let profilePic = global.bot?.media?.avatar || "https://i.pravatar.cc/400?img=58";
+      let profilePic = app.config?.media?.avatar || "https://i.pravatar.cc/400?img=58";
       try {
         profilePic = await sock.profilePictureUrl(targetJid, "image");
       } catch {}
@@ -101,7 +102,7 @@ export default {
         };
         const {
           data
-        } = await axios.post(`${global.bot?.api?.wudysoft}/api/maker/id/v1?t=${Date.now()}`, idCardPayload, {
+        } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/id/v1?t=${Date.now()}`, idCardPayload, {
           responseType: "arraybuffer",
           headers: {
             "Content-Type": "application/json"
@@ -181,7 +182,7 @@ Gunakan menu di bawah untuk membuka aksi karakter atau meningkatkan status.`;
       }];
       const baseContextInfo = {
         mentionedJid: [targetJid],
-        ...global.bot?.utils?.contextInfo || {
+        ...app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
         }

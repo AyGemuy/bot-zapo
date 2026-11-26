@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   makeJid
@@ -30,12 +31,12 @@ export default [{
       const sender = ctx.sender;
       const senderNum = sender.split("@")[0];
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || "Wudysoft • Multi-Device";
-      const channelUrl = global.bot?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
+      const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       db.ensureUser(sender, ctx.pushname || senderNum);
-      const user = global.db.user[sender] || {};
+      const user = app.db.user[sender] || {};
       const isPremium = user.premium?.status === true;
       const isOwner = user.ownerAcces === true || ctx.isOwner === true;
       const userName = user.name || ctx.pushname || senderNum;
@@ -48,7 +49,7 @@ export default [{
           expiredText = `${d}d ${h}h`;
         }
       }
-      const allUsers = Object.entries(global.db?.user || {}).map(([jid, data]) => ({
+      const allUsers = Object.entries(app.db?.user || {}).map(([jid, data]) => ({
         jid: jid,
         level: data.level || 1,
         exp: data.exp || 0
@@ -60,15 +61,15 @@ export default [{
       const rankTier = getRankTitle(userLevel);
       const userStatus = isOwner ? "dnd" : isPremium ? "idle" : "online";
       const borderColor = isOwner ? "ff0055" : isPremium ? "ffd700" : "00b4d8";
-      let avatarUrl = global.bot?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+      let avatarUrl = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {
         avatarUrl = await sock.profilePictureUrl(sender, "image");
       } catch {}
-      let mediaOutput = global.bot?.media?.banner1 || global.bot?.media?.thumb || global.bot?.media?.banner2;
+      let mediaOutput = app.config?.media?.banner1 || app.config?.media?.thumb || app.config?.media?.banner2;
       try {
         const {
           data
-        } = await axios.post(`${global.bot?.api?.wudysoft}/api/canvas/canvafy/rank`, {
+        } = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/rank`, {
           username: userName.slice(0, 16),
           avatar: avatarUrl,
           status: userStatus,
@@ -89,7 +90,7 @@ export default [{
       } catch (err) {
         console.warn("[Rank Card Canvas Fail]:", err.message);
       }
-      const maxLimit = global.bot?.defaultLimit || 20;
+      const maxLimit = app.config?.defaultLimit || 20;
       const limitDisplay = isOwner ? "Unlimited (Owner)" : isPremium ? "Unlimited (VIP)" : `${user.limit ?? 0} / ${maxLimit}`;
       const statusDisplay = isOwner ? "Owner" : isPremium ? "Premium" : "Free User";
       const bodyText = `Hi ${userName}!
@@ -210,12 +211,12 @@ Ketik *${prefix}levelup* jika EXP kamu sudah mencapai target.`;
       const sender = ctx.sender;
       const senderNum = sender.split("@")[0];
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || "Wudysoft • Multi-Device";
-      const channelUrl = global.bot?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
+      const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       db.ensureUser(sender, ctx.pushname || senderNum);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       const isOwner = user.ownerAcces === true || ctx.isOwner === true;
       const isPremium = user.premium?.status === true;
       const userName = user.name || ctx.pushname || senderNum;
@@ -256,7 +257,7 @@ Kumpulkan EXP tambahan melalui petualangan atau daily reward.`;
           })
         }];
         const options = {
-          image: global.bot?.media?.banner1 || "https://picsum.photos/seed/rpg/800/400",
+          image: app.config?.media?.banner1 || "https://picsum.photos/seed/rpg/800/400",
           title: `✦ EXP Belum Cukup ✦`,
           params: {
             bottom_sheet: {
@@ -302,20 +303,20 @@ Kumpulkan EXP tambahan melalui petualangan atau daily reward.`;
       user.mana = user.manaMax;
       user.atk = (user.atk || 10) + 3;
       user.def = (user.def || 5) + 2;
-      await db.write(global.db).catch(() => {});
-      let avatarUrl = global.bot?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+      await db.write(app.db).catch(() => {});
+      let avatarUrl = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {
         avatarUrl = await sock.profilePictureUrl(sender, "image");
       } catch {}
       const borderColor = isOwner ? "ff0055" : isPremium ? "ffd700" : "00b4d8";
       const avatarBorderColor = isOwner ? "ff0055" : isPremium ? "ffd700" : "ffffff";
-      let mediaOutput = global.bot?.media?.banner1 || global.bot?.media?.thumb;
+      let mediaOutput = app.config?.media?.banner1 || app.config?.media?.thumb;
       try {
         const {
           data
-        } = await axios.post(`${global.bot?.api?.wudysoft}/api/canvas/canvafy/levelup`, {
+        } = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/levelup`, {
           avatar: avatarUrl,
-          background: global.bot?.media?.banner1 || "https://picsum.photos/seed/level/800/400",
+          background: app.config?.media?.banner1 || "https://picsum.photos/seed/level/800/400",
           username: userName.slice(0, 16),
           borderColor: borderColor,
           avatarBorderColor: avatarBorderColor,
@@ -453,14 +454,14 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
       const amount = parseInt(ctx.args[1], 10);
       if (isNaN(amount) || amount <= 0) return ctx.reply("❌ Jumlah limit tidak valid.");
       db.ensureUser(jid, jid.split("@")[0]);
-      global.db.user[jid].limit = (global.db.user[jid].limit ?? 0) + amount;
-      await db.write(global.db).catch(() => {});
+      app.db.user[jid].limit = (app.db.user[jid].limit ?? 0) + amount;
+      await db.write(app.db).catch(() => {});
       const targetNum = jid.split("@")[0];
       const resText = `–  *A D D  L I M I T*
 
 ┌  ◦  *Target* : @${targetNum}
 │  ◦  *Added* : +${amount} Limit
-└  ◦  *Total* : ${global.db.user[jid].limit} Limit`;
+└  ◦  *Total* : ${app.db.user[jid].limit} Limit`;
       ctx.reply(resText, {
         mentions: [jid]
       });
@@ -486,8 +487,8 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
       const amount = parseInt(ctx.args[1], 10);
       if (isNaN(amount) || amount < 0) return ctx.reply("❌ Jumlah limit tidak valid.");
       db.ensureUser(jid, jid.split("@")[0]);
-      global.db.user[jid].limit = amount;
-      await db.write(global.db).catch(() => {});
+      app.db.user[jid].limit = amount;
+      await db.write(app.db).catch(() => {});
       const targetNum = jid.split("@")[0];
       const resText = `–  *S E T  L I M I T*
 

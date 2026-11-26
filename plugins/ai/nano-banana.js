@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -78,7 +79,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/nano-banana/v65`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/nano-banana/v65`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT

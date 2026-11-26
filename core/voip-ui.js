@@ -1,8 +1,9 @@
+import { app } from "./state.js";
 // UI panggilan (VoIP): panel tombol interaktif + notifikasi panggilan masuk ke owner.
 import chalk from "chalk";
 import { Button } from "./msg-builder.js";
 
-const FOOTER = () => global.bot?.footer || global.bot?.watermark || "– Wudysoft • Multi-Device";
+const FOOTER = () => app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
 const digits = s => String(s || "").replace(/\D/g, "");
 
 /** Kirim panel tombol. buttons: [[teks, id], ...] (id dijalankan sebagai perintah saat ditekan). */
@@ -21,21 +22,21 @@ export async function sendCallPanel(sock, jid, { title = "V O I P  C A L L", bod
   }
 }
 
-const ownerJids = () => (Array.isArray(global.bot?.owner) ? global.bot.owner : [global.bot?.owner]).filter(Boolean).map(n => `${digits(n)}@s.whatsapp.net`);
+const ownerJids = () => (Array.isArray(app.config?.owner) ? app.config.owner : [app.config?.owner]).filter(Boolean).map(n => `${digits(n)}@s.whatsapp.net`);
 const who = call => digits((call.callCreator || call.peerJid || "").split("@")[0]) || "?";
 const kind = call => `${call.groupJid || call.isGroupCall ? "grup " : ""}${call.mediaType === "video" ? "video" : "suara"}`;
 
-/** Notifikasi panggilan masuk (owner) + opsi auto-jawab (global.bot.voipAutoAnswer). Dipasang sekali pada client utama. */
+/** Notifikasi panggilan masuk (owner) + opsi auto-jawab (app.config.voipAutoAnswer). Dipasang sekali pada client utama. */
 export function attachVoipUI(sock) {
   const client = sock.client;
   if (!client?.voip || sock._voipUi) return;
   sock._voipUi = true;
-  const p = () => (Array.isArray(global.bot?.prefix) ? global.bot.prefix[0] : typeof global.bot?.prefix === "string" ? global.bot.prefix : ".");
+  const p = () => (Array.isArray(app.config?.prefix) ? app.config.prefix[0] : typeof app.config?.prefix === "string" ? app.config.prefix : ".");
 
   client.on("voip_call_incoming", async call => {
     try {
-      if (global.bot?.anticall) return; // anticall menolak panggilan; jangan bentrok
-      if (global.bot?.voipAutoAnswer && !call.groupJid) { await client.voip.acceptCall(call.callId).catch(() => {}); return; }
+      if (app.config?.anticall) return; // anticall menolak panggilan; jangan bentrok
+      if (app.config?.voipAutoAnswer && !call.groupJid) { await client.voip.acceptCall(call.callId).catch(() => {}); return; }
       const id = call.callId.slice(0, 10);
       const buttons = call.groupJid || call.isGroupCall
         ? [["🔗 Join Call", `${p()}voipjoin ${id}`], ["✅ Jawab", `${p()}voipanswer ${id}`], ["❌ Tolak", `${p()}voipreject ${id}`]]

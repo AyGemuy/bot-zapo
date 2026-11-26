@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -31,11 +32,11 @@ const FOOD_MENU = [{
 }];
 
 function initDB(jid = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.pets) global.db.pets = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.pets) app.db.pets = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       exp: 0
     };
   }
@@ -43,22 +44,22 @@ function initDB(jid = null) {
 
 function saveDB() {
   if (typeof db?.write === "function") {
-    db.write(global.db);
+    db.write(app.db);
   }
 }
 
 function addExp(jid, amount) {
   if (!jid) return;
   initDB(jid);
-  const cur = global.db.user[jid].exp || 0;
-  global.db.user[jid].exp = Math.max(0, cur + amount);
+  const cur = app.db.user[jid].exp || 0;
+  app.db.user[jid].exp = Math.max(0, cur + amount);
   saveDB();
 }
 
 function getUserExp(jid) {
   if (!jid) return 0;
   initDB(jid);
-  return global.db.user[jid].exp || 0;
+  return app.db.user[jid].exp || 0;
 }
 export default {
   name: "adopsi",
@@ -76,7 +77,7 @@ export default {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       initDB(senderJid);
-      const petData = global.db.pets[senderJid];
+      const petData = app.db.pets[senderJid];
       if (!petData || petData.groupId !== chatId) return;
       const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
       if (!text) return;
@@ -110,8 +111,8 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       const senderJid = ctx.sender;
       const senderNum = senderJid.split("@")[0];
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • Pet & Babu Care`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • Pet & Babu Care`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
@@ -120,7 +121,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...global.bot?.utils?.contextInfo || {
+          ...app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
           }
@@ -153,17 +154,17 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       if ((command === "adopsi" || command === "babu") && (!ctx.args || ctx.args.length === 0) && mentioned.length === 0) {
         let isOwner = false;
         let petTarget = null;
-        for (const [pJid, data] of Object.entries(global.db.pets)) {
+        for (const [pJid, data] of Object.entries(app.db.pets)) {
           if (data.ownerJid === senderJid && data.groupId === chatId) {
             isOwner = true;
             petTarget = pJid;
             break;
           }
         }
-        const isPet = Boolean(global.db.pets[senderJid]);
+        const isPet = Boolean(app.db.pets[senderJid]);
         let statusText = "Warga Bebas";
         if (isOwner) statusText = `Majikan dari @${petTarget.split("@")[0]}`;
-        if (isPet) statusText = `Babu peliharaan dari @${global.db.pets[senderJid].ownerJid.split("@")[0]}`;
+        if (isPet) statusText = `Babu peliharaan dari @${app.db.pets[senderJid].ownerJid.split("@")[0]}`;
         const body = `Hi ${userName}!
 Simulasi babu dan peliharaan interaktif grup.
 
@@ -215,7 +216,7 @@ Pilih tindakan yang ingin Anda lakukan melalui menu di bawah.`;
           })
         }];
         return await sendInteractive(body, botFooter, helpButtons, {
-          mentions: [petTarget, global.db.pets[senderJid]?.ownerJid].filter(Boolean),
+          mentions: [petTarget, app.db.pets[senderJid]?.ownerJid].filter(Boolean),
           title: `✦ Menu Adopsi & Babu ✦`,
           buttonTitle: "Pilih Aksi"
         });
@@ -233,8 +234,8 @@ Silakan tag teman yang ingin Anda jadikan babu/peliharaan.
         if (target === senderJid) {
           return ctx.reply("❌ Anda tidak bisa mengadopsi diri Anda sendiri.");
         }
-        if (global.db.pets[target]) {
-          const owner = global.db.pets[target].ownerJid;
+        if (app.db.pets[target]) {
+          const owner = app.db.pets[target].ownerJid;
           return ctx.reply(`❌ Target sudah menjadi peliharaan resmi dari @${owner.split("@")[0]}.`, {
             mentions: [owner]
           });
@@ -308,7 +309,7 @@ Pilihan di bawah khusus ditujukan untuk @${target.split("@")[0]}.`;
         const offer = pendingOffers.get(senderJid);
         clearTimeout(offer.timer);
         pendingOffers.delete(senderJid);
-        global.db.pets[senderJid] = {
+        app.db.pets[senderJid] = {
           ownerJid: offer.ownerJid,
           groupId: chatId,
           petName: offer.petName,
@@ -377,19 +378,19 @@ Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
       }
       if (command === "kasihmakan") {
         let targetPetJid = null;
-        for (const [pJid, data] of Object.entries(global.db.pets)) {
+        for (const [pJid, data] of Object.entries(app.db.pets)) {
           if (data.ownerJid === senderJid && data.groupId === chatId) {
             targetPetJid = pJid;
             break;
           }
         }
         if (!targetPetJid) {
-          if (global.db.pets[senderJid]) {
+          if (app.db.pets[senderJid]) {
             return ctx.reply("❌ Anda berstatus sebagai peliharaan. Minta makan ke majikanmu!");
           }
           return ctx.reply(`❌ Anda belum memiliki peliharaan di grup ini. Ketik *${prefix}adopsi @user* terlebih dahulu.`);
         }
-        const petData = global.db.pets[targetPetJid];
+        const petData = app.db.pets[targetPetJid];
         const foodArg = (ctx.args?.[0] || "").toLowerCase();
         if (!foodArg || !FOOD_MENU.some(f => f.id === foodArg)) {
           const foodBody = `–  *F E E D I N G*
@@ -474,19 +475,19 @@ Kedua belah pihak mendapatkan bonus EXP interaksi.`;
       }
       if (command === "suruhkerja") {
         let targetPetJid = null;
-        for (const [pJid, data] of Object.entries(global.db.pets)) {
+        for (const [pJid, data] of Object.entries(app.db.pets)) {
           if (data.ownerJid === senderJid && data.groupId === chatId) {
             targetPetJid = pJid;
             break;
           }
         }
         if (!targetPetJid) {
-          if (global.db.pets[senderJid]) {
+          if (app.db.pets[senderJid]) {
             return ctx.reply("❌ Anda adalah peliharaan. Hanya majikan yang berhak memerintah kerja!");
           }
           return ctx.reply("❌ Anda belum memiliki peliharaan untuk diperintah kerja.");
         }
-        const petData = global.db.pets[targetPetJid];
+        const petData = app.db.pets[targetPetJid];
         if (petData.hunger < 25) {
           return ctx.reply(`❌ Peliharaan @${targetPetJid.split("@")[0]} sedang kelaparan berat (${petData.hunger}%).\nBeri makan dulu (*${prefix}kasihmakan*) sebelum disuruh kerja.`, {
             mentions: [targetPetJid]
@@ -523,10 +524,10 @@ Peliharaan berhasil diperintahkan kerja bakti membersihkan grup.
         });
       }
       if (command === "gigit") {
-        if (!global.db.pets[senderJid]) {
+        if (!app.db.pets[senderJid]) {
           return ctx.reply("❌ Anda bukan peliharaan siapa pun.");
         }
-        const petData = global.db.pets[senderJid];
+        const petData = app.db.pets[senderJid];
         const ownerJid = petData.ownerJid;
         const isSuccess = Math.random() < .5;
         if (isSuccess) {
@@ -556,12 +557,12 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
         }
       }
       if (command === "kabur") {
-        if (!global.db.pets[senderJid]) {
+        if (!app.db.pets[senderJid]) {
           return ctx.reply("❌ Anda bukan peliharaan siapa pun.");
         }
-        const petData = global.db.pets[senderJid];
+        const petData = app.db.pets[senderJid];
         const ownerJid = petData.ownerJid;
-        delete global.db.pets[senderJid];
+        delete app.db.pets[senderJid];
         saveDB();
         addExp(senderJid, -30);
         const body = `–  *E S C A P E*
@@ -583,7 +584,7 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
         let isOwner = false;
         let petTarget = null;
         let petData = null;
-        for (const [pJid, data] of Object.entries(global.db.pets)) {
+        for (const [pJid, data] of Object.entries(app.db.pets)) {
           if (data.ownerJid === senderJid && data.groupId === chatId) {
             isOwner = true;
             petTarget = pJid;
@@ -591,9 +592,9 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
             break;
           }
         }
-        if (!isOwner && global.db.pets[senderJid]) {
+        if (!isOwner && app.db.pets[senderJid]) {
           petTarget = senderJid;
-          petData = global.db.pets[senderJid];
+          petData = app.db.pets[senderJid];
         }
         if (!petData) {
           return ctx.reply(`❌ Anda belum terdaftar sebagai majikan maupun peliharaan. Ketik *${prefix}adopsi @user*.`);

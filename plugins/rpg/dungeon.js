@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const DUNGEON_MONSTERS = [{
@@ -331,7 +332,7 @@ function generateDungeonHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -458,12 +459,12 @@ export default {
   }) => {
     try {
       const sender = ctx.sender;
-      const user = global.db?.user?.[sender];
+      const user = app.db?.user?.[sender];
       if (!user || !user.dungeonSession) return;
       const now = Date.now();
       if (user.dungeonSession.expiresAt && now > user.dungeonSession.expiresAt) {
         delete user.dungeonSession;
-        db.write(global.db);
+        db.write(app.db);
         return ctx.reply("⏳ Sesi pertempuran dungeon telah kadaluarsa karena tidak ada respon.");
       }
       const raw = (ctx.text || ctx.body || "").toLowerCase().trim();
@@ -479,7 +480,7 @@ export default {
         let log = "";
         if (action === "kabur" || action === "run") {
           delete user.dungeonSession;
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("🏃");
           return ctx.reply(`🏃 Anda berhasil mundur dan melarikan diri dari *${session.monster.name}*!`);
         }
@@ -526,7 +527,7 @@ export default {
           if (m.ore) user.inventory.ores[m.ore] = (user.inventory.ores[m.ore] || 0) + 1;
           if (m.crate) user.inventory.crate[m.crate] = (user.inventory.crate[m.crate] || 0) + 1;
           const lvlResult = checkLevelUp(user);
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("🏆");
           let winText = `🎉 *VICTORY! ${m.name.toUpperCase()} BERHASIL DITUMBANGKAN!* 🎉\n\n` + `–  *R E W A R D*\n\n` + `┌  ◦  *Balance* : +Rp ${m.money.toLocaleString("id-ID")}\n` + `├  ◦  *Exp* : +${m.exp} XP\n` + `├  ◦  *Mineral Drop* : +1x ${m.ore.toUpperCase()}\n` + `└  ◦  *Peti Harta* : +1x ${m.crate.toUpperCase()} Crate\n\n`;
           if (lvlResult.isLevelUp) {
@@ -558,12 +559,12 @@ export default {
           delete user.dungeonSession;
           user.hp = Math.floor((user.hpMax || 100) * .25);
           user.exp = Math.max(0, (user.exp || 0) - 50);
-          db.write(global.db);
+          db.write(app.db);
           await ctx.react("☠️");
           return ctx.reply(`💀 *KAMU TEWAS DI DUNGEON!* 💀\n\nTubuhmu diangkut keluar dalam kondisi kritis (-50 XP). Beristirahatlah dengan *${prefix}rest*!`);
         }
         session.expiresAt = Date.now() + SESSION_TIMEOUT;
-        db.write(global.db);
+        db.write(app.db);
         await renderDungeonBattleUI(sock, ctx, user, session, log);
         return true;
       }
@@ -574,13 +575,13 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
-      const user = global.db.user[ctx.sender];
+      const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const now = Date.now();
       if (user.dungeonSession) {
         if (user.dungeonSession.expiresAt && now > user.dungeonSession.expiresAt) {
           delete user.dungeonSession;
-          db.write(global.db);
+          db.write(app.db);
         } else {
           return await renderDungeonBattleUI(sock, ctx, user, user.dungeonSession, "Pertarunganmu masih aktif di dungeon!");
         }
@@ -607,7 +608,7 @@ export default {
       };
       user.cooldown = user.cooldown || {};
       user.cooldown.dungeon = now;
-      db.write(global.db);
+      db.write(app.db);
       await ctx.react("⚔️");
       await renderDungeonBattleUI(sock, ctx, user, user.dungeonSession, `Kamu memasuki lantai ${floorIdx + 1} dan berhadapan dengan *${monster.name}*!`);
     } catch (err) {

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExif,
@@ -17,8 +18,8 @@ export default {
   category: "Search",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const query = (ctx.query || ctx.args?.join(" ") || "").trim();
     if (!query) {
@@ -47,7 +48,7 @@ export default {
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Pack stiker kosong\n` + `└ ◦ *Info* : Tidak ada item stiker di dalam pack tersebut.\n\n` + `${footer}`);
       }
-      const authorName = global.bot?.author?.name || "Combot Search";
+      const authorName = app.config?.author?.name || "Combot Search";
       const packTitle = pack.title || `${query.toUpperCase()} Pack`;
       const downloadedStickers = [];
       for (let i = 0; i < stickerUrls.length; i++) {

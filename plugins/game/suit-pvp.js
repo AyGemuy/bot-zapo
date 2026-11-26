@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -26,7 +27,7 @@ const getRandomChoice = () => {
 };
 const escapeHtml = (str = "") => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "https://api.wudysoft.com";
+  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -73,7 +74,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildSuitCanvasHtml(game, statusText = "VS MATCH", p1Choice = null, p2Choice = null) {
-  const botName = escapeHtml(global.bot?.name || "WudysoftBot");
+  const botName = escapeHtml(app.config?.name || "WudysoftBot");
   const p1Name = escapeHtml(game?.player1?.name || "Player 1");
   const p2Name = escapeHtml(game?.player2?.name || (game?.status === "WAITING" ? "Waiting..." : "Player 2"));
   const p1Icon = p1Choice ? SUIT_CHOICES[p1Choice]?.icon || "❓" : game?.player1?.choice ? "🔒" : "❓";
@@ -386,11 +387,11 @@ function buildSuitCanvasHtml(game, statusText = "VS MATCH", p1Choice = null, p2C
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.suit) global.db.suit = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.suit) app.db.suit = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -399,19 +400,19 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 async function handlePlayerChoice(sock, ctx, senderJid, choice) {
   initDB();
-  const activeEntry = Object.entries(global.db.suit || {}).find(([_, g]) => g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid));
+  const activeEntry = Object.entries(app.db.suit || {}).find(([_, g]) => g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid));
   if (!activeEntry) {
     return ctx.reply("⚠️ Tidak ada sesi suit yang sedang menunggumu.");
   }
   const [groupId, activeGame] = activeEntry;
   if (Date.now() > activeGame.expireTime) {
-    delete global.db.suit[groupId];
+    delete app.db.suit[groupId];
     saveDB();
     return ctx.reply("⏰ Waktu memilih suit telah habis.");
   }
@@ -437,8 +438,8 @@ _Hasil pertandingan akan diumumkan di grup!_`;
   return true;
 }
 async function sendNeoxrSuit(sock, ctx, targetJid, bodyText, footerText, buttons = [], quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const botName = app.config?.name || "WudysoftBot";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -557,7 +558,7 @@ export default {
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const hasActiveGame = Object.values(global.db.suit || {}).some(g => g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid) && !(g.player1?.jid === senderJid ? g.player1 : g.player2)?.choice);
+      const hasActiveGame = Object.values(app.db.suit || {}).some(g => g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid) && !(g.player1?.jid === senderJid ? g.player1 : g.player2)?.choice);
       if (!hasActiveGame) return;
       await handlePlayerChoice(sock, ctx, senderJid, choice);
       return true;
@@ -568,8 +569,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = global.bot?.name || "WudysoftBot";
-      const footerText = `${global.bot?.footer || botName}`;
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
@@ -596,12 +597,12 @@ export default {
         return ctx.reply("❌ *Game Suit ini hanya dapat dimainkan di dalam Grup!*");
       }
       const groupId = ctx.id;
-      const userData = global.db.user[senderJid];
+      const userData = app.db.user[senderJid];
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!global.db.suit[groupId]) {
+        if (!app.db.suit[groupId]) {
           return ctx.reply(`⚠️ Tidak ada tantangan suit yang aktif di grup ini.\nKetik \`${prefix}suit\` untuk membuat tantangan baru.`);
         }
-        const game = global.db.suit[groupId];
+        const game = app.db.suit[groupId];
         if (game.status !== "WAITING") {
           return ctx.reply("⚠️ Game suit di grup ini sudah berjalan.");
         }
@@ -629,9 +630,9 @@ export default {
         saveDB();
         setTimeout(async () => {
           initDB();
-          if (global.db.suit[groupId]?.status === "PLAYING" && Date.now() >= global.db.suit[groupId].expireTime) {
-            const current = global.db.suit[groupId];
-            delete global.db.suit[groupId];
+          if (app.db.suit[groupId]?.status === "PLAYING" && Date.now() >= app.db.suit[groupId].expireTime) {
+            const current = app.db.suit[groupId];
+            delete app.db.suit[groupId];
             saveDB();
             await sock.sendMessage(groupId, {
               text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
@@ -677,16 +678,16 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         }], quotedMsg, [game.player1.jid, game.player2.jid], buffer, url);
       }
       if (["tolak", "cancel", "batal"].includes(subCommand)) {
-        if (!global.db.suit[groupId]) return ctx.reply("⚠️ Tidak ada sesi suit yang sedang aktif di grup ini.");
-        const game = global.db.suit[groupId];
+        if (!app.db.suit[groupId]) return ctx.reply("⚠️ Tidak ada sesi suit yang sedang aktif di grup ini.");
+        const game = app.db.suit[groupId];
         if (game.player1.jid !== senderJid && game.targetJid !== senderJid) {
           return ctx.reply("❌ Kamu tidak berhak membatalkan tantangan ini.");
         }
-        delete global.db.suit[groupId];
+        delete app.db.suit[groupId];
         saveDB();
         return ctx.reply("🛑 Tantangan suit berhasil dibatalkan.");
       }
-      if (global.db.suit[groupId]) {
+      if (app.db.suit[groupId]) {
         return ctx.reply(`⚠️ Masih ada sesi suit yang sedang berlangsung di grup ini!\nGunakan \`${prefix}suit tolak\` jika ingin membatalkannya.`);
       }
       let betAmount = 500;
@@ -733,7 +734,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
           return await finishBotMatch(sock, ctx, groupId, gameObj);
         }
         if (typeof ctx?.react === "function") await ctx.react("🎮");
-        global.db.suit[groupId] = {
+        app.db.suit[groupId] = {
           groupId: groupId,
           status: "PLAYING",
           isBot: true,
@@ -754,8 +755,8 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         saveDB();
         setTimeout(async () => {
           initDB();
-          if (global.db.suit[groupId]?.status === "PLAYING" && Date.now() >= global.db.suit[groupId].expireTime) {
-            delete global.db.suit[groupId];
+          if (app.db.suit[groupId]?.status === "PLAYING" && Date.now() >= app.db.suit[groupId].expireTime) {
+            delete app.db.suit[groupId];
             saveDB();
             await sock.sendMessage(groupId, {
               text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
@@ -776,7 +777,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
           id: `${prefix}suit pilih kertas`
         }];
         await sendNeoxrSuit(sock, ctx, senderJid, `Hi ${senderName}!\nKamu menantang ${botName}.\nTaruhan: *Rp ${betAmount.toLocaleString()}*\nSilakan tentukan pilihanmu:`, footerText, pcButtons);
-        const canvasHtml = buildSuitCanvasHtml(global.db.suit[groupId], "VS BOT MATCH");
+        const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "VS BOT MATCH");
         const {
           buffer,
           url
@@ -791,7 +792,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
       }
       if (typeof ctx?.react === "function") await ctx.react("🎮");
-      global.db.suit[groupId] = {
+      app.db.suit[groupId] = {
         groupId: groupId,
         status: "WAITING",
         targetJid: targetJid,
@@ -807,8 +808,8 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.suit[groupId]?.status === "WAITING" && Date.now() >= global.db.suit[groupId].expireTime) {
-          delete global.db.suit[groupId];
+        if (app.db.suit[groupId]?.status === "WAITING" && Date.now() >= app.db.suit[groupId].expireTime) {
+          delete app.db.suit[groupId];
           saveDB();
           await sock.sendMessage(groupId, {
             text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
@@ -837,7 +838,7 @@ Tantangan Suit PvP (Batu Gunting Kertas) telah dibuka!
 
 _Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildSuitCanvasHtml(global.db.suit[groupId], "WAITING OPPONENT");
+      const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "WAITING OPPONENT");
       const {
         buffer,
         url
@@ -851,14 +852,14 @@ _Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
   }
 };
 async function finishBotMatch(sock, ctx, groupId, game) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const p1 = game.player1;
   const p2 = game.player2;
   const bet = game.bet || 500;
   initDB(p1.jid, p1.name);
-  const u1 = global.db.user[p1.jid];
+  const u1 = app.db.user[p1.jid];
   let resultStatus = "";
   let rewardText = "";
   let winnerText = "";
@@ -912,16 +913,16 @@ _Ketik \`${prefix}suit bot\` untuk bermain lagi!_`;
 }
 async function updateGroupStatus(sock, ctx, groupId) {
   initDB();
-  const game = global.db.suit[groupId];
+  const game = app.db.suit[groupId];
   if (!game) return;
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   const p1 = game.player1;
   const p2 = game.player2;
   if (game.isBot) {
     if (!p1.choice) return;
-    delete global.db.suit[groupId];
+    delete app.db.suit[groupId];
     saveDB();
     return await finishBotMatch(sock, ctx, groupId, game);
   }
@@ -948,15 +949,15 @@ _Pemain yang belum memilih silakan buka Private Chat dengan bot!_`;
       id: `${prefix}suit tolak`
     }], null, [p1.jid, p2.jid], buffer, url);
   }
-  delete global.db.suit[groupId];
+  delete app.db.suit[groupId];
   saveDB();
   const c1 = p1.choice;
   const c2 = p2.choice;
   const bet = game.bet || 500;
   initDB(p1.jid, p1.name);
   initDB(p2.jid, p2.name);
-  const u1 = global.db.user[p1.jid];
-  const u2 = global.db.user[p2.jid];
+  const u1 = app.db.user[p1.jid];
+  const u2 = app.db.user[p2.jid];
   let resultStatus = "";
   let rewardText = "";
   let winnerText = "";

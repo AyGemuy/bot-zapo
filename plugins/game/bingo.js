@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -5,11 +6,11 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.bingo) global.db.bingo = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.bingo) app.db.bingo = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -18,14 +19,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.bingo?.[chatId]) {
-    delete global.db.bingo[chatId];
+  if (app.db?.bingo?.[chatId]) {
+    delete app.db.bingo[chatId];
     saveDB();
   }
 }
@@ -33,27 +34,27 @@ function clearSession(chatId) {
 function rewardWinner(jid, name = "", prizeMoney = 2e4, prizeExp = 600) {
   if (!jid || jid === "BOT") return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 
 function cleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.bingo) return;
+  if (!app.db?.bingo) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.bingo)) {
+  for (const [cId, session] of Object.entries(app.db.bingo)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.bingo[cId];
+      delete app.db.bingo[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.bingo[currentChatId]) {
-    const s = global.db.bingo[currentChatId];
+  if (currentChatId && app.db.bingo[currentChatId]) {
+    const s = app.db.bingo[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.bingo[currentChatId];
+      delete app.db.bingo[currentChatId];
       changed = true;
     }
   }
@@ -61,12 +62,12 @@ function cleanExpiredSessions(currentChatId = null) {
 }
 
 function purgePlayerFromOtherSessions(playerJid) {
-  if (!global.db?.bingo || !playerJid) return;
+  if (!app.db?.bingo || !playerJid) return;
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.bingo)) {
+  for (const [cId, session] of Object.entries(app.db.bingo)) {
     if (session.state === "LOBBY") {
       if (session.host === playerJid) {
-        delete global.db.bingo[cId];
+        delete app.db.bingo[cId];
         changed = true;
       } else if (Array.isArray(session.players)) {
         const idx = session.players.indexOf(playerJid);
@@ -109,7 +110,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Bingo Liquid Glass`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -162,7 +163,7 @@ async function sendCTA(sock, ctx, targetId, {
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -684,8 +685,8 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[3] || parts[2];
-  if (!targetChatId || !global.db.bingo[targetChatId]) {
-    for (const [cId, sess] of Object.entries(global.db.bingo)) {
+  if (!targetChatId || !app.db.bingo[targetChatId]) {
+    for (const [cId, sess] of Object.entries(app.db.bingo)) {
       if (sess.players?.some(p => p.id === sender)) {
         targetChatId = cId;
         break;
@@ -693,7 +694,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
     }
   }
   if (!targetChatId) targetChatId = ctx?.id || sender;
-  const session = global.db.bingo[targetChatId];
+  const session = app.db.bingo[targetChatId];
   if (!session) {
     return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Bingo aktif yang Anda ikuti.") : null;
   }
@@ -792,7 +793,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
     try {
-      const active = global.db.bingo?.[chatId];
+      const active = app.db.bingo?.[chatId];
       if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING" || active.turn !== "BOT") return;
       const bot = active.players.find(p => p.id === "BOT");
       if (!bot) return;
@@ -865,12 +866,12 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
     purgePlayerFromOtherSessions(pId);
     return {
       id: pId,
-      name: pId === "BOT" ? "🤖 Bot Liquid" : global.db?.user?.[pId]?.name || pId.split("@")[0],
+      name: pId === "BOT" ? "🤖 Bot Liquid" : app.db?.user?.[pId]?.name || pId.split("@")[0],
       card: generateShuffledCard()
     };
   });
   const now = Date.now();
-  global.db.bingo[chatId] = {
+  app.db.bingo[chatId] = {
     sessionId: now,
     state: "PLAYING",
     isBot: isBot,
@@ -883,13 +884,13 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
   saveDB();
   for (const p of players) {
     if (p.id !== "BOT") {
-      await sendPrivateCardWithCTA(sock, ctx, p.id, global.db.bingo[chatId], chatId, prefix);
+      await sendPrivateCardWithCTA(sock, ctx, p.id, app.db.bingo[chatId], chatId, prefix);
     }
   }
   const startNote = `🎯 Giliran Pertama: ${players[0].id === "BOT" ? "🤖 Bot Liquid" : `@${players[0].id.split("@")[0]}`}`;
-  await announceGroupBoard(sock, ctx, chatId, global.db.bingo[chatId], startNote, prefix);
+  await announceGroupBoard(sock, ctx, chatId, app.db.bingo[chatId], startNote, prefix);
   if (players[0].id === "BOT") {
-    await handleBotTurn(sock, ctx, chatId, global.db.bingo[chatId]);
+    await handleBotTurn(sock, ctx, chatId, app.db.bingo[chatId]);
   }
 }
 export default {
@@ -924,7 +925,7 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanExpiredSessions(chatId);
       if (/^(pick|stop|nyerah|batal)/i.test(rawText)) {
@@ -932,15 +933,15 @@ export default {
       }
       if (rawText.toLowerCase() === "board" || rawText.toLowerCase() === "papan") {
         let activeCId = chatId;
-        if (!global.db.bingo[activeCId]) {
-          for (const [cId, sess] of Object.entries(global.db.bingo)) {
+        if (!app.db.bingo[activeCId]) {
+          for (const [cId, sess] of Object.entries(app.db.bingo)) {
             if (sess.players?.some(p => p.id === sender)) {
               activeCId = cId;
               break;
             }
           }
         }
-        const session = global.db.bingo[activeCId];
+        const session = app.db.bingo[activeCId];
         if (!session || session.state !== "PLAYING") {
           return ctx.reply("❌ Tidak ada sesi permainan Bingo aktif yang Anda ikuti.");
         }
@@ -948,15 +949,15 @@ export default {
       }
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         let activeCId = chatId;
-        if (!global.db.bingo[activeCId]) {
-          for (const [cId, sess] of Object.entries(global.db.bingo)) {
+        if (!app.db.bingo[activeCId]) {
+          for (const [cId, sess] of Object.entries(app.db.bingo)) {
             if (sess.players?.some(p => p.id === sender)) {
               activeCId = cId;
               break;
             }
           }
         }
-        if (global.db.bingo[activeCId]) {
+        if (app.db.bingo[activeCId]) {
           clearSession(activeCId);
           const restartButtons = [{
             name: "quick_reply",
@@ -981,7 +982,7 @@ export default {
         return ctx.reply("❌ Tidak ada sesi Bingo yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
-        const existing = global.db.bingo[chatId];
+        const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu.");
         }
@@ -1004,7 +1005,7 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
       if (mentioned.length > 0) {
-        const existing = global.db.bingo[chatId];
+        const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Sedang ada permainan aktif. Ketik `.bingo stop` terlebih dahulu.");
         }
@@ -1012,7 +1013,7 @@ export default {
         if (participants.length < 2) return ctx.reply("❌ Minimal butuh 2 pemain!");
         return await startBingoGame(sock, ctx, chatId, participants, false, prefix);
       }
-      const activeSession = global.db.bingo[chatId];
+      const activeSession = app.db.bingo[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply(`❌ Tidak ada lobby Bingo yang sedang dibuka.`);
@@ -1104,7 +1105,7 @@ export default {
       }
       clearSession(chatId);
       purgePlayerFromOtherSessions(sender);
-      global.db.bingo[chatId] = {
+      app.db.bingo[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

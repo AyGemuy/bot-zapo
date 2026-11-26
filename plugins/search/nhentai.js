@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -12,7 +13,7 @@ const nhCache = new Map();
 let cdnCache = null;
 
 function apiBase() {
-  const base = String(global.bot?.api?.wudysoft || "").replace(/\/+$/, "");
+  const base = String(app.config?.api?.wudysoft || "").replace(/\/+$/, "");
   return `${base}/api/nsfw/nhentai`;
 }
 
@@ -70,7 +71,7 @@ function parseFlags(input = "") {
 async function apiGet(action, params = {}) {
   const url = apiBase();
   if (!url || url === "/api/nsfw/nhentai") {
-    throw new Error("API URL belum dikonfigurasi. Pastikan global.bot.api.wudysoft tersedia.");
+    throw new Error("API URL belum dikonfigurasi. Pastikan app.config.api.wudysoft tersedia.");
   }
   const res = await axios.get(url, {
     params: {
@@ -156,8 +157,8 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const botFooter = global.bot?.footer || `${botName} • NHentai`;
+      const botName = app.config?.name || "WudysoftBot";
+      const botFooter = app.config?.footer || `${botName} • NHentai`;
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const quotedMsg = typeof ctx.quoted === "function" ? ctx.quoted() : ctx.quoted || msg;
@@ -286,7 +287,7 @@ ${subtitle ? `${subtitle}\n\n` : ""}┌  ◦  *Hasil* : ${title}
 Pilih gallery lewat menu di bawah.
 
 ⚠️ Konten 18+`;
-        const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerImage,
           params: {

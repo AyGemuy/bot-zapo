@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -348,11 +349,11 @@ const TOKEN_COLORS = [{
 const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.monopoly) global.db.monopoly = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.monopoly) app.db.monopoly = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -361,14 +362,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.monopoly?.[chatId]) {
-    delete global.db.monopoly[chatId];
+  if (app.db?.monopoly?.[chatId]) {
+    delete app.db.monopoly[chatId];
     saveDB();
   }
 }
@@ -376,27 +377,27 @@ function clearSession(chatId) {
 function rewardWinner(jid, name = "", prizeMoney = 25e3, prizeExp = 800) {
   if (!jid || jid === "BOT") return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 
 function cleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.monopoly) return;
+  if (!app.db?.monopoly) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.monopoly)) {
+  for (const [cId, session] of Object.entries(app.db.monopoly)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.monopoly[cId];
+      delete app.db.monopoly[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.monopoly[currentChatId]) {
-    const s = global.db.monopoly[currentChatId];
+  if (currentChatId && app.db.monopoly[currentChatId]) {
+    const s = app.db.monopoly[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.monopoly[currentChatId];
+      delete app.db.monopoly[currentChatId];
       changed = true;
     }
   }
@@ -404,12 +405,12 @@ function cleanExpiredSessions(currentChatId = null) {
 }
 
 function purgePlayerFromOtherSessions(playerJid) {
-  if (!global.db?.monopoly || !playerJid) return;
+  if (!app.db?.monopoly || !playerJid) return;
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.monopoly)) {
+  for (const [cId, session] of Object.entries(app.db.monopoly)) {
     if (session.state === "LOBBY") {
       if (session.host === playerJid) {
-        delete global.db.monopoly[cId];
+        delete app.db.monopoly[cId];
         changed = true;
       } else if (Array.isArray(session.players)) {
         const idx = session.players.indexOf(playerJid);
@@ -430,7 +431,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Monopoly Liquid Glass`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -483,7 +484,7 @@ async function sendCTA(sock, ctx, targetId, {
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -598,7 +599,7 @@ function generateMonopolyHTML(session) {
   session.players.forEach((p, idx) => {
     const isTurn = p.id === session.turn;
     const isBot = p.id === "BOT";
-    const rawName = isBot ? "Bot Liquid" : global.db?.user?.[p.id]?.name || p.id.split("@")[0];
+    const rawName = isBot ? "Bot Liquid" : app.db?.user?.[p.id]?.name || p.id.split("@")[0];
     const cleanName = rawName.length > 10 ? rawName.slice(0, 9) + ".." : rawName;
     const tCol = TOKEN_COLORS[idx];
     playersPodHTML += `
@@ -989,8 +990,8 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[2];
-  if (!targetChatId || !global.db.monopoly[targetChatId]) {
-    for (const [cId, sess] of Object.entries(global.db.monopoly)) {
+  if (!targetChatId || !app.db.monopoly[targetChatId]) {
+    for (const [cId, sess] of Object.entries(app.db.monopoly)) {
       if (sess.players?.some(p => p.id === sender)) {
         targetChatId = cId;
         break;
@@ -998,7 +999,7 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
     }
   }
   if (!targetChatId) targetChatId = ctx?.id || sender;
-  const session = global.db.monopoly[targetChatId];
+  const session = app.db.monopoly[targetChatId];
   if (!session) {
     return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Monopoli aktif yang Anda ikuti.") : null;
   }
@@ -1138,7 +1139,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
     try {
-      const active = global.db.monopoly?.[chatId];
+      const active = app.db.monopoly?.[chatId];
       if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING" || active.turn !== "BOT") return;
       const bot = active.players.find(p => p.id === "BOT");
       if (!bot) return;
@@ -1191,7 +1192,7 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     };
   });
   const now = Date.now();
-  global.db.monopoly[chatId] = {
+  app.db.monopoly[chatId] = {
     sessionId: now,
     state: "PLAYING",
     subState: "WAIT_ROLL",
@@ -1204,7 +1205,7 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     expireTime: now + 9e5
   };
   saveDB();
-  await announceMonopolyBoard(sock, ctx, chatId, global.db.monopoly[chatId], "🏁 Permainan Dimulai! Semua pemain berkumpul di GO dengan modal awal $1,500.", prefix);
+  await announceMonopolyBoard(sock, ctx, chatId, app.db.monopoly[chatId], "🏁 Permainan Dimulai! Semua pemain berkumpul di GO dengan modal awal $1,500.", prefix);
 }
 export default {
   name: "monopoli",
@@ -1238,7 +1239,7 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanExpiredSessions(chatId);
       if (/^(roll|buy|pass|stop|nyerah)/i.test(rawText)) {
@@ -1246,15 +1247,15 @@ export default {
       }
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         let activeCId = chatId;
-        if (!global.db.monopoly[activeCId]) {
-          for (const [cId, sess] of Object.entries(global.db.monopoly)) {
+        if (!app.db.monopoly[activeCId]) {
+          for (const [cId, sess] of Object.entries(app.db.monopoly)) {
             if (sess.players?.some(p => p.id === sender)) {
               activeCId = cId;
               break;
             }
           }
         }
-        if (global.db.monopoly[activeCId]) {
+        if (app.db.monopoly[activeCId]) {
           clearSession(activeCId);
           const restartButtons = [{
             name: "quick_reply",
@@ -1280,22 +1281,22 @@ export default {
       }
       if (rawText.toLowerCase() === "board" || rawText.toLowerCase() === "papan") {
         let activeCId = chatId;
-        if (!global.db.monopoly[activeCId]) {
-          for (const [cId, sess] of Object.entries(global.db.monopoly)) {
+        if (!app.db.monopoly[activeCId]) {
+          for (const [cId, sess] of Object.entries(app.db.monopoly)) {
             if (sess.players?.some(p => p.id === sender)) {
               activeCId = cId;
               break;
             }
           }
         }
-        const session = global.db.monopoly[activeCId];
+        const session = app.db.monopoly[activeCId];
         if (!session || session.state !== "PLAYING") {
           return ctx.reply("❌ Tidak ada permainan Monopoli yang sedang berjalan.");
         }
         return await announceMonopolyBoard(sock, ctx, activeCId, session, "", prefix);
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
-        const existing = global.db.monopoly[chatId];
+        const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada permainan yang berlangsung. Ketik `.monopoli stop` terlebih dahulu.");
         }
@@ -1318,14 +1319,14 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
       if (mentioned.length > 0) {
-        const existing = global.db.monopoly[chatId];
+        const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Sedang ada permainan aktif. Ketik `.monopoli stop` terlebih dahulu.");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startMonopolyGame(sock, ctx, chatId, participants, false, prefix);
       }
-      const activeSession = global.db.monopoly[chatId];
+      const activeSession = app.db.monopoly[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply(`❌ Tidak ada lobby Monopoli yang terbuka.`);
@@ -1417,7 +1418,7 @@ export default {
       }
       clearSession(chatId);
       purgePlayerFromOtherSessions(sender);
-      global.db.monopoly[chatId] = {
+      app.db.monopoly[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

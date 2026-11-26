@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -7,18 +8,18 @@ import {
   sendPTT
 } from "../../lib/audio.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v46`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v46`,
   TIMEOUT: 6e4,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
   ITEMS_PER_PAGE: 10
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.kordix) global.db.kordix = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.kordix) app.db.kordix = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -27,8 +28,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -57,8 +58,8 @@ export default {
   example: "kordix --search anime\nkordix halo kawan\nkordix --info\nkordix --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
@@ -66,14 +67,14 @@ export default {
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
-      const userSession = global.db.kordix[senderId] || null;
+      const userSession = app.db.kordix[senderId] || null;
       const {
         flags,
         cleanText
       } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
-        if (global.db.kordix[senderId]) {
-          delete global.db.kordix[senderId];
+        if (app.db.kordix[senderId]) {
+          delete app.db.kordix[senderId];
           saveDB();
         }
         return ctx.reply(`– *K O R D I X*\n\n` + `┌ ◦ *Status* : Sesi suara berhasil direset\n` + `└ ◦ *Action* : Ketik ${prefix}kordix --search <nama> untuk mencari karakter baru.\n\n` + `${footer}`);
@@ -96,7 +97,7 @@ export default {
           gender: flags.gender || "AI",
           updatedAt: Date.now()
         };
-        global.db.kordix[senderId] = newSession;
+        app.db.kordix[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
         return ctx.reply(`– *K O R D I X*\n\n` + `┌ ◦ *Character* : ${newSession.name}\n` + `│ ◦ *ID* : ${newSession.id}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}kordix <teks> untuk mulai menghasilkan suara._\n\n` + `${footer}`);

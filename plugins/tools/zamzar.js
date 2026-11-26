@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -5,7 +6,7 @@ import {
 import {
   upload
 } from "../../lib/upload.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/tools/zamzar`;
+const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
   name: "zamzar",
   aliases: ["convertfile", "konversi", "tofile", "fileconvert", "zamzarconvert"],
@@ -14,8 +15,8 @@ export default {
   example: "zamzar pdf / balas berkas / zamzar pdf https://site.com/file.docx",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx?.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const chatId = ctx.chat || ctx.id;
     const rawText = ctx?.text || ctx?.body || (ctx?.args || []).join(" ");

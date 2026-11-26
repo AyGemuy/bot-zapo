@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/atale`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/atale`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -11,11 +12,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.atale) global.db.atale = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.atale) app.db.atale = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -24,8 +25,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -73,8 +74,8 @@ async function requestATale(payload) {
 function recordSessionMessage(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.atale[chatId]) {
-    global.db.atale[chatId] = {
+  if (!app.db.atale[chatId]) {
+    app.db.atale[chatId] = {
       botId: null,
       sessionId: null,
       state: null,
@@ -84,7 +85,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.atale[chatId];
+  const s = app.db.atale[chatId];
   if (sessionData.botId !== undefined) s.botId = sessionData.botId;
   if (sessionData.sessionId !== undefined) s.sessionId = sessionData.sessionId;
   if (sessionData.state !== undefined) s.state = sessionData.state;
@@ -112,12 +113,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.atale[chatId]) return;
+      if (!app.db.atale[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.atale[chatId];
+      const sessionData = app.db.atale[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.atale[chatId];
+        delete app.db.atale[chatId];
         saveDB();
         return;
       }
@@ -190,8 +191,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.atale[chatId]) {
-          delete global.db.atale[chatId];
+        if (app.db.atale[chatId]) {
+          delete app.db.atale[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi obrolan karakter ATale berhasil direset!* Anda dapat memulai percakapan baru.");
         }
@@ -266,7 +267,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.atale[chatId];
+      const existingSession = app.db.atale[chatId];
       const botId = flags.botid || flags.bot || flags.bot_id || existingSession?.botId;
       if (!botId) {
         return ctx.reply(`❌ Harap sertakan ID Karakter!\nContoh: \`${prefix}atale Hai --botid 161594\``);

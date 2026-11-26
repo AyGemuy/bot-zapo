@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   metaQuoted,
   simpleQuoted
@@ -13,8 +14,8 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
-      const botMsg = global.bot?.msg || {};
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botMsg = app.config?.msg || {};
+      const botContext = app.config?.utils?.contextInfo || {};
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!ctx.isOwner) {
         return ctx.reply(botMsg.owner || "–  *A C C E S S  D E N I E D*");

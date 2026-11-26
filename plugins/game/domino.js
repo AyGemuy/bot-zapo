@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
@@ -17,11 +18,11 @@ function isDuplicateMessage(msgId) {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.domino) global.db.domino = {};
-  if (jid && !jid.includes("BOT") && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.domino) app.db.domino = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -30,14 +31,14 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
 function clearSession(chatId) {
-  if (global.db?.domino?.[chatId]) {
-    delete global.db.domino[chatId];
+  if (app.db?.domino?.[chatId]) {
+    delete app.db.domino[chatId];
     saveDB();
   }
 }
@@ -45,27 +46,27 @@ function clearSession(chatId) {
 function rewardWinner(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   if (!jid || jid.includes("BOT")) return;
   initDB(jid, name);
-  global.db.user[jid].money = (Number(global.db.user[jid].money) || 0) + prizeMoney;
-  global.db.user[jid].exp = (Number(global.db.user[jid].exp) || 0) + prizeExp;
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
   saveDB();
 }
 
 function checkAndCleanExpiredSessions(currentChatId = null) {
-  if (!global.db?.domino) return;
+  if (!app.db?.domino) return;
   const now = Date.now();
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.domino)) {
+  for (const [cId, session] of Object.entries(app.db.domino)) {
     const isExpired = session?.expireTime && now > session.expireTime;
     const isCorrupt = !session || !session.state || !session.players && !session.host;
     if (isExpired || isCorrupt) {
-      delete global.db.domino[cId];
+      delete app.db.domino[cId];
       changed = true;
     }
   }
-  if (currentChatId && global.db.domino[currentChatId]) {
-    const s = global.db.domino[currentChatId];
+  if (currentChatId && app.db.domino[currentChatId]) {
+    const s = app.db.domino[currentChatId];
     if (s.expireTime && now > s.expireTime) {
-      delete global.db.domino[currentChatId];
+      delete app.db.domino[currentChatId];
       changed = true;
     }
   }
@@ -73,12 +74,12 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
 }
 
 function purgePlayerFromOtherSessions(playerJid) {
-  if (!global.db?.domino || !playerJid || playerJid.includes("BOT")) return;
+  if (!app.db?.domino || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
-  for (const [cId, session] of Object.entries(global.db.domino)) {
+  for (const [cId, session] of Object.entries(app.db.domino)) {
     if (session.state === "LOBBY") {
       if (session.host === playerJid) {
-        delete global.db.domino[cId];
+        delete app.db.domino[cId];
         changed = true;
       } else if (Array.isArray(session.players)) {
         const idx = session.players.indexOf(playerJid);
@@ -117,7 +118,7 @@ async function sendCTA(sock, ctx, targetId, {
   quoted = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Domino Arena`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -348,8 +349,8 @@ function generateDominoBoardHTML(boardArray = [], leftEnd = null, rightEnd = nul
   let playersHTML = "";
   players.forEach(p => {
     const isBot = p.id.includes("BOT");
-    const botName = global.bot?.name || "WudysoftBot";
-    const rawName = isBot ? `🤖 ${botName}` : global.db?.user?.[p.id]?.name || p.id.split("@")[0];
+    const botName = app.config?.name || "WudysoftBot";
+    const rawName = isBot ? `🤖 ${botName}` : app.db?.user?.[p.id]?.name || p.id.split("@")[0];
     const cleanName = rawName.length > 13 ? rawName.slice(0, 11) + ".." : rawName;
     const isTurn = p.id === currentTurn;
     const cardCount = p.cards ? p.cards.length : 0;
@@ -542,7 +543,7 @@ function generateDominoBoardHTML(boardArray = [], leftEnd = null, rightEnd = nul
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "https://api.wudysoft.com";
+  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -657,7 +658,7 @@ async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId,
     const isMyTurn = session.turn === playerJid;
     const left = session.leftEnd;
     const right = session.rightEnd;
-    const botName = global.bot?.name || "WudysoftBot";
+    const botName = app.config?.name || "WudysoftBot";
     const {
       buffer: imgBuffer
     } = await renderHtmlToImage(generateDominoHTML(cards));
@@ -708,7 +709,7 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
   const boardStr = session.board.map(c => `[${c}]`).join("-");
   let playersListStr = "";
   const mentions = [];
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   session.players.forEach((p, idx) => {
     const isBot = p.id.includes("BOT");
     const nameStr = isBot ? `🤖 ${botName}` : `@${p.id.split("@")[0]}`;
@@ -759,7 +760,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session?.sessionId;
   setTimeout(async () => {
     try {
-      const active = global.db.domino?.[chatId];
+      const active = app.db.domino?.[chatId];
       if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING") {
         return;
       }
@@ -907,18 +908,18 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[3] || parts[2];
-  if (!targetChatId || !global.db.domino[targetChatId]) {
-    for (const [cId, sess] of Object.entries(global.db.domino)) {
+  if (!targetChatId || !app.db.domino[targetChatId]) {
+    for (const [cId, sess] of Object.entries(app.db.domino)) {
       if (sess.players?.some(p => p.id === sender)) {
         targetChatId = cId;
         break;
       }
     }
   }
-  if (!targetChatId && global.db.domino[ctx?.id]) {
+  if (!targetChatId && app.db.domino[ctx?.id]) {
     targetChatId = ctx?.id;
   }
-  const session = global.db.domino[targetChatId];
+  const session = app.db.domino[targetChatId];
   if (!session) {
     return ctx.reply("❌ Tidak ada sesi Domino aktif yang Anda ikuti.");
   }
@@ -1109,7 +1110,7 @@ async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false,
   }
   const firstTurn = getFirstTurnMulti(players);
   const now = Date.now();
-  global.db.domino[chatId] = {
+  app.db.domino[chatId] = {
     sessionId: now,
     state: "PLAYING",
     isBot: isBot,
@@ -1126,14 +1127,14 @@ async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false,
   saveDB();
   for (const p of players) {
     if (!p.id.includes("BOT")) {
-      await sendPrivateHandWithCTA(sock, ctx, p.id, global.db.domino[chatId], chatId, prefix);
+      await sendPrivateHandWithCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
     }
   }
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const startNote = `🎯 Giliran Pertama: ${firstTurn.includes("BOT") ? `🤖 ${botName}` : `@${firstTurn.split("@")[0]}`}`;
-  await announceGameState(sock, ctx, chatId, global.db.domino[chatId], startNote, prefix);
+  await announceGameState(sock, ctx, chatId, app.db.domino[chatId], startNote, prefix);
   if (firstTurn.includes("BOT")) {
-    await handleBotTurn(sock, ctx, chatId, global.db.domino[chatId]);
+    await handleBotTurn(sock, ctx, chatId, app.db.domino[chatId]);
   }
 }
 export default {
@@ -1170,7 +1171,7 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const bannerImage = global.bot?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
       const botJid = rawBotJid.includes(":") ? `${rawBotJid.split(":")[0]}@s.whatsapp.net` : rawBotJid;
       initDB(sender, senderName);
@@ -1181,14 +1182,14 @@ export default {
         return await handleDominoAction(sock, ctx, msg, sender, `${prefix}domino ${rawText}`);
       }
       if (rawText.toLowerCase() === "board" || rawText.toLowerCase() === "meja") {
-        const session = global.db.domino[chatId];
+        const session = app.db.domino[chatId];
         if (!session || session.state !== "PLAYING") {
           return ctx.reply("❌ Tidak ada permainan domino aktif di room ini.");
         }
         return await announceGameState(sock, ctx, chatId, session, "", prefix);
       }
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
-        if (global.db.domino[chatId]) {
+        if (app.db.domino[chatId]) {
           clearSession(chatId);
           const newButtons = [{
             name: "quick_reply",
@@ -1212,14 +1213,14 @@ export default {
         return ctx.reply("❌ Tidak ada sesi domino yang sedang berlangsung.");
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
-        const existing = global.db.domino[chatId];
+        const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu.");
         }
         return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (rawText.toLowerCase() === "addbot") {
-        const activeSession = global.db.domino[chatId];
+        const activeSession = app.db.domino[chatId];
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply("❌ Tidak ada lobi yang sedang terbuka.");
         }
@@ -1269,7 +1270,7 @@ export default {
         return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (mentioned.length > 0) {
-        const existing = global.db.domino[chatId];
+        const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
           return ctx.reply("⚠️ Masih ada sesi domino aktif di grup ini. Ketik `.domino stop` terlebih dahulu.");
         }
@@ -1279,7 +1280,7 @@ export default {
         }
         return await startMultiplayerGame(sock, ctx, chatId, participants, false, prefix);
       }
-      const activeSession = global.db.domino[chatId];
+      const activeSession = app.db.domino[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
           return ctx.reply(`❌ Tidak ada lobby domino yang sedang terbuka.`);
@@ -1384,7 +1385,7 @@ export default {
       }
       clearSession(chatId);
       purgePlayerFromOtherSessions(sender);
-      global.db.domino[chatId] = {
+      app.db.domino[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,

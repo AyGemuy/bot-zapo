@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
@@ -5,7 +6,7 @@ import { sendPTT } from "../../lib/audio.js";
 import { upload } from "../../lib/upload.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/voice/cravnn`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/voice/cravnn`,
   DEFAULT_PRESET_ID: "7256b304-3e46-41a0-9378-226bf03fb0e5",
   DEFAULT_VOICE_NAME: "Santa",
   TIMEOUT: 120000,
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.cravnn) global.db.cravnn = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.cravnn) app.db.cravnn = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[Cravnn saveDB Error]:", err?.message || err);
@@ -113,7 +114,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "Cravnn AI";
+    const botName = app.config?.name || "Cravnn AI";
     const botFooter = `${botName} • AI Voice & Audio Engine`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -125,13 +126,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.cravnn[senderId] || {};
+      const userSession = app.db.cravnn[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
-        if (global.db.cravnn[senderId]) {
-          delete global.db.cravnn[senderId];
+        if (app.db.cravnn[senderId]) {
+          delete app.db.cravnn[senderId];
           saveDB();
         }
         return ctx.reply(`– *C R A V N N  A U D I O*\n\n` +
@@ -150,7 +151,7 @@ export default {
         const balRes = await requestCravnnAPI("get_bal", { state: userSession.state || undefined });
         if (balRes.state) {
           userSession.state = balRes.state;
-          global.db.cravnn[senderId] = userSession;
+          app.db.cravnn[senderId] = userSession;
           saveDB();
         }
 
@@ -171,7 +172,7 @@ export default {
         userSession.preset_id = presetId;
         userSession.voice_name = presetName;
         userSession.updatedAt = Date.now();
-        global.db.cravnn[senderId] = userSession;
+        app.db.cravnn[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");
@@ -194,7 +195,7 @@ export default {
 
         if (listData.state) {
           userSession.state = listData.state;
-          global.db.cravnn[senderId] = userSession;
+          app.db.cravnn[senderId] = userSession;
           saveDB();
         }
 
@@ -358,7 +359,7 @@ export default {
 
         if (cloneRes.state) {
           userSession.state = cloneRes.state;
-          global.db.cravnn[senderId] = userSession;
+          app.db.cravnn[senderId] = userSession;
           saveDB();
         }
 
@@ -408,7 +409,7 @@ export default {
 
       if (ttsRes.state) {
         userSession.state = ttsRes.state;
-        global.db.cravnn[senderId] = userSession;
+        app.db.cravnn[senderId] = userSession;
         saveDB();
       }
 

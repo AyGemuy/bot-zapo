@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
+const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
 const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
 
 function parseFlags(input = "") {
@@ -46,8 +47,8 @@ export default {
   example: "nekopoi overflow atau nekopoi --home atau nekopoi --id <slug_id>",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";

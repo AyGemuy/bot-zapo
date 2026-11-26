@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
@@ -5,7 +6,7 @@ import { sendPTT } from "../../lib/audio.js";
 import { upload } from "../../lib/upload.js";
 
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/misc/tts/v61`,
+  API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v61`,
   DEFAULT_VOICE_ID: "5196af35f6ff4a0dbf541793fc9f2157",
   DEFAULT_VOICE_NAME: "Donald Trump",
   TIMEOUT: 90000,
@@ -15,11 +16,11 @@ const CONFIG = {
 
 function initDB(jid = null, name = "") {
   try {
-    if (!global.db) global.db = {};
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.ttsv61) global.db.ttsv61 = {};
-    if (jid && !global.db.user[jid]) {
-      global.db.user[jid] = {
+    if (!app.db) app.db = {};
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.ttsv61) app.db.ttsv61 = {};
+    if (jid && !app.db.user[jid]) {
+      app.db.user[jid] = {
         name: name || "",
         money: 10000,
         exp: 0
@@ -32,8 +33,8 @@ function initDB(jid = null, name = "") {
 
 function saveDB() {
   try {
-    if (typeof db?.write === "function" && global.db) {
-      db.write(global.db);
+    if (typeof db?.write === "function" && app.db) {
+      db.write(app.db);
     }
   } catch (err) {
     console.error("[TTSv61 saveDB Error]:", err?.message || err);
@@ -149,7 +150,7 @@ export default {
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "Vocalis AI";
+    const botName = app.config?.name || "Vocalis AI";
     const botFooter = `${botName} • Fish Audio v61`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
@@ -161,13 +162,13 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
-      const userSession = global.db.ttsv61[senderId] || {};
+      const userSession = app.db.ttsv61[senderId] || {};
       const { flags, cleanText } = parseFlags(rawText);
 
       // 1. Reset Sesi Pengguna
       if (flags.reset || rawText === "--reset") {
-        if (global.db.ttsv61[senderId]) {
-          delete global.db.ttsv61[senderId];
+        if (app.db.ttsv61[senderId]) {
+          delete app.db.ttsv61[senderId];
           saveDB();
         }
         return ctx.reply(`– *V O C A L I S  T T S  v 6 1*\n\n` +
@@ -196,7 +197,7 @@ export default {
         userSession.voice_id = voiceId;
         userSession.voice_name = voiceName;
         userSession.updatedAt = Date.now();
-        global.db.ttsv61[senderId] = userSession;
+        app.db.ttsv61[senderId] = userSession;
         saveDB();
 
         await ctx.react("✅");

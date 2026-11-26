@@ -1,11 +1,12 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/game/family100`;
+const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -50,7 +51,7 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function buildFamily100CanvasHtml(session, statusText = "PLAYING") {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const totalAnswers = session.jawaban.length;
   const totalFound = session.terjawab.filter(Boolean).length;
   const isAllSolved = totalFound === totalAnswers;
@@ -297,11 +298,11 @@ function buildFamily100CanvasHtml(session, statusText = "PLAYING") {
 }
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.family100) global.db.family100 = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.family100) app.db.family100 = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -310,8 +311,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -348,10 +349,10 @@ Berikut adalah papan skor survei Family 100 terbaru.
   return text;
 }
 async function sendNeoxrFamily100(sock, ctx, chatId, session, textContent, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
-  const botName = global.bot?.name || "WudysoftBot";
-  const footerText = `${global.bot?.footer || botName}`;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
   const mentions = [...new Set((session.terjawab || []).filter(Boolean).map(t => t.jid).filter(Boolean))];
-  const defaultBanner = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
   const mediaSource = imageBuffer || (imageUrl ? {
     url: imageUrl
   } : defaultBanner);
@@ -473,12 +474,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.family100[chatId]) return;
+      if (!app.db.family100[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const session = global.db.family100[chatId];
+      const session = app.db.family100[chatId];
       if (Date.now() > session.expireTime) {
-        delete global.db.family100[chatId];
+        delete app.db.family100[chatId];
         saveDB();
         return;
       }
@@ -526,8 +527,8 @@ Silakan cari dan tebak jawaban survei lainnya!`;
         };
         if (senderJid) {
           initDB(senderJid, senderName);
-          global.db.user[senderJid].exp = (Number(global.db.user[senderJid].exp) || 0) + 150;
-          global.db.user[senderJid].money = (Number(global.db.user[senderJid].money) || 0) + 3e3;
+          app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 150;
+          app.db.user[senderJid].money = (Number(app.db.user[senderJid].money) || 0) + 3e3;
         }
         saveDB();
         const totalFound = session.terjawab.filter(Boolean).length;
@@ -535,7 +536,7 @@ Silakan cari dan tebak jawaban survei lainnya!`;
         if (isAllFound) {
           const finalBoard = formatFamily100Board(session);
           const allWinners = session.terjawab.filter(Boolean).map(t => t.jid);
-          delete global.db.family100[chatId];
+          delete app.db.family100[chatId];
           saveDB();
           const winCanvasHtml = buildFamily100CanvasHtml(session, "SOLVED");
           const {
@@ -617,9 +618,9 @@ Jawaban "${userText}" salah atau tidak ada dalam survei ini. Coba tebakan lain!`
       const chatId = ctx.id;
       initDB();
       if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("batal")) {
-        if (global.db.family100[chatId]) {
-          const session = global.db.family100[chatId];
-          delete global.db.family100[chatId];
+        if (app.db.family100[chatId]) {
+          const session = app.db.family100[chatId];
+          delete app.db.family100[chatId];
           saveDB();
           const revealCanvasHtml = buildFamily100CanvasHtml(session, "REVEALED");
           const {
@@ -670,10 +671,10 @@ Sesi Family 100 telah dihentikan.
         return ctx.reply("❌ Tidak ada sesi Family 100 yang sedang aktif di grup ini.");
       }
       if (rawText.includes("papan") || rawText.includes("board")) {
-        if (!global.db.family100[chatId]) {
+        if (!app.db.family100[chatId]) {
           return ctx.reply(`❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}family100*`);
         }
-        const session = global.db.family100[chatId];
+        const session = app.db.family100[chatId];
         const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
         const {
           buffer,
@@ -682,8 +683,8 @@ Sesi Family 100 telah dihentikan.
         const boardText = formatFamily100Board(session);
         return await sendNeoxrFamily100(sock, ctx, chatId, session, boardText, quotedMsg, prefix, buffer, url);
       }
-      if (global.db.family100[chatId]) {
-        const session = global.db.family100[chatId];
+      if (app.db.family100[chatId]) {
+        const session = app.db.family100[chatId];
         const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
         const {
           buffer,
@@ -706,7 +707,7 @@ Sesi Family 100 telah dihentikan.
         return ctx.reply("❌ Gagal memuat kuis Family 100 dari server. Silakan coba sesaat lagi.");
       }
       const TIMEOUT_SECONDS = 180;
-      global.db.family100[chatId] = {
+      app.db.family100[chatId] = {
         soal: data.soal,
         jawaban: data.jawaban.map(j => String(j).trim()),
         terjawab: new Array(data.jawaban.length).fill(null),
@@ -718,9 +719,9 @@ Sesi Family 100 telah dihentikan.
       saveDB();
       setTimeout(async () => {
         initDB();
-        if (global.db.family100[chatId] && Date.now() >= global.db.family100[chatId].expireTime) {
-          const activeSession = global.db.family100[chatId];
-          delete global.db.family100[chatId];
+        if (app.db.family100[chatId] && Date.now() >= app.db.family100[chatId].expireTime) {
+          const activeSession = app.db.family100[chatId];
+          delete app.db.family100[chatId];
           saveDB();
           const timeoutCanvasHtml = buildFamily100CanvasHtml(activeSession, "TIMEOUT");
           const {
@@ -766,13 +767,13 @@ Waktu survei Family 100 telah habis! ⌛
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
-      const initialBoard = formatFamily100Board(global.db.family100[chatId]);
-      const initialCanvasHtml = buildFamily100CanvasHtml(global.db.family100[chatId], "PLAYING");
+      const initialBoard = formatFamily100Board(app.db.family100[chatId]);
+      const initialCanvasHtml = buildFamily100CanvasHtml(app.db.family100[chatId], "PLAYING");
       const {
         buffer: cardBuffer,
         url: cardUrl
       } = await renderHtmlToImage(initialCanvasHtml);
-      await sendNeoxrFamily100(sock, ctx, chatId, global.db.family100[chatId], initialBoard, quotedMsg, prefix, cardBuffer, cardUrl);
+      await sendNeoxrFamily100(sock, ctx, chatId, app.db.family100[chatId], initialBoard, quotedMsg, prefix, cardBuffer, cardUrl);
       await ctx.react("👨‍👩‍👧‍👦");
     } catch (error) {
       console.error("[Family 100 Execute Error]:", error);

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -44,7 +45,7 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hijau natural
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/ai/imagetoimageai`, payload, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/imagetoimageai`, payload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

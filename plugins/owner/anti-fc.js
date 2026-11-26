@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -18,14 +19,14 @@ async function getParticipatingGroups(sock) {
       }
     } catch (_) {}
   }
-  if (global.groupCache) {
-    for (const [jid, cacheObj] of global.groupCache.entries()) {
+  if (app.caches.group) {
+    for (const [jid, cacheObj] of app.caches.group.entries()) {
       if (jid.endsWith("@g.us") && cacheObj?.data?.subject) {
         groupsMap.set(jid, cacheObj.data);
       }
     }
   }
-  const dbGroups = global.db?.group || {};
+  const dbGroups = app.db?.group || {};
   for (const [jid, data] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && !groupsMap.has(jid) && data?.bans !== true) {
       if (data?.subject || data?.name) {
@@ -46,8 +47,8 @@ export default {
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -55,7 +56,7 @@ export default {
       const countMatch = rawQuery.match(/--count=(\d+)/i);
       const targetJid = targetMatch ? targetMatch[1] : null;
       const count = countMatch ? parseInt(countMatch[1]) : null;
-      const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
       if (!targetJid) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const participatingGroups = await getParticipatingGroups(sock);
@@ -64,7 +65,7 @@ export default {
         const isCurrentGroup = ctx.isGroup || ctx.id?.endsWith("@g.us");
         if (isCurrentGroup && ctx.id) {
           seenGroupJids.add(ctx.id);
-          const currentMeta = participatingGroups.get(ctx.id) || global.groupCache?.get(ctx.id)?.data;
+          const currentMeta = participatingGroups.get(ctx.id) || app.caches.group?.get(ctx.id)?.data;
           const currentName = currentMeta?.subject || "Grup Saat Ini";
           groupRows.push({
             title: `📍 ${currentName.slice(0, 40)}`,
@@ -125,7 +126,7 @@ export default {
         return typeof ctx.react === "function" ? await ctx.react("✅") : null;
       }
       let isBotAdmin = false;
-      let groupMeta = global.groupCache?.get(targetJid)?.data || null;
+      let groupMeta = app.caches.group?.get(targetJid)?.data || null;
       if (!groupMeta && typeof sock.groupMetadata === "function") {
         groupMeta = await sock.groupMetadata(targetJid).catch(() => ({
           subject: "Grup Target",
@@ -139,7 +140,7 @@ export default {
         const botData = groupMeta?.participants?.find(p => (p.id || p.jid || "").includes(botNumber.split("@")[0]));
         isBotAdmin = botData?.admin === "admin" || botData?.admin === "superadmin";
       }
-      const store = global.msgStore || sock.msgStore || ctx.msgStore;
+      const store = app.caches.messages || sock.msgStore || ctx.msgStore;
       const groupSavedMessages = [];
       if (store) {
         const allStoredMsgs = store instanceof Map ? Array.from(store.values()) : Object.values(store);

@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import path from "path";
 import {
@@ -64,8 +65,8 @@ export default {
   example: ".get --POST https://api.com -H 'Auth: 123' -d '{\"key\":\"val\"}'",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const rawInput = (ctx.query || "").trim();
     const cli = parseCli(rawInput);

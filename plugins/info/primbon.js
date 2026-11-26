@@ -1,8 +1,9 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/info/primbon`;
+const API_URL = `${app.config?.api?.wudysoft}/api/info/primbon`;
 const CONFIG = {
   TIMEOUT: 25e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -46,7 +47,7 @@ function normalizeZodiac(name) {
   return zMap[name.toLowerCase()] || name.toLowerCase();
 }
 async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const options = {
     jid: targetJid,
     to: targetJid,
@@ -117,7 +118,7 @@ export default {
     try {
       const prefix = ctx?.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "WudysoftBot";
+      const botName = app.config?.name || "WudysoftBot";
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (ctx?.quoted?.text || ctx?.quoted?.message?.conversation || ctx?.quoted?.message?.extendedTextMessage?.text || "").trim();
       const input = textFromArgs || textFromQuoted;

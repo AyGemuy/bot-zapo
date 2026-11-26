@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -61,7 +62,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "Paimon-bot";
+      const botName = app.config?.name || "Paimon-bot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Chat Access & Ban Manager`;
       const {
@@ -104,12 +105,12 @@ Silakan tentukan aksi dan target chat yang ingin dikelola.
 │  ◦  *-s, --search* : Cari chat ter-ban berdasarkan ID
 └  ◦  *-h, --help*   : Menampilkan panduan bantuan ini`);
       }
-      if (!global.db.group) global.db.group = {};
+      if (!app.db.group) app.db.group = {};
       if (flags.list || action === "list" || !action && targetJid) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        const bannedEntries = Object.entries(global.db.group).filter(([, d]) => d?.bans === true);
+        const bannedEntries = Object.entries(app.db.group).filter(([, d]) => d?.bans === true);
         const bannedJids = bannedEntries.map(([jid]) => jid);
-        const currentChatBanned = targetJid && global.db.group[targetJid]?.bans === true;
+        const currentChatBanned = targetJid && app.db.group[targetJid]?.bans === true;
         const actionRows = [];
         if (targetJid) {
           if (currentChatBanned) {
@@ -160,7 +161,7 @@ Silakan tentukan aksi dan target chat yang ingin dikelola.
             sections: listSections
           })
         }];
-        const bannerMedia = global.bot?.media?.banner1 || global.bot?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
         const bodyText = `–  *C H A T  M A N A G E R*
 
 ┌  ◦  *Target Chat* : \`${targetJid || "Tidak ada"}\`
@@ -204,16 +205,16 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (typeof db.ensureGroup === "function") {
         db.ensureGroup(targetJid);
-      } else if (!global.db.group[targetJid]) {
-        global.db.group[targetJid] = {
+      } else if (!app.db.group[targetJid]) {
+        app.db.group[targetJid] = {
           from: targetJid,
           config: {},
           bans: false
         };
       }
       if (action === "ban") {
-        global.db.group[targetJid].bans = true;
-        if (typeof db?.write === "function") db.write(global.db);
+        app.db.group[targetJid].bans = true;
+        if (typeof db?.write === "function") db.write(app.db);
         const banText = `–  *C H A T  B A N N E D*
 
 ┌  ◦  *Target JID* : \`${targetJid}\`
@@ -230,8 +231,8 @@ Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
         return;
       }
       if (action === "unban") {
-        global.db.group[targetJid].bans = false;
-        if (typeof db?.write === "function") db.write(global.db);
+        app.db.group[targetJid].bans = false;
+        if (typeof db?.write === "function") db.write(app.db);
         const unbanText = `–  *C H A T  U N B A N N E D*
 
 ┌  ◦  *Target JID* : \`${targetJid}\`

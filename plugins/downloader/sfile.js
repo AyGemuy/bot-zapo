@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -10,8 +11,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const botFooter = global.bot?.footer || `${botName} • Sfile Downloader`;
+    const botName = app.config?.name || "WudysoftBot";
+    const botFooter = app.config?.footer || `${botName} • Sfile Downloader`;
     if (!url) {
       return ctx.reply(`–  *S F I L E*
 
@@ -22,7 +23,7 @@ Silakan masukkan tautan berkas Sfile yang valid.
     }
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.post(`${global.bot?.api?.wudysoft}/api/download/sfile/v1`, {
+      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/sfile/v1`, {
         url: url
       });
       const data = res.data;

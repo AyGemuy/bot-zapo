@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -51,7 +52,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
       };
       const {
         data
-      } = await axios.post(`${global.bot?.api?.wudysoft}/api/maker/text`, body, {
+      } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/text`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"

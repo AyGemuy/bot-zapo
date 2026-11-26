@@ -1,9 +1,10 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const API_URL = `${global.bot?.api?.wudysoft}/api/ai/loan-ai`;
+const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -11,11 +12,11 @@ const CONFIG = {
 };
 
 function initDB(jid = null, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.loanAi) global.db.loanAi = {};
-  if (jid && !global.db.user[jid]) {
-    global.db.user[jid] = {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.loanAi) app.db.loanAi = {};
+  if (jid && !app.db.user[jid]) {
+    app.db.user[jid] = {
       name: name || "",
       money: 1e4,
       exp: 0
@@ -24,8 +25,8 @@ function initDB(jid = null, name = "") {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -70,8 +71,8 @@ async function requestLoanAI(payload) {
 function recordSessionMessage(chatId, messageId, updatedMessages) {
   if (!messageId || !chatId) return;
   initDB();
-  if (!global.db.loanAi[chatId]) {
-    global.db.loanAi[chatId] = {
+  if (!app.db.loanAi[chatId]) {
+    app.db.loanAi[chatId] = {
       messages: [],
       msgIds: [],
       lastMsgId: null,
@@ -79,7 +80,7 @@ function recordSessionMessage(chatId, messageId, updatedMessages) {
       expireTime: Date.now() + SESSION_TIMEOUT
     };
   }
-  const s = global.db.loanAi[chatId];
+  const s = app.db.loanAi[chatId];
   if (Array.isArray(updatedMessages) && updatedMessages.length > 0) {
     s.messages = updatedMessages.slice(-20);
   }
@@ -107,12 +108,12 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      if (!global.db.loanAi[chatId]) return;
+      if (!app.db.loanAi[chatId]) return;
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const sessionData = global.db.loanAi[chatId];
+      const sessionData = app.db.loanAi[chatId];
       if (Date.now() > sessionData.expireTime) {
-        delete global.db.loanAi[chatId];
+        delete app.db.loanAi[chatId];
         saveDB();
         return;
       }
@@ -186,8 +187,8 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
-        if (global.db.loanAi[chatId]) {
-          delete global.db.loanAi[chatId];
+        if (app.db.loanAi[chatId]) {
+          delete app.db.loanAi[chatId];
           saveDB();
           return ctx.reply("🧹 *Sesi percakapan Loan AI berhasil direset!* Silakan mulai topik baru.");
         }
@@ -215,7 +216,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         flags,
         cleanPrompt
       } = parseFlags(rawText);
-      const existingSession = global.db.loanAi[chatId];
+      const existingSession = app.db.loanAi[chatId];
       const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
       const prompt = flags.prompt || cleanPrompt;
       currentMessages.push({

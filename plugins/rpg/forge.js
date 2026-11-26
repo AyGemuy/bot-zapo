@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 const BASE_STATS = {
@@ -394,7 +395,7 @@ function generateForgeHTML(data) {
 </html>`;
 }
 async function renderHtmlToImage(htmlContent) {
-  const rawApi = global.bot?.api?.wudysoft || "";
+  const rawApi = app.config?.api?.wudysoft || "";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
   const headers = {
@@ -439,24 +440,24 @@ async function renderHtmlToImage(htmlContent) {
 }
 
 function initDB(jid, name = "") {
-  if (!global.db) global.db = {};
-  if (!global.db.user) global.db.user = {};
-  if (!global.db.forge) global.db.forge = {};
-  if (jid && !global.db.user[jid]) db.ensureUser(jid, name);
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.forge) app.db.forge = {};
+  if (jid && !app.db.user[jid]) db.ensureUser(jid, name);
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) db.write(global.db);
+  if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
 function cleanExpiredSessions(sender = null) {
-  if (!global.db?.forge) return;
+  if (!app.db?.forge) return;
   const now = Date.now();
-  for (const [id, s] of Object.entries(global.db.forge)) {
-    if (s?.expireTime && now > s.expireTime) delete global.db.forge[id];
+  for (const [id, s] of Object.entries(app.db.forge)) {
+    if (s?.expireTime && now > s.expireTime) delete app.db.forge[id];
   }
-  if (sender && global.db.forge[sender] && now > global.db.forge[sender].expireTime) {
-    delete global.db.forge[sender];
+  if (sender && app.db.forge[sender] && now > app.db.forge[sender].expireTime) {
+    delete app.db.forge[sender];
   }
   saveDB();
 }
@@ -467,7 +468,7 @@ async function sendForgeCTA(sock, ctx, targetId, {
   imageBuffer = null,
   mentions = []
 }) {
-  const botName = global.bot?.name || "WudysoftBot";
+  const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Blacksmith Workshop`;
   const formattedButtons = buttons.map(b => {
     if (b.buttonParamsJson) return b;
@@ -510,12 +511,12 @@ async function sendForgeCTA(sock, ctx, targetId, {
 async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanExpiredSessions(sender);
-  const session = global.db.forge[sender];
+  const session = app.db.forge[sender];
   if (!session) return;
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const prefix = ctx.prefix || ".";
-  const user = global.db.user[sender];
+  const user = app.db.user[sender];
   user.refine = user.refine || {};
   user.inventory = user.inventory || {};
   user.inventory.ores = user.inventory.ores || {};
@@ -643,7 +644,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     });
   }
   if (action === "exit" || action === "keluar") {
-    delete global.db.forge[sender];
+    delete app.db.forge[sender];
     saveDB();
     return ctx.reply("🚪 Kamu telah meninggalkan bengkel pandai besi. Senjatamu telah disimpan kembali ke tas.");
   }
@@ -677,7 +678,7 @@ export default {
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
       cleanExpiredSessions(sender);
-      const user = global.db.user[sender];
+      const user = app.db.user[sender];
       user.refine = user.refine || {};
       user.equipped = user.equipped || {
         weapon: "sword_stone",
@@ -693,7 +694,7 @@ export default {
       const tier = FORGE_TIERS[targetLvl];
       const curStat = itemInfo.base + curLvl * (itemInfo.type === "weapon" ? 6 : 4);
       const nxtStat = itemInfo.base + targetLvl * (itemInfo.type === "weapon" ? 6 : 4);
-      global.db.forge[sender] = {
+      app.db.forge[sender] = {
         sessionId: Date.now(),
         selectedItem: defaultItem,
         expireTime: Date.now() + 18e4

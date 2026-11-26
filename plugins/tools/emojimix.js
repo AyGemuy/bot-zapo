@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   writeExifImg
@@ -29,10 +30,10 @@ export default {
   category: "Sticker",
   example: "emojimix 😭+😂 atau reply emoji dengan .mix 😎",
   execute: async (sock, ctx, msg) => {
-    const bot = global.bot || {};
+    const bot = app.config || {};
     const prefix = ctx.prefix || ".";
     const botName = bot.name || "WudysoftBot";
-    const footer = global.footer || bot.footer || `_${botName}_`;
+    const footer = app.config.footer || bot.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const chatId = ctx.chat || ctx.id;
     const argsRaw = (ctx.query || (ctx.args ? ctx.args.join("") : "")).replace(/\+/g, "").trim();
@@ -57,7 +58,7 @@ export default {
     const finalEmoji = targetEmojis.slice(0, 2).join("");
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.get(`${global.bot?.api?.wudysoft}/api/misc/emojimix/v4?emoji=${encodeURIComponent(finalEmoji)}`, {
+      const res = await axios.get(`${app.config?.api?.wudysoft}/api/misc/emojimix/v4?emoji=${encodeURIComponent(finalEmoji)}`, {
         responseType: "arraybuffer",
         headers: {
           "User-Agent": "Mozilla/5.0"

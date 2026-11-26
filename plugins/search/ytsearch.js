@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import yts from "yt-search";
 import {
   simpleQuoted
@@ -11,8 +12,8 @@ export default {
   example: "yts alan walker faded",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
-    const botName = global.bot?.name || "WudysoftBot";
-    const footer = global.footer || global.bot?.footer || `_${botName}_`;
+    const botName = app.config?.name || "WudysoftBot";
+    const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const query = (ctx.query || ctx.text || "").trim();

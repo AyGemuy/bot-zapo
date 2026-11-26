@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import db from "../../data/db.js";
 import {
   simpleQuoted,
@@ -5,14 +6,14 @@ import {
 } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
-  if (!global.db) global.db = {};
-  if (!global.db.group) global.db.group = {};
+  if (!app.db) app.db = {};
+  if (!app.db.group) app.db.group = {};
   if (chatId) {
     if (typeof db?.ensureGroup === "function") {
       db.ensureGroup(chatId);
     }
-    if (!global.db.group[chatId]) {
-      global.db.group[chatId] = {
+    if (!app.db.group[chatId]) {
+      app.db.group[chatId] = {
         bans: false,
         banTimer: null
       };
@@ -21,8 +22,8 @@ function initDB(chatId = null) {
 }
 
 function saveDB() {
-  if (typeof db?.write === "function" && global.db) {
-    db.write(global.db);
+  if (typeof db?.write === "function" && app.db) {
+    db.write(app.db);
   }
 }
 
@@ -65,7 +66,7 @@ function formatTime(ms) {
 async function executeBanTimerFromDB(sock, chatId, action) {
   try {
     initDB(chatId);
-    const groupDb = global.db.group[chatId];
+    const groupDb = app.db.group[chatId];
     const groupName = groupDb.subject || "Grup WhatsApp";
     groupDb.banTimer = null;
     if (action === "unban") {
@@ -96,8 +97,8 @@ Waktu hitung mundur telah habis, bot telah dinonaktifkan di grup ini sesuai jadw
   }
 }
 async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], quotedMsg = null) {
-  const botName = global.bot?.name || "Paimon-bot";
-  const footerText = global.bot?.footer || `${botName} • Security & Moderation`;
+  const botName = app.config?.name || "Paimon-bot";
+  const footerText = app.config?.footer || `${botName} • Security & Moderation`;
   const options = {
     jid: chatId,
     to: chatId,
@@ -179,7 +180,7 @@ export default {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
       initDB(chatId);
-      const groupDb = global.db.group[chatId];
+      const groupDb = app.db.group[chatId];
       if (groupDb?.banTimer?.active && Date.now() >= groupDb.banTimer.targetTime) {
         await executeBanTimerFromDB(sock, chatId, groupDb.banTimer.action);
       }
@@ -204,7 +205,7 @@ export default {
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const senderNum = ctx.senderNumber || (ctx.sender ? ctx.sender.split("@")[0] : "Admin");
       initDB(chatId);
-      const groupDb = global.db.group[chatId];
+      const groupDb = app.db.group[chatId];
       let action = null;
       let rawDuration = null;
       if (["banchat", "bangc", "botban"].includes(cmd)) {
@@ -303,7 +304,7 @@ Atau ubah secara langsung melalui tombol aksi cepat di bawah:`;
           saveDB();
           setTimeout(async () => {
             initDB(chatId);
-            const currentTimer = global.db.group?.[chatId]?.banTimer;
+            const currentTimer = app.db.group?.[chatId]?.banTimer;
             if (currentTimer?.active && currentTimer?.targetTime === targetTimestamp) {
               await executeBanTimerFromDB(sock, chatId, "unban");
             }

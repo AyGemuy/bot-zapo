@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import {
   metaQuoted,
   simpleQuoted
@@ -12,9 +13,9 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const botName = global.bot?.name || "Wudysoft";
-      const botFooter = global.bot?.footer || "– Wudysoft • Multi-Device";
-      const botContext = global.bot?.utils?.contextInfo || {};
+      const botName = app.config?.name || "Wudysoft";
+      const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
+      const botContext = app.config?.utils?.contextInfo || {};
       const args = ctx.args || [];
       const mode = (args[0] || "").toLowerCase();
       if (mode === "code") {

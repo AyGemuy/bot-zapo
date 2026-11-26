@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   upload
@@ -5,7 +6,7 @@ import {
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
-const BASE_URL = `${global.bot?.api?.wudysoft}/api/ai/img2img/ghibli/v7`;
+const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v7`;
 const DEFAULT_STYLE = "Turn My Photo Into Studio Ghibli";
 const DEFAULT_TYPE = "creative";
 const CONFIG = {

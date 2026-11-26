@@ -1,3 +1,4 @@
+import { app } from "../../core/state.js";
 import axios from "axios";
 import {
   simpleQuoted
@@ -9,7 +10,7 @@ import {
   writeExif
 } from "../../lib/exif.js";
 const CONFIG = {
-  API_URL: `${global.bot?.api?.wudysoft}/api/search/stickercloud`,
+  API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
   TIMEOUT: 35e3,
   USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_STICKERS_PER_PACK: 30
@@ -86,8 +87,8 @@ export default {
       } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
-      const botName = global.bot?.name || "WudysoftBot";
-      const authorName = global.bot?.author?.name || "StickerCloud";
+      const botName = app.config?.name || "WudysoftBot";
+      const authorName = app.config?.author?.name || "StickerCloud";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query && !flags.slug) {
         return ctx.reply(`☁️ *STICKERCLOUD PACK DOWNLOADER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 *Cari Pack Stiker:* \`${prefix}stickercloud <kata_kunci>\`\n` + `  👉 *Download 1 Pack Utuh:* \`${prefix}stickercloud --slug <nama-slug>\`\n` + `  👉 *Download Stiker by Index:* \`${prefix}stickercloud --slug <nama-slug> -i 1\`\n` + `  👉 *Cari via Reply Pesan:* Balas chat dengan \`${prefix}stickercloud\`\n\n` + `📌 *Contoh Perintah:*\n` + `• \`${prefix}stickercloud quby\`\n` + `• \`${prefix}stickercloud --slug chubbyquby\`\n` + `• \`${prefix}stickercloud pentol --page 2\``);
