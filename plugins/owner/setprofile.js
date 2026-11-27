@@ -23,7 +23,7 @@ export default {
 Silakan masukkan nama baru untuk bot.
 
 ┌  ◦  *Format* : ${prefix}setbotname <nama>
-└  ◦  *Example* : ${prefix}setbotname Paimon Bot v2`);
+└  ◦  *Example* : ${prefix}setbotname Wudysoft v2`);
         }
         await sock.updateProfileName(text);
         if (typeof ctx.react === "function") await ctx.react("✅");

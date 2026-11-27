@@ -10,7 +10,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const botName = app.config?.name || "Paimon-bot";
+    const botName = app.config?.name || "Wudysoft";
     const botFooter = app.config?.footer || `${botName} • Sonic Meme Generator`;
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");

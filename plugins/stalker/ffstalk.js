@@ -40,7 +40,7 @@ export default {
     try {
       const text = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Free Fire Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const uidMatch = text.match(/\b\d{6,12}\b/);

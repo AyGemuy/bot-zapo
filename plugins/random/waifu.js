@@ -54,7 +54,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const {

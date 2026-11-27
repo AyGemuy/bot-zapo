@@ -53,7 +53,7 @@ export default {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Group Directory`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const groupList = await getFilteredGroupList(sock);

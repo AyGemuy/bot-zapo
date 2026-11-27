@@ -109,7 +109,7 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Premium Subscription Manager`;
       const {

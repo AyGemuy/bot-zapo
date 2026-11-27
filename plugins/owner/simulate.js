@@ -124,7 +124,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const chatId = ctx.chat || ctx.id;
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Event Simulation Engine`;
       const groupName = ctx.groupName || chatId.split("@")[0];

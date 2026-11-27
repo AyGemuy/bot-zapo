@@ -99,3 +99,9 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 ## Keamanan — mohon tindak lanjuti
 - `core/config.js` memuat **token Turso** dan zip yang Anda kirim memuat **`session/creds.json`** (kunci perangkat). Anggap keduanya bocor: rotasi token Turso dan, bila zip itu pernah dibagikan, logout perangkat dari WhatsApp lalu pair ulang.
 - Fitur backup ke owner kini mengirim cadangan `zapo.sqlite` (isi kunci perangkat, setara `creds.json` dulu). Pertimbangkan mematikannya.
+
+## Pembaruan: UI dashboard "Midnight Aurora · Liquid Glass" + login via pairing code
+- **Tampilan** mengikuti sc Next.js (glass): header dock melayang, sidebar melengkung, bottom nav "beam" + tombol ⚡, kartu `.kc`, splash, pencarian `Ctrl/⌘+K`, panel tema (10 preset + saklar animasi/partikel/blob/gulir halus), bintang canvas.
+- **Gerak**: Lenis (gulir halus) + GSAP/ScrollTrigger (kartu masuk bertahap, parallax blob, progres gulir, transisi halaman, magnetic/ripple). Library di `web/assets/vendor/` (tanpa CDN, patuh CSP). Hormati `prefers-reduced-motion`.
+- **Halaman**: `/` Dashboard, `/stats` (grafik live memori/CPU/latensi/log), `/start` (= `/pairing`) Start & Pairing, `/logs`, `/jadibot`, `/commands`, `/groups`, `/users`, `/settings`.
+- **Pairing code jadi prioritas** (QR hanya alternatif): tidak ada lagi pertanyaan yes/no. Nomor diambil dari `PAIRING_NUMBER` env → `config.pairing.number` → nomor tersimpan (`data/pairing-number.txt`, otomatis tersimpan saat pertama kali pairing) → tanya di konsol / isi di `/start`. Kode diperbarui otomatis tiap ±170 dtk (maks 5x). Paksa QR: `PAIRING_MODE=qr` atau `config.pairing.mode="qr"`.

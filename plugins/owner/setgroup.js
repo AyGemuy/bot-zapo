@@ -135,7 +135,7 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setgroup").toLowerCase();
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Group Security & Automation`;
       const chatId = ctx.chat || ctx.id;

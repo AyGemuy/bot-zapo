@@ -178,7 +178,7 @@ function renderAbsenBoard(absenData, groupName) {
   return text.trim();
 }
 async function sendAbsenCtaHelper(sock, ctx, chatId, textContent, sections = [], buttonTitle = "Menu Presensi", quotedMsg = null) {
-  const botName = app.config?.name || "Paimon-bot";
+  const botName = app.config?.name || "Wudysoft";
   const footerText = app.config?.footer || `${botName} • Attendance System`;
   const buttons = [{
     name: "single_select",

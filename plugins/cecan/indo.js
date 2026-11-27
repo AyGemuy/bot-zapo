@@ -152,7 +152,7 @@ export default {
         cleanPrompt
       } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();

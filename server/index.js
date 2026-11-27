@@ -12,8 +12,8 @@ import { HttpError } from "./api.js";
 import { resolveToken, checkToken, isAuthed, cookieHeader, clearCookieHeader, loginAllowed, loginFailed, loginOk } from "./auth.js";
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
-const PAGES = { "/": "index.html", "/logs": "logs.html", "/pairing": "pairing.html", "/jadibot": "jadibot.html", "/commands": "commands.html", "/groups": "groups.html", "/users": "users.html", "/settings": "settings.html", "/login": "login.html" };
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+const PAGES = { "/": "index.html", "/stats": "stats.html", "/start": "pairing.html", "/logs": "logs.html", "/pairing": "pairing.html", "/jadibot": "jadibot.html", "/commands": "commands.html", "/groups": "groups.html", "/users": "users.html", "/settings": "settings.html", "/login": "login.html" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2" };
 const SECURITY = {
   "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
   "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -21,7 +21,7 @@ const SECURITY = {
 
 // [method, pola, handler, opsi]
 const ROUTES = [
-  ["GET", "/api/status", () => api.status()],
+  ["GET", "/api/status", () => api.status()], ["GET", "/api/stats", () => api.stats()],
   ["GET", "/api/logs", api.logs], ["POST", "/api/logs/clear", api.logsClear],
   ["GET", "/api/session", () => api.session()], ["GET", "/api/session/qr", api.sessionQr], ["POST", "/api/session/pair", api.sessionPair],
   ["POST", "/api/session/:action", api.sessionAction],
@@ -77,7 +77,11 @@ async function route(req, res) {
   if (p === "/health") return sendJson(res, 200, { ok: true, uptime: Math.floor(process.uptime()), connected: Boolean(app.runtime.connection.status === "open") });
 
   if (p.startsWith("/assets/")) {
-    const file = path.join(WEB_DIR, "assets", path.basename(p));
+    // mendukung subfolder (assets/vendor/…), tetapi tidak boleh keluar dari folder assets
+    let rel; try { rel = decodeURIComponent(p.slice("/assets/".length)); } catch { rel = ""; }
+    const root = path.join(WEB_DIR, "assets");
+    const file = path.resolve(root, rel);
+    if (!rel || rel.includes("\0") || !file.startsWith(root + path.sep)) { res.writeHead(404, SECURITY); return res.end("Not found"); }
     return serveFile(res, file, true);
   }
   if (p === "/api/login" && req.method === "POST") {
@@ -123,6 +127,7 @@ export async function startWebServer() {
   const cfg = app.config?.web || {};
   if (cfg.enabled === false || process.env.WEB_ENABLED === "false") { console.log(chalk.gray("[ WEB ] Dashboard dinonaktifkan.")); return null; }
   api.loadRuntimeSettings();
+  api.startStatsSampler();
   const token = resolveToken(cfg.token);
   const port = resolvePort();
   const host = process.env.HOST || cfg.host || "0.0.0.0";
@@ -152,6 +157,7 @@ export async function startWebServer() {
 }
 
 export function stopWebServer() {
+  api.stopStatsSampler();
   return new Promise(r => (server ? server.close(() => { server = null; r(); }) : r()));
 }
 export { server as webServer };

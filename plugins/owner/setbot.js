@@ -172,7 +172,7 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Bot Control Panel`;
       let rawText = ctx.args?.join(" ")?.trim() || "";

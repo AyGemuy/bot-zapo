@@ -8,7 +8,7 @@ async function load() {
   if (!d.users.length) { tb.innerHTML = `<tr><td colspan="6" class="empty">Tidak ada user.</td></tr>`; return; }
   for (const u of d.users) {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td><b>${esc(u.name || "—")}</b><br><span class="mut small">${esc(u.id)}</span></td><td>${u.level ?? "—"}</td><td>${u.exp}</td><td>${u.limit ?? "—"}</td><td>${u.premium ? '<span class="badge b-ok">premium</span> ' : ""}${u.banned ? '<span class="badge b-err">banned</span>' : ""}</td><td><button class="btn sm ${u.banned ? "" : "dng"}">${u.banned ? "Unban" : "Ban"}</button></td>`;
+    tr.innerHTML = `<td><b>${esc(u.name || "—")}</b><br><span class="mut small">${esc(u.id)}</span></td><td>${u.level ?? "—"}</td><td>${u.exp}</td><td>${u.limit ?? "—"}</td><td>${u.premium ? '<span class="badge b-ok">premium</span> ' : ""}${u.banned ? '<span class="badge b-err">banned</span>' : ""}</td><td><button class="btn sm ${u.banned ? "" : "dng"}">${ico("ban")}${u.banned ? "Unban" : "Ban"}</button></td>`;
     tr.querySelector("button").onclick = async () => {
       if (!u.banned && !confirm(`Ban ${u.name || u.id}?`)) return;
       await run(() => api(`/api/users/${encodeURIComponent(u.id)}/ban`, { method: "POST", body: { value: !u.banned } }), u.banned ? "Di-unban" : "Di-ban"); load();

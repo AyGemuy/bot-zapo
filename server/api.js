@@ -5,7 +5,7 @@ import os from "os";
 import path from "path";
 import QRCode from "qrcode";
 import { app } from "../core/state.js";
-import { getLogs, clearLogs } from "../core/logger.js";
+import { getLogs, clearLogs, logBus } from "../core/logger.js";
 import { getJadiBotsList, startJadiBot, stopJadiBot, deleteJadiBot } from "../core/jadibot.js";
 
 export class HttpError extends Error {
@@ -88,11 +88,19 @@ function listBackups() {
   } catch {}
   return out.sort((a, b) => b.at - a.at);
 }
+const PAIR_FILE = path.resolve("data", "pairing-number.txt");
+const savedNumber = () => { try { return digits(fs.readFileSync(PAIR_FILE, "utf-8")); } catch { return ""; } };
+const maskNumber = n => (n.length > 6 ? `${n.slice(0, 4)}••••${n.slice(-3)}` : n);
 export function session() {
   const p = app.runtime.pairing;
+  const known = digits(process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber) || savedNumber();
   return {
     registered: p.registered, connection: app.runtime.connection,
-    pairing: { required: p.required, hasQr: Boolean(p.qr), qrAgeSec: p.qr ? Math.floor((Date.now() - p.qrAt) / 1000) : null, code: p.code, codeAgeSec: p.code ? Math.floor((Date.now() - p.codeAt) / 1000) : null },
+    pairing: {
+      required: p.required, mode: p.mode || "pair", hasQr: Boolean(p.qr), qrAgeSec: p.qr ? Math.floor((Date.now() - p.qrAt) / 1000) : null,
+      code: p.code, codeAgeSec: p.code ? Math.floor((Date.now() - p.codeAt) / 1000) : null,
+      knownNumber: known ? maskNumber(known) : null, auto: Boolean(known)
+    },
     migration: app.runtime.migration, backups: listBackups()
   };
 }
@@ -106,9 +114,11 @@ export async function sessionPair({ body }) {
   if (!s) bad("Socket belum siap.", 503);
   if (app.runtime.pairing.registered) bad("Bot sudah terhubung ke akun. Logout dulu untuk pairing ulang.");
   if (!app.runtime.pairing.required) bad("Belum siap menerima pairing code — tunggu sampai QR tampil, lalu coba lagi.", 409);
-  const number = digits(body.number);
+  let number = digits(body.number) || digits(process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber) || savedNumber();
+  if (number.startsWith("0")) number = "62" + number.slice(1);
   if (number.length < 8 || number.length > 15) bad("Nomor tidak valid (format internasional tanpa +, mis. 62812xxxx).");
   const raw = await s.requestPairingCode(number);
+  try { fs.mkdirSync(path.dirname(PAIR_FILE), { recursive: true }); fs.writeFileSync(PAIR_FILE, number + "\n", { mode: 0o600 }); } catch {}
   const code = raw?.match(/.{1,4}/g)?.join("-") || raw;
   app.runtime.pairing.code = code; app.runtime.pairing.codeAt = Date.now();
   return { code };
@@ -259,4 +269,32 @@ export async function send({ body }) {
   if (!to.includes("@")) { const n = digits(to); if (n.length < 8) bad("Tujuan tidak valid."); to = `${n}@s.whatsapp.net`; }
   const r = await s.sendMessage(to, { text });
   return { ok: true, id: r?.key?.id, to };
+}
+
+/* ---------- stats (riwayat ringan untuk grafik live) ---------- */
+const HISTORY = [];
+const HISTORY_MAX = 180; // 180 sampel × 5 dtk = 15 menit
+const logCount = { info: 0, warn: 0, error: 0, ok: 0 };
+const logTotal = { info: 0, warn: 0, error: 0, ok: 0 };
+let sampler = null, lastCpu = process.cpuUsage(), lastCpuAt = Date.now();
+export function startStatsSampler() {
+  if (sampler) return;
+  logBus.on("log", e => { if (e.level in logCount) { logCount[e.level]++; logTotal[e.level]++; } });
+  const sample = () => {
+    const m = process.memoryUsage(), now = Date.now();
+    const cpu = process.cpuUsage(lastCpu), dt = Math.max(1, now - lastCpuAt) * 1000;
+    const cpuPct = Math.min(100, Math.round(((cpu.user + cpu.system) / dt) * 1000) / 10);
+    lastCpu = process.cpuUsage(); lastCpuAt = now;
+    HISTORY.push({ t: now, rss: m.rss, heap: m.heapUsed, load: os.loadavg()[0], cpu: cpuPct, logs: { ...logCount } });
+    for (const k of Object.keys(logCount)) logCount[k] = 0;
+    if (HISTORY.length > HISTORY_MAX) HISTORY.shift();
+  };
+  sample();
+  sampler = setInterval(sample, 5000);
+  sampler.unref?.();
+}
+export function stopStatsSampler() { clearInterval(sampler); sampler = null; }
+export function stats() {
+  const s = status();
+  return { now: Date.now(), history: HISTORY, logTotals: { ...logTotal }, status: { connection: s.connection, uptimeSec: s.uptimeSec, counts: s.counts, memory: s.memory, load: s.load, system: s.system } };
 }

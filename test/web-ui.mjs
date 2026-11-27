@@ -34,6 +34,8 @@ async function openPage(p) {
   const w = dom.window;
   w.fetch = (u, o = {}) => fetch(new URL(u, base + p), { ...o, headers: { ...(o.headers || {}), Cookie: cookie } });
   w.EventSource = class { constructor(u) { this.u = u; setTimeout(() => this.onopen?.(), 10); } close() {} };
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  w.ResizeObserver = class { observe() {} disconnect() {} };
   w.alert = () => errors.push("alert dipanggil (XSS!)");
   w.confirm = () => true;
   const scripts = [...w.document.querySelectorAll("script[src]")].map(s => s.getAttribute("src"));
@@ -46,7 +48,8 @@ async function openPage(p) {
 for (const [p, name, check] of [
   ["/", "Dashboard", d => /Online|connecting|starting/.test(d.querySelector("#cards")?.textContent || "") === false ? d.querySelectorAll("#cards .card").length >= 5 : d.querySelectorAll("#cards .card").length >= 5],
   ["/logs", "Live Log", d => d.querySelector("#log") && d.querySelector("#st").textContent === "live"],
-  ["/pairing", "Sesi & Pairing", d => d.querySelector("#qrbox img")?.src.startsWith("data:image/png") && /Dimigrasikan/.test(d.querySelector("#mig").textContent)],
+  ["/start", "Start & Pairing", d => d.querySelector("#qrbox img")?.src.startsWith("data:image/png") && /Dimigrasikan/.test(d.querySelector("#mig").textContent) && d.querySelector("#pf")],
+  ["/stats", "Stats", d => d.querySelectorAll("#kpis .card").length >= 6 && d.querySelector("#cMem svg")],
   ["/jadibot", "Jadibot", d => d.querySelector("#rows")?.textContent.includes("Belum ada jadibot")],
   ["/commands", "Perintah", d => d.querySelector("#rows")?.textContent.includes("ping") && d.querySelector("#cnt").textContent.includes("1 / 1")],
   ["/groups", "Grup", d => d.querySelector("#rows")?.textContent.includes("Grup") && d.querySelector("#rows .badge")],
@@ -57,7 +60,7 @@ for (const [p, name, check] of [
   ok(errors.length === 0, `${name}: tanpa error JS${errors.length ? " → " + errors.join(" | ").slice(0, 200) : ""}`);
   ok(Boolean(check(d)), `${name}: konten terisi`);
   ok(!d.querySelector("script:not([src]):not([data-t])") && !d.querySelector("img[onerror]") && d.querySelectorAll("img[src='x']").length === 0, `${name}: tidak ada XSS (data dari DB di-escape)`);
-  ok(d.querySelector(".side") && d.querySelectorAll(".side a").length === 8, `${name}: navigasi 8 menu`);
+  ok(d.querySelector(".side") && d.querySelectorAll(".sb-nav a").length === 9, `${name}: navigasi 9 menu`);
 }
 // login page
 { const { d, errors } = await openPage("/login"); ok(errors.length === 0 && Boolean(d.querySelector("#f")), "Login: form tampil tanpa error"); }

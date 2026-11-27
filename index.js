@@ -315,6 +315,20 @@ const ask = (prompt, timeoutMs = 0, fallback = "") => new Promise(resolve => {
     resolve(ans);
   });
 });
+const PAIRING_NUMBER_FILE = path.resolve("data", "pairing-number.txt");
+const normalizePairingNumber = v => {
+  let n = String(v ?? "").replace(/\D/g, "");
+  if (n.startsWith("0")) n = "62" + n.slice(1);
+  return n.length >= 8 && n.length <= 15 ? n : "";
+};
+const knownPairingNumber = () => {
+  const fromCfg = normalizePairingNumber(process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber);
+  if (fromCfg) return fromCfg;
+  try { return normalizePairingNumber(fs.readFileSync(PAIRING_NUMBER_FILE, "utf-8")); } catch { return ""; }
+};
+const saveKnownPairingNumber = n => {
+  try { fs.mkdirSync(path.dirname(PAIRING_NUMBER_FILE), { recursive: true }); fs.writeFileSync(PAIRING_NUMBER_FILE, n + "\n", { mode: 0o600 }); } catch {}
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 installLogCapture();
 
@@ -626,12 +640,15 @@ async function createSessionZip(sessionDir) {
         sock.client.on("auth_pairing_required", () => { app.runtime.pairing.required = true; });
         sock.client.on("auth_pairing_code", ({ code }) => { app.runtime.pairing.code = code; app.runtime.pairing.codeAt = Date.now(); });
       }
+      // Prioritas login = PAIRING CODE (otomatis). QR hanya bila dipaksa: PAIRING_MODE=qr / config.pairing.mode="qr",
+      // atau dipilih manual di dashboard (/start → tab QR).
       if (!isRegistered && selectedPairing === null) {
-        console.log(chalk.gray(`\n–  Konfigurasi Sambungan`));
-        const mode = await ask(chalk.gray("   Gunakan pairing code? (yes/no, 60 dtk lalu otomatis QR — QR/pairing juga tersedia di dashboard web): "), 60e3, "no");
-        selectedPairing = mode.trim().toLowerCase() === "yes";
+        const forceQr = String(process.env.PAIRING_MODE || app.config?.pairing?.mode || "").toLowerCase() === "qr";
+        selectedPairing = !forceQr;
+        console.log(chalk.gray(`\n–  Konfigurasi Sambungan: `) + chalk.cyan(selectedPairing ? "pairing code (otomatis)" : "QR code"));
       }
       const pairing = !isRegistered && (selectedPairing ?? false);
+      app.runtime.pairing.mode = isRegistered ? null : (pairing ? "pair" : "qr");
       currentSock = sock;
       const _origChatModify = sock.chatModify?.bind(sock);
       if (_origChatModify) {
@@ -698,17 +715,49 @@ async function createSessionZip(sessionDir) {
       enrichSockUser();
       if (pairing && !sock._pairingHooked) {
         sock._pairingHooked = true;
+        const askNumber = async () => {
+          // urutan sumber nomor: env > config > tersimpan (dashboard) > tanya di konsol
+          let n = knownPairingNumber();
+          if (!n) {
+            console.log(chalk.gray(`\n–  Pairing Code`));
+            console.log(chalk.gray(`   Dashboard: buka /start lalu masukkan nomor — atau ketik nomor di sini.`));
+            n = normalizePairingNumber(await ask(chalk.gray("   Nomor WhatsApp bot (contoh: 628xxx, kosongkan = lewat dashboard): "), 90e3, ""));
+          }
+          return n;
+        };
+        const requestCode = async number => {
+          let code = await sock.requestPairingCode(number);
+          code = code?.match(/.{1,4}/g)?.join("-") || code;
+          app.runtime.pairing.code = code;
+          app.runtime.pairing.codeAt = Date.now();
+          saveKnownPairingNumber(number);
+          console.log(chalk.cyan(`\n┌  ◦  PAIRING CODE : `) + chalk.bold.white(code) + chalk.cyan(`\n└  ◦  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon.\n`));
+          return code;
+        };
+        let refreshTimer = null, refreshes = 0;
+        // kode kedaluwarsa ±3 menit; selama belum login dan nomor diketahui, minta kode baru otomatis (maks 5x)
+        const scheduleRefresh = number => {
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(async () => {
+            if (app.runtime.pairing.registered || refreshes >= 5 || app.runtime.connection?.status === "open") return;
+            refreshes++;
+            try { await requestCode(number); } catch (e) { console.error(chalk.red(`[ PAIRING ERROR ]`), e.message); }
+            scheduleRefresh(number);
+          }, 170e3);
+          refreshTimer.unref?.();
+        };
         sock.client.on("auth_pairing_required", async () => {
           if (sock._pairingAsked) return;
           sock._pairingAsked = true;
-          console.log(chalk.gray(`\n–  Pairing Code Request`));
-          const number = await ask(chalk.gray("   Masukkan nomor WhatsApp (contoh: 628xxx): "));
-          let cleanNumber = number.replace(/\D/g, "");
-          if (cleanNumber.startsWith("0")) cleanNumber = "62" + cleanNumber.slice(1);
+          const number = await askNumber();
+          if (!number) {
+            sock._pairingAsked = false;
+            console.log(chalk.yellow(`[ PAIRING ] Menunggu nomor dari dashboard web (/start).`));
+            return;
+          }
           try {
-            let code = await sock.requestPairingCode(cleanNumber);
-            code = code?.match(/.{1,4}/g)?.join("-") || code;
-            console.log(chalk.cyan(`\n┌  ◦  PAIRING CODE : `) + chalk.bold.white(code) + chalk.cyan(`\n└  ◦  Masukkan kode ini pada perangkat Anda.\n`));
+            await requestCode(number);
+            scheduleRefresh(number);
           } catch (e) {
             sock._pairingAsked = false;
             console.error(chalk.red(`[ PAIRING ERROR ]`), e.message);

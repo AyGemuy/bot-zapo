@@ -3,7 +3,7 @@ async function load(refresh) {
   if (refresh) $("#rf").disabled = true;
   try {
     const d = await api(`/api/groups?q=${encodeURIComponent($("#q").value)}${refresh ? "&refresh=1" : ""}`);
-    $("#src").textContent = `${d.total} grup · sumber: ${d.source === "live" ? "WhatsApp (live)" : "database"}`;
+    $("#src").textContent = `${d.total} grup · ${d.source === "live" ? "WhatsApp (live)" : "database"}`;
     const tb = $("#rows"); tb.innerHTML = "";
     if (!d.groups.length) { tb.innerHTML = `<tr><td colspan="4" class="empty">Tidak ada grup.</td></tr>`; return; }
     for (const g of d.groups) {

@@ -1,16 +1,32 @@
-const card = (title, html) => `<div class="card"><h3>${title}</h3>${html}</div>`;
+// Dashboard: kartu dibuat sekali, lalu hanya nilainya yang diperbarui (angka naik, bar mulus) — tidak ada render ulang yang memicu animasi masuk lagi.
+const K = k => $(`[data-k="${k}"]`);
+const setK = (k, v) => { const e = K(k); if (e && e.textContent !== String(v)) e.textContent = v; };
+let built = false;
+function build() {
+  $("#cards").innerHTML =
+    kc({ i: "wifi", t: "Koneksi", s: "Status WhatsApp", body: `<div class="big" data-k="conn">—</div><div class="row"><span class="badge" data-k="connBadge">…</span><span class="small mut" data-k="reason"></span></div><p class="small" data-k="acct"></p>` }) +
+    kc({ i: "clock", t: "Uptime", s: "Sejak proses start", body: `<div class="big" data-k="uptime">—</div><p class="small" data-k="node"></p>` }) +
+    kc({ i: "cpu", t: "Memori", s: "RSS proses", body: `<div class="big" data-k="mem">—</div><div class="bar"><div data-k="memBar" style="width:0"></div></div><p class="small" data-k="memSub"></p>` }) +
+    kc({ i: "database", t: "Data", s: "Isi database bot", body: `<div class="stat-row"><div><div class="big" data-k="users">0</div><span class="small mut">user</span></div><div><div class="big" data-k="groups">0</div><span class="small mut">grup</span></div><div><div class="big" data-k="cmds">0</div><span class="small mut">perintah</span></div></div>` }) +
+    kc({ i: "bot", t: "Jadibot", s: "Sub-bot online", body: `<div class="big" data-k="jadi">—</div><p class="small">online / terdaftar · <a href="/jadibot" style="color:var(--a2)">kelola</a></p>` }) +
+    kc({ i: "zap", t: "Mesin", s: "zapo-js", body: `<div class="big" data-k="engine">—</div><p class="small" data-k="engineSub"></p>` }) +
+    kc({ i: "link", t: "Web", s: "Dashboard HTTP", body: `<div class="big" data-k="web">—</div><p class="small" data-k="webSub"></p>` });
+  built = true;
+}
 async function load() {
   const s = await api("/api/status");
+  if (!built) build();
   const c = s.connection, ok = c.status === "open";
-  const memPct = Math.round(s.memory.rss / s.memory.systemTotal * 100);
-  $("#cards").innerHTML =
-    card("Koneksi", `<div class="big">${ok ? "Online" : esc(c.status)}</div><div class="row"><span class="badge ${ok ? "b-ok" : "b-warn"}">${esc(c.status)}</span>${c.reason ? `<span class="small mut">${esc(c.reason)}</span>` : ""}</div><p class="small mut">${s.user ? "Akun: " + esc(s.user.id) : s.registered === false ? "Belum login — buka halaman Sesi & Pairing" : ""}</p>`) +
-    card("Uptime", `<div class="big">${fmtDur(s.uptimeSec)}</div><p class="small mut">Node ${esc(s.system.node)} · PID ${s.system.pid}</p>`) +
-    card("Memori", `<div class="big">${fmtBytes(s.memory.rss)}</div><div class="bar"><div style="width:${memPct}%"></div></div><p class="small mut">Heap ${fmtBytes(s.memory.heapUsed)} / ${fmtBytes(s.memory.heapTotal)} · RAM sistem ${fmtBytes(s.memory.systemFree)} bebas</p>`) +
-    card("Data", `<div class="row"><div><div class="big">${s.counts.users}</div><span class="small mut">user</span></div><div><div class="big">${s.counts.groups}</div><span class="small mut">grup</span></div><div><div class="big">${s.counts.commands}</div><span class="small mut">perintah</span></div></div>`) +
-    card("Jadibot", `<div class="big">${s.counts.jadibotOnline}/${s.counts.jadibot}</div><p class="small mut">online / terdaftar · <a href="/jadibot">kelola</a></p>`) +
-    card("Mesin", `<div class="big">zapo-js ${esc(s.zapo.version)}</div><p class="small mut">VoIP: ${s.zapo.voip ? "aktif" : "nonaktif"} · ${esc(s.system.platform)} · ${s.system.cpus} CPU · load ${s.load.map(x => x.toFixed(2)).join(" ")}</p>`) +
-    (s.web ? card("Web", `<div class="big">:${s.web.port}</div><p class="small mut">${esc(s.web.host)}</p>`) : "");
+  const b = K("connBadge"); if (b) b.className = `badge ${ok ? "b-ok" : "b-warn"}`;
+  setK("conn", ok ? "Online" : c.status); setK("connBadge", c.status); setK("reason", c.reason || "");
+  setK("acct", s.user ? "Akun: " + s.user.id : s.registered === false ? "Belum login — buka halaman Start & Pairing" : "");
+  setK("uptime", fmtDur(s.uptimeSec)); setK("node", `Node ${s.system.node} · PID ${s.system.pid}`);
+  setK("mem", fmtBytes(s.memory.rss)); const mb = K("memBar"); if (mb) mb.style.width = Math.min(100, Math.round(s.memory.rss / s.memory.systemTotal * 100)) + "%";
+  setK("memSub", `Heap ${fmtBytes(s.memory.heapUsed)} / ${fmtBytes(s.memory.heapTotal)} · RAM sistem ${fmtBytes(s.memory.systemFree)} bebas`);
+  countTo(K("users"), s.counts.users); countTo(K("groups"), s.counts.groups); countTo(K("cmds"), s.counts.commands);
+  setK("jadi", `${s.counts.jadibotOnline}/${s.counts.jadibot}`);
+  setK("engine", `v${s.zapo.version}`); setK("engineSub", `VoIP: ${s.zapo.voip ? "aktif" : "nonaktif"} · ${s.system.platform} · ${s.system.cpus} CPU · load ${s.load.map(x => x.toFixed(2)).join(" ")}`);
+  setK("web", s.web ? ":" + s.web.port : "—"); setK("webSub", s.web ? s.web.host : "");
   const m = s.migration;
   $("#mig").textContent = m?.status === "migrated" ? `Migrasi Baileys→zapo OK (${m.account}), cadangan: ${m.legacyBackup}` : m?.status === "failed" ? `Migrasi gagal: ${m.error}` : "";
   const l = await api("/api/logs?limit=12");

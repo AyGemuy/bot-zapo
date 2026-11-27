@@ -121,7 +121,7 @@ export default {
         cleanPrompt
       } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
-      const botName = app.config?.name || "Paimon-bot";
+      const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Anime Quotes`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

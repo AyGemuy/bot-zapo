@@ -164,7 +164,7 @@ export default {
     }
     try {
       const metadata = {
-        packname: app.config?.packname || "Paimon Bot",
+        packname: app.config?.packname || "Wudysoft",
         author: app.config?.author || botName
       };
       const stickerBuffer = await writeExif({
