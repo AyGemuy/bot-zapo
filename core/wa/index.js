@@ -1,4 +1,4 @@
-// Pintu masuk lapisan kompatibilitas: menggantikan `@whiskeysockets/baileys` dengan zapo-js.
+// Pintu masuk lapisan kompatibilitas: lapisan zapo-native: API socket ringkas di atas WaClient (zapo-js).
 export * from "./jid.js";
 export * from "./utils.js";
 export { proto } from "./proto.js";

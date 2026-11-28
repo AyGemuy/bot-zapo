@@ -6,7 +6,7 @@ import {
 export default {
   name: "groupmanage",
   aliases: ["setgrup", "gset", "gadmin", "groupsecurity", "grup"],
-  description: "Manajemen lanjutan grup WhatsApp & Meta AI Group berbasis Baileys 3.0 Full Docs",
+  description: "Manajemen lanjutan grup WhatsApp & Meta AI Group berbasis zapo-js",
   category: "Group",
   example: ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
   execute: async (sock, ctx, msg) => {

@@ -117,3 +117,43 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 ## Sesi & pairing instan
 - **Auto-deteksi sesi:** saat start bot membaca `session/zapo.sqlite`. Bila sesi ada → log `Sesi ditemukan (nomor)` dan langsung login tanpa pairing/QR. Bila belum ada → pairing otomatis memakai `pairing.number`.
 - **Pairing langsung:** kode pairing diminta begitu koneksi tersambung (paralel dengan `connect()`), tidak menunggu QR/`pair-device` dari server. `auth_pairing_required` hanya jadi cadangan.
+
+## Plugin `stickeraudio` (stiker bersuara) — `plugins/sticker/stickeraudio.js`
+Versi zapo native: upload lewat `client.message.upload`, kirim lewat `client.message.send`. Proto zapo belum punya `StickerMessage.audioMessage`/FutureProof(134), jadi body ditulis sebagai byte mentah lewat satu hook `proto.Message.encode` yang hanya aktif untuk pesan bertanda `Symbol.for("wudysoft.saudio.builder")`. Alur: reply media visual dengan `.stickeraudio` (aktif 60 dtk) → reply VN/audio/video dengan `.stickeraudio` (atau `.stickeraudio auto` untuk suara asli video). Opsi: `Pack|Author`, `--crop`, `batal`. Butuh `ffmpeg`.
+
+## Login dashboard (nomor bot) & auto-login
+- Login memakai **nomor bot** (`core/config.js` → `pairing.number`, format bebas: `+62 812-…` boleh). Nomor yang sedang terhubung / tersimpan dari `/start` juga diterima. Token lama (`data/web-token.txt`) tetap berlaku sebagai cadangan.
+- **Auto-login** bila sesi/nomor bot sudah dikenal: `web.autoLogin = "local"` (default; hanya localhost & jaringan privat), `true` (semua klien — hanya bila dashboard tidak terbuka ke internet), `false` (selalu minta nomor). Tombol *Keluar* membuka `/login?manual=1` supaya tidak langsung masuk lagi.
+
+## Panggilan (call) tanpa logout
+- Penolakan panggilan menunggu voip melacak panggilan sebelum `reject` (tanpa stanza mentah yang berisiko menutup stream); semua error ditelan.
+- Disconnect 401 dalam 2 menit setelah aktivitas panggilan dianggap sementara: bot reconnect (maks. 4×) dan **sesi tidak dipindah/dihapus**.
+- Plugin baru `.anticall on|off|block|unblock|status` (owner). `.voipend` kini aman terhadap error.
+
+## Tampilan
+- Sidebar & tombol ⚡ diperbaiki (sebelumnya hanya terlihat blur: panel tergeser oleh konflik transform CSS×GSAP, dan scrim menutupi dial). Stats punya kartu **Sistem** (database Turso/lokal, sesi, koneksi, anti-call, VoIP, login, runtime).
+
+## Kustomisasi lewat dashboard
+
+Menu **Kustomisasi** di sidebar (semua tersimpan di DB, key `custom`, berlaku tanpa restart):
+
+- **Tampilan** (`/appearance`) — tambah/edit/hapus **tema** (gaya judul, kotak, bullet, kutipan, footer) dengan pratinjau; pilih tema aktif. Atur **menu**: mode `list` / `button` / `text`, template (`{greeting} {user} {name} {bot} {version} {prefix} {runtime} {categories} {commands} {limit} {level} {status} {footer} {date} {time}`), banner, kategori yang disembunyikan.
+- **Event** (`/events`) — `welcome` / `leave` / `promote` / `demote`: aktif/mati, mode kartu+tombol atau teks, banyak varian (acak/pertama), kartu gambar, URL gambar, hingga 5 tombol. Placeholder: `{user} {name} {number} {group} {desc} {total} {admin} {date} {time} {bot}`. Pengaturan per-grup tetap berlaku.
+- **Profil & privasi** (`/profile`) — nama WhatsApp, bio, foto profil, nama/footer bot, privasi (terakhir dilihat, foto, bio, online, centang biru, tambah grup, telepon, pesan) dan daftar blokir. Butuh bot terhubung (503 bila belum); nama/footer bot tidak.
+- **Fitur** (`/features`) — saklar per kategori dan per perintah. Owner tetap bisa memakai fitur yang dimatikan.
+
+## Struktur (zapo-native)
+
+- `core/wa/` — lapisan zapo-native di atas `WaClient` (zapo-js): `sock.client` / `sock.zapo` memberi akses langsung ke API asli (`client.message.send`, `client.on("message")`, dst.); `sock.sendMessage`, `groupMetadata`, dll. dipertahankan agar ±405 plugin `execute(sock, ctx, msg)` tetap jalan. Tidak ada dependensi Baileys sama sekali.
+- `core/group-notif.js` — template & pengiriman welcome/leave/promote/demote (dipakai `index.js`).
+- `core/custom.js` — tema, event, menu, profil, fitur (dashboard).
+- `data/db.js` — SQLite per-baris + mirror Turso. `server/` + `web/` — dashboard tanpa dependensi.
+- Node ≥ 20 (`engines`); alias import `#core/*`, `#lib/*`, `#wa` tersedia di `package.json`. `npm run dev` memakai `node --watch-path` (tanpa nodemon).
+- Di eval owner, variabel `Wa` (alias `zapo`) = modul `core/wa`; ctx memakai `isForeignBot` (sebelumnya `isBaileys`).
+
+## Hemat RAM & disk
+
+- Semua cache (`messages`, `avatar`, `group`, `presence`, `lidToPhone`, `phoneToLid`) memakai `BoundedMap` (batas jumlah + TTL, entri terlama dibuang otomatis); `jidPool` dibatasi 2000.
+- File sementara `./tmp` dan `zapo-bot-media` lebih tua dari 30 menit dihapus tiap 5 menit.
+- Log live dibatasi 1500 baris × 4000 karakter; SQLite: cache 4 MB, WAL dibatasi ±8 MB.
+- `npm start` menjalankan Node dengan `--max-old-space-size=384 --expose-gc` (GC dipicu bila RSS > 300 MB). Naikkan angkanya di `package.json` bila bot dipakai di banyak grup.

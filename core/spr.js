@@ -1,4 +1,4 @@
-// sPR (Private Relay) bergantung pada internal Signal Baileys (createParticipantNodes, assertSessions,
+// sPR (Private Relay) bergantung pada internal Signal (createParticipantNodes, assertSessions,
 // sender-key manual). zapo-js tidak mengekspos lapisan tersebut, jadi fitur ini tidak tersedia.
 export function encodeVarint(value) {
   const out = [];
@@ -8,6 +8,6 @@ export function encodeVarint(value) {
   return Buffer.from(out);
 }
 export async function sPR() {
-  throw new Error("Private Relay (sPR) tidak didukung oleh zapo-js (membutuhkan internal Signal Baileys).");
+  throw new Error("Private Relay (sPR) tidak didukung oleh zapo-js (membutuhkan internal Signal).");
 }
 export default sPR;

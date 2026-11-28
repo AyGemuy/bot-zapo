@@ -1,4 +1,4 @@
-import { app } from "./core/state.js";
+import { app, BoundedMap } from "./core/state.js";
 import { createNoopLogger, createPinoLogger } from "zapo-js";
 import qrcode from "qrcode-terminal";
 import axios from "axios";
@@ -47,6 +47,8 @@ import {
   flushJadibotGroupCache
 } from "./core/jadibot.js";
 import db from "./data/db.js";
+import * as customCfg from "./core/custom.js";
+import { sanitizeMentions, buildGroupNotif, generateWelcomeCard, sendGroupCtaMessage } from "./core/group-notif.js";
 const _SUPPRESS_LOG_PREFIXES = ["Closing session", "Closing open session in favor of incoming prekey bundle", "Failed to decrypt message with any known session", "Session error:", "Bad MAC", "[LID] ", "Decrypted message with closed session"];
 const _matchesSuppress = s => _SUPPRESS_LOG_PREFIXES.some(p => s.startsWith(p));
 const _nativeLog = console.log;
@@ -65,15 +67,31 @@ console.error = (...a) => {
   _nativeError(...a);
 };
 const GROUP_NOTIF_MAX = 5;
-app.caches.messages = app.caches.messages || new Map();
-app.caches.avatar = app.caches.avatar || new Map();
+app.caches.messages = app.caches.messages || new BoundedMap(1500, 6 * 3600e3);
+app.caches.avatar = app.caches.avatar || new BoundedMap(500);
 app.caches.avatarTtlMs = 30 * 60 * 1e3;
-app.caches.lidToPhone = app.caches.lidToPhone || new Map();
-app.caches.phoneToLid = app.caches.phoneToLid || new Map();
-app.caches.group = app.caches.group || new Map();
+app.caches.lidToPhone = app.caches.lidToPhone || new BoundedMap(5000);
+app.caches.phoneToLid = app.caches.phoneToLid || new BoundedMap(5000);
+app.caches.group = app.caches.group || new BoundedMap(400, 30 * 60e3);
 const GROUP_CACHE_FILE = path.join(process.cwd(), "data", "group-cache.json");
 const GROUP_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
+// Bersihkan file sementara (media/audio/video) yang lebih tua dari 30 menit agar disk tidak membengkak.
+function sweepTmp(maxAgeMs = 30 * 60 * 1e3) {
+  const lim = Date.now() - maxAgeMs;
+  const walk = dir => {
+    let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      const p = path.join(dir, e.name);
+      try {
+        if (e.isDirectory()) { walk(p); continue; }
+        if (fs.statSync(p).mtimeMs < lim) fs.rmSync(p, { force: true });
+      } catch {}
+    }
+  };
+  walk(path.join(process.cwd(), "tmp"));
+  walk(path.join(os.tmpdir(), "zapo-bot-media"));
+}
 function loadGroupCacheFromDisk() {
   try {
     if (!fs.existsSync(GROUP_CACHE_FILE)) return;
@@ -122,7 +140,7 @@ function flushGroupCacheToDisk() {
     fs.writeFileSync(GROUP_CACHE_FILE, JSON.stringify(arr));
   } catch (_) {}
 }
-app.caches.presence = app.caches.presence || new Map();
+app.caches.presence = app.caches.presence || new BoundedMap(1000, 10 * 60e3);
 app.runtime.startTime = Date.now();
 app.runtime.jidPool = app.runtime.jidPool || new Set();
 app.runtime.eventLocks = app.runtime.eventLocks || new Set();
@@ -181,6 +199,7 @@ function acquireTypedLock(type, identifier, ttlMs = 5e3) {
 function registerBotToPool(jid) {
   if (!jid) return;
   const clean = decodeJid(jid);
+  if (app.runtime.jidPool.size > 2000) app.runtime.jidPool.delete(app.runtime.jidPool.values().next().value);
   app.runtime.jidPool.add(clean);
   const num = extractNum(clean);
   if (num) app.runtime.jidPool.add(`${num}@s.whatsapp.net`);
@@ -224,42 +243,6 @@ function getUserName(sock, jid, fallbackNum) {
   if (fromContact) return fromContact;
   return fallbackNum || "User";
 }
-
-function sanitizeMentions(list = []) {
-  if (!Array.isArray(list)) return [];
-  return list.filter(Boolean).map(j => decodeJid(String(j).trim())).filter(j => {
-    if (j.includes("@lid") || !j.endsWith("@s.whatsapp.net")) return false;
-    const num = j.split("@")[0].replace(/\D/g, "");
-    return num.length >= 7 && num.length <= 16;
-  });
-}
-const safeExit = async signal => {
-  console.log(chalk.yellow(`\n[ SYSTEM ] Sinyal ${signal} diterima...`));
-  try {
-    flushGroupCacheToDisk();
-    try {
-      flushJadibotGroupCache();
-    } catch (_) {}
-    if (app.db && typeof db?.write === "function") {
-      await db.write(app.db);
-    }
-    if (currentSock) {
-      currentSock.ev?.removeAllListeners();
-      try {
-        currentSock.ws?.close();
-      } catch (_) {}
-      try {
-        await currentSock.client?.disconnect();
-      } catch (_) {}
-      try {
-        await zapoStore?.destroy?.();
-      } catch (_) {}
-    }
-  } catch (_) {}
-  process.exit(0);
-};
-process.on("SIGINT", () => safeExit("SIGINT"));
-process.on("SIGTERM", () => safeExit("SIGTERM"));
 
 function logDetailedCrash(type, errorOrReason) {
   const timestamp = new Date().toLocaleTimeString("id-ID", {
@@ -368,146 +351,6 @@ const getTargetOwnerJid = sock => {
   return cleanNum ? `${cleanNum}@s.whatsapp.net` : sock.user?.jid;
 };
 
-function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
-  if (action === "add") {
-    return {
-      title: "–  W E L C O M E",
-      subtitle: `Member Baru di ${groupName}`,
-      canvasTitle: "WELCOME",
-      cardStatus: "ACTIVE",
-      canvasMessage: "Selamat datang & semoga betah!",
-      usertype: "Member",
-      bodyText: `Halo @${userNum}, selamat datang di *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Members* : ${totalMember} Anggota\n└  ◦  *Group* : ${groupName}\n\n“ Patuhi tata tertib yang berlaku dan semoga betah di grup ini. ”`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Menu",
-        id: ".menu"
-      }, {
-        name: "quick_reply",
-        display_text: "Rules",
-        id: ".rules"
-      }]
-    };
-  }
-  if (action === "remove") {
-    return {
-      title: "–  G O O D B Y E",
-      subtitle: "Pemberitahuan Keluar",
-      canvasTitle: "GOODBYE",
-      cardStatus: "LEFT",
-      canvasMessage: "Sampai jumpa & terima kasih!",
-      usertype: "Ex-Member",
-      bodyText: `Selamat tinggal @${userNum}, telah keluar dari *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n└  ◦  *Sisa Member* : ${totalMember} Anggota\n\n“ Terima kasih telah menjadi bagian dari grup ini. ”`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Sayonara",
-        id: "sayonara"
-      }]
-    };
-  }
-  if (action === "promote") {
-    return {
-      title: "–  P R O M O T E",
-      subtitle: `Promosi Admin di ${groupName}`,
-      canvasTitle: "PROMOTED",
-      cardStatus: "ADMIN",
-      canvasMessage: "Selamat atas jabatan barunya!",
-      usertype: "Admin",
-      bodyText: `Selamat kepada @${userNum}, sekarang resmi menjadi admin di grup *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Action By* : ${actorTag}\n└  ◦  *Group* : ${groupName}`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Admin Menu",
-        id: ".adminmenu"
-      }]
-    };
-  }
-  if (action === "demote") {
-    return {
-      title: "–  D E M O T E",
-      subtitle: `Pencabutan Jabatan Admin`,
-      canvasTitle: "DEMOTED",
-      cardStatus: "MEMBER",
-      canvasMessage: "Pencabutan wewenang admin grup.",
-      usertype: "Member",
-      bodyText: `Pemberitahuan untuk @${userNum}, status admin kamu telah dicabut di grup *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Action By* : ${actorTag}\n└  ◦  *Group* : ${groupName}`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Menu Utama",
-        id: ".menu"
-      }]
-    };
-  }
-  return null;
-}
-async function generateWelcomeCard(params) {
-  try {
-    const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
-    const selectedModel = params.model ?? Math.floor(Math.random() * 17) + 1;
-    const uniqueUserId = params.userid || `UID-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    const payload = {
-      group_avatar: params.group_avatar || "https://files.catbox.moe/g2e6i5.jpg",
-      group_name: String(params.group_name || "WhatsApp Group"),
-      status_dot: String(params.status_dot || "On"),
-      avatar: params.avatar || "https://files.catbox.moe/8ugr9a.jpg",
-      status: String(params.status || "ACTIVE"),
-      userid: uniqueUserId,
-      usertype: String(params.usertype || "netizen"),
-      title: String(params.title || "Welcome"),
-      username: String(params.username || "User"),
-      message: String(params.message || "Welcome to this server!"),
-      foot_up: String(params.foot_up || "Terhubung ke Jaringan WhatsApp"),
-      foot_end: String(params.foot_end || `Hak Cipta © ${new Date().getFullYear()}, ${app.config?.name || "Cyberdyne Systems"}`),
-      model: Number(selectedModel)
-    };
-    const response = await axios.post(`${baseApi}/api/maker/welcome/v1`, payload, {
-      responseType: "arraybuffer",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      timeout: 6e4
-    });
-    if (!response?.data) return null;
-    const buf = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data);
-    if (buf.length > 512 && [137, 255, 82, 71].includes(buf[0])) return buf;
-    return null;
-  } catch {
-    return null;
-  }
-}
-async function sendGroupCtaMessage(sock, jid, {
-  title = "",
-  subtitle = "",
-  body = "",
-  footer = "",
-  media = null,
-  buttons = [],
-  mentions = []
-}) {
-  const cleanJid = decodeJid(jid);
-  const safeMentions = sanitizeMentions(mentions);
-  try {
-    const btn = new Button(sock);
-    if (title) btn.setTitle(title);
-    if (subtitle) btn.setSubtitle(subtitle);
-    if (body) btn.setBody(body);
-    if (footer) btn.setFooter(footer);
-    if (media) btn.setImage(media);
-    applyButtonsToBuilder(btn, buttons);
-    if (safeMentions.length > 0) {
-      btn.setContextInfo({
-        mentionedJid: safeMentions
-      });
-    }
-    return await btn.send(cleanJid, {
-      mentions: safeMentions
-    });
-  } catch (err) {
-    return await safeSendMessage(sock, cleanJid, {
-      text: `–  *${title}*\n\n${body}\n\n_${footer}_`.trim(),
-      mentions: safeMentions
-    }).catch(() => {});
-  }
-}
 async function createSessionZip(sessionDir) {
     try {
       const file = path.join(sessionDir, "zapo.sqlite");
@@ -568,8 +411,10 @@ async function createSessionZip(sessionDir) {
       stickerCmd: saved?.stickerCmd || {},
       jadibot: saved?.jadibot || {},
       auth: saved?.auth || {},
+      custom: saved?.custom || {},
       totalHits: saved?.totalHits || 0
     };
+    customCfg.applyProfileCfg();
     let selectedPairing = null;
     let authFailCount = 0;
     let lastAuthFailAt = 0;
@@ -825,6 +670,7 @@ async function createSessionZip(sessionDir) {
             code: lastDisconnect?.error?.output?.statusCode ?? null
           };
           if (connection === "open") {
+            app.runtime.callAuthRetries = 0;
             Object.assign(app.runtime.pairing, { qr: null, required: false, registered: true, code: null });
           }
         }
@@ -840,6 +686,11 @@ async function createSessionZip(sessionDir) {
           console.log(chalk.gray(`[ CONNECTION ]`) + chalk.yellow(` Ditutup (Status: ${reason}${why ? ", " + why : ""})`));
           if (reason === DisconnectReason.loggedOut || reason === 401) {
             const now = Date.now();
+            // 401 tepat setelah panggilan dipakai/dihentikan = hampir pasti sementara; JANGAN pindahkan/hapus sesi
+            if (now - (app.runtime.lastCallAt || 0) < 120e3 && (app.runtime.callAuthRetries = (app.runtime.callAuthRetries || 0) + 1) <= 4) {
+              console.log(chalk.yellow(`[ SESSION ] ${why || "401"} setelah aktivitas panggilan — dianggap sementara, sesi dipertahankan (percobaan ${app.runtime.callAuthRetries}/4).`));
+              return reconnect(6e3);
+            }
             if (now - lastAuthFailAt > 18e4) authFailCount = 0;
             lastAuthFailAt = now;
             authFailCount++;
@@ -1178,8 +1029,9 @@ timeZone: "Asia/Jakarta"
             }
             const userNum = extractNum(cleanUserJid) || cleanUserJid.split("@")[0];
             const userName = getUserName(sock, cleanUserJid, userNum);
-            const notif = buildGroupNotif(action, userNum, groupName, totalMember, actorTag);
-            if (!notif) return null;
+            let notif = null;
+            try { notif = customCfg.buildNotif(action, { userNum, userName, groupName, totalMember, actorTag, desc: metadata.desc || "" }); } catch (e) { console.error(chalk.yellow("[ EVENT TEMPLATE ]"), e?.message || e); notif = buildGroupNotif(action, userNum, groupName, totalMember, actorTag); }
+            if (!notif) return null; // event dimatikan lewat dashboard
             let bodyText = notif.bodyText;
             const ctxData = {
               user: cleanUserJid,
@@ -1209,7 +1061,8 @@ timeZone: "Asia/Jakarta"
           }));
           await Promise.allSettled(prepared.filter(Boolean).map(async p => {
             if (!acquireTypedLock(`ptcp_${action}`, `${cleanChatId}_${p.cleanUserJid}`, 5e3)) return;
-            const bannerImage = await withTimeout(generateWelcomeCard({
+            const wantCard = p.notif.card !== false && p.notif.mode !== "text";
+            const bannerImage = p.notif.image || (wantCard ? await withTimeout(generateWelcomeCard({
               group_avatar: groupPic,
               group_name: groupName,
               avatar: p.userPic,
@@ -1218,13 +1071,17 @@ timeZone: "Asia/Jakarta"
               username: String(p.userName).slice(0, 15),
               message: p.notif.canvasMessage || p.notif.subtitle,
               usertype: p.notif.usertype || "Member"
-            }), 4e3).catch(() => null);
+            }), 4e3).catch(() => null) : null);
+            if (p.notif.mode === "text") {
+              const text = [p.notif.title, p.notif.subtitle && `_${p.notif.subtitle}_`, "", p.bodyText, p.notif.footer && `\n${p.notif.footer}`].filter(v => v !== undefined && v !== null && v !== false).join("\n");
+              return safeSendMessage(sock, cleanChatId, { text, mentions: sanitizeMentions(p.mentions) });
+            }
             await sendGroupCtaMessage(sock, cleanChatId, {
               title: p.notif.title,
               subtitle: p.notif.subtitle,
               body: p.bodyText,
-              footer: `${groupName} • ${totalMember} Members`,
-              media: bannerImage || p.userPic || groupPic,
+              footer: p.notif.footer ?? `${groupName} • ${totalMember} Members`,
+              media: bannerImage || (p.notif.card === false ? null : p.userPic || groupPic),
               buttons: p.notif.buttons,
               mentions: p.mentions
             });
@@ -1393,20 +1250,35 @@ timeZone: "Asia/Jakarta"
           });
         } catch (_) {}
       };
+      // Tolak panggilan dengan aman: tunggu voip melacak panggilan (hindari stanza <reject> mentah yang bisa membuat server menutup stream),
+      // semua error ditelan — panggilan tidak boleh sampai mengganggu koneksi/sesi.
+      const rejectCallSafe = async call => {
+        const voip = sock.client?.voip;
+        for (let i = 0; i < 6; i++) {
+          try { if (voip?.getCall?.(call.id)) { await voip.rejectCall(call.id); return true; } } catch { return false; }
+          await sleep(300);
+        }
+        try { await sock.rejectCall(call.id, call.from); return true; } catch { return false; }
+      };
       const onCall = async calls => {
-        if (!app.config?.anticall) return;
-        for (const call of calls) {
-          if (call.status === "offer") {
-            const from = call.from;
-            if (!acquireTypedLock("call_offer", `${from}_${call.id}`, 1e4)) continue;
-            sock.rejectCall(call.id, from).catch(() => {});
-            safeSendMessage(sock, from, {
-              text: `–  *A N T I - C A L L*\n\nMohon maaf, bot tidak dapat menerima panggilan suara atau video.`
-            }).catch(() => {});
-            if (app.config?.anticallBlock) {
-              sock.updateBlockStatus(from, "block").catch(() => {});
+        try {
+          for (const call of calls) {
+            app.runtime.lastCallAt = Date.now(); // dipakai penanganan 401: logout tepat setelah panggilan dianggap sementara
+            if (!app.config?.anticall) continue;
+            if (call.status === "offer") {
+              const from = call.from;
+              if (!acquireTypedLock("call_offer", `${from}_${call.id}`, 1e4)) continue;
+              rejectCallSafe(call).catch(() => {});
+              safeSendMessage(sock, from, {
+                text: `–  *A N T I - C A L L*\n\nMohon maaf, bot tidak dapat menerima panggilan suara atau video.`
+              }).catch(() => {});
+              if (app.config?.anticallBlock) {
+                sock.updateBlockStatus(from, "block").catch(() => {});
+              }
             }
           }
+        } catch (e) {
+          console.log(chalk.yellow("[ CALL ] gagal diproses:"), e?.message || e);
         }
       };
       const onContactsUpsert = contacts => {
@@ -1674,11 +1546,14 @@ timeZone: "Asia/Jakarta"
             if (v.time && v.time < threshold) app.caches.group.delete(k);
           }
         }
-        if (process.memoryUsage().rss > 450 * 1024 * 1024 && global.gc) {
+        for (const c of [app.caches.messages, app.caches.group, app.caches.presence]) c.prune?.();
+        sweepTmp();
+        if (process.memoryUsage().rss > 300 * 1024 * 1024 && global.gc) {
           global.gc();
         }
       } catch (_) {}
-    }, 15 * 60 * 1e3);
+    }, 5 * 60 * 1e3);
+    sweepTmp();
     setInterval(() => {
       try {
         if (typeof db.checkPremiumExpiry === "function") db.checkPremiumExpiry();

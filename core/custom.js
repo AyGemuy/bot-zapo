@@ -1,0 +1,185 @@
+// Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
+// Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
+import { app } from "./state.js";
+import db from "../data/db.js";
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
+export const store = () => ((app.db ||= {}).custom ||= {});
+export const save = () => { try { db.write(app.db); } catch {} };
+
+/* ======================= TEMA ======================= */
+// titleStyle: spaced = "W E L C O M E" | bold = *Welcome* | plain = Welcome
+export const BUILTIN_THEMES = {
+  classic: { id: "classic", name: "Klasik", titleStyle: "spaced", dash: "–", top: "┌", mid: "│", end: "└", bullet: "◦", quoteOpen: "“", quoteClose: "”", footer: "" },
+  minimal: { id: "minimal", name: "Minimal", titleStyle: "bold", dash: "", top: "•", mid: "•", end: "•", bullet: "", quoteOpen: "", quoteClose: "", footer: "" },
+  neon: { id: "neon", name: "Neon", titleStyle: "spaced", dash: "✦", top: "╭", mid: "│", end: "╰", bullet: "➤", quoteOpen: "«", quoteClose: "»", footer: "" },
+  soft: { id: "soft", name: "Soft", titleStyle: "bold", dash: "🌸", top: "┏", mid: "┃", end: "┗", bullet: "❀", quoteOpen: "❝", quoteClose: "❞", footer: "" }
+};
+export function listThemes() {
+  const custom = store().themes || {};
+  const out = {};
+  for (const [id, t] of Object.entries(BUILTIN_THEMES)) out[id] = { ...t, builtin: true, modified: Boolean(custom[id]), ...(custom[id] || {}), id, builtin: true };
+  for (const [id, t] of Object.entries(custom)) if (!BUILTIN_THEMES[id]) out[id] = { ...t, id, builtin: false };
+  return Object.values(out);
+}
+export const activeThemeId = () => { const id = store().activeTheme; return listThemes().some(t => t.id === id) ? id : "classic"; };
+export const activeTheme = () => listThemes().find(t => t.id === activeThemeId()) || BUILTIN_THEMES.classic;
+const clean1 = (v, d = "", n = 8) => (typeof v === "string" ? v.slice(0, n) : d);
+export function upsertTheme(input) {
+  const id = String(input.id || input.name || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+  if (!id) throw Object.assign(new Error("Nama/ID tema wajib diisi."), { status: 400 });
+  const base = BUILTIN_THEMES[id] || BUILTIN_THEMES.classic;
+  const t = {
+    id, name: str(input.name, 40) || id,
+    titleStyle: ["spaced", "bold", "plain"].includes(input.titleStyle) ? input.titleStyle : base.titleStyle,
+    dash: clean1(input.dash, base.dash), top: clean1(input.top, base.top), mid: clean1(input.mid, base.mid), end: clean1(input.end, base.end),
+    bullet: clean1(input.bullet, base.bullet), quoteOpen: clean1(input.quoteOpen, base.quoteOpen), quoteClose: clean1(input.quoteClose, base.quoteClose), footer: str(input.footer, 200)
+  };
+  (store().themes ||= {})[id] = t; save();
+  return t;
+}
+export function deleteTheme(id) {
+  const th = store().themes || {};
+  if (!th[id]) throw Object.assign(new Error(BUILTIN_THEMES[id] ? "Tema bawaan tidak bisa dihapus (hanya reset perubahan)." : "Tema tidak ditemukan."), { status: 404 });
+  delete th[id];
+  if (store().activeTheme === id && !BUILTIN_THEMES[id]) store().activeTheme = "classic";
+  save();
+}
+export function setActiveTheme(id) {
+  if (!listThemes().some(t => t.id === id)) throw Object.assign(new Error("Tema tidak ditemukan."), { status: 404 });
+  store().activeTheme = id; save();
+}
+export const spaced = s => String(s).toUpperCase().split(/\s+/).map(w => [...w].join(" ")).join("  ");
+export function title(text, th = activeTheme()) {
+  return th.titleStyle === "spaced" ? spaced(text) : th.titleStyle === "bold" ? `*${text}*` : String(text);
+}
+export const heading = (text, th = activeTheme()) => `${th.dash ? th.dash + "  " : ""}${title(text, th)}`;
+/** rows: [[label, value], …] → kotak bergaya tema */
+export function box(rows, th = activeTheme()) {
+  return rows.map(([l, v], i) => {
+    const mark = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid;
+    return `${mark}${mark ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}*${l}* : ${v}`;
+  }).join("\n");
+}
+/** daftar baris tanpa label, bergaya tema */
+export const lines = (arr, th = activeTheme()) => arr.map((t, i) => {
+  const mark = arr.length === 1 || i === arr.length - 1 ? th.end : i === 0 ? th.top : th.mid;
+  return `${mark}${mark ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}${t}`;
+}).join("\n");
+export const quote = (t, th = activeTheme()) => `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
+
+/* ======================= TEMPLATE ======================= */
+/** {user} {name} {number} {group} {desc} {total} {admin} {date} {time} {bot} … — yang tak dikenal dibiarkan. */
+export function fill(text, vars = {}) {
+  const now = new Date();
+  const all = { date: now.toLocaleDateString("id-ID"), time: now.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" }) + " WIB", bot: app.config?.name || "Wudysoft", ...vars };
+  return String(text ?? "").replace(/\{(\w+)\}/g, (m, k) => (k.toLowerCase() in all ? String(all[k.toLowerCase()] ?? "") : m)).replace(/@user\b/gi, all.user ?? "@user");
+}
+
+/* ======================= EVENT GRUP ======================= */
+export const EVENT_ACTIONS = { add: "Welcome (member masuk)", remove: "Leave (member keluar)", promote: "Promote (jadi admin)", demote: "Demote (dicabut admin)" };
+export function defaultTemplate(action, th = activeTheme()) {
+  const btn = (text, id) => ({ text, id });
+  const D = {
+    add: { title: heading("Welcome", th), subtitle: "Member Baru di {group}", cardTitle: "WELCOME", cardStatus: "ACTIVE", cardMessage: "Selamat datang & semoga betah!", userType: "Member",
+      body: `Halo {user}, selamat datang di *{group}*.\n\n${box([["User", "{user}"], ["Members", "{total} Anggota"], ["Group", "{group}"]], th)}\n\n${quote("Patuhi tata tertib yang berlaku dan semoga betah di grup ini.", th)}`, buttons: [btn("Menu", ".menu"), btn("Rules", ".rules")] },
+    remove: { title: heading("Goodbye", th), subtitle: "Pemberitahuan Keluar", cardTitle: "GOODBYE", cardStatus: "LEFT", cardMessage: "Sampai jumpa & terima kasih!", userType: "Ex-Member",
+      body: `Selamat tinggal {user}, telah keluar dari *{group}*.\n\n${box([["User", "{user}"], ["Sisa Member", "{total} Anggota"]], th)}\n\n${quote("Terima kasih telah menjadi bagian dari grup ini.", th)}`, buttons: [btn("Sayonara", "sayonara")] },
+    promote: { title: heading("Promote", th), subtitle: "Promosi Admin di {group}", cardTitle: "PROMOTED", cardStatus: "ADMIN", cardMessage: "Selamat atas jabatan barunya!", userType: "Admin",
+      body: `Selamat kepada {user}, sekarang resmi menjadi admin di grup *{group}*.\n\n${box([["User", "{user}"], ["Action By", "{admin}"], ["Group", "{group}"]], th)}`, buttons: [btn("Admin Menu", ".adminmenu")] },
+    demote: { title: heading("Demote", th), subtitle: "Pencabutan Jabatan Admin", cardTitle: "DEMOTED", cardStatus: "MEMBER", cardMessage: "Pencabutan wewenang admin grup.", userType: "Member",
+      body: `Pemberitahuan untuk {user}, status admin kamu telah dicabut di grup *{group}*.\n\n${box([["User", "{user}"], ["Action By", "{admin}"], ["Group", "{group}"]], th)}`, buttons: [btn("Menu Utama", ".menu")] }
+  };
+  return { id: "default", name: "Bawaan (ikut tema)", footer: "{group} • {total} Members", card: true, image: "", ...D[action] };
+}
+const cleanButtons = b => (Array.isArray(b) ? b : []).map(x => ({ text: str(x?.text, 40).trim(), id: str(x?.id, 120).trim() })).filter(x => x.text && x.id).slice(0, 5);
+function cleanVariant(v, i) {
+  return {
+    id: str(v.id, 24).replace(/[^\w-]/g, "") || `v${Date.now().toString(36)}${i}`, name: str(v.name, 40) || `Varian ${i + 1}`,
+    title: str(v.title, 120), subtitle: str(v.subtitle, 200), body: str(v.body, 2500), footer: str(v.footer, 200),
+    cardTitle: str(v.cardTitle, 30), cardStatus: str(v.cardStatus, 20), cardMessage: str(v.cardMessage, 100), userType: str(v.userType, 20),
+    card: v.card !== false, image: str(v.image, 500), buttons: cleanButtons(v.buttons)
+  };
+}
+export function getEvent(action) {
+  const e = (store().events || {})[action] || {};
+  return { action, label: EVENT_ACTIONS[action], enabled: e.enabled !== false, mode: e.mode === "text" ? "text" : "cta", pick: e.pick === "first" ? "first" : "random", variants: Array.isArray(e.variants) ? e.variants : [], default: defaultTemplate(action) };
+}
+export function setEvent(action, input) {
+  if (!(action in EVENT_ACTIONS)) throw Object.assign(new Error("Event tidak dikenal."), { status: 400 });
+  const rec = {
+    enabled: input.enabled !== false, mode: input.mode === "text" ? "text" : "cta", pick: input.pick === "first" ? "first" : "random",
+    variants: (Array.isArray(input.variants) ? input.variants : []).slice(0, 12).map(cleanVariant)
+  };
+  (store().events ||= {})[action] = rec; save();
+  return getEvent(action);
+}
+export function resetEvent(action) { if (store().events) delete store().events[action]; save(); return getEvent(action); }
+/** Notifikasi siap kirim untuk satu member; null bila event dimatikan di dashboard. */
+export function buildNotif(action, v) {
+  const ev = getEvent(action);
+  if (!ev.enabled) return null;
+  const pool = ev.variants.length ? ev.variants : [ev.default];
+  const t = { ...ev.default, ...(ev.pick === "first" ? pool[0] : pool[Math.floor(Math.random() * pool.length)]) };
+  const vars = { user: `@${v.userNum}`, number: v.userNum, name: v.userName || v.userNum, group: v.groupName, total: v.totalMember, admin: v.actorTag || "", desc: v.desc || "" };
+  const f = s => fill(s, vars);
+  return {
+    mode: ev.mode, title: f(t.title), subtitle: f(t.subtitle), canvasTitle: f(t.cardTitle), cardStatus: f(t.cardStatus), canvasMessage: f(t.cardMessage), usertype: f(t.userType),
+    bodyText: f(t.body), footer: f(t.footer), card: t.card !== false, image: t.image || "",
+    buttons: (t.buttons || []).map(b => ({ name: "quick_reply", display_text: f(b.text), id: b.id }))
+  };
+}
+
+/* ======================= MENU ======================= */
+export const MENU_VARS = ["greeting", "user", "name", "bot", "version", "prefix", "runtime", "categories", "commands", "limit", "level", "status", "footer", "date", "time"];
+export function defaultMenuTemplate(th = activeTheme()) {
+  return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box([["Name", "{bot}"], ["Version", "v{version}"], ["Prefix", "[ {prefix} ]"], ["Runtime", "{runtime}"], ["Category", "{categories} Kategori"], ["Commands", "{commands} Fitur"]], th)}\n\n${heading("User", th)}\n\n${box([["User", "{user}"], ["Limit", "{limit}"], ["Level", "Lv. {level}"], ["Status", "{status}"]], th)}\n\n${heading("Note", th)}\n\n${lines(["Gunakan bot secara bijak & hindari spam.", "Ketik *{prefix}owner* jika menemukan kendala."], th)}\n\n${th.dash ? th.dash + "  " : ""}{footer}`;
+}
+export const MENU_MODES = { list: "Daftar (single select)", button: "Tombol (quick reply)", text: "Teks biasa" };
+export function getMenu() {
+  const m = store().menu || {};
+  return {
+    mode: m.mode in MENU_MODES ? m.mode : "list", showBanner: m.showBanner !== false, bannerUrl: str(m.bannerUrl, 500), template: str(m.template, 4000),
+    listTitle: str(m.listTitle, 40) || "Lihat Kategori", listHeading: str(m.listHeading, 40) || "LIST MENU", maxButtons: Math.min(Math.max(+m.maxButtons || 6, 1), 10),
+    showAllMenu: m.showAllMenu !== false, categoryIcon: str(m.categoryIcon, 8) || "📁", hiddenCategories: Array.isArray(m.hiddenCategories) ? m.hiddenCategories.map(String) : [],
+    defaultTemplate: defaultMenuTemplate(), vars: MENU_VARS
+  };
+}
+export function setMenu(input) {
+  const m = {
+    mode: input.mode in MENU_MODES ? input.mode : "list", showBanner: input.showBanner !== false, bannerUrl: str(input.bannerUrl, 500), template: str(input.template, 4000),
+    listTitle: str(input.listTitle, 40), listHeading: str(input.listHeading, 40), maxButtons: Math.min(Math.max(+input.maxButtons || 6, 1), 10),
+    showAllMenu: input.showAllMenu !== false, categoryIcon: str(input.categoryIcon, 8), hiddenCategories: (Array.isArray(input.hiddenCategories) ? input.hiddenCategories : []).map(String).slice(0, 100)
+  };
+  store().menu = m; save();
+  return getMenu();
+}
+
+/* ======================= PROFIL (nama/footer bot) ======================= */
+export function getProfileCfg() { const p = store().profile || {}; return { name: str(p.name, 40), footer: str(p.footer, 200) }; }
+export function setProfileCfg({ name, footer }) {
+  const p = { name: str(name, 40).trim(), footer: str(footer, 200).trim() };
+  store().profile = p; applyProfileCfg(); save();
+  return getProfileCfg();
+}
+export function applyProfileCfg() {
+  const p = store().profile; if (!p || !app.config) return;
+  if (p.name) app.config.name = p.name;
+  if (p.footer) app.config.footer = p.footer;
+}
+
+/* ======================= SAKLAR FITUR ======================= */
+const feat = () => (store().features ||= { categories: [], commands: [] });
+export function isDisabled(cmd) {
+  const f = store().features; if (!f || !cmd) return false;
+  return (f.commands || []).includes(String(cmd.name).toLowerCase()) || (f.categories || []).includes(String(cmd.category || "General").toLowerCase());
+}
+export function setFeature(type, name, disabled) {
+  const f = feat(), key = type === "category" ? "categories" : type === "command" ? "commands" : null;
+  if (!key) throw Object.assign(new Error("type harus category/command."), { status: 400 });
+  const n = String(name || "").toLowerCase().trim(); if (!n) throw Object.assign(new Error("name wajib."), { status: 400 });
+  const set = new Set(f[key] || []); disabled ? set.add(n) : set.delete(n); f[key] = [...set]; save();
+  return clone(f);
+}
+export const featureState = () => clone(feat());

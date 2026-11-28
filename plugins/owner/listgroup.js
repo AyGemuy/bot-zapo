@@ -46,7 +46,7 @@ async function getFilteredGroupList(sock) {
 export default {
   name: "grouplist",
   aliases: ["listgroup", "listgrup", "listgc", "gclist"],
-  description: "Menampilkan daftar seluruh grup yang diikuti bot (Real-time Baileys)",
+  description: "Menampilkan daftar seluruh grup yang diikuti bot (Real-time zapo-js)",
   category: "Group",
   example: ".grouplist",
   execute: async (sock, ctx, msg) => {

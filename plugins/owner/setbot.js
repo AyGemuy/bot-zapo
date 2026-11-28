@@ -37,7 +37,7 @@ const SETTINGS = {
   },
   antibot: {
     name: "Anti Bot",
-    desc: "Blokir respon terhadap bot lain / Baileys",
+    desc: "Blokir respon terhadap bot lain",
     key: "antibot",
     scope: "group",
     aliases: ["antibotgc", "blockbot", "nootherbot"]

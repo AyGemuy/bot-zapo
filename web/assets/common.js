@@ -117,6 +117,7 @@ const animOn = () => !LITE && document.documentElement.dataset.anim !== "off" &&
 const NAV = [
   { cap: "Navigasi", items: [["/", "Dashboard", "home", "#38e1c6"], ["/stats", "Stats", "activity", "#60a5fa"], ["/start", "Start & Pairing", "zap", "#f59e0b"], ["/logs", "Live Log", "terminal", "#a78bfa"]] },
   { cap: "Kelola", items: [["/jadibot", "Jadibot", "bot", "#f472b6"], ["/commands", "Perintah", "command", "#34d399"], ["/groups", "Grup", "users", "#fb7185"], ["/users", "User", "user", "#fbbf24"]] },
+  { cap: "Kustomisasi", items: [["/appearance", "Tema & Menu", "palette", "#c084fc"], ["/events", "Event Grup", "users", "#22d3ee"], ["/profile", "Profil & Privasi", "shield", "#4ade80"], ["/features", "Fitur On/Off", "power", "#fb923c"]] },
   { cap: "Sistem", items: [["/settings", "Pengaturan", "sliders", "#94a3b8"]] }
 ];
 const DIAL = [["/start", "Start & Pairing", "zap"], ["/logs", "Live Log", "terminal"], ["/jadibot", "Jadibot", "bot"], ["/groups", "Grup", "users"]];
@@ -411,7 +412,7 @@ function buildShell(main) {
   document.addEventListener("pointerdown", e => { if (tOpen && !e.target.closest("#themePop,#themeFab,#sbTheme")) toggleTheme(false); });
   syncTheme();
 
-  async function logout() { await api("/api/logout", { method: "POST" }).catch(() => {}); location.href = "/login"; }
+  async function logout() { await api("/api/logout", { method: "POST" }).catch(() => {}); location.href = "/login?manual=1"; }
   $("#logoutTop").onclick = logout; $("#sbOut").onclick = logout;
   window.addEventListener("wb:theme", syncTheme);
 

@@ -1,19 +1,19 @@
 {
   "name": "wudysoft",
   "version": "2.0.0",
-  "description": "WhatsApp Bot (zapo-js)",
+  "description": "Wudysoft — WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node index.js",
+    "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 index.js",
     "migrate": "node scripts/migrate.mjs",
-    "dev": "nodemon index.js",
+    "dev": "node --watch-path=core --watch-path=server index.js",
+    "test": "node test/api.mjs && node test/persist.mjs && node test/web.mjs && node test/web-ui.mjs && node test/e2e.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:api": "node test/api.mjs",
     "test:persist": "node test/persist.mjs",
     "test:web": "node test/web.mjs",
     "test:ui": "node test/web-ui.mjs",
-    "test": "node test/api.mjs && node test/persist.mjs && node test/web.mjs && node test/web-ui.mjs",
     "codemod:globals": "node scripts/codemod-globals.mjs"
   },
   "dependencies": {
@@ -46,7 +46,15 @@
   },
   "devDependencies": {
     "@zapo-js/fake-server": "^1.3.1",
-    "jsdom": "^31.0.1",
-    "nodemon": "^3.0.0"
+    "jsdom": "^31.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "imports": {
+    "#core/*": "./core/*",
+    "#lib/*": "./lib/*",
+    "#wa": "./core/wa/index.js"
   }
 }

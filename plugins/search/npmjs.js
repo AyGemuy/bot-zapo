@@ -9,7 +9,7 @@ export default {
   description: "Mencari package di NPM dan langsung mengunduh file tarball/source code (.tgz).",
   category: "Search",
   limit: true,
-  example: "npmjs baileys\nnpmjs --download axios",
+  example: "npmjs zapo-js\nnpmjs --download axios",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -19,7 +19,7 @@ export default {
     try {
       const rawQuery = (ctx.query || ctx.text || "").trim();
       if (!rawQuery) {
-        const helpText = `– *N P M J S*\n\n` + `┌ ◦ *Usage* : ${prefix}npmjs <package>\n` + `│ ◦ *Download* : ${prefix}npmjs --download <package>\n` + `└ ◦ *Function* : Mencari package & mengunduh source code (.tgz)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}npmjs baileys\n` + `└ ◦ *Download* : ${prefix}npmjs -d axios\n\n` + `${footer}`;
+        const helpText = `– *N P M J S*\n\n` + `┌ ◦ *Usage* : ${prefix}npmjs <package>\n` + `│ ◦ *Download* : ${prefix}npmjs --download <package>\n` + `└ ◦ *Function* : Mencari package & mengunduh source code (.tgz)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}npmjs zapo-js\n` + `└ ◦ *Download* : ${prefix}npmjs -d axios\n\n` + `${footer}`;
         return ctx.reply(helpText);
       }
       const isDownloadTrigger = rawQuery.startsWith("--download") || rawQuery.startsWith("--dl") || rawQuery.startsWith("-d");

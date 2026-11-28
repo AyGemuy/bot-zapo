@@ -109,6 +109,11 @@ function openSqlite() {
   sql = new Database(SQLITE_PATH);
   sql.pragma("journal_mode = WAL");
   sql.pragma("synchronous = NORMAL");
+  sql.pragma("cache_size = -4096");          // ±4 MB cache halaman
+  sql.pragma("temp_store = FILE");           // tabel sementara di disk, bukan RAM
+  sql.pragma("mmap_size = 0");
+  sql.pragma("journal_size_limit = 8388608"); // batasi file WAL ±8 MB
+  sql.pragma("wal_autocheckpoint = 200");
   sql.exec("CREATE TABLE IF NOT EXISTS rows (col TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (col, id)) WITHOUT ROWID");
   return sql;
 }

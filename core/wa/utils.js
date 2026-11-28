@@ -8,7 +8,7 @@ export const DisconnectReason = {
 };
 export const Browsers = {
   ubuntu: b => ["Ubuntu", b, "22.04.4"], macOS: b => ["Mac OS", b, "14.4.1"],
-  baileys: b => ["Baileys", b, "6.5.0"], windows: b => ["Windows", b, "10.0.22631"],
+  zapo: b => ["Zapo", b, "1.12.0"], windows: b => ["Windows", b, "10.0.22631"],
   appropriate: b => ["Ubuntu", b, "22.04.4"]
 };
 export const BufferJSON = {

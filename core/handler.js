@@ -1,3 +1,4 @@
+import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
 import chalk from "chalk";
 import {
@@ -504,8 +505,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   let isOwnerJid = checkIsOwner([sender, senderAlt, userPhoneJid, ctx.sender, ctx.senderAlt, ctx.userPhoneJid, ctx.senderNumber, rawSender, rawSenderAlt]);
   let isOwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isOwner === true;
   let isROwner = isOwnerJid || isFromMe && app.config?.selfbot === true || ctx.isROwner === true;
-  const isBaileys = Boolean(ctx.isBaileys || msgId && (msgId.startsWith("BAE5") || msgId.startsWith("B1E") || msgId.startsWith("XYZ0") || msgId.startsWith("3EB0") && msgId.length >= 22 && !isOwner && !isBotMyself));
-  const isRealUserDevice = Boolean(!isBaileys && (/^3A.{18}$/.test(msgId) || /^([0-9A-F]{21}|[0-9A-F]{32})$/i.test(msgId) || /^(3EB0.{16}|3EB0.{18})$/.test(msgId)));
+  const isForeignBot = Boolean(ctx.isForeignBot || msgId && (msgId.startsWith("BAE5") || msgId.startsWith("B1E") || msgId.startsWith("XYZ0") || msgId.startsWith("3EB0") && msgId.length >= 22 && !isOwner && !isBotMyself));
+  const isRealUserDevice = Boolean(!isForeignBot && (/^3A.{18}$/.test(msgId) || /^([0-9A-F]{21}|[0-9A-F]{32})$/i.test(msgId) || /^(3EB0.{16}|3EB0.{18})$/.test(msgId)));
   app.runtime.jidPool = app.runtime.jidPool || new Set();
   const cleanTargetJid = decodeJid(userPhoneJid);
   const targetUserDb = app.db?.user?.[cleanTargetJid];
@@ -520,7 +521,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       db.write(app.db).catch(() => {});
     }
   }
-  const isExternalBot = Boolean(!isOwner && !isBotMyself && !isRealUserDevice && (isBaileys || ctx.isBot || app.runtime.jidPool.has(decodeJid(sender)) || app.runtime.jidPool.has(cleanTargetJid)));
+  const isExternalBot = Boolean(!isOwner && !isBotMyself && !isRealUserDevice && (isForeignBot || ctx.isBot || app.runtime.jidPool.has(decodeJid(sender)) || app.runtime.jidPool.has(cleanTargetJid)));
   const isBot = isBotMyself || isExternalBot;
   const autoEnsureUserDb = (jid, name) => {
     if (!jid) return null;
@@ -781,6 +782,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       ctx.args = parts.slice(1);
       ctx.query = textBody;
     }
+  }
+  if (command && !isOwner && isFeatureDisabled(command)) {
+    return ctx.reply(`–  *F I T U R  M A T I*\n\nFitur *${command.name}* sedang dinonaktifkan oleh owner.`);
   }
   const beforeHandlers = cmd?.getBeforeHandlers?.() || [];
   if (beforeHandlers.length) {

@@ -1,5 +1,5 @@
 import { app } from "./state.js";
-import * as Baileys from "./wa/index.js";
+import * as Wa from "./wa/index.js";
 import crypto from "crypto";
 import axios from "axios";
 import chalk from "chalk";
@@ -36,7 +36,7 @@ const {
   jidDecode,
   isJidGroup,
   jidNormalizedUser
-} = Baileys;
+} = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 app.caches.lidToPhone = app.caches.lidToPhone || new Map();
@@ -878,7 +878,7 @@ export async function autoFixGroupSession(sock, groupJid) {
     }
     const sessionDir = path.join(process.cwd(), "session");
     if (fs.existsSync(sessionDir)) {
-      const badFiles = fs.readdirSync(sessionDir).filter(f => /^(sender-key|session|pre-key)-/.test(f) && f.includes(cleanNumId)); // hanya sisa file Baileys; file zapo tidak pernah cocok
+      const badFiles = fs.readdirSync(sessionDir).filter(f => /^(sender-key|session|pre-key)-/.test(f) && f.includes(cleanNumId)); // hanya sisa file sesi lama; file zapo tidak pernah cocok
       for (const f of badFiles) {
         try {
           fs.unlinkSync(path.join(sessionDir, f));
@@ -1346,8 +1346,8 @@ export const downloadMediaNode = async (target, customType = null) => {
 };
 export const detectDevice = (id = "") => {
   if (!id) return "unknown";
-  if (typeof Baileys !== "undefined" && typeof Baileys.getDevice === "function") {
-    const dev = Baileys.getDevice(id);
+  if (typeof Wa.getDevice === "function") {
+    const dev = Wa.getDevice(id);
     if (dev) return dev;
   }
   if (/^3A.{18}$/.test(id)) return "ios";
@@ -1356,11 +1356,11 @@ export const detectDevice = (id = "") => {
   if (/^.{18}$/.test(id)) return "desktop";
   return "unknown";
 };
-export const detectBaileys = (id = "") => {
+export const detectForeignBot = (id = "") => {
   if (!id) return false;
-  const baileysPrefixes = ["BAE", "B1E", "3EB0", "WA"];
-  const baileysLengths = [12, 16, 20, 22, 40];
-  return baileysPrefixes.some(pfx => id.startsWith(pfx)) || baileysLengths.includes(id.length);
+  const foreignPrefixes = ["BAE", "B1E", "3EB0", "WA"];
+  const foreignLengths = [12, 16, 20, 22, 40];
+  return foreignPrefixes.some(pfx => id.startsWith(pfx)) || foreignLengths.includes(id.length);
 };
 export const extractIE = Toolkit.extractIE;
 export async function appendTextMessage(sock, message, text, chatUpdate = {}) {
@@ -1391,7 +1391,7 @@ export async function appendTextMessage(sock, message, text, chatUpdate = {}) {
 }
 export async function copyNForward(sock, jid, message, forwardingScore = true, options = {}, quoted = undefined) {
   if (!message) return null;
-  const cleanTargetJid = Baileys.jidNormalizedUser ? Baileys.jidNormalizedUser(decodeJid(jid)) : decodeJid(jid);
+  const cleanTargetJid = Wa.jidNormalizedUser ? Wa.jidNormalizedUser(decodeJid(jid)) : decodeJid(jid);
   try {
     let webMsg = null;
     if (message.key && message.message) {
@@ -1616,7 +1616,7 @@ export async function SerializeMessage(sock, msg) {
     return candidates.filter(Boolean).some(cand => {
       const cleanCand = decodeJid(cand);
       const candNum = extractNum(cleanCand);
-      return ownerJids.has(cleanCand) || ownerNumbers.has(candNum) || ownerJids.has(Baileys.jidNormalizedUser(cleanCand));
+      return ownerJids.has(cleanCand) || ownerNumbers.has(candNum) || ownerJids.has(Wa.jidNormalizedUser(cleanCand));
     });
   };
   const isOwnerJid = checkIsOwner([ctx.sender, ctx.senderAlt, ctx.userPhoneJid, ctx.senderNumber, rawSender, rawSenderAlt]);
@@ -1640,7 +1640,7 @@ export async function SerializeMessage(sock, msg) {
   ctx.timestamp = msg.messageTimestamp ? parseInt(msg.messageTimestamp) * 1e3 : Date.now();
   const keyId = msg.key?.id || ctx.key?.id || "";
   ctx.device = detectDevice(keyId);
-  ctx.isBaileys = detectBaileys(keyId);
+  ctx.isForeignBot = detectForeignBot(keyId);
   ctx.text = extractMessageText(rawMessage) || extractMessageText(m) || "";
   ctx.body = ctx.text;
   ctx.mentionedJid = extractMentions(rawMessage, sock);
@@ -1795,7 +1795,7 @@ export async function SerializeMessage(sock, msg) {
           senderNumber: nestedSenderNumber,
           id: nestedStanzaId || nestedKey.id,
           device: detectDevice(nestedStanzaId),
-          isBaileys: detectBaileys(nestedStanzaId),
+          isForeignBot: detectForeignBot(nestedStanzaId),
           fromMe: nestedIsFromMe,
           isFromMe: nestedIsFromMe,
           message: nestedMsg,
@@ -1829,7 +1829,7 @@ export async function SerializeMessage(sock, msg) {
     const quotedText = extractMessageText(rawQuoted) || "";
     const quotedSenderNumber = extractNum(cleanQuotedSender);
     const isQuotedOwner = checkIsOwner([cleanQuotedSender, quotedSenderNumber]);
-    const isQuotedBot = areJidsSameUser(cleanQuotedSender, botId) || botLid && areJidsSameUser(cleanQuotedSender, botLid) || detectBaileys(quotedStanzaId);
+    const isQuotedBot = areJidsSameUser(cleanQuotedSender, botId) || botLid && areJidsSameUser(cleanQuotedSender, botLid) || detectForeignBot(quotedStanzaId);
     let qPrefix = null;
     if (prefixConfig instanceof RegExp) {
       qPrefix = quotedText.match(prefixConfig)?.[0] || null;
@@ -1848,7 +1848,7 @@ export async function SerializeMessage(sock, msg) {
       senderNumber: quotedSenderNumber,
       id: quotedStanzaId || quotedKey.id,
       device: detectDevice(quotedStanzaId),
-      isBaileys: detectBaileys(quotedStanzaId),
+      isForeignBot: detectForeignBot(quotedStanzaId),
       fromMe: quotedIsFromMe,
       isFromMe: quotedIsFromMe,
       isBot: Boolean(isQuotedBot),

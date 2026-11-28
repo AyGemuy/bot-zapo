@@ -1,4 +1,4 @@
-// Penerjemah sendMessage Baileys -> zapo-js.
+// Penerjemah sendMessage -> zapo-js.
 import { proto } from "./proto.js";
 import { isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser, jidDecode } from "./jid.js";
 import { generateMessageIDV2, delay } from "./utils.js";

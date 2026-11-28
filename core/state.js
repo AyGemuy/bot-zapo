@@ -13,6 +13,30 @@
 // jadi tidak ada dua sumber kebenaran. Plugin baru sebaiknya memakai `app` langsung.
 import { EventEmitter } from "events";
 
+/** Map dengan batas ukuran (FIFO, entri terlama dibuang) + TTL opsional — mencegah cache tumbuh tanpa batas. */
+export class BoundedMap extends Map {
+  constructor(max = 1000, ttlMs = 0) { super(); this.max = max; this.ttlMs = ttlMs; }
+  set(k, v) {
+    if (super.has(k)) super.delete(k); // pindah ke posisi terbaru
+    super.set(k, v);
+    while (this.size > this.max) super.delete(this.keys().next().value);
+    return this;
+  }
+  get(k) {
+    const v = super.get(k);
+    if (v !== undefined && this.ttlMs) {
+      const t = v?.timestamp ?? v?.time ?? v?.at;
+      if (typeof t === "number" && Date.now() - t > this.ttlMs) { super.delete(k); return undefined; }
+    }
+    return v;
+  }
+  prune(ttlMs = this.ttlMs) {
+    if (!ttlMs) return 0; let n = 0; const lim = Date.now() - ttlMs;
+    for (const [k, v] of super.entries()) { const t = v?.timestamp ?? v?.time ?? v?.at; if (typeof t === "number" && t < lim) { super.delete(k); n++; } }
+    return n;
+  }
+}
+
 export const app = {
   config: undefined,
   db: undefined,
@@ -41,16 +65,16 @@ export const app = {
     pending: new Map() // nomor -> { mode, qr(dataURL), code, attempt, max, at } untuk halaman web
   },
   caches: {
-    messages: new Map(),
-    avatar: new Map(),
+    messages: new BoundedMap(1500, 6 * 3600e3),
+    avatar: new BoundedMap(500),
     avatarTtlMs: 30 * 60 * 1000,
-    lidToPhone: new Map(),
-    phoneToLid: new Map(),
-    group: new Map(),
+    lidToPhone: new BoundedMap(5000),
+    phoneToLid: new BoundedMap(5000),
+    group: new BoundedMap(400, 30 * 60e3),
     groupMeta: undefined,
     authKeys: {},
     blocklist: undefined,
-    presence: new Map(),
+    presence: new BoundedMap(1000, 10 * 60e3),
     album: undefined
   },
   stores: { zapo: null, zapoJadi: null, mediaProcessor: null },

@@ -9,7 +9,7 @@ export default {
   description: "Mencari repository di GitHub dengan tampilan Interactive List CTA",
   category: "Search",
   limit: true,
-  example: "githubsearch baileys",
+  example: "githubsearch zapo-js",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -18,7 +18,7 @@ export default {
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
-        const helpText = `– *G I T H U B*\n\n` + `┌ ◦ *Usage* : ${prefix}githubsearch <query>\n` + `└ ◦ *Example* : ${prefix}githubsearch baileys\n\n` + `${footer}`;
+        const helpText = `– *G I T H U B*\n\n` + `┌ ◦ *Usage* : ${prefix}githubsearch <query>\n` + `└ ◦ *Example* : ${prefix}githubsearch zapo-js\n\n` + `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");

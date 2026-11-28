@@ -34,7 +34,23 @@ const K = k => $(`[data-k="${k}"]`);
 function build() {
   const tile = (k, t, i, extra = "") => kc({ i, t, body: `<div class="kpi"><div class="big" data-k="${k}">—</div>${extra}</div>` });
   $("#kpis").innerHTML = tile("up", "Uptime", "clock") + tile("rss", "RAM (RSS)", "hdd", `<div class="bar"><div data-k="rssBar" style="width:0"></div></div>`) + tile("cpu", "CPU proses", "cpu") + tile("load", "Load 1m", "activity") + tile("users", "User", "user") + tile("groups", "Grup", "users") + tile("cmds", "Perintah", "command") + tile("errs", "Error (sesi ini)", "alert");
+  $("#kpis").insertAdjacentHTML("afterend", kc({ i: "cpu", t: "Sistem", s: "database · sesi · panggilan · login", body: '<div class="sys-grid" id="sysGrid"></div>' }));
   built = true;
+}
+const pill = (txt, tone) => `<span class="pill ${tone || ""}">${esc(txt)}</span>`;
+function renderSys(st) {
+  const dbm = st.db?.mode, dbTxt = dbm === "online" ? "Turso online" : dbm === "offline" ? "Turso offline · lokal" : "SQLite lokal";
+  const rows = [
+    ["Database", pill(dbTxt, dbm === "online" ? "ok" : dbm === "offline" ? "warn" : ""), st.db?.pending ? "menunggu sinkron ke Turso" : "tersinkron"],
+    ["Sesi WhatsApp", pill(st.registered ? "Tersimpan" : "Belum ada", st.registered ? "ok" : "warn"), st.user ? esc(String(st.user.id).split(":")[0].split("@")[0]) : "—"],
+    ["Koneksi", pill(st.connection?.status || "—", st.connection?.status === "open" ? "ok" : "warn"), st.connection?.reason ? esc(st.connection.reason) : "stabil"],
+    ["Anti-call", pill(st.calls?.anticall ? "Aktif" : "Mati", st.calls?.anticall ? "ok" : ""), st.calls?.block ? "blokir penelpon" : "tanpa blokir · sesi aman"],
+    ["VoIP", pill(st.zapo?.voip ? "Aktif" : "Nonaktif", st.zapo?.voip ? "ok" : ""), `zapo ${esc(st.zapo?.version || "")}`],
+    ["Login dashboard", pill(st.login?.numberSet ? "Nomor bot" : "Belum diatur", st.login?.numberSet ? "ok" : "warn"), `auto-login: ${esc(st.login?.autoLogin || "")}`],
+    ["Runtime", pill(st.system?.node || "—"), esc(`${st.system?.platform || ""} · ${st.system?.cpus || 1} CPU · pid ${st.system?.pid || ""}`)]
+  ];
+  const html = rows.map(([l, p, sub]) => `<div class="sys-it"><span class="sys-l">${esc(l)}</span>${p}<span class="sys-s">${sub}</span></div>`).join("");
+  const g = $("#sysGrid"); if (g && g.innerHTML !== html) g.innerHTML = html;
 }
 const setK = (k, v) => { const e = K(k); if (e && e.textContent !== String(v)) e.textContent = v; };
 
@@ -47,6 +63,7 @@ async function load() {
   setK("up", fmtDur(st.uptimeSec)); setK("rss", fmtBytes(last.rss || st.memory.rss)); const rb = K("rssBar"); if (rb) rb.style.width = Math.min(100, Math.round((last.rss || st.memory.rss) / st.memory.systemTotal * 100)) + "%";
   setK("cpu", (last.cpu ?? 0).toFixed(1) + "%"); setK("load", (last.load ?? st.load[0]).toFixed(2));
   countTo(K("users"), st.counts.users); countTo(K("groups"), st.counts.groups); countTo(K("cmds"), st.counts.commands); countTo(K("errs"), d.logTotals.error);
+  renderSys(st);
   const C = window.WB_THEME.colors();
   chart($("#cMem"), [{ name: "RSS", color: C.a2, data: h.map(p => p.rss / MB) }, { name: "Heap", color: C.a3, data: h.map(p => p.heap / MB) }], { fmt: v => v.toFixed(0) + "M" });
   chart($("#cCpu"), [{ name: "CPU", color: C.a1, data: h.map(p => p.cpu) }, { name: "Load", color: C.a3, data: h.map(p => p.load * 20), fill: false }], { max: 100, fmt: v => v.toFixed(0) + "%" });

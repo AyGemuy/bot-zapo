@@ -196,7 +196,7 @@ export default {
               pin: pin
             } : undefined);
           } else {
-            return replyWithContext("❌ Fungsi setUsername tidak tersedia di socket Baileys ini.");
+            return replyWithContext("❌ Fungsi setUsername tidak tersedia di socket zapo ini.");
           }
           ctx.react?.("✅");
           return replyWithContext(`✅ Username bot berhasil diubah menjadi *@${newUname}*${pin ? ` (PIN Keamanan: ${pin})` : ""}`);

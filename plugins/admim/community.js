@@ -139,7 +139,7 @@ ${meta.desc ? `–  *D E S C R I P T I O N*\n${meta.desc}` : ""}`;
       }
       const helpMenu = `–  *C O M M U N I T Y  M E N U*
 
-Kelola komunitas WhatsApp langsung menggunakan engine @whiskeysockets/baileys.
+Kelola komunitas WhatsApp langsung menggunakan engine zapo-js.
 
 ┌  ◦  *Buat Komunitas* : \`${prefix}comm create Nama | Desk\`
 │  ◦  *Detail Komunitas* : \`${prefix}comm info [ID]\`

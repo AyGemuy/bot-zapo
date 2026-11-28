@@ -1,4 +1,4 @@
-// `proto` zapo-js hasil codegen berbeda dari protobufjs milik Baileys: tidak punya
+// `proto` zapo-js hasil codegen berbeda dari protobufjs: tidak punya
 // fromObject/create/toObject. Bot memakainya di banyak tempat, jadi ditambal di sini.
 import { proto as zproto } from "zapo-js";
 

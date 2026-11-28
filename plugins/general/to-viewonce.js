@@ -1,11 +1,11 @@
-import * as Baileys from "../../core/wa/index.js";
+import * as Wa from "../../core/wa/index.js";
 import {
   decodeJid
 } from "../../core/serialize.js";
 const {
   proto,
   generateWAMessageFromContent
-} = Baileys;
+} = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
   name: "toviewonce",

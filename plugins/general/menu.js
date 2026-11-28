@@ -1,4 +1,5 @@
 import { app } from "../../core/state.js";
+import * as custom from "../../core/custom.js";
 import {
   runtime
 } from "../../core/tools.js";
@@ -40,6 +41,7 @@ export default {
       const badgeRole = isOwner ? "OWNER 👑" : isPremium ? "PREMIUM ⭐" : `LEVEL ${userLevel} 🎮`;
       const clearanceVal = isOwner ? "CLEARANCE: ROOT" : `CLEARANCE: NEB-${userLevel}`;
       const limitVal = isOwner || isPremium ? "LIMIT: INF" : `LIMIT: ${userLimit}`;
+      const mcfg0 = custom.getMenu();
       const randomModel = Math.floor(Math.random() * 4) + 1;
       const params = new URLSearchParams({
         header: "NEBULA MECHA",
@@ -59,8 +61,8 @@ export default {
         mag: limitVal,
         model: String(randomModel)
       });
-      const bannerApiUrl = `${app.config?.api?.wudysoft || "https://api.wudysoft.com"}/api/maker/id/v1?${params.toString()}`;
-      const a2ui = typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
+      const bannerApiUrl = mcfg0.bannerUrl || `${app.config?.api?.wudysoft || "https://api.wudysoft.com"}/api/maker/id/v1?${params.toString()}`;
+      const a2ui = mcfg0.showBanner && typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
       if (a2ui) {
         const imageId = a2ui.raw("Image", {
           url: bannerApiUrl,
@@ -76,35 +78,17 @@ export default {
         a2ui.root([cardId]);
       }
       const bodyText = "\0";
-      const footerText = `“Hi @${userNumber}, ${greeting}!
-Saya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah aktivitas dan mencari informasi melalui WhatsApp.”
-
-–  *I N F O*
-
-┌  ◦  *Name* : ${botName}
-│  ◦  *Version* : v${version}
-│  ◦  *Prefix* : [ ${prefix} ]
-│  ◦  *Runtime* : ${botUptime}
-│  ◦  *Category* : ${categoryNames.length} Kategori
-└  ◦  *Commands* : ${totalFitur} Fitur
-
-–  *U S E R*
-
-┌  ◦  *User* : @${userNumber}
-│  ◦  *Limit* : ${userLimit}
-│  ◦  *Level* : Lv. ${userLevel}
-└  ◦  *Status* : ${userStatus}
-
-–  *N O T E*
-
-┌  ◦  Gunakan bot secara bijak & hindari spam.
-└  ◦  Ketik *${prefix}owner* jika menemukan kendala.
-
-–  ${botFooter}`;
-      const categoryRows = categoryNames.map(cat => {
+      const mcfg = custom.getMenu();
+      const th = custom.activeTheme();
+      const shownCats = categoryNames.filter(c => !mcfg.hiddenCategories.includes(c));
+      const footerText = custom.fill(mcfg.template || custom.defaultMenuTemplate(th), {
+        greeting, user: `@${userNumber}`, name: ctx.pushname || userNumber, bot: botName, version, prefix, runtime: botUptime, categories: shownCats.length,
+        commands: totalFitur, limit: userLimit, level: userLevel, status: userStatus, footer: th.footer || botFooter
+      });
+      const categoryRows = shownCats.map(cat => {
         const cmdCount = categories[cat]?.length || 0;
         return {
-          title: `📁 ${cat.toUpperCase()}`,
+          title: `${mcfg.categoryIcon} ${cat.toUpperCase()}`,
           description: `Koleksi ${cmdCount} menu perintah`,
           id: `${prefix}allmenu ${cat}`
         };
@@ -117,7 +101,7 @@ Saya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah a
         params: {
           title: "\0",
           sections: [{
-            title: `${botName} • LIST MENU`,
+            title: `${botName} • ${mcfg.listHeading}`,
             rows: categoryRows
           }],
           icon: "DEFAULT"
@@ -151,6 +135,17 @@ Saya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah a
           id: `${prefix}ping`
         }
       }];
+      if (mcfg.mode === "button") {
+        buttons.length = 0;
+        for (const cat of shownCats.slice(0, mcfg.maxButtons)) buttons.push({ name: "quick_reply", params: { display_text: `${mcfg.categoryIcon} ${cat}`, id: `${prefix}allmenu ${cat}` } });
+        if (mcfg.showAllMenu) buttons.push({ name: "quick_reply", params: { display_text: "All Menu", id: `${prefix}allmenu` } });
+      }
+      if (mcfg.mode === "text") {
+        const catText = shownCats.map(cat => `${mcfg.categoryIcon} ${prefix}allmenu ${cat} — ${categories[cat]?.length || 0} perintah`).join("\n");
+        await ctx.reply(`${footerText}\n\n${custom.heading("Kategori", th)}\n\n${catText}${mcfg.showAllMenu ? `\n\n${mcfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`, { mentions: [ctx.sender] });
+        await ctx.react("✅");
+        return;
+      }
       const baseContextInfo = {
         mentionedJid: [ctx.sender],
         ...app.config?.utils?.contextInfo || {

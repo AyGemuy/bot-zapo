@@ -9,10 +9,10 @@ import { app } from "../core/state.js";
 import { logBus, getLogs } from "../core/logger.js";
 import * as api from "./api.js";
 import { HttpError } from "./api.js";
-import { resolveToken, checkToken, isAuthed, cookieHeader, clearCookieHeader, loginAllowed, loginFailed, loginOk } from "./auth.js";
+import { resolveToken, checkToken, checkCredential, isPrivateIp, isAuthed, cookieHeader, clearCookieHeader, loginAllowed, loginFailed, loginOk } from "./auth.js";
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
-const PAGES = { "/": "index.html", "/stats": "stats.html", "/start": "pairing.html", "/logs": "logs.html", "/pairing": "pairing.html", "/jadibot": "jadibot.html", "/commands": "commands.html", "/groups": "groups.html", "/users": "users.html", "/settings": "settings.html", "/login": "login.html" };
+const PAGES = { "/": "index.html", "/appearance": "appearance.html", "/events": "events.html", "/profile": "profile.html", "/features": "features.html", "/stats": "stats.html", "/start": "pairing.html", "/logs": "logs.html", "/pairing": "pairing.html", "/jadibot": "jadibot.html", "/commands": "commands.html", "/groups": "groups.html", "/users": "users.html", "/settings": "settings.html", "/login": "login.html" };
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2" };
 const SECURITY = {
   "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
@@ -30,7 +30,12 @@ const ROUTES = [
   ["GET", "/api/commands", () => api.commands()], ["GET", "/api/groups", api.groups],
   ["GET", "/api/users", api.users], ["POST", "/api/users/:id/:action", api.userAction],
   ["GET", "/api/settings", () => api.settings()], ["POST", "/api/settings", api.settingSet],
-  ["POST", "/api/send", api.send]
+  ["POST", "/api/send", api.send],
+  ["GET", "/api/custom", () => api.customAll()], ["POST", "/api/custom/theme", api.themeSave], ["DELETE", "/api/custom/theme/:id", api.themeDelete], ["POST", "/api/custom/theme-active", api.themeActive],
+  ["POST", "/api/custom/event/:action", api.eventSave], ["POST", "/api/custom/event/:action/reset", api.eventReset], ["POST", "/api/custom/menu", api.menuSave], ["POST", "/api/custom/profile-cfg", api.profileCfgSave],
+  ["GET", "/api/profile", api.profileGet], ["POST", "/api/profile", api.profileSet], ["POST", "/api/profile/picture", api.profilePicture],
+  ["GET", "/api/privacy", api.privacyGet], ["POST", "/api/privacy", api.privacySet], ["POST", "/api/privacy/unblock", api.privacyUnblock],
+  ["GET", "/api/features", () => api.featuresGet()], ["POST", "/api/features", api.featuresSet]
 ].map(([method, pattern, handler]) => {
   const keys = [];
   const re = new RegExp("^" + pattern.replace(/:([a-z]+)/gi, (_, k) => (keys.push(k), "([^/]+)")) + "$");
@@ -70,6 +75,13 @@ function handleSse(req, res) {
   req.on("close", () => { clearInterval(ping); logBus.off("log", onLog); });
 }
 
+// Auto-login: web.autoLogin = true (semua klien) | "local" (default: loopback/jaringan privat) | false. Butuh nomor bot/sesi yang dikenal.
+function autoLoginAllowed(req) {
+  const mode = app.config?.web?.autoLogin ?? "local";
+  if (mode === false || !api.hasIdentity()) return false;
+  return mode === true || isPrivateIp(clientIp(req));
+}
+
 async function route(req, res) {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname.replace(/\/+$/, "") || "/";
@@ -88,8 +100,18 @@ async function route(req, res) {
     const ip = clientIp(req);
     if (!loginAllowed(ip)) return sendJson(res, 429, { error: "Terlalu banyak percobaan. Coba lagi 10 menit lagi." });
     const body = await readBody(req);
-    if (!checkToken(String(body.token || "").trim())) { loginFailed(ip); return sendJson(res, 401, { error: "Token salah." }); }
+    if (!checkCredential(body.number ?? body.token, api.botNumbers())) { loginFailed(ip); return sendJson(res, 401, { error: api.botNumbers().size ? "Nomor bot salah." : "Nomor bot belum diatur. Isi pairing.number di core/config.js." }); }
     loginOk(ip);
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookieHeader() });
+  }
+  // Info untuk halaman login (tanpa autentikasi): hanya nomor tersamar & apakah auto-login berlaku untuk klien ini
+  if (p === "/api/login-info") {
+    const nums = [...api.botNumbers()], first = nums[0] || "";
+    return sendJson(res, 200, { hasNumber: nums.length > 0, hint: first ? `${first.slice(0, 4)}••••${first.slice(-3)}` : null, auto: autoLoginAllowed(req) });
+  }
+  if (p === "/api/auto-login" && req.method === "POST") {
+    if (req.headers["x-requested-with"] !== "webui") return sendJson(res, 403, { error: "Header X-Requested-With wajib." });
+    if (!autoLoginAllowed(req)) return sendJson(res, 403, { error: "Auto-login tidak berlaku untuk klien ini." });
     return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookieHeader() });
   }
   if (p === "/api/logout" && req.method === "POST") return sendJson(res, 200, { ok: true }, { "Set-Cookie": clearCookieHeader() });
@@ -109,7 +131,7 @@ async function route(req, res) {
     const m = r.re.exec(p);
     if (!m) continue;
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-    const body = req.method === "GET" ? {} : await readBody(req, p === "/api/send" ? 48 * 1048576 : 65536);
+    const body = req.method === "GET" ? {} : await readBody(req, p === "/api/send" ? 48 * 1048576 : p === "/api/profile/picture" ? 12 * 1048576 : 262144);
     const out = await r.handler({ req, url, params, body, query: Object.fromEntries(url.searchParams) });
     return sendJson(res, 200, out);
   }
@@ -134,7 +156,7 @@ export async function startWebServer() {
 
   server = http.createServer((req, res) => {
     route(req, res).catch(err => {
-      const status = err instanceof HttpError ? err.status : 500;
+      const status = err instanceof HttpError || (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) ? err.status : 500;
       if (status === 500) console.error("[ WEB ] error:", err?.stack || err);
       if (!res.headersSent) sendJson(res, status, { error: status === 500 ? "Kesalahan internal server." : err.message });
       else res.end();
@@ -152,7 +174,7 @@ export async function startWebServer() {
   app.runtime.web = { port: real, host, startedAt: Date.now() };
   const shown = host === "0.0.0.0" ? "localhost" : host;
   console.log(chalk.cyan("[ WEB ] ") + `Dashboard aktif di ${chalk.bold(`http://${shown}:${real}`)} (listen ${host}:${real})`);
-  console.log(chalk.cyan("[ WEB ] ") + `Token login: ${chalk.bold.white(token)}  ${chalk.gray(process.env.WEB_TOKEN ? "(dari env WEB_TOKEN)" : "(disimpan di data/web-token.txt)")}`);
+  console.log(chalk.cyan("[ WEB ] ") + `Login: masukkan nomor bot${api.botNumbers().size ? "" : " (isi pairing.number di core/config.js)"} — auto-login: ${chalk.bold(String(app.config?.web?.autoLogin ?? "local"))}. Token cadangan: ${chalk.gray(process.env.WEB_TOKEN ? "env WEB_TOKEN" : "data/web-token.txt")}`);
   return server;
 }
 

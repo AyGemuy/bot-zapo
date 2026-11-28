@@ -12,7 +12,7 @@ import {
 import {
   createRequire
 } from "module";
-import * as Baileys from "../../core/wa/index.js";
+import * as Wa from "../../core/wa/index.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
@@ -110,7 +110,7 @@ export default {
       let _syntax = "";
       let _text = rawCode;
       let exec;
-      const evalArgs = ["print", "sock", "conn", "ctx", "m", "msg", "require", "Baileys", "baileys", "proto", "generateWAMessageFromContent", "prepareWAMessageMedia", "Array", "process", "module", "exports", "argument"];
+      const evalArgs = ["print", "sock", "conn", "ctx", "m", "msg", "require", "Wa", "zapo", "proto", "generateWAMessageFromContent", "prepareWAMessageMedia", "Array", "process", "module", "exports", "argument"];
       try {
         exec = new(async () => {}).constructor(...evalArgs, "return " + rawCode);
         _text = "return " + rawCode;
@@ -127,7 +127,7 @@ export default {
           if (--i < 1) return;
           console.log(...args);
           return await safeSendMessage(format(...args));
-        }, sock, sock, ctx, ctx, msg, require, Baileys, Baileys, Baileys.proto, Baileys.generateWAMessageFromContent, Baileys.prepareWAMessageMedia, CustomArray, process, f, f.exports, [sock, ctx, msg]);
+        }, sock, sock, ctx, ctx, msg, require, Wa, Wa, Wa.proto, Wa.generateWAMessageFromContent, Wa.prepareWAMessageMedia, CustomArray, process, f, f.exports, [sock, ctx, msg]);
         await ctx.react?.("✅");
       } catch (e) {
         await ctx.react?.("❌");

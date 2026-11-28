@@ -47,7 +47,7 @@ process.env.PORT = process.env.PORT || String(31000 + Math.floor(Math.random() *
 process.env.WEB_TOKEN = "e2e-token-1234567890";
 const web = async (p, o = {}) => { const r = await fetch(`http://127.0.0.1:${process.env.PORT}${p}`, { method: o.method || "GET", headers: { Authorization: `Bearer ${process.env.WEB_TOKEN}`, "X-Requested-With": "webui", "Content-Type": "application/json" }, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
 await import(path.join(work, "index.js"));
-// ID peer palsu berformat "3EB0…" dianggap bot Baileys oleh heuristik bot lama; matikan penambahan ke pool hanya di test
+// ID peer palsu berformat "3EB0…" dianggap bot lain oleh heuristik bot lama; matikan penambahan ke pool hanya di test
 if (global.botJidPool) global.botJidPool.add = () => global.botJidPool;
 
 const wait = async (fn, ms, what) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 100)); } throw new Error("timeout: " + what); };

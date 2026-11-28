@@ -6,7 +6,7 @@ app.config = {
   footer: "– wudysoft • multi-device",
   watermark: "© wudysoft",
   link: "https://whatsapp.com/channel/0029VbBqh1fKwqSMQSoYZn2y",
-  owner: ["6282195322106", "6283124694738"],
+  owner: ["6282195322106", "6283199814521"],
   author: {
     name: "wudysoft",
     number: "6282195322106",
@@ -33,12 +33,14 @@ app.config = {
   web: {
     enabled: true,
     port: undefined,
-    token: undefined
+    token: undefined, // cadangan login (opsional). Login utama: nomor bot = pairing.number
+    // Auto-login dashboard bila nomor/sesi bot sudah ada: "local" (default: hanya localhost/jaringan privat), true (semua klien — pastikan dashboard tidak terbuka ke internet), false (selalu minta nomor)
+    autoLogin: false
   },
   // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
-    number: "",
+    number: "6283199814521",
     mode: "code"
   },
   anticall: true,

@@ -1,5 +1,5 @@
 import { app } from "../state.js";
-// Fasad "sock" bergaya Baileys di atas WaClient (zapo-js).
+// Fasad "sock" di atas WaClient (zapo-js).
 import { EventEmitter } from "events";
 import fs from "fs";
 import path from "path";
@@ -344,9 +344,11 @@ export class WaSocket {
     def("query", node => c.lowlevel.query(node));
     def("requestPairingCode", async number => c.auth.requestPairingCode(String(number).replace(/\D/g, "")));
     def("rejectCall", async (callId, callFrom) => {
-      if (c.voip?.getCall?.(callId)) return c.voip.rejectCall(callId);
-      const me = S.user?.id;
-      return c.lowlevel.sendNode({ tag: "call", attrs: { from: me, to: callFrom }, content: [{ tag: "reject", attrs: { "call-id": callId, "call-creator": callFrom, count: "0" }, content: undefined }] });
+      try {
+        if (c.voip?.getCall?.(callId)) return await c.voip.rejectCall(callId);
+        // cadangan: stanza <call><reject/> minimal (tanpa atribut from — zapo mengisinya), error ditelan agar stream tidak terganggu
+        return await c.lowlevel.sendNode({ tag: "call", attrs: { to: callFrom }, content: [{ tag: "reject", attrs: { "call-id": callId, "call-creator": callFrom, count: "0" }, content: undefined }] });
+      } catch (e) { console.warn(`[wa] rejectCall gagal: ${e?.message || e}`); }
     });
     def("buildRaw", (content, options) => buildRaw(S, content, options || {}));
   }

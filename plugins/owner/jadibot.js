@@ -285,7 +285,7 @@ export default {
       const statusBadge = isOnline ? "Online (Active)" : "Offline (Disconnected)";
       const uptimeStr = botData.uptime ? runtime(botData.uptime / 1e3) : "Tidak Aktif";
       const joinTime = formatDate(botData.connectedAt);
-      const platformStr = botData.platform || "WhatsApp Web (Baileys)";
+      const platformStr = botData.platform || "WhatsApp Web (zapo-js)";
       const speedStr = isOnline ? `${botData.speed || 120}ms` : "-";
       const sessionPath = `session_jadibot/${botData.number}`;
       const bodyText = `–  *J A D I B O T  I N F O*\n\n┌  ◦  *Number* : @${botData.number}\n│  ◦  *Status* : ${statusBadge}\n│  ◦  *Uptime* : ${uptimeStr}\n│  ◦  *Connected* : ${joinTime}\n│  ◦  *Platform* : ${platformStr}\n│  ◦  *Speed* : ${speedStr}\n└  ◦  *Session* : ${sessionPath}\n\nGunakan menu di bawah untuk mengelola sub-bot ini.`;

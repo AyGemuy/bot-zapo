@@ -6,7 +6,7 @@ import {
 export default {
   name: "airich",
   aliases: ["richmsg", "aiui", "codeblock", "tablemsg", "latex"],
-  description: "Membuat pesan interaktif AI Rich (Code, Table, LaTeX, Cards, Progress, Imagine) via Baileys Builder",
+  description: "Membuat pesan interaktif AI Rich (Code, Table, LaTeX, Cards, Progress, Imagine) via zapo-js",
   category: "Tools",
   example: ".airich code js console.log('hello')\n.airich table\n.airich task\n.airich latex",
   execute: async (sock, ctx, msg) => {
@@ -109,7 +109,7 @@ export default {
       }
       const help = `–  *A I  R I C H  B U I L D E R*
 
-Rancang pesan interaktif kaya fitur langsung via Baileys API:
+Rancang pesan interaktif kaya fitur langsung via zapo-js:
 
 ┌  ◦  *Code Block* : \`${prefix}airich code <lang> <syntax>\`
 │  ◦  *Tabel Interaktif* : \`${prefix}airich table\`

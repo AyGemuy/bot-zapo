@@ -59,7 +59,7 @@ for (const [p, name, check] of [
   ok(errors.length === 0, `${name}: tanpa error JS${errors.length ? " → " + errors.join(" | ").slice(0, 200) : ""}`);
   ok(Boolean(check(d)), `${name}: konten terisi`);
   ok(!d.querySelector("script:not([src]):not([data-t])") && !d.querySelector("img[onerror]") && d.querySelectorAll("img[src='x']").length === 0, `${name}: tidak ada XSS (data dari DB di-escape)`);
-  ok(d.querySelector(".side") && d.querySelectorAll(".sb-nav a").length === 9, `${name}: navigasi 9 menu`);
+  ok(d.querySelector(".side") && d.querySelectorAll(".sb-nav a").length === 13, `${name}: navigasi 13 menu`);
 }
 // login page
 { const { d, errors } = await openPage("/login"); ok(errors.length === 0 && Boolean(d.querySelector("#f")), "Login: form tampil tanpa error"); }

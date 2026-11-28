@@ -1,4 +1,4 @@
-// Helper JID kompatibel-Baileys (murni, tanpa dependensi).
+// Helper JID zapo-native (murni, tanpa dependensi).
 export const S_WHATSAPP_NET = "@s.whatsapp.net";
 export const STORIES_JID = "status@broadcast";
 export const OFFICIAL_BIZ_JID = "16505361212@c.us";

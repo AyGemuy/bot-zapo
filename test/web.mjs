@@ -33,6 +33,23 @@ ok((await call("/login")).status === 200, "/login dapat diakses");
 const bad = await call("/api/login", { method: "POST", body: { token: "salah" } }); ok(bad.status === 401, "token salah → 401");
 const good = await call("/api/login", { method: "POST", body: { token: process.env.WEB_TOKEN } });
 const cookie = (good.headers.get("set-cookie") || "").split(";")[0];
+{
+  const XH = { "X-Requested-With": "webui" };
+  app.config.pairing = { number: "+62 812-3456-7890" };
+  const info = (await call("/api/login-info")).json;
+  ok(info.hasNumber && /^6281•+890$/.test(info.hint) && info.auto === true, "login-info: nomor dikenal (tersamar) + auto-login lokal");
+  const byNum = await call("/api/login", { method: "POST", body: { number: "6281-2345-67890" } });
+  ok(byNum.status === 200 && /wb_session=/.test(byNum.headers.get("set-cookie") || ""), "login dengan nomor bot (format bebas) → 200 + cookie");
+  const wrongNum = await call("/api/login", { method: "POST", body: { number: "6289999999999" } });
+  ok(wrongNum.status === 401, "nomor bot salah → 401");
+  ok((await call("/api/auto-login", { method: "POST" })).status === 403, "auto-login tanpa header webui → 403");
+  const auto = await call("/api/auto-login", { method: "POST", headers: XH });
+  ok(auto.status === 200 && /wb_session=/.test(auto.headers.get("set-cookie") || ""), "auto-login (klien lokal, nomor dikenal) → cookie");
+  app.config.web.autoLogin = false;
+  ok((await call("/api/auto-login", { method: "POST", headers: XH })).status === 403, "web.autoLogin=false → auto-login ditolak");
+  delete app.config.web.autoLogin; delete app.config.pairing;
+  ok((await call("/api/auto-login", { method: "POST", headers: XH })).status === 403, "tanpa nomor/sesi dikenal → tidak ada auto-login");
+}
 ok(good.status === 200 && /wb_session=/.test(cookie) && /HttpOnly/i.test(good.headers.get("set-cookie")) && /SameSite=Strict/i.test(good.headers.get("set-cookie")), "login benar → cookie HttpOnly + SameSite=Strict");
 ok(!cookie.includes(process.env.WEB_TOKEN), "cookie tidak berisi token mentah");
 const H = { "X-Requested-With": "webui" };
@@ -96,6 +113,42 @@ ok(got, "SSE /api/logs/stream menerima log baru real-time");
 console.log("== rate limit login ==");
 let last = 0; for (let i = 0; i < 9; i++) last = (await call("/api/login", { method: "POST", body: { token: "x" + i } })).status;
 ok(last === 429, "percobaan login berlebih → 429");
+
+console.log("== kustomisasi ==");
+{
+  const H = { "X-Requested-With": "webui" }, c = (p, o = {}) => call(p, { cookie, headers: H, ...o });
+  const cu = await import(`${root}/core/custom.js`);
+  for (const p of ["/appearance", "/events", "/profile", "/features"]) ok((await call(p, { cookie })).status === 200, `halaman ${p}`);
+  const all = (await c("/api/custom")).json;
+  ok(all.themes?.length >= 2 && all.events?.length === 4 && all.menuModes && all.placeholders?.event, "GET /api/custom lengkap");
+  const t = await c("/api/custom/theme", { method: "POST", body: { id: "uji", name: "Uji", titleStyle: "bold", bullet: "•" } });
+  ok(t.status === 200 && t.json.themes.some(x => x.id === "uji"), "tema baru tersimpan");
+  ok((await c("/api/custom/theme-active", { method: "POST", body: { id: "uji" } })).json.activeTheme === "uji", "tema aktif diganti");
+  ok(cu.activeTheme().id === "uji", "tema aktif terbaca modul");
+  ok((await c("/api/custom/theme-active", { method: "POST", body: { id: "tidak-ada" } })).status >= 400, "tema tak dikenal ditolak");
+  ok((await c("/api/custom/theme/uji", { method: "DELETE" })).status === 200 && cu.activeTheme().id !== "uji", "hapus tema aktif → fallback");
+  const ev = await c("/api/custom/event/add", { method: "POST", body: { enabled: true, mode: "text", pick: "first", variants: [{ name: "V1", title: "Halo {name}", body: "Selamat datang di {group}", buttons: [] }] } });
+  ok(ev.status === 200, "event welcome disimpan");
+  const n = cu.buildNotif("add", { userNum: "628111", userName: "Budi", groupName: "G", totalMember: 5, actorTag: "@1", desc: "" });
+  ok(n && n.mode === "text" && JSON.stringify(n).includes("Halo Budi") && JSON.stringify(n).includes("di G"), "buildNotif memakai varian + placeholder");
+  await c("/api/custom/event/add", { method: "POST", body: { enabled: false, mode: "text", pick: "first", variants: [] } });
+  ok(cu.buildNotif("add", { userNum: "1", userName: "x", groupName: "g", totalMember: 1, actorTag: "", desc: "" }) === null, "event dimatikan → null");
+  ok((await c("/api/custom/event/add/reset", { method: "POST" })).status === 200, "reset event");
+  ok((await c("/api/custom/event/bogus", { method: "POST", body: {} })).status >= 400, "event tak dikenal ditolak");
+  ok((await c("/api/custom/menu", { method: "POST", body: { mode: "list" } })).status === 200 && cu.getMenu().mode === "list", "mode menu list");
+  await c("/api/custom/menu", { method: "POST", body: { mode: "zzz" } }); ok(cu.getMenu().mode === "list", "mode menu invalid → fallback list");
+  await c("/api/custom/menu", { method: "POST", body: { mode: "button" } });
+  const f0 = (await c("/api/features")).json;
+  ok(Array.isArray(f0.categories), "GET /api/features");
+  ok((await c("/api/features", { method: "POST", body: { type: "command", name: "ping", disabled: true } })).status === 200 && cu.isDisabled(pingCmd), "fitur dimatikan");
+  await c("/api/features", { method: "POST", body: { type: "command", name: "ping", disabled: false } });
+  ok(!cu.isDisabled(pingCmd), "fitur dihidupkan lagi");
+  ok((await c("/api/profile")).json?.connected === false, "profil: belum terhubung");
+  ok((await c("/api/privacy")).status === 503, "privasi tanpa koneksi → 503");
+  ok((await c("/api/profile", { method: "POST", body: { name: "x" } })).status === 503, "ubah profil tanpa koneksi → 503");
+  ok((await c("/api/profile", { method: "POST", body: { cfgName: "Bot Baru", cfgFooter: "ft" } })).status === 200 && app.config.name === "Bot Baru", "nama/footer bot tersimpan");
+  ok((await call("/api/custom/menu", { method: "POST", cookie, body: { mode: "list" } })).status === 403, "tanpa CSRF header → 403");
+}
 
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 await stopWebServer(); process.exit(fail ? 1 : 0);

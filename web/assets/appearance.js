@@ -1,0 +1,101 @@
+// Tema bot + tampilan menu + mode menu
+let D = null, editId = null;
+
+const spaced = s => String(s).toUpperCase().split(/\s+/).map(w => [...w].join(" ")).join("  ");
+const ttl = (t, th) => (th.titleStyle === "spaced" ? spaced(t) : th.titleStyle === "bold" ? `*${t}*` : t);
+const head = (t, th) => `${th.dash ? th.dash + "  " : ""}${ttl(t, th)}`;
+const box = (rows, th) => rows.map(([l, v], i) => { const m = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid; return `${m}${m ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}*${l}* : ${v}`; }).join("\n");
+const qt = (t, th) => `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
+const wa = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>");
+const themeNow = () => D.themes.find(t => t.id === D.activeTheme) || D.themes[0];
+const readTheme = () => ({ id: $("#t_id").value, name: $("#t_name").value, titleStyle: $("#t_style").value, dash: $("#t_dash").value, top: $("#t_top").value, mid: $("#t_mid").value, end: $("#t_end").value, bullet: $("#t_bullet").value, quoteOpen: $("#t_qo").value, quoteClose: $("#t_qc").value, footer: $("#t_footer").value });
+
+const fld = (id, label, val = "", ph = "", extra = "") => `<label class="field"><span>${label}</span><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" ${extra}></label>`;
+
+function themeCard() {
+  const cards = D.themes.map(t => `<button class="tcard ${t.id === D.activeTheme ? "on" : ""} ${t.id === editId ? "edit" : ""}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="mut small">${t.builtin ? "bawaan" : "kustom"}${t.id === D.activeTheme ? " · aktif" : ""}</span></button>`).join("");
+  const t = D.themes.find(x => x.id === editId) || { id: "", name: "", titleStyle: "spaced", dash: "–", top: "┌", mid: "│", end: "└", bullet: "◦", quoteOpen: "“", quoteClose: "”", footer: "" };
+  const isNew = !D.themes.some(x => x.id === editId);
+  return kc({
+    i: "palette", t: "Tema bot", s: "Gaya judul, kotak, dan kutipan di menu & event", id: "themeCard",
+    actions: `<button class="btn sm" id="newTheme">+ Tema baru</button>`,
+    body: `<div class="tgrid">${cards}</div><div class="col2" style="margin-top:16px;gap:16px">
+      <div class="stack" style="gap:10px">
+        <div class="row">${fld("t_name", "NAMA", t.name, "Tema saya")}${fld("t_id", "ID", t.id, "tema-saya", isNew ? "" : "readonly")}</div>
+        <label class="field"><span>GAYA JUDUL</span><select id="t_style"><option value="spaced">S P A C E D</option><option value="bold">*Tebal*</option><option value="plain">Biasa</option></select></label>
+        <div class="row">${fld("t_dash", "AWALAN JUDUL", t.dash, "–")}${fld("t_bullet", "BULLET", t.bullet, "◦")}</div>
+        <div class="row">${fld("t_top", "KOTAK ATAS", t.top)}${fld("t_mid", "TENGAH", t.mid)}${fld("t_end", "BAWAH", t.end)}</div>
+        <div class="row">${fld("t_qo", "KUTIP BUKA", t.quoteOpen)}${fld("t_qc", "KUTIP TUTUP", t.quoteClose)}</div>
+        ${fld("t_footer", "FOOTER MENU (kosong = footer bot)", t.footer)}
+        <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="saveTheme">Simpan</button><button class="btn" id="useTheme" ${isNew ? "disabled" : ""}>Jadikan aktif</button><button class="btn" id="dupTheme" ${isNew ? "disabled" : ""}>Duplikat</button><button class="btn danger" id="delTheme" ${isNew ? "disabled" : ""}>${t.builtin ? "Reset" : "Hapus"}</button></div>
+      </div>
+      <div><div class="mut small" style="margin-bottom:6px">PRATINJAU</div><div class="wa-bubble" id="tPrev"></div></div></div>`
+  });
+}
+
+function menuCard() {
+  const m = D.menu;
+  return kc({
+    i: "list", t: "Tampilan & mode menu", s: "Teks menu, mode daftar/tombol/teks, banner, kategori", id: "menuCard",
+    body: `<div class="col2" style="gap:16px"><div class="stack" style="gap:12px">
+      <div><div class="mut small" style="margin-bottom:6px">MODE MENU</div><div class="seg" id="mMode">${Object.entries(D.menuModes).map(([k, v]) => `<button data-v="${k}" class="${m.mode === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div></div>
+      <div class="row">${fld("m_listTitle", "TEKS TOMBOL DAFTAR", m.listTitle)}${fld("m_listHeading", "JUDUL DAFTAR", m.listHeading)}</div>
+      <div class="row">${fld("m_icon", "IKON KATEGORI", m.categoryIcon)}${fld("m_max", "MAKS TOMBOL (mode tombol)", m.maxButtons, "", 'type="number" min="1" max="10"')}</div>
+      <label class="setrow"><span>Banner kartu (a2ui)</span><span class="sw"><input type="checkbox" id="m_banner" ${m.showBanner ? "checked" : ""}><span></span></span></label>
+      ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
+      <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
+      <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
+      <label class="field"><span>TEMPLATE TEKS MENU (kosong = bawaan tema)</span><textarea id="m_tpl" rows="12" spellcheck="false" placeholder="Kosongkan untuk memakai template bawaan">${esc(m.template)}</textarea></label>
+      <div class="tabs" id="m_vars">${D.placeholders.menu.map(v => `<button class="chip" data-v="{${v}}">{${v}}</button>`).join("")}</div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="saveMenu">Simpan menu</button><button class="btn" id="tplDefault">Isi template bawaan</button><button class="btn" id="tplClear">Kosongkan template</button></div>
+    </div><div><div class="mut small" style="margin-bottom:6px">PRATINJAU (data contoh)</div><div class="wa-bubble" id="mPrev"></div><div class="mut small" id="mModeNote" style="margin-top:8px"></div></div></div>`
+  });
+}
+
+const SAMPLE = { greeting: "selamat malam", user: "@628123456789", name: "Budi", bot: "Wudysoft", version: "1.0.0", prefix: ".", runtime: "2 jam 14 menit", categories: 12, commands: 405, limit: 25, level: 7, status: "Premium", footer: "Wudysoft Bot", date: "29/11/2026", time: "21.00 WIB" };
+const fillS = t => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in SAMPLE ? SAMPLE[k] : m));
+
+function previewTheme() {
+  const th = readTheme();
+  $("#tPrev").innerHTML = wa(`${head("Welcome", th)}\n_Member Baru di Grup Contoh_\n\nHalo @628123, selamat datang.\n\n${box([["User", "@628123"], ["Members", "128 Anggota"], ["Group", "Grup Contoh"]], th)}\n\n${qt("Patuhi tata tertib yang berlaku.", th)}`).replace(/\n/g, "<br>");
+}
+function previewMenu() {
+  const th = themeNow(), mode = $("#mMode .on")?.dataset.v || D.menu.mode, tpl = $("#m_tpl").value.trim() || D.menu.defaultTemplate;
+  const cats = D.categories.filter(c => $(`#m_cats [data-c="${CSS.escape(c)}"]`)?.checked).slice(0, 4);
+  const icon = $("#m_icon").value || "📁";
+  let extra = "";
+  if (mode === "button") extra = `<div class="wa-btns">${cats.map(c => `<span>${esc(icon)} ${esc(c)}</span>`).join("")}${$("#m_all").checked ? "<span>All Menu</span>" : ""}</div>`;
+  else if (mode === "list") extra = `<div class="wa-btns"><span>☰ ${esc($("#m_listTitle").value || "Lihat Kategori")}</span></div>`;
+  else extra = "<br><br>" + wa(`${head("Kategori", th)}\n\n` + cats.map(c => `${icon} .allmenu ${c} — 12 perintah`).join("\n")).replace(/\n/g, "<br>");
+  $("#mPrev").innerHTML = wa(fillS(tpl)).replace(/\n/g, "<br>") + extra;
+  $("#mModeNote").textContent = mode === "list" ? "Satu tombol membuka daftar kategori (single select)." : mode === "button" ? "Tombol quick-reply per kategori (maks. 10; WhatsApp bisa menampilkan sebagian)." : "Menu dikirim sebagai teks biasa — paling kompatibel.";
+}
+
+function bind() {
+  $$("#themeCard .tcard").forEach(b => b.onclick = () => { editId = b.dataset.id; draw(); });
+  $("#newTheme").onclick = () => { editId = "__new"; draw(); $("#t_name").focus(); };
+  const t = D.themes.find(x => x.id === editId); if (t) $("#t_style").value = t.titleStyle; else $("#t_style").value = "spaced";
+  $$("#themeCard input,#themeCard select").forEach(el => el.addEventListener("input", previewTheme)); previewTheme();
+  $("#saveTheme").onclick = async () => { const body = readTheme(); if (!body.id) body.id = body.name; const r = await run(() => api("/api/custom/theme", { method: "POST", body }), "Tema disimpan"); if (r) { D = r; editId = body.id.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, ""); draw(); } };
+  $("#useTheme").onclick = async () => { const r = await run(() => api("/api/custom/theme-active", { method: "POST", body: { id: editId } }), "Tema diaktifkan"); if (r) { D = r; draw(); } };
+  $("#dupTheme").onclick = () => { const t0 = readTheme(); editId = "__new"; draw(); $("#t_name").value = t0.name + " salinan"; $("#t_id").value = ""; $("#t_style").value = t0.titleStyle; for (const [k, id] of [["dash", "t_dash"], ["top", "t_top"], ["mid", "t_mid"], ["end", "t_end"], ["bullet", "t_bullet"], ["quoteOpen", "t_qo"], ["quoteClose", "t_qc"], ["footer", "t_footer"]]) $("#" + id).value = t0[k]; previewTheme(); };
+  $("#delTheme").onclick = async () => { const r = await run(() => api("/api/custom/theme/" + encodeURIComponent(editId), { method: "DELETE" }), "Selesai"); if (r) { D = r; if (!D.themes.some(x => x.id === editId)) editId = D.activeTheme; draw(); } };
+
+  $$("#mMode button").forEach(b => b.onclick = () => { $$("#mMode button").forEach(x => x.classList.toggle("on", x === b)); previewMenu(); });
+  $$("#m_cats input").forEach(i => i.onchange = () => { i.parentElement.classList.toggle("on", i.checked); previewMenu(); });
+  $$("#menuCard input,#menuCard textarea").forEach(el => el.addEventListener("input", previewMenu));
+  $$("#m_vars .chip").forEach(c => c.onclick = () => { const ta = $("#m_tpl"), a = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, a) + c.dataset.v + ta.value.slice(ta.selectionEnd ?? a); ta.focus(); previewMenu(); });
+  $("#tplDefault").onclick = () => { $("#m_tpl").value = D.menu.defaultTemplate; previewMenu(); };
+  $("#tplClear").onclick = () => { $("#m_tpl").value = ""; previewMenu(); };
+  $("#saveMenu").onclick = async () => {
+    const body = { mode: $("#mMode .on")?.dataset.v, listTitle: $("#m_listTitle").value, listHeading: $("#m_listHeading").value, categoryIcon: $("#m_icon").value, maxButtons: +$("#m_max").value, showBanner: $("#m_banner").checked, bannerUrl: $("#m_bannerUrl").value, showAllMenu: $("#m_all").checked, template: $("#m_tpl").value, hiddenCategories: $$("#m_cats input").filter(i => !i.checked).map(i => i.dataset.c) };
+    const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan"); if (r) { D = r; draw(); }
+  };
+  previewMenu();
+}
+
+function draw() {
+  $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}</div>`;
+  hydrateIcons($("#root")); bind();
+}
+api("/api/custom").then(d => { D = d; editId = d.activeTheme; draw(); });

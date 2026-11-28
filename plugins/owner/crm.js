@@ -162,7 +162,7 @@ Klik tombol di bawah untuk menyalin kode relay ke clipboard.`;
 │  ◦  *Type* : ${q?.mtype || q?.msgType || Object.keys(rawTargetMessage)[0] || "Protobuf"}
 └  ◦  *Size* : ${(fileBuffer.length / 1024).toFixed(2)} KB
 
-Struktur asli murni sesuai payload Baileys relayMessage.`;
+Struktur asli murni sesuai payload relayMessage zapo.`;
       await sock.sendMessage(chatId, {
         document: fileBuffer,
         mimetype: "application/javascript",

@@ -94,7 +94,7 @@ export default {
       }
       const id = resolveCallId(voip, ctx, chatId, args[0]);
       if (!id) return ctx.reply("✦ Tidak ada panggilan di chat ini.");
-      await voip.endCall(id);
+      try { await voip.endCall(id); } catch (e) { return ctx.reply(`✦ Gagal menutup panggilan: ${e?.message || e}`); }
       return ctx.reply("✦ Menutup panggilan...");
     }
     if (command === "voipreact") {

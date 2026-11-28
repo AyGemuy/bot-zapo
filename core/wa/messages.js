@@ -29,7 +29,7 @@ async function sniffMime(input) {
   } catch { return undefined; }
 }
 
-/** Mengubah berbagai bentuk input media Baileys menjadi input yang diterima zapo. */
+/** Mengubah berbagai bentuk input media menjadi input yang diterima zapo. */
 export async function resolveMediaSource(src) {
   const out = { media: null, mimetype: undefined, cleanup: () => {} };
   if (src == null) throw new Error("media source kosong");
@@ -85,7 +85,7 @@ async function thumb(buf) {
 }
 
 /**
- * Setara prepareWAMessageMedia Baileys: mengunggah media dan mengembalikan Proto.IMessage
+ * Setara prepareWAMessageMedia: mengunggah media dan mengembalikan Proto.IMessage
  * berisi `imageMessage` / `videoMessage` / ... lengkap dengan kunci enkripsi.
  */
 export async function prepareWAMessageMedia(message, options = {}) {

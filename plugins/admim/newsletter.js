@@ -6,7 +6,7 @@ import {
 export default {
   name: "newsletter",
   aliases: ["saluran", "channel", "ch"],
-  description: "Manajemen Saluran / Newsletter WhatsApp terlengkap berbasis Baileys 3.0 (Full Docs)",
+  description: "Manajemen Saluran / Newsletter WhatsApp terlengkap berbasis zapo-js",
   category: "Newsletter",
   example: ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
   execute: async (sock, ctx, msg) => {
@@ -663,7 +663,7 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       const helpMenu = `–  *N E W S L E T T E R  M A N A G E R  3.0*
 
-Kelola Saluran WhatsApp langsung dengan Baileys 3.0 Full Suite.
+Kelola Saluran WhatsApp langsung dengan zapo-js.
 
 ┌  ◦  *Info Saluran* : \`${prefix}ch info <Link/JID>\`
 │  ◦  *Buat / Hapus* : \`${prefix}ch create | delete\`

@@ -1,5 +1,7 @@
 // Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
 // (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
+import * as custom from "../core/custom.js";
+import dbStore from "../data/db.js";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -69,6 +71,9 @@ export function status() {
       jadibot: jb.length, jadibotOnline: jb.filter(b => b.status === "ONLINE").length
     },
     zapo: { version: getZapoVersion(), voip: Boolean(s?.client?.voip) },
+    db: dbStore.status?.() || { mode: "off", pending: false },
+    calls: { anticall: Boolean(app.config?.anticall), block: Boolean(app.config?.anticallBlock), lastCallAt: app.runtime.lastCallAt || null },
+    login: { numberSet: botNumbers().size > 0, autoLogin: String(app.config?.web?.autoLogin ?? "local") },
     web: app.runtime.web
   };
 }
@@ -110,6 +115,17 @@ function listBackups() {
 const PAIR_FILE = path.resolve("data", "pairing-number.txt");
 const savedNumber = () => { try { return digits(fs.readFileSync(PAIR_FILE, "utf-8")); } catch { return ""; } };
 const maskNumber = n => (n.length > 6 ? `${n.slice(0, 4)}••••${n.slice(-3)}` : n);
+/** Semua nomor bot yang dikenal: config.pairing.number, env, file tersimpan, dan nomor yang sedang terhubung. */
+export function botNumbers() {
+  const set = new Set();
+  const add = v => { const d = digits(String(v || "").split(":")[0].split("@")[0]); if (d.length >= 6) set.add(d); };
+  add(process.env.PAIRING_NUMBER); add(app.config?.pairing?.number); add(app.config?.pairingNumber); add(savedNumber());
+  const u = sock()?.user; if (u) add(u.jid || u.id);
+  try { const c = app.stores?.zapo?.me; if (c) add(c); } catch {}
+  return set;
+}
+/** Ada sesi tersimpan / nomor bot dikenal → dashboard boleh login otomatis. */
+export const hasIdentity = () => botNumbers().size > 0 || app.runtime.pairing.registered;
 export function session() {
   const p = app.runtime.pairing;
   const known = digits(process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber) || savedNumber();
@@ -365,3 +381,81 @@ export async function send({ body }) {
     return { ok: true, id: r?.key?.id, to, type };
   } catch (e) { bad(`Gagal mengirim (${type}): ${e?.message || e}`, 502); }
 }
+
+
+/* ---------- kustomisasi: tema, event, menu, profil, privasi, fitur ---------- */
+const loader = () => app.runtime.loader || app.runtime.cmd || app.loader;
+function categoryList() {
+  try { const c = (loader() || {}).getCommandsByCategory?.() || {}; return Object.entries(c).map(([name, cmds]) => ({ name, commands: cmds.map(x => ({ name: x.name, description: x.description || "" })) })); } catch { return []; }
+}
+export function customAll() {
+  return {
+    themes: custom.listThemes(), activeTheme: custom.activeThemeId(),
+    events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
+    menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
+    placeholders: { event: ["user", "name", "number", "group", "desc", "total", "admin", "date", "time", "bot"], menu: custom.MENU_VARS }
+  };
+}
+export const themeSave = ({ body }) => { custom.upsertTheme(body); return customAll(); };
+export const themeDelete = ({ params }) => { custom.deleteTheme(params.id); return customAll(); };
+export const themeActive = ({ body }) => { custom.setActiveTheme(String(body.id || "")); return customAll(); };
+export const eventSave = ({ params, body }) => { custom.setEvent(params.action, body); return customAll(); };
+export const eventReset = ({ params }) => { custom.resetEvent(params.action); return customAll(); };
+export const menuSave = ({ body }) => { custom.setMenu(body); return customAll(); };
+export const profileCfgSave = ({ body }) => { custom.setProfileCfg(body); return customAll(); };
+
+const needSock = () => { const s = sock(); if (!s || app.runtime.connection?.status !== "open") bad("Bot belum terhubung ke WhatsApp.", 503); return s; };
+const meJid = s => String(s.user?.jid || s.user?.id || "").replace(/:\d+@/, "@");
+export async function profileGet() {
+  const s = sock(), open = Boolean(s && app.runtime.connection?.status === "open");
+  const out = { connected: open, jid: s?.user ? meJid(s) : null, name: s?.user?.name || null, about: null, picture: null, cfg: custom.getProfileCfg(), configName: app.config?.name, configFooter: app.config?.footer };
+  if (open) {
+    try { out.about = (await s.fetchStatus(meJid(s)))?.[0]?.status?.status ?? null; } catch {}
+    try { const url = await s.profilePictureUrl(meJid(s), "image"); if (url) { const r = await fetch(url, { signal: AbortSignal.timeout(6000) }); if (r.ok) out.picture = `data:${r.headers.get("content-type") || "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`; } } catch {}
+  }
+  return out;
+}
+export async function profileSet({ body }) {
+  const res = {};
+  if (typeof body.cfgName === "string" || typeof body.cfgFooter === "string") custom.setProfileCfg({ name: body.cfgName ?? custom.getProfileCfg().name, footer: body.cfgFooter ?? custom.getProfileCfg().footer });
+  if (typeof body.name === "string" && body.name.trim()) { const s = needSock(); await s.updateProfileName(body.name.trim().slice(0, 25)); res.name = true; }
+  if (typeof body.about === "string") { const s = needSock(); await s.updateProfileStatus(body.about.slice(0, 139)); res.about = true; }
+  return { ok: true, ...res };
+}
+export async function profilePicture({ body }) {
+  const s = needSock();
+  if (body.remove) { await s.removeProfilePicture(); return { ok: true, removed: true }; }
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
+  if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
+  await s.updateProfilePicture(meJid(s), buf);
+  return { ok: true };
+}
+
+const PRIVACY_SPEC = {
+  lastSeen: ["all", "contacts", "contact_blacklist", "none"], profilePicture: ["all", "contacts", "contact_blacklist", "none"], about: ["all", "contacts", "contact_blacklist", "none"],
+  online: ["all", "match_last_seen"], readReceipts: ["all", "none"], groupAdd: ["all", "contacts", "contact_blacklist"], callAdd: ["all", "known", "contacts"], messages: ["all", "contacts"]
+};
+export async function privacyGet() {
+  const s = needSock();
+  const p = await s.client.privacy.getPrivacySettings();
+  let blocklist = []; try { blocklist = await s.fetchBlocklist(); } catch {}
+  return { spec: PRIVACY_SPEC, settings: Object.fromEntries(Object.keys(PRIVACY_SPEC).map(k => [k, p[k] ?? null])), blocklist };
+}
+export async function privacySet({ body }) {
+  const s = needSock();
+  if (!(body.key in PRIVACY_SPEC) || !PRIVACY_SPEC[body.key].includes(body.value)) bad("Pengaturan privasi tidak valid.");
+  await s.client.privacy.setPrivacySetting(body.key, body.value);
+  return privacyGet();
+}
+export async function privacyUnblock({ body }) {
+  const s = needSock(); const jid = String(body.jid || ""); if (!/@/.test(jid)) bad("jid tidak valid.");
+  await s.updateBlockStatus(jid, "unblock"); return privacyGet();
+}
+
+export function featuresGet() {
+  const f = custom.featureState();
+  return { categories: categoryList().map(c => ({ name: c.name, disabled: f.categories.includes(c.name.toLowerCase()), commands: c.commands.map(x => ({ ...x, disabled: f.commands.includes(x.name.toLowerCase()) })) })), disabledCommands: f.commands, disabledCategories: f.categories };
+}
+export function featuresSet({ body }) { custom.setFeature(body.type, body.name, Boolean(body.disabled)); return featuresGet(); }

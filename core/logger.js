@@ -2,7 +2,7 @@
 import { EventEmitter } from "events";
 import util from "util";
 
-const MAX = 3000;
+const MAX = 1500, MAXLEN = 4000;
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 // token JWT/Turso, header Bearer, dan parameter token umum tidak boleh bocor ke dashboard
 const SECRETS = [
@@ -31,6 +31,7 @@ export function pushLog(level, args) {
   let raw;
   try { raw = util.format(...args); } catch { raw = args.map(String).join(" "); }
   raw = redact(raw);
+  if (raw.length > MAXLEN) raw = raw.slice(0, MAXLEN) + "… (dipotong)";
   const text = stripAnsi(raw);
   if (!text.trim()) return null;
   const entry = { id: ++seq, ts: Date.now(), level: guessLevel(text, level), text, raw };

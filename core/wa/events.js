@@ -1,5 +1,5 @@
 import { app } from "../state.js";
-// Menerjemahkan event WaClient (zapo) menjadi event bergaya Baileys pada sock.ev
+// Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 import { proto } from "./proto.js";
 import { isLidUser, jidNormalizedUser } from "./jid.js";
 
@@ -220,7 +220,7 @@ export function attachEvents(sock) {
     ev.emit("presence.update", { id: chat, presences: { [who]: { lastKnownPresence: st } } });
   });
 
-  // Plugin VoIP mengklaim stanza <call>; terjemahkan event-nya ke event "call" gaya Baileys.
+  // Plugin VoIP mengklaim stanza <call>; terjemahkan event-nya ke event "call" ringkas.
   // Dedup: bila event "call" mentah juga muncul untuk id+status yang sama, hanya satu yang diteruskan.
   const seenCall = new Set();
   const emitCall = c => {

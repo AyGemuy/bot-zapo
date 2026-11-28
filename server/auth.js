@@ -27,6 +27,21 @@ const eq = (a, b) => {
 const sessionValue = () => crypto.createHmac("sha256", token).update("webui-session-v1").digest("hex");
 
 export const checkToken = t => Boolean(t) && eq(t, token);
+/** Login dengan nomor bot (dari config/sesi). Token lama tetap diterima sebagai cadangan. */
+export function checkCredential(input, numbers) {
+  const raw = String(input || "").trim();
+  if (!raw) return false;
+  if (checkToken(raw)) return true;
+  const d = raw.replace(/\D/g, "");
+  if (d.length < 6) return false;
+  for (const n of numbers) if (eq(d, n)) return true;
+  return false;
+}
+/** Klien lokal/jaringan privat (loopback, 10.x, 172.16–31.x, 192.168.x, fc00::/7). */
+export function isPrivateIp(ip) {
+  const a = String(ip || "").replace(/^::ffff:/, "");
+  return a === "127.0.0.1" || a === "::1" || /^10\./.test(a) || /^192\.168\./.test(a) || /^172\.(1[6-9]|2\d|3[01])\./.test(a) || /^f[cd][0-9a-f]{2}:/i.test(a);
+}
 export function cookieHeader() {
   return `${COOKIE}=${sessionValue()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${30 * 86400}`;
 }

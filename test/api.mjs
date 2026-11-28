@@ -1,4 +1,4 @@
-// Uji fasad Baileys->zapo (core/wa) terhadap fake-server: semua bentuk sendMessage + event masuk.
+// Uji fasad zapo-native (core/wa) terhadap fake-server: semua bentuk sendMessage + event masuk.
 import { FakeWaServer } from "@zapo-js/fake-server";
 import { createStore } from "zapo-js";
 import { makeWASocket, proto } from "../core/wa/index.js";
@@ -81,7 +81,7 @@ await new Promise(r => setTimeout(r, 1500));
 const up = events.find(([n]) => n === "messages.upsert");
 const m0 = up?.[1]?.messages?.[0];
 const ok = (cond, name) => { cond ? (pass++, console.log("  ✓", name)) : (fail++, console.log("  ✗", name)); };
-ok(m0?.key?.remoteJid === JID && m0.message?.conversation === "halo dari alice" && up[1].type === "notify", "messages.upsert berbentuk Baileys");
+ok(m0?.key?.remoteJid === JID && m0.message?.conversation === "halo dari alice" && up[1].type === "notify", "messages.upsert berbentuk event zapo");
 ok(sock.contacts[JID]?.notify === "Alice", "sock.contacts terisi dari pushName");
 ok(sock.user?.jid === "6281234567890@s.whatsapp.net", "sock.user.jid");
 ok(typeof sock.ws.readyState === "number" && sock.ws.readyState === 1, "sock.ws.readyState === 1");
@@ -109,7 +109,7 @@ ok(sock.voip === sock.client.voip && typeof sock.voip?.startCall === "function" 
   sock.ev.on("call", d => calls.push(...d));
   sock.client.emit("voip_call_incoming", { callId: "CALL123", peerJid: "6285550001111@s.whatsapp.net", callCreator: "6285550001111@s.whatsapp.net", mediaType: "audio", createdAt: new Date(), direction: "incoming", stateData: { state: "incoming_ringing" } });
   await new Promise(r => setTimeout(r, 100));
-  ok(calls[0]?.id === "CALL123" && calls[0]?.status === "offer" && calls[0]?.from === "6285550001111@s.whatsapp.net" && calls[0]?.isVideo === false, "voip_call_incoming -> event 'call' gaya Baileys (anticall tetap bekerja)");
+  ok(calls[0]?.id === "CALL123" && calls[0]?.status === "offer" && calls[0]?.from === "6285550001111@s.whatsapp.net" && calls[0]?.isVideo === false, "voip_call_incoming -> event 'call' (anticall tetap bekerja)");
 }
 {
   const { sendCallPanel } = await import("../core/voip-ui.js");
@@ -188,7 +188,7 @@ const G = "120363000000000001@g.us";
 server.createFakeGroup({ groupJid: G, subject: "Grup Uji", description: "deskripsi", participants: [alice, bob], creator: JID });
 try {
   const meta = await sock.groupMetadata(G);
-  ok(meta.id === G && meta.subject === "Grup Uji", "groupMetadata id/subject (bentuk Baileys)");
+  ok(meta.id === G && meta.subject === "Grup Uji", "groupMetadata id/subject (bentuk fasad)");
   ok(Array.isArray(meta.participants) && meta.participants.length >= 2 && meta.participants.every(p => typeof p.id === "string" && "admin" in p), "groupMetadata.participants {id, admin}");
 } catch (e) { fail++; console.log("  ✗ groupMetadata:", e.message); }
 try {
