@@ -27,14 +27,35 @@ async function load() {
   setK("jadi", `${s.counts.jadibotOnline}/${s.counts.jadibot}`);
   setK("engine", `v${s.zapo.version}`); setK("engineSub", `VoIP: ${s.zapo.voip ? "aktif" : "nonaktif"} · ${s.system.platform} · ${s.system.cpus} CPU · load ${s.load.map(x => x.toFixed(2)).join(" ")}`);
   setK("web", s.web ? ":" + s.web.port : "—"); setK("webSub", s.web ? s.web.host : "");
-  const m = s.migration;
-  $("#mig").textContent = m?.status === "migrated" ? `Migrasi Baileys→zapo OK (${m.account}), cadangan: ${m.legacyBackup}` : m?.status === "failed" ? `Migrasi gagal: ${m.error}` : "";
   const l = await api("/api/logs?limit=12");
   const t = $("#tail"); t.innerHTML = l.logs.map(e => `<div class="l-${e.level}"><span class="t">${new Date(e.ts).toLocaleTimeString("id-ID", { hour12: false })}</span>${ansiToHtml(e.raw)}</div>`).join(""); t.scrollTop = t.scrollHeight;
 }
+// ---- komposer: semua jenis pesan ----
+const syncType = () => {
+  const t = $("#stype").value; $("#stBadge").textContent = t;
+  $$("[data-for]").forEach(el => { el.style.display = el.dataset.for.split(" ").includes(t) ? "" : "none"; });
+  $("#textLbl").textContent = ["text", "auto"].includes(t) ? "TEKS / CAPTION" : "CAPTION (opsional)";
+};
+$("#stype").onchange = syncType; syncType();
+const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error("Gagal membaca file")); r.readAsDataURL(f); });
 $("#sendf").addEventListener("submit", async e => {
   e.preventDefault();
-  await run(() => api("/api/send", { method: "POST", body: { to: $("#to").value, text: $("#text").value } }), "Pesan terkirim"); $("#text").value = "";
+  const type = $("#stype").value, body = { to: $("#to").value, type, text: $("#text").value };
+  const btn = $("#sendBtn"); btn.disabled = true;
+  try {
+    const f = $("#sfile").files[0];
+    if (f) { if (f.size > 34 * 1048576) throw new Error("File terlalu besar (maks ±34 MB)"); body.dataUrl = await readFile(f); body.fileName = f.name; if (f.type) body.mimetype = f.type; }
+    else if ($("#surl").value.trim()) body.url = $("#surl").value.trim();
+    if ($("#svo").checked) body.viewOnce = true;
+    if (type === "sticker") body.sticker = true;
+    if (type === "location") Object.assign(body, { latitude: $("#slat").value, longitude: $("#slng").value, name: $("#sname").value });
+    if (type === "contact") body.contacts = [{ name: $("#cname").value, number: $("#cnum").value }];
+    if (type === "poll") body.poll = { name: $("#pname").value, options: $("#popts").value.split("\n").map(x => x.trim()).filter(Boolean) };
+    if (type === "react") body.react = { id: $("#rid").value, emoji: $("#remo").value };
+    if (type === "raw") { try { body.raw = JSON.parse($("#rawj").value); } catch { throw new Error("JSON raw tidak valid"); } }
+    const r = await api("/api/send", { method: "POST", body });
+    toast(`Terkirim (${r.type})`, "ok"); $("#text").value = ""; $("#sfile").value = ""; $("#surl").value = "";
+  } catch (err) { toast(err.message, "err"); } finally { btn.disabled = false; }
 });
 $("#reconnect").onclick = () => run(() => api("/api/session/reconnect", { method: "POST", body: {} }), "Menghubungkan ulang…");
 load().catch(() => {}); setInterval(() => load().catch(() => {}), 5000);

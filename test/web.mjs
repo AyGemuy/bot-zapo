@@ -57,6 +57,23 @@ const sset = (await call("/api/settings", { method: "POST", body: { key: "autoRe
 ok(app.config.autoRead === true && JSON.parse(fs.readFileSync("data/runtime-settings.json", "utf-8")).autoRead === true && sset.toggles.find(t => t.key === "autoRead").value === true, "saklar runtime tersimpan & diterapkan");
 ok((await call("/api/settings", { method: "POST", body: { key: "name", value: true }, cookie, headers: H })).status === 400, "kunci di luar daftar putih ditolak");
 ok((await call("/api/send", { method: "POST", body: { to: "628123456789", text: "hi" }, cookie, headers: H })).status === 503, "kirim pesan saat bot belum terhubung → 503");
+{
+  const { buildSendContent: B } = await import("../server/api.js");
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  const t = (b, f) => { try { return f(B(b)); } catch { return false; } };
+  ok(t({ text: "x" }, r => r.type === "text" && r.content.text === "x"), "buildSendContent: auto teks");
+  ok(t({ dataUrl: png, text: "cap" }, r => r.type === "image" && r.content.caption === "cap"), "buildSendContent: auto gambar dari dataUrl");
+  ok(t({ dataUrl: "data:image/webp;base64,AAAA", type: "sticker" }, r => r.type === "sticker" && Buffer.isBuffer(r.content.sticker)), "buildSendContent: stiker");
+  ok(t({ dataUrl: "data:audio/mpeg;base64,AAAA", type: "voice" }, r => r.content.ptt === true && /opus/.test(r.content.mimetype)), "buildSendContent: voice note → ptt opus");
+  ok(t({ dataUrl: "data:audio/mpeg;base64,AAAA" }, r => r.type === "audio" && !r.content.ptt), "buildSendContent: auto audio");
+  ok(t({ url: "https://x.test/a.pdf" }, r => r.type === "document" && r.content.fileName === "a.pdf"), "buildSendContent: dokumen dari URL");
+  ok(t({ type: "location", latitude: "1.5", longitude: "2" }, r => r.content.location.degreesLatitude === 1.5), "buildSendContent: lokasi");
+  ok(t({ type: "poll", poll: { name: "q", options: ["a", "b"] } }, r => r.content.poll.values.length === 2), "buildSendContent: poll");
+  ok(t({ type: "contact", contacts: [{ name: "A", number: "62812" }] }, r => r.type === "contact"), "buildSendContent: kontak");
+  ok(!t({ type: "poll", poll: { name: "q", options: ["a"] } }, () => true), "buildSendContent: poll 1 opsi ditolak");
+  ok(!t({ url: "ftp://x" }, () => true), "buildSendContent: URL non-http ditolak");
+  ok(!t({ type: "image" }, () => true), "buildSendContent: gambar tanpa sumber ditolak");
+}
 const jl = (await call("/api/jadibot", { cookie })).json; ok(Array.isArray(jl.bots), "/api/jadibot daftar");
 ok(JSON.stringify(st).indexOf(process.env.WEB_TOKEN) < 0 && JSON.stringify(await call("/api/settings", { cookie }).then(r => r.json)).indexOf("authToken") < 0, "tidak ada rahasia di respons API");
 

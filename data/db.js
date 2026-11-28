@@ -1,12 +1,15 @@
 import fs from "fs";
 import path from "path";
 import chalk from "chalk";
+import Database from "better-sqlite3";
 import {
   createClient
 } from "@libsql/client";
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "database.json");
+const DB_PATH = path.join(DATA_DIR, "database.json"); // hanya untuk impor data lama (npm run migrate)
+const SQLITE_PATH = path.join(DATA_DIR, "database.sqlite");
 let turso = null;
+let tursoBroken = false; // Turso dikonfigurasi tapi klien gagal dibuat
 let isTableReady = false;
 let writeTimeout = null;
 let retryTimeout = null;
@@ -62,18 +65,22 @@ function safeStringify(obj, indent = 2) {
 
 function getTursoClient() {
   if (turso) return turso;
-  const config = global.bot?.turso;
-  if (!config || !config.url || !config.token) {
+  const config = { ...(global.bot?.turso || {}) };
+  if (process.env.TURSO_URL) config.url = process.env.TURSO_URL;
+  if (process.env.TURSO_TOKEN) config.token = process.env.TURSO_TOKEN;
+  if (!config.url || (!config.token && !/^file:/.test(config.url)) || config.enabled === false) {
     return null;
   }
   try {
+    tursoBroken = false;
     turso = createClient({
       url: config.url,
-      authToken: config.token
+      ...(config.token ? { authToken: config.token } : {})
     });
     return turso;
   } catch (err) {
-    console.error(chalk.red("[ TURSO CLIENT ERROR ]"), err.message);
+    if (!tursoBroken) console.error(chalk.red("[ TURSO CLIENT ERROR ]"), err.message);
+    tursoBroken = true;
     turso = null;
     return null;
   }
@@ -81,72 +88,97 @@ function getTursoClient() {
 async function initTursoTable(client) {
   if (!client || isTableReady) return;
   try {
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS bot_db (
-        key TEXT PRIMARY KEY,
-        value TEXT
-      )
-    `);
+    await client.execute("CREATE TABLE IF NOT EXISTS bot_db (key TEXT PRIMARY KEY, value TEXT)"); // snapshot lama (hanya dibaca untuk impor)
+    await client.execute("CREATE TABLE IF NOT EXISTS rows (col TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (col, id))");
     isTableReady = true;
   } catch (err) {
     console.error(chalk.red("[ TURSO TABLE INIT ERROR ]"), err.message);
   }
 }
 
-function writeToLocalFile(serialized) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, {
-        recursive: true
-      });
-    }
-    fs.writeFileSync(DB_PATH, serialized, "utf-8");
-    return true;
-  } catch (fsErr) {
-    console.error(chalk.red("[ LOCAL WRITE ERROR ]:"), fsErr.message);
-    return false;
-  }
+/* ---------- penyimpanan lokal: SQLite per-baris (pengganti satu file JSON global) ----------
+   app.db = { user:{jid:{…}}, group:{…}, … }  →  tabel rows(col, id, value). Hanya baris yang berubah yang ditulis.
+   Nilai bertipe Map/Set/fungsi/timer TIDAK disimpan: struktur seperti itu tetap hidup di memori `app` (app.caches, app.jadibot, …). */
+const EMPTY = () => ({ user: {}, group: {}, cmd: {}, stats: {}, totalHits: 0 });
+let sql = null;
+const lastWritten = new Map(); // "col\u0000id" -> string terakhir yang tersimpan (deteksi perubahan)
+
+function openSqlite() {
+  if (sql) return sql;
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  sql = new Database(SQLITE_PATH);
+  sql.pragma("journal_mode = WAL");
+  sql.pragma("synchronous = NORMAL");
+  sql.exec("CREATE TABLE IF NOT EXISTS rows (col TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (col, id)) WITHOUT ROWID");
+  return sql;
 }
 
-function readFromLocalFile() {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, {
-        recursive: true
-      });
-    }
-    if (!fs.existsSync(DB_PATH)) {
-      const initialData = {
-        user: {},
-        group: {},
-        cmd: {},
-        stats: {},
-        totalHits: 0
-      };
-      writeToLocalFile(safeStringify(initialData, 2));
-      return initialData;
-    }
-    const raw = fs.readFileSync(DB_PATH, "utf-8");
-    if (!raw || raw.trim() === "") {
-      return {
-        user: {},
-        group: {},
-        cmd: {},
-        stats: {},
-        totalHits: 0
-      };
-    }
-    return JSON.parse(raw);
-  } catch (e) {
-    console.error(chalk.red("[ LOCAL READ ERROR ]:"), e.message);
-    return {
-      user: {},
-      group: {},
-      cmd: {},
-      stats: {},
-      totalHits: 0
-    };
+function plain(obj) {
+  // serialisasi untuk DB: buang Map/Set/fungsi/timer/socket, bigint → string, Buffer besar dilewati
+  const seen = new WeakSet();
+  return JSON.stringify(obj, (key, value) => {
+    if (typeof value === "bigint") return value.toString();
+    if (typeof value === "function" || typeof value === "symbol") return undefined;
+    if (value === null || typeof value !== "object") return value;
+    if (value instanceof Map || value instanceof Set) return undefined;
+    if (Buffer.isBuffer(value)) return value.length > 64 * 1024 ? undefined : value.toJSON();
+    const cn = value.constructor?.name;
+    if (cn === "Timeout" || cn === "Immediate" || cn === "Socket" || cn === "TLSSocket" || cn === "EventEmitter" || cn === "ClientRequest" || cn === "IncomingMessage" || cn === "Agent" || typeof value.then === "function" || typeof value.pipe === "function") return undefined;
+    if (seen.has(value)) return undefined;
+    seen.add(value);
+    return value;
+  });
+}
+
+function localDirty(v) { // penanda: ada perubahan lokal yang belum sampai ke Turso (bertahan walau proses restart)
+  const d = openSqlite(); d.exec("CREATE TABLE IF NOT EXISTS sync (k TEXT PRIMARY KEY, v TEXT)");
+  if (v === undefined) return d.prepare("SELECT v FROM sync WHERE k='dirty'").get()?.v === "1";
+  d.prepare("INSERT INTO sync (k,v) VALUES ('dirty',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(v ? "1" : "0");
+}
+function sqliteCount() { return openSqlite().prepare("SELECT COUNT(*) n FROM rows").get().n; }
+
+function readFromSqlite() {
+  const out = EMPTY();
+  lastWritten.clear();
+  for (const r of openSqlite().prepare("SELECT col, id, value FROM rows").iterate()) {
+    lastWritten.set(r.col + "\u0000" + r.id, r.value);
+    if (r.col === "_meta") { try { out[r.id] = JSON.parse(r.value); } catch {} continue; }
+    try { (out[r.col] ||= {})[r.id] = JSON.parse(r.value); } catch {}
   }
+  return out;
+}
+
+function writeToSqlite(data) {
+  const d = openSqlite(), up = d.prepare("INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value"), del = d.prepare("DELETE FROM rows WHERE col=? AND id=?");
+  const next = new Map();
+  for (const [col, val] of Object.entries(data || {})) {
+    if (val instanceof Map || val instanceof Set || typeof val === "function" || val === undefined) continue;
+    if (val && typeof val === "object" && !Array.isArray(val)) {
+      for (const [id, v] of Object.entries(val)) { const j = plain(v); if (j !== undefined) next.set(col + "\u0000" + id, j); }
+    } else { const j = plain(val); if (j !== undefined) next.set("_meta\u0000" + col, j); }
+  }
+  let changed = 0;
+  d.transaction(() => {
+    for (const [k, j] of next) if (lastWritten.get(k) !== j) { const [c, i] = k.split("\u0000"); up.run(c, i, j); lastWritten.set(k, j); changed++; }
+    for (const k of [...lastWritten.keys()]) if (!next.has(k)) { const [c, i] = k.split("\u0000"); del.run(c, i); lastWritten.delete(k); changed++; }
+  })();
+  return { changed, next };
+}
+
+export function readLegacyJson() {
+  try { if (!fs.existsSync(DB_PATH)) return null; const raw = fs.readFileSync(DB_PATH, "utf-8"); return raw.trim() ? JSON.parse(raw) : null; } catch (e) { console.error(chalk.red("[ JSON LAMA RUSAK ]:"), e.message); return null; }
+}
+/** Impor database.json (dan, bila ada, snapshot Turso) ke SQLite. Aman diulang: hanya mengisi bila SQLite masih kosong, kecuali force. */
+export async function migrateToSqlite({ force = false } = {}) {
+  if (!force && sqliteCount() > 0) return { migrated: false, reason: "SQLite sudah berisi data", rows: sqliteCount() };
+  let src = readLegacyJson(), from = "database.json";
+  if (!src) {
+    const client = getTursoClient();
+    if (client) { try { await initTursoTable(client); const r = await client.execute({ sql: "SELECT value FROM bot_db WHERE key = ?", args: ["data"] }); if (r.rows[0]?.value) { src = JSON.parse(r.rows[0].value); from = "Turso"; } } catch (e) { console.error(chalk.yellow("[ MIGRATE ] Turso tidak terbaca:"), e.message); } }
+  }
+  if (!src) return { migrated: false, reason: "tidak ada data lama", rows: 0 };
+  writeToSqlite({ ...EMPTY(), ...src });
+  return { migrated: true, from, rows: sqliteCount() };
 }
 const DEFAULT_USER = (name = "User") => ({
   name: name,
@@ -284,62 +316,97 @@ const DEFAULT_GROUP = (jid = "") => ({
   antidelete: false,
   nsfw: false
 });
+/* ---------- Turso = sumber utama; SQLite lokal (data/database.sqlite) = fallback & cache ---------- */
+const remote = new Map(); // key -> value terakhir yang pasti ada di Turso
+let remoteFullSync = false; // true bila Turso sempat tak terjangkau → sinkron penuh saat tersambung lagi
+let remoteState = "off"; // off | online | offline
+const sep = "\u0000";
+const BATCH = 100;
+
+async function remoteLoad(client) {
+  let lastErr;
+  for (let i = 1; i <= RETRY_CONFIG.MAX_ATTEMPTS; i++) {
+    try {
+      await initTursoTable(client);
+      const res = await client.execute("SELECT col, id, value FROM rows");
+      return res.rows.map(r => ({ col: String(r.col), id: String(r.id), value: String(r.value) }));
+    } catch (err) {
+      lastErr = err;
+      console.error(chalk.yellow(`[ TURSO READ ATTEMPT ${i}/${RETRY_CONFIG.MAX_ATTEMPTS} GAGAL ]: `), err.message);
+      if (i < RETRY_CONFIG.MAX_ATTEMPTS) await new Promise(r => setTimeout(r, 1e3 * i));
+    }
+  }
+  throw lastErr;
+}
+function rowsToData(rows) {
+  const out = EMPTY();
+  for (const r of rows) {
+    try { const v = JSON.parse(r.value); if (r.col === "_meta") out[r.id] = v; else (out[r.col] ||= {})[r.id] = v; } catch {}
+  }
+  return out;
+}
+async function remoteFlush(client, next) {
+  await initTursoTable(client);
+  const stmts = [];
+  const up = (c, i, v) => stmts.push({ sql: "INSERT INTO rows (col, id, value) VALUES (?,?,?) ON CONFLICT(col,id) DO UPDATE SET value=excluded.value", args: [c, i, v] });
+  const del = (c, i) => stmts.push({ sql: "DELETE FROM rows WHERE col=? AND id=?", args: [c, i] });
+  if (remoteFullSync) {
+    const res = await client.execute("SELECT col, id FROM rows");
+    const have = new Set(res.rows.map(r => r.col + sep + r.id));
+    for (const k of have) if (!next.has(k)) { const [c, i] = k.split(sep); del(c, i); }
+    for (const [k, v] of next) { const [c, i] = k.split(sep); up(c, i, v); }
+  } else {
+    for (const [k, v] of next) if (remote.get(k) !== v) { const [c, i] = k.split(sep); up(c, i, v); }
+    for (const k of remote.keys()) if (!next.has(k)) { const [c, i] = k.split(sep); del(c, i); }
+  }
+  for (let i = 0; i < stmts.length; i += BATCH) await client.batch(stmts.slice(i, i + BATCH), "write");
+  remote.clear(); for (const [k, v] of next) remote.set(k, v);
+  remoteFullSync = false;
+  return stmts.length;
+}
+
 const db = {
   async read() {
     const client = getTursoClient();
     if (client) {
-      let attempts = 0;
-      while (attempts < RETRY_CONFIG.MAX_ATTEMPTS) {
-        try {
-          await initTursoTable(client);
-          const res = await client.execute({
-            sql: "SELECT value FROM bot_db WHERE key = ?",
-            args: ["data"]
-          });
-          if (res.rows.length > 0 && res.rows[0].value) {
-            const parsed = JSON.parse(res.rows[0].value);
-            console.log(chalk.green("[ DATABASE ] Memuat data dari Turso Cloud SQLite."));
-            return {
-              user: parsed.user || {},
-              group: parsed.group || {},
-              cmd: parsed.cmd || {},
-              stats: parsed.stats || {},
-              totalHits: parsed.totalHits || 0,
-              ...parsed
-            };
-          } else {
-            console.log(chalk.yellow("[ DATABASE ] Record baru dibuat di Turso Cloud SQLite."));
-            const initialData = {
-              user: {},
-              group: {},
-              cmd: {},
-              stats: {},
-              totalHits: 0
-            };
-            await db.writeImmediate(initialData);
-            return initialData;
-          }
-        } catch (err) {
-          attempts++;
-          console.error(chalk.yellow(`[ TURSO READ ATTEMPT ${attempts}/${RETRY_CONFIG.MAX_ATTEMPTS} GAGAL ]: `), err.message);
-          if (attempts >= RETRY_CONFIG.MAX_ATTEMPTS) {
-            console.error(chalk.red("[ TURSO READ GAGAL TOTAL ] Fallback beralih ke Database Lokal."));
-            break;
-          }
-          await new Promise(r => setTimeout(r, 1e3 * attempts));
+      try {
+        let rows = await remoteLoad(client);
+        if (rows.length && localDirty()) { // Turso sempat mati dan ada perubahan lokal → lokal menang, dorong ke Turso
+          const local = { ...EMPTY(), ...readFromSqlite() };
+          const { next } = writeToSqlite(local);
+          remoteFullSync = true; await remoteFlush(client, next); localDirty(false);
+          console.log(chalk.green(`[ DATABASE ] Perubahan offline disinkronkan ke Turso (${next.size} baris).`));
+          remoteState = "online"; return local;
         }
+        if (!rows.length) { // Turso masih kosong → isi dari snapshot Turso lama / SQLite lokal / database.json
+          let seed = null, from = "";
+          try { const r = await client.execute({ sql: "SELECT value FROM bot_db WHERE key = ?", args: ["data"] }); if (r.rows[0]?.value) { seed = JSON.parse(r.rows[0].value); from = "snapshot Turso lama"; } } catch {}
+          if (!seed && sqliteCount() > 0) { seed = readFromSqlite(); from = "SQLite lokal"; }
+          if (!seed) { seed = readLegacyJson(); from = "database.json"; }
+          if (seed) {
+            const { next } = writeToSqlite({ ...EMPTY(), ...seed }); // normalisasi + cache lokal
+            remoteFullSync = true; await remoteFlush(client, next); localDirty(false);
+            console.log(chalk.green(`[ DATABASE ] Turso diisi dari ${from} (${next.size} baris).`));
+            rows = await remoteLoad(client);
+          }
+        }
+        const data = { ...EMPTY(), ...rowsToData(rows) };
+        writeToSqlite(data); // cache lokal = salinan Turso (dipakai bila Turso mati)
+        remote.clear(); for (const r of rows) remote.set(r.col + sep + r.id, r.value);
+        remoteState = "online";
+        console.log(chalk.green(`[ DATABASE ] Memuat data dari Turso (${rows.length} baris); fallback lokal: ${path.relative(process.cwd(), SQLITE_PATH)}.`));
+        return data;
+      } catch (err) {
+        remoteState = "offline"; remoteFullSync = true;
+        console.error(chalk.red(`[ TURSO TIDAK TERJANGKAU ] ${err.message} — fallback ke database lokal, sinkron otomatis saat Turso kembali.`));
       }
     }
-    const localData = readFromLocalFile();
-    return {
-      user: localData.user || {},
-      group: localData.group || {},
-      cmd: localData.cmd || {},
-      stats: localData.stats || {},
-      totalHits: localData.totalHits || 0,
-      ...localData
-    };
+    if (sqliteCount() === 0) { const m = await migrateToSqlite(); if (m.migrated) console.log(chalk.green(`[ DATABASE ] Data lama (${m.from}) dipindah ke SQLite (${m.rows} baris).`)); }
+    const data = { ...EMPTY(), ...readFromSqlite() };
+    console.log(chalk.green(`[ DATABASE ] ${client ? "Mode fallback — " : ""}SQLite lokal: ${path.relative(process.cwd(), SQLITE_PATH)} (${lastWritten.size} baris).`));
+    return data;
   },
+  status() { return { mode: remoteState, pending: remoteFullSync || Boolean(RETRY_CONFIG.pendingData) }; },
   write(data) {
     if (writeTimeout) clearTimeout(writeTimeout);
     writeTimeout = setTimeout(async () => {
@@ -349,44 +416,20 @@ const db = {
   },
   async writeImmediate(data) {
     const payload = data || global.db || {};
-    let serialized;
-    try {
-      serialized = safeStringify(payload, 2);
-    } catch (serializeErr) {
-      console.error(chalk.red("[ DB SERIALIZE ERROR ]:"), serializeErr.message);
-      return;
-    }
+    let next;
+    try { ({ next } = writeToSqlite(payload)); } catch (e) { console.error(chalk.red("[ SQLITE WRITE ERROR ]:"), e.message); return; }
     const client = getTursoClient();
     if (!client) {
-      writeToLocalFile(serialized);
+      if (tursoBroken) { remoteState = "offline"; remoteFullSync = true; try { localDirty(true); } catch {} RETRY_CONFIG.pendingData = payload; db.scheduleRetry(); }
       return;
     }
-    writeToLocalFile(serialized);
-    let success = false;
-    let attempts = 0;
-    while (attempts < RETRY_CONFIG.MAX_ATTEMPTS) {
-      try {
-        await initTursoTable(client);
-        await client.execute({
-          sql: `
-            INSERT INTO bot_db (key, value)
-            VALUES (?, ?)
-            ON CONFLICT(key) DO UPDATE SET value = excluded.value
-          `,
-          args: ["data", serialized]
-        });
-        success = true;
-        break;
-      } catch (err) {
-        attempts++;
-        console.error(chalk.yellow(`[ TURSO WRITE ATTEMPT ${attempts}/${RETRY_CONFIG.MAX_ATTEMPTS} ]: `), err.message);
-        if (attempts < RETRY_CONFIG.MAX_ATTEMPTS) {
-          await new Promise(r => setTimeout(r, 600 * attempts));
-        }
-      }
-    }
-    if (!success) {
-      console.warn(chalk.yellow("[ TURSO BUSY/ERROR ] Penulisan ditunda (skip). Akan dicoba kembali otomatis di background..."));
+    try {
+      const n = await remoteFlush(client, next);
+      if (remoteState === "offline") console.log(chalk.green(`[ TURSO ] Tersambung kembali, ${n} perubahan disinkronkan.`));
+      remoteState = "online"; RETRY_CONFIG.pendingData = null; localDirty(false);
+    } catch (err) {
+      if (remoteState !== "offline") console.warn(chalk.yellow(`[ TURSO OFFLINE ] ${err.message} — data aman di SQLite lokal, dicoba lagi otomatis.`));
+      remoteState = "offline"; remoteFullSync = true; try { localDirty(true); } catch {}
       RETRY_CONFIG.pendingData = payload;
       db.scheduleRetry();
     }
@@ -404,7 +447,7 @@ const db = {
       } catch (e) {
         console.error(chalk.red("[ RETRY QUEUE FAILED ]:"), e.message);
       }
-    }, RETRY_CONFIG.BASE_DELAY * 2);
+    }, 15e3);
   },
   ensureUser(jid, name = "User") {
     if (!global.db) return;

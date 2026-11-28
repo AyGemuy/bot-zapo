@@ -35,6 +35,12 @@ app.config = {
     port: undefined,
     token: undefined
   },
+  // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
+  // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
+  pairing: {
+    number: "",
+    mode: "code"
+  },
   anticall: true,
   anticallBlock: false,
   antiBot: false,

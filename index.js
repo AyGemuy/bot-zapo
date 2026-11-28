@@ -1,5 +1,4 @@
 import { app } from "./core/state.js";
-import readline from "readline";
 import { createNoopLogger, createPinoLogger } from "zapo-js";
 import qrcode from "qrcode-terminal";
 import axios from "axios";
@@ -9,7 +8,6 @@ import os from "os";
 import JSZip from "jszip";
 import { attachVoipUI } from "./core/voip-ui.js";
 import { installLogCapture } from "./core/logger.js";
-import { autoMigrateMain, autoMigrateJadibots } from "./core/migrate-baileys.js";
 import { startWebServer } from "./server/index.js";
 import {
   makeWASocket,
@@ -298,23 +296,14 @@ process.on("uncaughtException", (err, origin) => {
 process.on("unhandledRejection", (reason, promise) => {
   logDetailedCrash("Unhandled Promise Rejection", reason);
 });
-const ask = (prompt, timeoutMs = 0, fallback = "") => new Promise(resolve => {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-  });
-  let timer = null;
-  if (timeoutMs) timer = setTimeout(() => {
-    console.log(chalk.gray(`\n   (tidak ada jawaban ${timeoutMs / 1e3}s → default: ${fallback || "-"})`));
-    rl.close();
-    resolve(fallback);
-  }, timeoutMs);
-  rl.question(prompt, ans => {
-    clearTimeout(timer);
-    rl.close();
-    resolve(ans);
-  });
-});
+const MSG_LABELS = {
+  conversation: "TEKS", extendedTextMessage: "TEKS", imageMessage: "GAMBAR", videoMessage: "VIDEO", ptvMessage: "VIDEO NOTE", audioMessage: "AUDIO",
+  stickerMessage: "STIKER", documentMessage: "DOKUMEN", documentWithCaptionMessage: "DOKUMEN", contactMessage: "KONTAK", contactsArrayMessage: "KONTAK",
+  locationMessage: "LOKASI", liveLocationMessage: "LIVE LOKASI", pollCreationMessage: "POLL", pollCreationMessageV2: "POLL", pollCreationMessageV3: "POLL",
+  pollUpdateMessage: "VOTE POLL", reactionMessage: "REAKSI", viewOnceMessage: "VIEW ONCE", viewOnceMessageV2: "VIEW ONCE", viewOnceMessageV2Extension: "VIEW ONCE",
+  albumMessage: "ALBUM", eventMessage: "EVENT", buttonsResponseMessage: "BALASAN TOMBOL", listResponseMessage: "BALASAN LIST", interactiveResponseMessage: "BALASAN INTERAKTIF",
+  templateButtonReplyMessage: "BALASAN TOMBOL", stickerPackMessage: "PAKET STIKER", groupInviteMessage: "UNDANGAN GRUP", productMessage: "PRODUK", orderMessage: "ORDER"
+};
 const PAIRING_NUMBER_FILE = path.resolve("data", "pairing-number.txt");
 const normalizePairingNumber = v => {
   let n = String(v ?? "").replace(/\D/g, "");
@@ -598,19 +587,6 @@ async function createSessionZip(sessionDir) {
         if (app.config?.debug) logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => logger);
         if (!zapoStore) zapoStore = await createZapoStore({ file: path.join(sessionDir, "zapo.sqlite") });
         app.stores.zapo = zapoStore;
-        app.runtime.migration = await autoMigrateMain({ store: zapoStore, sessionDir, log: m => console.log(chalk.cyan("[ MIGRASI ] ") + m) });
-        if (app.runtime.migration.status === "migrated") {
-          console.log(chalk.green(`[ MIGRASI ] Sesi Baileys → zapo-js berhasil: ${app.runtime.migration.account} (file lama dicadangkan di ${app.runtime.migration.legacyBackup}/)`));
-        } else if (app.runtime.migration.status === "failed") {
-          console.log(chalk.red(`[ MIGRASI ] Gagal: ${app.runtime.migration.error} — lanjut ke pairing biasa.`));
-        }
-        if (!app.runtime.jadiMigrated) {
-          app.runtime.jadiMigrated = true;
-          try {
-            const res = await autoMigrateJadibots({ store: await getSharedStore(), jadibotDir: JADIBOT_DIR, setRegistered, log: m => console.log(chalk.cyan("[ MIGRASI ] ") + m) });
-            for (const r of res) console.log(chalk.gray(`[ MIGRASI ] jadibot ${r.number}: ${r.status}${r.error ? " — " + r.error : ""}`));
-          } catch (e) { console.log(chalk.red("[ MIGRASI ] jadibot gagal:"), e?.message || e); }
-        }
         let mediaProcessor;
         try {
           const mu = await import("@zapo-js/media-utils");
@@ -635,6 +611,12 @@ async function createSessionZip(sessionDir) {
       const savedCreds = await zapoStore.session("main_session").auth.load().catch(() => null);
       const isRegistered = Boolean(savedCreds?.meJid);
       app.runtime.pairing.registered = isRegistered;
+      if (!sock._sessionLogged) {
+        sock._sessionLogged = true;
+        console.log(isRegistered
+          ? chalk.green(`[ SESSION ] Sesi ditemukan (${String(savedCreds.meJid).split("@")[0].split(":")[0]}) — langsung login, tanpa pairing/QR.`)
+          : chalk.yellow(`[ SESSION ] Belum ada sesi — memulai ${knownPairingNumber() ? "pairing code otomatis" : "login baru (isi pairing.number di config atau lewat /start)"}.`));
+      }
       if (!sock._webHooks) {
         sock._webHooks = true;
         sock.client.on("auth_pairing_required", () => { app.runtime.pairing.required = true; });
@@ -715,16 +697,8 @@ async function createSessionZip(sessionDir) {
       enrichSockUser();
       if (pairing && !sock._pairingHooked) {
         sock._pairingHooked = true;
-        const askNumber = async () => {
-          // urutan sumber nomor: env > config > tersimpan (dashboard) > tanya di konsol
-          let n = knownPairingNumber();
-          if (!n) {
-            console.log(chalk.gray(`\n–  Pairing Code`));
-            console.log(chalk.gray(`   Dashboard: buka /start lalu masukkan nomor — atau ketik nomor di sini.`));
-            n = normalizePairingNumber(await ask(chalk.gray("   Nomor WhatsApp bot (contoh: 628xxx, kosongkan = lewat dashboard): "), 90e3, ""));
-          }
-          return n;
-        };
+        // nomor dari config.pairing.number (atau PAIRING_NUMBER / tersimpan dari dashboard) — tanpa input console
+        const askNumber = async () => knownPairingNumber();
         const requestCode = async number => {
           let code = await sock.requestPairingCode(number);
           code = code?.match(/.{1,4}/g)?.join("-") || code;
@@ -746,13 +720,31 @@ async function createSessionZip(sessionDir) {
           }, 170e3);
           refreshTimer.unref?.();
         };
+        // langsung minta kode begitu transport tersambung — tidak menunggu QR/pair-device dari server
+        sock._pairNow = async () => {
+          const number = knownPairingNumber();
+          if (!number || sock._pairingAsked) return;
+          sock._pairingAsked = true;
+          const t0 = Date.now();
+          while (Date.now() - t0 < 30e3 && !app.runtime.pairing.registered && sock === currentSock) {
+            try {
+              await requestCode(number);
+              scheduleRefresh(number);
+              return;
+            } catch (e) {
+              if (!/connect|credential|not ready|closed/i.test(String(e?.message || e))) { console.error(chalk.red(`[ PAIRING ERROR ]`), e?.message || e); break; }
+              await sleep(250);
+            }
+          }
+          sock._pairingAsked = false; // gagal/timeout → auth_pairing_required di bawah jadi cadangan
+        };
         sock.client.on("auth_pairing_required", async () => {
           if (sock._pairingAsked) return;
           sock._pairingAsked = true;
           const number = await askNumber();
           if (!number) {
             sock._pairingAsked = false;
-            console.log(chalk.yellow(`[ PAIRING ] Menunggu nomor dari dashboard web (/start).`));
+            console.log(chalk.yellow(`[ PAIRING ] Isi nomor di core/config.js → pairing.number, atau masukkan lewat dashboard web (/start).`));
             return;
           }
           try {
@@ -802,7 +794,6 @@ async function createSessionZip(sessionDir) {
         mainSock = null;
         zapoStore = null;
         app.stores.zapo = null;
-        app.runtime.migration = null;
         selectedPairing = null;
         authFailCount = 0;
         Object.assign(app.runtime.pairing, { registered: false, qr: null, required: false, code: null });
@@ -852,13 +843,12 @@ async function createSessionZip(sessionDir) {
             if (now - lastAuthFailAt > 18e4) authFailCount = 0;
             lastAuthFailAt = now;
             authFailCount++;
-            const migrated = app.runtime.migration?.status === "migrated";
             // failure_not_authorized bisa sesaat (hiccup server): coba sekali lagi sebelum menyimpulkan sesi tidak valid
             if (why === "failure_not_authorized" && authFailCount < 2) {
               console.log(chalk.yellow(`[ SESSION ] WhatsApp menolak login (${why}). Mencoba sekali lagi dalam 8 detik...`));
               return reconnect(8e3);
             }
-            console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).` + (migrated ? " Sesi hasil migrasi Baileys ditolak WhatsApp — kemungkinan sesi lama sudah tidak valid/ter-logout." : "")));
+            console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).`));
             return repairSession();
           }
           if (reason === DisconnectReason.restartRequired || reason === 515) {
@@ -1022,6 +1012,20 @@ timeZone: "Asia/Jakarta"
             const _hasPrefix = _text && _prefixes.some(p => _text.startsWith(p));
             const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() || "";
             const _isNoprefix = Boolean(app.config?.noprefix && loader?.getCommand?.(_firstWord));
+            // Log SEMUA jenis pesan masuk (stiker, audio/VN, gambar, video, dokumen, kontak, lokasi, poll, dst.) — perintah dicatat oleh handler.
+            if (app.config?.logMessages !== false && !(_hasPrefix || _isNoprefix)) {
+              try {
+                const _t = ctx.msgType || Object.keys(rawMessageObj || {}).find(k => k !== "messageContextInfo") || "unknown";
+                const _inner = rawMessageObj?.[_t] || {};
+                const _label = MSG_LABELS[_t] || String(_t).replace(/Message(V\d+)?$/, "").toUpperCase() || "PESAN";
+                const _tag = _t === "audioMessage" && _inner.ptt ? "VOICE NOTE" : _t === "stickerMessage" && _inner.isAnimated ? "STIKER GIF" : _label;
+                const _num = String(decodeJid(senderRaw) || "").split("@")[0].split(":")[0];
+                const _prev = _text ? chalk.gray(" “" + _text.replace(/\s+/g, " ").slice(0, 60) + (_text.length > 60 ? "…" : "") + "”") : "";
+                const _dur = _inner.seconds ? chalk.gray(` ${_inner.seconds}s`) : "";
+                const _t0 = new Date().toLocaleTimeString("id-ID", { hour12: false });
+                console.log(`${chalk.gray(`[ ${_t0} ]`)} ${isGroup ? chalk.black.bgBlue(" GROUP ") : chalk.black.bgMagenta(" PRIVATE ")}${msg.key.fromMe ? chalk.black.bgYellow(" ME ") : ""} ➔ ${chalk.cyanBright.bold(_tag)}${_dur}${_prev} ${chalk.gray("from")} ${chalk.white(ctx.pushName || ctx.pushname || "Unknown")}${chalk.gray(` (${_num})`)}`);
+              } catch {}
+            }
             if ((_hasPrefix || _isNoprefix) && app.config?.autoTyping && !msg.key.fromMe) {
               sock.sendPresenceUpdate("composing", jid).catch(() => {});
               _presenceActive = true;
@@ -1617,6 +1621,7 @@ timeZone: "Asia/Jakarta"
 
       detachAllEvents.ready = true;
       try {
+        sock._pairNow?.().catch(() => {}); // paralel dengan connect(): kode pairing tidak menunggu QR
         await sock.connect();
       } catch (e) {
         console.error(chalk.red("[ CONNECT ERROR ]"), e?.message || e);

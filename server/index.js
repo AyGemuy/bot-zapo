@@ -43,10 +43,10 @@ function sendJson(res, status, data, extra = {}) {
   res.writeHead(status, { ...SECURITY, "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(body), ...extra });
   res.end(body);
 }
-function readBody(req) {
+function readBody(req, max = 65536) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on("data", c => { size += c.length; if (size > 65536) { reject(new HttpError(413, "Body terlalu besar")); req.destroy(); } else chunks.push(c); });
+    req.on("data", c => { size += c.length; if (size > max) { reject(new HttpError(413, "Body terlalu besar")); req.destroy(); } else chunks.push(c); });
     req.on("end", () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf-8")) : {}); } catch { reject(new HttpError(400, "JSON tidak valid")); } });
     req.on("error", reject);
   });
@@ -109,7 +109,7 @@ async function route(req, res) {
     const m = r.re.exec(p);
     if (!m) continue;
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-    const body = req.method === "GET" ? {} : await readBody(req);
+    const body = req.method === "GET" ? {} : await readBody(req, p === "/api/send" ? 48 * 1048576 : 65536);
     const out = await r.handler({ req, url, params, body, query: Object.fromEntries(url.searchParams) });
     return sendJson(res, 200, out);
   }

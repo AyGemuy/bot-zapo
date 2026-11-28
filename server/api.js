@@ -30,6 +30,7 @@ const SETTINGS_FILE = path.resolve("data", "runtime-settings.json");
 export const TOGGLES = {
   anticall: "Tolak panggilan masuk otomatis", anticallBlock: "Blokir penelepon (anticall)", voipAutoAnswer: "Jawab panggilan 1:1 otomatis (jika anticall mati)",
   autoRead: "Tandai pesan dibaca otomatis", autoTyping: "Indikator mengetik otomatis", autoBio: "Update bio otomatis",
+  logMessages: "Catat semua jenis pesan masuk di log (stiker, audio, gambar, dll.)",
   self: "Mode self (hanya owner)", maintenance: "Mode maintenance", noprefix: "Perintah tanpa prefix", antiBot: "Anti bot"
 };
 export function loadRuntimeSettings() {
@@ -68,10 +69,30 @@ export function status() {
       jadibot: jb.length, jadibotOnline: jb.filter(b => b.status === "ONLINE").length
     },
     zapo: { version: getZapoVersion(), voip: Boolean(s?.client?.voip) },
-    migration: app.runtime.migration,
     web: app.runtime.web
   };
 }
+
+/* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
+const HIST_MAX = 60, history = [], logTotals = { info: 0, ok: 0, warn: 0, error: 0 };
+let bucket = { info: 0, ok: 0, warn: 0, error: 0 }, sampler = null, lastCpu = process.cpuUsage(), lastT = Date.now();
+const onStatLog = e => { const l = e?.level in logTotals ? e.level : "info"; logTotals[l]++; bucket[l]++; };
+function sample() {
+  const now = Date.now(), c = process.cpuUsage(), dt = Math.max(now - lastT, 1);
+  const cpu = Math.min(100, ((c.user - lastCpu.user + c.system - lastCpu.system) / 1000) / dt * 100);
+  lastCpu = c; lastT = now;
+  const m = process.memoryUsage();
+  history.push({ t: now, rss: m.rss, heap: m.heapUsed, cpu, load: os.loadavg()[0], logs: bucket });
+  bucket = { info: 0, ok: 0, warn: 0, error: 0 };
+  if (history.length > HIST_MAX) history.shift();
+}
+export function startStatsSampler() {
+  if (sampler) return;
+  logBus.on("log", onStatLog); sample();
+  sampler = setInterval(sample, 5000); sampler.unref?.();
+}
+export function stopStatsSampler() { if (sampler) { clearInterval(sampler); sampler = null; logBus.off("log", onStatLog); } }
+export function stats() { if (!history.length) sample(); return { status: status(), history: history.slice(), logTotals: { ...logTotals } }; }
 
 /* ---------- logs ---------- */
 export const logs = ({ query }) => ({ logs: getLogs({ since: +query.since || 0, limit: Math.min(+query.limit || 500, 2000), level: query.level, q: query.q }) });
@@ -83,8 +104,6 @@ function listBackups() {
   const root = path.resolve(".");
   try {
     for (const f of fs.readdirSync(root)) if (/^session\.removed-\d+$/.test(f)) out.push({ name: f, at: +f.split("-")[1], kind: "sesi dipindah (logout/401)" });
-    const sd = path.resolve("session");
-    for (const f of fs.existsSync(sd) ? fs.readdirSync(sd) : []) if (/^legacy-baileys-\d+$/.test(f)) out.push({ name: `session/${f}`, at: +f.split("-")[2], kind: "cadangan Baileys (hasil migrasi)" });
   } catch {}
   return out.sort((a, b) => b.at - a.at);
 }
@@ -101,7 +120,7 @@ export function session() {
       code: p.code, codeAgeSec: p.code ? Math.floor((Date.now() - p.codeAt) / 1000) : null,
       knownNumber: known ? maskNumber(known) : null, auto: Boolean(known)
     },
-    migration: app.runtime.migration, backups: listBackups()
+    backups: listBackups()
   };
 }
 export async function sessionQr() {
@@ -246,7 +265,7 @@ export function userAction({ params, body }) {
 export function settings() {
   const c = app.config || {};
   return {
-    toggles: Object.entries(TOGGLES).map(([key, label]) => ({ key, label, value: Boolean(c[key]) })),
+    toggles: Object.entries(TOGGLES).map(([key, label]) => ({ key, label, value: key === "logMessages" ? c[key] !== false : Boolean(c[key]) })),
     info: { name: c.name, version: c.version, footer: c.footer, owner: (c.owner || []).map(o => String(o).replace(/(\d{4})\d+(\d{3})/, "$1•••$2")), cooldown: c.cooldown, defaultLimit: c.defaultLimit },
     web: app.runtime.web, env: { node: process.version, tz: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone }
   };
@@ -259,42 +278,90 @@ export function settingSet({ body }) {
   return settings();
 }
 
-/* ---------- kirim pesan cepat ---------- */
+/* ---------- kirim pesan: SEMUA jenis, tanpa filter ---------- */
+// body: { to, type, text, caption, url | data(base64) | dataUrl, mimetype, fileName, ptt, viewOnce, gif,
+//         latitude, longitude, name, address, contacts:[{name,number}], poll:{name,options,selectableCount},
+//         react:{id, emoji, fromMe, participant}, raw:{…proto.IMessage}, quoted:{id,fromMe,participant,text}, mentions:[…] }
+// type: auto | text | image | video | audio | voice | sticker | document | ptv | location | contact | poll | react | raw
+const MIME_BY_EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mkv: "video/x-matroska", webm: "video/webm", mov: "video/quicktime", mp3: "audio/mpeg", ogg: "audio/ogg; codecs=opus", opus: "audio/ogg; codecs=opus", m4a: "audio/mp4", wav: "audio/wav", pdf: "application/pdf" };
+function parseSource(body) {
+  let mime = body.mimetype || "", buf = null;
+  if (body.dataUrl) { const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(String(body.dataUrl)); if (!m) bad("dataUrl tidak valid."); mime = mime || m[1] || ""; buf = Buffer.from(m[3], m[2] ? "base64" : "utf8"); }
+  else if (body.data) buf = Buffer.from(String(body.data), "base64");
+  if (buf) return { value: buf, mime };
+  if (body.url) { const u = String(body.url).trim(); if (!/^https?:\/\//i.test(u)) bad("URL harus http(s)."); return { value: { url: u }, mime }; }
+  return null;
+}
+function detectType(body, src) {
+  const mime = String(src?.mime || "").toLowerCase(), name = String(body.fileName || body.url || "").toLowerCase().split("?")[0];
+  const ext = name.split(".").pop();
+  const m = mime || MIME_BY_EXT[ext] || "";
+  if (m === "image/webp" && (body.sticker || ext === "webp")) return "sticker";
+  if (m.startsWith("image/")) return "image";
+  if (m.startsWith("video/")) return "video";
+  if (m.startsWith("audio/")) return "audio";
+  return "document";
+}
+export function buildSendContent(body) {
+  let type = String(body.type || "auto").toLowerCase();
+  const src = parseSource(body);
+  const text = body.text != null ? String(body.text) : "";
+  if (type === "auto") type = src ? detectType(body, src) : body.raw ? "raw" : body.poll ? "poll" : body.contacts ? "contact" : body.latitude != null ? "location" : body.react ? "react" : "text";
+  const mimeOf = d => body.mimetype || src?.mime || MIME_BY_EXT[String(body.fileName || body.url || "").toLowerCase().split("?")[0].split(".").pop()] || d;
+  let c;
+  switch (type) {
+    case "text": if (!text) bad("Teks wajib diisi."); c = { text }; break;
+    case "image": case "video": case "sticker": case "document": {
+      if (!src) bad("Sumber file (url / data) wajib untuk tipe " + type + ".");
+      c = { [type]: src.value }; const mt = mimeOf(""); if (mt) c.mimetype = mt;
+      if (text && type !== "sticker") c.caption = text;
+      if (type === "document") c.fileName = body.fileName || String(body.url || "file").split("/").pop().split("?")[0] || "file";
+      if (type === "video" && body.gif) c.gifPlayback = true;
+      break;
+    }
+    case "ptv": if (!src) bad("Sumber file wajib."); c = { video: src.value, ptv: true, mimetype: mimeOf("video/mp4") }; break;
+    case "audio": case "voice": {
+      if (!src) bad("Sumber file wajib untuk audio.");
+      c = { audio: src.value, mimetype: mimeOf("audio/mpeg") };
+      if (type === "voice" || body.ptt) { c.ptt = true; if (!/opus|ogg/i.test(c.mimetype)) c.mimetype = "audio/ogg; codecs=opus"; }
+      break;
+    }
+    case "location": {
+      const lat = Number(body.latitude), lng = Number(body.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) bad("latitude/longitude tidak valid.");
+      c = { location: { degreesLatitude: lat, degreesLongitude: lng, name: body.name || undefined, address: body.address || undefined } }; break;
+    }
+    case "contact": {
+      const list = (body.contacts || []).map(x => ({ displayName: String(x.name || x.number), vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replace(/\n/g, " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD` }));
+      if (!list.length) bad("Kontak kosong."); c = { contacts: { displayName: list[0].displayName, contacts: list } }; break;
+    }
+    case "poll": {
+      const p = body.poll || {}; const opts = (p.options || []).map(String).filter(Boolean);
+      if (!p.name || opts.length < 2) bad("Poll butuh judul dan minimal 2 opsi.");
+      c = { poll: { name: String(p.name), values: opts, selectableCount: Math.max(1, +p.selectableCount || 1) } }; break;
+    }
+    case "react": {
+      const r = body.react || {}; if (!r.id) bad("react.id (ID pesan) wajib.");
+      c = { react: { text: String(r.emoji ?? "👍"), key: { remoteJid: null, id: r.id, fromMe: !!r.fromMe, participant: r.participant } } }; break;
+    }
+    case "raw": if (!body.raw || typeof body.raw !== "object") bad("raw harus objek proto.IMessage."); c = body.raw; break;
+    default: bad("Tipe pesan tidak dikenal: " + type);
+  }
+  if (body.viewOnce && c.react == null) c.viewOnce = true;
+  if (Array.isArray(body.mentions) && body.mentions.length) c.mentions = body.mentions.map(m => (String(m).includes("@") ? m : `${digits(m)}@s.whatsapp.net`));
+  return { type, content: c };
+}
 export async function send({ body }) {
   const s = sock();
   if (!s || !s.client?.getState?.().connected) bad("Bot belum terhubung.", 503);
-  const text = String(body.text ?? "").trim();
-  if (!text || text.length > 4000) bad("Teks wajib diisi (maks 4000 karakter).");
   let to = String(body.to || "").trim();
   if (!to.includes("@")) { const n = digits(to); if (n.length < 8) bad("Tujuan tidak valid."); to = `${n}@s.whatsapp.net`; }
-  const r = await s.sendMessage(to, { text });
-  return { ok: true, id: r?.key?.id, to };
-}
-
-/* ---------- stats (riwayat ringan untuk grafik live) ---------- */
-const HISTORY = [];
-const HISTORY_MAX = 180; // 180 sampel × 5 dtk = 15 menit
-const logCount = { info: 0, warn: 0, error: 0, ok: 0 };
-const logTotal = { info: 0, warn: 0, error: 0, ok: 0 };
-let sampler = null, lastCpu = process.cpuUsage(), lastCpuAt = Date.now();
-export function startStatsSampler() {
-  if (sampler) return;
-  logBus.on("log", e => { if (e.level in logCount) { logCount[e.level]++; logTotal[e.level]++; } });
-  const sample = () => {
-    const m = process.memoryUsage(), now = Date.now();
-    const cpu = process.cpuUsage(lastCpu), dt = Math.max(1, now - lastCpuAt) * 1000;
-    const cpuPct = Math.min(100, Math.round(((cpu.user + cpu.system) / dt) * 1000) / 10);
-    lastCpu = process.cpuUsage(); lastCpuAt = now;
-    HISTORY.push({ t: now, rss: m.rss, heap: m.heapUsed, load: os.loadavg()[0], cpu: cpuPct, logs: { ...logCount } });
-    for (const k of Object.keys(logCount)) logCount[k] = 0;
-    if (HISTORY.length > HISTORY_MAX) HISTORY.shift();
-  };
-  sample();
-  sampler = setInterval(sample, 5000);
-  sampler.unref?.();
-}
-export function stopStatsSampler() { clearInterval(sampler); sampler = null; }
-export function stats() {
-  const s = status();
-  return { now: Date.now(), history: HISTORY, logTotals: { ...logTotal }, status: { connection: s.connection, uptimeSec: s.uptimeSec, counts: s.counts, memory: s.memory, load: s.load, system: s.system } };
+  const { type, content } = buildSendContent(body);
+  if (content.react) content.react.key.remoteJid = to;
+  const options = {};
+  if (body.quoted?.id) options.quoted = { key: { remoteJid: to, id: String(body.quoted.id), fromMe: !!body.quoted.fromMe, participant: body.quoted.participant }, message: { conversation: String(body.quoted.text || " ") } };
+  try {
+    const r = await s.sendMessage(to, content, options);
+    return { ok: true, id: r?.key?.id, to, type };
+  } catch (e) { bad(`Gagal mengirim (${type}): ${e?.message || e}`, 502); }
 }

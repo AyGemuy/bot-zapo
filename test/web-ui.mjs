@@ -14,7 +14,6 @@ app.config = { name: "UjiBot", owner: ["6281234567890"], anticall: true, web: {}
 app.db = { user: { "6285550001111@s.whatsapp.net": { name: "<script>alert(1)</script>Alice", exp: 5, premium: { status: true } } }, group: { "1203@g.us": { name: "<b>Grup</b>", antilink: true } } };
 app.runtime.loader = { commandMap: new Map([["ping", cmd], ["p", cmd]]) };
 app.runtime.pairing.qr = "2@abc,def,ghi,jkl"; app.runtime.pairing.qrAt = Date.now(); app.runtime.pairing.registered = false;
-app.runtime.migration = { status: "migrated", account: "62812:1@s.whatsapp.net", at: Date.now(), legacyBackup: "legacy-baileys-1" };
 await startWebServer();
 const base = `http://127.0.0.1:${process.env.PORT}`;
 const login = await fetch(`${base}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: process.env.WEB_TOKEN }) });
@@ -48,7 +47,7 @@ async function openPage(p) {
 for (const [p, name, check] of [
   ["/", "Dashboard", d => /Online|connecting|starting/.test(d.querySelector("#cards")?.textContent || "") === false ? d.querySelectorAll("#cards .card").length >= 5 : d.querySelectorAll("#cards .card").length >= 5],
   ["/logs", "Live Log", d => d.querySelector("#log") && d.querySelector("#st").textContent === "live"],
-  ["/start", "Start & Pairing", d => d.querySelector("#qrbox img")?.src.startsWith("data:image/png") && /Dimigrasikan/.test(d.querySelector("#mig").textContent) && d.querySelector("#pf")],
+  ["/start", "Start & Pairing", d => d.querySelector("#qrbox img")?.src.startsWith("data:image/png") && d.querySelector("#mig") && d.querySelector("#pf")],
   ["/stats", "Stats", d => d.querySelectorAll("#kpis .card").length >= 6 && d.querySelector("#cMem svg")],
   ["/jadibot", "Jadibot", d => d.querySelector("#rows")?.textContent.includes("Belum ada jadibot")],
   ["/commands", "Perintah", d => d.querySelector("#rows")?.textContent.includes("ping") && d.querySelector("#cnt").textContent.includes("1 / 1")],

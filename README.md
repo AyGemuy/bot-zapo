@@ -1,17 +1,15 @@
-# Migrasi Baileys → zapo-js
+# Wudysoft — full zapo-js
 
-Mesin WhatsApp diganti total dari `@whiskeysockets/baileys` ke **zapo-js** (WhatsApp Web protocol, store SQLite).
+Bot berjalan sepenuhnya di atas **zapo-js** (WhatsApp Web protocol, store SQLite). Paket Baileys dan fitur migrasi sesi sudah dihapus.
 **Perintah, plugin, template `execute(sock, ctx, msg)`, dan objek `ctx` tidak berubah** — 405 plugin dimuat apa adanya.
 
 ## Cara pakai
 ```bash
 npm install
 # (opsional) bawa sesi lama TANPA scan ulang — jalankan saat bot mati:
-npm run migrate-session      # session/ -> main_session, session_jadibot/<no>/ -> jadibot_<no>
 npm start
 ```
 Sesi baru disimpan di `session/zapo.sqlite` (jangan dihapus/dibagikan: berisi kunci perangkat).
-Tanpa migrasi, bot meminta QR/pairing code seperti biasa. Simpan folder Baileys lama sebagai cadangan.
 
 ## Bagaimana "template tetap sama" dicapai
 `core/wa/` adalah lapisan yang menggantikan Baileys; semua `import ... from "@whiskeysockets/baileys"` kini menunjuk ke `core/wa/index.js`.
@@ -56,17 +54,12 @@ Bot kini menjalankan server HTTP bawaan (tanpa framework) saat start: `Dashboard
 |---|---|
 | `/` Dashboard | status koneksi, akun, uptime, RAM, jumlah user/grup/perintah/jadibot, kirim pesan cepat, log terbaru |
 | `/logs` Live Log | stream real-time (SSE), filter level, cari, jeda, unduh, bersihkan; warna ANSI; token/rahasia otomatis disamarkan |
-| `/pairing` Sesi & Pairing | **QR login & pairing code dari browser**, reconnect, *logout & pairing ulang* (sesi dipindah ke cadangan), info migrasi & cadangan |
+| `/pairing` Sesi & Pairing | **QR login & pairing code dari browser**, reconnect, *logout & pairing ulang* (sesi dipindah ke cadangan) & cadangan |
 | `/jadibot` | tambah (pairing code / QR), pantau, restart, stop, hapus sub-bot |
 | `/commands` | semua perintah per kategori + pencarian |
 | `/groups` | grup (live dari WhatsApp atau dari database) |
 | `/users` | cari user, premium/banned, ban/unban |
 | `/settings` | saklar runtime (anticall, voipAutoAnswer, autoRead, self, maintenance, …) disimpan di `data/runtime-settings.json` |
-
-## Auto-migrasi Baileys → zapo
-Saat boot, bila belum ada sesi zapo **dan** ada `session/creds.json` Baileys, bot memigrasikannya otomatis (`core/migrate-baileys.js`), memverifikasi hasilnya, lalu memindahkan file lama ke `session/legacy-baileys-<waktu>/` (tidak dihapus). Sub-bot di `session_jadibot/<nomor>/` ikut dimigrasi ke `session_jadibot/jadibots.sqlite`. Bila gagal, bot lanjut ke pairing biasa (file lama tidak disentuh). Skrip manual: `npm run migrate-session`.
-
-**Penanganan 401 (`failure_not_authorized`)**: WhatsApp kadang menolak login sesaat setelah tersambung. Bot mencoba sekali lagi setelah 8 detik; bila ditolak lagi, sesi dipindah ke `session.removed-<waktu>` (bukan dihapus) dan bot **otomatis memulai pairing baru** (QR/pairing code — juga lewat dashboard) tanpa keluar dari proses. Jika sesi hasil migrasi yang ditolak, log menyebutkannya (sesi Baileys lama kemungkinan sudah ter-logout dari HP).
 
 ## Struktur state: `global.*` → `app.*`
 `core/state.js` adalah sumber kebenaran tunggal: `app.config`, `app.db`, `app.runtime.*`, `app.jadibot.*`, `app.caches.*`, `app.stores.*`, `app.sessions.*`. Seluruh core, lib, server **dan 381 plugin (4.385 referensi)** sudah diganti ke `app.*` memakai `scripts/codemod-globals.mjs` (tervalidasi: sintaks, 405 plugin termuat, e2e edit/poll lulus). Nama `global.db`, `global.bot`, dst. tetap hidup sebagai alias getter/setter ke `app`, jadi plugin baru yang masih menulis `global.db` tidak patah. Untuk plugin baru: `import { app } from "../../core/state.js"`.
@@ -75,7 +68,6 @@ Saat boot, bila belum ada sesi zapo **dan** ada `session/creds.json` Baileys, bo
 Penyebab yang ditemukan (bukan satu, tetapi rantai yang bisa menghapus sesi):
 1. zapo bisa *logout sendiri* karena alasan internal (`syncd_failure`, `*_timeout`, `storage_quota_exceeded`, …) dan secara default **menghapus kredensial dari store**. Kini `logoutStoreClear` semua `false` — zapo tidak pernah menghapus store sendiri.
 2. `index.js` menghapus seluruh folder `session/` untuk *setiap* kode 401. Kini hanya logout **permanen** (`stream_error_device_removed`, `force_logout`, `unknown_companion`, `primary_identity_key_change`, `invalid_adv_status`, `md_opt_out`, `account_locked`, `failure_not_authorized`) yang dianggap 401; logout internal → reconnect biasa. Itupun folder **dipindah** ke `session.removed-<waktu>` (bukan dihapus) sehingga bisa dipulihkan.
-3. Jadibot berbagi file SQLite dengan sesi utama, jadi menghapus sesi utama ikut menghapus sub-bot. Kini jadibot di `session_jadibot/jadibots.sqlite` (terpisah); skrip `migrate-session` ikut disesuaikan.
 4. `cleanupSessionFiles` menghapus file berukuran 0 — termasuk `zapo.sqlite-wal/-shm` yang sah 0 byte. Kini dikecualikan, begitu juga di pembersih plugin `clear-session`/`jadibot` dan `autoFixGroupSession`.
 Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal → restart penuh → online lagi tanpa QR).
 
@@ -89,10 +81,8 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 - `npm run test:e2e` — menjalankan **`index.js` asli**: QR → pairing → online → perintah dari kontak palsu (`.ping`, `.menu`, `.owner`, `.userinfo` membalas; rich-response 12 KB & kutipan utuh).
 - `E2E_EXTRA=1 npm run test:e2e .qtest` — termasuk edit-jadi-perintah dan vote poll (terenkripsi) yang memicu perintah.
 - `npm test` — `api` (44), `persist` (8), `web` (30: auth/CSRF/SSE/QR/rate-limit/traversal), `web-ui` (33: tiap halaman di jsdom, tanpa error JS & anti-XSS).
-- E2E ekstra: `E2E_RELOGIN=1` (logout dari dashboard → cadangan → QR baru → login lagi), `E2E_LEGACY=<creds.json>` (auto-migrasi sesi Baileys → online tanpa QR), `E2E_JADI=1` (API jadibot).
 - `node test/api.mjs` — 44 cek fasad (+ klasifikasi logout): semua bentuk `sendMessage`, event masuk, grup (metadata, promote, subject, pesan grup masuk).
 - Sintaks 100% file lolos; seluruh 405 plugin termuat.
-- Migrasi sesi divalidasi pada `creds.json` Anda (identitas perangkat terbaca utuh).
 
 **Belum teruji** (batasan simulator / butuh akun nyata): koneksi ke server WhatsApp asli, penerimaan pesan oleh anggota grup, `groupFetchAllParticipating`, alur Jadibot end-to-end, newsletter, interactive/native-flow di aplikasi sungguhan, dan **audio VoIP sebenarnya** (di simulator panggilan hanya sampai terkirim; fake-server tidak menjawab/berdering — hanya wiring, mute, end, dan event masuk yang terverifikasi). Coba dulu dengan nomor cadangan.
 
@@ -105,3 +95,25 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 - **Gerak**: Lenis (gulir halus) + GSAP/ScrollTrigger (kartu masuk bertahap, parallax blob, progres gulir, transisi halaman, magnetic/ripple). Library di `web/assets/vendor/` (tanpa CDN, patuh CSP). Hormati `prefers-reduced-motion`.
 - **Halaman**: `/` Dashboard, `/stats` (grafik live memori/CPU/latensi/log), `/start` (= `/pairing`) Start & Pairing, `/logs`, `/jadibot`, `/commands`, `/groups`, `/users`, `/settings`.
 - **Pairing code jadi prioritas** (QR hanya alternatif): tidak ada lagi pertanyaan yes/no. Nomor diambil dari `PAIRING_NUMBER` env → `config.pairing.number` → nomor tersimpan (`data/pairing-number.txt`, otomatis tersimpan saat pertama kali pairing) → tanya di konsol / isi di `/start`. Kode diperbarui otomatis tiap ±170 dtk (maks 5x). Paksa QR: `PAIRING_MODE=qr` atau `config.pairing.mode="qr"`.
+
+
+## Pesan masuk & kirim semua jenis pesan
+- **Log pesan masuk**: semua jenis pesan (teks, stiker, audio/voice note, gambar, video, dokumen, lokasi, kontak, poll, dll.) dicatat di Log dashboard dan konsol, bukan hanya perintah. Matikan lewat Pengaturan → `logMessages` atau `config.logMessages = false`.
+- **Kirim tanpa filter**: kartu *Kirim pesan* di Dashboard & endpoint `POST /api/send` mendukung `auto | text | image | video | ptv | audio | voice | sticker | document | location | contact | poll | react | raw`. Media dari unggahan (`dataUrl`/`data` base64, maks ±34 MB) atau `url` http(s); `auto` mendeteksi tipe dari mimetype/ekstensi. Opsi: `viewOnce`, `gif`, `ptt`, `mentions`.
+- **Login**: masukkan token dashboard, lalu pilih *Pairing code* (default) atau *QR* di halaman `/start`. `PAIRING_MODE=qr` memaksa QR.
+
+## Cara pakai (3 perintah)
+1. Isi nomor bot di `core/config.js` → `pairing.number` (mis. `"628123456789"`).
+2. `npm install`
+3. `npm run migrate` (sekali; memindahkan `data/database.json` lama ke SQLite — aman diulang, `--force` untuk menimpa)
+4. `npm run start` — kode pairing otomatis tampil di console dan halaman `/start`; tidak ada pertanyaan di console.
+
+## Database
+- **Turso = sumber utama.** `app.db` (user, group, cmd, stats, …) disimpan per-baris di Turso (tabel `rows(col,id,value)`; hanya baris yang berubah yang dikirim). Kredensial: `config.turso {url, token}` (atau env `TURSO_URL`/`TURSO_TOKEN`; `turso.enabled=false` = lokal saja).
+- **Fallback lokal:** setiap tulis juga masuk ke SQLite `data/database.sqlite`. Bila Turso tak terjangkau saat start, bot memakai data lokal; bila putus saat berjalan, tulis tetap aman di lokal dan dicoba ulang tiap 15 dtk. Perubahan offline ditandai (bertahan walau bot restart) dan otomatis disinkronkan ke Turso begitu tersambung (data lokal menang bila ada perubahan offline).
+- Pertama kali Turso kosong, diisi dari snapshot Turso lama → SQLite lokal → `database.json`. `npm run migrate` mengimpor `database.json` ke SQLite lokal (`--force` untuk menimpa).
+- Struktur `Map`/`Set`/fungsi/timer **tidak** disimpan di database — tetap di memori `app` (`app.caches`, `app.jadibot`, …).
+
+## Sesi & pairing instan
+- **Auto-deteksi sesi:** saat start bot membaca `session/zapo.sqlite`. Bila sesi ada → log `Sesi ditemukan (nomor)` dan langsung login tanpa pairing/QR. Bila belum ada → pairing otomatis memakai `pairing.number`.
+- **Pairing langsung:** kode pairing diminta begitu koneksi tersambung (paralel dengan `connect()`), tidak menunggu QR/`pair-device` dari server. `auth_pairing_required` hanya jadi cadangan.

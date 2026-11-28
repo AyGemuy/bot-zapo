@@ -87,9 +87,8 @@ async function load() {
     if (!$("#numNote")) { const p = document.createElement("p"); p.id = "numNote"; p.className = "small"; $("#pf").after(p); }
     $("#numNote").innerHTML = note;
   }
-  const m = s.migration, bk = s.backups;
-  $("#mig").innerHTML = (m?.status === "migrated" ? `<p>✓ Dimigrasikan dari Baileys: <b>${esc(m.account)}</b><br><span class="mut small">${new Date(m.at).toLocaleString("id-ID")}</span></p>` : m?.status === "failed" ? `<p class="l-error">Migrasi gagal: ${esc(m.error)}</p>` : `<p class="mut">Tidak ada migrasi pada boot ini.</p>`) +
-    (bk.length ? `<div class="tw"><table><tbody>${bk.map(b => `<tr><td>${esc(b.name)}</td><td class="mut small">${esc(b.kind)}<br>${new Date(b.at).toLocaleString("id-ID")}</td></tr>`).join("")}</tbody></table></div>` : "");
+  const bk = s.backups;
+  $("#mig").innerHTML = bk.length ? `<div class="tw"><table><tbody>${bk.map(b => `<tr><td>${esc(b.name)}</td><td class="mut small">${esc(b.kind)}<br>${new Date(b.at).toLocaleString("id-ID")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Belum ada cadangan sesi.</p>`;
 }
 $("#pf").addEventListener("submit", async e => { e.preventDefault(); await requestCode($("#num").value); });
 const reconnect = () => run(() => api("/api/session/reconnect", { method: "POST", body: {} }), "Menghubungkan ulang…");

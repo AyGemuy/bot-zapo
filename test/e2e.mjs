@@ -37,34 +37,20 @@ globalThis.__zapoOnSocket = sock => {
   sock.client.on("connection", e => console.log("[e2e] connection", e.status, e.reason || ""));
 };
 
-// stdin palsu: jawab "no" (pakai QR, bukan pairing code)
+// QR dipaksa di test (default produksi = pairing code)
+process.env.PAIRING_MODE = "qr";
 const fakeStdin = new PassThrough();
 Object.defineProperty(process, "stdin", { value: fakeStdin, configurable: true });
-const answer = setInterval(() => { if (!mainSock?.client?.getState?.().connected) { fakeStdin.write("no\n"); console.log("[e2e] stdin <- no"); } }, 4000);
+const answer = setInterval(() => { if (!mainSock?.client?.getState?.().connected) { fakeStdin.write("\n"); } }, 4000);
 
 process.env.PORT = process.env.PORT || String(31000 + Math.floor(Math.random() * 20000));
 process.env.WEB_TOKEN = "e2e-token-1234567890";
 const web = async (p, o = {}) => { const r = await fetch(`http://127.0.0.1:${process.env.PORT}${p}`, { method: o.method || "GET", headers: { Authorization: `Bearer ${process.env.WEB_TOKEN}`, "X-Requested-With": "webui", "Content-Type": "application/json" }, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
-if (process.env.E2E_LEGACY) {
-  // sesi Baileys lama (kasus screenshot): hanya creds.json
-  fs.mkdirSync(path.join(work, "session"), { recursive: true });
-  fs.copyFileSync(process.env.E2E_LEGACY, path.join(work, "session/creds.json"));
-}
 await import(path.join(work, "index.js"));
 // ID peer palsu berformat "3EB0…" dianggap bot Baileys oleh heuristik bot lama; matikan penambahan ke pool hanya di test
 if (global.botJidPool) global.botJidPool.add = () => global.botJidPool;
 
 const wait = async (fn, ms, what) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 100)); } throw new Error("timeout: " + what); };
-if (process.env.E2E_LEGACY) {
-  console.log("[e2e] mode LEGACY: menunggu migrasi otomatis & hasil login...");
-  const t0 = Date.now();
-  while (Date.now() - t0 < 150000 && !mainSock?.user?.jid && !QR) await new Promise(r => setTimeout(r, 500));
-  const ss = (await web("/api/session")).json;
-  console.log("[e2e] LEGACY hasil:", mainSock?.user?.jid ? "ONLINE tanpa QR (migrasi sukses)" : QR ? "QR muncul (sesi lama ditolak → re-pair otomatis)" : "TIMEOUT");
-  console.log("[e2e] LEGACY migration:", JSON.stringify(ss?.migration && { status: ss.migration.status, backup: ss.migration.legacyBackup }), "| backups:", (ss?.backups || []).map(b => b.name).join(", "));
-  const dirs = fs.readdirSync(work).filter(f => f.startsWith("session")); console.log("[e2e] LEGACY dirs:", dirs.join(", "));
-  await server.stop().catch(() => {}); process.exit(0);
-}
 const regPipe = await server.waitForAuthenticatedPipeline(240000);
 console.log("[e2e] bot tersambung ke fake server, memulai pairing...");
 await server.runPairing(regPipe, { deviceJid: "6281234567890:1@s.whatsapp.net", deviceLid: "55512345678@lid" }, async () => {
