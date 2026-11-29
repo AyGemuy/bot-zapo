@@ -28,4 +28,28 @@ await ctx.sendFile(Buffer.from("z"), "a.pdf", "dok"); ok(sent.at(-1)[1].document
 await ctx.sendFile("https://x/v.mp4", "v.mp4"); ok(sent.at(-1)[1].video?.url === "https://x/v.mp4", "sendFile → video");
 await ctx.typing("composing"); ok(sent.at(-1)[0] === "presence" && sent.at(-1)[1] === "composing", "typing");
 await ctx.markRead(); ok(sent.at(-1)[0] === "read", "markRead");
+console.log("== admin ==");
+{
+  const { mapGroupMetadata } = await import(`${root}/core/wa/socket.js`);
+  const { __test } = await import(`${root}/core/handler.js`);
+  const mkSock = admin => ({ ...sock, user: { id: "628111:7@s.whatsapp.net", lid: "999:7@lid" }, groupMetadata: async () => mapGroupMetadata({ jid: "ga@g.us", subject: "G", participants: [{ jid: "999@lid", lid: "999@lid", phoneNumber: "628111@s.whatsapp.net", isAdmin: admin }, { jid: "555@lid", isAdmin: false }] }) });
+  const m = { key: { remoteJid: "ga@g.us", id: "A1", participant: "555@lid", fromMe: false }, message: { conversation: ".x" }, messageTimestamp: 1 };
+  const s1 = mkSock(false); const c1 = await SerializeMessage(s1, m); await c1.getAdminStatus();
+  ok(c1.isBotAdmin === false, "bot belum admin → false (cache disimpan)");
+  const s2 = mkSock(true); await __test.refreshAdminData(s2, c1, "ga@g.us");
+  ok(c1.isBotAdmin === true, "bot dijadikan admin → refreshAdminData menghitung ulang (cache basi tidak menghalangi)");
+  ok(c1.isAdmin === false, "pengirim non-admin tetap false");
+}
+console.log("== tombol kontekstual ==");
+{
+  const { __test } = await import(`${root}/core/handler.js`);
+  const calls = []; const c = { prefix: ".", reply: (t, o) => { calls.push([t, o]); return Promise.resolve(); } };
+  __test.withUsageButtons(c, { example: "npmjs zapo-js\nnpmjs --download axios" });
+  await c.reply("– *N P M J S*\n\n┌ ◦ *Usage* : .npmjs <package>");
+  const b = calls[0][1]?.interactiveButtons || [];
+  ok(b[0] === "▶️ Coba Contoh|.npmjs zapo-js" && b[1] === "📋 Menu|.menu", "balasan usage → tombol 'Coba Contoh' (+prefix) & Menu");
+  await c.reply("Hasil pencarian: 3 item"); ok(!calls[1][1]?.interactiveButtons, "balasan biasa tidak diubah");
+  await c.reply("Contoh lain", { interactiveButtons: ["X|.x"] }); ok(calls[2][1].interactiveButtons.length === 1, "tombol milik plugin tidak ditimpa");
+  const c2 = { prefix: ".", reply: (t, o) => { calls.push([t, o]); } }; __test.withUsageButtons(c2, {}); await c2.reply("Usage: x"); ok(!calls.at(-1)[1]?.interactiveButtons, "tanpa example → tidak ada tombol");
+}
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

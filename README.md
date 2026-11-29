@@ -181,3 +181,24 @@ Bawaan: menu dikirim sebagai **gambar header + tombol biasa** (`sendCta` dengan 
 
 ## Plugin `.versi`
 `.versi` (tanpa input) menampilkan info zapo-js **yang sedang dipakai bot** (versi terpasang, lisensi, author, ukuran, waktu pasang, Node.js, dependensi/peer + versinya, paket `@zapo-js/*`, platform) plus status update dari npm. `.versi npm` = info lengkap registry npm: versi terpasang vs terbaru + status update, tanggal rilis, jumlah versi, dist-tags, lisensi, author/maintainer, ukuran & jumlah file, unduhan mingguan/bulanan, syarat Node.js (dicek terhadap Node bot), dependensi/peer deps beserta versi terpasang, rilis terbaru, tautan, dan paket `@zapo-js/*` yang terpasang. `.versi @zapo-js/voip` untuk paket lain, `--fresh` melewati cache 10 menit. Jika npm tak terjangkau, tampil versi terpasang saja. Tes: `npm run test:versi`.
+
+## Tombol (button) yang mudah
+
+**Di chat — plugin `.button`** (alias `.buatbutton`, `.btn`, `.cta`; ketik `.button` untuk bantuan). Satu tombol per baris, atau pisahkan dengan ` // `:
+```
+.button Mau lanjut? // footer: Wudysoft // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com
+```
+Jenis: `Teks|id` (balasan cepat), `url:Teks|https://…`, `copy:Teks|KODE`, `call:Teks|+62…`, `list:Judul|Seksi>Menu=.id~deskripsi,Menu2=.id2;Seksi2>…`. Opsi: `title:`, `footer:`, `image:` (URL), atau reply gambar/video/dokumen sebagai header. Maks 10 tombol; kesalahan format dijelaskan jelas.
+
+**Di plugin — `ctx.buttons`**:
+```js
+await ctx.buttons("Pilih:", ["Ya|.ya", "Tidak|.tidak", "url:Web|https://x.id", "copy:Salin|KODE", "list:Menu|A>Satu=.a,Dua=.b"], { footer: "Wudysoft", image: url });
+await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "https://x.id", text: "Buka" }] });
+```
+`ctx.sendCta` / `ctx.sendButton` juga menerima string singkat tersebut. Bentuk lama (`[teks, param, tipe]`, `{name, buttonParamsJson}`) tetap berlaku. Kode: `core/buttons.js`. Tes: `npm run test:buttons`.
+
+## Perbaikan data admin, metode kirim, tombol
+- **Bot dianggap bukan admin** — penyebab: cache metadata grup basi (event promote/demote tidak membuang cache bila event dimatikan, cache disimpan ke disk, dan cek admin memakai cache). Kini cache dibuang pada setiap `group-participants.update`, dan sebelum menolak perintah `admin`/`botAdmin` bot mengambil metadata segar sekali (maks. 1×/5 dtk per grup) lalu menghitung ulang `ctx.isAdmin/isBotAdmin`.
+- **sendMessage** kini memetakan semua tipe pesan native zapo-js: `pin/unpin` (durasi 24 jam bawaan), `keep/unkeep`, `event`, `pollVote`, `eventResponse`, `stickerPack` — selain teks/media/poll/reaksi/revoke/edit yang sudah ada. Helper: `ctx.pin()`, `ctx.unpin()`, `ctx.keep()`, `ctx.sendEvent()`.
+- **Tombol kontekstual**: penolakan (owner/premium/belum daftar/grup/admin/bot bukan admin/limit/NSFW), fitur dimatikan, dan error perintah kini punya tombol sesuai konteks (Menu, Daftar, Cek Limit, Hubungi Owner, Cek Ulang, Coba Lagi). Balasan "cara pakai" dari plugin mana pun otomatis mendapat tombol **▶️ Coba Contoh** (dari `example` plugin) + Menu — kecuali plugin sudah punya tombol sendiri.
+- **Ikon Wudysoft**: garis ring kini berjalan menyusuri kontur ikon (animasi `stroke-dashoffset`), bukan memutar kotak.

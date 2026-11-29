@@ -433,6 +433,37 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
   } catch (_) {}
   return clean;
 }
+const USAGE_RE = /(usage|cara pakai|penggunaan|contoh|example|format)/i;
+/** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi tombol: coba contoh + menu. */
+export function withUsageButtons(ctx, command) {
+  const raw = String(command?.example || "").split("\n")[0].trim();
+  if (!raw || typeof ctx.reply !== "function") return;
+  const P = ctx.prefix || ".";
+  const ex = (/^[^\w\s]/.test(raw) ? raw : P + raw).slice(0, 200);
+  const orig = ctx.reply;
+  ctx.reply = (text, opts, ...rest) => {
+    if (typeof text === "string" && text.length < 1200 && USAGE_RE.test(text) && !opts?.interactiveButtons && !opts?.noButtons) {
+      opts = { ...(opts || {}), interactiveButtons: [`▶️ Coba Contoh|${ex}`, `📋 Menu|${P}menu`] };
+    }
+    return orig.call(ctx, text, opts, ...rest);
+  };
+}
+const _adminRefreshAt = new Map();
+/** Ambil metadata grup terbaru (abaikan semua cache) lalu hitung ulang ctx.isAdmin/isBotAdmin. */
+async function refreshAdminData(sock, ctx, chatId) {
+  const last = _adminRefreshAt.get(chatId) || 0;
+  if (Date.now() - last < 5000) return;
+  _adminRefreshAt.set(chatId, Date.now());
+  if (_adminRefreshAt.size > 500) _adminRefreshAt.delete(_adminRefreshAt.keys().next().value);
+  try {
+    app.caches.group?.delete(chatId); app.caches.groupMeta?.delete(chatId);
+    const fresh = await withTimeout(sock.groupMetadata(chatId), 4000);
+    if (!fresh) return;
+    app.caches.group?.set(chatId, { data: fresh, time: Date.now() });
+    ctx.groupMetadata = async () => fresh;
+    await ctx.getAdminStatus();
+  } catch {}
+}
 export async function UpsertMsgHandle(sock, msg, ctx, {
   cmd
 }) {
@@ -784,7 +815,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
     }
   }
   if (command && !isOwner && isFeatureDisabled(command)) {
-    return ctx.reply(`–  *F I T U R  M A T I*\n\nFitur *${command.name}* sedang dinonaktifkan oleh owner.`);
+    return ctx.reply(`–  *F I T U R  M A T I*\n\nFitur *${command.name}* sedang dinonaktifkan oleh owner.`, { interactiveButtons: [`📋 Menu|${ctx.prefix || "."}menu`, `👤 Hubungi Owner|${ctx.prefix || "."}owner`] });
   }
   const beforeHandlers = cmd?.getBeforeHandlers?.() || [];
   if (beforeHandlers.length) {
@@ -848,17 +879,26 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   const commandText = chalk.yellowBright.bold(`${ctx.prefix || ""}${ctx.cmd}`);
   console.log(`${chalk.gray(`[ ${time} ]`)} ${typeTag}${editTag} ➔ ${commandText} ${chalk.gray("from")} ${userText} ${chalk.gray("in")} ${chatText}`);
   const msgs = app.config?.msg || {};
-  const inAppButtons = [{
-    name: "inapp_signup",
-    buttonParamsJson: "{}"
-  }];
+  // Tombol kontekstual per alasan penolakan (menggantikan tombol "inapp_signup" yang tidak berguna).
+  const P = ctx.prefix || ".";
+  const again = `${P}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(0, 200);
+  const MENU = `📋 Menu|${P}menu`;
+  const BTN = {
+    "OWNER ONLY": [MENU],
+    "PREMIUM ONLY": [`👤 Hubungi Owner|${P}owner`, MENU],
+    "UNREGISTERED": [`📝 Daftar|${P}register`, MENU],
+    "GROUP ONLY": [MENU], "PRIVATE ONLY": [MENU], "ADMIN ONLY": [MENU],
+    "BOT NOT ADMIN": [`🔄 Cek Ulang|${again}`, MENU],
+    "NSFW RESTRICTION": [MENU],
+    "LIMIT EXCEEDED": [`📊 Cek Limit|${P}limit`, `👤 Hubungi Owner|${P}owner`]
+  };
   const replyInApp = async (text, title = "A C C E S S  D E N I E D") => {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     try {
       return await ctx.reply(text, {
         title: title,
         footer: footerText,
-        interactiveButtons: inAppButtons,
+        interactiveButtons: BTN[title] || [MENU],
         mentions: [ctx.sender]
       });
     } catch (_) {
@@ -892,6 +932,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   }
   if (command.private && isGroup) {
     return await replyInApp(msgs.private || `–  *P R I V A T E  C H A T*\n\nPerintah ini hanya dapat digunakan di private chat.`, "PRIVATE ONLY");
+  }
+  // Data admin bisa basi (bot baru dijadikan admin) → sebelum menolak, ambil metadata grup segar satu kali (dibatasi 5 dtk/grup).
+  if (isGroup && (command.botAdmin && !ctx.isBotAdmin || command.admin && !ctx.isAdmin && !isOwner)) {
+    await refreshAdminData(sock, ctx, chatId);
   }
   if (command.admin && !ctx.isAdmin && !isOwner) {
     return await replyInApp(msgs.admin || `–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh Admin Grup.`, "ADMIN ONLY");
@@ -946,6 +990,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       payment: () => typeof sock.payment === "function" ? sock.payment() : null,
       order: () => typeof sock.order === "function" ? sock.order() : null
     };
+    withUsageButtons(ctx, command);
     await execFn.call(command, sock, ctx, msg, extra);
     app.db.stats = app.db.stats || {};
     if (typeof app.db.stats[ctx.cmd] !== "object") {
@@ -987,7 +1032,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
     const safeMsg = raw.length > 400 ? raw.slice(0, 400) + "..." : raw;
     const fence = "```";
     try {
-      return await ctx.reply(`–  *E R R O R*\n\n${fence}${safeMsg}${fence}`);
+      return await ctx.reply(`–  *E R R O R*\n\n${fence}${safeMsg}${fence}`, { interactiveButtons: [`🔄 Coba Lagi|${(ctx.prefix || ".")}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(0, 200), `👤 Lapor Owner|${ctx.prefix || "."}owner`] }).catch(() => ctx.reply(`–  *E R R O R*\n\n${fence}${safeMsg}${fence}`));
     } catch (_) {
       return await safeSendMessage(sock, chatId, {
         text: `Error: ${safeMsg}`
@@ -1139,3 +1184,4 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
     }
   }
 }
+export const __test = { refreshAdminData, withUsageButtons };

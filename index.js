@@ -93,6 +93,17 @@ function sweepTmp(maxAgeMs = 30 * 60 * 1e3) {
   walk(path.join(process.cwd(), "tmp"));
   walk(path.join(os.tmpdir(), "zapo-bot-media"));
 }
+// Buang cache metadata grup (admin/anggota) di semua lapisan agar pengecekan admin berikutnya mengambil data segar.
+function invalidateGroupCaches(...ids) {
+  for (const raw of ids) {
+    if (!raw) continue;
+    for (const k of new Set([raw, decodeJid(raw), jidNormalizedUser(raw)])) {
+      app.caches.group?.delete(k);
+      app.caches.groupMeta?.delete(k);
+      try { delete app.runtime?.sock?.store?.groupMetadata?.[k]; } catch {}
+    }
+  }
+}
 function loadGroupCacheFromDisk() {
   try {
     if (!fs.existsSync(GROUP_CACHE_FILE)) return;
@@ -998,6 +1009,9 @@ timeZone: "Asia/Jakarta"
         try {
           if (!["add", "remove", "promote", "demote"].includes(action)) return;
           const cleanChatId = decodeJid(id);
+          // Daftar anggota/admin berubah → buang semua cache grup SEBELUM filter apa pun (dulu cache basi bila event dimatikan,
+          // sehingga bot yang baru dijadikan admin tetap terbaca "bukan admin").
+          invalidateGroupCaches(id, cleanChatId);
           if (typeof db.ensureGroup === "function") db.ensureGroup(cleanChatId);
           const cfg = app.db?.group?.[cleanChatId] || {};
           const enabled = action === "add" ? cfg.welcome !== false : action === "remove" ? cfg.leave !== false && cfg.goodbye !== false : cfg.detect !== false;

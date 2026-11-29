@@ -88,6 +88,22 @@ await check("raw proto (viewOnce interactive via relayMessage)", async () => {
   const id = await sock.relayMessage(JID, { viewOnceMessage: { message: { interactiveMessage: { body: { text: "isi" }, nativeFlowMessage: { buttons: [{ name: "quick_reply", buttonParamsJson: JSON.stringify({ display_text: "Ya", id: ".y" }) }] } } } } }, {});
   return { key: { id } };
 }, "viewOnceMessage");
+{
+  const { SerializeMessage } = await import("../core/serialize.js");
+  const { app: A } = await import("../core/state.js"); A.config = A.config || { name: "t", owner: [], prefix: ["."] };
+  const ctx = await SerializeMessage(sock, { key: { remoteJid: JID, id: "BTNSRC", fromMe: false }, message: { conversation: ".button" }, messageTimestamp: 1, pushName: "A" });
+  const flow = m => (m.interactiveMessage || m.viewOnceMessage?.message?.interactiveMessage)?.nativeFlowMessage?.buttons || [];
+  await check("ctx.buttons: singkatan string (reply/url/copy/call/list)", () => ctx.buttons("Pilih:", ["Ya|.ya", "Tidak", "url:Web|https://contoh.com", "copy:Salin|KODE1", "call:Telp|+628123456789", "list:Menu|A>Satu=.a~d,Dua=.b"], { footer: "ft" }), "interactiveMessage",
+    m => { const b = flow(m); const names = b.map(x => x.name).join(","); if (names !== "quick_reply,quick_reply,cta_url,cta_copy,cta_call,single_select") throw new Error("tombol: " + names); if (JSON.parse(b[0].buttonParamsJson).id !== ".ya") throw new Error("id"); if (JSON.parse(b[5].buttonParamsJson).sections[0].rows.length !== 2) throw new Error("baris daftar"); });
+  await check("ctx.buttons: bentuk objek + gambar Buffer", () => ctx.buttons({ text: "Hai", footer: "f", image: png, buttons: [{ reply: "OK", id: ".ok" }, { url: "https://a.b", text: "Buka" }] }), "interactiveMessage", m => { if (flow(m).length !== 2) throw new Error("jumlah tombol"); });
+  await check("ctx.sendCta menerima string singkat", () => ctx.sendCta("x", "y", ["A|.a", "B|.b"]), "interactiveMessage", m => { if (flow(m).length !== 2) throw new Error("jumlah tombol"); });
+}
+const tmsg = await sock.sendMessage(JID, { text: "target pin" });
+await new Promise(r => setTimeout(r, 400));
+await check("pin (durasi bawaan 24 jam)", () => sock.sendMessage(JID, { pin: tmsg.key }), "pinInChatMessage", m => { if (m.pinInChatMessage?.type !== 1) throw new Error("bukan PIN_FOR_ALL"); });
+await check("unpin", () => sock.sendMessage(JID, { unpin: tmsg.key }), "pinInChatMessage", m => { if (m.pinInChatMessage?.type !== 2) throw new Error("bukan UNPIN_FOR_ALL"); });
+await check("keep", () => sock.sendMessage(JID, { keep: tmsg.key }), "keepInChatMessage");
+await check("event", () => sock.sendMessage(JID, { event: { name: "Rapat", description: "Zoom", start: new Date(Date.now() + 3600e3), location: { name: "Kantor", latitude: -6.2, longitude: 106.8 } } }), "eventMessage", m => { if (m.eventMessage?.name !== "Rapat") throw new Error("nama event"); });
 await check("forward", () => sock.sendMessage(JID, { forward: { key: { remoteJid: JID, id: "X1", fromMe: false }, message: { conversation: "terusan" } } }), "extendedTextMessage", m => { if (!m.extendedTextMessage.contextInfo?.isForwarded) throw new Error("isForwarded"); });
 await check("viewOnce image", () => sock.sendMessage(JID, { image: png, viewOnce: true }), "imageMessage", m => { if (m.imageMessage.viewOnce !== true) throw new Error("flag viewOnce hilang"); });
 

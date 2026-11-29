@@ -74,8 +74,8 @@ html[data-light="1"] .glass{box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 20
 /* brand animasi */
 .wd-brand{display:flex;align-items:center;gap:10px;min-width:0;padding-right:6px}
 .wd-icon{width:36px;height:36px;flex:none;display:block;filter:drop-shadow(0 6px 14px var(--border-glow))}
-.wd-tile{transform-origin:24px 24px;animation:wd-tile 6s ease-in-out infinite}.wd-ring{transform-origin:24px 24px;animation:wd-spin 6s linear infinite}.wd-sheen{animation:wd-sheen 4.2s ease-in-out infinite}.wd-dot{animation:pulse-dot 2.4s ease-in-out infinite;transform-origin:38px 10px}
-@keyframes wd-spin{to{transform:rotate(360deg)}}@keyframes wd-tile{50%{transform:scale(1.03)}}@keyframes wd-sheen{0%{transform:translateX(0) skewX(-20deg)}60%,100%{transform:translateX(110px) skewX(-20deg)}}
+.wd-tile{transform-origin:24px 24px;animation:wd-tile 6s ease-in-out infinite}.wd-ring{transform-origin:24px 24px;animation:wd-run 6s linear infinite,wd-tile 6s ease-in-out infinite}.wd-sheen{animation:wd-sheen 4.2s ease-in-out infinite}.wd-dot{animation:pulse-dot 2.4s ease-in-out infinite;transform-origin:38px 10px}
+@keyframes wd-run{to{stroke-dashoffset:-100}} /* garis berjalan MENYUSURI kontur ikon (bukan memutar kotak) */@keyframes wd-tile{50%{transform:scale(1.03)}}@keyframes wd-sheen{0%{transform:translateX(0) skewX(-20deg)}60%,100%{transform:translateX(110px) skewX(-20deg)}}
 .wd-word{font-weight:800;font-size:1.02rem;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;background:linear-gradient(100deg,var(--text) 20%,var(--a2) 50%,var(--text) 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wd-flow 6s linear infinite}
 @keyframes wd-flow{to{background-position:-220% 0}}
 

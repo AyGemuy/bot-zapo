@@ -84,10 +84,7 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
-    const inAppButtons = [{
-      name: "inapp_signup",
-      buttonParamsJson: "{}"
-    }];
+    const inAppButtons = [`📋 Menu|${prefix}menu`, `📖 Contoh|${prefix}bc gc Halo semua`];
     const replyInApp = async (text, title = "B R O A D C A S T  M E S S A G E") => {
       try {
         return await ctx.reply(text, {

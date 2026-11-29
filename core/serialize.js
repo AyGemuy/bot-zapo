@@ -1,4 +1,5 @@
 import { app } from "./state.js";
+import { sendButtons, parseButton } from "./buttons.js";
 import * as Wa from "./wa/index.js";
 import crypto from "crypto";
 import axios from "axios";
@@ -1168,8 +1169,9 @@ export function extractMentions(message, sock = null) {
 }
 export function applyButtonsToBuilder(builder, buttons = []) {
   if (!builder || !Array.isArray(buttons)) return;
-  for (const b of buttons) {
+  for (let b of buttons) {
     if (!b) continue;
+    if (typeof b === "string") b = parseButton(b); // singkatan: "Ya|.ya", "url:Web|https://…", "list:…"
     if (b.name && b.buttonParamsJson) {
       builder.addButton(b.name, b.buttonParamsJson);
     } else if (Array.isArray(b)) {
@@ -1998,6 +2000,10 @@ export async function SerializeMessage(sock, msg) {
   };
   ctx.typing = (state = "composing") => sock.sendPresenceUpdate(state, ctx.chat).catch(() => {}); // composing | recording | paused
   ctx.markRead = () => msg?.key ? sock.readMessages([msg.key]).catch(() => {}) : Promise.resolve();
+  ctx.pin = (key = ctx.key, durationSecs = 86400) => sock.sendMessage(ctx.chat, { pin: key, durationSecs });
+  ctx.unpin = (key = ctx.key) => sock.sendMessage(ctx.chat, { unpin: key });
+  ctx.keep = (key = ctx.key) => sock.sendMessage(ctx.chat, { keep: key });
+  ctx.sendEvent = (event, options = {}) => sock.sendMessage(ctx.chat, { event }, options);
   ctx.isPrivate = !ctx.isGroup;
   ctx.q = ctx.quoted || ctx; // target praktis: pesan yang dibalas, atau pesan itu sendiri
   ctx.sendPoll = async (name = "", values = [], options = {}) => {
@@ -2273,6 +2279,9 @@ export async function SerializeMessage(sock, msg) {
       }
     }
   };
+  // Tombol ringkas: ctx.buttons("Pilih:", ["Ya|.ya", "url:Web|https://x.id", "copy:Salin|KODE", "call:Telp|+62812…", "list:Menu|A>Satu=.a,Dua=.b"], { footer, image })
+  //   atau ctx.buttons({ text, footer, title, image, buttons: [...] })
+  ctx.buttons = (textOrOpts, items, opts = {}) => sendButtons(ctx, textOrOpts, items, opts);
   ctx.sendButton = async (text = "", footer = "", media = null, buttons = [], options = {}) => {
     return await ctx.sendCta(text, footer, buttons, {
       media: media,

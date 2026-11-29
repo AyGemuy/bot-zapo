@@ -15,7 +15,7 @@ const isRawProto = c => {
   const keys = Object.keys(c).filter(k => c[k] !== undefined);
   if (!keys.length) return false;
   const protoKey = k => k === "conversation" || k === "bloksWidget" || k === "messageContextInfo" || /Message(V\d+)?$/.test(k);
-  return keys.some(protoKey) && !keys.some(k => ["text", "image", "video", "audio", "document", "sticker", "react", "delete", "poll", "contacts", "location"].includes(k));
+  return keys.some(protoKey) && !keys.some(k => ["text", "image", "video", "audio", "document", "sticker", "react", "delete", "poll", "contacts", "location", "pin", "unpin", "keep", "unkeep", "event", "eventResponse", "pollVote", "stickerPack"].includes(k));
 };
 
 export const toList = (...arrs) => [...new Set(arrs.flat().filter(Boolean).map(j => jidNormalizedUser(String(j)) || String(j)))];
@@ -104,6 +104,24 @@ export async function translate(sock, jid, content, options) {
     res.zcontent = { type: "reaction", emoji: content.react.text ?? "", target: content.react.key };
     delete zopts.quote; delete zopts.mentions; return res;
   }
+  // ── tipe pesan native zapo-js yang sebelumnya belum terjangkau lewat sendMessage ──
+  const tgt = v => v?.key ? v.key : v;
+  for (const [field, type] of [["pin", "pin"], ["unpin", "unpin"], ["keep", "keep"], ["unkeep", "unkeep"]]) {
+    if (content[field]) {
+      const v = content[field];
+      res.zcontent = { type, target: tgt(v) };
+      if (type === "pin") res.zcontent.durationSecs = content.durationSecs ?? v?.durationSecs ?? v?.duration ?? 86400; // wajib agar pin terlihat
+      delete zopts.quote; delete zopts.mentions; return res;
+    }
+  }
+  if (content.event) {
+    const e = content.event, sec = x => x == null ? undefined : x instanceof Date ? Math.floor(x.getTime() / 1e3) : x > 1e11 ? Math.floor(x / 1e3) : Math.floor(x);
+    res.zcontent = { type: "event", ...e, startTime: sec(e.startTime ?? e.start), ...(e.endTime ?? e.end ? { endTime: sec(e.endTime ?? e.end) } : {}), ...ctxField };
+    delete res.zcontent.start; delete res.zcontent.end; return res;
+  }
+  if (content.eventResponse) { res.zcontent = { type: "event-response", ...content.eventResponse }; delete zopts.quote; return res; }
+  if (content.pollVote) { res.zcontent = { type: "poll-vote", ...content.pollVote }; delete zopts.quote; return res; }
+  if (content.stickerPack) { res.zcontent = { type: "sticker-pack", ...content.stickerPack, ...ctxField }; return res; }
   if (content.forward) {
     res.zcontent = generateForwardMessageContent(content.forward, content.force);
     delete zopts.quote; return res;
