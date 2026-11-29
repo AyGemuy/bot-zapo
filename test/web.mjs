@@ -120,7 +120,7 @@ console.log("== kustomisasi ==");
   const cu = await import(`${root}/core/custom.js`);
   for (const p of ["/appearance", "/events", "/profile", "/features"]) ok((await call(p, { cookie })).status === 200, `halaman ${p}`);
   const all = (await c("/api/custom")).json;
-  ok(all.themes?.length >= 2 && all.events?.length === 4 && all.menuModes && all.placeholders?.event, "GET /api/custom lengkap");
+  ok(all.themes?.length >= 2 && all.events?.length === 5 && all.menuModes && all.placeholders?.event, "GET /api/custom lengkap");
   const t = await c("/api/custom/theme", { method: "POST", body: { id: "uji", name: "Uji", titleStyle: "bold", bullet: "•" } });
   ok(t.status === 200 && t.json.themes.some(x => x.id === "uji"), "tema baru tersimpan");
   ok((await c("/api/custom/theme-active", { method: "POST", body: { id: "uji" } })).json.activeTheme === "uji", "tema aktif diganti");

@@ -78,7 +78,7 @@ export function fill(text, vars = {}) {
 }
 
 /* ======================= EVENT GRUP ======================= */
-export const EVENT_ACTIONS = { add: "Welcome (member masuk)", remove: "Leave (member keluar)", promote: "Promote (jadi admin)", demote: "Demote (dicabut admin)" };
+export const EVENT_ACTIONS = { add: "Welcome (member masuk)", remove: "Leave (member keluar)", promote: "Promote (jadi admin)", demote: "Demote (dicabut admin)", join: "Sapaan bot (bot masuk grup)" };
 export function defaultTemplate(action, th = activeTheme()) {
   const btn = (text, id) => ({ text, id });
   const D = {
@@ -88,6 +88,8 @@ export function defaultTemplate(action, th = activeTheme()) {
       body: `Selamat tinggal {user}, telah keluar dari *{group}*.\n\n${box([["User", "{user}"], ["Sisa Member", "{total} Anggota"]], th)}\n\n${quote("Terima kasih telah menjadi bagian dari grup ini.", th)}`, buttons: [btn("Sayonara", "sayonara")] },
     promote: { title: heading("Promote", th), subtitle: "Promosi Admin di {group}", cardTitle: "PROMOTED", cardStatus: "ADMIN", cardMessage: "Selamat atas jabatan barunya!", userType: "Admin",
       body: `Selamat kepada {user}, sekarang resmi menjadi admin di grup *{group}*.\n\n${box([["User", "{user}"], ["Action By", "{admin}"], ["Group", "{group}"]], th)}`, buttons: [btn("Admin Menu", ".adminmenu")] },
+    join: { title: heading("Hello", th), subtitle: "{bot} siap di {group}", cardTitle: "HELLO", cardStatus: "ONLINE", cardMessage: "Terima kasih sudah memasukkan saya!", userType: "Bot",
+      body: `Halo semuanya! Saya *{bot}*, siap membantu di *{group}*.\n\n${box([["Group", "{group}"], ["Members", "{total} Anggota"], ["Ditambahkan oleh", "{admin}"]], th)}\n\n${quote("Jadikan saya admin agar fitur grup (kick, tagall, antilink, dll) berfungsi penuh. Ketik .menu untuk daftar fitur.", th)}`, buttons: [btn("Menu", ".menu"), btn("Owner", ".owner"), btn("Ping", ".ping")] },
     demote: { title: heading("Demote", th), subtitle: "Pencabutan Jabatan Admin", cardTitle: "DEMOTED", cardStatus: "MEMBER", cardMessage: "Pencabutan wewenang admin grup.", userType: "Member",
       body: `Pemberitahuan untuk {user}, status admin kamu telah dicabut di grup *{group}*.\n\n${box([["User", "{user}"], ["Action By", "{admin}"], ["Group", "{group}"]], th)}`, buttons: [btn("Menu Utama", ".menu")] }
   };

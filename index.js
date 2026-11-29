@@ -1,3 +1,4 @@
+import { parseButton } from "./core/buttons.js";
 import { app, BoundedMap } from "./core/state.js";
 import { createNoopLogger, createPinoLogger } from "zapo-js";
 import qrcode from "qrcode-terminal";
@@ -125,6 +126,33 @@ function loadGroupCacheFromDisk() {
     }
   } catch (_) {}
 }
+const safeExit = async signal => {
+  console.log(chalk.yellow(`\n[ SYSTEM ] Sinyal ${signal} diterima...`));
+  try {
+    flushGroupCacheToDisk();
+    try {
+      flushJadibotGroupCache();
+    } catch (_) {}
+    if (app.db && typeof db?.write === "function") {
+      await db.write(app.db);
+    }
+    if (currentSock) {
+      currentSock.ev?.removeAllListeners();
+      try {
+        currentSock.ws?.close();
+      } catch (_) {}
+      try {
+        await currentSock.client?.disconnect();
+      } catch (_) {}
+      try {
+        await zapoStore?.destroy?.();
+      } catch (_) {}
+    }
+  } catch (_) {}
+  process.exit(0);
+};
+process.on("SIGINT", () => safeExit("SIGINT"));
+process.on("SIGTERM", () => safeExit("SIGTERM"));
 let _groupCacheSaveTimer = null;
 
 function saveGroupCacheToDisk() {
@@ -629,7 +657,10 @@ async function createSessionZip(sessionDir) {
         } catch (_) {}
         await sleep(delayTime);
         isRestarting = false;
-        return start();
+        try { return await start(); } catch (e) {
+          console.error(chalk.red("[ RECONNECT ERROR ]"), e?.message || e);
+          return reconnect(Math.min(5e3 * reconnectAttempts, 6e4)); // jangan pernah berhenti mencoba
+        }
       };
       globalReconnect = reconnect;
       // Pindahkan sesi ke cadangan lalu mulai pairing baru di proses yang sama (dipakai 401 & tombol dashboard)
@@ -676,6 +707,7 @@ async function createSessionZip(sessionDir) {
           app.runtime.pairing.qrAt = Date.now();
         }
         if (connection) {
+          if (connection === "open") app.runtime.lastOpenAt = Date.now();
           app.runtime.connection = {
             status: connection,
             since: Date.now(),
@@ -696,7 +728,8 @@ async function createSessionZip(sessionDir) {
         if (connection === "close") {
           const reason = lastDisconnect?.error?.output?.statusCode;
           const why = lastDisconnect?.error?.reason || "";
-          console.log(chalk.gray(`[ CONNECTION ]`) + chalk.yellow(` Ditutup (Status: ${reason}${why ? ", " + why : ""})`));
+          const REASONS = { 401: "sesi dikeluarkan/logout", 408: "timeout koneksi", 428: "koneksi ditutup server", 440: "sesi dipakai perangkat lain", 500: "sesi rusak", 503: "server sibuk", 515: "server minta restart", 402: "akun dibatasi", 403: "akun diblokir", 406: "akun dibatasi" };
+          console.log(chalk.gray(`[ CONNECTION ]`) + chalk.yellow(` Ditutup — ${REASONS[reason] || "alasan tidak diketahui"} (kode ${reason ?? "-"}${why ? ", " + why : ""}); akan disambung ulang otomatis.`));
           if (reason === DisconnectReason.loggedOut || reason === 401) {
             const now = Date.now();
             // 401 tepat setelah panggilan dipakai/dihentikan = hampir pasti sementara; JANGAN pindahkan/hapus sesi
@@ -774,10 +807,20 @@ async function createSessionZip(sessionDir) {
               try {
                 const ramUsed = formatSize(process.memoryUsage().rss);
                 const totalRam = formatSize(os.totalmem());
+                const P = ".";
+                const up = process.uptime(), upTxt = up > 3600 ? `${Math.floor(up / 3600)}j ${Math.floor(up % 3600 / 60)}m` : `${Math.floor(up / 60)}m ${Math.floor(up % 60)}s`;
+                const wib = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" });
+                const row = (k, v) => `│ ${k.padEnd(8)}: ${v}`;
                 await safeSendMessage(sock, targetJid, {
-                  text: `–  *B O T  C O N N E C T E D*\n\nBot berhasil tersambung ke jaringan WhatsApp.\n\n┌  ◦  *Bot* : ${botPushName}\n│  ◦  *RAM* : ${ramUsed} / ${totalRam}\n└  ◦  *Time* : ${new Date().toLocaleTimeString("id-ID", {
-timeZone: "Asia/Jakarta"
-})} WIB`
+                  text: [
+                    "✦ *B O T  O N L I N E*", "_Sesi WhatsApp tersambung & siap dipakai_", "",
+                    "╭─〔 *STATUS* 〕", row("Bot", botPushName), row("Nomor", `+${botPhone}`), row("Status", "🟢 Connected"), row("Uptime", upTxt),
+                    "╰────────────", "",
+                    "╭─〔 *SISTEM* 〕", row("RAM", `${ramUsed} / ${totalRam}`), row("Node", process.version), row("Waktu", `${wib} WIB`),
+                    "╰────────────", "",
+                    "_Backup sesi (.zip) dikirim di bawah. Simpan baik-baik & jangan dibagikan._"
+                  ].join("\n"),
+                  interactiveButtons: [`📋 Menu|${P}menu`, `🏓 Ping|${P}ping`, `ℹ️ Versi|${P}versi`].map(parseButton)
                 });
                 const zipBuffer = await createSessionZip(sessionDir);
                 if (zipBuffer) {
@@ -1009,12 +1052,14 @@ timeZone: "Asia/Jakarta"
         try {
           if (!["add", "remove", "promote", "demote"].includes(action)) return;
           const cleanChatId = decodeJid(id);
+          const selfIds = new Set([sock.user?.jid, sock.user?.lid, sock.user?.id].filter(Boolean).map(j => extractNum(decodeJid(j))));
+          const botAdded = action === "add" && (participants || []).some(p => selfIds.has(extractNum(decodeJid(typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || ""))));
           // Daftar anggota/admin berubah → buang semua cache grup SEBELUM filter apa pun (dulu cache basi bila event dimatikan,
           // sehingga bot yang baru dijadikan admin tetap terbaca "bukan admin").
           invalidateGroupCaches(id, cleanChatId);
           if (typeof db.ensureGroup === "function") db.ensureGroup(cleanChatId);
           const cfg = app.db?.group?.[cleanChatId] || {};
-          const enabled = action === "add" ? cfg.welcome !== false : action === "remove" ? cfg.leave !== false && cfg.goodbye !== false : cfg.detect !== false;
+          const enabled = botAdded ? cfg.botjoin !== false : action === "add" ? cfg.welcome !== false : action === "remove" ? cfg.leave !== false && cfg.goodbye !== false : cfg.detect !== false;
           if (!enabled) return;
           const jids = (participants || []).map(p => typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || "").filter(Boolean).slice(0, GROUP_NOTIF_MAX);
           if (!jids.length) return;
@@ -1037,6 +1082,19 @@ timeZone: "Asia/Jakarta"
             }
           }
           const actorTag = actorJid ? `@${extractNum(actorJid)}` : "Sistem/Admin";
+          if (botAdded) {
+            // Bot dimasukkan ke grup → satu sapaan khusus (bukan welcome member), tanpa menyapa bot sebagai "member baru".
+            if (!acquireTypedLock("botjoin", cleanChatId, 3e4)) return;
+            const n = customCfg.buildNotif("join", { userNum: extractNum(sock.user?.jid || ""), userName: sock.user?.name, groupName, totalMember, actorTag, desc: metadata.desc || "" });
+            if (!n) return;
+            const mentions = actorJid ? [actorJid] : [];
+            if (n.mode === "text") {
+              const text = [n.title, n.subtitle && `_${n.subtitle}_`, "", n.bodyText, n.footer && `\n${n.footer}`].filter(Boolean).join("\n");
+              return void await safeSendMessage(sock, cleanChatId, { text, mentions: sanitizeMentions(mentions) });
+            }
+            const img = n.image || (n.card !== false ? await withTimeout(generateWelcomeCard({ group_avatar: groupPic, group_name: groupName, avatar: await getAvatar(sock, sock.user?.jid, defaultAvatar), status: n.cardStatus, title: n.canvasTitle, username: String(sock.user?.name || app.config?.name || "Wudysoft").slice(0, 15), message: n.canvasMessage || n.subtitle, usertype: n.usertype || "Bot" }), 4e3).catch(() => null) : null);
+            return void await sendGroupCtaMessage(sock, cleanChatId, { title: n.title, subtitle: n.subtitle, body: n.bodyText, footer: n.footer ?? `${groupName} • ${totalMember} Members`, media: img || groupPic, buttons: n.buttons, mentions });
+          }
           const prepared = await Promise.all(jids.map(async rawUser => {
             let cleanUserJid = decodeJid(rawUser);
             if (cleanUserJid.endsWith("@lid")) {
@@ -1529,15 +1587,27 @@ timeZone: "Asia/Jakarta"
         cleanupSessionFiles(sessionDir);
       } catch (_) {}
     }, 24 * 60 * 60 * 1e3);
+    // Watchdog sesi: hanya bertindak bila bot PERNAH tersambung lalu putus ≥90 dtk (3 cek beruntun). Tidak mengganggu
+    // proses pairing/connect yang sedang berjalan, dan zapo-js punya auto-reconnect sendiri — ini hanya jaring pengaman.
+    let deadTicks = 0;
     setInterval(() => {
       try {
-        if (!currentSock) return;
-        const isSocketDead = !currentSock.ws || currentSock.ws.readyState !== 1;
-        if (isSocketDead && !isRestarting) {
-          console.log(chalk.yellow("⚠️ [WATCHDOG] Socket mati/terputus di background. Memulihkan..."));
-          if (typeof globalReconnect === "function") {
-            globalReconnect(3e3);
+        if (!currentSock || isRestarting || !app.runtime.lastOpenAt) return (deadTicks = 0);
+        const st = currentSock.client?.getState?.() || {};
+        if (st.connected) {
+          deadTicks = 0;
+          // Probe ringan: bila 10 menit tanpa aktivitas, kirim presence agar koneksi basi ketahuan lebih cepat.
+          if (Date.now() - (app.runtime.lastActivity || 0) > 10 * 60e3) {
+            app.runtime.lastActivity = Date.now();
+            currentSock.sendPresenceUpdate?.("available").catch(() => { if (!isRestarting) globalReconnect?.(2e3); });
           }
+          return;
+        }
+        const downFor = Date.now() - (app.runtime.connection?.since || 0);
+        if (++deadTicks >= 3 && downFor > 90e3) {
+          deadTicks = 0;
+          console.log(chalk.yellow(`[ WATCHDOG ] Terputus ${Math.round(downFor / 1e3)} dtk tanpa pulih — menyambung ulang.`));
+          globalReconnect?.(2e3);
         }
       } catch (_) {}
     }, 30 * 1e3);

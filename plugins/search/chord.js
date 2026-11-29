@@ -537,7 +537,7 @@ ${footer}`;
       console.error("[Chord Error]:", error?.message || error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.message || "Gagal memproses pencarian chord gitar.";
-      ctx.reply(`–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "chord"}\n\n${footer}`);
+      ctx.reply(`–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "chord"}\n\n${app.config?.footer || `_${app.config?.name || "Wudysoft"}_`}`);
     }
   }
 };

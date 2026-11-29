@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { proto } from "zapo-js";
-import { downloadMediaMessage, generateMessageIDV2 } from "../../core/wa/index.js";
+import { downloadMediaMessage, generateMessageIDV2, normalizeMessageContent } from "../../core/wa/index.js";
 import { writeExif } from "../../lib/exif.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 import { app } from "../../core/state.js";

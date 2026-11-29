@@ -202,3 +202,8 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **sendMessage** kini memetakan semua tipe pesan native zapo-js: `pin/unpin` (durasi 24 jam bawaan), `keep/unkeep`, `event`, `pollVote`, `eventResponse`, `stickerPack` — selain teks/media/poll/reaksi/revoke/edit yang sudah ada. Helper: `ctx.pin()`, `ctx.unpin()`, `ctx.keep()`, `ctx.sendEvent()`.
 - **Tombol kontekstual**: penolakan (owner/premium/belum daftar/grup/admin/bot bukan admin/limit/NSFW), fitur dimatikan, dan error perintah kini punya tombol sesuai konteks (Menu, Daftar, Cek Limit, Hubungi Owner, Cek Ulang, Coba Lagi). Balasan "cara pakai" dari plugin mana pun otomatis mendapat tombol **▶️ Coba Contoh** (dari `example` plugin) + Menu — kecuali plugin sudah punya tombol sendiri.
 - **Ikon Wudysoft**: garis ring kini berjalan menyusuri kontur ikon (animasi `stroke-dashoffset`), bukan memutar kotak.
+
+## Sapaan bot masuk grup, notifikasi tersambung, kestabilan sesi
+- **Sapaan bot**: saat bot dimasukkan ke grup, terkirim satu sapaan (kartu + tombol Menu/Owner/Ping + pengingat jadikan admin). Template bisa diubah di dashboard → Events → "Sapaan bot (bot masuk grup)". Matikan per grup dengan `botjoin:false` di data grup; bot tidak lagi disapa sebagai "member baru".
+- **Notifikasi tersambung ke owner**: kartu modern (status, nomor, uptime, RAM, Node, waktu) + tombol Menu/Ping/Versi, diikuti backup sesi .zip.
+- **Sesi**: watchdog hanya bertindak bila bot pernah tersambung lalu putus ≥90 dtk (dulu bisa memicu reconnect beruntun saat pairing → "connect superseded"); reconnect tidak pernah berhenti bila `start()` gagal; log penutupan koneksi menyebut alasan jelas (kode 401/408/428/515, dst.); probe presence saat 10 menit sepi.

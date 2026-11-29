@@ -1,6 +1,7 @@
 // Menangkap output console ke ring buffer (untuk halaman Live Log) tanpa mengubah output asli.
 import { EventEmitter } from "events";
 import util from "util";
+import { ui } from "./ui.js";
 
 const MAX = 1500, MAXLEN = 4000;
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
@@ -47,7 +48,17 @@ export function installLogCapture() {
   installed = true;
   for (const [m, level] of [["log", "info"], ["info", "info"], ["warn", "warn"], ["error", "error"], ["debug", "info"]]) {
     const orig = console[m].bind(console);
-    console[m] = (...a) => { try { pushLog(level, a); } catch {} orig(...a); };
+    console[m] = (...a) => {
+      let entry = null;
+      try { entry = pushLog(level, a); } catch {}
+      try {
+        if (entry) {
+          if (ui.handle(entry.level, entry.raw)) return; // dikonsumsi panel startup
+          return orig(ui.format(entry.level, entry.raw)); // baris log rapi: waktu │ ikon pesan
+        }
+      } catch {}
+      orig(...a);
+    };
   }
 }
 

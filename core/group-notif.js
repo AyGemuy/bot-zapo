@@ -11,34 +11,6 @@ export function sanitizeMentions(list = []) {
     return num.length >= 7 && num.length <= 16;
   });
 }
-const safeExit = async signal => {
-  console.log(chalk.yellow(`\n[ SYSTEM ] Sinyal ${signal} diterima...`));
-  try {
-    flushGroupCacheToDisk();
-    try {
-      flushJadibotGroupCache();
-    } catch (_) {}
-    if (app.db && typeof db?.write === "function") {
-      await db.write(app.db);
-    }
-    if (currentSock) {
-      currentSock.ev?.removeAllListeners();
-      try {
-        currentSock.ws?.close();
-      } catch (_) {}
-      try {
-        await currentSock.client?.disconnect();
-      } catch (_) {}
-      try {
-        await zapoStore?.destroy?.();
-      } catch (_) {}
-    }
-  } catch (_) {}
-  process.exit(0);
-};
-process.on("SIGINT", () => safeExit("SIGINT"));
-process.on("SIGTERM", () => safeExit("SIGTERM"));
-
 export function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
   if (action === "add") {
     return {
