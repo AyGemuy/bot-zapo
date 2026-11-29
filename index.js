@@ -16,7 +16,8 @@ import {
   proto,
   jidNormalizedUser,
   extractMessageContent,
-  isJidBroadcast
+  isJidBroadcast,
+  setQuoteResolver
 } from "./core/wa/index.js";
 import util from "util";
 import chalk from "chalk";
@@ -415,6 +416,7 @@ async function createSessionZip(sessionDir) {
       totalHits: saved?.totalHits || 0
     };
     customCfg.applyProfileCfg();
+    setQuoteResolver(customCfg.resolveQuote); // mode reply normal/fake/random untuk semua balasan
     let selectedPairing = null;
     let authFailCount = 0;
     let lastAuthFailAt = 0;

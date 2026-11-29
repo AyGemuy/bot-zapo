@@ -41,7 +41,8 @@ function menuCard() {
       <div><div class="mut small" style="margin-bottom:6px">MODE MENU</div><div class="seg" id="mMode">${Object.entries(D.menuModes).map(([k, v]) => `<button data-v="${k}" class="${m.mode === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div></div>
       <div class="row">${fld("m_listTitle", "TEKS TOMBOL DAFTAR", m.listTitle)}${fld("m_listHeading", "JUDUL DAFTAR", m.listHeading)}</div>
       <div class="row">${fld("m_icon", "IKON KATEGORI", m.categoryIcon)}${fld("m_max", "MAKS TOMBOL (mode tombol)", m.maxButtons, "", 'type="number" min="1" max="10"')}</div>
-      <label class="setrow"><span>Banner kartu (a2ui)</span><span class="sw"><input type="checkbox" id="m_banner" ${m.showBanner ? "checked" : ""}><span></span></span></label>
+      <div><div class="mut small" style="margin-bottom:6px">GAYA BANNER</div><div class="seg" id="mBStyle"><button data-v="image" class="${m.bannerStyle !== "a2ui" ? "on" : ""}">Gambar tombol (bawaan)</button><button data-v="a2ui" class="${m.bannerStyle === "a2ui" ? "on" : ""}">Kartu A2UI</button></div></div>
+      <label class="setrow"><span>Tampilkan banner</span><span class="sw"><input type="checkbox" id="m_banner" ${m.showBanner ? "checked" : ""}><span></span></span></label>
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
       <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
       <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
@@ -82,20 +83,45 @@ function bind() {
   $("#delTheme").onclick = async () => { const r = await run(() => api("/api/custom/theme/" + encodeURIComponent(editId), { method: "DELETE" }), "Selesai"); if (r) { D = r; if (!D.themes.some(x => x.id === editId)) editId = D.activeTheme; draw(); } };
 
   $$("#mMode button").forEach(b => b.onclick = () => { $$("#mMode button").forEach(x => x.classList.toggle("on", x === b)); previewMenu(); });
+  $$("#mBStyle button").forEach(b => b.onclick = () => $$("#mBStyle button").forEach(x => x.classList.toggle("on", x === b)));
   $$("#m_cats input").forEach(i => i.onchange = () => { i.parentElement.classList.toggle("on", i.checked); previewMenu(); });
   $$("#menuCard input,#menuCard textarea").forEach(el => el.addEventListener("input", previewMenu));
   $$("#m_vars .chip").forEach(c => c.onclick = () => { const ta = $("#m_tpl"), a = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, a) + c.dataset.v + ta.value.slice(ta.selectionEnd ?? a); ta.focus(); previewMenu(); });
   $("#tplDefault").onclick = () => { $("#m_tpl").value = D.menu.defaultTemplate; previewMenu(); };
   $("#tplClear").onclick = () => { $("#m_tpl").value = ""; previewMenu(); };
   $("#saveMenu").onclick = async () => {
-    const body = { mode: $("#mMode .on")?.dataset.v, listTitle: $("#m_listTitle").value, listHeading: $("#m_listHeading").value, categoryIcon: $("#m_icon").value, maxButtons: +$("#m_max").value, showBanner: $("#m_banner").checked, bannerUrl: $("#m_bannerUrl").value, showAllMenu: $("#m_all").checked, template: $("#m_tpl").value, hiddenCategories: $$("#m_cats input").filter(i => !i.checked).map(i => i.dataset.c) };
+    const body = { mode: $("#mMode .on")?.dataset.v, listTitle: $("#m_listTitle").value, listHeading: $("#m_listHeading").value, categoryIcon: $("#m_icon").value, maxButtons: +$("#m_max").value, showBanner: $("#m_banner").checked, bannerStyle: $("#mBStyle .on")?.dataset.v, bannerUrl: $("#m_bannerUrl").value, showAllMenu: $("#m_all").checked, template: $("#m_tpl").value, hiddenCategories: $$("#m_cats input").filter(i => !i.checked).map(i => i.dataset.c) };
     const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan"); if (r) { D = r; draw(); }
   };
   previewMenu();
 }
 
-function draw() {
-  $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}</div>`;
-  hydrateIcons($("#root")); bind();
+// ── Reply / Quote: normal | fake | random untuk semua balasan perintah ──
+let Q = null;
+function quoteCard() {
+  const rows = Q.fakes.map((f, i) => `<div class="qrow" data-i="${i}"><label class="sw"><input type="checkbox" data-k="enabled" ${f.enabled ? "checked" : ""} aria-label="aktif"><span></span></label>
+    <select data-k="kind">${Object.entries(D.quote.kinds).map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`).join("");
+  return kc({
+    i: "send", t: "Reply / Quote", s: "Berlaku untuk semua balasan bot terhadap perintah", id: "quoteCard",
+    actions: `<button class="btn sm" id="qAdd">+ Fake quote</button>`,
+    body: `<div class="row" style="flex-wrap:wrap;gap:18px;margin-bottom:14px"><div class="seg" id="qMode">${Object.entries(D.quote.modes).map(([k, v]) => `<button data-v="${k}" class="${Q.mode === k ? "on" : ""}">${esc(v.split(" (")[0])}</button>`).join("")}</div>
+      <label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="qIncl" ${Q.includeNormal ? "checked" : ""}><span></span></span>Mode acak ikut menyertakan reply normal</label></div>
+      <div class="qlist">${rows || '<div class="mut small">Belum ada fake quote.</div>'}</div>
+      <div class="mut small" style="margin:10px 0">Placeholder: ${D.quote.vars.map(v => "<code>{" + v + "}</code>").join(" ")} · Perintah chat: <code>.setquote normal|fake|random</code></div>
+      <button class="btn pri" id="qSave">Simpan</button>`
+  });
 }
-api("/api/custom").then(d => { D = d; editId = d.activeTheme; draw(); });
+function bindQuote() {
+  $$("#qMode button").forEach(b => b.onclick = () => { Q.mode = b.dataset.v; $$("#qMode button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#qIncl").onchange = e => (Q.includeNormal = e.target.checked);
+  $$(".qrow").forEach(r => $$("[data-k]", r).forEach(el => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => { Q.fakes[+r.dataset.i][el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; })));
+  $$("[data-del]").forEach(b => b.onclick = () => { Q.fakes.splice(+b.dataset.del, 1); draw(); });
+  $("#qAdd").onclick = () => { Q.fakes.push({ id: "", name: "{bot}", kind: "text", number: "", text: "{text}", enabled: true }); draw(); };
+  $("#qSave").onclick = async () => { const r = await run(() => api("/api/custom/quote", { method: "POST", body: Q }), "Reply disimpan"); if (r) { D = r; Q = structuredClone(r.quote); draw(); } };
+}
+function draw() {
+  $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}</div>`;
+  hydrateIcons($("#root")); bind(); bindQuote();
+}
+api("/api/custom").then(d => { D = d; Q = structuredClone(d.quote); editId = d.activeTheme; draw(); });

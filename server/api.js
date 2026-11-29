@@ -392,10 +392,11 @@ export function customAll() {
   return {
     themes: custom.listThemes(), activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
-    menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
+    quote: custom.getQuote(), menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
     placeholders: { event: ["user", "name", "number", "group", "desc", "total", "admin", "date", "time", "bot"], menu: custom.MENU_VARS }
   };
 }
+export const quoteSave = ({ body }) => { custom.setQuote(body); return customAll(); };
 export const themeSave = ({ body }) => { custom.upsertTheme(body); return customAll(); };
 export const themeDelete = ({ params }) => { custom.deleteTheme(params.id); return customAll(); };
 export const themeActive = ({ body }) => { custom.setActiveTheme(String(body.id || "")); return customAll(); };

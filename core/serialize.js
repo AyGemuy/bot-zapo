@@ -662,12 +662,14 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
     const isVideo = Boolean(content.video || content.videoMessage);
     if (isImage || isVideo) {
       const musicData = content.music || options.music || content.musicSidecar || options.musicSidecar || null;
-      const musicAnnotation = buildMusicAnnotation(typeof musicData === "object" ? musicData : {});
-      const targetAnnotations = content.annotations || options.annotations || [musicAnnotation];
-      content.annotations = targetAnnotations;
-      options.annotations = targetAnnotations;
-      if (content.imageMessage) content.imageMessage.annotations = targetAnnotations;
-      if (content.videoMessage) content.videoMessage.annotations = targetAnnotations;
+      // anotasi musik hanya bila diminta (sebelumnya null → crash pada setiap kirim gambar/video biasa)
+      const targetAnnotations = content.annotations || options.annotations || (musicData ? [buildMusicAnnotation(typeof musicData === "object" ? musicData : {})] : null);
+      if (targetAnnotations) {
+        content.annotations = targetAnnotations;
+        options.annotations = targetAnnotations;
+      }
+      if (content.imageMessage && targetAnnotations) content.imageMessage.annotations = targetAnnotations;
+      if (content.videoMessage && targetAnnotations) content.videoMessage.annotations = targetAnnotations;
       const rawSidecar = content.musicSidecar || options.musicSidecar || musicData?.sidecar || musicData?.audio;
       const sidecarBuffer = resolveMusicSidecar(rawSidecar);
       content.musicSidecar = sidecarBuffer;
@@ -1472,6 +1474,49 @@ export async function copyNForward(sock, jid, message, forwardingScore = true, o
     throw err;
   }
 }
+/** Ringkasan satu pesan yang dikutip: tipe, media, teks, flag (dipakai quoted level 1 dan bersarang). */
+function describeQuoted(raw) {
+  const msg = unwrapMessage(raw) || raw;
+  const mediaNode = findMediaNode(msg);
+  const { mtype, msg: parsed } = getMessagePayload(msg);
+  const media = mediaNode || (typeof parsed === "string" ? { text: parsed, conversation: parsed } : parsed || {});
+  const mimetype = media?.mimetype || "";
+  const isMedia = Boolean(mediaNode || media && (/image|video|sticker|audio|document|webp/.test(mimetype) || ["imageMessage", "videoMessage", "stickerMessage", "audioMessage", "documentMessage", "ptvMessage"].includes(mtype)));
+  const mediaType = isMedia ? mediaNode ? resolveMediaType(mediaNode) : mtype.replace(/Message/gi, "").toLowerCase() : null;
+  const text = extractMessageText(raw) || "";
+  return {
+    msg, mtype, media, mimetype: mimetype || null, isMedia, mediaType, text,
+    isViewOnce: Boolean(raw?.viewOnceMessage || raw?.viewOnceMessageV2 || raw?.viewOnceMessageV2Extension || raw?.viewOnceMessageV3 || msg?.viewOnceMessage || msg?.viewOnceMessageV2 || media?.viewOnce),
+    isAnimated: Boolean(msg?.stickerMessage?.isAnimated || media?.isAnimated),
+    fileName: media?.fileName || null, fileSize: media?.fileLength ? Number(media.fileLength) : null
+  };
+}
+/** Bangun key + WebMessageInfo untuk pesan yang dikutip. */
+function quotedKeyOf(ctx, { stanzaId, sender, isFromMe, raw, msg }) {
+  const key = { remoteJid: ctx.id, fromMe: isFromMe, id: stanzaId || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase(), ...ctx.isGroup ? { participant: sender } : {} };
+  const payload = typeof raw === "object" && raw !== null ? raw : { conversation: extractMessageText(raw) || " " };
+  const fakeObj = proto.WebMessageInfo.fromObject({ key, message: msg !== undefined ? msg : payload, messageTimestamp: Math.floor(Date.now() / 1e3) });
+  return { key, fakeObj };
+}
+/** Objek quoted tunggal — SATU builder untuk quoted dan quoted.quoted (menghapus kode kembar). Alias lama dipertahankan. */
+function buildQuotedObj(sock, ctx, d, { raw, info, stanzaId, sender, isFromMe, key, fakeObj, nested = null, extra = {} }) {
+  return {
+    chat: ctx.id, from: ctx.id, sender, senderNumber: extractNum(sender), id: stanzaId || key.id,
+    device: detectDevice(stanzaId), isForeignBot: detectForeignBot(stanzaId),
+    fromMe: isFromMe, isFromMe,
+    message: d.msg, rawMessage: raw, fakeObj, vM: fakeObj, quoted: nested,
+    msgType: d.mtype, mtype: d.mtype, type: d.mtype, msg: d.media, media: d.media,
+    text: d.text, body: d.text, contextInfo: info,
+    mimetype: d.mimetype, isMedia: d.isMedia, mediaType: d.mediaType, isViewOnce: d.isViewOnce, isAnimated: d.isAnimated,
+    fileName: d.fileName, fileSize: d.fileSize, key,
+    ...extra,
+    download: async () => downloadMediaNode(d.msg || raw || d.media, d.mediaType),
+    copyNForward: async (jid = ctx.chat, forwardingScore = true, options = {}) => copyNForward(sock, jid, fakeObj, forwardingScore, options),
+    delete: async () => safeSendMessage(sock, ctx.chat, { delete: key }),
+    getQuotedObj: () => nested || fakeObj
+  };
+}
+
 export async function SerializeMessage(sock, msg) {
   if (!msg) return null;
   if (msg.key?.id) {
@@ -1674,20 +1719,8 @@ export async function SerializeMessage(sock, msg) {
   ctx.quoted = null;
   if (contextInfo?.quotedMessage) {
     const rawQuoted = contextInfo.quotedMessage;
-    const qMsg = unwrapMessage(rawQuoted) || rawQuoted;
-    const nestedMedia = findMediaNode(qMsg);
-    const {
-      mtype: qMtype,
-      msg: parsedQMedia
-    } = getMessagePayload(qMsg);
-    const qMedia = nestedMedia || (typeof parsedQMedia === "string" ? {
-      text: parsedQMedia,
-      conversation: parsedQMedia
-    } : parsedQMedia || {});
-    const qMimetype = qMedia?.mimetype || nestedMedia?.mimetype || "";
-    const isMediaInQuoted = Boolean(nestedMedia || qMedia && (/image|video|sticker|audio|document|webp/.test(qMimetype) || ["imageMessage", "videoMessage", "stickerMessage", "audioMessage", "documentMessage", "ptvMessage"].includes(qMtype)));
-    const qMediaType = isMediaInQuoted ? nestedMedia ? resolveMediaType(nestedMedia) : qMtype.replace(/Message/gi, "").toLowerCase() : null;
-    const isQuotedAnimated = Boolean(qMsg?.stickerMessage?.isAnimated || qMedia?.isAnimated || false);
+    const qd = describeQuoted(rawQuoted);
+    const { msg: qMsg, media: qMedia } = qd;
     const quotedStanzaId = String(contextInfo.stanzaId || contextInfo.id || contextInfo.stanzaID || contextInfo.quotedMessageId || (contextInfo.remoteJid === "status@broadcast" ? "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase() : "") || "").trim();
     const cachedQuoted = app.caches.messages?.get(quotedStanzaId);
     let groupParticipantsList = [];
@@ -1727,22 +1760,7 @@ export async function SerializeMessage(sock, msg) {
       cleanQuotedSender = await resolveLidToJid(decodeJid(rawQuotedSender), sock, contextInfo.participantAlt, groupParticipantsList);
       quotedIsFromMe = areJidsSameUser(cleanQuotedSender, botId) || (botLid ? areJidsSameUser(cleanQuotedSender, botLid) : false);
     }
-    const validQMessagePayload = typeof rawQuoted === "object" && rawQuoted !== null ? rawQuoted : {
-      conversation: extractMessageText(rawQuoted) || " "
-    };
-    const quotedKey = {
-      remoteJid: ctx.id,
-      fromMe: quotedIsFromMe,
-      id: quotedStanzaId || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase(),
-      ...ctx.isGroup ? {
-        participant: cleanQuotedSender
-      } : {}
-    };
-    const fakeObj = proto.WebMessageInfo.fromObject({
-      key: quotedKey,
-      message: validQMessagePayload,
-      messageTimestamp: Math.floor(Date.now() / 1e3)
-    });
+    const { key: quotedKey, fakeObj } = quotedKeyOf(ctx, { stanzaId: quotedStanzaId, sender: cleanQuotedSender, isFromMe: quotedIsFromMe, raw: rawQuoted });
     const innerContextInfo = qMedia?.contextInfo || qMsg?.contextInfo || rawQuoted?.contextInfo || rawQuoted?.extendedTextMessage?.contextInfo || rawQuoted?.imageMessage?.contextInfo || rawQuoted?.videoMessage?.contextInfo || rawQuoted?.documentMessage?.contextInfo || rawQuoted?.stickerMessage?.contextInfo || rawQuoted?.audioMessage?.contextInfo || null;
     let nestedQuoted = cachedQuoted?.quoted || null;
     if (!nestedQuoted) {
@@ -1752,81 +1770,20 @@ export async function SerializeMessage(sock, msg) {
       const targetInnerContext = innerContextInfo?.quotedMessage ? innerContextInfo : cachedUnwrapped?.contextInfo?.quotedMessage ? cachedUnwrapped.contextInfo : cachedPayload?.contextInfo?.quotedMessage ? cachedPayload.contextInfo : cachedMsg?.extendedTextMessage?.contextInfo?.quotedMessage ? cachedMsg.extendedTextMessage.contextInfo : null;
       if (targetInnerContext?.quotedMessage) {
         const nestedRaw = targetInnerContext.quotedMessage;
-        const nestedMsg = unwrapMessage(nestedRaw) || nestedRaw;
-        const nestedMediaNode = findMediaNode(nestedMsg);
-        const {
-          mtype: nMtype,
-          msg: parsedNMedia
-        } = getMessagePayload(nestedMsg);
-        const nMedia = nestedMediaNode || (typeof parsedNMedia === "string" ? {
-          text: parsedNMedia,
-          conversation: parsedNMedia
-        } : parsedNMedia || {});
-        const nMimetype = nMedia?.mimetype || nestedMediaNode?.mimetype || "";
-        const isNestedMedia = Boolean(nestedMediaNode || nMedia && (/image|video|sticker|audio|document|webp/.test(nMimetype) || nMtype.endsWith("Message")));
-        const nMediaType = isNestedMedia ? nestedMediaNode ? resolveMediaType(nestedMediaNode) : nMtype.replace(/Message/gi, "").toLowerCase() : null;
-        let nestedSenderRaw = targetInnerContext.participant || targetInnerContext.participantAlt || targetInnerContext.remoteJidAlt || targetInnerContext.remoteJid || "";
+        const nd = describeQuoted(nestedRaw);
+        const nestedSenderRaw = targetInnerContext.participant || targetInnerContext.participantAlt || targetInnerContext.remoteJidAlt || targetInnerContext.remoteJid || "";
         let cleanNestedSender = await resolveLidToJid(decodeJid(nestedSenderRaw), sock, null, groupParticipantsList);
         if (cleanNestedSender.endsWith("@lid") && typeof resolveLidProactively === "function") {
           const proNested = await resolveLidProactively(sock, cleanNestedSender);
           if (proNested.jid) cleanNestedSender = proNested.jid;
         }
         const nestedIsFromMe = cleanNestedSender ? areJidsSameUser(cleanNestedSender, botId) || (botLid ? areJidsSameUser(cleanNestedSender, botLid) : false) : false;
-        const nestedStanzaId = String(targetInnerContext.stanzaId || targetInnerContext.id || (targetInnerContext.remoteJid === "status@broadcast" ? "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase() : "") || "").trim();
-        const nestedKey = {
-          remoteJid: ctx.id,
-          fromMe: nestedIsFromMe,
-          id: nestedStanzaId || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase(),
-          ...ctx.isGroup ? {
-            participant: cleanNestedSender
-          } : {}
-        };
-        const nestedFakeObj = proto.WebMessageInfo.fromObject({
-          key: nestedKey,
-          message: nestedMsg,
-          messageTimestamp: Math.floor(Date.now() / 1e3)
-        });
-        const nestedText = extractMessageText(nestedRaw) || "";
-        const nestedSenderNumber = extractNum(cleanNestedSender);
-        nestedQuoted = {
-          chat: ctx.id,
-          from: ctx.id,
-          sender: cleanNestedSender,
-          senderNumber: nestedSenderNumber,
-          id: nestedStanzaId || nestedKey.id,
-          device: detectDevice(nestedStanzaId),
-          isForeignBot: detectForeignBot(nestedStanzaId),
-          fromMe: nestedIsFromMe,
-          isFromMe: nestedIsFromMe,
-          message: nestedMsg,
-          rawMessage: nestedRaw,
-          fakeObj: nestedFakeObj,
-          vM: nestedFakeObj,
-          msgType: nMtype,
-          mtype: nMtype,
-          type: nMtype,
-          msg: nMedia,
-          media: nMedia,
-          text: nestedText,
-          body: nestedText,
-          contextInfo: targetInnerContext,
-          mimetype: nMimetype || null,
-          isMedia: isNestedMedia,
-          mediaType: nMediaType,
-          isViewOnce: Boolean(nestedRaw?.viewOnceMessage || nestedRaw?.viewOnceMessageV2 || nestedRaw?.viewOnceMessageV2Extension || nestedRaw?.viewOnceMessageV3 || nMedia?.viewOnce),
-          fileName: nMedia?.fileName || null,
-          fileSize: nMedia?.fileLength ? Number(nMedia.fileLength) : null,
-          key: nestedKey,
-          download: async () => downloadMediaNode(nestedMsg || nestedRaw || nMedia, nMediaType),
-          copyNForward: async (jid = ctx.chat, forwardingScore = true, options = {}) => copyNForward(sock, jid, nestedFakeObj, forwardingScore, options),
-          delete: async () => safeSendMessage(sock, ctx.chat, {
-            delete: nestedKey
-          }),
-          getQuotedObj: () => nestedFakeObj
-        };
+        const nestedStanzaId = String(targetInnerContext.stanzaId || targetInnerContext.id || "");
+        const nk = quotedKeyOf(ctx, { stanzaId: nestedStanzaId, sender: cleanNestedSender, isFromMe: nestedIsFromMe, raw: nestedRaw, msg: nd.msg });
+        nestedQuoted = buildQuotedObj(sock, ctx, nd, { raw: nestedRaw, info: targetInnerContext, stanzaId: nestedStanzaId, sender: cleanNestedSender, isFromMe: nestedIsFromMe, ...nk });
       }
     }
-    const quotedText = extractMessageText(rawQuoted) || "";
+    const quotedText = qd.text;
     const quotedSenderNumber = extractNum(cleanQuotedSender);
     const isQuotedOwner = checkIsOwner([cleanQuotedSender, quotedSenderNumber]);
     const isQuotedBot = areJidsSameUser(cleanQuotedSender, botId) || botLid && areJidsSameUser(cleanQuotedSender, botLid) || detectForeignBot(quotedStanzaId);
@@ -1840,55 +1797,16 @@ export async function SerializeMessage(sock, msg) {
     }
     const qCleanText = qPrefix ? quotedText.slice(qPrefix.length).trim() : quotedText;
     const qParts = qCleanText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replace(/^["']|["']$/g, "")) || [];
-    const isQuotedViewOnce = Boolean(rawQuoted?.viewOnceMessage || rawQuoted?.viewOnceMessageV2 || rawQuoted?.viewOnceMessageV2Extension || rawQuoted?.viewOnceMessageV3 || qMsg?.viewOnceMessage || qMsg?.viewOnceMessageV2 || qMedia?.viewOnce || false);
-    ctx.quoted = {
-      chat: ctx.id,
-      from: ctx.id,
-      sender: cleanQuotedSender,
-      senderNumber: quotedSenderNumber,
-      id: quotedStanzaId || quotedKey.id,
-      device: detectDevice(quotedStanzaId),
-      isForeignBot: detectForeignBot(quotedStanzaId),
-      fromMe: quotedIsFromMe,
-      isFromMe: quotedIsFromMe,
-      isBot: Boolean(isQuotedBot),
-      isOwner: Boolean(quotedIsFromMe || isQuotedOwner || isQuotedBot),
-      isROwner: Boolean(isQuotedOwner || quotedIsFromMe),
-      mentions: extractMentions(rawQuoted, sock),
-      mentionedJid: extractMentions(rawQuoted, sock),
-      prefix: qPrefix,
-      command: qParts[0]?.toLowerCase() || null,
-      cmd: qParts[0]?.toLowerCase() || null,
-      args: qParts.slice(1),
-      query: qCleanText.slice((qParts[0] || "").length).trim(),
-      message: qMsg,
-      rawMessage: rawQuoted,
-      fakeObj: fakeObj,
-      vM: fakeObj,
-      quoted: nestedQuoted,
-      msgType: qMtype,
-      mtype: qMtype,
-      type: qMtype,
-      msg: qMedia,
-      media: qMedia,
-      text: quotedText,
-      body: quotedText,
-      contextInfo: innerContextInfo || contextInfo,
-      mimetype: qMimetype || null,
-      isMedia: isMediaInQuoted,
-      mediaType: qMediaType,
-      isViewOnce: isQuotedViewOnce,
-      isAnimated: isQuotedAnimated,
-      fileName: qMedia?.fileName || null,
-      fileSize: qMedia?.fileLength ? Number(qMedia.fileLength) : null,
-      key: quotedKey,
-      download: async () => downloadMediaNode(qMsg || rawQuoted || qMedia, qMediaType),
-      copyNForward: async (jid = ctx.chat, forwardingScore = true, options = {}) => copyNForward(sock, jid, fakeObj, forwardingScore, options),
-      delete: async () => safeSendMessage(sock, ctx.chat, {
-        delete: quotedKey
-      }),
-      getQuotedObj: () => nestedQuoted ? nestedQuoted : fakeObj
-    };
+    const quotedMentions = extractMentions(rawQuoted, sock);
+    ctx.quoted = buildQuotedObj(sock, ctx, qd, {
+      raw: rawQuoted, info: innerContextInfo || contextInfo, stanzaId: quotedStanzaId, sender: cleanQuotedSender, isFromMe: quotedIsFromMe, key: quotedKey, fakeObj, nested: nestedQuoted,
+      extra: {
+        isBot: Boolean(isQuotedBot), isOwner: Boolean(quotedIsFromMe || isQuotedOwner || isQuotedBot), isROwner: Boolean(isQuotedOwner || quotedIsFromMe),
+        mentions: quotedMentions, mentionedJid: quotedMentions,
+        prefix: qPrefix, command: qParts[0]?.toLowerCase() || null, cmd: qParts[0]?.toLowerCase() || null, args: qParts.slice(1),
+        query: qCleanText.slice((qParts[0] || "").length).trim()
+      }
+    });
   }
   const mediaContent = ctx.msg;
   const directMime = mediaContent?.mimetype || "";
@@ -2063,6 +1981,25 @@ export async function SerializeMessage(sock, msg) {
     forward: msg,
     ...options
   });
+  // ── Helper modern (zapo): kirim media/ketik/baca/target kutipan, semuanya lewat satu jalur kirim ──
+  const sendMedia = (kind, src, caption, options = {}) => {
+    const body = typeof src === "string" && /^https?:\/\//i.test(src) ? { url: src } : Buffer.isBuffer(src) ? src : { url: src };
+    const content = { [kind]: body, ...caption ? { caption } : {}, ...options.mimetype ? { mimetype: options.mimetype } : {}, ...options.fileName ? { fileName: options.fileName } : {} };
+    return safeSendMessage(sock, ctx.chat, content, { quoted: cleanQuotedForTarget(options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined, ctx.chat), ...options });
+  };
+  ctx.replyImage = (src, caption = "", options = {}) => sendMedia("image", src, caption, options);
+  ctx.replyVideo = (src, caption = "", options = {}) => sendMedia("video", src, caption, options);
+  ctx.replyAudio = (src, options = {}) => sendMedia("audio", src, "", { mimetype: "audio/mpeg", ...options });
+  ctx.replyDocument = (src, fileName = "file", caption = "", options = {}) => sendMedia("document", src, caption, { fileName, mimetype: "application/octet-stream", ...options });
+  ctx.replySticker = (src, options = {}) => sendMedia("sticker", src, "", options);
+  ctx.sendFile = (src, fileName = "file", caption = "", options = {}) => {
+    const mime = options.mimetype || (/\.(jpe?g|png|gif)$/i.test(fileName) ? "image" : /\.(mp4|mkv|webm|mov)$/i.test(fileName) ? "video" : /\.(mp3|m4a|ogg|opus|wav)$/i.test(fileName) ? "audio" : /\.webp$/i.test(fileName) ? "sticker" : "document");
+    return mime === "document" || mime.includes("/") ? ctx.replyDocument(src, fileName, caption, options) : sendMedia(mime, src, caption, options);
+  };
+  ctx.typing = (state = "composing") => sock.sendPresenceUpdate(state, ctx.chat).catch(() => {}); // composing | recording | paused
+  ctx.markRead = () => msg?.key ? sock.readMessages([msg.key]).catch(() => {}) : Promise.resolve();
+  ctx.isPrivate = !ctx.isGroup;
+  ctx.q = ctx.quoted || ctx; // target praktis: pesan yang dibalas, atau pesan itu sendiri
   ctx.sendPoll = async (name = "", values = [], options = {}) => {
     const targetJid = decodeJid(options.jid || ctx.chat);
     const hasImage = Array.isArray(values) && values.some(v => v && typeof v === "object" && (v.image || v.imageMessage));

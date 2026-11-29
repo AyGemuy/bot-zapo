@@ -1,5 +1,6 @@
 // Stiker bersuara (audio sticker) — versi zapo-js native.
-//   1) reply/kirim foto|stiker|GIF|video|PTV|dokumen dengan .stickeraudio  → disimpan 60 dtk
+//   0) reply/kirim video|PTV dengan .stickeraudio                           → langsung stiker bersuara (suara video sendiri)
+//   1) reply/kirim foto|stiker|GIF|dokumen dengan .stickeraudio             → disimpan 60 dtk
 //   2) reply VN/audio/video dengan .stickeraudio                           → terkirim sebagai stiker bersuara
 // Zapo tidak punya field StickerMessage.audioMessage / FutureProof(134) di proto-nya, jadi body-nya ditulis sebagai
 // byte protobuf mentah dan disisipkan lewat satu hook encode yang aman (hanya aktif untuk pesan bertanda Symbol).
@@ -598,7 +599,7 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 export default {
   name: "stickeraudio",
   aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick", "asticker"],
-  description: "Membuat stiker bersuara dari semua media (reply media dulu lalu reply audio)",
+  description: "Membuat stiker bersuara dari semua media (video: otomatis pakai suaranya; foto/stiker: reply audio)",
   category: "Sticker",
   limit: true,
   example: "1. Reply foto/stiker/video dengan .stickeraudio\n2. Reply VN/audio dengan .stickeraudio",
@@ -658,11 +659,13 @@ export default {
           `–  *S T I C K E R   A U D I O*\n\n` +
           `Support semua media *(Foto, Stiker, GIF, Video, PTV, Dokumen, VN & Audio)*.\n\n` +
           `*Cara Penggunaan:*\n` +
-          `1️⃣ Reply (atau kirim) *foto / stiker / video* dengan *${cmd}*\n` +
+          `🎬 *Video/PTV* : reply dengan *${cmd}* → langsung jadi stiker bersuara (pakai suara video itu sendiri)\n` +
+          `1️⃣ *Foto / stiker* : reply (atau kirim) dengan *${cmd}*\n` +
           `2️⃣ Kemudian reply *Voice Note / audio / video* dengan *${cmd}*\n\n` +
           `*Opsi Tambahan:*\n` +
           `• Custom Pack : *${cmd} Pack|Author*\n` +
           `• Crop 1:1 : *${cmd} --crop*\n` +
+          `• Video, audio sendiri : *${cmd} --mute* lalu reply audionya\n` +
           `• Batal Sesi : *${cmd} batal*`
         );
       }
@@ -707,7 +710,7 @@ export default {
       await ctx.react("⏳");
 
       const hasCrop = /(?:^|\s)--crop(?:\s|$)/i.test(rawQuery);
-      const cleanMetaText = rawQuery.replace(/(?:^|\s)--crop(?:\s|$)/gi, " ").trim();
+      const cleanMetaText = rawQuery.replace(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
       const [rawPack, rawAuthor] = cleanMetaText.split("|").map((v) => v.trim());
 
       const visualRawBuf = await media.download();
@@ -720,6 +723,23 @@ export default {
         pack: rawPack,
         author: rawAuthor
       });
+
+      // VIDEO/PTV: suaranya sudah ada di video → langsung jadi stiker bersuara, tanpa reply audio lagi.
+      // (--mute = hanya simpan visual lalu reply audio sendiri; video tanpa track suara jatuh ke alur sesi.)
+      if (media.role === "video" && !/(?:^|\s)--mute(?:\s|$)/i.test(rawQuery)) {
+        let own = null;
+        try {
+          own = await buildOpusAudioBuffer(visualRawBuf, true);
+        } catch (e) {
+          if (!/track audio|suara/i.test(String(e?.message))) throw e;
+        }
+        if (own?.audioBuf) {
+          clearSession(sessionKey);
+          await sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, own.audioBuf, own.seconds || media.seconds);
+          await ctx.react("✅");
+          return;
+        }
+      }
 
       clearSession(sessionKey);
       const timer = setTimeout(() => {

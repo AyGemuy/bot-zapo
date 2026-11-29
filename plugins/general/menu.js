@@ -10,7 +10,7 @@ import {
 export default {
   name: "menu",
   aliases: ["main", "help", "list"],
-  description: "Menampilkan menu bot via Centered Medium A2UI Card & Footer Info",
+  description: "Menampilkan menu bot (gambar header + tombol; kartu A2UI opsional lewat dashboard)",
   category: "General",
   execute: async (sock, ctx, msg) => {
     try {
@@ -62,7 +62,8 @@ export default {
         model: String(randomModel)
       });
       const bannerApiUrl = mcfg0.bannerUrl || `${app.config?.api?.wudysoft || "https://api.wudysoft.com"}/api/maker/id/v1?${params.toString()}`;
-      const a2ui = mcfg0.showBanner && typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
+      const useImage = mcfg0.showBanner && mcfg0.bannerStyle !== "a2ui"; // bawaan: gambar header tombol biasa (bukan kartu a2ui)
+      const a2ui = mcfg0.showBanner && mcfg0.bannerStyle === "a2ui" && typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
       if (a2ui) {
         const imageId = a2ui.raw("Image", {
           url: bannerApiUrl,
@@ -167,7 +168,8 @@ export default {
           name: b.name,
           buttonParamsJson: JSON.stringify(b.params ?? {})
         }));
-        await ctx.sendCta(bodyText, footerText, ctaButtons, {
+        await ctx.sendCta(useImage ? footerText : bodyText, useImage ? (th.footer || botFooter) : footerText, ctaButtons, {
+          ...useImage ? { image: bannerApiUrl } : {},
           params: {
             bottom_sheet: {
               in_thread_buttons_limit: 1,

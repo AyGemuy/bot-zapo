@@ -157,3 +157,27 @@ Menu **Kustomisasi** di sidebar (semua tersimpan di DB, key `custom`, berlaku ta
 - File sementara `./tmp` dan `zapo-bot-media` lebih tua dari 30 menit dihapus tiap 5 menit.
 - Log live dibatasi 1500 baris × 4000 karakter; SQLite: cache 4 MB, WAL dibatasi ±8 MB.
 - `npm start` menjalankan Node dengan `--max-old-space-size=384 --expose-gc` (GC dipicu bila RSS > 300 MB). Naikkan angkanya di `package.json` bila bot dipakai di banyak grup.
+
+## `ctx` modern (core/serialize.js)
+
+- `ctx.quoted` dan `ctx.quoted.quoted` kini dibangun oleh **satu** builder (`describeQuoted` + `buildQuotedObj`), bukan dua blok kembar; alias lama (`fromMe/isFromMe`, `msgType/mtype/type`, `msg/media`, `text/body`, `fakeObj/vM`, `command/cmd`, `mentions/mentionedJid`) tetap ada.
+- Helper baru: `ctx.replyImage/replyVideo/replyAudio/replyDocument/replySticker(src, …)` (URL, path, atau Buffer), `ctx.sendFile(src, fileName, caption)` (tipe ditebak dari ekstensi), `ctx.typing("composing"|"recording"|"paused")`, `ctx.markRead()`, `ctx.isPrivate`, `ctx.q` (= quoted atau pesan itu sendiri), dan `ctx.client` (WaClient zapo asli).
+- Perbaikan: mengirim gambar/video biasa lewat `safeSendMessage` sebelumnya crash (anotasi musik dibuat dari `null`); kini anotasi hanya dibuat bila `music` diberikan.
+- Tes: `npm run test:serialize`.
+
+### stickeraudio — video otomatis
+Reply/kirim **video atau PTV** dengan `.stickeraudio` → langsung jadi stiker bersuara memakai suara video itu sendiri (tanpa reply audio). Video tanpa track suara, atau dengan opsi `--mute`, memakai alur lama (simpan 60 detik, lalu reply audio). Foto/stiker tetap dua langkah. Tes: `npm run test:stickeraudio`.
+
+## Reply / Quote: normal · fake · random
+
+Dashboard › **Tampilan › Reply / Quote** (atau chat owner: `.setquote normal|fake|random`). Berlaku ke **semua** balasan bot yang mengutip pesan pengguna (`ctx.reply`, `sock.sendMessage(..., { quoted })`, plugin apa pun) lewat satu hook di lapisan kirim (`setQuoteResolver`).
+
+- **normal** — mengutip pesan pengguna (perilaku lama). **fake** — mengutip pesan palsu dari salah satu preset aktif. **random** — acak antar preset (opsional ikut menyertakan reply normal).
+- Preset fake: jenis `teks / kontak / lokasi / pesanan`, nama, nomor (kosong = nomor bot), isi. Placeholder `{name} {number} {text} {bot} {command} {date} {time}`. Bisa ditambah/diedit/dimatikan.
+- Pesan milik bot sendiri dan kutipan lintas chat (forward) tidak diubah.
+
+### Banner menu
+Bawaan: menu dikirim sebagai **gambar header + tombol biasa** (`sendCta` dengan `image`), bukan kartu A2UI. Kartu A2UI tetap ada sebagai pilihan: Dashboard › Tampilan › Menu › *Gaya banner*. URL banner kustom, matikan banner, dan mode `list/button/text` tetap berlaku. Tes: `npm run test:menu`.
+
+## Plugin `.versi`
+`.versi` (tanpa input) menampilkan info zapo-js **yang sedang dipakai bot** (versi terpasang, lisensi, author, ukuran, waktu pasang, Node.js, dependensi/peer + versinya, paket `@zapo-js/*`, platform) plus status update dari npm. `.versi npm` = info lengkap registry npm: versi terpasang vs terbaru + status update, tanggal rilis, jumlah versi, dist-tags, lisensi, author/maintainer, ukuran & jumlah file, unduhan mingguan/bulanan, syarat Node.js (dicek terhadap Node bot), dependensi/peer deps beserta versi terpasang, rilis terbaru, tautan, dan paket `@zapo-js/*` yang terpasang. `.versi @zapo-js/voip` untuk paket lain, `--fresh` melewati cache 10 menit. Jika npm tak terjangkau, tampil versi terpasang saja. Tes: `npm run test:versi`.

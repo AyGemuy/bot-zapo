@@ -140,7 +140,7 @@ export const MENU_MODES = { list: "Daftar (single select)", button: "Tombol (qui
 export function getMenu() {
   const m = store().menu || {};
   return {
-    mode: m.mode in MENU_MODES ? m.mode : "list", showBanner: m.showBanner !== false, bannerUrl: str(m.bannerUrl, 500), template: str(m.template, 4000),
+    mode: m.mode in MENU_MODES ? m.mode : "list", showBanner: m.showBanner !== false, bannerStyle: m.bannerStyle === "a2ui" ? "a2ui" : "image", bannerUrl: str(m.bannerUrl, 500), template: str(m.template, 4000),
     listTitle: str(m.listTitle, 40) || "Lihat Kategori", listHeading: str(m.listHeading, 40) || "LIST MENU", maxButtons: Math.min(Math.max(+m.maxButtons || 6, 1), 10),
     showAllMenu: m.showAllMenu !== false, categoryIcon: str(m.categoryIcon, 8) || "📁", hiddenCategories: Array.isArray(m.hiddenCategories) ? m.hiddenCategories.map(String) : [],
     defaultTemplate: defaultMenuTemplate(), vars: MENU_VARS
@@ -148,7 +148,7 @@ export function getMenu() {
 }
 export function setMenu(input) {
   const m = {
-    mode: input.mode in MENU_MODES ? input.mode : "list", showBanner: input.showBanner !== false, bannerUrl: str(input.bannerUrl, 500), template: str(input.template, 4000),
+    mode: input.mode in MENU_MODES ? input.mode : "list", showBanner: input.showBanner !== false, bannerStyle: input.bannerStyle === "a2ui" ? "a2ui" : "image", bannerUrl: str(input.bannerUrl, 500), template: str(input.template, 4000),
     listTitle: str(input.listTitle, 40), listHeading: str(input.listHeading, 40), maxButtons: Math.min(Math.max(+input.maxButtons || 6, 1), 10),
     showAllMenu: input.showAllMenu !== false, categoryIcon: str(input.categoryIcon, 8), hiddenCategories: (Array.isArray(input.hiddenCategories) ? input.hiddenCategories : []).map(String).slice(0, 100)
   };
@@ -183,3 +183,60 @@ export function setFeature(type, name, disabled) {
   return clone(f);
 }
 export const featureState = () => clone(feat());
+
+/* ======================= QUOTE / REPLY (normal | fake | random) ======================= */
+// Berlaku untuk SEMUA balasan bot yang mengutip pesan pengguna (ctx.reply, sock.sendMessage {quoted}, plugin apa pun).
+export const QUOTE_MODES = { normal: "Normal (kutip pesan pengguna)", fake: "Fake quote (kutip pesan palsu)", random: "Acak (normal / fake bergantian)" };
+export const QUOTE_KINDS = { text: "Teks", contact: "Kontak", location: "Lokasi", order: "Pesanan" };
+export const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
+const DEFAULT_FAKES = [
+  { id: "bot-contact", name: "{bot}", kind: "contact", number: "", text: "", enabled: true },
+  { id: "verified", name: "WhatsApp", kind: "text", number: "0", text: "✓ Pesan terverifikasi", enabled: true },
+  { id: "order", name: "{bot}", kind: "order", number: "", text: "Pesanan: {text}", enabled: true },
+  { id: "echo", name: "{name}", kind: "text", number: "", text: "{text}", enabled: false }
+];
+const cleanFake = (f, i = 0) => ({
+  id: String(f.id || `f${Date.now().toString(36)}${i}`).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(0, 32) || `f${i}`,
+  name: str(f.name, 60), kind: f.kind in QUOTE_KINDS ? f.kind : "text", number: str(f.number, 20).replace(/[^\d]/g, ""), text: str(f.text, 500), enabled: f.enabled !== false
+});
+export function getQuote() {
+  const q = store().quote || {};
+  const fakes = Array.isArray(q.fakes) ? q.fakes.map(cleanFake) : DEFAULT_FAKES.map(cleanFake);
+  return { mode: q.mode in QUOTE_MODES ? q.mode : "normal", includeNormal: q.includeNormal !== false, fakes, modes: QUOTE_MODES, kinds: QUOTE_KINDS, vars: QUOTE_VARS };
+}
+export function setQuote(input = {}) {
+  const fakes = (Array.isArray(input.fakes) ? input.fakes : getQuote().fakes).slice(0, 30).map(cleanFake);
+  const ids = new Set(); for (const f of fakes) { while (ids.has(f.id)) f.id += "x"; ids.add(f.id); }
+  store().quote = { mode: input.mode in QUOTE_MODES ? input.mode : "normal", includeNormal: input.includeNormal !== false, fakes };
+  save(); return getQuote();
+}
+const origText = m => { const x = m?.message || {}; return x.conversation || x.extendedTextMessage?.text || x.imageMessage?.caption || x.videoMessage?.caption || x.documentMessage?.caption || ""; };
+const rid = () => "3EB0" + Math.random().toString(16).slice(2, 14).toUpperCase() + Date.now().toString(16).toUpperCase().slice(-6);
+/** Bangun pesan kutipan palsu dari preset `f`, berdasarkan pesan asli `orig` di chat `jid`. */
+export function buildFakeQuote(f, orig, jid) {
+  const senderJid = orig?.key?.participant || orig?.key?.remoteJid || jid;
+  const botNum = String(app.runtime?.sock?.user?.id || app.config?.pairing?.number || "").split(":")[0].split("@")[0].replace(/\D/g, "");
+  const num = f.number || botNum || String(senderJid).split("@")[0];
+  const vars = { name: orig?.pushName || String(senderJid).split("@")[0], number: String(senderJid).split("@")[0], text: origText(orig).slice(0, 200), command: (origText(orig).trim().split(/\s+/)[0] || "").replace(/^[^\w]+/, "") };
+  const name = fill(f.name, vars) || "Wudysoft", text = fill(f.text, vars);
+  const pj = `${num}@s.whatsapp.net`;
+  let message;
+  if (f.kind === "contact") message = { contactMessage: { displayName: name, vcard: `BEGIN:VCARD\nVERSION:3.0\nN:;${name};;;\nFN:${name}\nitem1.TEL;waid=${num}:+${num}\nitem1.X-ABLabel:Mobile\nEND:VCARD` } };
+  else if (f.kind === "location") message = { locationMessage: { degreesLatitude: -6.2, degreesLongitude: 106.816666, name, address: text } };
+  else if (f.kind === "order") message = { orderMessage: { itemCount: 1, status: 1, surface: 1, message: text || name, orderTitle: name, sellerJid: pj, thumbnail: Buffer.alloc(0) } };
+  else message = { conversation: text || name };
+  if (f.kind === "order") delete message.orderMessage.thumbnail;
+  return { key: { remoteJid: jid, fromMe: false, id: rid(), ...(jid.endsWith("@g.us") ? { participant: pj } : {}) }, message, pushName: name, __fake: true };
+}
+/** Dipanggil oleh lapisan kirim: ganti `quoted` sesuai mode. Mengembalikan quoted asli bila tidak perlu diganti. */
+export function resolveQuote(quoted, jid) {
+  try {
+    if (!quoted || typeof quoted !== "object" || quoted.__fake || !quoted.key || quoted.key.fromMe) return quoted;
+    if (quoted.key.remoteJid && quoted.key.remoteJid !== jid) return quoted; // forward/kutip lintas chat: biarkan
+    const q = getQuote(); if (q.mode === "normal") return quoted;
+    const pool = q.fakes.filter(f => f.enabled);
+    if (!pool.length) return quoted;
+    if (q.mode === "random") { const n = pool.length + (q.includeNormal ? 1 : 0), i = Math.floor(Math.random() * n); if (i >= pool.length) return quoted; return buildFakeQuote(pool[i], quoted, jid); }
+    return buildFakeQuote(pool[Math.floor(Math.random() * pool.length)], quoted, jid);
+  } catch { return quoted; }
+}

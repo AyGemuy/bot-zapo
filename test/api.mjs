@@ -57,6 +57,23 @@ await check("text + contextInfo (externalAdReply/forwarded newsletter)", () => s
   m => { const c = m.extendedTextMessage.contextInfo; if (c?.externalAdReply?.title !== "T") throw new Error("externalAdReply hilang"); });
 await check("quoted reply", () => sock.sendMessage(JID, { text: "balas" }, { quoted: { key: { remoteJid: JID, id: "ABC123", fromMe: false }, message: { conversation: "asal" } } }), "extendedTextMessage",
   m => { if (m.extendedTextMessage.contextInfo?.stanzaId !== "ABC123") throw new Error("kutipan hilang"); });
+{
+  const cu = await import("../core/custom.js"), wa = await import("../core/wa/index.js");
+  const { app: st } = await import("../core/state.js"); st.db = st.db || {};
+  wa.setQuoteResolver(cu.resolveQuote);
+  const orig = { key: { remoteJid: JID, id: "ABC123", fromMe: false }, message: { conversation: "asal" }, pushName: "Budi" };
+  for (const kind of ["text", "contact", "location", "order"]) {
+    cu.setQuote({ mode: "fake", fakes: [{ id: "t", name: "{name}", kind, number: "628111", text: "{text}!", enabled: true }] });
+    await check(`fake quote (${kind})`, () => sock.sendMessage(JID, { text: "balas" }, { quoted: orig }), "extendedTextMessage",
+      m => { const c = m.extendedTextMessage.contextInfo; if (!c?.stanzaId || c.stanzaId === "ABC123" || !c.quotedMessage) throw new Error("fake quote tidak terpasang"); });
+  }
+  cu.setQuote({ mode: "normal" });
+  await check("quote normal tidak diubah", () => sock.sendMessage(JID, { text: "balas" }, { quoted: orig }), "extendedTextMessage", m => { if (m.extendedTextMessage.contextInfo?.stanzaId !== "ABC123") throw new Error("berubah"); });
+  cu.setQuote({ mode: "random", includeNormal: false, fakes: [{ id: "a", name: "A", kind: "text", text: "x", enabled: true }] });
+  const r = cu.resolveQuote(orig, JID); if (!r.__fake) throw new Error("random harus fake bila includeNormal=false");
+  if (cu.resolveQuote({ ...orig, key: { ...orig.key, fromMe: true } }, JID).__fake) throw new Error("pesan bot sendiri jangan difake");
+  cu.setQuote({ mode: "normal" }); wa.setQuoteResolver(null);
+}
 await check("image Buffer + caption", () => sock.sendMessage(JID, { image: png, caption: "gambar" }), "imageMessage", m => { if (m.imageMessage.caption !== "gambar") throw new Error("caption"); });
 await check("document path", () => sock.sendMessage(JID, { document: { url: "/tmp/zapo-doc.txt" }, mimetype: "text/plain", fileName: "a.txt" }), "documentMessage", m => { if (m.documentMessage.fileName !== "a.txt") throw new Error("fileName"); });
 await check("sticker (webp Buffer)", () => sock.sendMessage(JID, { sticker: Buffer.from("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "base64") }), "stickerMessage");

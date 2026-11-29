@@ -67,7 +67,11 @@ function buildContacts(c, ci) {
 /* ---------- quote ---------- */
 // Menyiapkan quote untuk zapo. Tahan terhadap quote palsu (tanpa key.id) dan participant LID yang
 // dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
+// Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
+let quoteResolver = null;
+export const setQuoteResolver = fn => { quoteResolver = typeof fn === "function" ? fn : null; };
 export function buildQuote(q, jid) {
+  if (quoteResolver) q = quoteResolver(q, jid);
   if (!q || typeof q !== "object") return undefined;
   const key = { ...(q.key || {}) };
   if (!q.key && !q.message) return undefined;
