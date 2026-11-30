@@ -21,6 +21,31 @@ cu.setMenu({ ...cu.getMenu(), bannerUrl: "https://x/y.png" }); o = await run();
 ok(o.cta[3].image === "https://x/y.png", "URL banner kustom dipakai sebagai gambar");
 cu.setMenu({ ...cu.getMenu(), showBanner: false }); o = await run();
 ok(!o.cta[3].image && o.a2ui === 0, "banner dimatikan → tanpa gambar");
-cu.setMenu({ ...cu.getMenu(), showBanner: true, bannerUrl: "", bannerStyle: "a2ui" }); o = await run();
+cu.setMenu({ ...cu.getMenu(), showBanner: true, bannerUrl: "", header: "a2ui" }); o = await run();
 ok(o.a2ui === 1 && !o.cta, "bannerStyle a2ui → kartu A2UI");
+// ── header baru: dokumen / lokasi / offer, tema & font khusus menu ──
+const base = { ...cu.getMenu(), showBanner: true, bannerUrl: "", header: "image" };
+cu.setMenu({ ...base, header: "document", docName: "Menu.pdf" }); o = await run();
+ok(o.cta[3].document && o.cta[3].docOpts?.fileName === "Menu.pdf" && !o.cta[3].image, "header dokumen: document + docOpts");
+cu.setMenu({ ...base, header: "location", locName: "Toko" }); o = await run();
+ok(o.cta[3].location?.name === "Toko" && o.cta[3].location.thumbnail, "header lokasi");
+cu.setMenu({ ...base, header: "offer", offerText: "Diskon", offerCode: "WUDY" }); o = await run();
+ok(o.cta[3].params.limited_time_offer?.text === "Diskon" && o.cta[3].params.limited_time_offer.copy_code === "WUDY", "header offer: limited_time_offer");
+cu.setMenu({ ...base, header: "none" }); o = await run();
+ok(!o.cta[3].image && !o.cta[3].document && !o.cta[3].location, "tanpa header");
+cu.setMenu({ ...base, theme: "modern", font: "bold" }); o = await run();
+ok(o.cta[0].includes("╭") && /[𝐀-𝐳]/u.test(o.cta[0]), "tema+font khusus menu");
+cu.setMenu({ ...base, theme: "nope", font: "xx" }); ok(cu.getMenu().theme === "" && cu.getMenu().font === "", "tema/font invalid → ikut global");
+const { previewMenu } = await import(new URL("../core/menu.js", import.meta.url));
+const pv = previewMenu({ ...base, header: "offer", theme: "royal", mode: "button" });
+ok(pv.header === "offer" && pv.text.includes("╔") && pv.buttons.length >= 2, "previewMenu: header+tema+tombol");
+const pa = previewMenu({ ...base, listStyle: "compact" }, { kind: "all" });
+ok(pa.text.includes(" · ") && pa.kind === "all", "previewMenu allmenu ringkas");
+{
+  cu.setMenu({ ...base, mode: "poll" });
+  const polls = []; const ctxP = { id: "1@g.us", chat: "1@g.us", sender: "6285@s.whatsapp.net", pushname: "Budi", prefix: ".", react: async () => {}, reply: async () => {}, pollMenu: async (n, o) => { polls.push([n, o]); } };
+  await menu.execute({ profilePictureUrl: async () => { throw 0; } }, ctxP, { key: { id: "M" } });
+  ok(polls.length === 1 && polls[0][1].some(x => x.endsWith("|.allmenu General")) && polls[0][1].at(-1).includes("All Menu"), "mode poll → ctx.pollMenu dengan perintah allmenu per kategori");
+  ok(previewMenu({ ...base, mode: "poll" }).buttons.length >= 2, "preview mode poll");
+}
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

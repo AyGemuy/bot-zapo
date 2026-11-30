@@ -70,6 +70,8 @@ function buildContacts(c, ci) {
 // Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
 let quoteResolver = null;
 export const setQuoteResolver = fn => { quoteResolver = typeof fn === "function" ? fn : null; };
+let textStyler = null;
+export const setTextStyler = fn => { textStyler = typeof fn === "function" ? fn : null; };
 export function buildQuote(q, jid) {
   if (quoteResolver) q = quoteResolver(q, jid);
   if (!q || typeof q !== "object") return undefined;
@@ -88,6 +90,12 @@ export function buildQuote(q, jid) {
 /* ---------- translator utama ---------- */
 export async function translate(sock, jid, content, options) {
   const id = options.messageId || generateMessageIDV2(sock.user?.id);
+  if (textStyler && !options.noStyle && !content.noStyle) {
+    // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
+    const st = textStyler;
+    if (typeof content.text === "string") content = { ...content, text: st(content.text) };
+    if (typeof content.caption === "string") content = { ...content, caption: st(content.caption) };
+  }
   const quote = buildQuote(options.quoted, jid);
   const { raw, mentions } = splitContext(content, options);
   const zopts = { id };

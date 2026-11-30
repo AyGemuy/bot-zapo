@@ -15,7 +15,7 @@ for (const d of ["core", "plugins", "lib", "data", "assets", "server", "web", "p
 fs.symlinkSync(path.join(root, "node_modules"), path.join(work, "node_modules"));
 // plugin fixture khusus test (tidak disimpan di repo)
 fs.writeFileSync(path.join(work, "plugins/general/_qtest.js"), 'export default {\n  name: "qtest", category: "General", description: "uji",\n  execute: async (sock, ctx) => { await ctx.reply("jawaban quote asli"); }\n};\n');
-fs.writeFileSync(path.join(work, "plugins/general/_ptest.js"), 'export default {\n  name: "ptest", category: "General", description: "uji poll",\n  execute: async (sock, ctx) => {\n    const sent = await sock.sendMessage(ctx.id, { poll: { name: "Pilih?", values: ["Jalankan", "Batal"], selectableCount: 1 } });\n    global.pollMappings = global.pollMappings || {};\n    global.pollMappings[sent.key.id] = { chatId: ctx.id, options: [{ name: "Jalankan", cmd: ".qtest" }, { name: "Batal", cmd: ".ping" }] };\n  }\n};\n');
+fs.writeFileSync(path.join(work, "plugins/general/_ptest.js"), 'export default {\n  name: "ptest", category: "General", description: "uji poll",\n  execute: async (sock, ctx) => {\n    await ctx.pollMenu("Pilih?", ["Jalankan|.qtest", "Batal|.ping"]);\n  }\n};\n');
 
 process.chdir(work);
 console.log("[e2e] workdir:", work);

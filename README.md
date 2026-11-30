@@ -207,3 +207,17 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **Sapaan bot**: saat bot dimasukkan ke grup, terkirim satu sapaan (kartu + tombol Menu/Owner/Ping + pengingat jadikan admin). Template bisa diubah di dashboard → Events → "Sapaan bot (bot masuk grup)". Matikan per grup dengan `botjoin:false` di data grup; bot tidak lagi disapa sebagai "member baru".
 - **Notifikasi tersambung ke owner**: kartu modern (status, nomor, uptime, RAM, Node, waktu) + tombol Menu/Ping/Versi, diikuti backup sesi .zip.
 - **Sesi**: watchdog hanya bertindak bila bot pernah tersambung lalu putus ≥90 dtk (dulu bisa memicu reconnect beruntun saat pairing → "connect superseded"); reconnect tidak pernah berhenti bila `start()` gagal; log penutupan koneksi menyebut alasan jelas (kode 401/408/428/515, dst.); probe presence saat 10 menit sepi.
+
+## Tema & font untuk semua plugin
+- Dashboard › Tampilan › "Gaya Font & Sinkron Plugin": pilih font (bold, italic, mono, smallcaps, script, dll.) dan saklar sinkron tema. Tema baru: **Neoxr, Modern, Arrow, Royal, Tech** (plus Klasik/Minimal/Neon/Soft, bisa diduplikasi & diedit).
+- Diterapkan terpusat di lapisan kirim (`core/style.js` + `setTextStyler`): pola `–  *JUDUL*` dan `┌│└  ◦` di 250+ plugin otomatis ikut tema; font tidak mengubah perintah, URL, mention, nomor panjang, blok kode. Lewati dengan `{ noStyle: true }`.
+- Chat: `.setstyle tema neoxr` · `.setstyle font bold`. Fake/random quote: `.setquote` atau kartu Reply/Quote yang sama.
+
+## Menu modern, log ringkas
+- **Log**: `[ PLUGIN ] 411 berkas · 412 perintah · 34 kategori · 0.6s` (satu baris + progress bar; kegagalan dirinci di bawahnya, hot-reload satu baris pendek). Panel startup TTY punya spinner dan langkah Plugin; banner `[ BOOT ]` satu baris.
+- **Menu/allmenu** memakai `core/menu.js` (satu mesin): header **gambar / dokumen / lokasi / offer / A2UI / tanpa**, mode daftar/tombol/teks, **tema & font khusus menu** (atau ikut global), gaya daftar perintah (pohon ┌│└ / ringkas / bullet), badge Ⓛ Ⓟ Ⓞ. Semua diatur di dashboard › Tampilan dengan **pratinjau langsung** (`POST /api/custom/menu/preview` memakai kode kirim yang sama, jadi WYSIWYG).
+
+## Perintah dari edit, poll, dan media + caption
+- **Edit pesan** → perintah dijalankan (teks maupun caption media). Edit yang teksnya sama tidak diulang; edit caption yang tak membawa kunci media meminjamnya dari pesan asli.
+- **Poll**: `ctx.pollMenu("Judul", ["Label|.perintah", …])` — memilih opsi menjalankan perintah (opsi tanpa prefix yang berupa nama perintah ikut dieksekusi). Mode menu **Poll** di dashboard › Tampilan membuat `.menu` berupa poll kategori.
+- **Media + caption** (`.s`, `.saudio`, dst., juga view-once & dokumen): `ctx.download()` kini mengutamakan media pada pesan itu sendiri (`ctx.hasOwnMedia`), baru media dari pesan yang di-reply.

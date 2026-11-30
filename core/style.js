@@ -1,0 +1,59 @@
+// Penata gaya teks terpusat: SEMUA balasan plugin (teks/caption) disesuaikan dengan tema aktif + gaya font dari dashboard,
+// tanpa perlu mengubah 400+ plugin. Dipasang sekali di lapisan kirim (core/wa/send.js → setTextStyler).
+const range = (start, n = 26) => Array.from({ length: n }, (_, i) => String.fromCodePoint(start + i));
+const mapFrom = (up, lo, dg) => {
+  const m = new Map();
+  [...up].forEach((c, i) => m.set(String.fromCharCode(65 + i), c));
+  [...lo].forEach((c, i) => m.set(String.fromCharCode(97 + i), c));
+  if (dg) [...dg].forEach((c, i) => m.set(String(i), c));
+  return m;
+};
+const fromBase = (U, L, D) => mapFrom(range(U), range(L), D ? range(D, 10) : null);
+const SMALLCAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+export const FONTS = {
+  normal: { name: "Normal", map: null },
+  bold: { name: "𝐁𝐨𝐥𝐝 Serif", map: fromBase(0x1D400, 0x1D41A, 0x1D7CE) },
+  italic: { name: "𝐼𝑡𝑎𝑙𝑖𝑐 Serif", map: (() => { const m = fromBase(0x1D434, 0x1D44E); m.set("h", "ℎ"); return m; })() },
+  bolditalic: { name: "𝑩𝒐𝒍𝒅 𝑰𝒕𝒂𝒍𝒊𝒄", map: fromBase(0x1D468, 0x1D482) },
+  sans: { name: "𝖲𝖺𝗇𝗌", map: fromBase(0x1D5A0, 0x1D5BA, 0x1D7E2) },
+  sansbold: { name: "𝗦𝗮𝗻𝘀 𝗕𝗼𝗹𝗱", map: fromBase(0x1D5D4, 0x1D5EE, 0x1D7EC) },
+  sansitalic: { name: "𝘚𝘢𝘯𝘴 𝘐𝘵𝘢𝘭𝘪𝘤", map: fromBase(0x1D608, 0x1D622) },
+  mono: { name: "𝙼𝚘𝚗𝚘", map: fromBase(0x1D670, 0x1D68A, 0x1D7F6) },
+  script: { name: "𝓢𝓬𝓻𝓲𝓹𝓽", map: fromBase(0x1D4D0, 0x1D4EA) },
+  gothic: { name: "𝕲𝖔𝖙𝖍𝖎𝖈", map: fromBase(0x1D56C, 0x1D586) },
+  double: { name: "𝕕𝕠𝕦𝕓𝕝𝕖", map: fromBase(0x1D538, 0x1D552, 0x1D7D8) },
+  smallcaps: { name: "ꜱᴍᴀʟʟ ᴄᴀᴘꜱ", map: (() => { const m = new Map(); [...SMALLCAPS].forEach((c, i) => { m.set(String.fromCharCode(97 + i), c); m.set(String.fromCharCode(65 + i), c); }); return m; })() },
+  fullwidth: { name: "ＦｕｌｌＷｉｄｔｈ", map: (() => { const m = new Map(); for (let i = 33; i < 127; i++) m.set(String.fromCharCode(i), String.fromCharCode(i + 0xFEE0)); return m; })() },
+  bubble: { name: "ⓑⓤⓑⓑⓛⓔ", map: (() => { const m = new Map(); for (let i = 0; i < 26; i++) { m.set(String.fromCharCode(65 + i), String.fromCodePoint(0x24B6 + i)); m.set(String.fromCharCode(97 + i), String.fromCodePoint(0x24D0 + i)); } return m; })() }
+};
+export const FONT_IDS = Object.keys(FONTS);
+// Teks yang TIDAK boleh diubah: blok kode, URL, mention, perintah (.menu), placeholder, nomor/ID panjang, format JID.
+const PROTECT = /```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+|\S+@(?:s\.whatsapp\.net|g\.us|lid)\b|@\d+|[.!#/][a-zA-Z]\w*|\{\w+\}|\b[\w.-]+\.(?:jpe?g|png|webp|mp[34]|pdf|zip|js|json|txt)\b|\w*\d{6,}\w*/g;
+export function applyFont(text, fontId) {
+  const f = FONTS[fontId]?.map;
+  if (!f || !text) return text;
+  const conv = s => [...s].map(c => f.get(c) ?? c).join("");
+  let out = "", last = 0, m;
+  PROTECT.lastIndex = 0;
+  while ((m = PROTECT.exec(text))) { out += conv(text.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+  return out + conv(text.slice(last));
+}
+const unspace = s => /^(\S )+\S?(  (\S )+\S?)*$/.test(s) ? s.split("  ").map(w => w.replace(/ /g, "")).join(" ") : s;
+/** Ubah pola bawaan plugin ("–  *J U D U L*", "┌  ◦  ", "│  ◦  ", "└  ◦  ") menjadi gaya tema. */
+export function applyTheme(text, th) {
+  if (!th || th.id === "classic" || !text) return text;
+  const mark = { "┌": th.top, "│": th.mid, "└": th.end };
+  const bul = th.bullet ? `${th.bullet}  ` : "";
+  return String(text)
+    .replace(/^(\s*)–  \*([^*\n]+)\*/gm, (_, sp, t) => {
+      const plain = unspace(t.trim()).toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+      const body = th.titleStyle === "spaced" ? t : th.titleStyle === "bold" ? `*${plain}*` : plain;
+      return `${sp}${th.dash ? th.dash + "  " : ""}${th.titleStyle === "spaced" ? `*${body}*` : body}`;
+    })
+    .replace(/^(\s*)([┌│└])  ◦  /gm, (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`);
+}
+export function styleText(text, { theme, font } = {}) {
+  if (typeof text !== "string" || !text) return text;
+  return applyFont(applyTheme(text, theme), font);
+}
+export const sample = fontId => applyFont("Wudysoft Bot • Menu 2026", fontId);

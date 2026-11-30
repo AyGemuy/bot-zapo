@@ -137,6 +137,10 @@ console.log("== kustomisasi ==");
   ok((await c("/api/custom/event/bogus", { method: "POST", body: {} })).status >= 400, "event tak dikenal ditolak");
   ok((await c("/api/custom/menu", { method: "POST", body: { mode: "list" } })).status === 200 && cu.getMenu().mode === "list", "mode menu list");
   await c("/api/custom/menu", { method: "POST", body: { mode: "zzz" } }); ok(cu.getMenu().mode === "list", "mode menu invalid → fallback list");
+  { const r = await c("/api/custom/menu/preview", { method: "POST", body: { menu: { header: "location", theme: "tech", font: "mono", mode: "list" }, kind: "all", cat: "Group" } });
+    const j = r.json;
+    ok(r.status === 200 && j?.header === "location" && j.text.includes("┏") && j.kind === "cat", "API preview menu: header+tema+kategori"); }
+  ok(Object.keys(cu.getMenu().headers).join() === "image,document,location,offer,a2ui,none", "daftar header menu");
   await c("/api/custom/menu", { method: "POST", body: { mode: "button" } });
   const qs = await c("/api/custom/quote", { method: "POST", body: { mode: "random", includeNormal: false, fakes: [{ id: "z", name: "Z", kind: "order", number: "62 812", text: "hi {text}", enabled: true }, { kind: "bogus", name: "B" }] } });
   ok(qs.status === 200 && qs.json.quote.mode === "random" && qs.json.quote.fakes.length === 2 && qs.json.quote.fakes[0].number === "62812" && qs.json.quote.fakes[1].kind === "text", "quote: simpan + sanitasi");

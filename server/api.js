@@ -1,6 +1,7 @@
 // Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
 // (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
 import * as custom from "../core/custom.js";
+import { previewMenu } from "../core/menu.js";
 import dbStore from "../data/db.js";
 import fs from "fs";
 import os from "os";
@@ -392,16 +393,18 @@ export function customAll() {
   return {
     themes: custom.listThemes(), activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
-    quote: custom.getQuote(), menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
+    quote: custom.getQuote(), style: { ...custom.getStyle(), fonts: custom.FONT_LIST() }, menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
     placeholders: { event: ["user", "name", "number", "group", "desc", "total", "admin", "date", "time", "bot"], menu: custom.MENU_VARS }
   };
 }
+export const styleSave = ({ body }) => { custom.setStyle(body); return customAll(); };
 export const quoteSave = ({ body }) => { custom.setQuote(body); return customAll(); };
 export const themeSave = ({ body }) => { custom.upsertTheme(body); return customAll(); };
 export const themeDelete = ({ params }) => { custom.deleteTheme(params.id); return customAll(); };
 export const themeActive = ({ body }) => { custom.setActiveTheme(String(body.id || "")); return customAll(); };
 export const eventSave = ({ params, body }) => { custom.setEvent(params.action, body); return customAll(); };
 export const eventReset = ({ params }) => { custom.resetEvent(params.action); return customAll(); };
+export const menuPreview = ({ body }) => previewMenu(body?.menu || {}, { kind: body?.kind === "all" ? "all" : "main", cat: String(body?.cat || "").slice(0, 40) });
 export const menuSave = ({ body }) => { custom.setMenu(body); return customAll(); };
 export const profileCfgSave = ({ body }) => { custom.setProfileCfg(body); return customAll(); };
 

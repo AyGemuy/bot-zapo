@@ -1,3 +1,4 @@
+import { setTextStyler } from "./core/wa/index.js";
 import { parseButton } from "./core/buttons.js";
 import { app, BoundedMap } from "./core/state.js";
 import { createNoopLogger, createPinoLogger } from "zapo-js";
@@ -424,15 +425,7 @@ async function createSessionZip(sessionDir) {
     await loader.loadAll();
     loader.watch();
     const total = Object.values(loader.getCommandsByCategory()).flat().length;
-    console.clear();
-    console.log(chalk.cyan(`
-  –  ${chalk.bold(app.config?.name || "WUDYSOFT")} (v${app.config?.versions || "3.0.1"})
-  
-  ┌  ◦  Engine   : ${chalk.green("zapo-js (WhatsApp Web protocol)")}
-  │  ◦  Commands : ${chalk.yellow(total)} Loaded
-  │  ◦  Prefix   : ${chalk.white("[ . ] / Multi Prefix")}
-  └  ◦  Platform : ${chalk.magenta(os.platform())} (${os.arch()})
-`));
+    console.log(`[ BOOT ] ${app.config?.name || "Wudysoft"} v${app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`);
     try {
       await startWebServer();
     } catch (e) {
@@ -455,7 +448,8 @@ async function createSessionZip(sessionDir) {
       totalHits: saved?.totalHits || 0
     };
     customCfg.applyProfileCfg();
-    setQuoteResolver(customCfg.resolveQuote); // mode reply normal/fake/random untuk semua balasan
+    setQuoteResolver(customCfg.resolveQuote);
+    setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
     let selectedPairing = null;
     let authFailCount = 0;
     let lastAuthFailAt = 0;
@@ -980,6 +974,20 @@ async function createSessionZip(sessionDir) {
                   message: editedMsgPayload,
                   messageTimestamp: rawUpdate?.messageTimestamp || Date.now()
                 };
+                // Edit caption media: payload edit kadang tanpa kunci media → pinjam dari pesan asli di cache agar .s/.saudio tetap bisa mengunduh.
+                try {
+                  const KINDS = ["imageMessage", "videoMessage", "documentMessage", "audioMessage"];
+                  const inner = editedMsgPayload.editedMessage?.message || editedMsgPayload;
+                  const kind = KINDS.find(k => inner?.[k]);
+                  const orig = cached?.rawMessage && (cached.rawMessage.documentWithCaptionMessage?.message || cached.rawMessage)?.[kind];
+                  if (kind && orig && !inner[kind].mediaKey && !inner[kind].directPath) {
+                    for (const f of ["mediaKey", "directPath", "url", "fileSha256", "fileEncSha256", "fileLength", "mimetype", "mediaKeyTimestamp", "jpegThumbnail"]) if (inner[kind][f] == null && orig[f] != null) inner[kind][f] = orig[f];
+                  }
+                } catch {}
+                // Edit yang tidak mengubah teks (mis. hanya format/reaksi) tidak mengeksekusi ulang perintah yang sama.
+                const editedText = String(editedMsgPayload.conversation || editedMsgPayload.extendedTextMessage?.text || Object.values(editedMsgPayload).find(v => v?.caption)?.caption || "");
+                if (app.caches.editSeen.get(keyId) === editedText) continue;
+                app.caches.editSeen.set(keyId, editedText);
                 if (cached) {
                   cached.message = editedMsgPayload;
                   cached.rawMessage = editedMsgPayload;

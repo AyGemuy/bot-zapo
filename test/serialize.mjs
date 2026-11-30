@@ -28,6 +28,23 @@ await ctx.sendFile(Buffer.from("z"), "a.pdf", "dok"); ok(sent.at(-1)[1].document
 await ctx.sendFile("https://x/v.mp4", "v.mp4"); ok(sent.at(-1)[1].video?.url === "https://x/v.mp4", "sendFile → video");
 await ctx.typing("composing"); ok(sent.at(-1)[0] === "presence" && sent.at(-1)[1] === "composing", "typing");
 await ctx.markRead(); ok(sent.at(-1)[0] === "read", "markRead");
+console.log("== media caption / poll ==");
+{
+  const K = { remoteJid: G, id: "MC1", participant: "6285550001111@s.whatsapp.net", fromMe: false };
+  const img = await SerializeMessage(sock, { key: K, message: { imageMessage: { caption: ".s", mimetype: "image/jpeg" } } });
+  ok(img.command === "s" && img.hasOwnMedia === true && img.isMedia, "gambar + caption .s → perintah s, media sendiri");
+  const vid = await SerializeMessage(sock, { key: K, message: { videoMessage: { caption: ".saudio", mimetype: "video/mp4" } } });
+  ok(vid.command === "saudio" && vid.mediaType === "video", "video + caption .saudio");
+  const ed = await SerializeMessage(sock, { key: K, message: { protocolMessage: { type: 14, key: K, editedMessage: { imageMessage: { caption: ".s", mimetype: "image/jpeg" } } } } });
+  ok(ed.isEdited && ed.command === "s" && ed.hasOwnMedia, "edit caption media → perintah");
+  const txt = await SerializeMessage(sock, { key: K, message: { conversation: ".menu" } });
+  ok(txt.hasOwnMedia === false, "teks biasa tanpa media sendiri");
+  const sentIds = []; const ps = { ...sock, sendMessage: async (j, c) => { sentIds.push(c); return { key: { id: "POLL1" } }; } };
+  const cp = await SerializeMessage(ps, { key: K, message: { conversation: ".x" } });
+  cp.sendPoll = async () => ({ key: { id: "POLL1" } });
+  await cp.pollMenu("Menu", ["Info|.info", "ping", { label: "Owner", cmd: ".owner" }]);
+  ok(app.caches.pollCmds.get("POLL1")?.Info === ".info" && app.caches.pollCmds.get("POLL1")?.Owner === ".owner" && app.caches.pollCmds.get("POLL1")?.ping === "ping", "pollMenu: peta label → perintah tersimpan");
+}
 console.log("== admin ==");
 {
   const { mapGroupMetadata } = await import(`${root}/core/wa/socket.js`);

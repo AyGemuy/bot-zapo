@@ -140,7 +140,7 @@ export class CommandLoader {
       const exported = mod?.default ?? mod;
       await this.unloadPlugin(filePath);
       const cmds = this._normalize(exported, filePath);
-      if (!cmds.length) return;
+      if (!cmds.length) return { ok: true, n: 0 };
       const registeredKeys = [];
       for (const cmd of cmds) {
         if (typeof cmd.before === "function") {
@@ -164,10 +164,15 @@ export class CommandLoader {
         }
       }
       this.fileMap.set(filePath, registeredKeys);
-      const label = registeredKeys.length ? registeredKeys.join(", ") : "before/middleware";
-      this.logger.log(chalk.hex("#10B981")(`[✓ LOADED] `) + chalk.hex("#94A3B8")(path.relative(this.pluginsDir, filePath)) + chalk.hex("#F59E0B")(` (${label})`));
+      const rel = path.relative(this.pluginsDir, filePath);
+      // Saat loadAll (quiet) hasil diringkas jadi SATU baris; hot-reload mencetak satu baris pendek per berkas.
+      if (!this._quiet) this.logger.log(chalk.hex("#10B981")("[ PLUGIN ] ") + chalk.hex("#94A3B8")(`↻ ${rel}`) + chalk.hex("#F59E0B")(` (${registeredKeys.slice(0, 4).join(", ") || "middleware"}${registeredKeys.length > 4 ? ` +${registeredKeys.length - 4}` : ""})`));
+      return { ok: true, n: registeredKeys.length };
     } catch (e) {
-      this.logger.error(chalk.redBright(`[✗ ERROR] ${path.relative(this.pluginsDir, filePath)}: ${e.message}`));
+      const rel = path.relative(this.pluginsDir, filePath);
+      if (this._quiet) this._errors.push({ rel, msg: e.message });
+      else this.logger.error(chalk.redBright(`[ PLUGIN ] ✖ ${rel}: ${e.message}`));
+      return { ok: false, n: 0 };
     }
   }
   async unloadPlugin(filePath) {
@@ -207,12 +212,31 @@ export class CommandLoader {
     } catch (_) {}
     return results;
   }
+  /** Muat semua plugin → satu progress bar animasi (TTY) lalu satu baris ringkasan; kegagalan dirinci di bawahnya. */
   async loadAll() {
     this._ensureDir();
     const files = this._walkDir(this.pluginsDir);
+    const t0 = Date.now(), tty = process.stdout.isTTY && !process.env.NO_COLOR;
+    this._quiet = true; this._errors = [];
+    let cmds = 0, bad = 0, i = 0;
+    const bar = () => {
+      if (!tty) return;
+      const W = 24, f = Math.round(W * i / Math.max(files.length, 1));
+      process.stdout.write(`\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`);
+    };
     for (const f of files) {
-      await this.loadPlugin(f);
+      const r = await this.loadPlugin(f);
+      if (r?.ok) cmds += r.n; else bad++;
+      if (++i % 8 === 0) bar();
     }
+    this._quiet = false;
+    if (tty) process.stdout.write("\r\x1b[2K");
+    const cats = Object.keys(this.getCommandsByCategory()).length;
+    const sec = ((Date.now() - t0) / 1e3).toFixed(1);
+    this.logger.log(`[ PLUGIN ] ${files.length - bad} berkas · ${new Set(this.commandMap.values()).size} perintah · ${cats} kategori${bad ? ` · ${bad} gagal` : ""} · ${sec}s`);
+    for (const e of this._errors.slice(0, 5)) this.logger.error(`[ PLUGIN ] ✖ ${e.rel}: ${e.msg}`);
+    if (this._errors.length > 5) this.logger.error(`[ PLUGIN ] … dan ${this._errors.length - 5} kegagalan lain`);
+    return { files: files.length, failed: bad, commands: cmds };
   }
   _debounce(key, fn, ms = 200) {
     if (this._timers.has(key)) clearTimeout(this._timers.get(key));

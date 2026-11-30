@@ -52,6 +52,8 @@ export default {
         }
       }
       if (!responseText) return true;
+      // opsi poll tanpa prefix yang kata pertamanya adalah perintah (mis. "ping") → tambahkan prefix agar dieksekusi
+      if (!/^[^\w\s]/.test(responseText) && (cmd || app.runtime.loader)?.getCommand?.(responseText.split(/\s+/)[0].toLowerCase())) responseText = (ctx.prefix || ".") + responseText;
       let activeVoter = voterKey;
       if (activeVoter && activeVoter.endsWith("@lid")) {
         const resolved = await resolveLidToJid(activeVoter, sock, null, ctx.participants || []).catch(() => null);

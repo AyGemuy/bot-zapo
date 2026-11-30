@@ -35,6 +35,7 @@ async function openPage(p) {
   w.EventSource = class { constructor(u) { this.u = u; setTimeout(() => this.onopen?.(), 10); } close() {} };
   w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} disconnect() {} };
+  w.structuredClone = structuredClone;
   w.alert = () => errors.push("alert dipanggil (XSS!)");
   w.confirm = () => true;
   const scripts = [...w.document.querySelectorAll("script[src]")].map(s => s.getAttribute("src"));
@@ -53,6 +54,7 @@ for (const [p, name, check] of [
   ["/commands", "Perintah", d => d.querySelector("#rows")?.textContent.includes("ping") && d.querySelector("#cnt").textContent.includes("1 / 1")],
   ["/groups", "Grup", d => d.querySelector("#rows")?.textContent.includes("Grup") && d.querySelector("#rows .badge")],
   ["/users", "User", d => d.querySelector("#rows")?.textContent.includes("Alice") && d.querySelector("#rows .b-ok")],
+  ["/appearance", "Tampilan", d => d.querySelectorAll("#mHeader button").length === 6 && d.querySelectorAll(".fontopt").length >= 10 && d.querySelector("#mPrev")?.textContent.length > 40],
   ["/settings", "Pengaturan", d => d.querySelectorAll("#tg input[type=checkbox]").length >= 8]
 ]) {
   const { d, errors } = await openPage(p);

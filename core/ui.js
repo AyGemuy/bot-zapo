@@ -17,10 +17,11 @@ const out = s => (rawWrite || process.stdout.write.bind(process.stdout))(s + "\n
 
 try { version = createRequire(import.meta.url)("zapo-js/package.json").version; } catch {}
 
-const ICON = { wait: c(A.gray, "○"), run: c(A.cyan, "◌"), ok: c(A.green, "✔"), warn: c(A.yellow, "▲"), err: c(A.red, "✖") };
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]; let frame = 0;
+const ICON = { wait: c(A.gray, "○"), get run() { return c(A.cyan, SPIN[frame % SPIN.length]); }, ok: c(A.green, "✔"), warn: c(A.yellow, "▲"), err: c(A.red, "✖") };
 const cut = (s, n) => { s = strip(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
-function render() {
+function render(frameOnly = false) {
   if (!canClear()) return;
   const W = Math.min(process.stdout.columns || 72, 76);
   const title = ` ◆ WUDYSOFT   zapo-js ${version || ""} · Node ${process.versions.node} · pid ${process.pid}`;
@@ -35,9 +36,16 @@ function render() {
   }
   if (code) L.push("", `  ${c(A.yellow, "PAIRING CODE")}  ${c(A.bold + A.green, code)}`, c(A.gray, "  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon"));
   if (recent.length) L.push("", ...recent.map(r => c(A.gray, "  " + cut(r, W - 4))));
+  if (frameOnly) { process.stdout.write("\x1b[H" + L.map(l => l + "\x1b[K").join("\n") + "\n"); return; } // timpa di tempat → tanpa kedip
   process.stdout.write("\x1b[2J\x1b[3J\x1b[H"); // bersihkan layar + scrollback
   out(L.join("\n"));
 }
+// Animasi spinner: hanya menimpa panel di tempat (tanpa clear) selama ada langkah "run".
+setInterval(() => {
+  if (!canClear() || !Object.values(state).some(x => x.s === "run")) return;
+  frame++;
+  render(true);
+}, 120).unref();
 
 export const ui = {
   /** Set status satu langkah. s: run | ok | warn | err */
@@ -53,6 +61,7 @@ export const ui = {
       const tag = m[1].trim(), msg = m[2].split("\n")[0].trim(), bad = level === "error" || /gagal|error|tidak valid|ditolak/i.test(msg);
       const s = bad ? "err" : level === "warn" ? "warn" : "ok";
       if (/^(DATABASE|TURSO|SQLITE|MIGRATE|SYNC)/.test(tag)) { state.db = { s: bad ? s : (tag.startsWith("DATABASE") ? "ok" : state.db.s === "wait" ? "ok" : state.db.s), t: msg || state.db.t }; render(); return true; }
+      if (tag === "PLUGIN" && /berkas/.test(msg)) { state.plugin = { s: bad ? "warn" : "ok", t: msg }; render(); return true; }
       if (tag === "WEB") { state.web = { s, t: msg }; render(); return true; }
       if (tag === "SESSION") { state.session = { s: bad ? "warn" : "ok", t: msg }; render(); return true; }
       if (tag === "PAIRING") { state.pair = { s: bad ? "warn" : "run", t: msg }; render(); return true; }

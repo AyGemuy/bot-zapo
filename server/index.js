@@ -32,7 +32,7 @@ const ROUTES = [
   ["GET", "/api/settings", () => api.settings()], ["POST", "/api/settings", api.settingSet],
   ["POST", "/api/send", api.send],
   ["GET", "/api/custom", () => api.customAll()], ["POST", "/api/custom/theme", api.themeSave], ["DELETE", "/api/custom/theme/:id", api.themeDelete], ["POST", "/api/custom/theme-active", api.themeActive],
-  ["POST", "/api/custom/event/:action", api.eventSave], ["POST", "/api/custom/event/:action/reset", api.eventReset], ["POST", "/api/custom/menu", api.menuSave], ["POST", "/api/custom/quote", api.quoteSave], ["POST", "/api/custom/profile-cfg", api.profileCfgSave],
+  ["POST", "/api/custom/event/:action", api.eventSave], ["POST", "/api/custom/event/:action/reset", api.eventReset], ["POST", "/api/custom/menu", api.menuSave], ["POST", "/api/custom/menu/preview", api.menuPreview], ["POST", "/api/custom/quote", api.quoteSave], ["POST", "/api/custom/style", api.styleSave], ["POST", "/api/custom/profile-cfg", api.profileCfgSave],
   ["GET", "/api/profile", api.profileGet], ["POST", "/api/profile", api.profileSet], ["POST", "/api/profile/picture", api.profilePicture],
   ["GET", "/api/privacy", api.privacyGet], ["POST", "/api/privacy", api.privacySet], ["POST", "/api/privacy/unblock", api.privacyUnblock],
   ["GET", "/api/features", () => api.featuresGet()], ["POST", "/api/features", api.featuresSet]

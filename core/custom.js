@@ -2,6 +2,7 @@
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { app } from "./state.js";
 import db from "../data/db.js";
+import { styleText, FONT_IDS, FONTS, sample } from "./style.js";
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -14,6 +15,11 @@ export const BUILTIN_THEMES = {
   classic: { id: "classic", name: "Klasik", titleStyle: "spaced", dash: "–", top: "┌", mid: "│", end: "└", bullet: "◦", quoteOpen: "“", quoteClose: "”", footer: "" },
   minimal: { id: "minimal", name: "Minimal", titleStyle: "bold", dash: "", top: "•", mid: "•", end: "•", bullet: "", quoteOpen: "", quoteClose: "", footer: "" },
   neon: { id: "neon", name: "Neon", titleStyle: "spaced", dash: "✦", top: "╭", mid: "│", end: "╰", bullet: "➤", quoteOpen: "«", quoteClose: "»", footer: "" },
+  neoxr: { id: "neoxr", name: "Neoxr", titleStyle: "spaced", dash: "乂", top: "┌", mid: "│", end: "└", bullet: "◦", quoteOpen: "", quoteClose: "", footer: "" },
+  modern: { id: "modern", name: "Modern", titleStyle: "bold", dash: "◆", top: "╭", mid: "│", end: "╰", bullet: "›", quoteOpen: "", quoteClose: "", footer: "" },
+  arrow: { id: "arrow", name: "Arrow", titleStyle: "bold", dash: "➤", top: "┌", mid: "├", end: "└", bullet: "»", quoteOpen: "❝", quoteClose: "❞", footer: "" },
+  royal: { id: "royal", name: "Royal", titleStyle: "spaced", dash: "♛", top: "╔", mid: "║", end: "╚", bullet: "✧", quoteOpen: "『", quoteClose: "』", footer: "" },
+  tech: { id: "tech", name: "Tech", titleStyle: "plain", dash: "▣", top: "┏", mid: "┣", end: "┗", bullet: "▸", quoteOpen: "[", quoteClose: "]", footer: "" },
   soft: { id: "soft", name: "Soft", titleStyle: "bold", dash: "🌸", top: "┏", mid: "┃", end: "┗", bullet: "❀", quoteOpen: "❝", quoteClose: "❞", footer: "" }
 };
 export function listThemes() {
@@ -68,6 +74,20 @@ export const lines = (arr, th = activeTheme()) => arr.map((t, i) => {
   return `${mark}${mark ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}${t}`;
 }).join("\n");
 export const quote = (t, th = activeTheme()) => `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
+
+/* ======================= GAYA TEKS (font) ======================= */
+export const getStyle = () => { const f = store().font; return { font: FONT_IDS.includes(f) ? f : "normal", themeOnPlugins: store().themeOnPlugins !== false }; };
+export function setStyle(input = {}) {
+  const font = FONT_IDS.includes(input.font) ? input.font : "normal";
+  store().font = font; store().themeOnPlugins = input.themeOnPlugins !== false; save();
+  return getStyle();
+}
+export const FONT_LIST = () => FONT_IDS.map(id => ({ id, name: FONTS[id].name, sample: sample(id) }));
+/** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
+export function textStyler(text) {
+  const s = getStyle();
+  try { return styleText(text, { theme: s.themeOnPlugins ? activeTheme() : null, font: s.font }); } catch { return text; }
+}
 
 /* ======================= TEMPLATE ======================= */
 /** {user} {name} {number} {group} {desc} {total} {admin} {date} {time} {bot} … — yang tak dikenal dibiarkan. */
@@ -138,25 +158,34 @@ export const MENU_VARS = ["greeting", "user", "name", "bot", "version", "prefix"
 export function defaultMenuTemplate(th = activeTheme()) {
   return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box([["Name", "{bot}"], ["Version", "v{version}"], ["Prefix", "[ {prefix} ]"], ["Runtime", "{runtime}"], ["Category", "{categories} Kategori"], ["Commands", "{commands} Fitur"]], th)}\n\n${heading("User", th)}\n\n${box([["User", "{user}"], ["Limit", "{limit}"], ["Level", "Lv. {level}"], ["Status", "{status}"]], th)}\n\n${heading("Note", th)}\n\n${lines(["Gunakan bot secara bijak & hindari spam.", "Ketik *{prefix}owner* jika menemukan kendala."], th)}\n\n${th.dash ? th.dash + "  " : ""}{footer}`;
 }
-export const MENU_MODES = { list: "Daftar (single select)", button: "Tombol (quick reply)", text: "Teks biasa" };
-export function getMenu() {
-  const m = store().menu || {};
+export const MENU_MODES = { list: "Daftar (single select)", button: "Tombol (quick reply)", poll: "Poll (pilih = jalankan)", text: "Teks biasa" };
+/** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
+export const MENU_HEADERS = { image: "Gambar", document: "Dokumen", location: "Lokasi", offer: "Offer (penawaran)", a2ui: "Kartu A2UI", none: "Tanpa header" };
+/** Gaya daftar perintah di allmenu: tree = ┌│└ per perintah, compact = satu baris per kategori, bullets = daftar bullet tema. */
+export const MENU_LISTS = { tree: "Pohon (┌│└)", compact: "Ringkas (satu baris)", bullets: "Bullet tema" };
+const pick = (v, map, d) => (v in map ? v : d);
+export function cleanMenu(m = {}) {
+  const header = m.header in MENU_HEADERS ? m.header : m.bannerStyle === "a2ui" ? "a2ui" : "image";
   return {
-    mode: m.mode in MENU_MODES ? m.mode : "list", showBanner: m.showBanner !== false, bannerStyle: m.bannerStyle === "a2ui" ? "a2ui" : "image", bannerUrl: str(m.bannerUrl, 500), template: str(m.template, 4000),
+    mode: pick(m.mode, MENU_MODES, "list"), header, showBanner: m.showBanner !== false && header !== "none", bannerStyle: header === "a2ui" ? "a2ui" : "image",
+    bannerUrl: str(m.bannerUrl, 500), template: str(m.template, 4000),
     listTitle: str(m.listTitle, 40) || "Lihat Kategori", listHeading: str(m.listHeading, 40) || "LIST MENU", maxButtons: Math.min(Math.max(+m.maxButtons || 6, 1), 10),
-    showAllMenu: m.showAllMenu !== false, categoryIcon: str(m.categoryIcon, 8) || "📁", hiddenCategories: Array.isArray(m.hiddenCategories) ? m.hiddenCategories.map(String) : [],
-    defaultTemplate: defaultMenuTemplate(), vars: MENU_VARS
+    showAllMenu: m.showAllMenu !== false, categoryIcon: str(m.categoryIcon, 8) || "📁", hiddenCategories: (Array.isArray(m.hiddenCategories) ? m.hiddenCategories : []).map(String).slice(0, 100),
+    theme: str(m.theme, 32), font: str(m.font, 16) in FONTS ? str(m.font, 16) : "", listStyle: pick(m.listStyle, MENU_LISTS, "tree"), showBadges: m.showBadges !== false,
+    docName: str(m.docName, 80) || "Wudysoft Menu.pdf", locName: str(m.locName, 80), locAddress: str(m.locAddress, 120),
+    offerText: str(m.offerText, 60) || "Promo Premium", offerUrl: str(m.offerUrl, 300), offerCode: str(m.offerCode, 40)
   };
 }
-export function setMenu(input) {
-  const m = {
-    mode: input.mode in MENU_MODES ? input.mode : "list", showBanner: input.showBanner !== false, bannerStyle: input.bannerStyle === "a2ui" ? "a2ui" : "image", bannerUrl: str(input.bannerUrl, 500), template: str(input.template, 4000),
-    listTitle: str(input.listTitle, 40), listHeading: str(input.listHeading, 40), maxButtons: Math.min(Math.max(+input.maxButtons || 6, 1), 10),
-    showAllMenu: input.showAllMenu !== false, categoryIcon: str(input.categoryIcon, 8), hiddenCategories: (Array.isArray(input.hiddenCategories) ? input.hiddenCategories : []).map(String).slice(0, 100)
-  };
+export function getMenu() {
+  return { ...cleanMenu(store().menu || {}), defaultTemplate: defaultMenuTemplate(), vars: MENU_VARS, headers: MENU_HEADERS, lists: MENU_LISTS };
+}
+export function setMenu(input = {}) {
+  const m = cleanMenu(input);
+  if (m.theme && !listThemes().some(t => t.id === m.theme)) m.theme = "";
   store().menu = m; save();
   return getMenu();
 }
+export const themeById = id => listThemes().find(t => t.id === id) || null;
 
 /* ======================= PROFIL (nama/footer bot) ======================= */
 export function getProfileCfg() { const p = store().profile || {}; return { name: str(p.name, 40), footer: str(p.footer, 200) }; }

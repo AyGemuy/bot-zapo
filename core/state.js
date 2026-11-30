@@ -75,6 +75,8 @@ export const app = {
     authKeys: {},
     blocklist: undefined,
     presence: new BoundedMap(1000, 10 * 60e3),
+    pollCmds: new BoundedMap(300, 24 * 3600e3), // id poll → { label: perintah } untuk ctx.pollMenu
+    editSeen: new BoundedMap(1000, 3600e3), // id pesan → teks terakhir yang dieksekusi (anti-ulang saat diedit)
     album: undefined
   },
   stores: { zapo: null, zapoJadi: null, mediaProcessor: null },

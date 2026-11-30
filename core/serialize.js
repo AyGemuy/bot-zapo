@@ -1820,6 +1820,7 @@ export async function SerializeMessage(sock, msg) {
   ctx.albumParentId = isAlbumChild ? contextInfo?.messageAssociation?.parentMessageKey?.id : isAlbumParent ? ctx.key?.id : null;
   const isViewOnce = Boolean(rawMessage?.viewOnceMessage || rawMessage?.viewOnceMessageV2 || rawMessage?.viewOnceMessageV2Extension || rawMessage?.viewOnceMessageV3 || m?.viewOnceMessage || m?.viewOnceMessageV2 || m?.viewOnceMessageV2Extension || mediaContent?.viewOnce || false);
   ctx.mimetype = directMime || ctx.quoted?.mimetype || null;
+  ctx.hasOwnMedia = directIsMedia;
   ctx.isMedia = directIsMedia || (ctx.quoted?.isMedia ?? false);
   ctx.mediaType = isAlbum ? "album" : directIsMedia ? ctx.msgType?.replace(/Message/gi, "").toLowerCase() : ctx.quoted?.mediaType || null;
   ctx.fileName = mediaContent?.fileName || ctx.quoted?.fileName || null;
@@ -2045,6 +2046,23 @@ export async function SerializeMessage(sock, msg) {
       });
     }
   };
+  /** Poll yang pilihannya menjalankan perintah: options = ["Label|.perintah", "Label"|{ label, cmd }]. Suara dibaca handler → dieksekusi. */
+  ctx.pollMenu = async (name = "Menu", options = [], opts = {}) => {
+    const map = {};
+    const labels = options.map(o => {
+      const [label, cmd] = typeof o === "string" ? (o.includes("|") ? [o.slice(0, o.indexOf("|")), o.slice(o.indexOf("|") + 1)] : [o, o]) : [o.label || o.title || o.cmd, o.cmd || o.id || o.label];
+      map[String(label).trim()] = String(cmd).trim();
+      return String(label).trim().slice(0, 100);
+    }).slice(0, 12);
+    const sent = await ctx.sendPoll(name, labels, { selectableCount: 1, ...opts });
+    const id = sent?.key?.id || sent?.id;
+    if (id) {
+      // didaftarkan ke mekanisme poll-res (before-handler): memilih opsi → perintahnya dieksekusi
+      (app.sessions.pollMappings ||= {})[id] = { chatId: ctx.chat, options: Object.entries(map).map(([name, cmd]) => ({ name, cmd })) };
+      app.caches.pollCmds.set(id, map);
+    }
+    return sent;
+  };
   ctx.sendPayment = async (amount = 1e4, currency = "IDR", note = "Payment Note", options = {}) => {
     const jid = decodeJid(options.jid || ctx.chat);
     const userJid = sock.user?.id ? decodeJid(sock.user.id) : sock.user?.jid || "";
@@ -2235,7 +2253,7 @@ export async function SerializeMessage(sock, msg) {
         const mediaTarget = options.media || options.image || options.video || options.document;
         const isVideo = options.video || options.mediaType === "video" || /video/i.test(options.mime || "");
         const isDocument = options.document || options.mediaType === "document" || /document|pdf/i.test(options.mime || "");
-        if (isDocument) btn.setDocument(mediaTarget);
+        if (isDocument) btn.setDocument(mediaTarget, options.docOpts || {});
         else if (isVideo) btn.setVideo(mediaTarget);
         else btn.setImage(mediaTarget);
       }
@@ -2543,6 +2561,11 @@ export async function SerializeMessage(sock, msg) {
           const buffers = await Promise.all(albumData.items.map(item => downloadMediaNode(item)));
           return buffers.filter(Boolean);
         }
+      }
+      // Media di pesan ini sendiri (mis. gambar/video dengan caption .s) diutamakan; baru media dari pesan yang di-reply.
+      if (ctx.hasOwnMedia) {
+        const own = await downloadMediaNode(ctx.rawMessage || ctx.message || ctx.msg);
+        if (own) return own;
       }
       if (ctx.quoted?.isMedia || ctx.quoted?.msg || ctx.quoted?.message) {
         const qBuf = await downloadMediaNode(ctx.quoted.message || ctx.quoted.msg || ctx.quoted.rawMessage);
