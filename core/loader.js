@@ -1,3 +1,4 @@
+import { detectCategory } from "./categories.js";
 import { app } from "./state.js";
 import fs from "fs";
 import path from "path";
@@ -48,7 +49,7 @@ export class CommandLoader {
         aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
         description: fn.description || "",
         example: fn.example || "",
-        category: fn.tags?.[0] || fn.category || (folderName !== "plugins" ? folderName : "General"),
+        category: detectCategory({ declared: fn.tags?.[0] || fn.category, dir: folderName, owner: fn.owner || fn.rowner, group: fn.group, admin: fn.admin, nsfw: fn.nsfw, name: primaryName, description: fn.description }),
         tags: fn.tags || [],
         help: helpNames,
         cooldown: Number(fn.cooldown) || 0,
@@ -95,7 +96,7 @@ export class CommandLoader {
     if (typeof exported === "object" && !Array.isArray(exported)) {
       const cmd = exported;
       const folderName = path.basename(path.dirname(filePath));
-      const category = cmd.category || (folderName !== "plugins" ? folderName : "General");
+      const category = detectCategory({ declared: cmd.category, dir: folderName, owner: cmd.owner || cmd.rowner, group: cmd.group, admin: cmd.admin, nsfw: cmd.nsfw, name: cmd.name || path.basename(filePath, ".js"), description: cmd.description });
       const isOwnerCmd = Boolean(cmd.owner || cmd.rowner);
       const executeFn = typeof cmd.execute === "function" ? cmd.execute : typeof cmd.run === "function" ? cmd.run : null;
       const beforeFn = typeof cmd.before === "function" ? cmd.before : null;

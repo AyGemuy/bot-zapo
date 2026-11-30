@@ -3,6 +3,7 @@ import axios from "axios";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { renderHtml } from "../../core/render.js";
 const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
 const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
 const ITEMS_PER_PAGE = 8;
@@ -82,50 +83,7 @@ function parseResiFlags(rawStr) {
     cleanText: cleanText.trim()
   };
 }
-async function renderHtmlToImage(htmlContent) {
-  const rawApi = app.config?.api?.wudysoft || "";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
-  const headers = {
-    "Content-Type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-  };
-  const payload = {
-    html: htmlContent,
-    fullPage: true,
-    quality: 100
-  };
-  const versions = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
-  for (const ver of versions) {
-    try {
-      const res = await axios.post(`${baseUrl}${ver}`, payload, {
-        headers: headers,
-        timeout: 15e3
-      });
-      const imgUrl = res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-      if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        let buffer = null;
-        try {
-          const imgRes = await axios.get(imgUrl, {
-            responseType: "arraybuffer",
-            timeout: 12e3
-          });
-          if (imgRes.data) buffer = Buffer.from(imgRes.data);
-        } catch {}
-        return {
-          url: imgUrl,
-          buffer: buffer
-        };
-      }
-    } catch {
-      continue;
-    }
-  }
-  return {
-    url: null,
-    buffer: null
-  };
-}
+const renderHtmlToImage = html => renderHtml(html);
 
 function generateResiCanvasHtml({
   resi,

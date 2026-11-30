@@ -1,6 +1,7 @@
 // Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
 // (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
 import * as custom from "../core/custom.js";
+import { CATEGORIES } from "../core/categories.js";
 import { previewMenu } from "../core/menu.js";
 import dbStore from "../data/db.js";
 import fs from "fs";
@@ -393,7 +394,7 @@ export function customAll() {
   return {
     themes: custom.listThemes(), activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
-    quote: custom.getQuote(), style: { ...custom.getStyle(), fonts: custom.FONT_LIST() }, menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
+    quote: custom.getQuote(), style: { ...custom.getStyle(), fonts: custom.FONT_LIST(), categories: CATEGORIES }, menu: custom.getMenu(), menuModes: custom.MENU_MODES, categories: categoryList().map(c => c.name), profileCfg: custom.getProfileCfg(),
     placeholders: { event: ["user", "name", "number", "group", "desc", "total", "admin", "date", "time", "bot"], menu: custom.MENU_VARS }
   };
 }

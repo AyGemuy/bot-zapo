@@ -1,3 +1,5 @@
+import { card, paint, CARD_MARK } from "./cards.js";
+import { runWithStyle } from "./style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
 import chalk from "chalk";
@@ -871,13 +873,13 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
   const time = new Date().toLocaleTimeString("id-ID", {
     hour12: false
   });
-  const typeTag = isGroup ? chalk.black.bgBlue(" GROUP ") : chalk.black.bgMagenta(" PRIVATE ");
-  const editTag = ctx.isEdited ? chalk.black.bgYellow(" EDIT ") : "";
-  const userName = ctx.pushname || ctx.pushName || "Unknown";
+  const userName = String(ctx.pushname || ctx.pushName || "Unknown").slice(0, 18);
   const userText = chalk.white(userName) + chalk.gray(` (${senderNumber})`);
-  const chatText = isGroup ? chalk.cyan(ctx.groupMetadata?.subject || groupData?.subject || "Group") : chalk.green("Private Chat");
+  const chatText = isGroup ? chalk.cyan(String(ctx.groupMetadata?.subject || groupData?.subject || "Group").slice(0, 28)) : chalk.green("Private Chat");
   const commandText = chalk.yellowBright.bold(`${ctx.prefix || ""}${ctx.cmd}`);
-  console.log(`${chalk.gray(`[ ${time} ]`)} ${typeTag}${editTag} ➔ ${commandText} ${chalk.gray("from")} ${userText} ${chalk.gray("in")} ${chatText}`);
+  console.log(CARD_MARK + card({ time: time.replace(/\./g, ":"), tag: isGroup ? "GROUP" : "PRIVATE", color: isGroup ? "blue" : "magenta", rows: [
+    { ansi: `${ctx.isEdited ? paint("✎ EDIT ", "yellow", "1;") : ""}${paint("➔", "gray")} ${commandText}  ${paint("oleh", "gray")} ${userText}` },
+    { ansi: `${paint("di", "gray")} ${chatText}` }] }));
   const msgs = app.config?.msg || {};
   // Tombol kontekstual per alasan penolakan (menggantikan tombol "inapp_signup" yang tidak berguna).
   const P = ctx.prefix || ".";
@@ -991,7 +993,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, {
       order: () => typeof sock.order === "function" ? sock.order() : null
     };
     withUsageButtons(ctx, command);
-    await execFn.call(command, sock, ctx, msg, extra);
+    await runWithStyle({ category: command.category, command: command.name }, () => execFn.call(command, sock, ctx, msg, extra));
     app.db.stats = app.db.stats || {};
     if (typeof app.db.stats[ctx.cmd] !== "object") {
       const oldHits = Number(app.db.stats[ctx.cmd]) || 0;

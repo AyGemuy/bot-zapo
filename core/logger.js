@@ -2,6 +2,7 @@
 import { EventEmitter } from "events";
 import util from "util";
 import { ui } from "./ui.js";
+import { CARD_MARK } from "./cards.js";
 
 const MAX = 1500, MAXLEN = 4000;
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
@@ -33,7 +34,12 @@ export function pushLog(level, args) {
   try { raw = util.format(...args); } catch { raw = args.map(String).join(" "); }
   raw = redact(raw);
   if (raw.length > MAXLEN) raw = raw.slice(0, MAXLEN) + "… (dipotong)";
-  const text = stripAnsi(raw);
+  let text = stripAnsi(raw);
+  if (raw.startsWith(CARD_MARK)) { // kartu konsol → satu baris ringkas untuk dashboard: [ TAG ] baris1 · baris2
+    const ls = text.slice(CARD_MARK.length).split("\n");
+    const tag = (ls[0].match(/[A-Z]{3,}/) || ["LOG"])[0];
+    text = `[ ${tag} ] ` + ls.slice(1, -1).map(l => l.replace(/^[│\s]+|[│\s]+$/g, "")).join(" · ");
+  }
   if (!text.trim()) return null;
   const entry = { id: ++seq, ts: Date.now(), level: guessLevel(text, level), text, raw };
   buffer.push(entry);

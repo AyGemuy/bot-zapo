@@ -2,14 +2,13 @@ import { app } from "../../core/state.js";
 import {
   performance
 } from "perf_hooks";
-import {
-  createClient
-} from "@libsql/client";
+const createClient = lazyRequire("@libsql/client", "createClient");
 import db from "../../data/db.js";
 import {
   simpleQuoted,
   metaQuoted
 } from "../../lib/quoted.js";
+import { lazyRequire } from "../../core/lazy.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";

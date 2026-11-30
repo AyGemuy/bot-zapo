@@ -136,7 +136,7 @@ export async function translate(sock, jid, content, options) {
   }
   if (content.poll) {
     const values = (content.poll.values || content.poll.options || []).map(v => (typeof v === "string" ? v : String(v?.optionName || v?.name || v)));
-    res.zcontent = { type: "poll", name: content.poll.name, options: values, selectableCount: content.poll.selectableCount ?? 1, ...ctxField };
+    res.zcontent = { type: "poll", name: content.poll.name, options: values, selectableCount: content.poll.selectableCount ?? 1, ...(content.poll.allowAddOption ? { allowAddOption: true } : {}), ...(content.poll.hideParticipantName ? { hideParticipantName: true } : {}), ...ctxField };
     return res;
   }
   if (content.contacts) { res.zcontent = buildContacts(content.contacts, raw ? { ...raw, ...(mentions.length ? { mentionedJid: mentions } : {}) } : undefined); delete zopts.mentions; return res; }

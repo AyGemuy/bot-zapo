@@ -1,6 +1,7 @@
 // Konsol modern: panel status startup yang di-render ulang (clear) tiap langkah selesai, lalu log berformat rapi.
 // Hanya aktif di terminal interaktif (TTY); di pm2/docker/pipe tetap berupa baris log biasa (tanpa clear).
 import { createRequire } from "node:module";
+import { pill, strip as stripC, CARD_MARK } from "./cards.js";
 
 const A = { reset: "\x1b[0m", dim: "\x1b[2m", bold: "\x1b[1m", red: "\x1b[31m", green: "\x1b[32m", yellow: "\x1b[33m", cyan: "\x1b[36m", gray: "\x1b[90m", mag: "\x1b[35m" };
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
@@ -40,6 +41,7 @@ function render(frameOnly = false) {
   process.stdout.write("\x1b[2J\x1b[3J\x1b[H"); // bersihkan layar + scrollback
   out(L.join("\n"));
 }
+if (process.stdout.isTTY) process.stdout.on("resize", () => { try { render(); } catch {} }); // panel mengikuti ukuran terminal
 // Animasi spinner: hanya menimpa panel di tempat (tanpa clear) selama ada langkah "run".
 setInterval(() => {
   if (!canClear() || !Object.values(state).some(x => x.s === "run")) return;
@@ -74,7 +76,11 @@ export const ui = {
   },
   /** Bentuk baris log modern: "12:34:56 │ ✔ pesan" (baris lanjutan diberi indent). */
   format(level, raw) {
+    if (String(raw).startsWith(CARD_MARK)) return String(raw).slice(CARD_MARK.length); // kartu sudah dirender (lebar sesuai terminal)
     const t = new Date().toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" }).replace(/\./g, ":");
+    const plain = stripC(raw);
+    const m = plain.match(/^\s*\[ ?([A-Za-z0-9][A-Za-z0-9 _\-]{1,22}?) ?\]\s*([\s\S]*)$/);
+    if (m && !/^\d\d[.:]\d\d[.:]\d\d$/.test(m[1].trim())) return pill({ time: t, tag: m[1].trim(), text: m[2] || "", level });
     const lv = { error: [A.red, "✖"], warn: [A.yellow, "▲"], ok: [A.green, "✔"], info: [A.cyan, "●"] }[level] || [A.cyan, "●"];
     const lines = String(raw).split("\n");
     const head = `${c(A.gray, t)} ${c(A.gray, "│")} ${c(lv[0], lv[1])} `;

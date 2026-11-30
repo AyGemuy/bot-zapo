@@ -2,9 +2,8 @@ import fs from "fs";
 import path from "path";
 import chalk from "chalk";
 import Database from "better-sqlite3";
-import {
-  createClient
-} from "@libsql/client";
+import { lazyRequire } from "../core/lazy.js";
+const createClient = lazyRequire("@libsql/client", "createClient");
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "database.json"); // hanya untuk impor data lama (npm run migrate)
 const SQLITE_PATH = path.join(DATA_DIR, "database.sqlite");

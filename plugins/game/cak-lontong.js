@@ -4,51 +4,10 @@ import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { renderHtml } from "../../core/render.js";
+import { wrongFeedback } from "../../core/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
-async function renderHtmlToImage(htmlContent) {
-  const rawApi = app.config?.api?.wudysoft || "";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
-  const headers = {
-    "Content-Type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-  };
-  const payload = {
-    html: htmlContent,
-    fullPage: true,
-    quality: 100
-  };
-  const versions = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
-  for (const ver of versions) {
-    try {
-      const res = await axios.post(`${baseUrl}${ver}`, payload, {
-        headers: headers,
-        timeout: 15e3
-      });
-      const imgUrl = res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-      if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        let buffer = null;
-        try {
-          const imgRes = await axios.get(imgUrl, {
-            responseType: "arraybuffer",
-            timeout: 12e3
-          });
-          if (imgRes.data) buffer = Buffer.from(imgRes.data);
-        } catch {}
-        return {
-          url: imgUrl,
-          buffer: buffer
-        };
-      }
-    } catch {
-      continue;
-    }
-  }
-  return {
-    url: null,
-    buffer: null
-  };
-}
+const renderHtmlToImage = html => renderHtml(html);
 
 function buildCaklontongCanvasHtml(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
   const botName = app.config?.name || "WudysoftBot";
@@ -472,15 +431,10 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
         }
         return true;
       } else {
-        if (typeof ctx?.react === "function") await ctx.react("❌");
-        const wrongText = `Hi ${ctx?.pushName || "Pemain"}!
-Jawaban "${userText}" masih belum tepat.
-
-–  *W R O N G  A N S W E R*
-
-Gunakan sudut pandang dan logika nyeleneh khas Cak Lontong!`;
+        const fb = wrongFeedback({ chatId, sender: ctx?.sender || msg?.key?.participant, guess: userText, answer: session.jawaban, kind: "text", name: ctx?.pushName || ctx?.pushname || "Pemain" });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
         await sock.sendMessage(chatId, {
-          text: wrongText
+          text: fb.text
         }, {
           quoted: msg
         });

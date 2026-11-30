@@ -1,9 +1,10 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import * as cheerio from "cheerio";
+const cheerio = lazyRequire("cheerio");
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { lazyRequire } from "../../core/lazy.js";
 export default {
   name: "komikusearch",
   aliases: ["komiku", "mangasearch"],

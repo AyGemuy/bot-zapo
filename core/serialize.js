@@ -20,11 +20,9 @@ import {
   sendA2UIWidget,
   MESSAGE_BUILDER_VERSION
 } from "./msg-builder.js";
+import { lazyRequire } from "./lazy.js";
 const require = createRequire(import.meta.url);
-let Jimp = null;
-try {
-  Jimp = require("jimp");
-} catch {}
+const Jimp = lazyRequire("jimp");
 const {
   generateWAMessage,
   generateWAMessageFromContent,
@@ -2045,6 +2043,15 @@ export async function SerializeMessage(sock, msg) {
         ...options
       });
     }
+  };
+  /** Poll dengan gambar: WhatsApp tidak punya header gambar pada poll, jadi gambar dikirim lebih dulu lalu poll di-reply ke gambar itu.
+   *  options.commands=true → opsi "Label|.perintah" dijalankan saat dipilih (ctx.pollMenu). */
+  ctx.sendPollImage = async (image, name, values = [], options = {}) => {
+    const src = Buffer.isBuffer(image) ? image : typeof image === "string" ? { url: image } : image;
+    const img = await safeSendMessage(sock, ctx.chat, { image: src, caption: options.caption ?? name }, { quoted: msg });
+    const opts = { quoted: img?.key ? img : msg, selectableCount: options.selectableCount ?? 1, allowAddOption: options.allowAddOption, hideParticipantName: options.hideParticipantName };
+    const poll = options.commands ? await ctx.pollMenu(name, values, opts) : await ctx.sendPoll(name, values, opts);
+    return { image: img, poll };
   };
   /** Poll yang pilihannya menjalankan perintah: options = ["Label|.perintah", "Label"|{ label, cmd }]. Suara dibaca handler → dieksekusi. */
   ctx.pollMenu = async (name = "Menu", options = [], opts = {}) => {

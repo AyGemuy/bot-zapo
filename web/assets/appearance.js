@@ -141,6 +141,10 @@ function styleCard() {
     i: "palette", t: "Gaya Font & Sinkron Plugin", s: "Tema aktif + font berlaku untuk semua balasan plugin", id: "styleCard",
     body: `<label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTheme" ${ST.themeOnPlugins ? "checked" : ""}><span></span></span>Terapkan tema aktif ke semua plugin (judul, kotak ┌│└, bullet)</label>
       <div class="fontgrid">${fonts}</div>
+      <div class="mut small" style="margin:14px 0 6px">TEMA & FONT PER KATEGORI (kosong = ikut global)</div>
+      <div class="catgrid">${ST.categories.map(c => `<div class="catrow"><b>${esc(c)}</b>
+        <select data-ct="${esc(c)}"><option value="">Tema global</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${ST.categoryThemes?.[c] === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+        <select data-cf="${esc(c)}"><option value="">Font global</option>${ST.fonts.map(f => `<option value="${esc(f.id)}" ${ST.categoryFonts?.[c] === f.id ? "selected" : ""}>${esc(f.id)}</option>`).join("")}</select></div>`).join("")}</div>
       <div class="mut small" style="margin:10px 0">Perintah chat: <code>.setstyle tema neoxr</code> · <code>.setstyle font bold</code>. Perintah, URL, mention & blok kode tidak diubah.</div>
       <button class="btn pri" id="stSave">Simpan</button>`
   });
@@ -148,7 +152,9 @@ function styleCard() {
 function bindStyle() {
   $$(".fontopt").forEach(b => b.onclick = () => { ST.font = b.dataset.f; $$(".fontopt").forEach(x => x.classList.toggle("on", x === b)); });
   $("#stTheme").onchange = e => (ST.themeOnPlugins = e.target.checked);
-  $("#stSave").onclick = async () => { const r = await run(() => api("/api/custom/style", { method: "POST", body: { font: ST.font, themeOnPlugins: ST.themeOnPlugins } }), "Gaya disimpan"); if (r) { D = r; ST = structuredClone(r.style); draw(); } };
+  $$("[data-ct]").forEach(el => el.onchange = () => { (ST.categoryThemes ||= {})[el.dataset.ct] = el.value; if (!el.value) delete ST.categoryThemes[el.dataset.ct]; });
+  $$("[data-cf]").forEach(el => el.onchange = () => { (ST.categoryFonts ||= {})[el.dataset.cf] = el.value; if (!el.value) delete ST.categoryFonts[el.dataset.cf]; });
+  $("#stSave").onclick = async () => { const r = await run(() => api("/api/custom/style", { method: "POST", body: { font: ST.font, themeOnPlugins: ST.themeOnPlugins, categoryThemes: ST.categoryThemes || {}, categoryFonts: ST.categoryFonts || {} } }), "Gaya disimpan"); if (r) { D = r; ST = structuredClone(r.style); draw(); } };
 }
 function draw() {
   $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;

@@ -7,7 +7,7 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import JSZip from "jszip";
+const JSZip = lazyRequire("jszip");
 import { attachVoipUI } from "./core/voip-ui.js";
 import { installLogCapture } from "./core/logger.js";
 import { startWebServer } from "./server/index.js";
@@ -52,6 +52,7 @@ import {
 import db from "./data/db.js";
 import * as customCfg from "./core/custom.js";
 import { sanitizeMentions, buildGroupNotif, generateWelcomeCard, sendGroupCtaMessage } from "./core/group-notif.js";
+import { lazyRequire } from "./core/lazy.js";
 const _SUPPRESS_LOG_PREFIXES = ["Closing session", "Closing open session in favor of incoming prekey bundle", "Failed to decrypt message with any known session", "Session error:", "Bad MAC", "[LID] ", "Decrypted message with closed session"];
 const _matchesSuppress = s => _SUPPRESS_LOG_PREFIXES.some(p => s.startsWith(p));
 const _nativeLog = console.log;

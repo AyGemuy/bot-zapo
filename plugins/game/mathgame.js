@@ -4,6 +4,8 @@ import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { renderHtml } from "../../core/render.js";
+import { wrongFeedback } from "../../core/game-feedback.js";
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
 const BLUE_TILES = [6, 13, 20, 25, 34, 38];
 const RED_TILES = [2, 12, 23, 26, 40, 43];
@@ -527,50 +529,7 @@ function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveTe
 </body>
 </html>`;
 }
-async function renderHtmlToImage(htmlContent) {
-  const rawApi = app.config?.api?.wudysoft || "";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
-  const headers = {
-    "Content-Type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-  };
-  const payload = {
-    html: htmlContent,
-    fullPage: true,
-    quality: 100
-  };
-  const versions = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
-  for (const ver of versions) {
-    try {
-      const res = await axios.post(`${baseUrl}${ver}`, payload, {
-        headers: headers,
-        timeout: 15e3
-      });
-      const imgUrl = res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-      if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        let buffer = null;
-        try {
-          const imgRes = await axios.get(imgUrl, {
-            responseType: "arraybuffer",
-            timeout: 12e3
-          });
-          if (imgRes.data) buffer = Buffer.from(imgRes.data);
-        } catch {}
-        return {
-          url: imgUrl,
-          buffer: buffer
-        };
-      }
-    } catch {
-      continue;
-    }
-  }
-  return {
-    url: null,
-    buffer: null
-  };
-}
+const renderHtmlToImage = html => renderHtml(html);
 async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote = "", mentions = []) {
   const currentTile = session.position || 1;
   const cat = getTileCategory(currentTile);
@@ -701,9 +660,10 @@ export default {
         await generateAndSendNextQuestion(sock, ctx, chatId, session, note, [senderJid]);
         return true;
       } else {
-        if (typeof ctx?.react === "function") await ctx.react("❌");
+        const fb = wrongFeedback({ chatId, sender: senderJid, guess: userText, answer: session.result, kind: "number", name: ctx?.pushName || "Pemain" });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
         await sock.sendMessage(chatId, {
-          text: `❌ *Jawaban Salah!*\n"${userText}" bukan jawaban yang tepat. Silakan coba tebak lagi!`,
+          text: fb.text,
           mentions: [senderJid]
         }, {
           quoted: msg

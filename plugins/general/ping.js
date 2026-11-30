@@ -10,7 +10,6 @@ import axios from "axios";
 import {
   performance
 } from "perf_hooks";
-import moment from "moment-timezone";
 import {
   runtime
 } from "../../core/tools.js";
@@ -226,8 +225,7 @@ export default {
       });
       const overallCpuTime = Object.values(totalCpuTimes).reduce((a, b) => a + b, 0);
       const cpuUsageNum = overallCpuTime > 0 ? Math.round((overallCpuTime - totalCpuTimes.idle) / overallCpuTime * 100) : 0;
-      const now = moment().tz("Asia/Jakarta");
-      const times = now.locale("id").format("HH:mm:ss [WIB]");
+      const times = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()).replace(/\./g, ":") + " WIB";
       const serverUptime = formatTime(os.uptime());
       const totalDbUsers = Object.keys(app.db?.user || {}).length;
       const dlSpeed = speedData ? formatSpeed(speedData.download) : "0.00 Mbps";

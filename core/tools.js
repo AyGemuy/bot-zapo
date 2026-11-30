@@ -3,8 +3,9 @@ import { app } from "./state.js";
 import {
   createRequire
 } from "module";
+import { lazyRequire } from "./lazy.js";
 const require = createRequire(import.meta.url);
-const Jimp = require("jimp");
+const Jimp = lazyRequire("jimp");
 export const getRandom = arr => {
   return arr[Math.floor(Math.random() * arr.length)];
 };

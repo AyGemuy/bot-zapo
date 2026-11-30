@@ -2,7 +2,7 @@
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { app } from "./state.js";
 import db from "../data/db.js";
-import { styleText, FONT_IDS, FONTS, sample } from "./style.js";
+import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "./style.js";
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -20,6 +20,10 @@ export const BUILTIN_THEMES = {
   arrow: { id: "arrow", name: "Arrow", titleStyle: "bold", dash: "➤", top: "┌", mid: "├", end: "└", bullet: "»", quoteOpen: "❝", quoteClose: "❞", footer: "" },
   royal: { id: "royal", name: "Royal", titleStyle: "spaced", dash: "♛", top: "╔", mid: "║", end: "╚", bullet: "✧", quoteOpen: "『", quoteClose: "』", footer: "" },
   tech: { id: "tech", name: "Tech", titleStyle: "plain", dash: "▣", top: "┏", mid: "┣", end: "┗", bullet: "▸", quoteOpen: "[", quoteClose: "]", footer: "" },
+  trending: { id: "trending", name: "Trending", titleStyle: "bold", dash: "🔥", top: "╭─", mid: "│", end: "╰─", bullet: "✦", quoteOpen: "", quoteClose: "", footer: "" },
+  glass: { id: "glass", name: "Glass", titleStyle: "plain", dash: "◈", top: "┏━", mid: "┃", end: "┗━", bullet: "▹", quoteOpen: "", quoteClose: "", footer: "" },
+  aurora: { id: "aurora", name: "Aurora", titleStyle: "spaced", dash: "✺", top: "╭┈", mid: "┊", end: "╰┈", bullet: "❖", quoteOpen: "", quoteClose: "", footer: "" },
+  cyber: { id: "cyber", name: "Cyber", titleStyle: "spaced", dash: "◢◤", top: "▛", mid: "▌", end: "▙", bullet: "▪", quoteOpen: "", quoteClose: "", footer: "" },
   soft: { id: "soft", name: "Soft", titleStyle: "bold", dash: "🌸", top: "┏", mid: "┃", end: "┗", bullet: "❀", quoteOpen: "❝", quoteClose: "❞", footer: "" }
 };
 export function listThemes() {
@@ -76,17 +80,29 @@ export const lines = (arr, th = activeTheme()) => arr.map((t, i) => {
 export const quote = (t, th = activeTheme()) => `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
 
 /* ======================= GAYA TEKS (font) ======================= */
-export const getStyle = () => { const f = store().font; return { font: FONT_IDS.includes(f) ? f : "normal", themeOnPlugins: store().themeOnPlugins !== false }; };
+const cleanMap = (m, ok) => Object.fromEntries(Object.entries(m && typeof m === "object" ? m : {}).filter(([k, v]) => k && ok(String(v))).slice(0, 60).map(([k, v]) => [String(k).slice(0, 30), String(v)]));
+export const getStyle = () => {
+  const f = store().font;
+  return { font: FONT_IDS.includes(f) ? f : "normal", themeOnPlugins: store().themeOnPlugins !== false,
+    categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)), categoryFonts: cleanMap(store().categoryFonts, v => FONT_IDS.includes(v)) };
+};
 export function setStyle(input = {}) {
   const font = FONT_IDS.includes(input.font) ? input.font : "normal";
-  store().font = font; store().themeOnPlugins = input.themeOnPlugins !== false; save();
+  const st = store();
+  st.font = font; st.themeOnPlugins = input.themeOnPlugins !== false;
+  if (input.categoryThemes) st.categoryThemes = cleanMap(input.categoryThemes, v => listThemes().some(t => t.id === v));
+  if (input.categoryFonts) st.categoryFonts = cleanMap(input.categoryFonts, v => FONT_IDS.includes(v));
+  save();
   return getStyle();
 }
 export const FONT_LIST = () => FONT_IDS.map(id => ({ id, name: FONTS[id].name, sample: sample(id) }));
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
 export function textStyler(text) {
-  const s = getStyle();
-  try { return styleText(text, { theme: s.themeOnPlugins ? activeTheme() : null, font: s.font }); } catch { return text; }
+  const s = getStyle(), cat = currentStyle().category;
+  try {
+    const th = s.themeOnPlugins ? (themeById(s.categoryThemes[cat]) || activeTheme()) : null;
+    return styleText(text, { theme: th, font: s.categoryFonts[cat] || s.font });
+  } catch { return text; }
 }
 
 /* ======================= TEMPLATE ======================= */

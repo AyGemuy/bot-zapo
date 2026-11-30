@@ -9,10 +9,7 @@ import {
   createRequire
 } from "module";
 const require = createRequire(import.meta.url);
-let Jimp = null;
-try {
-  Jimp = require("jimp");
-} catch {}
+const Jimp = lazyRequire("jimp");
 import {
   PassThrough,
   Readable
@@ -22,6 +19,7 @@ import {
   A2UI,
   sendA2UIWidget
 } from "./a2ui.js";
+import { lazyRequire } from "./lazy.js";
 const MESSAGE_BUILDER_VERSION = "4.9.1";
 const CACHE_PATH = "./temporary/latex_dimensions.json";
 let latexCache = new Map();

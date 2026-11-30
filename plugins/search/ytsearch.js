@@ -1,8 +1,9 @@
 import { app } from "../../core/state.js";
-import yts from "yt-search";
+const yts = lazyRequire("yt-search");
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { lazyRequire } from "../../core/lazy.js";
 export default {
   name: "ytsearch",
   aliases: ["yts", "play", "yt"],

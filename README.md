@@ -221,3 +221,12 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **Edit pesan** → perintah dijalankan (teks maupun caption media). Edit yang teksnya sama tidak diulang; edit caption yang tak membawa kunci media meminjamnya dari pesan asli.
 - **Poll**: `ctx.pollMenu("Judul", ["Label|.perintah", …])` — memilih opsi menjalankan perintah (opsi tanpa prefix yang berupa nama perintah ikut dieksekusi). Mode menu **Poll** di dashboard › Tampilan membuat `.menu` berupa poll kategori.
 - **Media + caption** (`.s`, `.saudio`, dst., juga view-once & dokumen): `ctx.download()` kini mengutamakan media pada pesan itu sendiri (`ctx.hasOwnMedia`), baru media dari pesan yang di-reply.
+
+## Game, render, kategori, memori, log kartu
+- **Render HTML→gambar terpusat** `core/render.js` (59 plugin game/rpg/maker dulu menyalin fungsi yang sama): viewport + auto-fit (konten melebar otomatis diperkecil agar tidak keluar layar), maksimal 2 render serentak, satu keep-alive agent.
+- **Respon game real** `core/game-feedback.js`: ✅ Benar · 🔥 *Dikit lagi* (typo/angka ±10%) · 🌡️ Hangat · ❌ Salah, ditambah bar kedekatan, arah petunjuk angka ("lebih besar/kecil"), nomor percobaan, dan hint huruf bertahap setelah 3x salah. Dipakai di tebakan, cak-lontong, lengkapi-kalimat, tebak-lagu, trivia, mathgame, family100.
+- **Template tampilan plugin**: tema baru *Trending, Glass, Aurora, Cyber* (+ Neoxr/Modern/Arrow/Royal/Tech) dan **tema & font per kategori** (dashboard › Tampilan › Gaya Font). Konteks kategori dibawa lewat `AsyncLocalStorage` saat perintah dieksekusi.
+- **Kategori auto-detect** `core/categories.js`: 34 nama kategori liar → 19 kanonik (alias, flag owner/group, folder, kata kunci). Audit: `node scripts/audit-categories.mjs`.
+- **Memori**: modul berat dimuat malas (`core/lazy.js`): jimp, cheerio, yt-search, jszip, libsql; `moment-timezone` dibuang (Intl). RSS setelah memuat semua plugin 182 → 152 MB.
+- **Log berkartu** `core/cards.js`: baris bertag jadi pill berwarna (dipangkas sesuai lebar terminal; warn/error dibungkus penuh), perintah masuk jadi kartu berbingkai yang lebar & panelnya mengikuti resize terminal; dashboard tetap mendapat satu baris ringkas.
+- **Poll bergambar**: `ctx.sendPollImage(image, name, values, {commands, selectableCount, allowAddOption, hideParticipantName})` dan plugin `.pollimage Judul | opsi | Label>.perintah`. WhatsApp tidak punya header gambar pada poll, jadi gambar dikirim lalu poll di-reply ke gambar itu.

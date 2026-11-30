@@ -4,51 +4,10 @@ import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { renderHtml } from "../../core/render.js";
+import { wrongFeedback, similarity } from "../../core/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
-async function renderHtmlToImage(htmlContent) {
-  const rawApi = app.config?.api?.wudysoft || "";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
-  const headers = {
-    "Content-Type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-  };
-  const payload = {
-    html: htmlContent,
-    fullPage: true,
-    quality: 100
-  };
-  const versions = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
-  for (const ver of versions) {
-    try {
-      const res = await axios.post(`${baseUrl}${ver}`, payload, {
-        headers: headers,
-        timeout: 15e3
-      });
-      const imgUrl = res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-      if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        let buffer = null;
-        try {
-          const imgRes = await axios.get(imgUrl, {
-            responseType: "arraybuffer",
-            timeout: 12e3
-          });
-          if (imgRes.data) buffer = Buffer.from(imgRes.data);
-        } catch {}
-        return {
-          url: imgUrl,
-          buffer: buffer
-        };
-      }
-    } catch {
-      continue;
-    }
-  }
-  return {
-    url: null,
-    buffer: null
-  };
-}
+const renderHtmlToImage = html => renderHtml(html);
 
 function buildFamily100CanvasHtml(session, statusText = "PLAYING") {
   const botName = app.config?.name || "WudysoftBot";
@@ -591,11 +550,13 @@ ${updatedBoard}`;
         await sendNeoxrFamily100(sock, ctx, chatId, session, correctInfo, msg, ctx?.prefix || ".", buffer, url);
         return true;
       } else {
-        if (typeof ctx?.react === "function") await ctx.react("❌");
-        const wrongText = `Hi ${ctx?.pushName || "Pemain"}!
-Jawaban "${userText}" salah atau tidak ada dalam survei ini. Coba tebakan lain!`;
+        // jawaban survei yang belum terjawab: cari yang paling mirip untuk umpan balik "dikit lagi"
+        const open = session.jawaban.filter((_, i) => !session.terjawab[i]);
+        const best = open.reduce((b, a) => { const sc = similarity(userText, a); return sc > b.sc ? { a, sc } : b; }, { a: open[0] || "", sc: -1 });
+        const fb = wrongFeedback({ chatId, sender: ctx?.sender, guess: userText, answer: best.a, name: ctx?.pushName || "Pemain", hintAfter: 99 });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
         await sock.sendMessage(chatId, {
-          text: wrongText
+          text: fb.verdict === "wrong" ? `${fb.text}\n_Tidak ada di survei — masih ${open.length} jawaban tersisa._` : fb.text
         }, {
           quoted: msg
         });

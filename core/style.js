@@ -1,5 +1,10 @@
 // Penata gaya teks terpusat: SEMUA balasan plugin (teks/caption) disesuaikan dengan tema aktif + gaya font dari dashboard,
 // tanpa perlu mengubah 400+ plugin. Dipasang sekali di lapisan kirim (core/wa/send.js → setTextStyler).
+import { AsyncLocalStorage } from "node:async_hooks";
+const als = new AsyncLocalStorage();
+/** Jalankan fn dengan konteks gaya (kategori perintah) agar tema/font per-kategori bisa dipilih saat teks keluar. */
+export const runWithStyle = (store, fn) => als.run(store, fn);
+export const currentStyle = () => als.getStore() || {};
 const range = (start, n = 26) => Array.from({ length: n }, (_, i) => String.fromCodePoint(start + i));
 const mapFrom = (up, lo, dg) => {
   const m = new Map();

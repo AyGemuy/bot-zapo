@@ -9,6 +9,7 @@ import db from "../../data/db.js";
 import {
   simpleQuoted
 } from "../../lib/quoted.js";
+import { renderHtml } from "../../core/render.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/quotes-html");
 const DEFAULT_THEME = "aura";
@@ -166,40 +167,7 @@ function loadAndInjectTemplate(themeName, {
   html = html.replace(/\{\{BOT_NAME\}\}/g, botName);
   return html;
 }
-async function renderHtmlToImage(htmlContent) {
-  const rawApi = app.config?.api?.wudysoft || "";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  const baseUrl = `https://${cleanApi}/api/tools/html2img/`;
-  const headers = {
-    "Content-Type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-  };
-  const payload = {
-    html: htmlContent,
-    fullPage: true,
-    quality: 100
-  };
-  const versions = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
-  for (const ver of versions) {
-    try {
-      const res = await axios.post(`${baseUrl}${ver}`, payload, {
-        headers: headers,
-        timeout: 2e4
-      });
-      const imgUrl = res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-      if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
-        const imgRes = await axios.get(imgUrl, {
-          responseType: "arraybuffer",
-          timeout: 15e3
-        });
-        if (imgRes.data) return Buffer.from(imgRes.data);
-      }
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
+const renderHtmlToImage = html => renderHtml(html);
 export default {
   name: "quotes",
   aliases: ["quote", "katabijak", "bucin", "katabacot", "pakboy", "galau", "sadboy", "sindiran", "katailham"],
