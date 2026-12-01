@@ -1,14 +1,14 @@
 {
   "name": "wudysoft",
   "version": "2.0.0",
-  "description": "Wudysoft — WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
+  "description": "Wudysoft \u2014 WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 index.js",
     "migrate": "node scripts/migrate.mjs",
     "dev": "node --watch-path=core --watch-path=server index.js",
-    "test": "node test/serialize.mjs && node test/menu.mjs && node test/versi.mjs && node test/buttons.mjs && node test/style.mjs && node test/features.mjs && node test/stickeraudio.mjs && node test/api.mjs && node test/persist.mjs && node test/web.mjs && node test/web-ui.mjs && node test/e2e.mjs",
+    "test": "node test/serialize.mjs && node test/menu.mjs && node test/versi.mjs && node test/buttons.mjs && node test/style.mjs && node test/features.mjs && node test/stickeraudio.mjs && node test/api.mjs && node test/cfc.mjs && node test/spr.mjs && node test/cards.mjs && node test/persist.mjs && node test/web.mjs && node test/web-ui.mjs && node test/e2e.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:api": "node test/api.mjs",
     "test:persist": "node test/persist.mjs",

@@ -84,7 +84,7 @@ export default {
       const reactorJid = ctx.sender || "0@s.whatsapp.net";
 
       const cfc = new CFC(sock);
-      const b = cfc.builder();
+      const b = cfc.builder(ctx.id);
 
       // 1. Pesan teks pertama (addText)
       const m1 = b.addText("selamat datang", {

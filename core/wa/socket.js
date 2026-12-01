@@ -226,6 +226,7 @@ export class WaSocket {
       return { id: i.jid, subject: i.subject, desc: i.desc, size: i.size, owner: i.owner, creation: i.creation, participants: i.participants };
     });
     def("groupRequestParticipantsList", async jid => (await c.group.queryMembershipApprovalRequests(jid)).map(r => ({ jid: r.jid, phone_number: r.requestorPhone, request_method: r.requestMethod, request_time: String(r.requestTime) })));
+    def("shareGroupHistory", (jid, input) => c.message.shareGroupHistory(jid, input));
     def("groupRequestParticipantsUpdate", async (jid, participants, action) => {
       await (action === "approve" ? c.group.approveMembershipRequests(jid, participants) : c.group.rejectMembershipRequests(jid, participants));
       return participants.map(p => ({ status: "200", jid: p }));

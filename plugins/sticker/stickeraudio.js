@@ -22,7 +22,32 @@ const execFileAsync = promisify(execFile);
 const SESSION_TTL_MS = 60 * 1000;
 // Tanpa batas durasi: audio/stiker memakai durasi penuh sumber. Ukuran dijaga lewat kompresi adaptif, bukan pemotongan.
 const WEBP_TARGET_BYTES = 900 * 1024;
+// Tangga kompresi visual (fps, kualitas libwebp, ukuran sisi persegi). Dipakai dari sumber video APAPUN panjangnya.
+const VIDEO_LADDER = [[15, 70, 512], [10, 50, 512], [8, 35, 512], [8, 30, 448], [6, 25, 384], [5, 20, 320], [4, 15, 256], [3, 10, 192]];
 const sessions = (globalThis.__saudioSessions ||= new Map());
+
+/** Durasi sumber (detik) lewat ffprobe; null kalau gagal/tak diketahui (tetap diproses, cuma mulai dari tangga teratas). */
+export async function probeDurationSec(file) {
+  try {
+    const { stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file]);
+    const n = parseFloat(stdout);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch { return null; }
+}
+
+/**
+ * Pilih titik awal di `VIDEO_LADDER` berdasarkan durasi sumber, supaya video PANJANG tidak perlu dicoba dari
+ * kualitas tertinggi dulu (yang hampir pasti kebesaran & cuma buang waktu decode ulang berkali-kali) — video
+ * langsung diproses dari setelan yang realistis untuk durasinya, jadi tetap CEPAT walau video panjang. Video
+ * pendek tetap mulai dari kualitas terbaik seperti biasa.
+ */
+export function ladderStartFor(durationSec) {
+  if (!durationSec) return 0;
+  const steps = [6, 15, 30, 60, 120, 300, 600]; // detik → indeks tangga
+  let i = 0;
+  while (i < steps.length && durationSec > steps[i]) i++;
+  return Math.min(i, VIDEO_LADDER.length - 1);
+}
 const BUILDER = Symbol.for("wudysoft.saudio.builder");
 
 function clearSession(key) {
@@ -444,8 +469,10 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
     }
 
     if (kind === "video") {
+      const durationSec = await probeDurationSec(tmpIn);
+      const start = ladderStartFor(durationSec);
       let webpBuf = null;
-      for (const [fps, q, size] of [[15, 70, 512], [10, 50, 512], [8, 35, 512], [8, 30, 448], [6, 25, 384], [5, 20, 320], [4, 15, 256], [3, 10, 192]]) {
+      for (const [fps, q, size] of VIDEO_LADDER.slice(start)) {
         await execFileAsync("ffmpeg", [
           "-y",
           "-i", tmpIn,

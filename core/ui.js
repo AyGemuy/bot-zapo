@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 
 import os from "node:os";
-import { pill, strip, CARD_MARK, termWidth, clip, card } from "./cards.js";
+import { pill, strip, CARD_MARK, termWidth, clip, clipAnsi, card } from "./cards.js";
 import { fg, chip, dim, bold, gradient, getConsoleTheme, setConsoleTheme, colorOn } from "./console-theme.js";
 
 const STEPS = [["init", "Init"], ["db", "Database"], ["plugin", "Plugin"], ["web", "Dashboard"], ["session", "Sesi"], ["pair", "Pairing"], ["conn", "Koneksi"]];
@@ -21,11 +21,16 @@ const LOGO = { W: ["█   █", "█   █", "█ █ █", "██ ██", "�
 /** Banner selamat datang: logo blok bergradien (lebar ≥ 56) atau satu baris untuk terminal sempit. */
 export function banner(sub = "") {
   const W = termWidth(30, 110), word = "WUDYSOFT";
-  const subline = `${bold("zapo-js")} ${version || ""} ${dim("·")} Node ${process.versions.node} ${dim("·")} ${os.platform()}/${os.arch()} ${dim("·")} pid ${process.pid}`;
-  if (W < 56 || !colorOn()) return [`${fg("magenta", "◆", true)} ${bold("WUDYSOFT")}  ${sub}`, `  ${subline}`].join("\n");
+  // Field terpisah (bukan satu baris panjang digabung "·"): tiap baris dijamin muat & tak pernah terpotong di
+  // tengah kata, berapa pun sempitnya panel. Digabung jadi 1-2 baris saja kalau cukup lebar.
+  const fields = [`${bold("zapo-js")} ${version || ""}`, `Node ${process.versions.node}`, `${os.platform()}/${os.arch()}`, `pid ${process.pid}`];
+  const subWide = fields.join(` ${dim("·")} `);
+  const subline = vlenSafe(subWide) <= W - 2 ? `  ${subWide}` : fields.map((f, i) => (i ? "  " : "  ") + f).join(`\n`);
+  if (W < 56 || !colorOn()) return [`${fg("magenta", "◆", true)} ${bold("WUDYSOFT")}  ${sub}`, subline].join("\n");
   const rows = Array.from({ length: 5 }, (_, r) => [...word].map(ch => LOGO[ch][r]).join(" "));
-  return [...rows.map(r => "  " + gradient(r)), "", `  ${subline}`, sub ? `  ${sub}` : ""].filter((l, i, a) => l !== "" || i < a.length - 1).join("\n");
+  return [...rows.map(r => "  " + gradient(r)), "", subline, sub ? `  ${clip(strip(sub), W - 4)}` : ""].filter((l, i, a) => l !== "" || i < a.length - 1).join("\n");
 }
+function vlenSafe(s) { return [...strip(s)].length; }
 
 const ICON = (st, th) => st.s === "run" ? fg("cyan", th.spin[frame % th.spin.length], true) : st.s === "ok" ? fg("green", "✔", true) : st.s === "warn" ? fg("yellow", "▲", true) : st.s === "err" ? fg("red", "✖", true) : fg("gray", "○");
 function pctOf(st) {
@@ -72,12 +77,23 @@ setInterval(() => {
 function ready() {
   const th = getConsoleTheme(), mu = process.memoryUsage();
   if (process.stdout.isTTY && process.env.LOG_CLEAR !== "0") process.stdout.write("\x1b[2J\x1b[3J\x1b[H");
+  const W = termWidth(44, 100), inner = W - 4;
+  // Tiap fakta satu baris pendek (bukan digabung "·" jadi satu baris panjang): kartu jadi lebih tinggi, tapi
+  // tak ada baris yang perlu dipotong atau bisa "kelewat" terpecah di tengah kata/angka pada panel sempit.
+  const facts = [
+    [`${dim("Perintah")}`, `${info.commands ?? "-"}`],
+    [`${dim("Kategori")}`, `${info.categories ?? "-"}`],
+    [`${dim("Plugin")}`, state.plugin.t ? "ok" : "-"],
+    [`${dim("Dashboard")}`, info.web || "-"],
+    [`${dim("Runtime")}`, `zapo-js ${version}`],
+    [`${dim("Node")}`, process.versions.node],
+    [`${dim("RAM")}`, `${(mu.rss / 1048576).toFixed(0)} MB`],
+    [`${dim("Boot")}`, `${((Date.now() - T0) / 1e3).toFixed(1)}s`],
+    [`${dim("Tema")}`, `${th.name} ${dim("(ganti di web)")}`]
+  ];
   const rows = [
-    `${chip("green", "ONLINE")} ${bold(info.name || "Wudysoft")} ${info.number ? dim("+" + info.number) : ""}`,
-    `${dim("Perintah")} ${info.commands ?? "-"} ${dim("· Kategori")} ${info.categories ?? "-"} ${dim("· Plugin dimuat")} ${state.plugin.t ? "ok" : "-"}`,
-    `${dim("Dashboard")} ${info.web || "-"}`,
-    `${dim("Runtime")} zapo-js ${version} ${dim("· Node")} ${process.versions.node} ${dim("· RAM")} ${(mu.rss / 1048576).toFixed(0)} MB ${dim("· boot")} ${((Date.now() - T0) / 1e3).toFixed(1)}s`,
-    `${dim("Tema konsol")} ${th.name} ${dim("· ganti: LOG_THEME / dashboard › Tampilan")}`
+    `${chip("green", "ONLINE")} ${bold(info.name || "Wudysoft")}${info.number ? " " + dim("+" + info.number) : ""}`,
+    ...facts.map(([k, v]) => clipAnsi(`${k} ${v}`, inner))
   ];
   out(banner());
   out("");
