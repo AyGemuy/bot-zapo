@@ -43,4 +43,13 @@ ok(c.textStyler(src) === src || !c.textStyler(src).includes("╭"), "tanpa konte
 ok(runWithStyle({ category: "Game" }, () => { const t = c.textStyler(src); return t.includes("╭") && /[𝐀-𝐳]/u.test(t); }), "kategori Game → tema modern + font bold");
 ok(runWithStyle({ category: "Tools" }, () => !c.textStyler(src).includes("╭")), "kategori lain tidak terpengaruh");
 c.setStyle({ font: "normal", themeOnPlugins: true, categoryThemes: {}, categoryFonts: {} });
+console.log("== tema konsol ==");
+const ct = await import("../core/console-theme.js");
+ok(["trending", "modern", "neon", "classic", "mono"].every(i => ct.CONSOLE_THEME_IDS.includes(i)), "5 tema konsol");
+c.setStyle({ consoleTheme: "neon" }); ok(c.getStyle().consoleTheme === "neon" && ct.getConsoleTheme().id === "neon", "setStyle mengganti tema konsol");
+c.setStyle({ consoleTheme: "nope" }); ok(c.getStyle().consoleTheme === "neon", "tema konsol invalid diabaikan");
+c.setStyle({ consoleTheme: "trending" });
+const { ui } = await import("../core/ui.js");
+const b = strip(ui.banner("x")); ok(b.includes("WUDYSOFT") || b.includes("█"), "banner sambutan");
+ok(strip(ui.format("warn", "[ CONNECTION ] putus")).includes("WARN") && strip(ui.format("info", "polos")).includes("LOG"), "format: chip level & tag");
 console.log(`\n  HASIL: ${n} lulus, 0 gagal`);

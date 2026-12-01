@@ -1,36 +1,35 @@
-import {
-  copyNForward,
-  decodeJid
-} from "../../core/serialize.js";
+import { decodeJid } from "../../core/serialize.js";
+
+/** Telusuri rantai kutipan: level 1 = kutipan dari pesan yang kamu reply, level 2 = kutipan di dalamnya, dst. */
+export function quoteChain(start, max = 6) {
+  const out = [];
+  for (let n = start?.quoted; n && out.length < max; n = n.quoted) out.push(n);
+  return out;
+}
+
 export default {
   name: "q",
   aliases: ["quoted", "getquoted", "r", "rquoted"],
-  description: "Ambil dan forward pesan yang dikutip di dalam reply (nested quoted)",
+  description: "Ambil & forward pesan yang dikutip (nested). .q = level 1, .q 2 = level 2, .q all = semua level",
   category: "Tools",
-  example: "Balas pesan yang memiliki kutipan lalu ketik .q",
+  example: "Balas pesan lalu ketik .q  |  .q 2  |  .q all",
   execute: async (sock, ctx, msg) => {
-    if (!ctx.quoted) {
-      return ctx.reply("❌ Balas pesan yang mengandung kutipan (reply)!");
-    }
+    if (!ctx.quoted) return ctx.reply("❌ Balas pesan yang mengandung kutipan (reply)!");
     try {
       await ctx.react?.("⏳");
       const chatId = decodeJid(ctx.chat || ctx.id);
-      const q = await ctx.getQuotedObj?.().catch(() => null) || ctx.quoted;
-      const nested = q?.quoted || ctx.quoted?.quoted;
-      if (!nested) {
+      const arg = String(ctx.args?.[0] || "").toLowerCase();
+      const chain = quoteChain(ctx.quoted);
+      if (!chain.length) {
         await ctx.react?.("❌");
         return ctx.reply("❌ Pesan yang Anda balas tidak memiliki kutipan (nested reply) di dalamnya!");
       }
-      const targetObj = nested.fakeObj || nested.vM || nested.rawMessage || nested.message || nested;
-      if (typeof nested.copyNForward === "function") {
-        await nested.copyNForward(chatId, true, {}, msg);
-      } else if (typeof ctx.copyNForward === "function") {
-        await ctx.copyNForward(chatId, targetObj, true, {}, msg);
-      } else if (typeof copyNForward === "function") {
-        await copyNForward(sock, chatId, targetObj, true, {}, msg);
-      } else if (typeof sock.copyNForward === "function") {
-        await sock.copyNForward(chatId, targetObj, true, {}, msg);
+      const targets = arg === "all" || arg === "semua" ? chain : [chain[Math.max(1, parseInt(arg, 10) || 1) - 1]];
+      if (!targets[0]) {
+        await ctx.react?.("❌");
+        return ctx.reply(`❌ Rantai kutipan hanya sampai level ${chain.length}.`);
       }
+      for (const t of targets) await t.copyNForward(chatId, true, {}, msg);
       await ctx.react?.("✅");
     } catch (e) {
       console.error("[Q COMMAND ERROR]:", e);

@@ -10,6 +10,7 @@ import os from "os";
 const JSZip = lazyRequire("jszip");
 import { attachVoipUI } from "./core/voip-ui.js";
 import { installLogCapture } from "./core/logger.js";
+import { ui } from "./core/ui.js";
 import { startWebServer } from "./server/index.js";
 import {
   makeWASocket,
@@ -427,12 +428,18 @@ async function createSessionZip(sessionDir) {
     loader.watch();
     const total = Object.values(loader.getCommandsByCategory()).flat().length;
     console.log(`[ BOOT ] ${app.config?.name || "Wudysoft"} v${app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`);
+    if (!process.stdout.isTTY) process.stdout.write(ui.banner() + "\n\n"); // banner sambutan juga di pm2/docker
+    ui.step("web", "run", "menjalankan dashboard…");
     try {
       await startWebServer();
+      const w = app.runtime.web;
+      ui.step("web", "ok", w ? `http://localhost:${w.port}` : "aktif");
     } catch (e) {
       console.log(chalk.red("[ WEB ] Gagal menjalankan server:"), e?.message || e);
     }
+    ui.step("db", "run", "membaca database…");
     const saved = await db.read() || {};
+    ui.step("db", "ok", `database siap (${db.status?.().mode || "lokal"})`);
     app.db = {
       user: saved?.user || {},
       group: saved?.group || {},
@@ -450,6 +457,7 @@ async function createSessionZip(sessionDir) {
     };
     customCfg.applyProfileCfg();
     setQuoteResolver(customCfg.resolveQuote);
+    ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
     setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
     let selectedPairing = null;
     let authFailCount = 0;
@@ -767,6 +775,7 @@ async function createSessionZip(sessionDir) {
           app.runtime.lastActivity = Date.now();
           const botPhone = sock.user?.number || sock.user?.jid?.split("@")[0] || "Unknown";
           const botPushName = sock.user?.name || app.config?.name || "Bot";
+          { const cats = app.runtime.loader?.getCommandsByCategory?.() || {}; ui.setInfo({ name: botPushName, number: botPhone, commands: Object.values(cats).flat().length, categories: Object.keys(cats).length, web: app.runtime.web ? `http://localhost:${app.runtime.web.port}` : "" }); }
           console.log(chalk.green(`\n[ CONNECTED ] `) + chalk.white(`${botPushName} (+${botPhone}) siap digunakan.`));
           setTimeout(() => {
             sock.sendPresenceUpdate("available").catch(() => {});

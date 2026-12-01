@@ -3,6 +3,7 @@
 import { app } from "./state.js";
 import db from "../data/db.js";
 import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "./style.js";
+import { CONSOLE_THEMES, CONSOLE_THEME_IDS, setConsoleTheme, getConsoleTheme } from "./console-theme.js";
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -83,7 +84,8 @@ export const quote = (t, th = activeTheme()) => `${th.quoteOpen}${th.quoteOpen ?
 const cleanMap = (m, ok) => Object.fromEntries(Object.entries(m && typeof m === "object" ? m : {}).filter(([k, v]) => k && ok(String(v))).slice(0, 60).map(([k, v]) => [String(k).slice(0, 30), String(v)]));
 export const getStyle = () => {
   const f = store().font;
-  return { font: FONT_IDS.includes(f) ? f : "normal", themeOnPlugins: store().themeOnPlugins !== false,
+  const ct = CONSOLE_THEME_IDS.includes(store().consoleTheme) ? store().consoleTheme : getConsoleTheme().id;
+  return { consoleTheme: ct, font: FONT_IDS.includes(f) ? f : "normal", themeOnPlugins: store().themeOnPlugins !== false,
     categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)), categoryFonts: cleanMap(store().categoryFonts, v => FONT_IDS.includes(v)) };
 };
 export function setStyle(input = {}) {
@@ -92,9 +94,11 @@ export function setStyle(input = {}) {
   st.font = font; st.themeOnPlugins = input.themeOnPlugins !== false;
   if (input.categoryThemes) st.categoryThemes = cleanMap(input.categoryThemes, v => listThemes().some(t => t.id === v));
   if (input.categoryFonts) st.categoryFonts = cleanMap(input.categoryFonts, v => FONT_IDS.includes(v));
+  if (CONSOLE_THEME_IDS.includes(input.consoleTheme)) { st.consoleTheme = input.consoleTheme; setConsoleTheme(input.consoleTheme); }
   save();
   return getStyle();
 }
+export const CONSOLE_THEME_LIST = () => CONSOLE_THEME_IDS.map(id => ({ id, name: CONSOLE_THEMES[id].name }));
 export const FONT_LIST = () => FONT_IDS.map(id => ({ id, name: FONTS[id].name, sample: sample(id) }));
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
 export function textStyler(text) {

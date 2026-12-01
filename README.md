@@ -230,3 +230,13 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **Memori**: modul berat dimuat malas (`core/lazy.js`): jimp, cheerio, yt-search, jszip, libsql; `moment-timezone` dibuang (Intl). RSS setelah memuat semua plugin 182 → 152 MB.
 - **Log berkartu** `core/cards.js`: baris bertag jadi pill berwarna (dipangkas sesuai lebar terminal; warn/error dibungkus penuh), perintah masuk jadi kartu berbingkai yang lebar & panelnya mengikuti resize terminal; dashboard tetap mendapat satu baris ringkas.
 - **Poll bergambar**: `ctx.sendPollImage(image, name, values, {commands, selectableCount, allowAddOption, hideParticipantName})` dan plugin `.pollimage Judul | opsi | Label>.perintah`. WhatsApp tidak punya header gambar pada poll, jadi gambar dikirim lalu poll di-reply ke gambar itu.
+
+## Konsol modern berkartu (trending)
+- **Startup**: banner logo bergradien → langkah *Init → Database → Plugin → Dashboard → Sesi → Pairing → Koneksi*, masing-masing dengan spinner, progress bar dan persen (Plugin memakai progres nyata `n/total`, lainnya perkiraan). Layar dibersihkan tiap langkah; setelah **tersambung** layar di-clear dan muncul kartu **READY** berisi bot, jumlah perintah/kategori, URL dashboard, runtime, RAM, waktu boot.
+- **Log**: pill dengan *chip berlatar* (TAG, WARN/ERR) dan isi warn/error diberi latar tint; kartu perintah berbingkai; semuanya mengikuti lebar terminal (resize otomatis). Di pm2/docker (non-TTY) tetap teks polos.
+- **Tema konsol**: Trending (default), Modern, Neon, Klasik, Monokrom — ganti di dashboard › Tampilan, `.setstyle console neon`, atau env `LOG_THEME`. `LOG_CLEAR=0` mematikan clear layar.
+
+## Salin kode pairing di web, `.q` bertingkat, stiker durasi penuh
+- **Kode pairing**: pil melayang di semua halaman dashboard (tombol salin + tautan ke `/start`), plus tombol "Salin kode" pada baris log `PAIRING CODE`.
+- **`.q` bertingkat**: `serialize` kini membangun rantai `quoted.quoted.quoted…` (maks 6 level, fallback ke cache pesan via stanzaId). `.q` = level 1, `.q 2` = level 2, `.q all` = semua level.
+- **Stiker / stikeraudio tanpa batas durasi**: tidak ada lagi `-t`/clamp; ukuran dijaga kompresi adaptif (fps → kualitas → resolusi) hingga ≤ ~900 KB, bukan pemotongan durasi. Video sangat panjang akan turun kualitas/ukurannya (batas WA ±1 MB untuk stiker animasi).

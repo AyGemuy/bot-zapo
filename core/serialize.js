@@ -1762,26 +1762,34 @@ export async function SerializeMessage(sock, msg) {
     }
     const { key: quotedKey, fakeObj } = quotedKeyOf(ctx, { stanzaId: quotedStanzaId, sender: cleanQuotedSender, isFromMe: quotedIsFromMe, raw: rawQuoted });
     const innerContextInfo = qMedia?.contextInfo || qMsg?.contextInfo || rawQuoted?.contextInfo || rawQuoted?.extendedTextMessage?.contextInfo || rawQuoted?.imageMessage?.contextInfo || rawQuoted?.videoMessage?.contextInfo || rawQuoted?.documentMessage?.contextInfo || rawQuoted?.stickerMessage?.contextInfo || rawQuoted?.audioMessage?.contextInfo || null;
+    // Rantai kutipan bertingkat (reply → reply → reply …, maks 6 tingkat): tiap tingkat membawa `.quoted` berikutnya.
+    // Sumber tingkat berikutnya: contextInfo di dalam pesan kutipan, atau pesan yang sama di cache store (stanzaId).
+    const ctxOf = rawMsg => { const u = unwrapMessage(rawMsg) || rawMsg; return getMessagePayload(u)?.msg?.contextInfo || u?.contextInfo || null; };
+    const buildChain = async (info, depth) => {
+      const nestedRaw = info?.quotedMessage;
+      if (!nestedRaw || depth > 5) return null;
+      const nd = describeQuoted(nestedRaw);
+      const senderRaw = info.participant || info.participantAlt || info.remoteJidAlt || info.remoteJid || "";
+      let sender = await resolveLidToJid(decodeJid(senderRaw), sock, null, groupParticipantsList);
+      if (sender.endsWith("@lid") && typeof resolveLidProactively === "function") {
+        const pro = await resolveLidProactively(sock, sender);
+        if (pro.jid) sender = pro.jid;
+      }
+      const fromMe = sender ? areJidsSameUser(sender, botId) || (botLid ? areJidsSameUser(sender, botLid) : false) : false;
+      const stanza = String(info.stanzaId || info.id || "");
+      const nk = quotedKeyOf(ctx, { stanzaId: stanza, sender, isFromMe: fromMe, raw: nestedRaw, msg: nd.msg });
+      let nextInfo = ctxOf(nestedRaw);
+      if (!nextInfo?.quotedMessage && stanza) { const c = app.caches.messages?.get(stanza); const cm = c?.message || c?.rawMessage; nextInfo = cm ? ctxOf(cm) : null; }
+      const deeper = nextInfo?.quotedMessage ? await buildChain(nextInfo, depth + 1) : null;
+      return buildQuotedObj(sock, ctx, nd, { raw: nestedRaw, info, stanzaId: stanza, sender, isFromMe: fromMe, nested: deeper, ...nk });
+    };
     let nestedQuoted = cachedQuoted?.quoted || null;
     if (!nestedQuoted) {
       const cachedMsg = cachedQuoted?.message || cachedQuoted?.rawMessage || cachedQuoted;
       const cachedUnwrapped = unwrapMessage(cachedMsg) || cachedMsg;
       const cachedPayload = getMessagePayload(cachedUnwrapped)?.msg;
       const targetInnerContext = innerContextInfo?.quotedMessage ? innerContextInfo : cachedUnwrapped?.contextInfo?.quotedMessage ? cachedUnwrapped.contextInfo : cachedPayload?.contextInfo?.quotedMessage ? cachedPayload.contextInfo : cachedMsg?.extendedTextMessage?.contextInfo?.quotedMessage ? cachedMsg.extendedTextMessage.contextInfo : null;
-      if (targetInnerContext?.quotedMessage) {
-        const nestedRaw = targetInnerContext.quotedMessage;
-        const nd = describeQuoted(nestedRaw);
-        const nestedSenderRaw = targetInnerContext.participant || targetInnerContext.participantAlt || targetInnerContext.remoteJidAlt || targetInnerContext.remoteJid || "";
-        let cleanNestedSender = await resolveLidToJid(decodeJid(nestedSenderRaw), sock, null, groupParticipantsList);
-        if (cleanNestedSender.endsWith("@lid") && typeof resolveLidProactively === "function") {
-          const proNested = await resolveLidProactively(sock, cleanNestedSender);
-          if (proNested.jid) cleanNestedSender = proNested.jid;
-        }
-        const nestedIsFromMe = cleanNestedSender ? areJidsSameUser(cleanNestedSender, botId) || (botLid ? areJidsSameUser(cleanNestedSender, botLid) : false) : false;
-        const nestedStanzaId = String(targetInnerContext.stanzaId || targetInnerContext.id || "");
-        const nk = quotedKeyOf(ctx, { stanzaId: nestedStanzaId, sender: cleanNestedSender, isFromMe: nestedIsFromMe, raw: nestedRaw, msg: nd.msg });
-        nestedQuoted = buildQuotedObj(sock, ctx, nd, { raw: nestedRaw, info: targetInnerContext, stanzaId: nestedStanzaId, sender: cleanNestedSender, isFromMe: nestedIsFromMe, ...nk });
-      }
+      if (targetInnerContext?.quotedMessage) nestedQuoted = await buildChain(targetInnerContext, 0);
     }
     const quotedText = qd.text;
     const quotedSenderNumber = extractNum(cleanQuotedSender);

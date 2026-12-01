@@ -69,4 +69,17 @@ console.log("== tombol kontekstual ==");
   await c.reply("Contoh lain", { interactiveButtons: ["X|.x"] }); ok(calls[2][1].interactiveButtons.length === 1, "tombol milik plugin tidak ditimpa");
   const c2 = { prefix: ".", reply: (t, o) => { calls.push([t, o]); } }; __test.withUsageButtons(c2, {}); await c2.reply("Usage: x"); ok(!calls.at(-1)[1]?.interactiveButtons, "tanpa example → tidak ada tombol");
 }
+console.log("== quoted bertingkat (3 level) ==");
+{
+  const P = "6285550001111@s.whatsapp.net";
+  const L3 = { conversation: "paling dalam" };
+  const L2 = { extendedTextMessage: { text: "tengah", contextInfo: { stanzaId: "N3", participant: P, quotedMessage: L3 } } };
+  const L1 = { extendedTextMessage: { text: "atas", contextInfo: { stanzaId: "N2", participant: P, quotedMessage: L2 } } };
+  const c = await SerializeMessage(sock, { key: { remoteJid: G, id: "DEEP", participant: P, fromMe: false }, message: { extendedTextMessage: { text: ".q all", contextInfo: { stanzaId: "N1", participant: P, quotedMessage: L1 } } } });
+  const chain = []; for (let n = c.quoted?.quoted; n; n = n.quoted) chain.push(n);
+  ok(c.quoted?.text === "atas" && chain.length === 2, "rantai: quoted → quoted.quoted → quoted.quoted.quoted");
+  ok(chain[0]?.text === "tengah" && chain[1]?.text === "paling dalam" && chain[1].quoted === null, "isi tiap level benar, ujung rantai = null");
+  const { quoteChain } = await import(`${root}/plugins/owner/q-reply.js`);
+  ok(quoteChain(c.quoted).length === 2 && typeof quoteChain(c.quoted)[1].copyNForward === "function", "quoteChain(): 2 level, bisa di-forward");
+}
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

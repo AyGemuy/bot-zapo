@@ -426,11 +426,34 @@ function buildShell(main) {
   refreshStatus(); setInterval(refreshStatus, 6000);
 }
 
+// Pill kode pairing global: muncul di semua halaman selama login butuh pairing code — salin 1 klik (tanpa buka log/konsol).
+function pairPill() {
+  if (location.pathname === "/start" || !$("main.app")) return;
+  let box = $("#pairPill");
+  const hide = () => { if (box) box.hidden = true; };
+  const tick = async () => {
+    try {
+      const s = await api("/api/session");
+      const code = s.pairing?.code;
+      if (s.registered || !code || (s.pairing.codeAgeSec ?? 0) > 170) return hide();
+      if (!box) {
+        box = document.createElement("div"); box.id = "pairPill"; box.className = "pair-pill";
+        box.innerHTML = '<span class="pp-l">Kode pairing</span><b id="ppCode"></b><button class="btn sm pri" id="ppCopy" type="button">Salin</button><a class="btn sm" href="/start">Buka</a>';
+        document.body.appendChild(box);
+        $("#ppCopy").onclick = () => { const c = $("#ppCode").textContent; navigator.clipboard?.writeText(c).then(() => toast("Kode disalin: " + c, "ok")).catch(() => toast("Salin manual: " + c)); };
+      }
+      $("#ppCode").textContent = code; box.hidden = false;
+    } catch { hide(); }
+  };
+  tick(); setInterval(tick, 4000);
+}
+
 function layout() {
   if (window.__wbInit) return; window.__wbInit = true;
   hydrateIcons();
   const main = $("main.app"); if (!main) { initAuth(); return; }
   buildShell(main);
+  pairPill();
   bootSplash().then(() => initMotion());
   if (LITE) $("#boot")?.remove();
 }

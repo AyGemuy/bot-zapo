@@ -20,7 +20,8 @@ import { app } from "../../core/state.js";
 const execFileAsync = promisify(execFile);
 
 const SESSION_TTL_MS = 60 * 1000;
-const MAX_DURATION_SEC = 15;
+// Tanpa batas durasi: audio/stiker memakai durasi penuh sumber. Ukuran dijaga lewat kompresi adaptif, bukan pemotongan.
+const WEBP_TARGET_BYTES = 900 * 1024;
 const sessions = (globalThis.__saudioSessions ||= new Map());
 const BUILDER = Symbol.for("wudysoft.saudio.builder");
 
@@ -444,22 +445,21 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
 
     if (kind === "video") {
       let webpBuf = null;
-      for (const [fps, q] of [[15, 70], [10, 50], [8, 35], [6, 22]]) {
+      for (const [fps, q, size] of [[15, 70, 512], [10, 50, 512], [8, 35, 512], [8, 30, 448], [6, 25, 384], [5, 20, 320], [4, 15, 256], [3, 10, 192]]) {
         await execFileAsync("ffmpeg", [
           "-y",
           "-i", tmpIn,
-          "-vf", `fps=${fps},${vfScale}`,
+          "-vf", `fps=${fps},${vfScale.replaceAll("512", String(size))}`,
           "-c:v", "libwebp",
           "-compression_level", "4",
           "-q:v", String(q),
           "-loop", "0",
           "-vsync", "0",
-          "-t", String(MAX_DURATION_SEC),
           "-an",
           tmpOut
         ]);
         webpBuf = await readFile(tmpOut);
-        if (webpBuf.length <= 900 * 1024) break;
+        if (webpBuf.length <= WEBP_TARGET_BYTES) break;
       }
 
       const withExif = await applyStickerExif(webpBuf, pack, author);
@@ -507,7 +507,6 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
       "-ar", "48000",
       "-application", "audio",
       "-avoid_negative_ts", "make_zero",
-      "-t", String(MAX_DURATION_SEC),
       "-f", "ogg",
       tmpOut
     ];
@@ -531,7 +530,7 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
 
     const timeMatch = [...stderr.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].pop();
     const parsedSec = timeMatch
-      ? Math.max(1, Math.min(MAX_DURATION_SEC, Math.round(+timeMatch[1] * 3600 + +timeMatch[2] * 60 + +timeMatch[3])))
+      ? Math.max(1, Math.round(+timeMatch[1] * 3600 + +timeMatch[2] * 60 + +timeMatch[3]))
       : null;
 
     return {
@@ -549,7 +548,7 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
 export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, quoteContext }) {
   installEncodeHook();
   const nowSec = Math.floor(Date.now() / 1000);
-  const finalSeconds = Math.max(1, Math.min(MAX_DURATION_SEC, Math.round(seconds || audio.seconds || 5)));
+  const finalSeconds = Math.max(1, Math.round(seconds || audio.seconds || 5));
   const waveform = audio.waveform?.length ? audio.waveform : Buffer.from(Array.from({ length: 64 }, (_, i) => 18 + (audio.__sample?.[(i * 19 + 7) % audio.__sample.length] ?? i * 7) % 76));
   const stickerBase = { ...sticker, mimetype: "image/webp", mediaKeyTimestamp: sticker.mediaKeyTimestamp ?? nowSec };
   const audioBase = { ...audio, mimetype: "audio/ogg; codecs=opus", ptt: true, seconds: finalSeconds, waveform, mediaKeyTimestamp: audio.mediaKeyTimestamp ?? nowSec };

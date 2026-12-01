@@ -1,3 +1,4 @@
+import { ui } from "./ui.js";
 import { detectCategory } from "./categories.js";
 import { app } from "./state.js";
 import fs from "fs";
@@ -220,15 +221,17 @@ export class CommandLoader {
     const t0 = Date.now(), tty = process.stdout.isTTY && !process.env.NO_COLOR;
     this._quiet = true; this._errors = [];
     let cmds = 0, bad = 0, i = 0;
+    ui.step("plugin", "run", `memuat ${files.length} berkas…`);
     const bar = () => {
-      if (!tty) return;
+      ui.progress("plugin", i / Math.max(files.length, 1) * 100, `memuat ${i}/${files.length} berkas`);
+      if (!tty || !ui.done && process.env.LOG_CLEAR !== "0") return; // panel startup sudah menampilkan progres
       const W = 24, f = Math.round(W * i / Math.max(files.length, 1));
       process.stdout.write(`\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`);
     };
     for (const f of files) {
       const r = await this.loadPlugin(f);
       if (r?.ok) cmds += r.n; else bad++;
-      if (++i % 8 === 0) bar();
+      if (++i % 4 === 0) bar();
     }
     this._quiet = false;
     if (tty) process.stdout.write("\r\x1b[2K");

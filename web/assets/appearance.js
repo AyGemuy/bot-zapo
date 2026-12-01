@@ -140,6 +140,7 @@ function styleCard() {
   return kc({
     i: "palette", t: "Gaya Font & Sinkron Plugin", s: "Tema aktif + font berlaku untuk semua balasan plugin", id: "styleCard",
     body: `<label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTheme" ${ST.themeOnPlugins ? "checked" : ""}><span></span></span>Terapkan tema aktif ke semua plugin (judul, kotak ┌│└, bullet)</label>
+      <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
       <div class="fontgrid">${fonts}</div>
       <div class="mut small" style="margin:14px 0 6px">TEMA & FONT PER KATEGORI (kosong = ikut global)</div>
       <div class="catgrid">${ST.categories.map(c => `<div class="catrow"><b>${esc(c)}</b>
@@ -151,10 +152,11 @@ function styleCard() {
 }
 function bindStyle() {
   $$(".fontopt").forEach(b => b.onclick = () => { ST.font = b.dataset.f; $$(".fontopt").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#stConsole").onchange = e => (ST.consoleTheme = e.target.value);
   $("#stTheme").onchange = e => (ST.themeOnPlugins = e.target.checked);
   $$("[data-ct]").forEach(el => el.onchange = () => { (ST.categoryThemes ||= {})[el.dataset.ct] = el.value; if (!el.value) delete ST.categoryThemes[el.dataset.ct]; });
   $$("[data-cf]").forEach(el => el.onchange = () => { (ST.categoryFonts ||= {})[el.dataset.cf] = el.value; if (!el.value) delete ST.categoryFonts[el.dataset.cf]; });
-  $("#stSave").onclick = async () => { const r = await run(() => api("/api/custom/style", { method: "POST", body: { font: ST.font, themeOnPlugins: ST.themeOnPlugins, categoryThemes: ST.categoryThemes || {}, categoryFonts: ST.categoryFonts || {} } }), "Gaya disimpan"); if (r) { D = r; ST = structuredClone(r.style); draw(); } };
+  $("#stSave").onclick = async () => { const r = await run(() => api("/api/custom/style", { method: "POST", body: { consoleTheme: ST.consoleTheme, font: ST.font, themeOnPlugins: ST.themeOnPlugins, categoryThemes: ST.categoryThemes || {}, categoryFonts: ST.categoryFonts || {} } }), "Gaya disimpan"); if (r) { D = r; ST = structuredClone(r.style); draw(); } };
 }
 function draw() {
   $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;

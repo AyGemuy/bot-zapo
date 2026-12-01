@@ -12,6 +12,13 @@ function line(e) {
   const tag = m ? `<span class="lg-tag">${esc(m[1].trim())}</span>` : "", head = m ? m[2] : lines[0];
   const t = new Date(e.ts).toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" }).replace(/\./g, ":");
   d.innerHTML = `<span class="lg-t">${t}</span><span class="lg-i" aria-label="${e.level}">${ICON[e.level] || "●"}</span>${tag}<span class="lg-m">${hl(head)}${lines.length > 1 ? `<pre>${hl(lines.slice(1).join("\n"))}</pre>` : ""}</span>`;
+  // baris "PAIRING CODE : XXXX-XXXX" → tombol salin langsung di log
+  const pc = e.text.match(/PAIRING CODE\s*:\s*([A-Z0-9-]{6,})/i);
+  if (pc) {
+    const b = document.createElement("button"); b.className = "btn sm pri"; b.type = "button"; b.textContent = "Salin kode"; b.style.marginLeft = "10px";
+    b.onclick = () => navigator.clipboard?.writeText(pc[1]).then(() => toast("Kode disalin: " + pc[1], "ok")).catch(() => toast("Salin manual: " + pc[1]));
+    d.querySelector(".lg-m").appendChild(b);
+  }
   return d;
 }
 function counters() {
