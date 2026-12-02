@@ -11,6 +11,7 @@ import QRCode from "qrcode";
 import { app } from "../core/state.js";
 import { getLogs, clearLogs, logBus } from "../core/logger.js";
 import { getJadiBotsList, startJadiBot, stopJadiBot, deleteJadiBot } from "../core/jadibot.js";
+import { ensureUser, getExpNeeded } from "../core/tools.js";
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -456,6 +457,28 @@ export async function groups({ query }) {
 }
 
 /* ---------- users ---------- */
+const MAX_TS = Number.MAX_SAFE_INTEGER;
+const USER_ID_RE = /^\d{5,20}@(s\.whatsapp\.net|lid)$/;
+const saveDb = () => {
+  try {
+    dbStore.write?.(app.db);
+  } catch {}
+};
+const mainAuthor = () => digits(app.config?.author?.number);
+const numOf = id => digits(String(id).split("@")[0]);
+const isOwnerUser = (id, u) =>
+  u?.ownerAcces === true ||
+  (app.config?.owner || []).some(o => digits(o) === numOf(id)) ||
+  (mainAuthor() !== "" && mainAuthor() === numOf(id));
+const premiumView = u => {
+  const p = u?.premium || {};
+  const exp = p.expiredAt ?? null;
+  return {
+    status: Boolean(p.status),
+    expiredAt: exp,
+    permanent: Boolean(p.status) && exp === MAX_TS
+  };
+};
 const userRow = (id, u) => ({
   id,
   name: u?.name || u?.pushName || "",
@@ -464,7 +487,8 @@ const userRow = (id, u) => ({
   limit: u?.limit ?? null,
   money: u?.money ?? null,
   premium: Boolean(u?.premium?.status),
-  banned: u?.banned === true
+  banned: u?.banned === true,
+  owner: isOwnerUser(id, u)
 });
 export function users({ query }) {
   const all = Object.entries(app.db?.user || {});
@@ -473,6 +497,7 @@ export function users({ query }) {
   if (q) rows = rows.filter(r => `${r.id} ${r.name}`.toLowerCase().includes(q));
   if (query.filter === "banned") rows = rows.filter(r => r.banned);
   if (query.filter === "premium") rows = rows.filter(r => r.premium);
+  if (query.filter === "owner") rows = rows.filter(r => r.owner);
   rows.sort((a, b) => b.exp - a.exp);
   const limit = Math.min(+query.limit || 25, 100),
     page = Math.max(+query.page || 1, 1);
@@ -482,17 +507,178 @@ export function users({ query }) {
     pages: Math.max(Math.ceil(rows.length / limit), 1),
     users: rows.slice((page - 1) * limit, page * limit),
     banned: all.filter(([, u]) => u?.banned === true).length,
-    premium: all.filter(([, u]) => u?.premium?.status).length
+    premium: all.filter(([, u]) => u?.premium?.status).length,
+    owners: all.filter(([id, u]) => isOwnerUser(id, u)).length
   };
 }
-export function userAction({ params, body }) {
-  const u = app.db?.user?.[params.id];
-  if (!u) bad("User tidak ditemukan.", 404);
-  if (params.action === "ban") {
-    u.banned = body.value !== false;
-    return userRow(params.id, u);
+
+// Salin data ke bentuk JSON aman (hanya angka/teks/boolean, kedalaman & ukuran dibatasi).
+function plain(v, depth = 0) {
+  if (v == null) return null;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string") return v.slice(0, 300);
+  if (typeof v === "boolean") return v;
+  if (depth >= 3) return null;
+  if (Array.isArray(v)) return v.slice(0, 100).map(x => plain(x, depth + 1));
+  if (typeof v === "object") {
+    const out = {};
+    for (const [k, x] of Object.entries(v).slice(0, 200)) out[k] = plain(x, depth + 1);
+    return out;
   }
-  bad("Aksi tidak dikenal.", 404);
+  return null;
+}
+const KNOWN_USER_KEYS = new Set([
+  "name",
+  "pushName",
+  "ownerAcces",
+  "registered",
+  "registeredAt",
+  "banned",
+  "banReason",
+  "premium",
+  "limit",
+  "hits",
+  "level",
+  "exp",
+  "hp",
+  "hpMax",
+  "mana",
+  "manaMax",
+  "atk",
+  "def",
+  "money",
+  "mcoin",
+  "equipped",
+  "inventory",
+  "cooldown",
+  "createdAt"
+]);
+function userId(raw) {
+  const id = String(raw || "");
+  if (!USER_ID_RE.test(id)) bad("ID user tidak valid (contoh: 628123456789@s.whatsapp.net).", 400);
+  return id;
+}
+export function userGet({ params }) {
+  const id = userId(params.id);
+  const u = app.db?.user?.[id];
+  const inv = plain(u?.inventory) || {};
+  let itemsTotal = 0;
+  for (const cat of Object.values(inv))
+    if (cat && typeof cat === "object")
+      for (const n of Object.values(cat)) if (typeof n === "number") itemsTotal += n;
+  let expNeeded = null;
+  try {
+    expNeeded = u?.level != null ? getExpNeeded(u.level) : null;
+  } catch {}
+  const extra = Object.entries(u || {})
+    .filter(
+      ([k, v]) => !KNOWN_USER_KEYS.has(k) && ["string", "number", "boolean"].includes(typeof v)
+    )
+    .slice(0, 40)
+    .map(([k, v]) => [k, plain(v)]);
+  return {
+    id,
+    number: numOf(id),
+    exists: Boolean(u),
+    name: u?.name || u?.pushName || "",
+    registered: u?.registered === true,
+    registeredAt: u?.registeredAt ?? null,
+    createdAt: u?.createdAt ?? null,
+    level: u?.level ?? null,
+    exp: u?.exp ?? 0,
+    expNeeded,
+    limit: u?.limit ?? null,
+    hits: u?.hits ?? null,
+    money: u?.money ?? null,
+    mcoin: u?.mcoin ?? null,
+    hp: u?.hp ?? null,
+    hpMax: u?.hpMax ?? null,
+    mana: u?.mana ?? null,
+    manaMax: u?.manaMax ?? null,
+    atk: u?.atk ?? null,
+    def: u?.def ?? null,
+    premium: premiumView(u),
+    banned: u?.banned === true,
+    banReason: u?.banReason || "",
+    owner: isOwnerUser(id, u),
+    ownerPermanent: mainAuthor() !== "" && mainAuthor() === numOf(id),
+    equipped: plain(u?.equipped) || {},
+    inventory: inv,
+    itemsTotal,
+    extra
+  };
+}
+
+// Durasi premium: "30hari", "12jam", "2minggu", "3bulan" atau "permanen" (satuan sama dengan perintah .setprem).
+function parseDuration(input) {
+  const d = String(input ?? "")
+    .toLowerCase()
+    .trim();
+  if (["permanen", "permanent", "unlimited", "forever"].includes(d)) return { ms: MAX_TS };
+  const m = d.match(
+    /^(\d{1,5})\s*(j|jam|h|hari|d|day|days|m|minggu|w|week|weeks|b|bulan|month|months)$/
+  );
+  if (!m) return null;
+  const unit = m[2];
+  const mul = ["j", "jam"].includes(unit)
+    ? 36e5
+    : ["m", "minggu", "w", "week", "weeks"].includes(unit)
+      ? 6048e5
+      : ["b", "bulan", "month", "months"].includes(unit)
+        ? 2592e6
+        : 864e5;
+  const ms = +m[1] * mul;
+  return ms > 0 ? { ms } : null;
+}
+export function userAction({ params, body }) {
+  const id = userId(params.id);
+  const act = params.action;
+  if (!["ban", "premium", "owner"].includes(act)) bad("Aksi tidak dikenal.", 404);
+  if (!app.db) bad("Database belum siap.", 503);
+  if (!app.db.user) app.db.user = {};
+  // user yang belum pernah memakai bot tetap bisa di-ban / diberi premium / dijadikan owner
+  if (!app.db.user[id]) ensureUser(id, body?.name || numOf(id));
+  const u = app.db.user[id];
+  if (act === "ban") {
+    const value = body.value !== false;
+    if (value && isOwnerUser(id, u)) bad("Owner tidak bisa di-ban. Cabut akses owner dulu.", 409);
+    u.banned = value;
+    u.banReason = value ? String(body.reason || "").slice(0, 200) : "";
+    if (!value) u.unbannedBotAt = Date.now();
+  } else if (act === "premium") {
+    if (!u.premium) u.premium = { status: false, expiredAt: null };
+    if (body.remove === true) {
+      u.premium.status = false;
+      u.premium.expiredAt = 0;
+    } else {
+      const dur = parseDuration(body.duration);
+      if (!dur) bad('Durasi tidak valid. Contoh: "7hari", "1bulan", "permanen".');
+      const now = Date.now(),
+        cur = u.premium.expiredAt;
+      if (dur.ms === MAX_TS || (u.premium.status && cur === MAX_TS))
+        u.premium.expiredAt = MAX_TS; // permanen tetap permanen
+      else {
+        // perpanjang dari sisa masa aktif bila masih aktif, kalau tidak mulai dari sekarang
+        const base = u.premium.status && Number.isFinite(cur) && cur > now ? cur : now;
+        u.premium.expiredAt = base + dur.ms;
+      }
+      u.premium.status = true;
+    }
+  } else {
+    const value = body.value !== false;
+    const num = numOf(id);
+    if (!value && mainAuthor() === num) bad("Owner utama / developer tidak bisa dicabut.", 409);
+    if (!Array.isArray(app.config?.owner)) app.config.owner = [];
+    if (value) {
+      u.ownerAcces = true;
+      if (!app.config.owner.some(o => digits(o) === num)) app.config.owner.push(num);
+    } else {
+      u.ownerAcces = false;
+      app.config.owner = app.config.owner.filter(o => digits(o) !== num && o !== id);
+    }
+  }
+  saveDb();
+  return { ...userRow(id, u), premiumInfo: premiumView(u), banReason: u.banReason || "" };
 }
 
 /* ---------- settings ---------- */
@@ -936,4 +1122,241 @@ export function featuresGet() {
 export function featuresSet({ body }) {
   custom.setFeature(body.type, body.name, Boolean(body.disabled));
   return featuresGet();
+}
+
+/* ---------- kelola grup: detail, anggota, edit, foto, kick ---------- */
+const GROUP_ID_RE = /^[\d-]+@g\.us$/;
+const groupIdOf = raw => {
+  const id = String(raw || "");
+  if (!GROUP_ID_RE.test(id)) bad("ID grup tidak valid.", 400);
+  return id;
+};
+const stripDevice = j => String(j || "").replace(/:\d+@/, "@");
+// panggilan ke WhatsApp: pesan galat ditampilkan apa adanya (status 502) alih-alih "kesalahan internal"
+async function wa(fn, ms = 20e3) {
+  try {
+    return await Promise.race([
+      Promise.resolve().then(fn),
+      new Promise((_, rej) =>
+        setTimeout(() => rej(new Error("WhatsApp tidak merespons (timeout).")), ms)
+      )
+    ]);
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    bad(`WhatsApp menolak: ${e?.message || e}`, 502);
+  }
+}
+async function groupMeta(id, fresh = false) {
+  const s = needSock();
+  if (!fresh) {
+    const cached = await s.cachedGroupMetadata?.(id);
+    if (cached?.participants) return cached;
+  }
+  return wa(() => s.groupMetadata(id), 15e3);
+}
+// perbarui ringkasan di cache daftar grup supaya halaman daftar langsung ikut berubah
+function touchLive(id, patch) {
+  const g = liveGroups.list.find(x => x.id === id);
+  if (g) Object.assign(g, patch);
+}
+function botParticipantKeys(s) {
+  return new Set([meJid(s), stripDevice(s.user?.lid), stripDevice(s.user?.id)].filter(Boolean));
+}
+const matchesAny = (p, keys) =>
+  [p.id, p.lid, p.phoneNumber].map(stripDevice).some(j => j && keys.has(j));
+async function pictureDataUrl(s, jid) {
+  try {
+    const url = await s.profilePictureUrl(jid, "image");
+    if (!url) return null;
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    return `data:${r.headers.get("content-type") || "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null; // grup tanpa foto / tidak boleh dilihat
+  }
+}
+function memberRow(p, me = new Set()) {
+  const id = stripDevice(p.id);
+  const isLid = id.endsWith("@lid");
+  const pn = stripDevice(p.phoneNumber || (isLid ? "" : id));
+  const key = pn || id;
+  const u = app.db?.user?.[key] || app.db?.user?.[id];
+  return {
+    id,
+    jid: key,
+    lid: p.lid ? stripDevice(p.lid) : isLid ? id : null,
+    number: numOf(key),
+    numberKnown: Boolean(pn),
+    role: p.admin === "superadmin" ? "superadmin" : p.admin ? "admin" : "member",
+    self: matchesAny(p, me),
+    name: u?.name || p.username || "",
+    inDb: Boolean(u),
+    premium: Boolean(u?.premium?.status),
+    banned: u?.banned === true,
+    owner: isOwnerUser(key, u)
+  };
+}
+const ROLE_RANK = { superadmin: 0, admin: 1, member: 2 };
+
+export async function groupGet({ params }) {
+  const id = groupIdOf(params.id);
+  const s = needSock();
+  const meta = await groupMeta(id, true);
+  const parts = meta.participants || [];
+  const me = botParticipantKeys(s);
+  const botP = parts.find(p => matchesAny(p, me));
+  const dbg = app.db?.group?.[id] || {};
+  const ownerJid = stripDevice(meta.ownerPn || meta.owner || "");
+  return {
+    id,
+    subject: meta.subject || "",
+    desc: meta.desc || "",
+    size: meta.size ?? parts.length,
+    admins: parts.filter(p => p.admin).length,
+    creation: meta.creation || null,
+    ownerNumber: ownerJid ? numOf(ownerJid) : "",
+    announce: Boolean(meta.announce),
+    restrict: Boolean(meta.restrict),
+    joinApprovalMode: Boolean(meta.joinApprovalMode),
+    memberAddMode: Boolean(meta.memberAddMode),
+    ephemeral: meta.ephemeralDuration || 0,
+    community: Boolean(meta.isCommunity),
+    botAdmin: Boolean(botP?.admin),
+    botMember: Boolean(botP),
+    features: Object.entries(dbg)
+      .filter(([, v]) => v === true)
+      .map(([k]) => k)
+      .slice(0, 20),
+    picture: await pictureDataUrl(s, id)
+  };
+}
+export async function groupMembers({ params, query }) {
+  const id = groupIdOf(params.id);
+  const meta = await groupMeta(id, query.refresh === "1");
+  const me = botParticipantKeys(needSock());
+  const all = (meta.participants || []).map(p => memberRow(p, me));
+  const q = String(query.q || "")
+    .toLowerCase()
+    .trim();
+  let rows = all;
+  if (query.role === "admin") rows = rows.filter(r => r.role !== "member");
+  if (q)
+    rows = rows.filter(r =>
+      `${r.number} ${r.name} ${r.id} ${r.lid || ""}`.toLowerCase().includes(q)
+    );
+  rows = [...rows].sort(
+    (a, b) =>
+      ROLE_RANK[a.role] - ROLE_RANK[b.role] ||
+      String(a.name || a.number).localeCompare(String(b.name || b.number))
+  );
+  const limit = Math.min(Math.max(+query.limit || 25, 1), 100),
+    page = Math.max(+query.page || 1, 1);
+  return {
+    id,
+    total: rows.length,
+    size: all.length,
+    admins: all.filter(r => r.role !== "member").length,
+    page,
+    pages: Math.max(Math.ceil(rows.length / limit), 1),
+    members: rows.slice((page - 1) * limit, page * limit)
+  };
+}
+export async function groupEdit({ params, body }) {
+  const id = groupIdOf(params.id);
+  const s = needSock();
+  const done = {};
+  if (body.subject !== undefined) {
+    const v = String(body.subject).trim();
+    if (!v) bad("Nama grup tidak boleh kosong.");
+    if ([...v].length > 100) bad("Nama grup maksimal 100 karakter.");
+    await wa(() => s.groupUpdateSubject(id, v));
+    touchLive(id, { subject: v });
+    done.subject = v;
+  }
+  if (body.desc !== undefined) {
+    const v = String(body.desc).trim();
+    if ([...v].length > 2048) bad("Deskripsi maksimal 2048 karakter.");
+    await wa(() => s.groupUpdateDescription(id, v || null));
+    done.desc = v;
+  }
+  if (!Object.keys(done).length) bad("Tidak ada yang diubah (isi subject dan/atau desc).");
+  return { ok: true, ...done };
+}
+// WhatsApp menerima foto grup berbentuk persegi; potong tengah lalu kecilkan ke 640x640 JPEG.
+async function squareJpeg(buf) {
+  try {
+    const { Jimp } = await import("jimp");
+    const img = await Jimp.read(buf);
+    img.cover({ w: 640, h: 640 });
+    return await img.getBuffer("image/jpeg", { quality: 85 });
+  } catch {
+    bad("Gambar tidak bisa diproses. Pakai PNG / JPG / WEBP yang valid.");
+  }
+}
+export async function groupPicture({ params, body }) {
+  const id = groupIdOf(params.id);
+  const s = needSock();
+  if (body.remove === true) {
+    await wa(() => s.removeProfilePicture(id));
+    return { ok: true, removed: true };
+  }
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
+  if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
+  const jpg = await squareJpeg(buf);
+  await wa(() => s.updateProfilePicture(id, jpg));
+  return { ok: true };
+}
+const MEMBER_ACTIONS = { kick: "remove", promote: "promote", demote: "demote" };
+export async function groupMemberAction({ params, body }) {
+  const id = groupIdOf(params.id);
+  const act = MEMBER_ACTIONS[params.action];
+  if (!act) bad("Aksi tidak dikenal.", 404);
+  const s = needSock();
+  const wanted = (Array.isArray(body.jids) ? body.jids : body.jid ? [body.jid] : [])
+    .map(stripDevice)
+    .filter(Boolean);
+  if (!wanted.length) bad("Pilih minimal satu anggota (jids).");
+  if (wanted.length > 50) bad("Maksimal 50 anggota per permintaan.");
+  const meta = await groupMeta(id, true);
+  const me = botParticipantKeys(s);
+  const results = [],
+    targets = [];
+  for (const j of wanted) {
+    const p = (meta.participants || []).find(x => matchesAny(x, new Set([j])));
+    if (!p) results.push({ jid: j, ok: false, error: "Bukan anggota grup ini." });
+    else if (matchesAny(p, me))
+      results.push({ jid: j, ok: false, error: "Tidak bisa dilakukan pada bot sendiri." });
+    else if (p.admin === "superadmin" && act !== "promote")
+      results.push({ jid: j, ok: false, error: "Pembuat grup tidak bisa diubah/dikeluarkan." });
+    else if (act === "promote" && p.admin)
+      results.push({ jid: j, ok: false, error: "Sudah menjadi admin." });
+    else if (act === "demote" && !p.admin)
+      results.push({ jid: j, ok: false, error: "Bukan admin." });
+    else targets.push({ ask: j, id: p.id });
+  }
+  if (targets.length) {
+    const res = await wa(() =>
+      s.groupParticipantsUpdate(
+        id,
+        targets.map(t => t.id),
+        act
+      )
+    );
+    for (const t of targets) {
+      const r = (res || []).find(x => stripDevice(x.jid) === stripDevice(t.id));
+      const status = String(r?.status ?? "200");
+      results.push({
+        jid: t.ask,
+        ok: status === "200",
+        ...(status === "200" ? {} : { error: `WhatsApp menolak (status ${status}).` })
+      });
+    }
+    try {
+      const fresh = await groupMeta(id, true);
+      touchLive(id, { size: fresh.size ?? fresh.participants?.length });
+    } catch {}
+  }
+  return { ok: results.length > 0 && results.every(r => r.ok), action: params.action, results };
 }

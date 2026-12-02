@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import { dirname } from "path";
 import { createRequire } from "module";
 import * as Wa from "../../core/wa/index.js";
+import { app } from "../../core/state.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -39,7 +40,8 @@ function getSafeQuoted(target, fallbackMsg) {
 export default {
   name: "eval",
   aliases: [">", "=>", "ev", "e"],
-  description: "Menjalankan kode JavaScript (Teks, Auto-Return, Reply File Dokumen .js, & URL)",
+  description:
+    "Menjalankan kode JavaScript (Teks, Auto-Return, Reply File Dokumen .js, & URL). Akses langsung: app (state aplikasi), db (= app.db), Wa, sock/ctx/msg.",
   category: "Owner",
   owner: true,
   execute: async (sock, ctx, msg) => {
@@ -128,6 +130,8 @@ export default {
         "m",
         "msg",
         "require",
+        "app",
+        "db",
         "Wa",
         "zapo",
         "proto",
@@ -164,6 +168,8 @@ export default {
           ctx,
           msg,
           require,
+          app,
+          app.db,
           Wa,
           Wa,
           Wa.proto,

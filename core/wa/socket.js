@@ -479,16 +479,18 @@ export class WaSocket {
       return r?.url;
     });
     def("updateProfilePicture", async (jid, content) => {
-      if (isJidGroup(jid)) throw new Error("mengubah foto grup belum didukung oleh zapo-js");
       const r = await resolveMediaSource(content);
       try {
         const bytes = typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
-        await c.profile.setProfilePicture(bytes);
+        // zapo-js mendukung foto grup lewat targetJid; tanpa targetJid = foto profil akun sendiri
+        await c.profile.setProfilePicture(bytes, isJidGroup(jid) ? jid : undefined);
       } finally {
         r.cleanup();
       }
     });
-    def("removeProfilePicture", () => c.profile.deleteProfilePicture());
+    def("removeProfilePicture", jid =>
+      c.profile.deleteProfilePicture(isJidGroup(jid) ? jid : undefined)
+    );
     def("updateProfileStatus", s => c.profile.setStatus(s));
     def("updateProfileName", n => c.profile.setPushName(n));
     def("fetchStatus", async jid => {

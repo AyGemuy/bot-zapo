@@ -2,6 +2,11 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import { writeExifImg, writeExifVid, writeExif } from "../../lib/exif.js";
 import { simpleQuoted } from "../../lib/quoted.js";
+import stickerAudioPlugin, { hasActiveSession } from "./stickeraudio.js";
+
+// Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
+// (bukan lewat parseStickerInput supaya --crop/--mute/pack|author utuh untuk logika stickeraudio di bawah).
+const AUDIO_FLAG_RE = /(?:^|\s)--(?:audio|suara|saudio)(?:\s|$)/i;
 
 function parseStickerInput(input = "") {
   const flags = {};
@@ -97,11 +102,38 @@ export default {
   description:
     "Ubah media/link jadi stiker WhatsApp (Mendukung link URL, reply media, Pack | Author, & Flags)",
   category: "Tools",
-  example: ".s https://example.com/foto.jpg --nobg atau reply media dengan .s Packname | Author",
+  example:
+    ".s https://example.com/foto.jpg --nobg atau reply media dengan .s Packname | Author atau .s --audio untuk stiker bersuara",
   execute: async (sock, ctx, msg) => {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
+
+      // Gabungan fitur stickeraudio: cukup tambah flag --audio di .sticker/.s, tanpa perlu command terpisah.
+      // Juga auto-lanjut (tanpa perlu ulang flag) kalau sender ini masih punya sesi Audio Sticker tahap-2 aktif
+      // (habis reply foto/stiker dengan --audio, lalu reply audionya cukup pakai .sticker biasa).
+      const sessionActive = hasActiveSession(ctx, msg);
+      const wantsAudioSticker = AUDIO_FLAG_RE.test(rawQuery) || sessionActive;
+      if (wantsAudioSticker) {
+        const audioQuery = rawQuery.replace(AUDIO_FLAG_RE, " ").trim();
+        const originalCmd = (ctx.cmd || ctx.command || "sticker").toLowerCase();
+        // Kalau belum ada sesi aktif (baru mulai lewat flag), teks bantuan/pesan sesi harus tetap menyebut
+        // "--audio" supaya instruksi lanjutannya akurat; saat sesi sudah aktif, flag itu tidak wajib lagi.
+        const cmdLabel = sessionActive ? originalCmd : `${originalCmd} --audio`;
+        const audioCtx = Object.assign(
+          Object.create(Object.getPrototypeOf(ctx) || Object.prototype),
+          ctx,
+          {
+            query: audioQuery,
+            text: audioQuery,
+            args: audioQuery.length ? audioQuery.split(/\s+/) : [],
+            cmd: cmdLabel,
+            command: cmdLabel
+          }
+        );
+        return stickerAudioPlugin.execute(sock, audioCtx, msg);
+      }
+
       const { flags, cleanText: textAfterFlags } = parseStickerInput(rawQuery);
       const urlRegex =
         /https?:\/\/[^\s]+(?:\.jpe?g|\.png|\.webp|\.gif|\.mp4|\.mov|\.bmp|\.bin|[^\s]*)/i;
@@ -138,7 +170,8 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
 │  ◦  *--pixel* : Efek pixelate (1-10)
 │  ◦  *--sepia* : Efek vintage
 │  ◦  *--speed* : Kecepatan video (0.5 - 2)
-└  ◦  *--fps* : Frame rate video (15 - 60)`);
+│  ◦  *--fps* : Frame rate video (15 - 60)
+└  ◦  *--audio* : Stiker bersuara (video: otomatis pakai suaranya; foto/stiker: reply audio setelahnya) — alias dari .stickeraudio`);
       }
       await ctx.react("⏳");
       let buffer = null;

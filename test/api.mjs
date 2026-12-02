@@ -726,6 +726,28 @@ try {
   console.log("  ✗ groupUpdateSubject:", e.message);
 }
 
+try {
+  // foto grup: facade meneruskan jid grup sebagai targetJid ke zapo-js (bukan lagi melempar "belum didukung")
+  const jpg = Buffer.from(
+    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+    "base64"
+  );
+  await sock.updateProfilePicture(G, jpg);
+  ok(true, "updateProfilePicture(jid grup) tidak lagi ditolak facade");
+} catch (e) {
+  const unsupported = /belum didukung/.test(e.message);
+  if (unsupported) {
+    fail++;
+    console.log("  ✗ updateProfilePicture(grup) masih diblokir facade:", e.message);
+  } else {
+    console.log(
+      "  - updateProfilePicture(grup): facade meneruskan ke zapo-js; fake-server tidak menjawab IQ ini (" +
+        e.message.slice(0, 80) +
+        ")"
+    );
+  }
+}
+
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 await sock.client.disconnect();
 await server.stop();

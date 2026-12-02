@@ -77,7 +77,13 @@ const ROUTES = [
   ["DELETE", "/api/jadibot/:num", api.jadibotDelete],
   ["GET", "/api/commands", () => api.commands()],
   ["GET", "/api/groups", api.groups],
+  ["GET", "/api/groups/:id", api.groupGet],
+  ["GET", "/api/groups/:id/members", api.groupMembers],
+  ["POST", "/api/groups/:id/edit", api.groupEdit],
+  ["POST", "/api/groups/:id/picture", api.groupPicture],
+  ["POST", "/api/groups/:id/members/:action", api.groupMemberAction],
   ["GET", "/api/users", api.users],
+  ["GET", "/api/users/:id", api.userGet],
   ["POST", "/api/users/:id/:action", api.userAction],
   ["GET", "/api/settings", () => api.settings()],
   ["POST", "/api/settings", api.settingSet],
@@ -273,7 +279,11 @@ async function route(req, res) {
         ? {}
         : await readBody(
             req,
-            p === "/api/send" ? 48 * 1048576 : p === "/api/profile/picture" ? 12 * 1048576 : 262144
+            p === "/api/send"
+              ? 48 * 1048576
+              : p === "/api/profile/picture" || /^\/api\/groups\/[^/]+\/picture$/.test(p)
+                ? 12 * 1048576
+                : 262144
           );
     const out = await r.handler({
       req,

@@ -1,11 +1,11 @@
-import { card, paint, CARD_MARK } from "./cards.js";
+import { card, paint, badge, CARD_MARK } from "./cards.js";
 import { runWithStyle } from "./style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
 import chalk from "chalk";
 import { jidNormalizedUser, areJidsSameUser, getAggregateVotesInPollMessage } from "./wa/index.js";
 import { getExpNeeded } from "./tools.js";
-import { contactQuoted, metaQuoted } from "../lib/quoted.js";
+import { contactQuoted, metaQuoted, simpleQuoted as buildSimpleQuoted } from "../lib/quoted.js";
 import { badwordList } from "../lib/badword.js";
 import db from "../data/db.js";
 import {
@@ -24,6 +24,42 @@ import {
   A2UI
 } from "./serialize.js";
 const cooldowns = new Map();
+// Peta nama tipe pesan mentah (ctx.msgType, mis. "conversation"/"imageMessage") → label ringkas Bahasa Indonesia
+// untuk ditampilkan di kartu log. Tidak lengkap sengaja — fallback di bawah mengubah sisanya jadi Title Case.
+const MSG_TYPE_LABEL = {
+  conversation: "Teks",
+  extendedTextMessage: "Teks",
+  imageMessage: "Gambar",
+  videoMessage: "Video",
+  ptvMessage: "Video Bundar",
+  stickerMessage: "Stiker",
+  audioMessage: "Audio",
+  documentMessage: "Dokumen",
+  documentWithCaptionMessage: "Dokumen",
+  contactMessage: "Kontak",
+  contactsArrayMessage: "Kontak",
+  locationMessage: "Lokasi",
+  liveLocationMessage: "Lokasi Langsung",
+  pollCreationMessage: "Poll",
+  pollCreationMessageV3: "Poll",
+  pollUpdateMessage: "Vote Poll",
+  buttonsResponseMessage: "Balasan Tombol",
+  listResponseMessage: "Balasan List",
+  templateButtonReplyMessage: "Balasan Tombol",
+  interactiveResponseMessage: "Balasan Interaktif",
+  reactionMessage: "Reaksi",
+  albumMessage: "Album",
+  protocolMessage: "Sistem",
+  groupInviteMessage: "Undangan Grup",
+  editedMessage: "Edit Pesan"
+};
+const msgTypeLabel = raw => {
+  const t = String(raw || "").trim();
+  if (MSG_TYPE_LABEL[t]) return MSG_TYPE_LABEL[t];
+  if (!t) return "Teks";
+  const bare = t.replace(/Message$/, "");
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
+};
 app.caches.avatar = app.caches.avatar || new Map();
 const AVATAR_CACHE_TTL = 30 * 60 * 1e3;
 const withTimeout = (promise, ms = 2e3) => {
@@ -1057,15 +1093,27 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   }
   cooldowns.set(userCdKey, now);
   setTimeout(() => cooldowns.delete(userCdKey), cdTime);
-  const time = new Date().toLocaleTimeString("id-ID", {
+  const nowDate = new Date();
+  const time = nowDate.toLocaleTimeString("id-ID", {
     hour12: false
   });
+  const dayName = nowDate.toLocaleDateString("id-ID", { weekday: "long" });
   const userName = String(ctx.pushname || ctx.pushName || "Unknown").slice(0, 18);
   const userText = chalk.white(userName) + chalk.gray(` (${senderNumber})`);
   const chatText = isGroup
     ? chalk.cyan(String(ctx.groupMetadata?.subject || groupData?.subject || "Group").slice(0, 28))
     : chalk.green("Private Chat");
   const commandText = chalk.yellowBright.bold(`${ctx.prefix || ""}${ctx.cmd}`);
+  // Info tambahan utk kartu log "trending": jenis pesan, panjang teks, pengirim (bot/user), & total pesan —
+  // dibungkus badge (label berlatar warna) biar langsung kebaca sekilas. Total pesan PERSISTEN (tersimpan di
+  // app.db, bukan cuma penghitung sesi) — global (seluruh bot) & per-user, nambah 1 tiap perintah diproses,
+  // ditulis lewat `db.write` yang sudah di-debounce 250ms (aman dipanggil tiap pesan, tidak membebani disk/DB).
+  app.db.totalMessages = (Number(app.db.totalMessages) || 0) + 1;
+  userData.totalMessages = (Number(userData.totalMessages) || 0) + 1;
+  db.write(app.db).catch(() => {});
+  const typeLabel = msgTypeLabel(ctx.msgType || ctx.type);
+  const bodyLen = String(ctx.text || ctx.body || ctx.query || "").length;
+  const fromBot = Boolean(ctx.fromMe);
   console.log(
     CARD_MARK +
       card({
@@ -1076,7 +1124,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           {
             ansi: `${ctx.isEdited ? paint("✎ EDIT ", "yellow", "1;") : ""}${paint("➔", "gray")} ${commandText}  ${paint("oleh", "gray")} ${userText}`
           },
-          { ansi: `${paint("di", "gray")} ${chatText}` }
+          {
+            ansi: `${paint("di", "gray")} ${chatText}  ${paint("·", "gray")} ${paint(dayName, "gray")}`
+          },
+          {
+            ansi: `${badge(typeLabel, "cyan")} ${badge(`${bodyLen} karakter`, "gray")} ${badge(fromBot ? "BOT" : "USER", fromBot ? "yellow" : "green")}`
+          },
+          {
+            ansi: `${paint("Total Pesan", "gray")} ${badge(`Global #${app.db.totalMessages}`, "magenta")} ${badge(`User #${userData.totalMessages}`, "blue")}`
+          }
         ]
       })
   );
@@ -1212,6 +1268,16 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     console.error(chalk.redBright(`[EXEC ERROR] Command "${ctx.cmd}" tidak punya handler valid.`));
     return ctx.reply(`–  *E R R O R*\n\nPlugin *${ctx.cmd}* tidak valid.`).catch(() => null);
   }
+  // Auto-inject ke ctx — plugin tidak perlu lagi `import { app } from "../../core/state.js"`,
+  // `import db from "../../data/db.js"`, atau `import { simpleQuoted } from "../../lib/quoted.js"` satu-satu.
+  // Cukup pakai `ctx.app`, `ctx.dbModule`/`ctx.saveDb()`, `ctx.simpleQuoted()` langsung di execute(). Import
+  // manual lama tetap berfungsi (tidak dihapus paksa) — ini cuma jalur akses tambahan yang lebih singkat.
+  // (NB: `ctx.db` SUDAH dipakai lama sebagai alias `app.db` / data in-memory — sengaja TIDAK ditimpa di sini
+  // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
+  ctx.app = app;
+  ctx.dbModule = db;
+  ctx.saveDb = () => db.write(app.db).catch(() => {});
+  ctx.simpleQuoted = () => buildSimpleQuoted(ctx) || msg;
   let _presenceTimer = null;
   let _presenceJid = null;
   // Log proses penuh per perintah (mulai → selesai/gagal + durasi), bukan cuma error — bisa dimatikan lewat
@@ -1226,6 +1292,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       sock: sock,
       msg: msg,
       ctx: ctx,
+      app: app,
+      dbModule: db,
+      saveDb: ctx.saveDb,
+      simpleQuoted: ctx.simpleQuoted,
       args: ctx.args || [],
       text: ctx.query || "",
       query: ctx.query || "",

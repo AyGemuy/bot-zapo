@@ -93,7 +93,7 @@ Server HTTP bawaan (tanpa framework) otomatis aktif saat start di `http://localh
 | `/logs` | Live log (SSE), filter, cari, unduh |
 | `/jadibot` | Kelola sub-bot (multi akun) |
 | `/commands` | Daftar seluruh perintah per kategori |
-| `/groups` · `/users` | Kelola grup & user |
+| `/groups` · `/users` | Kelola grup (edit nama/deskripsi/foto, anggota, kick) & user (info, inventory, ban / premium / owner) |
 | `/appearance` · `/events` · `/features` | Kustomisasi tema, notifikasi, fitur on/off |
 | `/settings` | Pengaturan runtime (anticall, autoRead, maintenance, dll.) |
 

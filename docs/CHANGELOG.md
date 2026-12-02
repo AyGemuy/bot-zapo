@@ -59,8 +59,8 @@ Bot kini menjalankan server HTTP bawaan (tanpa framework) saat start: `Dashboard
 | `/pairing` Sesi & Pairing | **QR login & pairing code dari browser**, reconnect, *logout & pairing ulang* (sesi dipindah ke cadangan) & cadangan |
 | `/jadibot` | tambah (pairing code / QR), pantau, restart, stop, hapus sub-bot |
 | `/commands` | semua perintah per kategori + pencarian |
-| `/groups` | grup (live dari WhatsApp atau dari database) |
-| `/users` | cari user, premium/banned, ban/unban |
+| `/groups` | grup (live dari WhatsApp atau database) + tombol **Kelola**: edit nama/deskripsi/foto, anggota berhalaman, kick / admin / turunkan |
+| `/users` | cari user, filter premium/banned/owner; tombol **Info** (statistik + inventory) dan aksi ban / premium / owner |
 | `/settings` | saklar runtime (anticall, voipAutoAnswer, autoRead, self, maintenance, …) disimpan di `data/runtime-settings.json` |
 
 ## Struktur state: `global.*` → `app.*`
@@ -259,3 +259,43 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 ## `.getscript`: ekspor source code siap-install + README dirombak
 - **`.getscript`** (owner, alias `.getsc`): menjalankan `npm run beautify` lebih dulu, lalu mengemas seluruh source jadi `.zip` **tanpa** `node_modules`, sesi WhatsApp, atau file privat/runtime (`data/*.json`, `data/*.sqlite*`, `data/*.txt`) — tapi source asli di `data/` (mis. `db.js`) tetap ikut. Caption berisi cara pakai (`npm install` lalu `npm start`).
 - **README dirombak**: `README.md` sekarang ringkas & modern (banner SVG, badge, daftar fitur, struktur proyek, tabel script/dashboard). Seluruh detail teknis & riwayat perubahan lama dipindah ke `docs/CHANGELOG.md` (file ini) — tidak ada yang dihapus, cuma dirapikan strukturnya.
+
+## `eval` akses `app` langsung, fix lag stiker (ffmpeg), gabung stickeraudio ke `sticker` via `--audio`, auto-inject `app`/`db`/`simpleQuoted` ke `ctx`
+- **`.eval`**: sudah lebih dulu mem-pass `app` (state aplikasi), `db` (= `app.db`), `Wa`/`zapo` (modul `core/wa`), `sock`/`ctx`/`msg` langsung sebagai variabel yang bisa dipakai di dalam kode yang dieval — dikonfirmasi & diverifikasi ulang pada pembaruan ini (lihat juga poin auto-inject `ctx` di bawah, yang kini jadi jalur akses tambahan yang sama untuk *seluruh* plugin, bukan cuma `.eval`).
+- **Fix lag pembuatan stiker (root cause, bukan cuma gejala)**: `lib/exif.js#buildVideoFilters` dulu menjalankan filter mahal per-piksel (`geq` untuk mode `--circle`, `gblur` untuk `--blur`) **sebelum** downscale ke ukuran kanvas stiker (≤512px) — artinya filter itu jalan di resolusi sumber asli (mis. 1920×1080) dan diulang di setiap percobaan tangga kompresi video (sampai 8×). Urutan filter sekarang dibalik: geometri (fps/speed/rotate/flip) → **scale ke ukuran target dulu** → baru filter kosmetik/mask (gray/invert/sepia/blur/pixel/vignette/colorkey/circle) jalan di kanvas kecil yang sama dipakai tiap tangga kompresi. Ekspresi `geq` untuk mode `--circle` juga dioptimasi: pakai jarak kuadrat (tanpa `sqrt`/`hypot`) yang lebih murah per piksel. Hasilnya stiker (gambar maupun video, termasuk kombinasi `--circle --blur`) jauh lebih cepat dibuat tanpa mengurangi durasi (tidak ada pemotongan durasi, kompresi tetap adaptif lewat tangga seperti sebelumnya).
+- **`.sticker`/`.s` + flag `--audio`**: gabungan fitur `stickeraudio` ke `sticker`, sesuai permintaan — tinggal tambah `--audio` (alias `--suara`/`--saudio`) di `.sticker`/`.s` untuk bikin stiker bersuara, tanpa perlu command terpisah. Video dengan suara → otomatis langsung jadi stiker bersuara (pakai suara videonya sendiri); foto/stiker/GIF → disimpan ke sesi 60 detik lalu reply audio/VN-nya (boleh cukup pakai `.sticker` biasa tanpa ulang flag selama sesi masih aktif — dideteksi otomatis). Semua logika aslinya (upload zapo native, hook encode FutureProof, dll.) tidak diduplikasi — `sticker.js` cuma delegasi ke `stickeraudio.js` yang sudah ada. Command `.stickeraudio`/`.saudio` lama **tetap ada & tetap berfungsi** (tidak dihapus), supaya tidak ada yang rusak buat yang sudah terbiasa pakai command lama.
+- **Auto-inject `ctx.app` / `ctx.dbModule` / `ctx.saveDb()` / `ctx.simpleQuoted()`**: `core/handler.js` sekarang menyuntik 4 helper ini ke `ctx` (dan ke argumen ke-4 `extra`) tepat sebelum `execute()` plugin dipanggil — jadi plugin **baru** tidak wajib lagi `import { app } from "../../core/state.js"`, `import db from "../../data/db.js"`, atau `import { simpleQuoted } from "../../lib/quoted.js"` satu-satu di tiap file hanya untuk 3 hal yang sama. Cukup pakai `ctx.app`, `ctx.dbModule.write(ctx.app.db)` atau singkatnya `ctx.saveDb()`, dan `ctx.simpleQuoted()` (sudah otomatis fallback ke `msg` kalau gagal) langsung di dalam `execute(sock, ctx, msg)`.
+  - **Penting — tidak menimpa konvensi lama**: `ctx.db` SUDAH lama dipakai sebagai alias `app.db` (data in-memory, dibaca banyak plugin seperti `group-join.js` lewat `ctx.db.group`) — modul persist dari `data/db.js` (yang punya method `.write()`) sengaja diberi nama berbeda (`ctx.dbModule`) supaya tidak bentrok/menimpa `ctx.db` yang sudah ada.
+  - Import manual yang **sudah ada** di 400+ plugin lama **tidak dihapus/diubah paksa** (termasuk `sticker.js`, `stickeraudio.js`, `eval.js` sendiri — file-file itu juga dipanggil langsung oleh test otomatis tanpa lewat `handler.js`, jadi tetap butuh import sendiri sebagai fallback supaya test tetap jalan). Mekanisme ini murni jalur akses **tambahan** yang opsional dipakai di plugin baru/yang sedang diedit — tidak ada breaking change.
+- Diverifikasi: `node --check` semua file yang diubah, `npm run beautify`, dan full `npm test` (unit + e2e) — tetap 0 gagal di seluruh suite setelah semua perubahan di atas.
+
+## Kartu log perintah diperkaya: jenis pesan, hari, panjang teks, bot/user, & nomor urut total
+- Kartu log konsol tiap perintah masuk (`core/handler.js`) sekarang nambah baris info berupa badge (label berlatar warna, pakai `badge()` dari `core/cards.js` yang sudah ada — ikut tema konsol aktif di dashboard): **jenis pesan** (Teks/Gambar/Video/Stiker/Audio/Dokumen/Poll/dll., dipetakan dari `ctx.msgType`), **panjang pesan** (jumlah karakter teks/command), **dikirim oleh BOT atau USER** (dari `ctx.fromMe`), dan **nomor urut total pesan** diproses sejak bot ini start (`#1`, `#2`, …; reset tiap restart — bukan statistik persisten, itu sudah ada terpisah di `app.db.stats`).
+- Baris lokasi chat juga ditambah **nama hari** (format Indonesia, mis. "Rabu") di samping nama grup/Private Chat; jam sudah ada dari sebelumnya.
+- Tidak ada perubahan pada logika pengiriman/eksekusi perintah — murni tambahan tampilan log, jadi tidak mempengaruhi command apa pun. Diverifikasi lewat `npm test` (tetap 0 gagal di seluruh suite, termasuk e2e yang memverifikasi bentuk kartu log).
+- **Total Pesan dibuat PERSISTEN** (bukan cuma penghitung sesi): `app.db.totalMessages` (global, seluruh bot) dan `userData.totalMessages` (per-user, disimpan di `app.db.user[jid].totalMessages`) bertambah 1 tiap perintah diproses, lalu ditulis lewat `db.write(app.db)` — aman dipanggil tiap pesan karena `db.write` sudah di-debounce 250ms & hanya menulis baris yang berubah. Kartu log sekarang nampilin baris tambahan `Total Pesan [Global #N] [User #N]`, tetap benar walau bot di-restart.
+
+## Kelola grup & user dari dashboard
+
+**Grup** (`/groups` → *Kelola*) — butuh bot terhubung:
+- Info & edit: ubah nama (maks 100 karakter), deskripsi (maks 2048), ganti/hapus foto grup (dipotong persegi → JPEG 640×640). Hanya field yang berubah yang dikirim.
+- Anggota: daftar berhalaman (15/halaman) dengan pencarian & filter admin; urut pembuat → admin → member. Aksi per anggota: **Info** (dialog user), **Admin / Turunkan**, **Kick**. Bot sendiri & pembuat grup tidak bisa di-kick/diubah; tombol nonaktif bila bot bukan admin.
+- Anggota beralamat LID yang nomor aslinya belum diketahui ditandai `lid`.
+
+**User** (`/users` → *Info*):
+- Tab Info (level, EXP, limit, uang, HP/mana, ATK/DEF, premium, status ban, field tambahan), tab Inventory (item > 0, bisa tampilkan yang kosong), tab Aksi: **ban/unban** (dengan alasan), **premium** (`12jam`, `7hari`, `2minggu`, `3bulan`, `permanen`; diperpanjang dari sisa masa aktif; permanen tidak dipendekkan) dan **owner** (tambah/cabut; owner utama tidak bisa dicabut, owner tidak bisa di-ban).
+- User yang belum pernah memakai bot tetap bisa di-ban / diberi premium / dijadikan owner (data dibuat otomatis).
+
+**API baru** (semua butuh login + header `X-Requested-With`):
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/groups/:id` | detail grup (+ foto, status admin bot) |
+| `GET /api/groups/:id/members?page&limit&q&role&refresh` | anggota berhalaman |
+| `POST /api/groups/:id/edit` `{subject?, desc?}` | ubah nama / deskripsi |
+| `POST /api/groups/:id/picture` `{dataUrl}` / `{remove:true}` | ganti / hapus foto |
+| `POST /api/groups/:id/members/:kick\|promote\|demote` `{jids:[…]}` | aksi anggota (maks 50) |
+| `GET /api/users/:id` | info lengkap + inventory |
+| `POST /api/users/:id/ban` `{value, reason}` · `/premium` `{duration}` / `{remove:true}` · `/owner` `{value}` | aksi user |
+
+Perbaikan terkait: facade `updateProfilePicture` / `removeProfilePicture` kini mendukung JID grup (zapo-js ternyata sudah mendukung `targetJid`); ban dari dashboard sekarang tersimpan ke database. Test: `npm run test:manage` (77 pemeriksaan: API dengan sock tiruan + UI jsdom).
