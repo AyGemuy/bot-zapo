@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "megadl",
   aliases: ["mega", "meganz", "meganzdl"],
@@ -10,7 +8,8 @@ export default {
   category: "Downloader",
   execute: async (sock, ctx, msg) => {
     const rawArgs = ctx.args || [];
-    const url = rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
+    const url =
+      rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Mega Downloader`;
@@ -24,16 +23,20 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
     }
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/mega/v1`, {
-        url: url,
-        output: "base64"
-      }, {
-        headers: {
-          "Content-Type": "application/json"
+      const res = await axios.post(
+        `${app.config?.api?.wudysoft}/api/download/mega/v1`,
+        {
+          url: url,
+          output: "base64"
         },
-        maxBodyLength: Infinity,
-        maxContentLength: Infinity
-      });
+        {
+          headers: {
+            "Content-Type": "application/json"
+          },
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity
+        }
+      );
       const data = res.data;
       const info = data.info || {};
       if (!data.base64 && !info.downloadUrl) {
@@ -43,7 +46,8 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const fileName = info.fileName || "mega_download_file";
       const mimeType = info.mimeType || "application/octet-stream";
-      const fileSize = info.fileSize || `${Math.round((info.fileSizeBytes || 0) / (1024 * 1024))} MB`;
+      const fileSize =
+        info.fileSize || `${Math.round((info.fileSizeBytes || 0) / (1024 * 1024))} MB`;
       const bodyText = `–  *M E G A*
 
 ┌  ◦  *Name* : ${fileName}
@@ -89,25 +93,31 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           quoted: quotedMsg
         });
       }
-      const filePayload = data.base64 ? {
-        document: Buffer.from(data.base64, "base64")
-      } : {
-        document: {
-          url: info.downloadUrl
-        }
-      };
+      const filePayload = data.base64
+        ? {
+            document: Buffer.from(data.base64, "base64")
+          }
+        : {
+            document: {
+              url: info.downloadUrl
+            }
+          };
       const docCaption = `–  *M E G A*
 
 ┌  ◦  *File* : ${fileName}
 └  ◦  *Size* : ${fileSize}`;
-      await sock.sendMessage(ctx.id, {
-        ...filePayload,
-        fileName: fileName,
-        mimetype: mimeType,
-        caption: docCaption
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          ...filePayload,
+          fileName: fileName,
+          mimetype: mimeType,
+          caption: docCaption
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");

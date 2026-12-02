@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
 const renderHtmlToImage = html => renderHtml(html);
@@ -11,12 +9,16 @@ const renderHtmlToImage = html => renderHtml(html);
 function buildBrainrotCanvasHtml(charImage, characters = [], status = "GUESS THE MEME") {
   const botName = app.config?.name || "WudysoftBot";
   const isSolved = status === "SOLVED";
-  const optionsHtml = characters.map((c, i) => `
+  const optionsHtml = characters
+    .map(
+      (c, i) => `
     <div class="opt-card">
       <div class="opt-num">${i + 1}</div>
       <div class="opt-name">${c.name}</div>
     </div>
-  `).join("");
+  `
+    )
+    .join("");
   return `
   <!DOCTYPE html>
   <html>
@@ -216,7 +218,11 @@ function cleanMediaUrl(url) {
 }
 
 function normalizeText(str) {
-  return (str || "").toLowerCase().replace(/[^\w\s]/gi, "").replace(/\s+/g, " ").trim();
+  return (str || "")
+    .toLowerCase()
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
@@ -224,7 +230,8 @@ async function fetchMediaBuffer(url) {
     const res = await axios.get(url, {
       responseType: "arraybuffer",
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       },
       timeout: 15e3
     });
@@ -237,14 +244,12 @@ async function fetchMediaBuffer(url) {
 export default {
   name: "brainrot",
   aliases: ["rotquiz", "tebakbrainrot", "brainrotquiz", "rotrivals"],
-  description: "Game kuis tebak karakter meme Italian Brainrot dengan canvas realistis bertema Neoxr",
+  description:
+    "Game kuis tebak karakter meme Italian Brainrot dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "brainrot atau brainrot 1 (untuk menjawab)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -258,12 +263,27 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isReplyingToQuiz = quotedStanzaId && (quotedStanzaId === session.questionMsgId || quotedStanzaId === session.audioMsgId);
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isReplyingToQuiz =
+        quotedStanzaId &&
+        (quotedStanzaId === session.questionMsgId || quotedStanzaId === session.audioMsgId);
       if (!isReplyingToQuiz) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
-      if (prefixList.some(p => userText.startsWith(p)) && !userText.startsWith(`${ctx?.prefix || "."}brainrot`)) return;
+      if (
+        prefixList.some(p => userText.startsWith(p)) &&
+        !userText.startsWith(`${ctx?.prefix || "."}brainrot`)
+      )
+        return;
       let selectedIndex = -1;
       const cleanUser = normalizeText(userText.replace(`${ctx?.prefix || "."}brainrot`, "").trim());
       if (["1", "2", "3", "4"].includes(cleanUser)) {
@@ -271,7 +291,11 @@ export default {
       } else {
         selectedIndex = session.characters.findIndex(c => {
           const charName = normalizeText(c.name);
-          return charName === cleanUser || cleanUser.includes(charName) || charName.includes(cleanUser) && cleanUser.length >= 4;
+          return (
+            charName === cleanUser ||
+            cleanUser.includes(charName) ||
+            (charName.includes(cleanUser) && cleanUser.length >= 4)
+          );
         });
       }
       if (selectedIndex === -1) return;
@@ -300,12 +324,16 @@ ${targetChar.description ? `│  ◦  *Deskripsi* : ${targetChar.description}\n`
 └  ◦  *Reward* : +200 EXP
 
 _Ketik \`${ctx?.prefix || "."}brainrot\` untuk melanjutkan ronde berikutnya._`;
-        await sock.sendMessage(chatId, {
-          text: winMessage,
-          mentions: senderJid ? [senderJid] : []
-        }, {
-          quoted: msg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            text: winMessage,
+            mentions: senderJid ? [senderJid] : []
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       } else {
         const chosenChar = session.characters[selectedIndex];
@@ -319,11 +347,15 @@ Tebakanmu masih kurang tepat.
 └  ◦  *Keterangan* : Karakter bukan yang dimaksud
 
 _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
-        await sock.sendMessage(chatId, {
-          text: failText
-        }, {
-          quoted: msg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            text: failText
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       }
     } catch (e) {
@@ -340,7 +372,12 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
-      if (rawText.includes("end") || rawText.includes("batal") || rawText.includes("nyerah") || rawText.includes("surrender")) {
+      if (
+        rawText.includes("end") ||
+        rawText.includes("batal") ||
+        rawText.includes("nyerah") ||
+        rawText.includes("surrender")
+      ) {
         if (app.db.brainrot[chatId]) {
           const session = app.db.brainrot[chatId];
           const targetChar = session.characters[session.correctIndex];
@@ -356,11 +393,15 @@ ${targetChar.description ? `│  ◦  *Info* : ${targetChar.description}\n` : ""
 └  ◦  *Status* : Sesi Dihentikan
 
 _Gunakan perintah \`${prefix}brainrot\` untuk memulai game baru._`;
-          return await sock.sendMessage(chatId, {
-            text: surrenderText
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: surrenderText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.reply("❌ Tidak ada sesi game Brainrot yang sedang aktif di chat ini.");
       }
@@ -387,19 +428,27 @@ ${targetChar.description ? `│  ◦  *Deskripsi* : ${targetChar.description}\n`
 └  ◦  *Reward* : +200 EXP
 
 _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
-          return await sock.sendMessage(chatId, {
-            text: winMessage
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: winMessage
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           const chosenChar = session.characters[selectedIndex];
           await ctx.react("❌");
-          return await sock.sendMessage(chatId, {
-            text: `Hi ${userName}!\nPilihanmu [${rawText}] *${chosenChar.name}* salah. Coba dengarkan audio dan pilih opsi lain!`
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `Hi ${userName}!\nPilihanmu [${rawText}] *${chosenChar.name}* salah. Coba dengarkan audio dan pilih opsi lain!`
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (app.db.brainrot[chatId]) {
@@ -413,11 +462,13 @@ Masih ada sesi tebak karakter Brainrot yang sedang aktif.
 └  ◦  *Aksi* : Pilih tombol menyerah jika ingin menghentikan
 
 _Silakan selesaikan sesi ini terlebih dahulu._`;
-        const warningButtons = [{
-          name: "quick_reply",
-          display_text: "🏳️ Menyerah",
-          id: `${prefix}brainrot surrender`
-        }];
+        const warningButtons = [
+          {
+            name: "quick_reply",
+            display_text: "🏳️ Menyerah",
+            id: `${prefix}brainrot surrender`
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(warningBody, footerText, warningButtons, {
             title: `✦ ${botName} • Game Sedang Berjalan ✦`,
@@ -429,9 +480,7 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
         });
       }
       await ctx.react("⏳");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
@@ -448,15 +497,18 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
       const targetAudio = cleanMediaUrl(targetChar.short_audio);
       const TIMEOUT_SECONDS = 90;
       const canvasHtml = buildBrainrotCanvasHtml(targetImage, characters, "GUESS THE MEME");
-      const {
-        buffer: cardBuffer,
-        url: cardUrl
-      } = await renderHtmlToImage(canvasHtml);
-      const imagePayload = cardBuffer || (cardUrl ? {
-        url: cardUrl
-      } : targetImage ? {
-        url: targetImage
-      } : null);
+      const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
+      const imagePayload =
+        cardBuffer ||
+        (cardUrl
+          ? {
+              url: cardUrl
+            }
+          : targetImage
+            ? {
+                url: targetImage
+              }
+            : null);
       const choiceRows = characters.map((c, i) => ({
         title: `[${i + 1}] ${c.name}`.slice(0, 24),
         id: `${prefix}brainrot ${i + 1}`,
@@ -477,20 +529,25 @@ Siapakah identitas karakter meme Italian Brainrot berikut?
 ${characters.map((c, i) => `┌  ◦  [${i + 1}] ${c.name}`).join("\n")}
 
 _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🎯 PILIH JAWABAN",
-          sections: [{
-            title: `${botName} • PILIHAN KARAKTER`,
-            rows: choiceRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        display_text: "🏳️ Menyerah",
-        id: `${prefix}brainrot surrender`
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🎯 PILIH JAWABAN",
+            sections: [
+              {
+                title: `${botName} • PILIHAN KARAKTER`,
+                rows: choiceRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          display_text: "🏳️ Menyerah",
+          id: `${prefix}brainrot surrender`
+        }
+      ];
       const ctaOptions = {
         image: imagePayload,
         title: `✦ ${botName} • Italian Brainrot Rivals ✦`,
@@ -513,14 +570,21 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, footerText, buttons, ctaOptions);
       } else if (imagePayload) {
-        sentMsg = await sock.sendMessage(chatId, {
-          image: typeof imagePayload === "object" ? imagePayload : {
-            url: imagePayload
+        sentMsg = await sock.sendMessage(
+          chatId,
+          {
+            image:
+              typeof imagePayload === "object"
+                ? imagePayload
+                : {
+                    url: imagePayload
+                  },
+            caption: `${bodyText}\n\n_${footerText}_`
           },
-          caption: `${bodyText}\n\n_${footerText}_`
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         sentMsg = await ctx.reply(bodyText, {
           quoted: quotedMsg
@@ -531,13 +595,17 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
       if (targetAudio) {
         const audioBuffer = await fetchMediaBuffer(targetAudio);
         if (audioBuffer) {
-          sentAudioMsg = await sock.sendMessage(chatId, {
-            audio: audioBuffer,
-            mimetype: "audio/mp4",
-            ptt: true
-          }, {
-            quoted: sentMsg || quotedMsg
-          });
+          sentAudioMsg = await sock.sendMessage(
+            chatId,
+            {
+              audio: audioBuffer,
+              mimetype: "audio/mp4",
+              ptt: true
+            },
+            {
+              quoted: sentMsg || quotedMsg
+            }
+          );
         }
       }
       app.db.brainrot[chatId] = {
@@ -575,7 +643,11 @@ _Gunakan perintah \`${prefix}brainrot\` untuk mencoba kuis kembali._`;
     } catch (error) {
       console.error("[Brainrot Quiz Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Brainrot Quiz Error: ${errMsg}`);
     }
   }

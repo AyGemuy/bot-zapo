@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/quotes/anime`,
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   VERSIONS: {
     v2: {
       name: "Anime Quotes V2",
@@ -46,7 +45,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -88,7 +90,10 @@ async function translateText(text, targetLang = "id") {
   }
 }
 async function fetchTTSBuffer(text, lang = "id") {
-  const cleanText = text.replace(/["“”\n]/g, " ").slice(0, 200).trim();
+  const cleanText = text
+    .replace(/["“”\n]/g, " ")
+    .slice(0, 200)
+    .trim();
   const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
   const res = await axios.get(url, {
     responseType: "arraybuffer",
@@ -102,29 +107,33 @@ async function fetchTTSBuffer(text, lang = "id") {
 export default {
   name: "animequote",
   aliases: ["animequotes", "kataanime", "quotesanime", "animquote"],
-  description: "Mendapatkan kutipan kata-kata anime dari berbagai versi, dilengkapi terjemahan & TTS audio.",
+  description:
+    "Mendapatkan kutipan kata-kata anime dari berbagai versi, dilengkapi terjemahan & TTS audio.",
   category: "Quotes",
   limit: true,
-  example: "animequote\nanimequote -v v2\nanimequote -v v3\nanimequote -v v4 -i 2\nanimequote -v v2 -i 1 --tr\nanimequote -v v2 -i 1 --tts",
+  example:
+    "animequote\nanimequote -v v2\nanimequote -v v3\nanimequote -v v4 -i 2\nanimequote -v v2 -i 1 --tr\nanimequote -v v2 -i 1 --tts",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["animequote", "animequotes", "kataanime", "quotesanime", "animquote"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["animequote", "animequotes", "kataanime", "quotesanime", "animquote"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Anime Quotes`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       let selectedVersion = null;
       if (flags.version) {
         selectedVersion = String(flags.version).toLowerCase();
@@ -146,22 +155,27 @@ Silakan tentukan versi basis data kutipan anime yang ingin Anda telusuri.
 └  ◦  *Versi 4* : Quotes mendalam & filosofis (List)
 
 Silakan pilih versi melalui menu tombol di bawah:`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 PILIH VERSI QUOTES",
-            sections: [{
-              title: "VERSI DATABASE",
-              rows: versionRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎲 Acak Quotes V3",
-            id: `${prefix}animequote -v v3`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 PILIH VERSI QUOTES",
+              sections: [
+                {
+                  title: "VERSI DATABASE",
+                  rows: versionRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎲 Acak Quotes V3",
+              id: `${prefix}animequote -v v3`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -179,11 +193,15 @@ Silakan pilih versi melalui menu tombol di bawah:`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -212,7 +230,11 @@ Silakan pilih versi melalui menu tombol di bawah:`;
         const itemRows = items.map((item, idx) => {
           const charName = item.character || "Unknown Character";
           const animeTitle = item.anime || item.series || "Anime Series";
-          const snippet = item.quote ? item.quote.length > 40 ? item.quote.slice(0, 37) + "..." : item.quote : "";
+          const snippet = item.quote
+            ? item.quote.length > 40
+              ? item.quote.slice(0, 37) + "..."
+              : item.quote
+            : "";
           return {
             title: `👤 ${charName.slice(0, 20)} (${animeTitle.slice(0, 15)})`,
             id: `${prefix}animequote -v ${versionKey} -i ${idx + 1}`,
@@ -227,22 +249,27 @@ Ditemukan ${items.length} kutipan anime pada sesi database ini.
 └  ◦  *Total* : ${items.length} Kutipan
 
 Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📂 DAFTAR QUOTES (${versionKey.toUpperCase()})`,
-            sections: [{
-              title: `PILIH DARI ${items.length} QUOTES`,
-              rows: itemRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔄 Muat List Baru",
-            id: `${prefix}animequote -v ${versionKey}`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📂 DAFTAR QUOTES (${versionKey.toUpperCase()})`,
+              sections: [
+                {
+                  title: `PILIH DARI ${items.length} QUOTES`,
+                  rows: itemRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔄 Muat List Baru",
+              id: `${prefix}animequote -v ${versionKey}`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -257,11 +284,15 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       let targetIdx = 0;
@@ -280,13 +311,17 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
           ttsText = await translateText(rawQuoteText, "id");
         }
         const audioBuffer = await fetchTTSBuffer(ttsText, langTarget);
-        await sock.sendMessage(ctx.id, {
-          audio: audioBuffer,
-          mimetype: "audio/mp4",
-          ptt: true
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: audioBuffer,
+            mimetype: "audio/mp4",
+            ptt: true
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
@@ -308,13 +343,15 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
       }
       formattedText += `\nSilakan pilih opsi di bawah untuk mendengarkan Voice Note (TTS) atau melihat kutipan lainnya:`;
       const currentIdxNum = targetIdx + 1;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗣️ Dengarkan TTS (VN)",
-          id: `${prefix}animequote -v ${versionKey} -i ${currentIdxNum} --tts`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗣️ Dengarkan TTS (VN)",
+            id: `${prefix}animequote -v ${versionKey} -i ${currentIdxNum} --tts`
+          })
+        }
+      ];
       if (!flags.translate) {
         buttons.push({
           name: "quick_reply",
@@ -352,20 +389,28 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
         await ctx.sendCta(formattedText, botFooter, buttons, options);
       } else {
         if (imageUrl) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: imageUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: imageUrl
+              },
+              caption: formattedText
             },
-            caption: formattedText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: formattedText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              text: formattedText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
@@ -375,7 +420,10 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }

@@ -1,19 +1,16 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
   DEFAULT_ANIME_VOICE: "anime-girl",
   DEFAULT_LANG: "english",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -48,7 +45,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -66,7 +65,12 @@ async function requestAnyToSpeech(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -77,10 +81,12 @@ async function requestAnyToSpeech(payload, senderId) {
 export default {
   name: "anytospeech",
   aliases: ["ttsv54", "tts54", "anitts", "animevoice", "ats"],
-  description: "Text-to-Speech AI AnyToSpeech (Anime & Multi-Language TTS v54) dengan Sesi & Full DB.",
+  description:
+    "Text-to-Speech AI AnyToSpeech (Anime & Multi-Language TTS v54) dengan Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "anytospeech --anime --list\nanytospeech Halo selamat pagi\nanytospeech --info\nanytospeech --reset",
+  example:
+    "anytospeech --anime --list\nanytospeech Halo selamat pagi\nanytospeech --info\nanytospeech --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -88,29 +94,44 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.anyToSpeech[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.anyToSpeech[senderId]) {
           delete app.db.anyToSpeech[senderId];
           saveDB();
         }
-        return ctx.reply(`– *A N Y  T O  S P E E C H*\n\n` + `┌ ◦ *Status* : Sesi karakter & model suara berhasil direset\n` + `│ ◦ *Default Mode* : Standard (${CONFIG.DEFAULT_VOICE})\n` + `└ ◦ *Action* : Ketik ${prefix}anytospeech --list untuk memilih karakter baru.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A N Y  T O  S P E E C H*\n\n` +
+            `┌ ◦ *Status* : Sesi karakter & model suara berhasil direset\n` +
+            `│ ◦ *Default Mode* : Standard (${CONFIG.DEFAULT_VOICE})\n` +
+            `└ ◦ *Action* : Ketik ${prefix}anytospeech --list untuk memilih karakter baru.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const isAnime = userSession ? userSession.anime : false;
-        const currentVoice = userSession?.voice || (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
+        const currentVoice =
+          userSession?.voice || (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
         const currentLang = userSession?.lang || CONFIG.DEFAULT_LANG;
-        return ctx.reply(`– *S T A T U S*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Mode* : ${isAnime ? "Anime / Famous Character" : "Standard Multi-Language"}\n` + `│ ◦ *Voice ID* : ${currentVoice}\n` + `│ ◦ *Display Name* : ${userSession?.name || currentVoice}\n` + `└ ◦ *Language* : ${currentLang}\n\n` + `_Ketik ${prefix}anytospeech <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Mode* : ${isAnime ? "Anime / Famous Character" : "Standard Multi-Language"}\n` +
+            `│ ◦ *Voice ID* : ${currentVoice}\n` +
+            `│ ◦ *Display Name* : ${userSession?.name || currentVoice}\n` +
+            `└ ◦ *Language* : ${currentLang}\n\n` +
+            `_Ketik ${prefix}anytospeech <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const isAnime = flags.anime === true || String(flags.anime) === "true";
@@ -127,22 +148,49 @@ export default {
         app.db.anyToSpeech[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *A N Y  T O  S P E E C H*\n\n` + `┌ ◦ *Model Voice* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Mode* : ${isAnime ? "Anime / Famous" : "Standard TTS"}\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}anytospeech <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A N Y  T O  S P E E C H*\n\n` +
+            `┌ ◦ *Model Voice* : ${newSession.name}\n` +
+            `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` +
+            `│ ◦ *Mode* : ${isAnime ? "Anime / Famous" : "Standard TTS"}\n` +
+            `│ ◦ *Language* : ${newSession.lang}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}anytospeech <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
-        const isAnime = flags.anime === true || String(flags.anime) === "true" || userSession?.anime && flags.anime === undefined;
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
+        const isAnime =
+          flags.anime === true ||
+          String(flags.anime) === "true" ||
+          (userSession?.anime && flags.anime === undefined);
         const selectedLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
-        const data = await requestAnyToSpeech({
-          action: "voice_list",
-          anime: isAnime,
-          lang: selectedLang
-        }, senderId);
+        const data = await requestAnyToSpeech(
+          {
+            action: "voice_list",
+            anime: isAnime,
+            lang: selectedLang
+          },
+          senderId
+        );
         const allVoices = Array.isArray(data?.result?.voices) ? data.result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat daftar suara\n` + `└ ◦ *Info* : Server AnyToSpeech v54 tidak merespons.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat daftar suara\n` +
+              `└ ◦ *Info* : Server AnyToSpeech v54 tidak merespons.\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -155,20 +203,35 @@ export default {
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Model suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Model suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         if (!pageItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Halaman kosong\n` + `└ ◦ *Info* : Halaman ${page} tidak memiliki data suara.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Halaman kosong\n` +
+              `└ ◦ *Info* : Halaman ${page} tidak memiliki data suara.\n\n` +
+              `${footer}`
+          );
         }
         const voiceRows = pageItems.map((v, i) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + i + 1;
           const voiceId = v.slug || v.voice;
           const displayName = v.display_name || voiceId;
-          const subInfo = v.description ? v.description.slice(0, 45) : v.gender || (isAnime ? "Anime Voice" : `Locale: ${v.lang || selectedLang}`);
+          const subInfo = v.description
+            ? v.description.slice(0, 45)
+            : v.gender || (isAnime ? "Anime Voice" : `Locale: ${v.lang || selectedLang}`);
           return {
             title: `${globalIdx}. ${displayName}`.slice(0, 24),
             id: `${prefix}anytospeech --setvoice "${voiceId}" --name "${displayName}" ${isAnime ? "--anime" : `--lang "${selectedLang}"`}`,
@@ -180,16 +243,20 @@ export default {
         if (!isAnime && selectedLang) baseCmd += ` --lang "${selectedLang}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL: ${isAnime ? "ANIME" : selectedLang.toUpperCase()} (Hal ${page}/${totalPages})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL: ${isAnime ? "ANIME" : selectedLang.toUpperCase()} (Hal ${page}/${totalPages})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -208,7 +275,15 @@ export default {
             })
           });
         }
-        const bodyText = `– *A N Y  T O  S P E E C H  -  L I S T*\n\n` + `┌ ◦ *Mode* : ${isAnime ? "Anime / Famous Character" : "Standard Multi-Language"}\n` + `│ ◦ *Language* : ${selectedLang}\n` + (searchQuery && searchQuery !== "true" ? `│ ◦ *Search* : "${searchQuery}"\n` : "") + `│ ◦ *Total* : ${matchedVoices.length} Model\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : AnyToSpeech (v54)\n\n` + `_Pilih model suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
+        const bodyText =
+          `– *A N Y  T O  S P E E C H  -  L I S T*\n\n` +
+          `┌ ◦ *Mode* : ${isAnime ? "Anime / Famous Character" : "Standard Multi-Language"}\n` +
+          `│ ◦ *Language* : ${selectedLang}\n` +
+          (searchQuery && searchQuery !== "true" ? `│ ◦ *Search* : "${searchQuery}"\n` : "") +
+          `│ ◦ *Total* : ${matchedVoices.length} Model\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : AnyToSpeech (v54)\n\n` +
+          `_Pilih model suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -233,16 +308,43 @@ export default {
         await ctx.react("✅");
         return;
       }
-      const isAnime = flags.anime !== undefined ? flags.anime === true || String(flags.anime) === "true" : userSession ? userSession.anime : false;
-      const selectedVoice = flags.voice || flags.slug || userSession?.voice || (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
+      const isAnime =
+        flags.anime !== undefined
+          ? flags.anime === true || String(flags.anime) === "true"
+          : userSession
+            ? userSession.anime
+            : false;
+      const selectedVoice =
+        flags.voice ||
+        flags.slug ||
+        userSession?.voice ||
+        (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
       const selectedLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *A N Y  T O  S P E E C H*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` + `│ ◦ *Mode* : ${isAnime ? "Anime" : "Standard"}\n` + `└ ◦ *Engine* : AnyToSpeech (v54)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Speak* : ${prefix}anytospeech <teks>\n` + `│ ◦ *List Anime* : ${prefix}anytospeech --anime --list\n` + `│ ◦ *List Standard* : ${prefix}anytospeech --lang english --list\n` + `│ ◦ *Search* : ${prefix}anytospeech --search <nama>\n` + `└ ◦ *Custom* : ${prefix}anytospeech <teks> --voice <voice_id>\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}anytospeech Konnichiwa minna-san, selamat datang!\n\n` + `${footer}`;
+        const helpText =
+          `– *A N Y  T O  S P E E C H*\n\n` +
+          `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` +
+          `│ ◦ *Mode* : ${isAnime ? "Anime" : "Standard"}\n` +
+          `└ ◦ *Engine* : AnyToSpeech (v54)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Speak* : ${prefix}anytospeech <teks>\n` +
+          `│ ◦ *List Anime* : ${prefix}anytospeech --anime --list\n` +
+          `│ ◦ *List Standard* : ${prefix}anytospeech --lang english --list\n` +
+          `│ ◦ *Search* : ${prefix}anytospeech --search <nama>\n` +
+          `└ ◦ *Custom* : ${prefix}anytospeech <teks> --voice <voice_id>\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}anytospeech Konnichiwa minna-san, selamat datang!\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 500) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas maksimal 500 karakter.\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas maksimal 500 karakter.\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -278,8 +380,17 @@ export default {
     } catch (error) {
       console.error("[AnyToSpeech TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan internal saat memproses suara.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "anytospeech"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan internal saat memproses suara.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "anytospeech"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

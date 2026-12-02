@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v45`,
   DEFAULT_VOICE: "id-ID-Standard-A",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -46,7 +43,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -87,7 +86,9 @@ async function requestVoxClone(payload, senderId) {
     return data;
   } catch (error) {
     if (payload.state) {
-      console.warn(`[VoxClone] Sesi state kedaluwarsa untuk user ${senderId}. Memulai auto-refresh sesi baru...`);
+      console.warn(
+        `[VoxClone] Sesi state kedaluwarsa untuk user ${senderId}. Memulai auto-refresh sesi baru...`
+      );
       delete payload.state;
       if (app.db.voxClone[senderId]) {
         app.db.voxClone[senderId].state = null;
@@ -118,7 +119,8 @@ async function requestVoxClone(payload, senderId) {
 export default {
   name: "voxclone",
   aliases: ["vox", "voxtts", "ttsv45", "gcloudtts"],
-  description: "Text-to-Speech AI VoxClone (Google Cloud TTS v45) dengan Auto Refresh Session & Full DB.",
+  description:
+    "Text-to-Speech AI VoxClone (Google Cloud TTS v45) dengan Auto Refresh Session & Full DB.",
   category: "AI",
   limit: true,
   example: "voxclone --search id-ID\nvoxclone Halo selamat pagi\nvoxclone --info\nvoxclone --reset",
@@ -129,27 +131,39 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.voxClone[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.voxClone[senderId]) {
           delete app.db.voxClone[senderId];
           saveDB();
         }
-        return ctx.reply(`– *V O X  C L O N E*\n\n` + `┌ ◦ *Status* : Sesi suara & token berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` + `└ ◦ *Action* : Ketik ${prefix}voxclone --search <query> untuk mencari suara.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *V O X  C L O N E*\n\n` +
+            `┌ ◦ *Status* : Sesi suara & token berhasil direset\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}voxclone --search <query> untuk mencari suara.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentVoice = userSession?.voice || CONFIG.DEFAULT_VOICE;
-        return ctx.reply(`– *S T A T U S*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Voice* : ${currentVoice}\n` + `└ ◦ *Session State* : ${userSession?.state ? "Active (Auto-Refresh)" : "Not Generated"}\n\n` + `_Ketik ${prefix}voxclone <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Voice* : ${currentVoice}\n` +
+            `└ ◦ *Session State* : ${userSession?.state ? "Active (Auto-Refresh)" : "Not Generated"}\n\n` +
+            `_Ketik ${prefix}voxclone <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const voiceName = String(flags.setvoice);
@@ -161,31 +175,67 @@ export default {
         app.db.voxClone[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *V O X  C L O N E*\n\n` + `┌ ◦ *Voice* : ${newSession.voice}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}voxclone <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *V O X  C L O N E*\n\n` +
+            `┌ ◦ *Voice* : ${newSession.voice}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}voxclone <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "id-ID";
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "id-ID";
         await ctx.react("⏳");
-        const data = await requestVoxClone({
-          action: "voice_list"
-        }, senderId);
+        const data = await requestVoxClone(
+          {
+            action: "voice_list"
+          },
+          senderId
+        );
         const allVoices = Array.isArray(data?.result) ? data.result : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat daftar suara\n` + `└ ◦ *Info* : Server VoxClone tidak merespons.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat daftar suara\n` +
+              `└ ◦ *Info* : Server VoxClone tidak merespons.\n\n` +
+              `${footer}`
+          );
         }
         const filterKeyword = String(searchQuery).toLowerCase();
-        const matchedVoices = allVoices.filter(v => typeof v === "string" && v.toLowerCase().includes(filterKeyword));
+        const matchedVoices = allVoices.filter(
+          v => typeof v === "string" && v.toLowerCase().includes(filterKeyword)
+        );
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Model suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Model suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         if (!pageItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Halaman kosong\n` + `└ ◦ *Info* : Halaman ${page} tidak memiliki data suara.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Halaman kosong\n` +
+              `└ ◦ *Info* : Halaman ${page} tidak memiliki data suara.\n\n` +
+              `${footer}`
+          );
         }
         const voiceRows = pageItems.map((voiceName, i) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + i + 1;
@@ -199,16 +249,20 @@ export default {
           };
         });
         const baseCmd = `${prefix}voxclone --search "${searchQuery}"`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL SUARA (${pageItems.length})`,
-            sections: [{
-              title: `HASIL FILTER: ${searchQuery.toUpperCase()} (Hal ${page}/${totalPages})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `HASIL FILTER: ${searchQuery.toUpperCase()} (Hal ${page}/${totalPages})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -227,7 +281,13 @@ export default {
             })
           });
         }
-        const bodyText = `– *V O X  C L O N E  -  S E A R C H*\n\n` + `┌ ◦ *Query* : "${searchQuery}"\n` + `│ ◦ *Total* : ${matchedVoices.length} Model\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Google Cloud TTS (v45)\n\n` + `_Pilih model suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
+        const bodyText =
+          `– *V O X  C L O N E  -  S E A R C H*\n\n` +
+          `┌ ◦ *Query* : "${searchQuery}"\n` +
+          `│ ◦ *Total* : ${matchedVoices.length} Model\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : Google Cloud TTS (v45)\n\n` +
+          `_Pilih model suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -255,7 +315,17 @@ export default {
       const selectedVoice = flags.voice || flags.name || userSession?.voice || CONFIG.DEFAULT_VOICE;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *V O X  C L O N E*\n\n` + `┌ ◦ *Active Voice* : ${selectedVoice}\n` + `└ ◦ *Engine* : Google Cloud TTS (v45)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Speak* : ${prefix}voxclone <teks>\n` + `│ ◦ *Search* : ${prefix}voxclone --search <kata_kunci>\n` + `└ ◦ *Custom* : ${prefix}voxclone <teks> --voice <voice_id>\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}voxclone Halo semuanya selamat datang!\n\n` + `${footer}`;
+        const helpText =
+          `– *V O X  C L O N E*\n\n` +
+          `┌ ◦ *Active Voice* : ${selectedVoice}\n` +
+          `└ ◦ *Engine* : Google Cloud TTS (v45)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Speak* : ${prefix}voxclone <teks>\n` +
+          `│ ◦ *Search* : ${prefix}voxclone --search <kata_kunci>\n` +
+          `└ ◦ *Custom* : ${prefix}voxclone <teks> --voice <voice_id>\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}voxclone Halo semuanya selamat datang!\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -288,8 +358,17 @@ export default {
     } catch (error) {
       console.error("[VoxClone TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan internal saat memproses suara.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "voxclone"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan internal saat memproses suara.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "voxclone"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

@@ -1,51 +1,57 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-const DUNGEON_MONSTERS = [{
-  name: "Goblin Thief",
-  hp: 110,
-  atk: 18,
-  def: 6,
-  exp: 40,
-  money: 1200,
-  ore: "coal",
-  crate: "common"
-}, {
-  name: "Orc Berserker",
-  hp: 240,
-  atk: 35,
-  def: 12,
-  exp: 85,
-  money: 2500,
-  ore: "iron",
-  crate: "uncommon"
-}, {
-  name: "Undead Knight",
-  hp: 380,
-  atk: 52,
-  def: 22,
-  exp: 170,
-  money: 4500,
-  ore: "gold",
-  crate: "uncommon"
-}, {
-  name: "Lava Golem",
-  hp: 600,
-  atk: 72,
-  def: 35,
-  exp: 320,
-  money: 8e3,
-  ore: "diamond",
-  crate: "legendary"
-}, {
-  name: "Ancient Wyvern",
-  hp: 1e3,
-  atk: 105,
-  def: 55,
-  exp: 650,
-  money: 2e4,
-  ore: "platinum",
-  crate: "mythic"
-}];
+const DUNGEON_MONSTERS = [
+  {
+    name: "Goblin Thief",
+    hp: 110,
+    atk: 18,
+    def: 6,
+    exp: 40,
+    money: 1200,
+    ore: "coal",
+    crate: "common"
+  },
+  {
+    name: "Orc Berserker",
+    hp: 240,
+    atk: 35,
+    def: 12,
+    exp: 85,
+    money: 2500,
+    ore: "iron",
+    crate: "uncommon"
+  },
+  {
+    name: "Undead Knight",
+    hp: 380,
+    atk: 52,
+    def: 22,
+    exp: 170,
+    money: 4500,
+    ore: "gold",
+    crate: "uncommon"
+  },
+  {
+    name: "Lava Golem",
+    hp: 600,
+    atk: 72,
+    def: 35,
+    exp: 320,
+    money: 8e3,
+    ore: "diamond",
+    crate: "legendary"
+  },
+  {
+    name: "Ancient Wyvern",
+    hp: 1e3,
+    atk: 105,
+    def: 55,
+    exp: 650,
+    money: 2e4,
+    ore: "platinum",
+    crate: "mythic"
+  }
+];
 const SESSION_TIMEOUT = 2 * 60 * 1e3;
 
 function getEquipmentStats(user) {
@@ -147,10 +153,7 @@ async function renderAdventureUI(sock, ctx, session, battleLog = "", quotedMsg =
   const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
   const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
-  const {
-    bonusAtk,
-    bonusDef
-  } = getEquipmentStats(user);
+  const { bonusAtk, bonusDef } = getEquipmentStats(user);
   const totalAtk = (user.atk || 10) + bonusAtk;
   const totalDef = (user.def || 5) + bonusDef;
   const text = `–  *D U N G E O N  R A I D*
@@ -171,31 +174,36 @@ Pertarungan aktif di Dungeon Floor ${session.floor}.
 └  ◦  *Stats* : ${session.monster.atk} ATK | ${session.monster.def} DEF
 
 ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindakan tempur Anda melalui tombol di bawah.`;
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🗡️ Serang Fisik",
-      id: `${prefix}adv serang`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔮 Skill Sihir (20 MP)",
-      id: `${prefix}adv sihir`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🧪 Minum Potion",
-      id: `${prefix}adv heal`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏃 Kabur",
-      id: `${prefix}adv kabur`
-    })
-  }];
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🗡️ Serang Fisik",
+        id: `${prefix}adv serang`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔮 Skill Sihir (20 MP)",
+        id: `${prefix}adv sihir`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🧪 Minum Potion",
+        id: `${prefix}adv heal`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏃 Kabur",
+        id: `${prefix}adv kabur`
+      })
+    }
+  ];
   const options = {
     image: bannerImage,
     title: `✦ Dungeon Floor ${session.floor} • Battle ✦`,
@@ -216,14 +224,18 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
   if (typeof ctx.sendCta === "function") {
     return await ctx.sendCta(text, botFooter, buttons, options);
   }
-  return await sock.sendMessage(ctx.id, {
-    image: {
-      url: bannerImage
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      image: {
+        url: bannerImage
+      },
+      caption: text
     },
-    caption: text
-  }, {
-    quoted: quotedMsg || ctx.msg
-  });
+    {
+      quoted: quotedMsg || ctx.msg
+    }
+  );
 }
 export default {
   name: "adventure",
@@ -231,10 +243,7 @@ export default {
   description: "Menjelajahi dungeon bersesi dan bertarung dengan monster (database session)",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -254,14 +263,15 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
       const botFooter = app.config?.footer || `${botName} • Dungeon Raid`;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const userName = user.name || ctx.pushname || sender.split("@")[0];
-      if (["serang", "attack", "sihir", "magic", "heal", "potion", "kabur", "run"].some(cmd => raw.endsWith(cmd))) {
+      if (
+        ["serang", "attack", "sihir", "magic", "heal", "potion", "kabur", "run"].some(cmd =>
+          raw.endsWith(cmd)
+        )
+      ) {
         const action = raw.replace(/^[.!/#]?\s*(adv|adventure|dungeon|raid)\s*/i, "").trim();
         const session = user.adventureSession;
         ensureUserInventory(user);
-        const {
-          bonusAtk,
-          bonusDef
-        } = getEquipmentStats(user);
+        const { bonusAtk, bonusDef } = getEquipmentStats(user);
         const totalAtk = (user.atk || 10) + bonusAtk;
         const totalDef = (user.def || 5) + bonusDef;
         let log = "";
@@ -275,7 +285,12 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
 Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
         }
         if (action === "heal" || action === "potion") {
-          if ((user.inventory.drink.elixir || 0) > 0 || (user.inventory.drink.herbal_tea || 0) > 0 || (user.inventory.food.grilled_fish || 0) > 0 || (user.inventory.food.bread || 0) > 0) {
+          if (
+            (user.inventory.drink.elixir || 0) > 0 ||
+            (user.inventory.drink.herbal_tea || 0) > 0 ||
+            (user.inventory.food.grilled_fish || 0) > 0 ||
+            (user.inventory.food.bread || 0) > 0
+          ) {
             let healVal = 40;
             if ((user.inventory.drink.elixir || 0) > 0) {
               user.inventory.drink.elixir -= 1;
@@ -298,7 +313,9 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
         }
         if (action === "sihir" || action === "magic") {
           if (user.mana < 20) {
-            return ctx.reply("❌ Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)");
+            return ctx.reply(
+              "❌ Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)"
+            );
           }
           user.mana -= 20;
           const magicDmg = Math.max(15, Math.floor(totalAtk * 1.7 + Math.random() * 25));
@@ -306,7 +323,10 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
           log += `🔮 Serangan Sihir Suci menghasilkan *${magicDmg} DMG*! `;
         }
         if (action === "serang" || action === "attack") {
-          const dmg = Math.max(8, Math.floor(totalAtk - session.monster.def * .35 + Math.random() * 12));
+          const dmg = Math.max(
+            8,
+            Math.floor(totalAtk - session.monster.def * 0.35 + Math.random() * 12)
+          );
           session.monsterHp -= dmg;
           log += `🗡️ Tebasan pedangmu menghasilkan *${dmg} DMG*! `;
         }
@@ -317,7 +337,8 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
           user.money += m.money;
           if (m.ore) user.inventory.ores[m.ore] = (user.inventory.ores[m.ore] || 0) + 1;
           if (m.crate) user.inventory.crate[m.crate] = (user.inventory.crate[m.crate] || 0) + 1;
-          if (Math.random() < .5) user.inventory.nature.leather = (user.inventory.nature.leather || 0) + 1;
+          if (Math.random() < 0.5)
+            user.inventory.nature.leather = (user.inventory.nature.leather || 0) + 1;
           const lvlResult = checkLevelUp(user);
           db.write(app.db);
           await ctx.react("🏆");
@@ -344,25 +365,29 @@ Selamat, level karakter naik ke *Lv. ${lvlResult.newLevel}*!
 HP dan Mana telah dipulihkan penuh.\n\n`;
           }
           winText += `Gunakan tombol di bawah untuk bertualang kembali atau beristirahat.`;
-          const winButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "⚔️ Bertualang Lagi",
-              id: `${prefix}adv`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "⛺ Berkemah (Rest)",
-              id: `${prefix}rest`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎒 Cek Inventory",
-              id: `${prefix}inv`
-            })
-          }];
+          const winButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "⚔️ Bertualang Lagi",
+                id: `${prefix}adv`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "⛺ Berkemah (Rest)",
+                id: `${prefix}rest`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎒 Cek Inventory",
+                id: `${prefix}inv`
+              })
+            }
+          ];
           const options = {
             image: bannerImage,
             title: `✦ Dungeon Victory • ${m.name} ✦`,
@@ -384,22 +409,29 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
           if (typeof ctx.sendCta === "function") {
             return await ctx.sendCta(winText, botFooter, winButtons, options);
           }
-          return await sock.sendMessage(ctx.id, {
-            image: {
-              url: bannerImage
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: bannerImage
+              },
+              caption: winText
             },
-            caption: winText
-          }, {
-            quoted: msg
-          });
+            {
+              quoted: msg
+            }
+          );
         }
-        const enemyDmg = Math.max(5, Math.floor(session.monster.atk - totalDef * .45 + Math.random() * 10));
+        const enemyDmg = Math.max(
+          5,
+          Math.floor(session.monster.atk - totalDef * 0.45 + Math.random() * 10)
+        );
         user.hp = Math.max(0, user.hp - enemyDmg);
         log += `\n👹 ${session.monster.name} membalas serangan sebesar *${enemyDmg} DMG*!`;
         if (user.hp <= 0) {
           const monsterName = session.monster.name;
           delete user.adventureSession;
-          user.hp = Math.floor(user.hpMax * .25);
+          user.hp = Math.floor(user.hpMax * 0.25);
           const penaltyExp = Math.min(user.exp, 60);
           user.exp -= penaltyExp;
           db.write(app.db);
@@ -436,7 +468,13 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
           delete user.adventureSession;
           db.write(app.db);
         } else {
-          return await renderAdventureUI(sock, ctx, user.adventureSession, "Pertarunganmu masih aktif di dungeon!", msg);
+          return await renderAdventureUI(
+            sock,
+            ctx,
+            user.adventureSession,
+            "Pertarunganmu masih aktif di dungeon!",
+            msg
+          );
         }
       }
       if (user.hp < 30) {
@@ -455,7 +493,7 @@ Gunakan *${prefix}rest* untuk beristirahat atau *${prefix}use* untuk mengonsumsi
       if (lastCooldown && now - lastCooldown < COOLDOWN) {
         const sisa = COOLDOWN - (now - lastCooldown);
         const m = Math.floor(sisa / 6e4);
-        const s = Math.floor(sisa % 6e4 / 1e3);
+        const s = Math.floor((sisa % 6e4) / 1e3);
         const cdText = `–  *C O O L D O W N*
 
 Tubuhmu masih memulihkan stamina sehabis berpetualang.
@@ -478,7 +516,13 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       user.cooldown.dungeon = now;
       db.write(app.db);
       await ctx.react("⚔️");
-      await renderAdventureUI(sock, ctx, user.adventureSession, `Kamu melangkah ke lantai ${floorIdx + 1} dan dihadang oleh *${monster.name}*!`, msg);
+      await renderAdventureUI(
+        sock,
+        ctx,
+        user.adventureSession,
+        `Kamu melangkah ke lantai ${floorIdx + 1} dan dihadang oleh *${monster.name}*!`,
+        msg
+      );
     } catch (err) {
       console.error("[Adventure Exec Error]:", err);
       ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);

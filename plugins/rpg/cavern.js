@@ -2,47 +2,53 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { renderHtml } from "../../core/render.js";
-const VEIN_TYPES = [{
-  id: "iron_cluster",
-  name: "Urat Besi Murni",
-  icon: "⛓️",
-  drop: "iron",
-  qty: [2, 5],
-  exp: 25,
-  danger: 0
-}, {
-  id: "gold_seam",
-  name: "Lapisan Emas Berkilau",
-  icon: "🪙",
-  drop: "gold",
-  qty: [2, 4],
-  exp: 50,
-  danger: 10
-}, {
-  id: "geode_diamond",
-  name: "Geoda Berlian Purba",
-  icon: "💎",
-  drop: "diamond",
-  qty: [1, 2],
-  exp: 120,
-  danger: 25
-}, {
-  id: "platinum_fossil",
-  name: "Batuan Inti Platinum",
-  icon: "💠",
-  drop: "platinum",
-  qty: [1, 1],
-  exp: 250,
-  danger: 35
-}, {
-  id: "ancient_chest",
-  name: "Peti Harta Karun Tertimbun",
-  icon: "📦",
-  drop: "crate",
-  crateType: "uncommon",
-  exp: 80,
-  danger: 15
-}];
+const VEIN_TYPES = [
+  {
+    id: "iron_cluster",
+    name: "Urat Besi Murni",
+    icon: "⛓️",
+    drop: "iron",
+    qty: [2, 5],
+    exp: 25,
+    danger: 0
+  },
+  {
+    id: "gold_seam",
+    name: "Lapisan Emas Berkilau",
+    icon: "🪙",
+    drop: "gold",
+    qty: [2, 4],
+    exp: 50,
+    danger: 10
+  },
+  {
+    id: "geode_diamond",
+    name: "Geoda Berlian Purba",
+    icon: "💎",
+    drop: "diamond",
+    qty: [1, 2],
+    exp: 120,
+    danger: 25
+  },
+  {
+    id: "platinum_fossil",
+    name: "Batuan Inti Platinum",
+    icon: "💠",
+    drop: "platinum",
+    qty: [1, 1],
+    exp: 250,
+    danger: 35
+  },
+  {
+    id: "ancient_chest",
+    name: "Peti Harta Karun Tertimbun",
+    icon: "📦",
+    drop: "crate",
+    crateType: "uncommon",
+    exp: 80,
+    danger: 15
+  }
+];
 
 function generateCavernHTML(data) {
   const {
@@ -70,7 +76,11 @@ function generateCavernHTML(data) {
       </div>
     `;
   });
-  const oresDisplay = Object.entries(minecart.ores || {}).filter(([_, q]) => q > 0).map(([k, q]) => `<span>💎 ${q}x ${k.toUpperCase()}</span>`).join(" ") || "<i>(Gerobak Kosong)</i>";
+  const oresDisplay =
+    Object.entries(minecart.ores || {})
+      .filter(([_, q]) => q > 0)
+      .map(([k, q]) => `<span>💎 ${q}x ${k.toUpperCase()}</span>`)
+      .join(" ") || "<i>(Gerobak Kosong)</i>";
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -323,17 +333,25 @@ function generateThreeVeins(depth) {
   const pool = [...VEIN_TYPES];
   return [0, 1, 2].map(() => {
     const roll = Math.random();
-    if (depth >= 4 && roll < .25) return pool[3];
-    if (depth >= 2 && roll < .45) return pool[2];
-    if (roll < .7) return pool[1];
+    if (depth >= 4 && roll < 0.25) return pool[3];
+    if (depth >= 2 && roll < 0.45) return pool[2];
+    if (roll < 0.7) return pool[1];
     return pool[0];
   });
 }
 async function renderCavernHUD(user, session, userName, statusMsg = "") {
   const hasDiaPickaxe = (user.inventory?.tools?.pickaxe_diamond || 0) > 0;
   const hasIronPickaxe = (user.inventory?.tools?.pickaxe_iron || 0) > 0;
-  const pickaxeName = hasDiaPickaxe ? "Diamond Pickaxe" : hasIronPickaxe ? "Iron Pickaxe" : "Tangan Kosong";
-  const pickaxeBonus = hasDiaPickaxe ? "+120% Bonus Yield" : hasIronPickaxe ? "+50% Bonus Yield" : "Yield Dasar (1x)";
+  const pickaxeName = hasDiaPickaxe
+    ? "Diamond Pickaxe"
+    : hasIronPickaxe
+      ? "Iron Pickaxe"
+      : "Tangan Kosong";
+  const pickaxeBonus = hasDiaPickaxe
+    ? "+120% Bonus Yield"
+    : hasIronPickaxe
+      ? "+50% Bonus Yield"
+      : "Yield Dasar (1x)";
   const html = generateCavernHTML({
     playerName: userName,
     depth: session.depth,
@@ -347,13 +365,12 @@ async function renderCavernHUD(user, session, userName, statusMsg = "") {
   });
   return await renderHtmlToImage(html);
 }
-async function sendCavernCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendCavernCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Deep Mine Cavern`;
   const formattedButtons = buttons.map(b => {
@@ -419,35 +436,57 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
     const finalQty = Math.max(1, Math.round(baseQty * toolMultiplier));
     session.minecart.ores[vein.drop] = (session.minecart.ores[vein.drop] || 0) + finalQty;
     session.minecart.exp += vein.exp;
-    let log = `⛏️ *@${sender.split("@")[0]}* menghantam ${vein.name}!\n` + `📦 Diperoleh: *+${finalQty}x ${vein.drop.toUpperCase()}* & +${vein.exp} XP ke dalam gerobak.\n`;
+    let log =
+      `⛏️ *@${sender.split("@")[0]}* menghantam ${vein.name}!\n` +
+      `📦 Diperoleh: *+${finalQty}x ${vein.drop.toUpperCase()}* & +${vein.exp} XP ke dalam gerobak.\n`;
     if (Math.random() * 100 < vein.danger) {
       const dmg = 15;
       user.hp = Math.max(1, (user.hp || 100) - dmg);
       log += `⚠️ *Gua Runtuh!* Serpihan stalaktit menimpamu sebesar -${dmg} HP (Sisa: ${user.hp}/${user.hpMax}).\n`;
     }
     if (session.stamina <= 0) {
-      return await claimMinecart(sock, ctx, sender, user, session, prefix, userName, "Oksigen dan stamina telah menipis. Kamu otomatis kembali ke permukaan membawa muatan!");
+      return await claimMinecart(
+        sock,
+        ctx,
+        sender,
+        user,
+        session,
+        prefix,
+        userName,
+        "Oksigen dan stamina telah menipis. Kamu otomatis kembali ke permukaan membawa muatan!"
+      );
     }
     session.depth += 1;
     session.veins = generateThreeVeins(session.depth);
     saveDB();
-    const hud = await renderCavernHUD(user, session, userName, `Berhasil menambang urat #${targetVein + 1}. Masuk ke kedalaman ${session.depth * 45}m!`);
-    const buttons = [{
-      display_text: "⛏️ Gali Urat #1",
-      id: `${prefix}cavern dig 1`
-    }, {
-      display_text: "⛏️ Gali Urat #2",
-      id: `${prefix}cavern dig 2`
-    }, {
-      display_text: "⛏️ Gali Urat #3",
-      id: `${prefix}cavern dig 3`
-    }, {
-      display_text: "🧨 Ledakkan Dinamit",
-      id: `${prefix}cavern dynamite`
-    }, {
-      display_text: "🛒 Angkut ke Permukaan",
-      id: `${prefix}cavern claim`
-    }];
+    const hud = await renderCavernHUD(
+      user,
+      session,
+      userName,
+      `Berhasil menambang urat #${targetVein + 1}. Masuk ke kedalaman ${session.depth * 45}m!`
+    );
+    const buttons = [
+      {
+        display_text: "⛏️ Gali Urat #1",
+        id: `${prefix}cavern dig 1`
+      },
+      {
+        display_text: "⛏️ Gali Urat #2",
+        id: `${prefix}cavern dig 2`
+      },
+      {
+        display_text: "⛏️ Gali Urat #3",
+        id: `${prefix}cavern dig 3`
+      },
+      {
+        display_text: "🧨 Ledakkan Dinamit",
+        id: `${prefix}cavern dynamite`
+      },
+      {
+        display_text: "🛒 Angkut ke Permukaan",
+        id: `${prefix}cavern claim`
+      }
+    ];
     return await sendCavernCTA(sock, ctx, ctx.id, {
       text: `${log}\nKedalaman bertambah menjadi *${session.depth * 45} Meter*.\nPilih urat galian berikutnya atau angkut hasil galian:`,
       buttons: buttons,
@@ -458,7 +497,9 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
   if (action === "dynamite" || action === "ledakkan") {
     const coalOwned = user.inventory?.ores?.coal || 0;
     if (coalOwned < 2) {
-      return ctx.reply(`❌ Batu bara tidak cukup! Butuh *2x Coal* untuk meracik dinamit (Milikmu: ${coalOwned}x).\nDapatkan batu bara dari tambang biasa via *${prefix}mine*!`);
+      return ctx.reply(
+        `❌ Batu bara tidak cukup! Butuh *2x Coal* untuk meracik dinamit (Milikmu: ${coalOwned}x).\nDapatkan batu bara dari tambang biasa via *${prefix}mine*!`
+      );
     }
     user.inventory.ores.coal -= 2;
     let dynamiteLog = `💥 *KABOOOM!* Dinamit berdaya ledak tinggi menghancurkan seluruh dinding gua!\n`;
@@ -472,17 +513,26 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
     session.depth += 2;
     session.veins = generateThreeVeins(session.depth);
     saveDB();
-    const hud = await renderCavernHUD(user, session, userName, "Ledakan dahsyat membuka lorong gua sedalam 90 meter lebih dalam!");
-    const buttons = [{
-      display_text: "⛏️ Lanjut Gali Urat #1",
-      id: `${prefix}cavern dig 1`
-    }, {
-      display_text: "⛏️ Lanjut Gali Urat #2",
-      id: `${prefix}cavern dig 2`
-    }, {
-      display_text: "🛒 Angkut ke Permukaan",
-      id: `${prefix}cavern claim`
-    }];
+    const hud = await renderCavernHUD(
+      user,
+      session,
+      userName,
+      "Ledakan dahsyat membuka lorong gua sedalam 90 meter lebih dalam!"
+    );
+    const buttons = [
+      {
+        display_text: "⛏️ Lanjut Gali Urat #1",
+        id: `${prefix}cavern dig 1`
+      },
+      {
+        display_text: "⛏️ Lanjut Gali Urat #2",
+        id: `${prefix}cavern dig 2`
+      },
+      {
+        display_text: "🛒 Angkut ke Permukaan",
+        id: `${prefix}cavern claim`
+      }
+    ];
     return await sendCavernCTA(sock, ctx, ctx.id, {
       text: `${dynamiteLog}\nLorong terbuka menembus kedalaman *${session.depth * 45} Meter*!`,
       buttons: buttons,
@@ -491,7 +541,16 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
     });
   }
   if (action === "claim" || action === "angkut" || action === "keluar") {
-    return await claimMinecart(sock, ctx, sender, user, session, prefix, userName, "Ekspedisi selesai! Seluruh mineral berhasil dibawa keluar dengan selamat.");
+    return await claimMinecart(
+      sock,
+      ctx,
+      sender,
+      user,
+      session,
+      prefix,
+      userName,
+      "Ekspedisi selesai! Seluruh mineral berhasil dibawa keluar dengan selamat."
+    );
   }
 }
 async function claimMinecart(sock, ctx, sender, user, session, prefix, userName, reasonText) {
@@ -505,15 +564,27 @@ async function claimMinecart(sock, ctx, sender, user, session, prefix, userName,
   const depthReached = session.depth * 45;
   delete app.db.cavern[sender];
   saveDB();
-  const mineralsList = Object.entries(cart.ores).map(([k, v]) => `• ${v}x ${k.toUpperCase()}`).join("\n") || "• Tidak ada mineral terkumpul.";
-  const exitText = `🛒 *HASIL EKSPEDISI GUA BAWAH TANAH* 🛒\n\n` + `${reasonText}\n\n` + `┌  ◦  *Kedalaman Akhir* : ${depthReached} Meter\n` + `├  ◦  *Total EXP Didapat* : +${cart.exp} XP\n` + `└  ◦  *Mineral Terangkut* :\n${mineralsList}\n\n` + `Semua mineral telah tersimpan di tas inventaris (*${prefix}inv*) dan siap ditempa di pandai besi (*${prefix}forge*)!`;
-  const exitButtons = [{
-    display_text: "🎒 Buka Inventory",
-    id: `${prefix}inv`
-  }, {
-    display_text: "🔥 Tempa Mineral (.forge)",
-    id: `${prefix}forge`
-  }];
+  const mineralsList =
+    Object.entries(cart.ores)
+      .map(([k, v]) => `• ${v}x ${k.toUpperCase()}`)
+      .join("\n") || "• Tidak ada mineral terkumpul.";
+  const exitText =
+    `🛒 *HASIL EKSPEDISI GUA BAWAH TANAH* 🛒\n\n` +
+    `${reasonText}\n\n` +
+    `┌  ◦  *Kedalaman Akhir* : ${depthReached} Meter\n` +
+    `├  ◦  *Total EXP Didapat* : +${cart.exp} XP\n` +
+    `└  ◦  *Mineral Terangkut* :\n${mineralsList}\n\n` +
+    `Semua mineral telah tersimpan di tas inventaris (*${prefix}inv*) dan siap ditempa di pandai besi (*${prefix}forge*)!`;
+  const exitButtons = [
+    {
+      display_text: "🎒 Buka Inventory",
+      id: `${prefix}inv`
+    },
+    {
+      display_text: "🔥 Tempa Mineral (.forge)",
+      id: `${prefix}forge`
+    }
+  ];
   return await sendCavernCTA(sock, ctx, ctx.id, {
     text: exitText,
     buttons: exitButtons,
@@ -526,15 +597,18 @@ export default {
   description: "Menggali terowongan tambang bawah tanah interaktif dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?cavern\s+(dig|gali|dynamite|ledakkan|claim|angkut|keluar)/i.test(text)) {
         return await handleCavernAction(sock, ctx, msg, sender, text);
       }
@@ -551,10 +625,14 @@ export default {
       cleanExpiredSessions(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 20) {
-        return ctx.reply(`❌ Darahmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Beristirahatlah dengan *${prefix}rest* sebelum masuk ke gua berbahaya!`);
+        return ctx.reply(
+          `❌ Darahmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Beristirahatlah dengan *${prefix}rest* sebelum masuk ke gua berbahaya!`
+        );
       }
       if (app.db.cavern[sender]) {
-        return ctx.reply(`⚠️ Kamu sedang berada di dalam gua tambang! Ketik *${prefix}cavern dig 1* untuk menggali atau *${prefix}cavern claim* untuk naik ke permukaan.`);
+        return ctx.reply(
+          `⚠️ Kamu sedang berada di dalam gua tambang! Ketik *${prefix}cavern dig 1* untuk menggali atau *${prefix}cavern claim* untuk naik ke permukaan.`
+        );
       }
       app.db.cavern[sender] = {
         sessionId: Date.now(),
@@ -569,21 +647,36 @@ export default {
         expireTime: Date.now() + 18e4
       };
       saveDB();
-      const hud = await renderCavernHUD(user, app.db.cavern[sender], userName, "Memasuki pintu masuk gua bawah tanah...");
-      const startButtons = [{
-        display_text: "⛏️ Gali Urat #1",
-        id: `${prefix}cavern dig 1`
-      }, {
-        display_text: "⛏️ Gali Urat #2",
-        id: `${prefix}cavern dig 2`
-      }, {
-        display_text: "⛏️ Gali Urat #3",
-        id: `${prefix}cavern dig 3`
-      }, {
-        display_text: "🛒 Angkut Keluar",
-        id: `${prefix}cavern claim`
-      }];
-      const introText = `⛏️ *PINTU GUA TAMBANG PURBA TERBUKA!* ⛏️\n\n` + `Petualang @${userName} menyalakan lentera dan melangkah masuk ke dalam perut bumi.\n` + `• Kedalaman Awal: 45 Meter\n` + `• Stamina/Oksigen: 100%\n\n` + `_Pilih urat mineral di hadapanmu untuk mulai menggali:_`;
+      const hud = await renderCavernHUD(
+        user,
+        app.db.cavern[sender],
+        userName,
+        "Memasuki pintu masuk gua bawah tanah..."
+      );
+      const startButtons = [
+        {
+          display_text: "⛏️ Gali Urat #1",
+          id: `${prefix}cavern dig 1`
+        },
+        {
+          display_text: "⛏️ Gali Urat #2",
+          id: `${prefix}cavern dig 2`
+        },
+        {
+          display_text: "⛏️ Gali Urat #3",
+          id: `${prefix}cavern dig 3`
+        },
+        {
+          display_text: "🛒 Angkut Keluar",
+          id: `${prefix}cavern claim`
+        }
+      ];
+      const introText =
+        `⛏️ *PINTU GUA TAMBANG PURBA TERBUKA!* ⛏️\n\n` +
+        `Petualang @${userName} menyalakan lentera dan melangkah masuk ke dalam perut bumi.\n` +
+        `• Kedalaman Awal: 45 Meter\n` +
+        `• Stamina/Oksigen: 100%\n\n` +
+        `_Pilih urat mineral di hadapanmu untuk mulai menggali:_`;
       await sendCavernCTA(sock, ctx, ctx.id, {
         text: introText,
         buttons: startButtons,

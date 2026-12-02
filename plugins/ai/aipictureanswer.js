@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseImageUrl(input = "") {
@@ -46,17 +43,19 @@ function parseLatexExpressions(text = "") {
 }
 async function solvePictureProblem(imageUrl) {
   try {
-    const {
-      data
-    } = await axios.post(API_URL, {
-      image: imageUrl
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const { data } = await axios.post(
+      API_URL,
+      {
+        image: imageUrl
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
     return data;
   } catch (err) {
     console.error("[AiPictureAnswer solvePictureProblem Error]:", err?.message || err);
@@ -76,7 +75,17 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["aipictureanswer", "jawabsoal", "solvegambar", "aipic", "aianswer", "tanyasoal", "homework"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          [
+            "aipictureanswer",
+            "jawabsoal",
+            "solvegambar",
+            "aipic",
+            "aianswer",
+            "tanyasoal",
+            "homework"
+          ].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -88,15 +97,18 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const directUrl = parseImageUrl(rawText) || parseImageUrl(ctx.quoted?.text || "");
       if (!isMedia && !directUrl) {
-        return ctx.reply(`–  *A I  P I C T U R E  A N S W E R*
+        return ctx.reply(
+          `–  *A I  P I C T U R E  A N S W E R*
 
 Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soal (Auto Render Rumus Matematika via AIRich Builder).
 
 ┌  ◦  *Kirim Foto*  : Kirim gambar soal dengan caption \`${prefix}jawabsoal\`
 ├  ◦  *Balas Foto*  : Reply foto soal yang ada dengan \`${prefix}jawabsoal\`
-└  ◦  *Pakai Link*  : \`${prefix}jawabsoal https://example.com/soal.jpg\``, {
-          quoted: quotedMsg
-        });
+└  ◦  *Pakai Link*  : \`${prefix}jawabsoal https://example.com/soal.jpg\``,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       let targetImageUrl = directUrl;
@@ -123,12 +135,19 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
         const errMsg = data?.error || "Gagal mendapatkan solusi jawaban dari gambar.";
         return ctx.reply(`❌ ${errMsg}`);
       }
-      const solution = (data.solution || "Tidak ada jawaban yang dapat dihasilkan dari gambar ini.").trim();
+      const solution = (
+        data.solution || "Tidak ada jawaban yang dapat dihasilkan dari gambar ini."
+      ).trim();
       const shareUrl = data.shareUrl || null;
       const latexExpressions = parseLatexExpressions(solution);
       if (latexExpressions.length > 0) {
         try {
-          const builder = typeof sock.airich === "function" ? sock.airich() : typeof extra?.aiRich === "function" ? extra.aiRich() : null;
+          const builder =
+            typeof sock.airich === "function"
+              ? sock.airich()
+              : typeof extra?.aiRich === "function"
+                ? extra.aiRich()
+                : null;
           if (builder) {
             builder.addText(solution);
             for (const item of latexExpressions) {
@@ -149,15 +168,20 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
             return;
           }
         } catch (builderError) {
-          console.warn("[AiPictureAnswer Builder Warning]: Gagal mengirim via airich builder, beralih ke fallback:", builderError?.message || builderError);
+          console.warn(
+            "[AiPictureAnswer Builder Warning]: Gagal mengirim via airich builder, beralih ke fallback:",
+            builderError?.message || builderError
+          );
         }
       }
       const bodyText = solution;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: solution
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: solution
+        }
+      ];
       if (shareUrl) {
         buttons.push({
           name: "cta_url",
@@ -174,14 +198,18 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(targetChat, {
-          image: {
-            url: targetImageUrl
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: {
+              url: targetImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✨");
     } catch (error) {

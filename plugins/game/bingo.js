@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 
 function initDB(jid = null, name = "") {
@@ -46,7 +44,7 @@ function cleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.bingo)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.bingo[cId];
       changed = true;
@@ -83,10 +81,13 @@ function purgePlayerFromOtherSessions(playerJid) {
 }
 
 function generateShuffledCard() {
-  const nums = Array.from({
-    length: 25
-  }, (_, i) => i + 1);
-  return nums.sort(() => Math.random() - .5);
+  const nums = Array.from(
+    {
+      length: 25
+    },
+    (_, i) => i + 1
+  );
+  return nums.sort(() => Math.random() - 0.5);
 }
 
 function countCompletedLines(card, calledNumbers) {
@@ -103,14 +104,12 @@ function countCompletedLines(card, calledNumbers) {
   return lines;
 }
 const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Bingo Liquid Glass`;
   const formattedButtons = buttons.map(b => {
@@ -569,34 +568,45 @@ async function sendPrivateCardWithCTA(sock, ctx, playerJid, session, gameChatId,
     const player = session.players.find(p => p.id === playerJid);
     if (!player) return;
     const isMyTurn = session.turn === playerJid;
-    const {
-      buffer: imgBuffer
-    } = await renderHtmlToImage(generatePlayerCardHTML(player, session.calledNumbers));
+    const { buffer: imgBuffer } = await renderHtmlToImage(
+      generatePlayerCardHTML(player, session.calledNumbers)
+    );
     const uncalledNumbers = player.card.filter(num => !session.calledNumbers.includes(num));
     const choiceRows = uncalledNumbers.map(num => ({
       title: `🎱 Pilih Angka #${num}`,
       id: `${prefix}bingo pick ${num} ${gameChatId}`,
       description: isMyTurn ? "Klik untuk memanggil angka ini!" : "⏳ Tunggu giliran Anda"
     }));
-    const buttons = [{
-      name: "single_select",
-      buttonParamsJson: JSON.stringify({
-        title: "🎯 PILIH ANGKA BINGO",
-        sections: [{
-          title: `SISA ANGKA KARTU ANDA (${uncalledNumbers.length})`,
-          rows: choiceRows
-        }]
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🚪 Nyerah",
-        id: `${prefix}bingo stop ${gameChatId}`
-      })
-    }];
+    const buttons = [
+      {
+        name: "single_select",
+        buttonParamsJson: JSON.stringify({
+          title: "🎯 PILIH ANGKA BINGO",
+          sections: [
+            {
+              title: `SISA ANGKA KARTU ANDA (${uncalledNumbers.length})`,
+              rows: choiceRows
+            }
+          ]
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🚪 Nyerah",
+          id: `${prefix}bingo stop ${gameChatId}`
+        })
+      }
+    ];
     const completedLines = countCompletedLines(player.card, session.calledNumbers);
-    const statusTurn = isMyTurn ? "🟢 *GILIRAN ANDA MEMILIH ANGKA!*" : "⏳ *Menunggu Lawan Memilih Angka...*";
-    const bodyText = `🎱 *KARTU BINGO LIQUID GLASS (PC)*\n\n` + `📊 *Progres:* ${completedLines}/5 Garis (B-I-N-G-O)\n` + `📌 *Status:* ${statusTurn}\n\n` + `_Pilih angka pada menu dropdown di bawah:_`;
+    const statusTurn = isMyTurn
+      ? "🟢 *GILIRAN ANDA MEMILIH ANGKA!*"
+      : "⏳ *Menunggu Lawan Memilih Angka...*";
+    const bodyText =
+      `🎱 *KARTU BINGO LIQUID GLASS (PC)*\n\n` +
+      `📊 *Progres:* ${completedLines}/5 Garis (B-I-N-G-O)\n` +
+      `📌 *Status:* ${statusTurn}\n\n` +
+      `_Pilih angka pada menu dropdown di bawah:_`;
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
       buttons: buttons,
@@ -607,28 +617,29 @@ async function sendPrivateCardWithCTA(sock, ctx, playerJid, session, gameChatId,
   }
 }
 async function announceGroupBoard(sock, ctx, chatId, session, extraNote = "", prefix = ".") {
-  const {
-    buffer: bBuf
-  } = await renderHtmlToImage(generateGroupBoardHTML(session));
+  const { buffer: bBuf } = await renderHtmlToImage(generateGroupBoardHTML(session));
   let text = `🎱 *ARENA BINGO LIQUID GLASS 5x5*\n\n`;
   if (extraNote) text += `📢 ${extraNote}\n\n`;
   const currPlayer = session.players.find(p => p.id === session.turn);
   const nameTurn = currPlayer.id === "BOT" ? "🤖 Bot Liquid" : `@${currPlayer.id.split("@")[0]}`;
   text += `👉 *Giliran Memanggil Angka:* ${nameTurn}\n`;
   text += `💡 _Buka Private Chat (PC) Anda untuk melihat kartu dan memilih angka via tombol!_`;
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔄 Perbarui Papan",
-      id: `${prefix}bingo board`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🚪 Akhiri Game",
-      id: `${prefix}bingo stop ${chatId}`
-    })
-  }];
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔄 Perbarui Papan",
+        id: `${prefix}bingo board`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🚪 Akhiri Game",
+        id: `${prefix}bingo stop ${chatId}`
+      })
+    }
+  ];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
   await sendCTA(sock, ctx, chatId, {
     text: text,
@@ -659,19 +670,22 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
     clearSession(targetChatId);
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎱 Main Lagi",
-        id: `${prefix}bingo`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🤖 Lawan Bot",
-        id: `${prefix}bingo bot`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎱 Main Lagi",
+          id: `${prefix}bingo`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🤖 Lawan Bot",
+          id: `${prefix}bingo bot`
+        })
+      }
+    ];
     await sendCTA(sock, ctx, targetChatId, {
       text: `🏳️ Permainan Bingo dihentikan karena @${sender.split("@")[0]} menyerah / membatalkan sesi. Meja dibersihkan!`,
       buttons: restartButtons,
@@ -708,23 +722,28 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
     });
     if (winners.length > 0) {
       clearSession(targetChatId);
-      const winnerNames = winners.map(w => w.id === "BOT" ? "🤖 Bot Liquid" : `@${w.id.split("@")[0]}`).join(", ");
+      const winnerNames = winners
+        .map(w => (w.id === "BOT" ? "🤖 Bot Liquid" : `@${w.id.split("@")[0]}`))
+        .join(", ");
       winners.forEach(w => {
         if (w.id !== "BOT") rewardWinner(w.id, w.name, 25e3, 750);
       });
-      const winButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎱 Main Lagi",
-          id: `${prefix}bingo`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot",
-          id: `${prefix}bingo bot`
-        })
-      }];
+      const winButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎱 Main Lagi",
+            id: `${prefix}bingo`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot",
+            id: `${prefix}bingo bot`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, targetChatId, {
         text: `🎉 *B-I-N-G-O!!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!\n\n🎁 *Hadiah Juara:* +Rp 25.000 Money & +750 EXP!`,
         buttons: winButtons,
@@ -752,7 +771,13 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   setTimeout(async () => {
     try {
       const active = app.db.bingo?.[chatId];
-      if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING" || active.turn !== "BOT") return;
+      if (
+        !active ||
+        active.sessionId !== currentSessionId ||
+        active.state !== "PLAYING" ||
+        active.turn !== "BOT"
+      )
+        return;
       const bot = active.players.find(p => p.id === "BOT");
       if (!bot) return;
       const uncalled = bot.card.filter(n => !active.calledNumbers.includes(n));
@@ -779,23 +804,28 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       const prefix = ctx?.prefix || ".";
       if (winners.length > 0) {
         clearSession(chatId);
-        const winnerNames = winners.map(w => w.id === "BOT" ? "🤖 Bot Liquid" : `@${w.id.split("@")[0]}`).join(", ");
+        const winnerNames = winners
+          .map(w => (w.id === "BOT" ? "🤖 Bot Liquid" : `@${w.id.split("@")[0]}`))
+          .join(", ");
         winners.forEach(w => {
           if (w.id !== "BOT") rewardWinner(w.id, w.name, 25e3, 750);
         });
-        const endButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎱 Main Lagi",
-            id: `${prefix}bingo`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Lawan Bot",
-            id: `${prefix}bingo bot`
-          })
-        }];
+        const endButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎱 Main Lagi",
+              id: `${prefix}bingo`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Lawan Bot",
+              id: `${prefix}bingo bot`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: `🎉 *B-I-N-G-O!!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!`,
           buttons: endButtons,
@@ -858,16 +888,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".bingo | .bingo bot | .bingo @user",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       cleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?bingo\s+(pick|stop|nyerah|batal)/i.test(text)) {
         return await handleBingoAction(sock, ctx, msg, sender, text);
       }
@@ -917,19 +950,22 @@ export default {
         }
         if (app.db.bingo[activeCId]) {
           clearSession(activeCId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎱 Buat Room Bingo",
-              id: `${prefix}bingo`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤖 Lawan Bot (Solo)",
-              id: `${prefix}bingo bot`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎱 Buat Room Bingo",
+                id: `${prefix}bingo`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Lawan Bot (Solo)",
+                id: `${prefix}bingo bot`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, activeCId, {
             text: "🚪 Sesi Bingo telah dibersihkan secara tuntas.",
             buttons: restartButtons,
@@ -942,19 +978,23 @@ export default {
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu."
+          );
         }
         return await startBingoGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        const pcButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Main Lawan Bot (Solo)",
-            id: `${prefix}bingo bot`
-          })
-        }];
+        const pcButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Main Lawan Bot (Solo)",
+              id: `${prefix}bingo bot`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: "💡 *Mode Multiplayer (2-4 Pemain) membutuhkan Grup.*\nNamun Anda bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
@@ -989,25 +1029,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}bingo join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}bingo start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}bingo stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}bingo join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}bingo start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}bingo stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -1019,12 +1063,17 @@ export default {
           return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply("❌ Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot.");
+          return ctx.reply(
+            "❌ Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot."
+          );
         }
         return await startBingoGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
@@ -1036,25 +1085,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           lobbyText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}bingo join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}bingo start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}bingo stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}bingo join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}bingo start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}bingo stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -1072,32 +1125,43 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const lobbyBody = `🎱 *LOBBY BINGO LIQUID GLASS (5x5 BATTLE)* 🎱\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1/4 Terdaftar (2-4 Pemain / Lawan Bot)\n\n` + `Papan bola utama tampil di grup, kartu rahasia dikirim ke PC masing-masing!\n` + `Siapa cepat menyelesaikan 5 Garis (B-I-N-G-O) keluar sebagai pemenang.\n` + `_Batas waktu persiapan: 2 Menit._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Ikut Gabung (Join)",
-          id: `${prefix}bingo join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "▶️ Mulai Permainan",
-          id: `${prefix}bingo start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot (Solo)",
-          id: `${prefix}bingo bot`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Batal Lobi",
-          id: `${prefix}bingo stop`
-        })
-      }];
+      const lobbyBody =
+        `🎱 *LOBBY BINGO LIQUID GLASS (5x5 BATTLE)* 🎱\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1/4 Terdaftar (2-4 Pemain / Lawan Bot)\n\n` +
+        `Papan bola utama tampil di grup, kartu rahasia dikirim ke PC masing-masing!\n` +
+        `Siapa cepat menyelesaikan 5 Garis (B-I-N-G-O) keluar sebagai pemenang.\n` +
+        `_Batas waktu persiapan: 2 Menit._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Ikut Gabung (Join)",
+            id: `${prefix}bingo join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "▶️ Mulai Permainan",
+            id: `${prefix}bingo start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot (Solo)",
+            id: `${prefix}bingo bot`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Batal Lobi",
+            id: `${prefix}bingo stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

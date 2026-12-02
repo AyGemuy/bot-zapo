@@ -1,12 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v59`,
   DEFAULT_VOICE: "af_kore",
@@ -14,7 +10,8 @@ const CONFIG = {
   DEFAULT_EMOTION: "calm",
   DEFAULT_LANG: "en",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -49,7 +46,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -67,7 +66,12 @@ async function requestAIVocal(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -81,7 +85,8 @@ export default {
   description: "Text-to-Speech AIVocal Expressive (v59) dengan Pengaturan Emosi, Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "aivocal --list\naivocal Hello good morning!\naivocal Wow that's amazing! --emotion happy\naivocal --setemotion angry\naivocal --reset",
+  example:
+    "aivocal --list\naivocal Hello good morning!\naivocal Wow that's amazing! --emotion happy\naivocal --setemotion angry\naivocal --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -89,36 +94,65 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.aiVocalTTS[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.aiVocalTTS[senderId]) {
           delete app.db.aiVocalTTS[senderId];
           saveDB();
         }
-        return ctx.reply(`– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` + `│ ◦ *Default Emotion* : ${CONFIG.DEFAULT_EMOTION}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG.toUpperCase()}\n` + `└ ◦ *Action* : Ketik ${prefix}aivocal --list untuk melihat daftar suara.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A I  V O C A L  T T S*\n\n` +
+            `┌ ◦ *Status* : Sesi model suara berhasil direset\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
+            `│ ◦ *Default Emotion* : ${CONFIG.DEFAULT_EMOTION}\n` +
+            `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG.toUpperCase()}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}aivocal --list untuk melihat daftar suara.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentVoice = userSession?.voice || CONFIG.DEFAULT_VOICE;
         const currentVoiceName = userSession?.name || CONFIG.DEFAULT_VOICE_NAME;
         const currentEmotion = userSession?.emotion || CONFIG.DEFAULT_EMOTION;
         const currentSpeed = userSession?.speed || 1;
-        return ctx.reply(`– *S T A T U S  A I  V O C A L*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Voice Name* : ${currentVoiceName}\n` + `│ ◦ *Voice ID* : \`${currentVoice}\`\n` + `│ ◦ *Emotion* : ${currentEmotion.toUpperCase()}\n` + `└ ◦ *Speed* : ${currentSpeed}x\n\n` + `_Ketik ${prefix}aivocal <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S  A I  V O C A L*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Voice Name* : ${currentVoiceName}\n` +
+            `│ ◦ *Voice ID* : \`${currentVoice}\`\n` +
+            `│ ◦ *Emotion* : ${currentEmotion.toUpperCase()}\n` +
+            `└ ◦ *Speed* : ${currentSpeed}x\n\n` +
+            `_Ketik ${prefix}aivocal <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setemotion) {
         const targetEmotion = String(flags.setemotion).toLowerCase();
-        const validEmotions = ["calm", "happy", "sad", "angry", "fearful", "disgusted", "surprised"];
+        const validEmotions = [
+          "calm",
+          "happy",
+          "sad",
+          "angry",
+          "fearful",
+          "disgusted",
+          "surprised"
+        ];
         if (!validEmotions.includes(targetEmotion)) {
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Emosi "${targetEmotion}" tidak valid.\n` + `└ ◦ *Pilihan Emosi* : ${validEmotions.join(", ")}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Info* : Emosi "${targetEmotion}" tidak valid.\n` +
+              `└ ◦ *Pilihan Emosi* : ${validEmotions.join(", ")}\n\n` +
+              `${footer}`
+          );
         }
         if (!app.db.aiVocalTTS[senderId]) {
           app.db.aiVocalTTS[senderId] = {
@@ -134,7 +168,12 @@ export default {
         }
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Emotion* : ${targetEmotion.toUpperCase()}\n` + `└ ◦ *Status* : Emosi berhasil disimpan ke profil sesi.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A I  V O C A L  T T S*\n\n` +
+            `┌ ◦ *Emotion* : ${targetEmotion.toUpperCase()}\n` +
+            `└ ◦ *Status* : Emosi berhasil disimpan ke profil sesi.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.setvoice) {
         const targetVoice = String(flags.setvoice);
@@ -150,12 +189,27 @@ export default {
         app.db.aiVocalTTS[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Emotion* : ${newSession.emotion.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}aivocal <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A I  V O C A L  T T S*\n\n` +
+            `┌ ◦ *Voice Name* : ${newSession.name}\n` +
+            `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` +
+            `│ ◦ *Emotion* : ${newSession.emotion.toUpperCase()}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}aivocal <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         const targetLang = flags.lang || "";
         const targetGender = flags.gender || "";
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
         const payload = {
           action: "voice_list"
@@ -167,7 +221,12 @@ export default {
         const allVoices = Array.isArray(result?.voices) ? result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat daftar suara\n` + `└ ◦ *Info* : Tidak ada voice yang cocok dengan filter yang ditentukan.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat daftar suara\n` +
+              `└ ◦ *Info* : Tidak ada voice yang cocok dengan filter yang ditentukan.\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -181,11 +240,19 @@ export default {
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Varian suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Varian suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const currentEmotion = userSession?.emotion || CONFIG.DEFAULT_EMOTION;
         const voiceRows = pageItems.map(v => {
           const vId = v.id;
@@ -203,16 +270,20 @@ export default {
         if (targetGender) baseCmd += ` --gender "${targetGender}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL AIVOCAL (${pageItems.length})`,
-            sections: [{
-              title: `HALAMAN ${page} DARI ${totalPages}`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL AIVOCAL (${pageItems.length})`,
+              sections: [
+                {
+                  title: `HALAMAN ${page} DARI ${totalPages}`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -231,7 +302,13 @@ export default {
             })
           });
         }
-        const bodyText = `– *A I  V O C A L  T T S  -  L I S T*\n\n` + `┌ ◦ *Filter Bahasa* : ${targetLang ? targetLang.toUpperCase() : "Semua"}\n` + `│ ◦ *Total Varian* : ${matchedVoices.length}\n` + `│ ◦ *Halaman* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : AIVocal Expressive (v59)\n\n` + `_Pilih suara dari opsi list di bawah atau ubah halaman dengan tombol navigasi:_`;
+        const bodyText =
+          `– *A I  V O C A L  T T S  -  L I S T*\n\n` +
+          `┌ ◦ *Filter Bahasa* : ${targetLang ? targetLang.toUpperCase() : "Semua"}\n` +
+          `│ ◦ *Total Varian* : ${matchedVoices.length}\n` +
+          `│ ◦ *Halaman* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : AIVocal Expressive (v59)\n\n` +
+          `_Pilih suara dari opsi list di bawah atau ubah halaman dengan tombol navigasi:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -258,14 +335,38 @@ export default {
       }
       const selectedVoice = flags.voice || userSession?.voice || CONFIG.DEFAULT_VOICE;
       const selectedEmotion = flags.emotion || userSession?.emotion || CONFIG.DEFAULT_EMOTION;
-      const selectedSpeed = flags.speed !== undefined ? Number(flags.speed) : userSession?.speed !== undefined ? userSession.speed : 1;
+      const selectedSpeed =
+        flags.speed !== undefined
+          ? Number(flags.speed)
+          : userSession?.speed !== undefined
+            ? userSession.speed
+            : 1;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *A I  V O C A L  T T S*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` + `│ ◦ *Active Emotion* : ${selectedEmotion.toUpperCase()}\n` + `│ ◦ *Active Speed* : ${selectedSpeed}x\n` + `└ ◦ *Engine* : AIVocal (v59)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Bicara* : ${prefix}aivocal <teks>\n` + `│ ◦ *List Suara* : ${prefix}aivocal --list\n` + `│ ◦ *Cari Suara* : ${prefix}aivocal --search <nama/aksen>\n` + `│ ◦ *Ubah Emosi* : ${prefix}aivocal <teks> --emotion happy\n` + `└ ◦ *Daftar Emosi* : calm, happy, sad, angry, fearful, disgusted, surprised\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}aivocal Congratulations on your big achievement! --emotion happy\n\n` + `${footer}`;
+        const helpText =
+          `– *A I  V O C A L  T T S*\n\n` +
+          `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` +
+          `│ ◦ *Active Emotion* : ${selectedEmotion.toUpperCase()}\n` +
+          `│ ◦ *Active Speed* : ${selectedSpeed}x\n` +
+          `└ ◦ *Engine* : AIVocal (v59)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Bicara* : ${prefix}aivocal <teks>\n` +
+          `│ ◦ *List Suara* : ${prefix}aivocal --list\n` +
+          `│ ◦ *Cari Suara* : ${prefix}aivocal --search <nama/aksen>\n` +
+          `│ ◦ *Ubah Emosi* : ${prefix}aivocal <teks> --emotion happy\n` +
+          `└ ◦ *Daftar Emosi* : calm, happy, sad, angry, fearful, disgusted, surprised\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}aivocal Congratulations on your big achievement! --emotion happy\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 2500) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2500 karakter).\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2500 karakter).\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -279,7 +380,9 @@ export default {
       const result = data?.result || {};
       const audioBase64 = result.audio_base64;
       if (!audioBase64) {
-        throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari AIVocal.");
+        throw new Error(
+          data?.error || result.message || "Gagal mendapatkan output audio base64 dari AIVocal."
+        );
       }
       if (!app.db.aiVocalTTS[senderId]) {
         app.db.aiVocalTTS[senderId] = {
@@ -303,8 +406,17 @@ export default {
     } catch (error) {
       console.error("[AIVocal TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan saat memproses text-to-speech AIVocal.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "aivocal"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan saat memproses text-to-speech AIVocal.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "aivocal"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

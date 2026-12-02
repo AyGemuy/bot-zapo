@@ -3,9 +3,7 @@ import { detectCategory } from "./categories.js";
 import { app } from "./state.js";
 import fs from "fs";
 import path from "path";
-import {
-  pathToFileURL
-} from "url";
+import { pathToFileURL } from "url";
 import chokidar from "chokidar";
 import chalk from "chalk";
 export class CommandLoader {
@@ -43,92 +41,150 @@ export class CommandLoader {
       const fn = exported;
       const folderName = path.basename(path.dirname(filePath));
       const helpNames = Array.isArray(fn.help) ? fn.help : fn.help ? [fn.help] : [];
-      const primaryName = helpNames[0] || (typeof fn.command === "string" ? fn.command : fn.command || fn.help ? path.basename(filePath, ".js") : null);
+      const primaryName =
+        helpNames[0] ||
+        (typeof fn.command === "string"
+          ? fn.command
+          : fn.command || fn.help
+            ? path.basename(filePath, ".js")
+            : null);
       const isOwnerCmd = Boolean(fn.owner || fn.rowner);
-      return [{
-        name: primaryName ? String(primaryName).toLowerCase() : null,
-        aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
-        description: fn.description || "",
-        example: fn.example || "",
-        category: detectCategory({ declared: fn.tags?.[0] || fn.category, dir: folderName, owner: fn.owner || fn.rowner, group: fn.group, admin: fn.admin, nsfw: fn.nsfw, name: primaryName, description: fn.description }),
-        tags: fn.tags || [],
-        help: helpNames,
-        cooldown: Number(fn.cooldown) || 0,
-        limit: Boolean(fn.limit),
-        premium: Boolean(fn.premium),
-        register: Boolean(fn.register),
-        owner: isOwnerCmd,
-        group: Boolean(fn.group),
-        private: Boolean(fn.private),
-        admin: Boolean(fn.admin),
-        botAdmin: Boolean(fn.botAdmin),
-        nsfw: Boolean(fn.nsfw),
-        command: fn.command || null,
-        before: fn.before || null,
-        execute: async (sock, ctx, msg) => {
-          const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "").split("@")[0].split(":")[0].replace(/\D/g, "");
-          const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
-          const owners = rawOwners.map(v => String(v).split("@")[0].split(":")[0].replace(/\D/g, ""));
-          const isOwner = ctx.isOwner === true || msg.key?.fromMe || ctx.isFromMe || owners.includes(cleanSenderNumber) || app.db?.user?.[ctx.sender]?.ownerAcces === true;
-          if (fn.command instanceof RegExp) {
-            const withoutPrefix = ctx.prefix ? (ctx.text || "").slice(ctx.prefix.length).trim() : (ctx.text || "").trim();
-            fn.command.lastIndex = 0;
-            if (!fn.command.test(withoutPrefix.split(" ")[0])) return;
-            fn.command.lastIndex = 0;
-          }
-          await fn(msg, {
-            sock: sock,
-            ctx: ctx,
-            db: {
-              data: app.db?.cmd || {}
-            },
-            args: ctx.args || [],
-            text: ctx.query || "",
-            command: ctx.cmd,
-            usedPrefix: ctx.prefix || "",
-            isOwner: isOwner,
-            isROwner: isOwner
-          });
-        },
-        _raw: fn,
-        filePath: filePath
-      }];
+      return [
+        {
+          name: primaryName ? String(primaryName).toLowerCase() : null,
+          aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
+          description: fn.description || "",
+          example: fn.example || "",
+          category: detectCategory({
+            declared: fn.tags?.[0] || fn.category,
+            dir: folderName,
+            owner: fn.owner || fn.rowner,
+            group: fn.group,
+            admin: fn.admin,
+            nsfw: fn.nsfw,
+            name: primaryName,
+            description: fn.description
+          }),
+          tags: fn.tags || [],
+          help: helpNames,
+          cooldown: Number(fn.cooldown) || 0,
+          limit: Boolean(fn.limit),
+          premium: Boolean(fn.premium),
+          register: Boolean(fn.register),
+          owner: isOwnerCmd,
+          group: Boolean(fn.group),
+          private: Boolean(fn.private),
+          admin: Boolean(fn.admin),
+          botAdmin: Boolean(fn.botAdmin),
+          nsfw: Boolean(fn.nsfw),
+          command: fn.command || null,
+          before: fn.before || null,
+          execute: async (sock, ctx, msg) => {
+            const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "")
+              .split("@")[0]
+              .split(":")[0]
+              .replace(/\D/g, "");
+            const rawOwners = [
+              ...(Array.isArray(app.config?.owner)
+                ? app.config.owner.flat(Infinity)
+                : [app.config?.owner]),
+              app.config?.author?.number
+            ].filter(Boolean);
+            const owners = rawOwners.map(v =>
+              String(v).split("@")[0].split(":")[0].replace(/\D/g, "")
+            );
+            const isOwner =
+              ctx.isOwner === true ||
+              msg.key?.fromMe ||
+              ctx.isFromMe ||
+              owners.includes(cleanSenderNumber) ||
+              app.db?.user?.[ctx.sender]?.ownerAcces === true;
+            if (fn.command instanceof RegExp) {
+              const withoutPrefix = ctx.prefix
+                ? (ctx.text || "").slice(ctx.prefix.length).trim()
+                : (ctx.text || "").trim();
+              fn.command.lastIndex = 0;
+              if (!fn.command.test(withoutPrefix.split(" ")[0])) return;
+              fn.command.lastIndex = 0;
+            }
+            await fn(msg, {
+              sock: sock,
+              ctx: ctx,
+              db: {
+                data: app.db?.cmd || {}
+              },
+              args: ctx.args || [],
+              text: ctx.query || "",
+              command: ctx.cmd,
+              usedPrefix: ctx.prefix || "",
+              isOwner: isOwner,
+              isROwner: isOwner
+            });
+          },
+          _raw: fn,
+          filePath: filePath
+        }
+      ];
     }
     if (typeof exported === "object" && !Array.isArray(exported)) {
       const cmd = exported;
       const folderName = path.basename(path.dirname(filePath));
-      const category = detectCategory({ declared: cmd.category, dir: folderName, owner: cmd.owner || cmd.rowner, group: cmd.group, admin: cmd.admin, nsfw: cmd.nsfw, name: cmd.name || path.basename(filePath, ".js"), description: cmd.description });
+      const category = detectCategory({
+        declared: cmd.category,
+        dir: folderName,
+        owner: cmd.owner || cmd.rowner,
+        group: cmd.group,
+        admin: cmd.admin,
+        nsfw: cmd.nsfw,
+        name: cmd.name || path.basename(filePath, ".js"),
+        description: cmd.description
+      });
       const isOwnerCmd = Boolean(cmd.owner || cmd.rowner);
-      const executeFn = typeof cmd.execute === "function" ? cmd.execute : typeof cmd.run === "function" ? cmd.run : null;
+      const executeFn =
+        typeof cmd.execute === "function"
+          ? cmd.execute
+          : typeof cmd.run === "function"
+            ? cmd.run
+            : null;
       const beforeFn = typeof cmd.before === "function" ? cmd.before : null;
       if (!executeFn && !beforeFn) return [];
-      const name = cmd.name ? String(cmd.name).toLowerCase() : executeFn ? path.basename(filePath, ".js").toLowerCase() : null;
-      const rawAliases = Array.isArray(cmd.aliases) ? cmd.aliases : cmd.aliases ? [cmd.aliases] : [];
+      const name = cmd.name
+        ? String(cmd.name).toLowerCase()
+        : executeFn
+          ? path.basename(filePath, ".js").toLowerCase()
+          : null;
+      const rawAliases = Array.isArray(cmd.aliases)
+        ? cmd.aliases
+        : cmd.aliases
+          ? [cmd.aliases]
+          : [];
       const aliases = rawAliases.map(a => String(a).toLowerCase());
-      return [{
-        name: name,
-        aliases: aliases,
-        description: cmd.description || "",
-        example: cmd.example || "",
-        category: category,
-        tags: cmd.tags || [],
-        help: cmd.help || (name ? [name] : []),
-        cooldown: Number(cmd.cooldown) || 0,
-        limit: Boolean(cmd.limit),
-        premium: Boolean(cmd.premium),
-        register: Boolean(cmd.register),
-        owner: isOwnerCmd,
-        group: Boolean(cmd.group),
-        private: Boolean(cmd.private),
-        admin: Boolean(cmd.admin),
-        botAdmin: Boolean(cmd.botAdmin),
-        nsfw: Boolean(cmd.nsfw),
-        command: cmd.command || null,
-        before: beforeFn,
-        execute: executeFn,
-        _raw: cmd,
-        filePath: filePath
-      }];
+      return [
+        {
+          name: name,
+          aliases: aliases,
+          description: cmd.description || "",
+          example: cmd.example || "",
+          category: category,
+          tags: cmd.tags || [],
+          help: cmd.help || (name ? [name] : []),
+          cooldown: Number(cmd.cooldown) || 0,
+          limit: Boolean(cmd.limit),
+          premium: Boolean(cmd.premium),
+          register: Boolean(cmd.register),
+          owner: isOwnerCmd,
+          group: Boolean(cmd.group),
+          private: Boolean(cmd.private),
+          admin: Boolean(cmd.admin),
+          botAdmin: Boolean(cmd.botAdmin),
+          nsfw: Boolean(cmd.nsfw),
+          command: cmd.command || null,
+          before: beforeFn,
+          execute: executeFn,
+          _raw: cmd,
+          filePath: filePath
+        }
+      ];
     }
     if (Array.isArray(exported)) {
       return exported.flatMap(e => this._normalize(e, filePath));
@@ -168,7 +224,14 @@ export class CommandLoader {
       this.fileMap.set(filePath, registeredKeys);
       const rel = path.relative(this.pluginsDir, filePath);
       // Saat loadAll (quiet) hasil diringkas jadi SATU baris; hot-reload mencetak satu baris pendek per berkas.
-      if (!this._quiet) this.logger.log(chalk.hex("#10B981")("[ PLUGIN ] ") + chalk.hex("#94A3B8")(`↻ ${rel}`) + chalk.hex("#F59E0B")(` (${registeredKeys.slice(0, 4).join(", ") || "middleware"}${registeredKeys.length > 4 ? ` +${registeredKeys.length - 4}` : ""})`));
+      if (!this._quiet)
+        this.logger.log(
+          chalk.hex("#10B981")("[ PLUGIN ] ") +
+            chalk.hex("#94A3B8")(`↻ ${rel}`) +
+            chalk.hex("#F59E0B")(
+              ` (${registeredKeys.slice(0, 4).join(", ") || "middleware"}${registeredKeys.length > 4 ? ` +${registeredKeys.length - 4}` : ""})`
+            )
+        );
       return { ok: true, n: registeredKeys.length };
     } catch (e) {
       const rel = path.relative(this.pluginsDir, filePath);
@@ -218,28 +281,43 @@ export class CommandLoader {
   async loadAll() {
     this._ensureDir();
     const files = this._walkDir(this.pluginsDir);
-    const t0 = Date.now(), tty = process.stdout.isTTY && !process.env.NO_COLOR;
-    this._quiet = true; this._errors = [];
-    let cmds = 0, bad = 0, i = 0;
+    const t0 = Date.now(),
+      tty = process.stdout.isTTY && !process.env.NO_COLOR;
+    this._quiet = true;
+    this._errors = [];
+    let cmds = 0,
+      bad = 0,
+      i = 0;
     ui.step("plugin", "run", `memuat ${files.length} berkas…`);
     const bar = () => {
-      ui.progress("plugin", i / Math.max(files.length, 1) * 100, `memuat ${i}/${files.length} berkas`);
-      if (!tty || !ui.done && process.env.LOG_CLEAR !== "0") return; // panel startup sudah menampilkan progres
-      const W = 24, f = Math.round(W * i / Math.max(files.length, 1));
-      process.stdout.write(`\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`);
+      ui.progress(
+        "plugin",
+        (i / Math.max(files.length, 1)) * 100,
+        `memuat ${i}/${files.length} berkas`
+      );
+      if (!tty || (!ui.done && process.env.LOG_CLEAR !== "0")) return; // panel startup sudah menampilkan progres
+      const W = 24,
+        f = Math.round((W * i) / Math.max(files.length, 1));
+      process.stdout.write(
+        `\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`
+      );
     };
     for (const f of files) {
       const r = await this.loadPlugin(f);
-      if (r?.ok) cmds += r.n; else bad++;
+      if (r?.ok) cmds += r.n;
+      else bad++;
       if (++i % 4 === 0) bar();
     }
     this._quiet = false;
     if (tty) process.stdout.write("\r\x1b[2K");
     const cats = Object.keys(this.getCommandsByCategory()).length;
     const sec = ((Date.now() - t0) / 1e3).toFixed(1);
-    this.logger.log(`[ PLUGIN ] ${files.length - bad} berkas · ${new Set(this.commandMap.values()).size} perintah · ${cats} kategori${bad ? ` · ${bad} gagal` : ""} · ${sec}s`);
+    this.logger.log(
+      `[ PLUGIN ] ${files.length - bad} berkas · ${new Set(this.commandMap.values()).size} perintah · ${cats} kategori${bad ? ` · ${bad} gagal` : ""} · ${sec}s`
+    );
     for (const e of this._errors.slice(0, 5)) this.logger.error(`[ PLUGIN ] ✖ ${e.rel}: ${e.msg}`);
-    if (this._errors.length > 5) this.logger.error(`[ PLUGIN ] … dan ${this._errors.length - 5} kegagalan lain`);
+    if (this._errors.length > 5)
+      this.logger.error(`[ PLUGIN ] … dan ${this._errors.length - 5} kegagalan lain`);
     return { files: files.length, failed: bad, commands: cmds };
   }
   _debounce(key, fn, ms = 200) {
@@ -262,13 +340,16 @@ export class CommandLoader {
         pollInterval: 100
       }
     });
-    this.watcher.on("add", fp => {
-      if (fp.endsWith(".js")) this._debounce(fp, () => this.loadPlugin(fp));
-    }).on("change", fp => {
-      if (fp.endsWith(".js")) this._debounce(fp, () => this.reloadPlugin(fp));
-    }).on("unlink", fp => {
-      if (fp.endsWith(".js")) this._debounce(fp, () => this.unloadPlugin(fp));
-    });
+    this.watcher
+      .on("add", fp => {
+        if (fp.endsWith(".js")) this._debounce(fp, () => this.loadPlugin(fp));
+      })
+      .on("change", fp => {
+        if (fp.endsWith(".js")) this._debounce(fp, () => this.reloadPlugin(fp));
+      })
+      .on("unlink", fp => {
+        if (fp.endsWith(".js")) this._debounce(fp, () => this.unloadPlugin(fp));
+      });
   }
   getCommand(name) {
     if (!name) return undefined;

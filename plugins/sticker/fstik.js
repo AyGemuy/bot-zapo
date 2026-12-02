@@ -1,28 +1,19 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/fstik`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_LIMIT: 50
 };
 const fstikCache = new Map();
 async function sendSmartStickerPack(sock, jid, packData, options = {}) {
-  const {
-    quoted
-  } = options;
+  const { quoted } = options;
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
@@ -31,11 +22,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      stickerPack: packData
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        stickerPack: packData
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   if (typeof stickerPack === "function") {
     try {
@@ -53,11 +48,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
-    await sock.sendMessage(jid, {
-      sticker: item.data
-    }, {
-      quoted: i === 0 ? quoted : undefined
-    });
+    await sock.sendMessage(
+      jid,
+      {
+        sticker: item.data
+      },
+      {
+        quoted: i === 0 ? quoted : undefined
+      }
+    );
     if (i < packData.stickers.length - 1) {
       await new Promise(r => setTimeout(r, 600));
     }
@@ -84,7 +83,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -101,17 +103,21 @@ function parseFlags(input = "") {
   };
 }
 async function fetchStickerBuffer(fileId) {
-  const res = await axios.post(CONFIG.API_URL, {
-    action: "download",
-    id: fileId
-  }, {
-    responseType: "arraybuffer",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CONFIG.USER_AGENT
+  const res = await axios.post(
+    CONFIG.API_URL,
+    {
+      action: "download",
+      id: fileId
     },
-    timeout: CONFIG.TIMEOUT
-  });
+    {
+      responseType: "arraybuffer",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": CONFIG.USER_AGENT
+      },
+      timeout: CONFIG.TIMEOUT
+    }
+  );
   return Buffer.from(res.data);
 }
 async function buildStickerBuffer(buffer, exif) {
@@ -142,7 +148,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["fstik", "findstik", "fsticker", "stickersr"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["fstik", "findstik", "fsticker", "stickersr"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -152,11 +160,9 @@ export default {
       const authorName = app.config?.author?.name || "Fstik Search";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (flags.download) {
         await ctx.react("⏳");
         const rawBuffer = await fetchStickerBuffer(flags.download);
@@ -166,11 +172,15 @@ export default {
           categories: ["🤖"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const query = flags.search || cleanPrompt;
@@ -202,19 +212,21 @@ Silakan tentukan kata kunci pencarian paket stiker.
       }
       if (!selectedSet) {
         const limit = Number(flags.limit) || 15;
-        const {
-          data
-        } = await axios.post(CONFIG.API_URL, {
-          action: "search",
-          query: query,
-          limit: limit
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": CONFIG.USER_AGENT
+        const { data } = await axios.post(
+          CONFIG.API_URL,
+          {
+            action: "search",
+            query: query,
+            limit: limit
           },
-          timeout: CONFIG.API_TIMEOUT
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: CONFIG.API_TIMEOUT
+          }
+        );
         if (!data?.ok || !data?.result?.stickerSets?.length) {
           await ctx.react("❌");
           return ctx.reply(`❌ Tidak ditemukan stiker untuk kata kunci: *"${query}"*`);
@@ -230,7 +242,9 @@ Silakan tentukan kata kunci pencarian paket stiker.
           if (s.name) userCache.set(s.name.toLowerCase(), s);
         });
         userCache.set("__meta_total_count", totalPacksCount);
-        selectedSet = flags.pack ? sets.find(s => (s.name || "").toLowerCase() === flags.pack.toLowerCase()) || sets[0] : sets[0];
+        selectedSet = flags.pack
+          ? sets.find(s => (s.name || "").toLowerCase() === flags.pack.toLowerCase()) || sets[0]
+          : sets[0];
       } else {
         const userCache = fstikCache.get(senderId);
         totalPacksCount = userCache.get("__meta_total_count") || 1;
@@ -270,14 +284,19 @@ Sedang mengunduh ${processLimit} stiker Fstik ke dalam format Sticker Pack Whats
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengunduh berkas stiker untuk pembuatan pack.");
         }
-        await sendSmartStickerPack(sock, ctx.id, {
-          name: setName,
-          publisher: authorName,
-          stickers: downloadedStickers,
-          cover: downloadedStickers[0]?.data
-        }, {
-          quoted: quotedMsg
-        });
+        await sendSmartStickerPack(
+          sock,
+          ctx.id,
+          {
+            name: setName,
+            publisher: authorName,
+            stickers: downloadedStickers,
+            cover: downloadedStickers[0]?.data
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const itemsPerPage = 10;
@@ -288,11 +307,13 @@ Sedang mengunduh ${processLimit} stiker Fstik ke dalam format Sticker Pack Whats
       if (page > totalPages) page = totalPages;
       const startIndex = (page - 1) * itemsPerPage;
       const currentPageStickers = stickers.slice(startIndex, startIndex + itemsPerPage);
-      const actionRows = [{
-        title: `📦 Unduh Full Pack (${totalItems} Stiker)`,
-        id: `${prefix}fstik -s "${query}" --pack "${selectedSet.name}" --all`,
-        description: `Kirim seluruh ${totalItems} stiker sebagai paket WhatsApp resmi`
-      }];
+      const actionRows = [
+        {
+          title: `📦 Unduh Full Pack (${totalItems} Stiker)`,
+          id: `${prefix}fstik -s "${query}" --pack "${selectedSet.name}" --all`,
+          description: `Kirim seluruh ${totalItems} stiker sebagai paket WhatsApp resmi`
+        }
+      ];
       const stickerRows = currentPageStickers.map((stk, index) => {
         const emoji = stk.emoji || "✨";
         const itemNumber = startIndex + index + 1;
@@ -302,19 +323,25 @@ Sedang mengunduh ${processLimit} stiker Fstik ke dalam format Sticker Pack Whats
           description: `Emoji: ${emoji} | Resolusi: ${stk.width}x${stk.height}`
         };
       });
-      const listSections = [{
-        title: "⚡ OPSI CEPAT",
-        rows: actionRows
-      }, {
-        title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
-        rows: stickerRows
-      }];
+      const listSections = [
+        {
+          title: "⚡ OPSI CEPAT",
+          rows: actionRows
+        },
+        {
+          title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
+          rows: stickerRows
+        }
+      ];
       if (sets.length > 1) {
-        const otherSetRows = sets.filter(s => s.name !== selectedSet.name).slice(0, 5).map(set => ({
-          title: `[#] ${(set.title || set.name).slice(0, 24)}`,
-          id: `${prefix}fstik -s "${query}" --pack "${set.name}"`,
-          description: `Total ${set.stickers?.length || 0} stiker`
-        }));
+        const otherSetRows = sets
+          .filter(s => s.name !== selectedSet.name)
+          .slice(0, 5)
+          .map(set => ({
+            title: `[#] ${(set.title || set.name).slice(0, 24)}`,
+            id: `${prefix}fstik -s "${query}" --pack "${set.name}"`,
+            description: `Total ${set.stickers?.length || 0} stiker`
+          }));
         if (otherSetRows.length > 0) {
           listSections.push({
             title: `📂 PAKET LAINNYA (${otherSetRows.length})`,
@@ -334,13 +361,15 @@ Berikut adalah hasil penelusuran stiker Fstik yang ditemukan.
 
 Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📂 PILIH STIKER (${currentPageStickers.length})`,
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📂 PILIH STIKER (${currentPageStickers.length})`,
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -378,14 +407,18 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -394,7 +427,10 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

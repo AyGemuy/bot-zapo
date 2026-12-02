@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "sonicmeme",
   aliases: ["sonic", "memesonic"],
@@ -22,13 +20,15 @@ export default {
 └  ◦  *Karakter* : Sonic The Hedgehog 🌀
 
 Berikut adalah meme Sonic acak pilihan untukmu.`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎲 Meme Lainnya",
-          id: `${prefix}sonicmeme`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎲 Meme Lainnya",
+            id: `${prefix}sonicmeme`
+          })
+        }
+      ];
       const options = {
         image: url,
         params: {
@@ -47,14 +47,18 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(captionText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: url
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: url
+            },
+            caption: captionText
           },
-          caption: captionText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {

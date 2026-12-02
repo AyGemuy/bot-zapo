@@ -1,23 +1,73 @@
 // Tema bot + tampilan menu + mode menu
-let D = null, editId = null;
+let D = null,
+  editId = null;
 
-const spaced = s => String(s).toUpperCase().split(/\s+/).map(w => [...w].join(" ")).join("  ");
-const ttl = (t, th) => (th.titleStyle === "spaced" ? spaced(t) : th.titleStyle === "bold" ? `*${t}*` : t);
+const spaced = s =>
+  String(s)
+    .toUpperCase()
+    .split(/\s+/)
+    .map(w => [...w].join(" "))
+    .join("  ");
+const ttl = (t, th) =>
+  th.titleStyle === "spaced" ? spaced(t) : th.titleStyle === "bold" ? `*${t}*` : t;
 const head = (t, th) => `${th.dash ? th.dash + "  " : ""}${ttl(t, th)}`;
-const box = (rows, th) => rows.map(([l, v], i) => { const m = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid; return `${m}${m ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}*${l}* : ${v}`; }).join("\n");
-const qt = (t, th) => `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
-const wa = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>");
+const box = (rows, th) =>
+  rows
+    .map(([l, v], i) => {
+      const m = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid;
+      return `${m}${m ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}*${l}* : ${v}`;
+    })
+    .join("\n");
+const qt = (t, th) =>
+  `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
+const wa = t =>
+  esc(t)
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/_([^_\n]+)_/g, "<i>$1</i>");
 const themeNow = () => D.themes.find(t => t.id === D.activeTheme) || D.themes[0];
-const readTheme = () => ({ id: $("#t_id").value, name: $("#t_name").value, titleStyle: $("#t_style").value, dash: $("#t_dash").value, top: $("#t_top").value, mid: $("#t_mid").value, end: $("#t_end").value, bullet: $("#t_bullet").value, quoteOpen: $("#t_qo").value, quoteClose: $("#t_qc").value, footer: $("#t_footer").value });
+const readTheme = () => ({
+  id: $("#t_id").value,
+  name: $("#t_name").value,
+  titleStyle: $("#t_style").value,
+  dash: $("#t_dash").value,
+  top: $("#t_top").value,
+  mid: $("#t_mid").value,
+  end: $("#t_end").value,
+  bullet: $("#t_bullet").value,
+  quoteOpen: $("#t_qo").value,
+  quoteClose: $("#t_qc").value,
+  footer: $("#t_footer").value
+});
 
-const fld = (id, label, val = "", ph = "", extra = "") => `<label class="field"><span>${label}</span><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" ${extra}></label>`;
+const fld = (id, label, val = "", ph = "", extra = "") =>
+  `<label class="field"><span>${label}</span><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" ${extra}></label>`;
 
 function themeCard() {
-  const cards = D.themes.map(t => `<button class="tcard ${t.id === D.activeTheme ? "on" : ""} ${t.id === editId ? "edit" : ""}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="mut small">${t.builtin ? "bawaan" : "kustom"}${t.id === D.activeTheme ? " · aktif" : ""}</span></button>`).join("");
-  const t = D.themes.find(x => x.id === editId) || { id: "", name: "", titleStyle: "spaced", dash: "–", top: "┌", mid: "│", end: "└", bullet: "◦", quoteOpen: "“", quoteClose: "”", footer: "" };
+  const cards = D.themes
+    .map(
+      t =>
+        `<button class="tcard ${t.id === D.activeTheme ? "on" : ""} ${t.id === editId ? "edit" : ""}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="mut small">${t.builtin ? "bawaan" : "kustom"}${t.id === D.activeTheme ? " · aktif" : ""}</span></button>`
+    )
+    .join("");
+  const t = D.themes.find(x => x.id === editId) || {
+    id: "",
+    name: "",
+    titleStyle: "spaced",
+    dash: "–",
+    top: "┌",
+    mid: "│",
+    end: "└",
+    bullet: "◦",
+    quoteOpen: "“",
+    quoteClose: "”",
+    footer: ""
+  };
   const isNew = !D.themes.some(x => x.id === editId);
   return kc({
-    i: "palette", t: "Tema bot", s: "Gaya judul, kotak, dan kutipan di menu & event", id: "themeCard",
+    i: "palette",
+    t: "Tema bot",
+    s: "Gaya judul, kotak, dan kutipan di menu & event",
+    id: "themeCard",
     actions: `<button class="btn sm" id="newTheme">+ Tema baru</button>`,
     body: `<div class="tgrid">${cards}</div><div class="col2" style="margin-top:16px;gap:16px">
       <div class="stack" style="gap:10px">
@@ -36,17 +86,40 @@ function themeCard() {
 function menuCard() {
   const m = D.menu;
   return kc({
-    i: "list", t: "Tampilan & mode menu", s: "Teks menu, mode daftar/tombol/teks, banner, kategori", id: "menuCard",
+    i: "list",
+    t: "Tampilan & mode menu",
+    s: "Teks menu, mode daftar/tombol/teks, banner, kategori",
+    id: "menuCard",
     body: `<div class="col2" style="gap:16px"><div class="stack" style="gap:12px">
-      <div><div class="mut small" style="margin-bottom:6px">MODE MENU</div><div class="seg" id="mMode">${Object.entries(D.menuModes).map(([k, v]) => `<button data-v="${k}" class="${m.mode === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div></div>
+      <div><div class="mut small" style="margin-bottom:6px">MODE MENU</div><div class="seg" id="mMode">${Object.entries(
+        D.menuModes
+      )
+        .map(
+          ([k, v]) => `<button data-v="${k}" class="${m.mode === k ? "on" : ""}">${esc(v)}</button>`
+        )
+        .join("")}</div></div>
       <div class="row">${fld("m_listTitle", "TEKS TOMBOL DAFTAR", m.listTitle)}${fld("m_listHeading", "JUDUL DAFTAR", m.listHeading)}</div>
       <div class="row">${fld("m_icon", "IKON KATEGORI", m.categoryIcon)}${fld("m_max", "MAKS TOMBOL (mode tombol)", m.maxButtons, "", 'type="number" min="1" max="10"')}</div>
-      <div><div class="mut small" style="margin-bottom:6px">HEADER PESAN MENU</div><div class="seg wrap" id="mHeader">${Object.entries(D.menu.headers).map(([k, v]) => `<button data-v="${k}" class="${m.header === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div></div>
+      <div><div class="mut small" style="margin-bottom:6px">HEADER PESAN MENU</div><div class="seg wrap" id="mHeader">${Object.entries(
+        D.menu.headers
+      )
+        .map(
+          ([k, v]) =>
+            `<button data-v="${k}" class="${m.header === k ? "on" : ""}">${esc(v)}</button>`
+        )
+        .join("")}</div></div>
       <div class="row">${fld("m_docName", "NAMA DOKUMEN (header dokumen)", m.docName)}${fld("m_locName", "NAMA LOKASI (header lokasi)", m.locName)}</div>
       <div class="row">${fld("m_offerText", "TEKS OFFER", m.offerText)}${fld("m_offerCode", "KODE SALIN OFFER", m.offerCode)}${fld("m_offerUrl", "URL OFFER", m.offerUrl, "https://…")}</div>
       <div class="row"><label class="field"><span>TEMA MENU</span><select id="m_theme"><option value="">Ikut tema aktif</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${m.theme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
         <label class="field"><span>FONT MENU</span><select id="m_font"><option value="">Ikut font global</option>${D.style.fonts.map(f => `<option value="${esc(f.id)}" ${m.font === f.id ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label></div>
-      <div><div class="mut small" style="margin-bottom:6px">GAYA DAFTAR PERINTAH (allmenu)</div><div class="seg wrap" id="mList">${Object.entries(D.menu.lists).map(([k, v]) => `<button data-v="${k}" class="${m.listStyle === k ? "on" : ""}">${esc(v)}</button>`).join("")}</div></div>
+      <div><div class="mut small" style="margin-bottom:6px">GAYA DAFTAR PERINTAH (allmenu)</div><div class="seg wrap" id="mList">${Object.entries(
+        D.menu.lists
+      )
+        .map(
+          ([k, v]) =>
+            `<button data-v="${k}" class="${m.listStyle === k ? "on" : ""}">${esc(v)}</button>`
+        )
+        .join("")}</div></div>
       <label class="setrow"><span>Badge Ⓛ Ⓟ Ⓞ pada perintah</span><span class="sw"><input type="checkbox" id="m_badges" ${m.showBadges ? "checked" : ""}><span></span></span></label>
       <label class="setrow"><span>Tampilkan banner</span><span class="sw"><input type="checkbox" id="m_banner" ${m.showBanner ? "checked" : ""}><span></span></span></label>
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
@@ -59,52 +132,220 @@ function menuCard() {
   });
 }
 
-const SAMPLE = { greeting: "selamat malam", user: "@628123456789", name: "Budi", bot: "Wudysoft", version: "1.0.0", prefix: ".", runtime: "2 jam 14 menit", categories: 12, commands: 405, limit: 25, level: 7, status: "Premium", footer: "Wudysoft Bot", date: "29/11/2026", time: "21.00 WIB" };
+const SAMPLE = {
+  greeting: "selamat malam",
+  user: "@628123456789",
+  name: "Budi",
+  bot: "Wudysoft",
+  version: "1.0.0",
+  prefix: ".",
+  runtime: "2 jam 14 menit",
+  categories: 12,
+  commands: 405,
+  limit: 25,
+  level: 7,
+  status: "Premium",
+  footer: "Wudysoft Bot",
+  date: "29/11/2026",
+  time: "21.00 WIB"
+};
 const fillS = t => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in SAMPLE ? SAMPLE[k] : m));
 
 function previewTheme() {
   const th = readTheme();
-  $("#tPrev").innerHTML = wa(`${head("Welcome", th)}\n_Member Baru di Grup Contoh_\n\nHalo @628123, selamat datang.\n\n${box([["User", "@628123"], ["Members", "128 Anggota"], ["Group", "Grup Contoh"]], th)}\n\n${qt("Patuhi tata tertib yang berlaku.", th)}`).replace(/\n/g, "<br>");
+  $("#tPrev").innerHTML = wa(
+    `${head("Welcome", th)}\n_Member Baru di Grup Contoh_\n\nHalo @628123, selamat datang.\n\n${box(
+      [
+        ["User", "@628123"],
+        ["Members", "128 Anggota"],
+        ["Group", "Grup Contoh"]
+      ],
+      th
+    )}\n\n${qt("Patuhi tata tertib yang berlaku.", th)}`
+  ).replace(/\n/g, "<br>");
 }
-const readMenu = () => ({ mode: $("#mMode .on")?.dataset.v, listTitle: $("#m_listTitle").value, listHeading: $("#m_listHeading").value, categoryIcon: $("#m_icon").value, maxButtons: +$("#m_max").value, showBanner: $("#m_banner").checked,
-  header: $("#mHeader .on")?.dataset.v, bannerUrl: $("#m_bannerUrl").value, showAllMenu: $("#m_all").checked, template: $("#m_tpl").value, hiddenCategories: $$("#m_cats input").filter(i => !i.checked).map(i => i.dataset.c),
-  docName: $("#m_docName").value, locName: $("#m_locName").value, offerText: $("#m_offerText").value, offerCode: $("#m_offerCode").value, offerUrl: $("#m_offerUrl").value,
-  theme: $("#m_theme").value, font: $("#m_font").value, listStyle: $("#mList .on")?.dataset.v, showBadges: $("#m_badges").checked });
-let pvTimer = 0, pvSeq = 0;
+const readMenu = () => ({
+  mode: $("#mMode .on")?.dataset.v,
+  listTitle: $("#m_listTitle").value,
+  listHeading: $("#m_listHeading").value,
+  categoryIcon: $("#m_icon").value,
+  maxButtons: +$("#m_max").value,
+  showBanner: $("#m_banner").checked,
+  header: $("#mHeader .on")?.dataset.v,
+  bannerUrl: $("#m_bannerUrl").value,
+  showAllMenu: $("#m_all").checked,
+  template: $("#m_tpl").value,
+  hiddenCategories: $$("#m_cats input")
+    .filter(i => !i.checked)
+    .map(i => i.dataset.c),
+  docName: $("#m_docName").value,
+  locName: $("#m_locName").value,
+  offerText: $("#m_offerText").value,
+  offerCode: $("#m_offerCode").value,
+  offerUrl: $("#m_offerUrl").value,
+  theme: $("#m_theme").value,
+  font: $("#m_font").value,
+  listStyle: $("#mList .on")?.dataset.v,
+  showBadges: $("#m_badges").checked
+});
+let pvTimer = 0,
+  pvSeq = 0;
 function previewMenu() {
   clearTimeout(pvTimer);
   pvTimer = setTimeout(async () => {
-    const seq = ++pvSeq, view = $("#mView .on")?.dataset.v || "main";
-    const r = await api("/api/custom/menu/preview", { method: "POST", body: { menu: readMenu(), kind: view === "main" ? "main" : "all", cat: view === "cat" ? "Group" : "" } }).catch(() => null);
+    const seq = ++pvSeq,
+      view = $("#mView .on")?.dataset.v || "main";
+    const r = await api("/api/custom/menu/preview", {
+      method: "POST",
+      body: {
+        menu: readMenu(),
+        kind: view === "main" ? "main" : "all",
+        cat: view === "cat" ? "Group" : ""
+      }
+    }).catch(() => null);
     if (!r || seq !== pvSeq) return;
-    const hdr = r.headerLabel ? `<div class="wa-hdr wa-hdr-${esc(r.header)}">${esc(r.headerLabel)}</div>` : "";
-    const btns = r.buttons.length ? `<div class="wa-btns">${r.buttons.map(b => `<span>${b.name === "single_select" ? "☰ " : ""}${esc(b.label)}</span>`).join("")}</div>` : "";
-    $("#mPrev").innerHTML = hdr + wa(r.text).replace(/\n/g, "<br>") + `<div class="wa-foot">${esc(r.footer)}</div>` + btns;
-    $("#mModeNote").textContent = `Tema: ${r.theme} · Font: ${r.font}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
+    const hdr = r.headerLabel
+      ? `<div class="wa-hdr wa-hdr-${esc(r.header)}">${esc(r.headerLabel)}</div>`
+      : "";
+    const btns = r.buttons.length
+      ? `<div class="wa-btns">${r.buttons.map(b => `<span>${b.name === "single_select" ? "☰ " : ""}${esc(b.label)}</span>`).join("")}</div>`
+      : "";
+    $("#mPrev").innerHTML =
+      hdr +
+      wa(r.text).replace(/\n/g, "<br>") +
+      `<div class="wa-foot">${esc(r.footer)}</div>` +
+      btns;
+    $("#mModeNote").textContent =
+      `Tema: ${r.theme} · Font: ${r.font}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
   }, 120);
 }
 
 function bind() {
-  $$("#themeCard .tcard").forEach(b => b.onclick = () => { editId = b.dataset.id; draw(); });
-  $("#newTheme").onclick = () => { editId = "__new"; draw(); $("#t_name").focus(); };
-  const t = D.themes.find(x => x.id === editId); if (t) $("#t_style").value = t.titleStyle; else $("#t_style").value = "spaced";
-  $$("#themeCard input,#themeCard select").forEach(el => el.addEventListener("input", previewTheme)); previewTheme();
-  $("#saveTheme").onclick = async () => { const body = readTheme(); if (!body.id) body.id = body.name; const r = await run(() => api("/api/custom/theme", { method: "POST", body }), "Tema disimpan"); if (r) { D = r; editId = body.id.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, ""); draw(); } };
-  $("#useTheme").onclick = async () => { const r = await run(() => api("/api/custom/theme-active", { method: "POST", body: { id: editId } }), "Tema diaktifkan"); if (r) { D = r; draw(); } };
-  $("#dupTheme").onclick = () => { const t0 = readTheme(); editId = "__new"; draw(); $("#t_name").value = t0.name + " salinan"; $("#t_id").value = ""; $("#t_style").value = t0.titleStyle; for (const [k, id] of [["dash", "t_dash"], ["top", "t_top"], ["mid", "t_mid"], ["end", "t_end"], ["bullet", "t_bullet"], ["quoteOpen", "t_qo"], ["quoteClose", "t_qc"], ["footer", "t_footer"]]) $("#" + id).value = t0[k]; previewTheme(); };
-  $("#delTheme").onclick = async () => { const r = await run(() => api("/api/custom/theme/" + encodeURIComponent(editId), { method: "DELETE" }), "Selesai"); if (r) { D = r; if (!D.themes.some(x => x.id === editId)) editId = D.activeTheme; draw(); } };
+  $$("#themeCard .tcard").forEach(
+    b =>
+      (b.onclick = () => {
+        editId = b.dataset.id;
+        draw();
+      })
+  );
+  $("#newTheme").onclick = () => {
+    editId = "__new";
+    draw();
+    $("#t_name").focus();
+  };
+  const t = D.themes.find(x => x.id === editId);
+  if (t) $("#t_style").value = t.titleStyle;
+  else $("#t_style").value = "spaced";
+  $$("#themeCard input,#themeCard select").forEach(el =>
+    el.addEventListener("input", previewTheme)
+  );
+  previewTheme();
+  $("#saveTheme").onclick = async () => {
+    const body = readTheme();
+    if (!body.id) body.id = body.name;
+    const r = await run(() => api("/api/custom/theme", { method: "POST", body }), "Tema disimpan");
+    if (r) {
+      D = r;
+      editId = body.id
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      draw();
+    }
+  };
+  $("#useTheme").onclick = async () => {
+    const r = await run(
+      () => api("/api/custom/theme-active", { method: "POST", body: { id: editId } }),
+      "Tema diaktifkan"
+    );
+    if (r) {
+      D = r;
+      draw();
+    }
+  };
+  $("#dupTheme").onclick = () => {
+    const t0 = readTheme();
+    editId = "__new";
+    draw();
+    $("#t_name").value = t0.name + " salinan";
+    $("#t_id").value = "";
+    $("#t_style").value = t0.titleStyle;
+    for (const [k, id] of [
+      ["dash", "t_dash"],
+      ["top", "t_top"],
+      ["mid", "t_mid"],
+      ["end", "t_end"],
+      ["bullet", "t_bullet"],
+      ["quoteOpen", "t_qo"],
+      ["quoteClose", "t_qc"],
+      ["footer", "t_footer"]
+    ])
+      $("#" + id).value = t0[k];
+    previewTheme();
+  };
+  $("#delTheme").onclick = async () => {
+    const r = await run(
+      () => api("/api/custom/theme/" + encodeURIComponent(editId), { method: "DELETE" }),
+      "Selesai"
+    );
+    if (r) {
+      D = r;
+      if (!D.themes.some(x => x.id === editId)) editId = D.activeTheme;
+      draw();
+    }
+  };
 
-  $$("#mMode button").forEach(b => b.onclick = () => { $$("#mMode button").forEach(x => x.classList.toggle("on", x === b)); previewMenu(); });
-  for (const id of ["#mHeader", "#mList", "#mView"]) $$(id + " button").forEach(b => b.onclick = () => { $$(id + " button").forEach(x => x.classList.toggle("on", x === b)); previewMenu(); });
+  $$("#mMode button").forEach(
+    b =>
+      (b.onclick = () => {
+        $$("#mMode button").forEach(x => x.classList.toggle("on", x === b));
+        previewMenu();
+      })
+  );
+  for (const id of ["#mHeader", "#mList", "#mView"])
+    $$(id + " button").forEach(
+      b =>
+        (b.onclick = () => {
+          $$(id + " button").forEach(x => x.classList.toggle("on", x === b));
+          previewMenu();
+        })
+    );
   $$("#menuCard select").forEach(el => el.addEventListener("change", previewMenu));
-  $$("#m_cats input").forEach(i => i.onchange = () => { i.parentElement.classList.toggle("on", i.checked); previewMenu(); });
-  $$("#menuCard input:not([hidden]),#menuCard textarea").forEach(el => el.addEventListener("input", previewMenu));
-  $$("#m_vars .chip").forEach(c => c.onclick = () => { const ta = $("#m_tpl"), a = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, a) + c.dataset.v + ta.value.slice(ta.selectionEnd ?? a); ta.focus(); previewMenu(); });
-  $("#tplDefault").onclick = () => { $("#m_tpl").value = D.menu.defaultTemplate; previewMenu(); };
-  $("#tplClear").onclick = () => { $("#m_tpl").value = ""; previewMenu(); };
+  $$("#m_cats input").forEach(
+    i =>
+      (i.onchange = () => {
+        i.parentElement.classList.toggle("on", i.checked);
+        previewMenu();
+      })
+  );
+  $$("#menuCard input:not([hidden]),#menuCard textarea").forEach(el =>
+    el.addEventListener("input", previewMenu)
+  );
+  $$("#m_vars .chip").forEach(
+    c =>
+      (c.onclick = () => {
+        const ta = $("#m_tpl"),
+          a = ta.selectionStart ?? ta.value.length;
+        ta.value = ta.value.slice(0, a) + c.dataset.v + ta.value.slice(ta.selectionEnd ?? a);
+        ta.focus();
+        previewMenu();
+      })
+  );
+  $("#tplDefault").onclick = () => {
+    $("#m_tpl").value = D.menu.defaultTemplate;
+    previewMenu();
+  };
+  $("#tplClear").onclick = () => {
+    $("#m_tpl").value = "";
+    previewMenu();
+  };
   $("#saveMenu").onclick = async () => {
     const body = readMenu();
-    const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan"); if (r) { D = r; draw(); }
+    const r = await run(() => api("/api/custom/menu", { method: "POST", body }), "Menu disimpan");
+    if (r) {
+      D = r;
+      draw();
+    }
   };
   previewMenu();
 }
@@ -112,13 +353,32 @@ function bind() {
 // ── Reply / Quote: normal | fake | random untuk semua balasan perintah ──
 let Q = null;
 function quoteCard() {
-  const rows = Q.fakes.map((f, i) => `<div class="qrow" data-i="${i}"><label class="sw"><input type="checkbox" data-k="enabled" ${f.enabled ? "checked" : ""} aria-label="aktif"><span></span></label>
-    <select data-k="kind">${Object.entries(D.quote.kinds).map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
-    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`).join("");
+  const rows = Q.fakes
+    .map(
+      (
+        f,
+        i
+      ) => `<div class="qrow" data-i="${i}"><label class="sw"><input type="checkbox" data-k="enabled" ${f.enabled ? "checked" : ""} aria-label="aktif"><span></span></label>
+    <select data-k="kind">${Object.entries(D.quote.kinds)
+      .map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`)
+      .join("")}</select>
+    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
+    )
+    .join("");
   return kc({
-    i: "send", t: "Reply / Quote", s: "Berlaku untuk semua balasan bot terhadap perintah", id: "quoteCard",
+    i: "send",
+    t: "Reply / Quote",
+    s: "Berlaku untuk semua balasan bot terhadap perintah",
+    id: "quoteCard",
     actions: `<button class="btn sm" id="qAdd">+ Fake quote</button>`,
-    body: `<div class="row" style="flex-wrap:wrap;gap:18px;margin-bottom:14px"><div class="seg" id="qMode">${Object.entries(D.quote.modes).map(([k, v]) => `<button data-v="${k}" class="${Q.mode === k ? "on" : ""}">${esc(v.split(" (")[0])}</button>`).join("")}</div>
+    body: `<div class="row" style="flex-wrap:wrap;gap:18px;margin-bottom:14px"><div class="seg" id="qMode">${Object.entries(
+      D.quote.modes
+    )
+      .map(
+        ([k, v]) =>
+          `<button data-v="${k}" class="${Q.mode === k ? "on" : ""}">${esc(v.split(" (")[0])}</button>`
+      )
+      .join("")}</div>
       <label class="row small" style="gap:10px"><span class="sw"><input type="checkbox" id="qIncl" ${Q.includeNormal ? "checked" : ""}><span></span></span>Mode acak ikut menyertakan reply normal</label></div>
       <div class="qlist">${rows || '<div class="mut small">Belum ada fake quote.</div>'}</div>
       <div class="mut small" style="margin:10px 0">Placeholder: ${D.quote.vars.map(v => "<code>{" + v + "}</code>").join(" ")} · Perintah chat: <code>.setquote normal|fake|random</code></div>
@@ -126,40 +386,141 @@ function quoteCard() {
   });
 }
 function bindQuote() {
-  $$("#qMode button").forEach(b => b.onclick = () => { Q.mode = b.dataset.v; $$("#qMode button").forEach(x => x.classList.toggle("on", x === b)); });
+  $$("#qMode button").forEach(
+    b =>
+      (b.onclick = () => {
+        Q.mode = b.dataset.v;
+        $$("#qMode button").forEach(x => x.classList.toggle("on", x === b));
+      })
+  );
   $("#qIncl").onchange = e => (Q.includeNormal = e.target.checked);
-  $$(".qrow").forEach(r => $$("[data-k]", r).forEach(el => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => { Q.fakes[+r.dataset.i][el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; })));
-  $$("[data-del]").forEach(b => b.onclick = () => { Q.fakes.splice(+b.dataset.del, 1); draw(); });
-  $("#qAdd").onclick = () => { Q.fakes.push({ id: "", name: "{bot}", kind: "text", number: "", text: "{text}", enabled: true }); draw(); };
-  $("#qSave").onclick = async () => { const r = await run(() => api("/api/custom/quote", { method: "POST", body: Q }), "Reply disimpan"); if (r) { D = r; Q = structuredClone(r.quote); draw(); } };
+  $$(".qrow").forEach(r =>
+    $$("[data-k]", r).forEach(el =>
+      el.addEventListener(
+        el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input",
+        () => {
+          Q.fakes[+r.dataset.i][el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+        }
+      )
+    )
+  );
+  $$("[data-del]").forEach(
+    b =>
+      (b.onclick = () => {
+        Q.fakes.splice(+b.dataset.del, 1);
+        draw();
+      })
+  );
+  $("#qAdd").onclick = () => {
+    Q.fakes.push({
+      id: "",
+      name: "{bot}",
+      kind: "text",
+      number: "",
+      text: "{text}",
+      enabled: true
+    });
+    draw();
+  };
+  $("#qSave").onclick = async () => {
+    const r = await run(
+      () => api("/api/custom/quote", { method: "POST", body: Q }),
+      "Reply disimpan"
+    );
+    if (r) {
+      D = r;
+      Q = structuredClone(r.quote);
+      draw();
+    }
+  };
 }
 // ── Gaya font + sinkron tema ke semua plugin ──
 let ST = null;
 function styleCard() {
-  const fonts = ST.fonts.map(f => `<button class="fontopt ${ST.font === f.id ? "on" : ""}" data-f="${f.id}"><b>${esc(f.name)}</b><span>${esc(f.sample)}</span></button>`).join("");
+  const fonts = ST.fonts
+    .map(
+      f =>
+        `<button class="fontopt ${ST.font === f.id ? "on" : ""}" data-f="${f.id}"><b>${esc(f.name)}</b><span>${esc(f.sample)}</span></button>`
+    )
+    .join("");
   return kc({
-    i: "palette", t: "Gaya Font & Sinkron Plugin", s: "Tema aktif + font berlaku untuk semua balasan plugin", id: "styleCard",
+    i: "palette",
+    t: "Gaya Font & Sinkron Plugin",
+    s: "Tema aktif + font berlaku untuk semua balasan plugin",
+    id: "styleCard",
     body: `<label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTheme" ${ST.themeOnPlugins ? "checked" : ""}><span></span></span>Terapkan tema aktif ke semua plugin (judul, kotak ┌│└, bullet)</label>
       <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
       <div class="fontgrid">${fonts}</div>
       <div class="mut small" style="margin:14px 0 6px">TEMA & FONT PER KATEGORI (kosong = ikut global)</div>
-      <div class="catgrid">${ST.categories.map(c => `<div class="catrow"><b>${esc(c)}</b>
+      <div class="catgrid">${ST.categories
+        .map(
+          c => `<div class="catrow"><b>${esc(c)}</b>
         <select data-ct="${esc(c)}"><option value="">Tema global</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${ST.categoryThemes?.[c] === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
-        <select data-cf="${esc(c)}"><option value="">Font global</option>${ST.fonts.map(f => `<option value="${esc(f.id)}" ${ST.categoryFonts?.[c] === f.id ? "selected" : ""}>${esc(f.id)}</option>`).join("")}</select></div>`).join("")}</div>
+        <select data-cf="${esc(c)}"><option value="">Font global</option>${ST.fonts.map(f => `<option value="${esc(f.id)}" ${ST.categoryFonts?.[c] === f.id ? "selected" : ""}>${esc(f.id)}</option>`).join("")}</select></div>`
+        )
+        .join("")}</div>
       <div class="mut small" style="margin:10px 0">Perintah chat: <code>.setstyle tema neoxr</code> · <code>.setstyle font bold</code>. Perintah, URL, mention & blok kode tidak diubah.</div>
       <button class="btn pri" id="stSave">Simpan</button>`
   });
 }
 function bindStyle() {
-  $$(".fontopt").forEach(b => b.onclick = () => { ST.font = b.dataset.f; $$(".fontopt").forEach(x => x.classList.toggle("on", x === b)); });
+  $$(".fontopt").forEach(
+    b =>
+      (b.onclick = () => {
+        ST.font = b.dataset.f;
+        $$(".fontopt").forEach(x => x.classList.toggle("on", x === b));
+      })
+  );
   $("#stConsole").onchange = e => (ST.consoleTheme = e.target.value);
   $("#stTheme").onchange = e => (ST.themeOnPlugins = e.target.checked);
-  $$("[data-ct]").forEach(el => el.onchange = () => { (ST.categoryThemes ||= {})[el.dataset.ct] = el.value; if (!el.value) delete ST.categoryThemes[el.dataset.ct]; });
-  $$("[data-cf]").forEach(el => el.onchange = () => { (ST.categoryFonts ||= {})[el.dataset.cf] = el.value; if (!el.value) delete ST.categoryFonts[el.dataset.cf]; });
-  $("#stSave").onclick = async () => { const r = await run(() => api("/api/custom/style", { method: "POST", body: { consoleTheme: ST.consoleTheme, font: ST.font, themeOnPlugins: ST.themeOnPlugins, categoryThemes: ST.categoryThemes || {}, categoryFonts: ST.categoryFonts || {} } }), "Gaya disimpan"); if (r) { D = r; ST = structuredClone(r.style); draw(); } };
+  $$("[data-ct]").forEach(
+    el =>
+      (el.onchange = () => {
+        (ST.categoryThemes ||= {})[el.dataset.ct] = el.value;
+        if (!el.value) delete ST.categoryThemes[el.dataset.ct];
+      })
+  );
+  $$("[data-cf]").forEach(
+    el =>
+      (el.onchange = () => {
+        (ST.categoryFonts ||= {})[el.dataset.cf] = el.value;
+        if (!el.value) delete ST.categoryFonts[el.dataset.cf];
+      })
+  );
+  $("#stSave").onclick = async () => {
+    const r = await run(
+      () =>
+        api("/api/custom/style", {
+          method: "POST",
+          body: {
+            consoleTheme: ST.consoleTheme,
+            font: ST.font,
+            themeOnPlugins: ST.themeOnPlugins,
+            categoryThemes: ST.categoryThemes || {},
+            categoryFonts: ST.categoryFonts || {}
+          }
+        }),
+      "Gaya disimpan"
+    );
+    if (r) {
+      D = r;
+      ST = structuredClone(r.style);
+      draw();
+    }
+  };
 }
 function draw() {
-  $("#root").innerHTML = `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;
-  hydrateIcons($("#root")); bind(); bindQuote(); bindStyle();
+  $("#root").innerHTML =
+    `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;
+  hydrateIcons($("#root"));
+  bind();
+  bindQuote();
+  bindStyle();
 }
-api("/api/custom").then(d => { D = d; Q = structuredClone(d.quote); ST = structuredClone(d.style); editId = d.activeTheme; draw(); });
+api("/api/custom").then(d => {
+  D = d;
+  Q = structuredClone(d.quote);
+  ST = structuredClone(d.style);
+  editId = d.activeTheme;
+  draw();
+});

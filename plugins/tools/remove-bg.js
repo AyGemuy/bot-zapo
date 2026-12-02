@@ -1,11 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  removeBgBuffer,
-  writeExif
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { removeBgBuffer, writeExif } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "removebg",
   aliases: ["nobg", "rmbg", "bgremove", "transparent"],
@@ -33,7 +28,8 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
       }
       await ctx.react("⏳");
       const downloadFn = ctx.quoted?.download || ctx.download;
-      const buffer = typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
+      const buffer =
+        typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
         return ctx.reply("❌ Gagal mengunduh gambar dari pesan WhatsApp.");
@@ -41,7 +37,9 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
       const transparentBuffer = await removeBgBuffer(buffer);
       if (!transparentBuffer || transparentBuffer.length === buffer.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal menghapus background gambar. Pastikan objek gambar terlihat jelas.");
+        return ctx.reply(
+          "❌ Gagal menghapus background gambar. Pastikan objek gambar terlihat jelas."
+        );
       }
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").toLowerCase();
       const sendAsSticker = rawQuery.includes("--sticker") || rawQuery.includes("-s");
@@ -52,11 +50,15 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
           categories: ["✨"]
         };
         const stickerBuffer = await writeExif(transparentBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: stickerBuffer
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: stickerBuffer
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -66,13 +68,15 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
 └  ◦  *Format* : PNG Transparent
 
 Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🖼️ Jadikan Stiker",
-          id: `${prefix}s --nobg`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🖼️ Jadikan Stiker",
+            id: `${prefix}s --nobg`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(captionText, botFooter, buttons, {
           title: `✦ Remove Background ✦`,
@@ -80,13 +84,17 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: transparentBuffer,
-          caption: captionText,
-          mimetype: "image/png"
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: transparentBuffer,
+            caption: captionText,
+            mimetype: "image/png"
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {

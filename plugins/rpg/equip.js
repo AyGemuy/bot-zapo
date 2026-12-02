@@ -333,15 +333,25 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       const old = user.equipped.weapon;
       user.equipped.weapon = null;
       db.write(app.db);
-      const hud = await renderArmoryHUD(user, userName, `Senjata ${WEAPON_DATA[old]?.name || old} berhasil dilepas.`);
-      return ctx.reply(`🔓 Senjata *${WEAPON_DATA[old]?.name || old}* telah dilepas kembali ke tas.`);
+      const hud = await renderArmoryHUD(
+        user,
+        userName,
+        `Senjata ${WEAPON_DATA[old]?.name || old} berhasil dilepas.`
+      );
+      return ctx.reply(
+        `🔓 Senjata *${WEAPON_DATA[old]?.name || old}* telah dilepas kembali ke tas.`
+      );
     }
     if (target === "armor" || target === "zirah") {
       if (!user.equipped.armor) return ctx.reply("⚠️ Kamu sedang tidak memakai baju zirah apapun.");
       const old = user.equipped.armor;
       user.equipped.armor = null;
       db.write(app.db);
-      const hud = await renderArmoryHUD(user, userName, `Baju zirah ${ARMOR_DATA[old]?.name || old} berhasil dilepas.`);
+      const hud = await renderArmoryHUD(
+        user,
+        userName,
+        `Baju zirah ${ARMOR_DATA[old]?.name || old} berhasil dilepas.`
+      );
       return ctx.reply(`🔓 Zirah *${ARMOR_DATA[old]?.name || old}* telah dilepas kembali ke tas.`);
     }
     if (target === "all" || target === "semua") {
@@ -354,33 +364,50 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
   if (action === "equip" || action === "pasang") {
     if (WEAPON_DATA[target]) {
       if ((user.inventory?.weapon?.[target] || 0) <= 0) {
-        return ctx.reply(`❌ Kamu tidak memiliki *${WEAPON_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`);
+        return ctx.reply(
+          `❌ Kamu tidak memiliki *${WEAPON_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
+        );
       }
       user.equipped.weapon = target;
       db.write(app.db);
       await ctx.react("⚔️");
       const stats = calculateEquipmentStats(user);
-      const hud = await renderArmoryHUD(user, userName, `Senjata ${WEAPON_DATA[target].name} dipasang (+${stats.wpnTotalBonus} ATK).`);
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗼 Uji di Menara (.tower)",
-          id: `${prefix}tower`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔥 Tempa di Pandai Besi",
-          id: `${prefix}forge select ${target}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Cek Inventory",
-          id: `${prefix}inv`
-        })
-      }];
-      const text = `Hi ${userName}!\nSenjata tempur berhasil dipasang ke slot aktif.\n\n` + `–  *W E A P O N  E Q U I P P E D*\n\n` + `┌  ◦  *Item* : ${WEAPON_DATA[target].name}\n` + `│  ◦  *Tempaan* : +${stats.wpnRefine} Refine Forge\n` + `│  ◦  *Total Output* : +${stats.wpnTotalBonus} ATK\n` + `└  ◦  *Total Serangan Karakter* : ${stats.finalAtk} ATK\n\n` + `Senjata siap dipakai untuk bertarung di Menara atau Boss Raid!`;
+      const hud = await renderArmoryHUD(
+        user,
+        userName,
+        `Senjata ${WEAPON_DATA[target].name} dipasang (+${stats.wpnTotalBonus} ATK).`
+      );
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗼 Uji di Menara (.tower)",
+            id: `${prefix}tower`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔥 Tempa di Pandai Besi",
+            id: `${prefix}forge select ${target}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Cek Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      ];
+      const text =
+        `Hi ${userName}!\nSenjata tempur berhasil dipasang ke slot aktif.\n\n` +
+        `–  *W E A P O N  E Q U I P P E D*\n\n` +
+        `┌  ◦  *Item* : ${WEAPON_DATA[target].name}\n` +
+        `│  ◦  *Tempaan* : +${stats.wpnRefine} Refine Forge\n` +
+        `│  ◦  *Total Output* : +${stats.wpnTotalBonus} ATK\n` +
+        `└  ◦  *Total Serangan Karakter* : ${stats.finalAtk} ATK\n\n` +
+        `Senjata siap dipakai untuk bertarung di Menara atau Boss Raid!`;
       const options = {
         image: hud.buffer,
         params: {
@@ -394,44 +421,66 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
           mentionedJid: [sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: hud.buffer,
-        caption: text,
-        mentions: [sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: hud.buffer,
+          caption: text,
+          mentions: [sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     }
     if (ARMOR_DATA[target]) {
       if ((user.inventory?.armor?.[target] || 0) <= 0) {
-        return ctx.reply(`❌ Kamu tidak memiliki *${ARMOR_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`);
+        return ctx.reply(
+          `❌ Kamu tidak memiliki *${ARMOR_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
+        );
       }
       user.equipped.armor = target;
       db.write(app.db);
       await ctx.react("🛡️");
       const stats = calculateEquipmentStats(user);
-      const hud = await renderArmoryHUD(user, userName, `Baju zirah ${ARMOR_DATA[target].name} dipakai (+${stats.armTotalBonus} DEF).`);
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗼 Uji di Menara (.tower)",
-          id: `${prefix}tower`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔥 Tempa di Pandai Besi",
-          id: `${prefix}forge select ${target}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Cek Inventory",
-          id: `${prefix}inv`
-        })
-      }];
-      const text = `Hi ${userName}!\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n` + `–  *A R M O R  E Q U I P P E D*\n\n` + `┌  ◦  *Item* : ${ARMOR_DATA[target].name}\n` + `│  ◦  *Tempaan* : +${stats.armRefine} Refine Forge\n` + `│  ◦  *Total Output* : +${stats.armTotalBonus} DEF\n` + `└  ◦  *Total Pertahanan Karakter* : ${stats.finalDef} DEF\n\n` + `Ketahanan fisikmu meningkat untuk mereduksi damage musuh!`;
+      const hud = await renderArmoryHUD(
+        user,
+        userName,
+        `Baju zirah ${ARMOR_DATA[target].name} dipakai (+${stats.armTotalBonus} DEF).`
+      );
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗼 Uji di Menara (.tower)",
+            id: `${prefix}tower`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔥 Tempa di Pandai Besi",
+            id: `${prefix}forge select ${target}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Cek Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      ];
+      const text =
+        `Hi ${userName}!\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n` +
+        `–  *A R M O R  E Q U I P P E D*\n\n` +
+        `┌  ◦  *Item* : ${ARMOR_DATA[target].name}\n` +
+        `│  ◦  *Tempaan* : +${stats.armRefine} Refine Forge\n` +
+        `│  ◦  *Total Output* : +${stats.armTotalBonus} DEF\n` +
+        `└  ◦  *Total Pertahanan Karakter* : ${stats.finalDef} DEF\n\n` +
+        `Ketahanan fisikmu meningkat untuk mereduksi damage musuh!`;
       const options = {
         image: hud.buffer,
         params: {
@@ -445,32 +494,41 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
           mentionedJid: [sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: hud.buffer,
-        caption: text,
-        mentions: [sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: hud.buffer,
+          caption: text,
+          mentions: [sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     }
   }
 }
 export default {
   name: "equip",
   aliases: ["pasang", "unequip", "lepas", "equipment", "armory"],
-  description: "Memasang dan melepas senjata atau zirah dengan sinkronisasi Refine Forge & Dynamic HTML Canvas",
+  description:
+    "Memasang dan melepas senjata atau zirah dengan sinkronisasi Refine Forge & Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(equip|pasang|unequip|lepas)\s+[a-zA-Z0-9_]+/i.test(text)) {
         return await handleEquipAction(sock, ctx, msg, sender, text);
       }
@@ -492,15 +550,25 @@ export default {
       };
       user.refine = user.refine || {};
       if (cmd === "unequip" || cmd === "lepas") {
-        return await handleEquipAction(sock, ctx, msg, ctx.sender, `${prefix}unequip ${targetItem || "all"}`);
+        return await handleEquipAction(
+          sock,
+          ctx,
+          msg,
+          ctx.sender,
+          `${prefix}unequip ${targetItem || "all"}`
+        );
       }
       if (targetItem) {
         return await handleEquipAction(sock, ctx, msg, ctx.sender, `${prefix}equip ${targetItem}`);
       }
       const stats = calculateEquipmentStats(user);
       const hud = await renderArmoryHUD(user, userName, "Ruang ganti perlengkapan kerajaan.");
-      const ownedWeapons = Object.keys(WEAPON_DATA).filter(k => (user.inventory?.weapon?.[k] || 0) > 0);
-      const ownedArmors = Object.keys(ARMOR_DATA).filter(k => (user.inventory?.armor?.[k] || 0) > 0);
+      const ownedWeapons = Object.keys(WEAPON_DATA).filter(
+        k => (user.inventory?.weapon?.[k] || 0) > 0
+      );
+      const ownedArmors = Object.keys(ARMOR_DATA).filter(
+        k => (user.inventory?.armor?.[k] || 0) > 0
+      );
       const availableRows = [];
       for (const wKey of ownedWeapons) {
         const item = WEAPON_DATA[wKey];
@@ -528,33 +596,48 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "⚔️ PILIH PERLENGKAPAN DARI TAS",
-            sections: [{
-              title: `Perlengkapan Milikmu (${availableRows.length} Buah)`,
-              rows: availableRows
-            }]
+            sections: [
+              {
+                title: `Perlengkapan Milikmu (${availableRows.length} Buah)`,
+                rows: availableRows
+              }
+            ]
           })
         });
       }
-      buttons.push({
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔓 Lepas Senjata",
-          id: `${prefix}lepas weapon`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔓 Lepas Zirah",
-          id: `${prefix}lepas armor`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔥 Tempa (.forge)",
-          id: `${prefix}forge`
-        })
-      });
-      const bodyText = `Hi ${userName}!\nBerikut adalah status perlengkapan tempur karakter Anda saat ini.\n\n` + `–  *E Q U I P M E N T  S T A T U S*\n\n` + `┌  ◦  *Senjata Aktif* : ${stats.wpnData ? `${stats.wpnData.name} (+${stats.wpnTotalBonus} ATK)` : "Tangan Kosong"}\n` + `│  ◦  *Tempaan Senjata* : +${stats.wpnRefine} Refine Stars\n` + `│  ◦  *Zirah Aktif* : ${stats.armData ? `${stats.armData.name} (+${stats.armTotalBonus} DEF)` : "Pakaian Biasa"}\n` + `│  ◦  *Tempaan Zirah* : +${stats.armRefine} Refine Stars\n` + `├  ◦  *Total Serangan Karakter* : ${stats.finalAtk} ATK\n` + `└  ◦  *Total Pertahanan Karakter* : ${stats.finalDef} DEF\n\n` + `Pilih perlengkapan dari daftar tas di bawah untuk mengganti perlengkapan aktif:`;
+      buttons.push(
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔓 Lepas Senjata",
+            id: `${prefix}lepas weapon`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔓 Lepas Zirah",
+            id: `${prefix}lepas armor`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔥 Tempa (.forge)",
+            id: `${prefix}forge`
+          })
+        }
+      );
+      const bodyText =
+        `Hi ${userName}!\nBerikut adalah status perlengkapan tempur karakter Anda saat ini.\n\n` +
+        `–  *E Q U I P M E N T  S T A T U S*\n\n` +
+        `┌  ◦  *Senjata Aktif* : ${stats.wpnData ? `${stats.wpnData.name} (+${stats.wpnTotalBonus} ATK)` : "Tangan Kosong"}\n` +
+        `│  ◦  *Tempaan Senjata* : +${stats.wpnRefine} Refine Stars\n` +
+        `│  ◦  *Zirah Aktif* : ${stats.armData ? `${stats.armData.name} (+${stats.armTotalBonus} DEF)` : "Pakaian Biasa"}\n` +
+        `│  ◦  *Tempaan Zirah* : +${stats.armRefine} Refine Stars\n` +
+        `├  ◦  *Total Serangan Karakter* : ${stats.finalAtk} ATK\n` +
+        `└  ◦  *Total Pertahanan Karakter* : ${stats.finalDef} DEF\n\n` +
+        `Pilih perlengkapan dari daftar tas di bawah untuk mengganti perlengkapan aktif:`;
       const options = {
         image: hud.buffer,
         params: {
@@ -570,14 +653,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(bodyText, "Wudysoft • Armory Management", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: hud.buffer,
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(bodyText, "Wudysoft • Armory Management", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: hud.buffer,
+          caption: bodyText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[EQUIP ERROR]", err);
       ctx.reply(`❌ Terjadi kendala pada armory: ${err.message}`);

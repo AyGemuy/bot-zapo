@@ -2,23 +2,15 @@ import { app } from "../../core/state.js";
 import os from "os";
 import fs from "fs";
 import path from "path";
-import {
-  exec
-} from "child_process";
+import { exec } from "child_process";
 import util from "util";
 import axios from "axios";
-import {
-  performance
-} from "perf_hooks";
-import {
-  runtime
-} from "../../core/tools.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { performance } from "perf_hooks";
+import { runtime } from "../../core/tools.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 const execPromise = util.promisify(exec);
-const SPEEDTEST_SCRIPT_URL = "https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py";
+const SPEEDTEST_SCRIPT_URL =
+  "https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py";
 const SPEEDTEST_PATH = path.join(process.cwd(), "temporary", "speedtest.py");
 const CACHE_SPEEDTEST_FILE = path.join(process.cwd(), "temporary", "speedtest_cache.json");
 if (!fs.existsSync(path.join(process.cwd(), "temporary"))) {
@@ -64,10 +56,14 @@ function formatTime(seconds) {
     } catch {}
   }
   let d = Math.floor(numSeconds / (3600 * 24));
-  let h = Math.floor(numSeconds % (3600 * 24) / 3600);
-  let m = Math.floor(numSeconds % 3600 / 60);
+  let h = Math.floor((numSeconds % (3600 * 24)) / 3600);
+  let m = Math.floor((numSeconds % 3600) / 60);
   let s = Math.floor(numSeconds % 60);
-  return [d ? `${d}d` : "", h ? `${h}h` : "", m ? `${m}m` : "", s ? `${s}s` : ""].filter(Boolean).join(" ") || "0s";
+  return (
+    [d ? `${d}d` : "", h ? `${h}h` : "", m ? `${m}m` : "", s ? `${s}s` : ""]
+      .filter(Boolean)
+      .join(" ") || "0s"
+  );
 }
 async function ensureSpeedtestScript() {
   if (fs.existsSync(SPEEDTEST_PATH)) return true;
@@ -96,18 +92,18 @@ async function runAutoSpeedtest() {
     };
   }
   try {
-    const {
-      stdout
-    } = await execPromise(`python3 "${SPEEDTEST_PATH}" --share --json`, {
+    const { stdout } = await execPromise(`python3 "${SPEEDTEST_PATH}" --share --json`, {
       timeout: 8e4
     });
     const parsed = JSON.parse(stdout);
     let imageBase64 = null;
     if (parsed?.share) {
-      const imgRes = await axios.get(parsed.share.replace("http://", "https://"), {
-        responseType: "arraybuffer",
-        timeout: 1e4
-      }).catch(() => null);
+      const imgRes = await axios
+        .get(parsed.share.replace("http://", "https://"), {
+          responseType: "arraybuffer",
+          timeout: 1e4
+        })
+        .catch(() => null);
       if (imgRes?.data) {
         imageBase64 = `data:image/png;base64,${Buffer.from(imgRes.data).toString("base64")}`;
       }
@@ -115,11 +111,14 @@ async function runAutoSpeedtest() {
     cachedSpeedtestData = parsed;
     cachedSpeedtestImageB64 = imageBase64;
     try {
-      fs.writeFileSync(CACHE_SPEEDTEST_FILE, JSON.stringify({
-        data: cachedSpeedtestData,
-        imageB64: cachedSpeedtestImageB64,
-        updatedAt: Date.now()
-      }));
+      fs.writeFileSync(
+        CACHE_SPEEDTEST_FILE,
+        JSON.stringify({
+          data: cachedSpeedtestData,
+          imageB64: cachedSpeedtestImageB64,
+          updatedAt: Date.now()
+        })
+      );
     } catch {}
     return {
       data: cachedSpeedtestData,
@@ -136,9 +135,7 @@ async function runAutoSpeedtest() {
 async function getDiskUsage() {
   try {
     if (os.platform() === "win32") {
-      const {
-        stdout
-      } = await execPromise("wmic logicaldisk get size,freespace,caption");
+      const { stdout } = await execPromise("wmic logicaldisk get size,freespace,caption");
       const lines = stdout.trim().split("\n").slice(1);
       let total = 0,
         free = 0;
@@ -150,7 +147,7 @@ async function getDiskUsage() {
         }
       }
       const used = total - free;
-      const numPercent = total > 0 ? Math.round(used / total * 100) : 0;
+      const numPercent = total > 0 ? Math.round((used / total) * 100) : 0;
       return {
         total: formatBytes(total),
         used: formatBytes(used),
@@ -158,9 +155,7 @@ async function getDiskUsage() {
         numPercent: numPercent
       };
     } else {
-      const {
-        stdout
-      } = await execPromise("df -k / | tail -1");
+      const { stdout } = await execPromise("df -k / | tail -1");
       const parts = stdout.trim().split(/\s+/);
       const total = Number(parts[1]) * 1024;
       const used = Number(parts[2]) * 1024;
@@ -184,7 +179,18 @@ async function getDiskUsage() {
 }
 export default {
   name: "ping",
-  aliases: ["speed", "p", "status", "botinfo", "system", "benchmark", "speedtest", "runtime", "uptime", "rt"],
+  aliases: [
+    "speed",
+    "p",
+    "status",
+    "botinfo",
+    "system",
+    "benchmark",
+    "speedtest",
+    "runtime",
+    "uptime",
+    "rt"
+  ],
   description: "Live Realtime Server Benchmark with Auto-Running Speedtest & Modern Vector UI",
   category: "General",
   execute: async (sock, ctx, msg) => {
@@ -193,23 +199,28 @@ export default {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || "Wudysoft • System Monitor";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const oldTime = performance.now();
-      const [{
-        data: speedData,
-        imageB64: speedImgB64
-      }, diskInfo] = await Promise.all([runAutoSpeedtest(), getDiskUsage()]);
+      const [{ data: speedData, imageB64: speedImgB64 }, diskInfo] = await Promise.all([
+        runAutoSpeedtest(),
+        getDiskUsage()
+      ]);
       const newTime = performance.now();
       const latency = Number(newTime - oldTime).toFixed(2);
       const memUsage = process.memoryUsage();
       const totalRam = Number(os.totalmem());
       const freeRam = Number(os.freemem());
       const usedRam = totalRam - freeRam;
-      const ramPercentNum = totalRam > 0 ? Math.round(usedRam / totalRam * 100) : 0;
+      const ramPercentNum = totalRam > 0 ? Math.round((usedRam / totalRam) * 100) : 0;
       const rss = formatBytes(memUsage.rss);
       const heapUsedNum = Number(memUsage.heapUsed) / (1024 * 1024);
       const heapTotalNum = Number(memUsage.heapTotal) / (1024 * 1024);
-      const heapPercent = heapTotalNum > 0 ? Math.round(heapUsedNum / heapTotalNum * 100) : 0;
+      const heapPercent = heapTotalNum > 0 ? Math.round((heapUsedNum / heapTotalNum) * 100) : 0;
       const rawCpus = os.cpus() || [];
       let totalCpuTimes = {
         user: 0,
@@ -224,8 +235,20 @@ export default {
         }
       });
       const overallCpuTime = Object.values(totalCpuTimes).reduce((a, b) => a + b, 0);
-      const cpuUsageNum = overallCpuTime > 0 ? Math.round((overallCpuTime - totalCpuTimes.idle) / overallCpuTime * 100) : 0;
-      const times = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()).replace(/\./g, ":") + " WIB";
+      const cpuUsageNum =
+        overallCpuTime > 0
+          ? Math.round(((overallCpuTime - totalCpuTimes.idle) / overallCpuTime) * 100)
+          : 0;
+      const times =
+        new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        })
+          .format(new Date())
+          .replace(/\./g, ":") + " WIB";
       const serverUptime = formatTime(os.uptime());
       const totalDbUsers = Object.keys(app.db?.user || {}).length;
       const dlSpeed = speedData ? formatSpeed(speedData.download) : "0.00 Mbps";
@@ -339,7 +362,9 @@ export default {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.35; transform: scale(0.85); }
     }
-    ${speedImgB64 ? `
+    ${
+      speedImgB64
+        ? `
     .speed-img-wrap {
       width: 100%;
       margin-bottom: 16px;
@@ -354,7 +379,9 @@ export default {
       height: auto;
       object-fit: contain;
     }
-    ` : ""}
+    `
+        : ""
+    }
     .metric-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -500,11 +527,15 @@ export default {
       </div>
     </div>
 
-    ${speedImgB64 ? `
+    ${
+      speedImgB64
+        ? `
     <div class="speed-img-wrap">
       <img src="${speedImgB64}" alt="Speedtest Result" />
     </div>
-    ` : ""}
+    `
+        : ""
+    }
 
     <div class="metric-grid">
       <div class="metric-card">
@@ -642,7 +673,11 @@ export default {
 `.trim();
       const targetJid = ctx.id;
       if (typeof sock.airich === "function") {
-        return await sock.airich().setTitle(`⚡ ${botName} Performance Benchmark`).addHtml(richHtml).send(targetJid);
+        return await sock
+          .airich()
+          .setTitle(`⚡ ${botName} Performance Benchmark`)
+          .addHtml(richHtml)
+          .send(targetJid);
       } else if (typeof ctx.sendRich === "function") {
         return await ctx.sendRich({
           title: `⚡ ${botName} Performance Benchmark`,
@@ -661,22 +696,26 @@ export default {
 └  ◦  *Time* : ${times}
 
 –  ${botFooter}`;
-      const buttons = [{
-        name: "",
-        params: {}
-      }, {
-        name: "quick_reply",
-        params: {
-          display_text: "⚡ Tes Ulang",
-          id: `${prefix}ping`
+      const buttons = [
+        {
+          name: "",
+          params: {}
+        },
+        {
+          name: "quick_reply",
+          params: {
+            display_text: "⚡ Tes Ulang",
+            id: `${prefix}ping`
+          }
+        },
+        {
+          name: "quick_reply",
+          params: {
+            display_text: "📜 Menu Utama",
+            id: `${prefix}menu`
+          }
         }
-      }, {
-        name: "quick_reply",
-        params: {
-          display_text: "📜 Menu Utama",
-          id: `${prefix}menu`
-        }
-      }];
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(fallbackText, botFooter, buttons, {
           title: `✦ ${botName} • Performance Monitor ✦`,
@@ -688,11 +727,15 @@ export default {
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: fallbackText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: fallbackText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (e) {

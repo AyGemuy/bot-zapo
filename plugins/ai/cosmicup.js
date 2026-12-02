@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/cosmicup`;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input) {
@@ -20,7 +19,10 @@ function parseFlags(input) {
     if (key.toLowerCase() === "chat" || key.toLowerCase() === "chat_id") key = "chatID";
     if (key.toLowerCase() === "token_jwt") key = "token";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -76,10 +78,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
         });
       }
       await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const mode = (flags.mode || "chat").toLowerCase();
       let defaultModel = "openai/gpt-5.4-mini";
       if (mode === "image") defaultModel = "gpt-image-1-mini";
@@ -90,9 +89,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
         model: flags.model || defaultModel,
         ...flags
       };
-      const {
-        data
-      } = await axios.post(API_URL, bodyPayload, {
+      const { data } = await axios.post(API_URL, bodyPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -101,7 +98,9 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       });
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`);
+        return ctx.reply(
+          `❌ Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`
+        );
       }
       const resObj = data.result;
       const returnedChatId = data.chatID || resObj.chat_id || bodyPayload.chatID || "";
@@ -111,25 +110,33 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       const attachments = resObj.attachments || [];
       let finalImageUrl = imageUrls[0] || null;
       if (!finalImageUrl && typeof resObj.formatted_message === "string") {
-        const matchUrl = resObj.formatted_message.match(/https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp)/i);
+        const matchUrl = resObj.formatted_message.match(
+          /https?:\/\/[^\s]+\.(?:png|jpg|jpeg|webp)/i
+        );
         if (matchUrl) finalImageUrl = matchUrl[0];
       }
       let finalAudioUrl = null;
       if (bodyPayload.mode === "audio") {
-        const audioAttach = attachments.find(att => att.type === "audio" || att.url && att.url.match(/\.(?:mp3|wav|ogg|m4a)/i));
+        const audioAttach = attachments.find(
+          att => att.type === "audio" || (att.url && att.url.match(/\.(?:mp3|wav|ogg|m4a)/i))
+        );
         if (audioAttach?.url) finalAudioUrl = audioAttach.url;
         else if (data.audio || resObj.audio) finalAudioUrl = data.audio || resObj.audio;
       }
       if (finalAudioUrl) {
-        await sock.sendMessage(ctx.id, {
-          audio: {
-            url: finalAudioUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: {
+              url: finalAudioUrl
+            },
+            mimetype: "audio/mp4",
+            ptt: false
           },
-          mimetype: "audio/mp4",
-          ptt: false
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("🎶");
         return;
       }
@@ -141,11 +148,13 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
 
 ${returnedMsg}`;
       const nextSessionCommand = `${prefix}cosmicup <tulis_prompt_disini> --mode ${bodyPayload.mode} --chatID ${returnedChatId} --token ${returnedToken}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Lanjutan Sesi",
-        copy_code: nextSessionCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Lanjutan Sesi",
+          copy_code: nextSessionCommand
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -162,14 +171,18 @@ ${returnedMsg}`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: finalImageUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: finalImageUrl
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       } else {
         if (typeof ctx.sendCta === "function") {
@@ -179,17 +192,25 @@ ${returnedMsg}`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kesalahan pada Cosmicup AI: ${errMsg}`);
     }
   }

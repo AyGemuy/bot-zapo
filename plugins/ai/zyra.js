@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/zyra`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -45,7 +42,10 @@ function parseFlags(input = "") {
     if (["img", "image"].includes(key)) key = "media";
     if (["generate", "draw", "txt2img"].includes(key)) key = "is_image";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -62,23 +62,23 @@ function parseFlags(input = "") {
   };
 }
 async function requestZyraAi(payload = {}) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CONFIG.USER_AGENT
-    },
-    timeout: CONFIG.TIMEOUT
-  }).catch(err => {
-    return axios.get(API_URL, {
-      params: payload,
+  const { data } = await axios
+    .post(API_URL, payload, {
       headers: {
+        "Content-Type": "application/json",
         "User-Agent": CONFIG.USER_AGENT
       },
       timeout: CONFIG.TIMEOUT
+    })
+    .catch(err => {
+      return axios.get(API_URL, {
+        params: payload,
+        headers: {
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      });
     });
-  });
   if (!data?.status) {
     throw new Error(data?.message || data?.error || "Gagal memproses respons dari Zyra AI.");
   }
@@ -117,14 +117,13 @@ function recordSession(chatId, messageId, updatedHistory, model, lastMedia) {
 export default {
   name: "zyra",
   aliases: ["zyraai", "geminizyra"],
-  description: "AI Multimodal Assistant berbasis Zyra Engine (Gemini 2.5 Flash, Vision & Flux Image Gen).",
+  description:
+    "AI Multimodal Assistant berbasis Zyra Engine (Gemini 2.5 Flash, Vision & Flux Image Gen).",
   category: "AI",
   limit: true,
-  example: "zyra Jelaskan teori relativitas\nzyra cute cat --image\nBalas/reply pesan bot untuk melanjutkan percakapan.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "zyra Jelaskan teori relativitas\nzyra cute cat --image\nBalas/reply pesan bot untuk melanjutkan percakapan.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -138,10 +137,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -158,24 +167,33 @@ export default {
         }
       }
       const activeMedia = uploadedMediaUrl || sessionData.last_media;
-      const promptText = userText || (activeMedia ? "Jelaskan gambar ini secara detail" : "Lanjutkan");
+      const promptText =
+        userText || (activeMedia ? "Jelaskan gambar ini secara detail" : "Lanjutkan");
       const payload = {
         mode: "chat",
         prompt: promptText,
         messages: Array.isArray(sessionData.history) ? sessionData.history : [],
         model: sessionData.model || "gemini-2.5-flash",
-        ...activeMedia ? {
-          media: activeMedia
-        } : {}
+        ...(activeMedia
+          ? {
+              media: activeMedia
+            }
+          : {})
       };
       const data = await requestZyraAi(payload);
-      const answerText = (data.result || data.chunks?.[0]?.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respon.").trim();
+      const answerText = (
+        data.result ||
+        data.chunks?.[0]?.candidates?.[0]?.content?.parts?.[0]?.text ||
+        "Tidak ada respon."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, `_Model: ${payload.model}_`, buttons, {
@@ -183,23 +201,37 @@ export default {
           quoted: msg
         });
       } else if (activeMedia) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: activeMedia
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: activeMedia
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
-      recordSession(chatId, newMsgId, data.history || sessionData.history, payload.model, activeMedia);
+      recordSession(
+        chatId,
+        newMsgId,
+        data.history || sessionData.history,
+        payload.model,
+        activeMedia
+      );
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
     } catch (e) {
@@ -209,7 +241,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -221,11 +254,18 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.zyraAi[chatId]) {
           delete app.db.zyraAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Zyra AI berhasil direset!* Silakan mulai obrolan baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Zyra AI berhasil direset!* Silakan mulai obrolan baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
@@ -260,10 +300,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
           quoted: quotedMsg
         });
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -290,54 +327,77 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
           ...flags
         };
         const data = await requestZyraAi(payload);
-        const imageUrl = data?.result?.url || (typeof data?.result === "string" ? data.result : null);
+        const imageUrl =
+          data?.result?.url || (typeof data?.result === "string" ? data.result : null);
         if (!imageUrl) throw new Error("Gagal menerima URL gambar dari Zyra AI.");
         const seedInfo = data?.result?.seed !== undefined ? data.result.seed : "-";
         const costInfo = data?.result?.cost !== undefined ? data.result.cost : "-";
-        const captionText = `–  *Z Y R A  I M A G E*\n\n` + `┌  ◦  *Prompt* : ${promptImage}\n` + `├  ◦  *Seed* : ${seedInfo}\n` + `├  ◦  *Cost* : ${costInfo}\n` + `└  ◦  *Engine* : Flux Gen / Firebase Storage`;
-        const buttons = [{
-          name: "cta_copy",
-          display_text: "Salin Prompt",
-          copy_code: promptImage
-        }];
+        const captionText =
+          `–  *Z Y R A  I M A G E*\n\n` +
+          `┌  ◦  *Prompt* : ${promptImage}\n` +
+          `├  ◦  *Seed* : ${seedInfo}\n` +
+          `├  ◦  *Cost* : ${costInfo}\n` +
+          `└  ◦  *Engine* : Flux Gen / Firebase Storage`;
+        const buttons = [
+          {
+            name: "cta_copy",
+            display_text: "Salin Prompt",
+            copy_code: promptImage
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(captionText, "", buttons, {
             media: imageUrl,
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: imageUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: imageUrl
+              },
+              caption: captionText
             },
-            caption: captionText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✨");
         return;
       }
       await ctx.react("💭");
-      const promptText = cleanPrompt || flags.prompt || (activeMedia ? "Jelaskan gambar ini secara detail dan mendalam" : "Halo!");
+      const promptText =
+        cleanPrompt ||
+        flags.prompt ||
+        (activeMedia ? "Jelaskan gambar ini secara detail dan mendalam" : "Halo!");
       const payload = {
         mode: "chat",
         prompt: promptText,
         messages: Array.isArray(existingSession?.history) ? existingSession.history : [],
         model: modelToUse,
-        ...activeMedia ? {
-          media: activeMedia
-        } : {},
+        ...(activeMedia
+          ? {
+              media: activeMedia
+            }
+          : {}),
         ...flags
       };
       const data = await requestZyraAi(payload);
-      const answerText = (data.result || data.chunks?.[0]?.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respon yang diterima.").trim();
+      const answerText = (
+        data.result ||
+        data.chunks?.[0]?.candidates?.[0]?.content?.parts?.[0]?.text ||
+        "Tidak ada respon yang diterima."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, `_Model: ${modelToUse}_`, buttons, {
@@ -345,28 +405,46 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
           quoted: quotedMsg
         });
       } else if (activeMedia) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: activeMedia
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: activeMedia
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
-      recordSession(chatId, sentMsgId, data.history || existingSession?.history, modelToUse, activeMedia);
+      recordSession(
+        chatId,
+        sentMsgId,
+        data.history || existingSession?.history,
+        modelToUse,
+        activeMedia
+      );
       await ctx.react("✨");
     } catch (error) {
       console.error("[Zyra AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || error.message || "Gagal memproses permintaan ke Zyra AI.";
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Gagal memproses permintaan ke Zyra AI.";
       ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
     }
   }

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "igdl",
   aliases: ["ig", "instagram", "instagramdownloader"],
@@ -33,7 +31,9 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
       }
       const firstItem = data.result[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const igPostUrl = firstItem.shortcode ? `https://www.instagram.com/p/${firstItem.shortcode}/` : url;
+      const igPostUrl = firstItem.shortcode
+        ? `https://www.instagram.com/p/${firstItem.shortcode}/`
+        : url;
       const captionText = firstItem.caption ? firstItem.caption.trim() : "-";
       const buttons = [];
       if (data.result.length > 1) {
@@ -46,27 +46,32 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "📷 DAFTAR SLIDE MEDIA",
-            sections: [{
-              title: `${botName} • Slide Media (${data.result.length})`,
-              rows: slideRows
-            }]
+            sections: [
+              {
+                title: `${botName} • Slide Media (${data.result.length})`,
+                rows: slideRows
+              }
+            ]
           })
         });
       }
-      buttons.push({
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📸 Buka di Instagram",
-          url: igPostUrl,
-          merchant_url: igPostUrl
-        })
-      }, {
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Link",
-          copy_code: url
-        })
-      });
+      buttons.push(
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📸 Buka di Instagram",
+            url: igPostUrl,
+            merchant_url: igPostUrl
+          })
+        },
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Link",
+            copy_code: url
+          })
+        }
+      );
       const bodyText = `–  *I N S T A G R A M*
 
 ┌  ◦  *Likes* : ${firstItem.like_count || "0"}
@@ -93,25 +98,36 @@ ${captionText}`;
       }
       for (let i = 0; i < data.result.length; i++) {
         const item = data.result[i];
-        const mediaCaption = data.result.length > 1 ? `–  *I N S T A G R A M*\n\n└  ◦  Slide : ${i + 1} / ${data.result.length}` : "";
+        const mediaCaption =
+          data.result.length > 1
+            ? `–  *I N S T A G R A M*\n\n└  ◦  Slide : ${i + 1} / ${data.result.length}`
+            : "";
         if (item.video_url) {
-          await sock.sendMessage(ctx.id, {
-            video: {
-              url: item.video_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              video: {
+                url: item.video_url
+              },
+              caption: mediaCaption
             },
-            caption: mediaCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else if (item.image_url) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: item.image_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: item.image_url
+              },
+              caption: mediaCaption
             },
-            caption: mediaCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("✅");

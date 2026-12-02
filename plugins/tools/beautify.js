@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/beauty-js`;
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -29,7 +26,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -48,7 +48,8 @@ export default {
   description: "Merapikan dan memformat kode JS, HTML, CSS, atau arsip ZIP",
   category: "Developer",
   limit: true,
-  example: "• Teks langsung: .beauty const a=1;function b(){return a+2;}\n• Balas file/dokumen dengan .beauty\n• Balas file zip dengan .beauty",
+  example:
+    "• Teks langsung: .beauty const a=1;function b(){return a+2;}\n• Balas file/dokumen dengan .beauty\n• Balas file zip dengan .beauty",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -60,19 +61,21 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["beauty", "beautify", "beautyjs", "jsbeautify", "unminify"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["beauty", "beautify", "beautyjs", "jsbeautify", "unminify"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
       const inputCode = cleanPrompt || quotedText;
       let fileUrl = flags.url || "";
-      let originalFileName = ctx.fileName || ctx.quoted?.fileName || (flags.type ? `code.${flags.type}` : "script.js");
+      let originalFileName =
+        ctx.fileName || ctx.quoted?.fileName || (flags.type ? `code.${flags.type}` : "script.js");
       if (!fileUrl) {
         if (/^https?:\/\/.+/i.test(cleanPrompt)) {
           fileUrl = cleanPrompt.split(/\s+/)[0];
@@ -120,9 +123,9 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
       await ctx.react?.("⏳");
       const queryParams = {
         url: fileUrl,
-        ...flags.type && {
+        ...(flags.type && {
           filetype: flags.type
-        }
+        })
       };
       const res = await axios.get(API_URL, {
         params: queryParams,
@@ -138,35 +141,45 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         return ctx.reply("❌ Server tidak mengembalikan hasil formatting.");
       }
       const contentType = res.headers["content-type"] || "";
-      const isZip = contentType.includes("zip") || originalFileName.endsWith(".zip") || resultBuffer.length > 4 && resultBuffer[0] === 80 && resultBuffer[1] === 75;
+      const isZip =
+        contentType.includes("zip") ||
+        originalFileName.endsWith(".zip") ||
+        (resultBuffer.length > 4 && resultBuffer[0] === 80 && resultBuffer[1] === 75);
       if (isZip) {
         await ctx.react?.("✨");
-        return await sock.sendMessage(targetChat, {
-          document: resultBuffer,
-          fileName: `beautified-${originalFileName.replace(/\.zip$/i, "")}.zip`,
-          mimetype: "application/zip",
-          caption: `–  *B E A U T Y  Z I P  P A C K*\n\nSeluruh berkas kode di dalam arsip ZIP berhasil dirapikan.`
-        }, {
-          quoted: quotedMsg
-        });
+        return await sock.sendMessage(
+          targetChat,
+          {
+            document: resultBuffer,
+            fileName: `beautified-${originalFileName.replace(/\.zip$/i, "")}.zip`,
+            mimetype: "application/zip",
+            caption: `–  *B E A U T Y  Z I P  P A C K*\n\nSeluruh berkas kode di dalam arsip ZIP berhasil dirapikan.`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const outputText = resultBuffer.toString("utf-8");
       const lines = outputText.split("\n").length;
       const chars = outputText.length;
-      const determinedExt = flags.type || (originalFileName.includes(".") ? originalFileName.split(".").pop() : "js");
+      const determinedExt =
+        flags.type || (originalFileName.includes(".") ? originalFileName.split(".").pop() : "js");
       if (chars <= 2500 && !flags.doc) {
         const headerText = `–  *C O D E  B E A U T I F I E D*
 
 ┌  ◦  *Format* : ${determinedExt.toUpperCase()}
 │  ◦  *Lines* : ${lines} Baris
 └  ◦  *Size* : ${chars} Karakter`;
-        const buttons = [{
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Kode",
-            copy_code: outputText
-          })
-        }];
+        const buttons = [
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Kode",
+              copy_code: outputText
+            })
+          }
+        ];
         const options = {
           quoted: quotedMsg,
           contextInfo: {
@@ -179,11 +192,15 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(displayMessage, botFooter, buttons, options);
         } else {
-          await sock.sendMessage(targetChat, {
-            text: `${displayMessage}\n\n_${botFooter}_`
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            targetChat,
+            {
+              text: `${displayMessage}\n\n_${botFooter}_`
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       } else {
         const mimeMap = {
@@ -194,20 +211,28 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         };
         const docMime = mimeMap[determinedExt] || "application/javascript";
         const docFileName = `beautified-${originalFileName.replace(/\.[^/.]+$/, "")}.${determinedExt}`;
-        await sock.sendMessage(targetChat, {
-          document: resultBuffer,
-          fileName: docFileName,
-          mimetype: docMime,
-          caption: `–  *C O D E  B E A U T I F I E D*\n\n┌  ◦  *File* : \`${docFileName}\`\n│  ◦  *Lines* : ${lines} Baris\n└  ◦  *Size* : ${(chars / 1024).toFixed(2)} KB\n\n_Kode hasil beautify dikirim dalam bentuk dokumen agar tidak terpotong._`
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetChat,
+          {
+            document: resultBuffer,
+            fileName: docFileName,
+            mimetype: docMime,
+            caption: `–  *C O D E  B E A U T I F I E D*\n\n┌  ◦  *File* : \`${docFileName}\`\n│  ◦  *Lines* : ${lines} Baris\n└  ◦  *Size* : ${(chars / 1024).toFixed(2)} KB\n\n_Kode hasil beautify dikirim dalam bentuk dokumen agar tidak terpotong._`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react?.("✨");
     } catch (error) {
       console.error("[Beauty Code Error]:", error);
       await ctx.react?.("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Beautifier Error: ${errMsg}`);
     }
   }

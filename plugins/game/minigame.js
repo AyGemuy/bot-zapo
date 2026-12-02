@@ -1,10 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  getMiniGames
-} from "../../lib/game.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { getMiniGames } from "../../lib/game.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -27,7 +23,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,7 +55,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["minigame", "game", "mg", "htmlgame", "playgame"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["minigame", "game", "mg", "htmlgame", "playgame"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -66,21 +69,22 @@ export default {
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
       const targetJid = ctx.id || msg.key?.remoteJid;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const rawList = typeof getMiniGames === "function" ? getMiniGames() : [];
       if (!rawList.length) {
         await ctx.react("❌");
         return ctx.reply("❌ Tidak ada game yang tersedia di folder game saat ini.");
       }
-      const sortedGames = [...rawList].sort((a, b) => (a.title || "").localeCompare(b.title || "", "id", {
-        sensitivity: "base"
-      })).map((game, index) => ({
-        ...game,
-        index: index + 1
-      }));
+      const sortedGames = [...rawList]
+        .sort((a, b) =>
+          (a.title || "").localeCompare(b.title || "", "id", {
+            sensitivity: "base"
+          })
+        )
+        .map((game, index) => ({
+          ...game,
+          index: index + 1
+        }));
       const launchGame = async gameItem => {
         if (!gameItem || !gameItem.html) {
           await ctx.react("❌");
@@ -88,7 +92,11 @@ export default {
         }
         await ctx.react("🎮");
         if (typeof sock.airich === "function") {
-          return await sock.airich().setTitle(`🎮 ${gameItem.title || "Mini Game"}`).addHtml(gameItem.html).send(targetJid);
+          return await sock
+            .airich()
+            .setTitle(`🎮 ${gameItem.title || "Mini Game"}`)
+            .addHtml(gameItem.html)
+            .send(targetJid);
         } else if (typeof ctx.sendRich === "function") {
           return await ctx.sendRich({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
@@ -96,7 +104,12 @@ export default {
             quoted: quotedMsg
           });
         } else {
-          return ctx.reply(`–  *M I N I  G A M E*\n\n` + `┌  ◦  *Judul* : ${gameItem.title.toUpperCase()}\n` + `└  ◦  *Index* : #${gameItem.index}\n\n` + `_Fitur airich/browser interaktif tidak didukung pada bot ini._`);
+          return ctx.reply(
+            `–  *M I N I  G A M E*\n\n` +
+              `┌  ◦  *Judul* : ${gameItem.title.toUpperCase()}\n` +
+              `└  ◦  *Index* : #${gameItem.index}\n\n` +
+              `_Fitur airich/browser interaktif tidak didukung pada bot ini._`
+          );
         }
       };
       if (flags.random) {
@@ -118,14 +131,18 @@ export default {
           return await launchGame(selectedGame);
         } else if (!isNaN(inputTarget)) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Game dengan nomor index *#${inputTarget}* tidak ditemukan. (Tersedia: 1 - ${sortedGames.length})`);
+          return ctx.reply(
+            `❌ Game dengan nomor index *#${inputTarget}* tidak ditemukan. (Tersedia: 1 - ${sortedGames.length})`
+          );
         }
       }
       await ctx.react("⏳");
       let displayList = sortedGames;
       const searchQuery = flags.search || "";
       if (searchQuery) {
-        displayList = sortedGames.filter(g => (g.title || "").toLowerCase().includes(searchQuery.toLowerCase()));
+        displayList = sortedGames.filter(g =>
+          (g.title || "").toLowerCase().includes(searchQuery.toLowerCase())
+        );
         if (!displayList.length) {
           await ctx.react("❌");
           return ctx.reply(`❌ Tidak ditemukan game dengan judul: *"${searchQuery}"*`);
@@ -143,18 +160,23 @@ export default {
         id: `${prefix}minigame -i ${g.index}`,
         description: `Buka & mainkan ${g.title}`
       }));
-      const navRows = [{
-        title: "🎲 Game Acak (Random)",
-        id: `${prefix}minigame -r`,
-        description: "Pilih dan mainkan 1 game acak"
-      }];
-      const sections = [{
-        title: `🕹️ DAFTAR GAME (Hal ${page}/${totalPages})`,
-        rows: gameRows
-      }, {
-        title: "⚡ PILIHAN CEPAT",
-        rows: navRows
-      }];
+      const navRows = [
+        {
+          title: "🎲 Game Acak (Random)",
+          id: `${prefix}minigame -r`,
+          description: "Pilih dan mainkan 1 game acak"
+        }
+      ];
+      const sections = [
+        {
+          title: `🕹️ DAFTAR GAME (Hal ${page}/${totalPages})`,
+          rows: gameRows
+        },
+        {
+          title: "⚡ PILIHAN CEPAT",
+          rows: navRows
+        }
+      ];
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut daftar game HTML5 yang siap dimainkan secara realtime.
@@ -166,13 +188,15 @@ Berikut daftar game HTML5 yang siap dimainkan secara realtime.
 ${searchQuery ? `│  ◦  *Search* : "${searchQuery}"\n` : ""}└  ◦  *Status* : Ready to Play
 
 Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎮 Pilih Game (Hal ${page})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎮 Pilih Game (Hal ${page})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}minigame`;
       if (searchQuery) baseCmd += ` -s "${searchQuery}"`;
       if (page > 1) {
@@ -214,14 +238,18 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
         let fallback = `${bodyText}\n\n`;
         fallback += gameRows.map(r => `┌  ◦  *${r.title}*\n└  ◦  Ketik: \`${r.id}\``).join("\n\n");
         fallback += `\n\n_${botFooter}_`;
-        await sock.sendMessage(targetJid, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          targetJid,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: fallback
           },
-          caption: fallback
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {

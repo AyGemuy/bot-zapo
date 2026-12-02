@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "clothes_change_ai",
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -32,7 +29,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -54,14 +54,19 @@ export default {
   description: "AI Clothes Change / Rekayasa dan ganti pakaian pada gambar secara realistis.",
   category: "AI",
   limit: true,
-  example: "• Ganti Baju: Reply gambar dengan caption `clotheschange red hoodie`\n• Custom Style: `clotheschange woman in garden --clothes red wedding dress --ar 9:16 --res hd`",
+  example:
+    "• Ganti Baju: Reply gambar dengan caption `clotheschange red hoodie`\n• Custom Style: `clotheschange woman in garden --clothes red wedding dress --ar 9:16 --res hd`",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["clotheschange", "gantibaju", "changeclothes", "clothesai"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["clotheschange", "gantibaju", "changeclothes", "clothesai"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -91,17 +96,15 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const prompt = cleanPrompt || "change clothes";
       const clothes = flags.clothes || "";
       const clothesImage = flags.clothesImg || "";
       const model = flags.model || CONFIG.DEFAULT_MODEL;
       const aspectRatio = flags.aspectRatio || "";
       const resolution = flags.resolution || "";
-      const outputCount = flags.count && !isNaN(flags.count) ? Math.min(Math.max(Number(flags.count), 1), 4) : 1;
+      const outputCount =
+        flags.count && !isNaN(flags.count) ? Math.min(Math.max(Number(flags.count), 1), 4) : 1;
       let targetImageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -112,7 +115,9 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         targetImageUrl = uploadRes.url;
       }
@@ -126,9 +131,7 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
       if (clothesImage) body.clothesImage = clothesImage;
       if (aspectRatio) body.aspectRatio = String(aspectRatio);
       if (resolution) body.resolution = String(resolution);
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/clotheschange`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/clotheschange`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -137,7 +140,9 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
       });
       if (!data || !data.status || !data.result || data.result.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses ganti baju: ${data?.message || "API tidak mengembalikan hasil gambar."}`);
+        return ctx.reply(
+          `❌ Gagal memproses ganti baju: ${data?.message || "API tidak mengembalikan hasil gambar."}`
+        );
       }
       let caption = `–  *C L O T H E S  C H A N G E*
 
@@ -154,20 +159,28 @@ Proses ganti pakaian berhasil diselesaikan.
 “${prompt}”`;
       const results = Array.isArray(data.result) ? data.result : [data.result];
       for (let i = 0; i < results.length; i++) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: results[i]
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: results[i]
+            },
+            caption: i === 0 ? caption.trim() : ""
           },
-          caption: i === 0 ? caption.trim() : ""
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[Clothes Change Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala saat mengubah pakaian: ${errMsg}`);
     }
   }

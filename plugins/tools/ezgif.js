@@ -1,15 +1,7 @@
 import { app } from "../../core/state.js";
-import {
-  convert,
-  writeExif
-} from "../../lib/exif.js";
-import {
-  upload,
-  formatBytes
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { convert, writeExif } from "../../lib/exif.js";
+import { upload, formatBytes } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const safeFormatBytes = bytes => {
   if (typeof formatBytes === "function") return formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
@@ -44,7 +36,8 @@ Balas (reply) media dan tentukan format tujuan konversi.
       }
       await ctx.react("⏳");
       const downloadFn = ctx.quoted?.download || ctx.download;
-      const buffer = typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
+      const buffer =
+        typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
         return ctx.reply("❌ Gagal mengunduh media dari pesan yang dibalas.");
@@ -73,7 +66,9 @@ Balas (reply) media dan tentukan format tujuan konversi.
       });
       if (!convertRes?.status || !convertRes?.result) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal mengonversi media: ${convertRes?.error || "Format tidak didukung oleh Ezgif."}`);
+        return ctx.reply(
+          `❌ Gagal mengonversi media: ${convertRes?.error || "Format tidak didukung oleh Ezgif."}`
+        );
       }
       const downloadUrl = convertRes.result;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
@@ -87,58 +82,83 @@ Balas (reply) media dan tentukan format tujuan konversi.
       const isVideo = ["mp4", "webm", "mov"].includes(targetExt);
       const isGif = targetExt === "gif";
       if (isSticker) {
-        const stickerBuffer = await writeExif({
-          url: downloadUrl
-        }, {
-          packname: app.config?.name || "Wudysoft Bot",
-          author: app.config?.author?.name || "Wudysoft"
-        }).catch(() => null);
-        await sock.sendMessage(ctx.id, {
-          sticker: stickerBuffer ? stickerBuffer : {
+        const stickerBuffer = await writeExif(
+          {
             url: downloadUrl
+          },
+          {
+            packname: app.config?.name || "Wudysoft Bot",
+            author: app.config?.author?.name || "Wudysoft"
           }
-        }, {
-          quoted: quotedMsg
-        });
+        ).catch(() => null);
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: stickerBuffer
+              ? stickerBuffer
+              : {
+                  url: downloadUrl
+                }
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else if (isImage) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: downloadUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: downloadUrl
+            },
+            caption: caption
           },
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else if (isVideo) {
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: downloadUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: downloadUrl
+            },
+            caption: caption
           },
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else if (isGif) {
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: downloadUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: downloadUrl
+            },
+            caption: caption,
+            gifPlayback: true
           },
-          caption: caption,
-          gifPlayback: true
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(ctx.id, {
-          document: {
-            url: downloadUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            document: {
+              url: downloadUrl
+            },
+            fileName: `converted_${Date.now()}.${targetExt}`,
+            mimetype: "application/octet-stream",
+            caption: caption
           },
-          fileName: `converted_${Date.now()}.${targetExt}`,
-          mimetype: "application/octet-stream",
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {

@@ -1,15 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/tik-porn`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 async function searchTikPornWeb(query) {
   try {
     const res = await axios.get(`https://tik.porn/?s=${encodeURIComponent(query)}`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36",
+        "User-Agent":
+          "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36",
         "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
         Referer: `https://tik.porn/?s=${encodeURIComponent(query)}`,
         "x-nextjs-data": "1"
@@ -20,7 +19,9 @@ async function searchTikPornWeb(query) {
     if (typeof res.data === "object" && res.data?.pageProps) {
       pageProps = res.data.pageProps;
     } else if (typeof res.data === "string") {
-      const match = res.data.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+      const match = res.data.match(
+        /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/
+      );
       if (match) {
         const nextData = JSON.parse(match[1]);
         pageProps = nextData?.props?.pageProps;
@@ -73,7 +74,10 @@ function parseFlags(input = "") {
     if (["recommend", "recom", "rec"].includes(lowerKey)) key = "recommend";
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -109,61 +113,86 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const sendVideoResult = async video => {
         const videoUrl = video.mp4_url || video.download_url;
         if (!video || !videoUrl) {
           await ctx.react("❌");
           return ctx.reply("❌ Video tidak ditemukan atau link download telah kedaluwarsa.");
         }
-        const title = video.video_text?.meta_title?.default?.text || video.action_name || `TikPorn Video #${video.video_id}`;
+        const title =
+          video.video_text?.meta_title?.default?.text ||
+          video.action_name ||
+          `TikPorn Video #${video.video_id}`;
         const pornstars = video.pornstars?.map(p => p.name).join(", ") || "-";
         const producer = video.producer_name || "Community";
         const views = formatNumber(video.view_count);
         const likes = formatNumber(video.like_count);
-        const tags = video.tags?.map(t => `#${t.slug || t.name}`).slice(0, 5).join(" ") || "-";
+        const tags =
+          video.tags
+            ?.map(t => `#${t.slug || t.name}`)
+            .slice(0, 5)
+            .join(" ") || "-";
         const duration = video.duration ? `${video.duration} detik` : "-";
-        const caption = `🔞 *TIKPORN VIDEO DETAIL*\n\n` + `• *Judul:* ${title}\n` + `• *Artis:* ${pornstars}\n` + `• *Studio:* ${producer}\n` + `• *Durasi:* ${duration}\n` + `• *Dilihat:* ${views} kali\n` + `• *Disukai:* ${likes} orang\n` + `• *Tags:* ${tags}\n` + `• *Video ID:* \`${video.video_id}\`\n\n` + `🔗 *Direct Link:*\n${videoUrl}`;
+        const caption =
+          `🔞 *TIKPORN VIDEO DETAIL*\n\n` +
+          `• *Judul:* ${title}\n` +
+          `• *Artis:* ${pornstars}\n` +
+          `• *Studio:* ${producer}\n` +
+          `• *Durasi:* ${duration}\n` +
+          `• *Dilihat:* ${views} kali\n` +
+          `• *Disukai:* ${likes} orang\n` +
+          `• *Tags:* ${tags}\n` +
+          `• *Video ID:* \`${video.video_id}\`\n\n` +
+          `🔗 *Direct Link:*\n${videoUrl}`;
         try {
-          const {
-            data: videoBuffer
-          } = await axios.get(videoUrl, {
+          const { data: videoBuffer } = await axios.get(videoUrl, {
             responseType: "arraybuffer",
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(ctx.id, {
-            video: Buffer.from(videoBuffer),
-            caption: caption,
-            mimetype: "video/mp4"
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              video: Buffer.from(videoBuffer),
+              caption: caption,
+              mimetype: "video/mp4"
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           await ctx.react("✅");
           return;
         } catch (mediaErr) {
           const poster = video.poster_url || video.thumbnail_url || video.medium_thumb;
-          const fallbackText = caption + `\n\n⚠️ _Peringatan: Ruang penyimpanan disk server bot sedang penuh (ENOSPC). Video dapat diputar/diunduh langsung melalui tombol di bawah._`;
+          const fallbackText =
+            caption +
+            `\n\n⚠️ _Peringatan: Ruang penyimpanan disk server bot sedang penuh (ENOSPC). Video dapat diputar/diunduh langsung melalui tombol di bawah._`;
           if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(fallbackText, `${botName} • TikPorn Stream`, [{
-              name: "cta_url",
-              display_text: "▶️ Tonton Video Langsung",
-              url: videoUrl
-            }], {
-              image: poster || undefined,
-              params: {
-                bottom_sheet: {
-                  in_thread_buttons_limit: 1,
-                  divider_indices: [1],
-                  list_title: `${botName} • TikPorn Player`,
-                  button_title: "Putar Video"
+            await ctx.sendCta(
+              fallbackText,
+              `${botName} • TikPorn Stream`,
+              [
+                {
+                  name: "cta_url",
+                  display_text: "▶️ Tonton Video Langsung",
+                  url: videoUrl
                 }
-              },
-              quoted: quotedMsg
-            });
+              ],
+              {
+                image: poster || undefined,
+                params: {
+                  bottom_sheet: {
+                    in_thread_buttons_limit: 1,
+                    divider_indices: [1],
+                    list_title: `${botName} • TikPorn Player`,
+                    button_title: "Putar Video"
+                  }
+                },
+                quoted: quotedMsg
+              }
+            );
           } else {
             await ctx.reply(fallbackText, {
               quoted: quotedMsg
@@ -176,34 +205,38 @@ export default {
       const videoId = flags.id || null;
       if (videoId) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "video_info",
-          videoid: Number(videoId) || videoId
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "video_info",
+            videoid: Number(videoId) || videoId
           },
-          timeout: 4e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 4e4
+          }
+        );
         const video = res?.data || res?.result || res;
         return await sendVideoResult(video);
       }
       if (flags.random) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "video_recomendation"
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "video_recomendation"
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
         const list = res?.data || res?.results || [];
         if (!list.length) {
           await ctx.react("❌");
@@ -213,7 +246,19 @@ export default {
         return await sendVideoResult(randomVideo);
       }
       if (!rawText && !flags.popular && !flags.recent && !flags.recommend) {
-        return ctx.reply(`🔞 *TIKPORN NSFW PLAYER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari video: \`${prefix}tikporn jasmine\`\n` + `  👉 Video acak: \`${prefix}tikporn --random\`\n` + `  👉 Tonton spesifik: \`${prefix}tikporn --id 508005\`\n\n` + `• *Menu & Filter Cepat:*\n` + `  👉 \`${prefix}tikporn --popular\` (Video populer)\n` + `  👉 \`${prefix}tikporn --recent\` (Video terbaru)\n` + `  👉 \`${prefix}tikporn --recommend\` (Rekomendasi feed)\n\n` + `• *Opsi Flags:*\n` + `  • \`--page <nomor>\` (Navigasi halaman)`);
+        return ctx.reply(
+          `🔞 *TIKPORN NSFW PLAYER*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari video: \`${prefix}tikporn jasmine\`\n` +
+            `  👉 Video acak: \`${prefix}tikporn --random\`\n` +
+            `  👉 Tonton spesifik: \`${prefix}tikporn --id 508005\`\n\n` +
+            `• *Menu & Filter Cepat:*\n` +
+            `  👉 \`${prefix}tikporn --popular\` (Video populer)\n` +
+            `  👉 \`${prefix}tikporn --recent\` (Video terbaru)\n` +
+            `  👉 \`${prefix}tikporn --recommend\` (Rekomendasi feed)\n\n` +
+            `• *Opsi Flags:*\n` +
+            `  • \`--page <nomor>\` (Navigasi halaman)`
+        );
       }
       await ctx.react("⏳");
       const searchQuery = flags.search || cleanPrompt || "";
@@ -228,18 +273,20 @@ export default {
           videoList = webSearch.videos;
           totalFound = webSearch.total;
         } else {
-          const {
-            data: res
-          } = await axios.post(API_URL, {
-            action: "listing_search",
-            q: searchQuery,
-            page: page
-          }, {
-            headers: {
-              "Content-Type": "application/json"
+          const { data: res } = await axios.post(
+            API_URL,
+            {
+              action: "listing_search",
+              q: searchQuery,
+              page: page
             },
-            timeout: 3e4
-          });
+            {
+              headers: {
+                "Content-Type": "application/json"
+              },
+              timeout: 3e4
+            }
+          );
           videoList = res?.data || res?.results || [];
           totalFound = videoList.length;
         }
@@ -248,17 +295,19 @@ export default {
         if (flags.popular) actionType = "popular_videos";
         else if (flags.recent) actionType = "recent_videos";
         filterTitle = actionType.replace(/_/g, " ").toUpperCase();
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: actionType,
-          page: page
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: actionType,
+            page: page
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: 3e4
+          }
+        );
         videoList = res?.data || res?.results || [];
         totalFound = videoList.length;
       }
@@ -268,7 +317,11 @@ export default {
       }
       const firstPoster = videoList[0]?.poster_url || videoList[0]?.thumbnail_url;
       const videoRows = videoList.slice(0, 15).map(v => {
-        const title = v.title || v.video_text?.meta_title?.default?.text || v.action_name || `Video #${v.video_id}`;
+        const title =
+          v.title ||
+          v.video_text?.meta_title?.default?.text ||
+          v.action_name ||
+          `Video #${v.video_id}`;
         const stars = v.stars || v.pornstars?.map(p => p.name).join(", ") || "";
         return {
           title: title.slice(0, 24),
@@ -276,35 +329,49 @@ export default {
           id: `${prefix}tikporn --id ${v.video_id}`
         };
       });
-      const navRows = [{
-        title: "🎲 Video Acak (Random)",
-        description: "Putar 1 video acak langsung",
-        id: `${prefix}tikporn --random`
-      }, {
-        title: "🔥 Video Terpopuler",
-        description: "Video dengan likes & views terbanyak",
-        id: `${prefix}tikporn --popular`
-      }, {
-        title: "🆕 Baru Ditambahkan",
-        description: "Video rilis paling baru",
-        id: `${prefix}tikporn --recent`
-      }];
-      const sections = [{
-        title: `🔞 DAFTAR VIDEO (Hal ${page})`,
-        rows: videoRows
-      }, {
-        title: "📂 KATEGORI & AKSI CEPAT",
-        rows: navRows
-      }];
-      const bodyText = `🔞 *TIKPORN SEARCH & EXPLORER*\n\n` + `• *Filter:* ${filterTitle}\n` + `• *Total Ditemukan:* ${formatNumber(totalFound)} Video\n` + `• *Halaman:* ${page}\n\n` + `_Pilih video di bawah untuk langsung mengunduh & memutar video!_`;
+      const navRows = [
+        {
+          title: "🎲 Video Acak (Random)",
+          description: "Putar 1 video acak langsung",
+          id: `${prefix}tikporn --random`
+        },
+        {
+          title: "🔥 Video Terpopuler",
+          description: "Video dengan likes & views terbanyak",
+          id: `${prefix}tikporn --popular`
+        },
+        {
+          title: "🆕 Baru Ditambahkan",
+          description: "Video rilis paling baru",
+          id: `${prefix}tikporn --recent`
+        }
+      ];
+      const sections = [
+        {
+          title: `🔞 DAFTAR VIDEO (Hal ${page})`,
+          rows: videoRows
+        },
+        {
+          title: "📂 KATEGORI & AKSI CEPAT",
+          rows: navRows
+        }
+      ];
+      const bodyText =
+        `🔞 *TIKPORN SEARCH & EXPLORER*\n\n` +
+        `• *Filter:* ${filterTitle}\n` +
+        `• *Total Ditemukan:* ${formatNumber(totalFound)} Video\n` +
+        `• *Halaman:* ${page}\n\n` +
+        `_Pilih video di bawah untuk langsung mengunduh & memutar video!_`;
       const footerText = `${botName} • TikPorn Clips`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🔞 Pilih Video (${videoRows.length})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🔞 Pilih Video (${videoRows.length})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}tikporn`;
       if (searchQuery) baseCmd += ` --search "${searchQuery}"`;
       else if (flags.popular) baseCmd += ` --popular`;

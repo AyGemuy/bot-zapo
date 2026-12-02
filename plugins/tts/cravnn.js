@@ -10,7 +10,8 @@ const CONFIG = {
   DEFAULT_PRESET_ID: "7256b304-3e46-41a0-9378-226bf03fb0e5",
   DEFAULT_VOICE_NAME: "Santa",
   TIMEOUT: 120000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -44,7 +45,8 @@ function saveDB() {
 function parseFlags(rawStr = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(rawStr)) !== null) {
@@ -62,7 +64,10 @@ function parseFlags(rawStr = "") {
       if (["lyr", "lirik"].includes(key)) key = "lyrics";
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -73,7 +78,9 @@ function parseFlags(rawStr = "") {
       flags[key] = val;
     }
 
-    const cleanText = rawStr.replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "").trim();
+    const cleanText = rawStr
+      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
+      .trim();
     return { flags, cleanText };
   } catch (err) {
     console.error("[Cravnn parseFlags Error]:", err?.message || err);
@@ -83,23 +90,28 @@ function parseFlags(rawStr = "") {
 
 async function requestCravnnAPI(action, payload = {}) {
   try {
-    const { data } = await axios.post(CONFIG.API_URL, {
-      action: action,
-      ...payload
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const { data } = await axios.post(
+      CONFIG.API_URL,
+      {
+        action: action,
+        ...payload
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
 
     if (!data?.status) {
       throw new Error(data?.error || data?.result?.error || "Gagal memproses request Cravnn API.");
     }
     return data;
   } catch (error) {
-    const errMsg = error.response?.data?.error || error.response?.data?.result?.error || error.message;
+    const errMsg =
+      error.response?.data?.error || error.response?.data?.result?.error || error.message;
     throw new Error(errMsg || "Terjadi kesalahan pada server Cravnn.");
   }
 }
@@ -107,7 +119,8 @@ async function requestCravnnAPI(action, payload = {}) {
 export default {
   name: "cravnn",
   aliases: ["dazed", "clonetts", "cravnnvoice", "cvn"],
-  description: "AI Voice Studio Cravnn (TTS Presets, Voice Cloning, AI Music/Song & Lyrics Generator)",
+  description:
+    "AI Voice Studio Cravnn (TTS Presets, Voice Cloning, AI Music/Song & Lyrics Generator)",
   category: "AI",
   limit: true,
   example: "cravnn Halo semua --preset Santa atau cravnn --song lirik lagu pop",
@@ -118,7 +131,8 @@ export default {
     const botFooter = `${botName} • AI Voice & Audio Engine`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
 
     try {
       initDB(senderId, ctx.pushName);
@@ -135,18 +149,22 @@ export default {
           delete app.db.cravnn[senderId];
           saveDB();
         }
-        return ctx.reply(`– *C R A V N N  A U D I O*\n\n` +
-          `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
-          `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
-          `└ ◦ *Pilihan Suara* : Ketik \`${prefix}cravnn --list\` untuk melihat daftar preset.\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *C R A V N N  A U D I O*\n\n` +
+            `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
+            `└ ◦ *Pilihan Suara* : Ketik \`${prefix}cravnn --list\` untuk melihat daftar preset.\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 2. Cek Saldo & Auto Claim Reward
       if (flags.balance || flags.claim || rawText === "--balance" || rawText === "--claim") {
         await ctx.react("💰");
         if (flags.claim) {
-          await requestCravnnAPI("auto_claim", { state: userSession.state || undefined }).catch(() => null);
+          await requestCravnnAPI("auto_claim", { state: userSession.state || undefined }).catch(
+            () => null
+          );
         }
         const balRes = await requestCravnnAPI("get_bal", { state: userSession.state || undefined });
         if (balRes.state) {
@@ -156,13 +174,16 @@ export default {
         }
 
         const balData = balRes.result || {};
-        return ctx.reply(`– *C R A V N N  A K U N*\n\n` +
-          `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
-          `│ ◦ *Saldo Token* : *${balData.balance ?? 0}* Tokens\n` +
-          `│ ◦ *Total Didapat* : ${balData.lifetime_earned ?? 0}\n` +
-          `└ ◦ *Total Dipakai* : ${balData.lifetime_spent ?? 0}\n\n` +
-          `💡 _Ketik \`${prefix}cravnn --claim\` untuk mengklaim hadiah harian & spin!_\n\n` +
-          `${botFooter}`, { mentions: [senderId] });
+        return ctx.reply(
+          `– *C R A V N N  A K U N*\n\n` +
+            `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Saldo Token* : *${balData.balance ?? 0}* Tokens\n` +
+            `│ ◦ *Total Didapat* : ${balData.lifetime_earned ?? 0}\n` +
+            `└ ◦ *Total Dipakai* : ${balData.lifetime_spent ?? 0}\n\n` +
+            `💡 _Ketik \`${prefix}cravnn --claim\` untuk mengklaim hadiah harian & spin!_\n\n` +
+            `${botFooter}`,
+          { mentions: [senderId] }
+        );
       }
 
       // 3. Set Voice Preset Aktif
@@ -176,18 +197,31 @@ export default {
         saveDB();
 
         await ctx.react("✅");
-        return ctx.reply(`– *C R A V N N  V O I C E*\n\n` +
-          `┌ ◦ *Model Aktif* : ${presetName}\n` +
-          `│ ◦ *Preset ID* : \`${presetId}\`\n` +
-          `└ ◦ *Status* : Tersimpan sebagai suara utama.\n\n` +
-          `_Ketik \`${prefix}cravnn <teks>\` untuk mulai berbicara._\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *C R A V N N  V O I C E*\n\n` +
+            `┌ ◦ *Model Aktif* : ${presetName}\n` +
+            `│ ◦ *Preset ID* : \`${presetId}\`\n` +
+            `└ ◦ *Status* : Tersimpan sebagai suara utama.\n\n` +
+            `_Ketik \`${prefix}cravnn <teks>\` untuk mulai berbicara._\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 4. Daftar Preset Suara (List & Search)
-      if (flags.list || flags.search || rawText.startsWith("--list") || rawText.startsWith("--search") || flags.page) {
+      if (
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        rawText.startsWith("--search") ||
+        flags.page
+      ) {
         await ctx.react("⏳");
-        const searchQuery = typeof flags.search === "string" ? flags.search : (typeof flags.list === "string" ? flags.list : cleanText);
+        const searchQuery =
+          typeof flags.search === "string"
+            ? flags.search
+            : typeof flags.list === "string"
+              ? flags.list
+              : cleanText;
         const listData = await requestCravnnAPI("list_voice", {
           state: userSession.state || undefined,
           search: searchQuery && searchQuery !== "true" ? searchQuery : ""
@@ -207,7 +241,10 @@ export default {
 
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(presets.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = presets.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = presets.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
 
         const rows = pageItems.map((p, i) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + i + 1;
@@ -220,16 +257,20 @@ export default {
           };
         });
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH PRESET SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL SUARA (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH PRESET SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL SUARA (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const baseCmd = `${prefix}cravnn ${searchQuery && searchQuery !== "true" ? `--search "${searchQuery}"` : "--list"}`;
         if (page > 1) {
@@ -251,7 +292,8 @@ export default {
           });
         }
 
-        const bodyList = `– *C R A V N N  V O I C E  L I S T*\n\n` +
+        const bodyList =
+          `– *C R A V N N  V O I C E  L I S T*\n\n` +
           `┌ ◦ *Total Model* : ${presets.length} Karakter\n` +
           `│ ◦ *Halaman* : ${page} dari ${totalPages}\n` +
           (searchQuery && searchQuery !== "true" ? `│ ◦ *Pencarian* : "${searchQuery}"\n` : "") +
@@ -287,7 +329,9 @@ export default {
       if (flags.lyrics || flags.lyr) {
         const theme = cleanText || (typeof flags.lyrics === "string" ? flags.lyrics : "");
         if (!theme) {
-          return ctx.reply(`❌ Masukkan tema lirik lagu yang ingin dibuat!\nContoh: \`${prefix}cravnn --lyrics perjalanan cinta di tepi pantai --genre pop\``);
+          return ctx.reply(
+            `❌ Masukkan tema lirik lagu yang ingin dibuat!\nContoh: \`${prefix}cravnn --lyrics perjalanan cinta di tepi pantai --genre pop\``
+          );
         }
         await ctx.react("✍️");
         const lyrRes = await requestCravnnAPI("gen_lyr", {
@@ -298,18 +342,22 @@ export default {
         });
 
         const lyrData = lyrRes.result || {};
-        return ctx.reply(`– *C R A V N N  L Y R I C S*\n\n` +
-          `┌ ◦ *Tema* : ${lyrData.theme}\n` +
-          `└ ◦ *Genre* : ${lyrData.genre}\n\n` +
-          `${lyrData.lyrics}\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *C R A V N N  L Y R I C S*\n\n` +
+            `┌ ◦ *Tema* : ${lyrData.theme}\n` +
+            `└ ◦ *Genre* : ${lyrData.genre}\n\n` +
+            `${lyrData.lyrics}\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 6. Generate Musik / Lagu (AI Song)
       if (flags.song || flags.music) {
         const lyrics = cleanText || (typeof flags.song === "string" ? flags.song : "");
         if (!lyrics) {
-          return ctx.reply(`❌ Masukkan lirik lagu yang ingin dinyanyikan!\nContoh: \`${prefix}cravnn --song [Verse] Hello world [Chorus] La la la --genre pop\``);
+          return ctx.reply(
+            `❌ Masukkan lirik lagu yang ingin dinyanyikan!\nContoh: \`${prefix}cravnn --song [Verse] Hello world [Chorus] La la la --genre pop\``
+          );
         }
         await ctx.react("🎵");
         const songRes = await requestCravnnAPI("gen_song", {
@@ -331,7 +379,9 @@ export default {
       if (flags.clone || audioBuffer) {
         const textToClone = cleanText || flags.text;
         if (!textToClone) {
-          return ctx.reply(`❌ Harap masukkan teks yang ingin diucapkan dengan suara kloning!\n\n*Format:*\nBalas VN/Audio dengan: \`${prefix}cravnn <teks>\``);
+          return ctx.reply(
+            `❌ Harap masukkan teks yang ingin diucapkan dengan suara kloning!\n\n*Format:*\nBalas VN/Audio dengan: \`${prefix}cravnn <teks>\``
+          );
         }
 
         let audioSource = null;
@@ -343,7 +393,9 @@ export default {
         }
 
         if (!audioSource && !flags.audio && !flags.upload_id) {
-          return ctx.reply(`❌ Harap lampirkan atau balas (*reply*) pesan suara/audio sebagai sampel suara.`);
+          return ctx.reply(
+            `❌ Harap lampirkan atau balas (*reply*) pesan suara/audio sebagai sampel suara.`
+          );
         }
 
         await ctx.react("🎙️");
@@ -377,7 +429,8 @@ export default {
       // Panduan jika tanpa teks & tanpa audio
       if (!textToSpeak) {
         const activeName = userSession.voice_name || CONFIG.DEFAULT_VOICE_NAME;
-        const guideText = `– *C R A V N N  V O I C E  S T U D I O*\n\n` +
+        const guideText =
+          `– *C R A V N N  V O I C E  S T U D I O*\n\n` +
           `┌ ◦ *Voice Aktif* : ${activeName}\n` +
           `└ ◦ *Engine* : Neural Speech Synthesis\n\n` +
           `– *P E R I N T A H  U T A M A*\n\n` +
@@ -418,7 +471,6 @@ export default {
 
       await sendPTT(sock, targetJid, audioUrl, quotedMsg);
       await ctx.react("🎙️");
-
     } catch (error) {
       console.error("[Cravnn Voice Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");

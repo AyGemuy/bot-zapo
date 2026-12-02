@@ -1,14 +1,53 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/maker/carbon`;
 const THEMES = {
   v1: ["seti", "dracula", "monokai", "solarized", "nord", "panda"],
-  v3: ["tokyoNight", "dracula", "cyberpunk", "monokai", "synthwave", "rosePine", "githubDark", "nord", "outrun", "catppuccin", "gruvbox", "oneDark", "neon", "ember"],
-  v6: ["dracula-pro", "seti", "night-owl", "nord", "synthwave-84", "monokai", "oceanic-next", "panda-syntax", "solarized"],
-  v7: ["vercel", "supabase", "tailwind", "openai", "mintlify", "prisma", "clerk", "nuxt", "cloudflare", "gemini", "stripe", "midnight", "noir", "sunset", "forest"]
+  v3: [
+    "tokyoNight",
+    "dracula",
+    "cyberpunk",
+    "monokai",
+    "synthwave",
+    "rosePine",
+    "githubDark",
+    "nord",
+    "outrun",
+    "catppuccin",
+    "gruvbox",
+    "oneDark",
+    "neon",
+    "ember"
+  ],
+  v6: [
+    "dracula-pro",
+    "seti",
+    "night-owl",
+    "nord",
+    "synthwave-84",
+    "monokai",
+    "oceanic-next",
+    "panda-syntax",
+    "solarized"
+  ],
+  v7: [
+    "vercel",
+    "supabase",
+    "tailwind",
+    "openai",
+    "mintlify",
+    "prisma",
+    "clerk",
+    "nuxt",
+    "cloudflare",
+    "gemini",
+    "stripe",
+    "midnight",
+    "noir",
+    "sunset",
+    "forest"
+  ]
 };
 
 function parseCarbonFlags(input = "") {
@@ -29,12 +68,16 @@ function parseCarbonFlags(input = "") {
     if (["list", "themes", "menu"].includes(key)) key = "list";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
       else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "" && ["padding"].includes(key)) val = Number(rawVal);
+      else if (!isNaN(rawVal) && rawVal.trim() !== "" && ["padding"].includes(key))
+        val = Number(rawVal);
       else val = rawVal;
     }
     flags[key] = val;
@@ -47,11 +90,23 @@ function parseCarbonFlags(input = "") {
 }
 export default {
   name: "carbon",
-  aliases: ["carboncode", "rayso", "carbonara", "snippet", "code2img", "carbonv1", "carbonv3", "carbonv6", "carbonv7"],
-  description: "Ubah kode pemrograman menjadi gambar screenshot estetik (Support v1, v3, v6, & v7 Ray.so)",
+  aliases: [
+    "carboncode",
+    "rayso",
+    "carbonara",
+    "snippet",
+    "code2img",
+    "carbonv1",
+    "carbonv3",
+    "carbonv6",
+    "carbonv7"
+  ],
+  description:
+    "Ubah kode pemrograman menjadi gambar screenshot estetik (Support v1, v3, v6, & v7 Ray.so)",
   category: "Maker",
   limit: true,
-  example: "carbon console.log('Hello World') atau reply teks/file kode dengan .carbon --theme dracula",
+  example:
+    "carbon console.log('Hello World') atau reply teks/file kode dengan .carbon --theme dracula",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
@@ -60,47 +115,63 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
       let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const {
-        flags,
-        cleanCode
-      } = parseCarbonFlags(rawQuery);
+      const { flags, cleanCode } = parseCarbonFlags(rawQuery);
       if (flags.list || ["themes", "list", "theme"].includes(cleanCode.toLowerCase())) {
         await ctx.react("⏳");
-        const sections = [{
-          title: "V3: SNIPPET STUDIO (GLASSMORPHISM)",
-          rows: THEMES.v3.slice(0, 10).map(t => ({
-            title: `Theme: ${t}`,
-            description: `Engine v3 • Style ${t}`,
-            id: `${prefix}carbon --v 3 --theme ${t}`
-          }))
-        }, {
-          title: "V7: RAY.SO (MINIMALIST GRADIENT)",
-          rows: THEMES.v7.slice(0, 10).map(t => ({
-            title: `Theme: ${t}`,
-            description: `Engine v7 • Style ${t}`,
-            id: `${prefix}carbon --v 7 --theme ${t}`
-          }))
-        }, {
-          title: "V1 & V6: CLASSIC CARBON",
-          rows: [{
-            title: "Carbonara (v1) - Seti",
-            description: "Engine v1 Default",
-            id: `${prefix}carbon --v 1 --theme seti`
-          }, {
-            title: "Carbon.now (v6) - Dracula",
-            description: "Engine v6 Default",
-            id: `${prefix}carbon --v 6 --theme dracula-pro`
-          }]
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH TEMA",
-            sections: sections
-          })
-        }];
-        const bodyText = `– *C A R B O N  -  T H E M E S*\n\n` + `Pilih variasi engine & tema di bawah untuk mengubah kode sumber menjadi tangkapan layar estetik.\n\n` + `┌ ◦ *Engine v3* : SnippetStudio (Glassmorphism & Window)\n` + `│ ◦ *Engine v7* : Ray.so (Clean Gradient Vibe)\n` + `│ ◦ *Engine v6* : Carbon.now.sh Official Style\n` + `└ ◦ *Engine v1* : Carbonara Classic (Light/Dark)\n\n` + `${footer}`;
-        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const sections = [
+          {
+            title: "V3: SNIPPET STUDIO (GLASSMORPHISM)",
+            rows: THEMES.v3.slice(0, 10).map(t => ({
+              title: `Theme: ${t}`,
+              description: `Engine v3 • Style ${t}`,
+              id: `${prefix}carbon --v 3 --theme ${t}`
+            }))
+          },
+          {
+            title: "V7: RAY.SO (MINIMALIST GRADIENT)",
+            rows: THEMES.v7.slice(0, 10).map(t => ({
+              title: `Theme: ${t}`,
+              description: `Engine v7 • Style ${t}`,
+              id: `${prefix}carbon --v 7 --theme ${t}`
+            }))
+          },
+          {
+            title: "V1 & V6: CLASSIC CARBON",
+            rows: [
+              {
+                title: "Carbonara (v1) - Seti",
+                description: "Engine v1 Default",
+                id: `${prefix}carbon --v 1 --theme seti`
+              },
+              {
+                title: "Carbon.now (v6) - Dracula",
+                description: "Engine v6 Default",
+                id: `${prefix}carbon --v 6 --theme dracula-pro`
+              }
+            ]
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH TEMA",
+              sections: sections
+            })
+          }
+        ];
+        const bodyText =
+          `– *C A R B O N  -  T H E M E S*\n\n` +
+          `Pilih variasi engine & tema di bawah untuk mengubah kode sumber menjadi tangkapan layar estetik.\n\n` +
+          `┌ ◦ *Engine v3* : SnippetStudio (Glassmorphism & Window)\n` +
+          `│ ◦ *Engine v7* : Ray.so (Clean Gradient Vibe)\n` +
+          `│ ◦ *Engine v6* : Carbon.now.sh Official Style\n` +
+          `└ ◦ *Engine v1* : Carbonara Classic (Light/Dark)\n\n` +
+          `${footer}`;
+        const bannerMedia =
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {
@@ -132,7 +203,22 @@ export default {
         inputCode = ctx.quoted.text.trim();
       }
       if (!inputCode || flags.help) {
-        const helpText = `– *C A R B O N*\n\n` + `┌ ◦ *Usage* : ${prefix}carbon <code / query>\n` + `│ ◦ *Quoted* : Reply pesan atau dokumen kode dengan ${prefix}carbon\n` + `└ ◦ *List Theme* : ${prefix}carbon --list\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Default (v3)* : ${prefix}carbon --theme tokyoNight <code...>\n` + `│ ◦ *Ray.so (v7)* : ${prefix}carbon --v 7 --theme supabase <code...>\n` + `│ ◦ *Carbon.now (v6)* : ${prefix}carbon --v 6 --theme nord <code...>\n` + `└ ◦ *Carbonara (v1)* : ${prefix}carbon --v 1 --theme monokai <code...>\n\n` + `– *O P T I O N S*\n\n` + `┌ ◦ *--title* : Judul header window\n` + `│ ◦ *--lang* : Bahasa pemrograman (e.g. javascript, python)\n` + `│ ◦ *--line* : true / false (Nomor baris)\n` + `└ ◦ *--list* : Tampilkan menu opsi tema interaktif\n\n` + `${footer}`;
+        const helpText =
+          `– *C A R B O N*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}carbon <code / query>\n` +
+          `│ ◦ *Quoted* : Reply pesan atau dokumen kode dengan ${prefix}carbon\n` +
+          `└ ◦ *List Theme* : ${prefix}carbon --list\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Default (v3)* : ${prefix}carbon --theme tokyoNight <code...>\n` +
+          `│ ◦ *Ray.so (v7)* : ${prefix}carbon --v 7 --theme supabase <code...>\n` +
+          `│ ◦ *Carbon.now (v6)* : ${prefix}carbon --v 6 --theme nord <code...>\n` +
+          `└ ◦ *Carbonara (v1)* : ${prefix}carbon --v 1 --theme monokai <code...>\n\n` +
+          `– *O P T I O N S*\n\n` +
+          `┌ ◦ *--title* : Judul header window\n` +
+          `│ ◦ *--lang* : Bahasa pemrograman (e.g. javascript, python)\n` +
+          `│ ◦ *--line* : true / false (Nomor baris)\n` +
+          `└ ◦ *--list* : Tampilkan menu opsi tema interaktif\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -191,37 +277,56 @@ export default {
       const imageBuffer = Buffer.from(response.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memproses\n` + `└ ◦ *Detail* : Server tidak mengembalikan buffer gambar valid.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal memproses\n` +
+            `└ ◦ *Detail* : Server tidak mengembalikan buffer gambar valid.\n\n` +
+            `${footer}`
+        );
       }
       const lineCount = inputCode.split("\n").length;
       const charCount = inputCode.length;
-      const caption = `– *C A R B O N*\n\n` + `┌ ◦ *Engine* : Carbon ${version.toUpperCase()}\n` + `│ ◦ *Theme* : ${payload.theme || "Default"}\n` + `│ ◦ *Language* : ${payload.language || payload.lang || "Auto"}\n` + `│ ◦ *Lines* : ${lineCount} Baris\n` + `└ ◦ *Length* : ${charCount} Karakter\n\n` + `${footer}`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Salin Kode",
-          id: "copy_carbon_code",
-          copy_code: inputCode
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Pilih Tema",
-          id: `${prefix}carbon --list`
-        })
-      }];
+      const caption =
+        `– *C A R B O N*\n\n` +
+        `┌ ◦ *Engine* : Carbon ${version.toUpperCase()}\n` +
+        `│ ◦ *Theme* : ${payload.theme || "Default"}\n` +
+        `│ ◦ *Language* : ${payload.language || payload.lang || "Auto"}\n` +
+        `│ ◦ *Lines* : ${lineCount} Baris\n` +
+        `└ ◦ *Length* : ${charCount} Karakter\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Salin Kode",
+            id: "copy_carbon_code",
+            copy_code: inputCode
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Pilih Tema",
+            id: `${prefix}carbon --list`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(caption, `${botName} • Code Studio`, buttons, {
           image: imageBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: imageBuffer,
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: imageBuffer,
+            caption: caption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -230,11 +335,19 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "carbon"}\n\n` + `${app.config.footer || `_${app.config?.name || "WudysoftBot"}_`}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "carbon"}\n\n` +
+          `${app.config.footer || `_${app.config?.name || "WudysoftBot"}_`}`
+      );
     }
   }
 };

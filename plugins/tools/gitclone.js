@@ -1,7 +1,5 @@
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -10,7 +8,8 @@ function formatBytes(bytes) {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
-const GITHUB_REGEX = /(?:https?:\/\/github\.com\/|git@github\.com:)?([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+)(?:\.git)?/i;
+const GITHUB_REGEX =
+  /(?:https?:\/\/github\.com\/|git@github\.com:)?([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+)(?:\.git)?/i;
 export default {
   name: "gitclone",
   aliases: ["git", "githubdl", "gcl", "clonerepo"],
@@ -22,7 +21,12 @@ export default {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const rawInput = (ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "") || ctx.quoted?.text || "").trim();
+      const rawInput = (
+        ctx.query ||
+        (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "") ||
+        ctx.quoted?.text ||
+        ""
+      ).trim();
       if (!rawInput) {
         return ctx.reply(`–  *G I T  C L O N E*
 
@@ -33,7 +37,9 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
       }
       const match = rawInput.match(GITHUB_REGEX);
       if (!match) {
-        return ctx.reply("❌ Tautan GitHub tidak valid. Pastikan format tautan seperti: https://github.com/username/repository");
+        return ctx.reply(
+          "❌ Tautan GitHub tidak valid. Pastikan format tautan seperti: https://github.com/username/repository"
+        );
       }
       const [, user, repoRaw] = match;
       const repo = repoRaw.replace(/\.git$/i, "");
@@ -41,9 +47,7 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
       let repoInfo = null;
       let defaultBranch = "main";
       try {
-        const {
-          data
-        } = await axios.get(`https://api.github.com/repos/${user}/${repo}`, {
+        const { data } = await axios.get(`https://api.github.com/repos/${user}/${repo}`, {
           headers: {
             "User-Agent": "WhatsApp-Bot-Client"
           },
@@ -81,19 +85,26 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
 │  ◦  *Stars* : ${stars}
 │  ◦  *Forks* : ${forks}
 └  ◦  *Description* : ${desc}`;
-      await sock.sendMessage(ctx.id, {
-        document: buffer,
-        mimetype: "application/zip",
-        fileName: fileName,
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          document: buffer,
+          mimetype: "application/zip",
+          fileName: fileName,
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (e) {
       console.error("[GITCLONE ERROR]:", e);
       await ctx.react("❌");
-      const errorMsg = e.response?.status === 404 ? "Repository tidak ditemukan atau bersifat private." : e.message || String(e);
+      const errorMsg =
+        e.response?.status === 404
+          ? "Repository tidak ditemukan atau bersifat private."
+          : e.message || String(e);
       ctx.reply(`❌ Gagal meng-clone repository: ${errorMsg}`);
     }
   }

@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "owner",
   aliases: ["creator", "developer", "dev"],
@@ -14,8 +12,15 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const rawOwners = [...Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner], app.config?.author?.number].filter(Boolean);
-      const uniqueOwners = [...new Set(rawOwners.map(v => String(v).replace(/\D/g, "")).filter(Boolean))];
+      const rawOwners = [
+        ...(Array.isArray(app.config?.owner)
+          ? app.config.owner.flat(Infinity)
+          : [app.config?.owner]),
+        app.config?.author?.number
+      ].filter(Boolean);
+      const uniqueOwners = [
+        ...new Set(rawOwners.map(v => String(v).replace(/\D/g, "")).filter(Boolean))
+      ];
       if (!uniqueOwners.length) {
         return ctx.reply("❌ Daftar nomor owner belum dikonfigurasi di `app.config.owner`.");
       }
@@ -42,36 +47,46 @@ Berikut adalah informasi kontak resmi dari pengembang sistem *${botName}*.
 Jika ada keperluan sewa bot, laporan bug/error, atau upgrade premium, silakan gunakan tombol di bawah.
 _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
       const footerText = `${app.config?.footer || botName}`;
-      const buttons = [{
-        name: "cta_url",
-        display_text: "💬 Chat WhatsApp",
-        url: `https://wa.me/${mainOwnerNum}?text=${encodeURIComponent(`Halo ${ownerNameTag}, saya ingin bertanya seputar bot.`)}`
-      }, {
-        name: "cta_copy",
-        display_text: `📋 Salin Nomor`,
-        copy_code: `+${mainOwnerNum}`
-      }, {
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "⚡ PILIHAN MENU LAINNYA",
-          sections: [{
-            title: `${botName} • QUICK ACCESS`,
-            rows: [{
-              title: "👑 Daftar Semua Owner",
-              description: "Lihat daftar lengkap seluruh co-owner & dev",
-              id: `${prefix}listowner`
-            }, {
-              title: "🏠 Menu Utama",
-              description: "Buka menu utama dan daftar fitur lengkap",
-              id: `${prefix}menu`
-            }, {
-              title: "⚡ Server Ping & Status",
-              description: "Cek latensi dan kecepatan respon bot",
-              id: `${prefix}ping`
-            }]
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_url",
+          display_text: "💬 Chat WhatsApp",
+          url: `https://wa.me/${mainOwnerNum}?text=${encodeURIComponent(`Halo ${ownerNameTag}, saya ingin bertanya seputar bot.`)}`
+        },
+        {
+          name: "cta_copy",
+          display_text: `📋 Salin Nomor`,
+          copy_code: `+${mainOwnerNum}`
+        },
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "⚡ PILIHAN MENU LAINNYA",
+            sections: [
+              {
+                title: `${botName} • QUICK ACCESS`,
+                rows: [
+                  {
+                    title: "👑 Daftar Semua Owner",
+                    description: "Lihat daftar lengkap seluruh co-owner & dev",
+                    id: `${prefix}listowner`
+                  },
+                  {
+                    title: "🏠 Menu Utama",
+                    description: "Buka menu utama dan daftar fitur lengkap",
+                    id: `${prefix}menu`
+                  },
+                  {
+                    title: "⚡ Server Ping & Status",
+                    description: "Cek latensi dan kecepatan respon bot",
+                    id: `${prefix}ping`
+                  }
+                ]
+              }
+            ]
+          })
+        }
+      ];
       if (app.config?.utils?.source_urls) {
         buttons.push({
           name: "cta_url",
@@ -79,7 +94,10 @@ _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
           url: app.config.utils.source_urls
         });
       }
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerMedia,
         title: `✦ ${botName} • Official Developer ✦`,

@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/kaze/v1`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -45,7 +42,10 @@ function parseFlags(input) {
     if (["token_jwt", "jwt"].includes(key)) key = "token";
     if (["image", "img", "imageurl"].includes(key)) key = "media";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -62,9 +62,7 @@ function parseFlags(input) {
   };
 }
 async function requestKazeAI(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -105,11 +103,9 @@ export default {
   description: "AI Multimodal Agent (Chat, Visual Generation & Video Creation via Kaze Engine).",
   category: "AI",
   limit: true,
-  example: "kaze buatkan gambar pemandangan cyberpunk atau reply pesan bot untuk melanjutkan percakapan",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "kaze buatkan gambar pemandangan cyberpunk atau reply pesan bot untuk melanjutkan percakapan",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -123,10 +119,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -146,16 +152,23 @@ export default {
         prompt: userText || (uploadedMediaUrl ? "Tolong proses media ini" : "Lanjutkan"),
         session: sessionData.session || null,
         token: sessionData.token || null,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : {})
       };
       const data = await requestKazeAI(bodyPayload);
       if (!data || !data.status) {
-        throw new Error(data?.result?.error || data?.error || "Gagal mendapatkan respon dari Kaze AI.");
+        throw new Error(
+          data?.result?.error || data?.error || "Gagal mendapatkan respon dari Kaze AI."
+        );
       }
       const resResult = data.result || {};
-      const answerText = (resResult.text_content || (typeof resResult === "string" ? resResult : "Respon berhasil diselesaikan.")).trim();
+      const answerText = (
+        resResult.text_content ||
+        (typeof resResult === "string" ? resResult : "Respon berhasil diselesaikan.")
+      ).trim();
       const returnedSession = data.session || bodyPayload.session || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const mediaList = resResult.media_urls || [];
@@ -167,41 +180,55 @@ export default {
           const isVideo = mediaUrl.endsWith(".mp4");
           const caption = i === 0 ? bodyText : "";
           if (isVideo) {
-            sentMsg = await sock.sendMessage(ctx.id, {
-              video: {
-                url: mediaUrl
+            sentMsg = await sock.sendMessage(
+              ctx.id,
+              {
+                video: {
+                  url: mediaUrl
+                },
+                caption: caption.trim()
               },
-              caption: caption.trim()
-            }, {
-              quoted: msg
-            });
+              {
+                quoted: msg
+              }
+            );
           } else {
-            sentMsg = await sock.sendMessage(ctx.id, {
-              image: {
-                url: mediaUrl
+            sentMsg = await sock.sendMessage(
+              ctx.id,
+              {
+                image: {
+                  url: mediaUrl
+                },
+                caption: caption.trim()
               },
-              caption: caption.trim()
-            }, {
-              quoted: msg
-            });
+              {
+                quoted: msg
+              }
+            );
           }
         }
       } else {
-        const buttons = [{
-          name: "cta_copy",
-          display_text: "Salin Jawaban",
-          copy_code: answerText
-        }];
+        const buttons = [
+          {
+            name: "cta_copy",
+            display_text: "Salin Jawaban",
+            copy_code: answerText
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           sentMsg = await ctx.sendCta(bodyText, "", buttons, {
             quoted: msg
           });
         } else {
-          sentMsg = await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: msg
-          });
+          sentMsg = await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: msg
+            }
+          );
         }
       }
       const newMsgId = sentMsg?.key?.id;
@@ -264,10 +291,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -282,22 +306,34 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
       const sessionToUse = flags.session || existingSession?.session || null;
       const tokenToUse = flags.token || existingSession?.token || null;
       const bodyPayload = {
-        prompt: flags.prompt || cleanPrompt || (uploadedMediaUrl ? "Jelaskan dan olah gambar ini" : "Halo"),
+        prompt:
+          flags.prompt ||
+          cleanPrompt ||
+          (uploadedMediaUrl ? "Jelaskan dan olah gambar ini" : "Halo"),
         session: sessionToUse,
         token: tokenToUse,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : flags.media ? {
-          media: flags.media
-        } : {},
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : flags.media
+            ? {
+                media: flags.media
+              }
+            : {}),
         ...flags
       };
       const data = await requestKazeAI(bodyPayload);
       if (!data || !data.status) {
-        throw new Error(data?.result?.error || data?.error || "Gagal mendapatkan respon dari Kaze AI.");
+        throw new Error(
+          data?.result?.error || data?.error || "Gagal mendapatkan respon dari Kaze AI."
+        );
       }
       const resResult = data.result || {};
-      const answerText = (resResult.text_content || (typeof resResult === "string" ? resResult : "Respon berhasil diterima.")).trim();
+      const answerText = (
+        resResult.text_content ||
+        (typeof resResult === "string" ? resResult : "Respon berhasil diterima.")
+      ).trim();
       const returnedSession = data.session || bodyPayload.session || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const mediaList = resResult.media_urls || [];
@@ -309,41 +345,55 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
           const isVideo = mediaUrl.endsWith(".mp4");
           const caption = i === 0 ? bodyText : "";
           if (isVideo) {
-            sentMsg = await sock.sendMessage(ctx.id, {
-              video: {
-                url: mediaUrl
+            sentMsg = await sock.sendMessage(
+              ctx.id,
+              {
+                video: {
+                  url: mediaUrl
+                },
+                caption: caption.trim()
               },
-              caption: caption.trim()
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           } else {
-            sentMsg = await sock.sendMessage(ctx.id, {
-              image: {
-                url: mediaUrl
+            sentMsg = await sock.sendMessage(
+              ctx.id,
+              {
+                image: {
+                  url: mediaUrl
+                },
+                caption: caption.trim()
               },
-              caption: caption.trim()
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           }
         }
       } else {
-        const buttons = [{
-          name: "cta_copy",
-          display_text: "Salin Jawaban",
-          copy_code: answerText
-        }];
+        const buttons = [
+          {
+            name: "cta_copy",
+            display_text: "Salin Jawaban",
+            copy_code: answerText
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           sentMsg = await ctx.sendCta(bodyText, "", buttons, {
             quoted: quotedMsg
           });
         } else {
-          sentMsg = await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          sentMsg = await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       const sentMsgId = sentMsg?.key?.id;
@@ -354,7 +404,11 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
     } catch (error) {
       console.error("[Kaze AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.result?.error || error.response?.data?.error || error.response?.data?.message || error.message;
+      const errMsg =
+        error.response?.data?.result?.error ||
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Kaze AI: ${errMsg}`);
     }
   }

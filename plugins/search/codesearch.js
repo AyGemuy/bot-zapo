@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const codeCache = new Map();
 
 function parseFlags(input = "") {
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -64,7 +65,9 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
   const fileName = item.file?.name || item.path?.split("/").pop() || "CodeFile.txt";
   const repoName = item.repository?.full_name || item.repo || "Unknown Repo";
   const author = item.author?.username || item.repository?.owner || "Unknown";
-  const fileUrl = item.file?.raw_url || `https://raw.githubusercontent.com/${repoName}/${item.branch || "main"}/${item.path || fileName}`;
+  const fileUrl =
+    item.file?.raw_url ||
+    `https://raw.githubusercontent.com/${repoName}/${item.branch || "main"}/${item.path || fileName}`;
   const language = item.file?.extension || item.language || "javascript";
   const totalMatches = item.total_matches || item.snippets?.length || 0;
   let initialPreview = (item.preview_code || "").trim();
@@ -72,29 +75,44 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     initialPreview = item.snippets.map(s => s.code).join("\n");
   }
   const fullCode = await fetchFullRawCode(fileUrl, initialPreview || "// Kode tidak dapat dimuat.");
-  const headerText = `– *C O D E  S E A R C H  I N F O*\n\n` + `┌ ◦ *Query* : ${query}\n` + `├ ◦ *File Path* : ${item.file?.path || item.path || fileName}\n` + `├ ◦ *Repository* : ${repoName}\n` + `├ ◦ *Author* : @${author}\n` + `├ ◦ *Total Matches* : ${totalMatches} Baris\n` + `└ ◦ *Raw URL* : ${fileUrl}`;
+  const headerText =
+    `– *C O D E  S E A R C H  I N F O*\n\n` +
+    `┌ ◦ *Query* : ${query}\n` +
+    `├ ◦ *File Path* : ${item.file?.path || item.path || fileName}\n` +
+    `├ ◦ *Repository* : ${repoName}\n` +
+    `├ ◦ *Author* : @${author}\n` +
+    `├ ◦ *Total Matches* : ${totalMatches} Baris\n` +
+    `└ ◦ *Raw URL* : ${fileUrl}`;
   if (sendType === "doc" || sendType === "document") {
     const fileBuffer = Buffer.from(fullCode, "utf-8");
-    return await sock.sendMessage(ctx.id, {
-      document: fileBuffer,
-      fileName: fileName,
-      mimetype: "text/plain",
-      caption: headerText
-    }, {
-      quoted: quotedMsg
-    });
+    return await sock.sendMessage(
+      ctx.id,
+      {
+        document: fileBuffer,
+        fileName: fileName,
+        mimetype: "text/plain",
+        caption: headerText
+      },
+      {
+        quoted: quotedMsg
+      }
+    );
   }
   try {
-    return await sock.sendMessage(ctx.id, {
-      aiRich: {
-        language: language,
-        code: fullCode,
-        header: headerText,
-        footer: footer
+    return await sock.sendMessage(
+      ctx.id,
+      {
+        aiRich: {
+          language: language,
+          code: fullCode,
+          header: headerText,
+          footer: footer
+        }
+      },
+      {
+        quoted: quotedMsg
       }
-    }, {
-      quoted: quotedMsg
-    });
+    );
   } catch (e) {
     console.log("[CodeSearch] Fallback dari direct sendMessage aiRich...", e?.message);
   }
@@ -110,16 +128,21 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     });
   }
   const bodyText = `${headerText}\n\n\`\`\`${language}\n${fullCode}\n\`\`\`\n\n${footer}`;
-  return await sock.sendMessage(ctx.id, {
-    text: bodyText
-  }, {
-    quoted: quotedMsg
-  });
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      text: bodyText
+    },
+    {
+      quoted: quotedMsg
+    }
+  );
 }
 export default {
   name: "codesearch",
   aliases: ["searchcode", "ghcode", "gitcode", "caricode"],
-  description: "Cari potongan kode di GitHub via Wudysoft API dengan CTA List, auto raw code, dan opsi kirim AIRich / Dokumen",
+  description:
+    "Cari potongan kode di GitHub via Wudysoft API dengan CTA List, auto raw code, dan opsi kirim AIRich / Dokumen",
   category: "Search",
   limit: true,
   example: "codesearch aygemuy atau codesearch --select 1",
@@ -128,50 +151,70 @@ export default {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["codesearch", "searchcode", "ghcode", "gitcode", "caricode"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["codesearch", "searchcode", "ghcode", "gitcode", "caricode"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const userCached = codeCache.get(senderId);
       if (flags.select !== undefined && userCached?.results) {
         const selectIdx = Number(flags.select) - 1;
         const selectedItem = userCached.results[selectIdx];
         if (!selectedItem) {
           await ctx.react("❌");
-          return ctx.reply(`❌ File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`);
+          return ctx.reply(
+            `❌ File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`
+          );
         }
         if (flags.type) {
           await ctx.react("⏳");
-          await sendFullCodeResult(sock, ctx, selectedItem, userCached.query, flags.type, footer, quotedMsg);
+          await sendFullCodeResult(
+            sock,
+            ctx,
+            selectedItem,
+            userCached.query,
+            flags.type,
+            footer,
+            quotedMsg
+          );
           await ctx.react("✅");
           return;
         }
-        const fileName = selectedItem.file?.name || selectedItem.path?.split("/").pop() || "Code File";
+        const fileName =
+          selectedItem.file?.name || selectedItem.path?.split("/").pop() || "Code File";
         const repoName = selectedItem.repository?.full_name || selectedItem.repo || "Unknown Repo";
-        const typeButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💬 Send AIRich Code Block",
-            id: `${prefix}codesearch "${userCached.query}" --select ${flags.select} --type rich`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📄 Send File Document",
-            id: `${prefix}codesearch "${userCached.query}" --select ${flags.select} --type doc`
-          })
-        }];
-        const bodyOptions = `– *O P S I  P E N G I R I M A N  K O D E*\n\n` + `┌ ◦ *File* : ${fileName}\n` + `└ ◦ *Repo* : ${repoName}\n\n` + `Pilih format pengiriman yang diinginkan:`;
+        const typeButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💬 Send AIRich Code Block",
+              id: `${prefix}codesearch "${userCached.query}" --select ${flags.select} --type rich`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📄 Send File Document",
+              id: `${prefix}codesearch "${userCached.query}" --select ${flags.select} --type doc`
+            })
+          }
+        ];
+        const bodyOptions =
+          `– *O P S I  P E N G I R I M A N  K O D E*\n\n` +
+          `┌ ◦ *File* : ${fileName}\n` +
+          `└ ◦ *Repo* : ${repoName}\n\n` +
+          `Pilih format pengiriman yang diinginkan:`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyOptions, footer, typeButtons, {
             quoted: quotedMsg
@@ -185,7 +228,12 @@ export default {
       }
       const query = cleanPrompt || userCached?.query;
       if (!query) {
-        const helpText = `– *C O D E  S E A R C H*\n\n` + `┌ ◦ *Usage* : ${prefix}codesearch <keyword>\n` + `├ ◦ *Pilih File* : ${prefix}codesearch --select <nomor>\n` + `└ ◦ *Pagination* : ${prefix}codesearch <keyword> --page <nomor>\n\n` + `${footer}`;
+        const helpText =
+          `– *C O D E  S E A R C H*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}codesearch <keyword>\n` +
+          `├ ◦ *Pilih File* : ${prefix}codesearch --select <nomor>\n` +
+          `└ ◦ *Pagination* : ${prefix}codesearch <keyword> --page <nomor>\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -193,7 +241,12 @@ export default {
       let total = 0;
       const page = Number(flags.page) || 1;
       const limit = Number(flags.limit) || 10;
-      if (userCached && userCached.query === query.toLowerCase() && userCached.results?.length > 0 && !Object.keys(flags).some(k => !["page", "limit", "select", "type"].includes(k))) {
+      if (
+        userCached &&
+        userCached.query === query.toLowerCase() &&
+        userCached.results?.length > 0 &&
+        !Object.keys(flags).some(k => !["page", "limit", "select", "type"].includes(k))
+      ) {
         results = userCached.results;
         total = userCached.total || results.length;
       } else {
@@ -203,18 +256,30 @@ export default {
           limit: flags.limit || 30,
           ...flags
         };
-        const {
-          data
-        } = await axios.post(`${app.config?.api?.wudysoft}/api/search/code/v2`, payload, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-          },
-          timeout: 3e4
-        });
-        if (!data || data.status !== "success" && !data.status || !data.results || data.results.length === 0) {
+        const { data } = await axios.post(
+          `${app.config?.api?.wudysoft}/api/search/code/v2`,
+          payload,
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
+        if (
+          !data ||
+          (data.status !== "success" && !data.status) ||
+          !data.results ||
+          data.results.length === 0
+        ) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Kode tidak ditemukan\n` + `└ ◦ *Query* : "${query}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Kode tidak ditemukan\n` +
+              `└ ◦ *Query* : "${query}"\n\n` +
+              `${footer}`
+          );
         }
         results = data.results;
         total = data.total || results.length;
@@ -240,18 +305,27 @@ export default {
           description: `Repo: ${repoName} • By: ${author}`.slice(0, 60)
         };
       });
-      const listSections = [{
-        title: `📂 HASIL PENCARIAN (Hal ${currentPage}/${totalPages})`,
-        rows: listRows
-      }];
-      const bodyText = `– *C O D E  S E A R C H*\n\n` + `┌ ◦ *Query* : ${query}\n` + `├ ◦ *Total Hasil* : ${total} File\n` + `└ ◦ *Halaman* : ${currentPage} / ${totalPages}\n\n` + `Pilih file dari menu daftar di bawah ini untuk mengunduh kode penuh atau menampilkannya dalam format AIRich.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH FILE KODE",
-          sections: listSections
-        })
-      }];
+      const listSections = [
+        {
+          title: `📂 HASIL PENCARIAN (Hal ${currentPage}/${totalPages})`,
+          rows: listRows
+        }
+      ];
+      const bodyText =
+        `– *C O D E  S E A R C H*\n\n` +
+        `┌ ◦ *Query* : ${query}\n` +
+        `├ ◦ *Total Hasil* : ${total} File\n` +
+        `└ ◦ *Halaman* : ${currentPage} / ${totalPages}\n\n` +
+        `Pilih file dari menu daftar di bawah ini untuk mengunduh kode penuh atau menampilkannya dalam format AIRich.`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH FILE KODE",
+            sections: listSections
+          })
+        }
+      ];
       if (currentPage > 1) {
         buttons.push({
           name: "quick_reply",
@@ -284,7 +358,9 @@ export default {
       console.error("[Code Search Error]:", error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.message || error.message;
-      ctx.reply(`– *E R R O R*\n\n┌ ◦ *Info* : ${errMsg}\n└ ◦ *Command* : ${ctx.command || "codesearch"}\n\n${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n┌ ◦ *Info* : ${errMsg}\n└ ◦ *Command* : ${ctx.command || "codesearch"}\n\n${footer}`
+      );
     }
   }
 };

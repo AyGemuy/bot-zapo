@@ -1,21 +1,18 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/pinterest/v1`;
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
-  const {
-    caption = "",
-      quoted,
-      albumDelay = 1500
-  } = options;
+  const { caption = "", quoted, albumDelay = 1500 } = options;
   const formattedList = items.map((item, idx) => {
     const itemCaption = idx === 0 ? caption : item.caption || "";
-    const mediaTarget = typeof item.url === "string" ? {
-      url: item.url
-    } : item.url || item.data;
+    const mediaTarget =
+      typeof item.url === "string"
+        ? {
+            url: item.url
+          }
+        : item.url || item.data;
     if (item.type === "video") {
       return {
         video: mediaTarget,
@@ -56,12 +53,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      albumMessage: formattedList
-    }, {
-      albumDelay: albumDelay,
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        albumMessage: formattedList
+      },
+      {
+        albumDelay: albumDelay,
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
@@ -76,7 +77,8 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /(?:^|\s)(?:--([a-zA-Z0-9_-]+)|-([a-zA-Z]))(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
+  const flagRegex =
+    /(?:^|\s)(?:--([a-zA-Z0-9_-]+)|-([a-zA-Z]))(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = (match[1] || match[2]).toLowerCase();
@@ -87,7 +89,10 @@ function parseFlags(input = "") {
     if (["profile", "user", "p", "profil"].includes(key)) key = "profile";
     if (["limit", "l"].includes(key)) key = "limit";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -99,7 +104,9 @@ function parseFlags(input = "") {
   }
   const cleanPrompt = input.replace(flagRegex, "").replace(/\s+/g, " ").trim();
   let urlFromPrompt = null;
-  const urlMatch = cleanPrompt.match(/https?:\/\/(?:[a-zA-Z0-9_-]+\.)?pinterest\.[a-z]{2,4}\/pin\/[^\s]+|https?:\/\/pin\.it\/[^\s]+/i);
+  const urlMatch = cleanPrompt.match(
+    /https?:\/\/(?:[a-zA-Z0-9_-]+\.)?pinterest\.[a-z]{2,4}\/pin\/[^\s]+|https?:\/\/pin\.it\/[^\s]+/i
+  );
   if (urlMatch) {
     urlFromPrompt = urlMatch[0];
   }
@@ -121,29 +128,35 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const {
-        flags,
-        cleanPrompt,
-        urlFromPrompt
-      } = parseFlags(rawText);
-      const pinUrl = flags.url || urlFromPrompt || (cleanPrompt.startsWith("dl ") ? cleanPrompt.slice(3).trim() : null);
-      const profileUser = flags.profile || (cleanPrompt.startsWith("profil ") || cleanPrompt.startsWith("profile ") ? cleanPrompt.split(/\s+/)[1]?.replace("@", "") : null);
-      const searchKeyword = flags.search || (!pinUrl && !profileUser && cleanPrompt ? cleanPrompt : null);
+      const { flags, cleanPrompt, urlFromPrompt } = parseFlags(rawText);
+      const pinUrl =
+        flags.url ||
+        urlFromPrompt ||
+        (cleanPrompt.startsWith("dl ") ? cleanPrompt.slice(3).trim() : null);
+      const profileUser =
+        flags.profile ||
+        (cleanPrompt.startsWith("profil ") || cleanPrompt.startsWith("profile ")
+          ? cleanPrompt.split(/\s+/)[1]?.replace("@", "")
+          : null);
+      const searchKeyword =
+        flags.search || (!pinUrl && !profileUser && cleanPrompt ? cleanPrompt : null);
       const limit = Number(flags.limit) || 8;
       if (pinUrl) {
         await ctx.react("⏳");
-        const {
-          data
-        } = await axios.post(API_URL, {
-          action: "download",
-          url: pinUrl
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data } = await axios.post(
+          API_URL,
+          {
+            action: "download",
+            url: pinUrl
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
         if (!data || !data.status || !data.result) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengunduh media dari link Pinterest tersebut.");
@@ -161,24 +174,32 @@ export default {
         await ctx.react("✅");
         if (mediaUrl) {
           if (isVideo) {
-            return await sock.sendMessage(ctx.chat, {
-              video: {
-                url: mediaUrl
+            return await sock.sendMessage(
+              ctx.chat,
+              {
+                video: {
+                  url: mediaUrl
+                },
+                caption: captionText,
+                mimetype: "video/mp4"
               },
-              caption: captionText,
-              mimetype: "video/mp4"
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           } else {
-            return await sock.sendMessage(ctx.chat, {
-              image: {
-                url: mediaUrl
+            return await sock.sendMessage(
+              ctx.chat,
+              {
+                image: {
+                  url: mediaUrl
+                },
+                caption: captionText
               },
-              caption: captionText
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           }
         } else {
           return ctx.reply(captionText);
@@ -186,18 +207,20 @@ export default {
       }
       if (profileUser) {
         await ctx.react("⏳");
-        const {
-          data
-        } = await axios.post(API_URL, {
-          action: "profile",
-          username: profileUser
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data } = await axios.post(
+          API_URL,
+          {
+            action: "profile",
+            username: profileUser
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
         if (!data || !data.status || !data.result) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal memuat data profil Pinterest.");
@@ -215,14 +238,18 @@ export default {
         await ctx.react("✅");
         const avatarUrl = p.image?.original || p.image?.large || p.image?.medium;
         if (avatarUrl) {
-          return await sock.sendMessage(ctx.chat, {
-            image: {
-              url: avatarUrl
+          return await sock.sendMessage(
+            ctx.chat,
+            {
+              image: {
+                url: avatarUrl
+              },
+              caption: profileText
             },
-            caption: profileText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           return ctx.reply(profileText);
         }
@@ -244,18 +271,20 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
 └  ◦  *--limit* : Batas gambar album (default: 8)`);
       }
       await ctx.react("⏳");
-      const {
-        data
-      } = await axios.post(API_URL, {
-        action: "search",
-        query: searchKeyword
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      const { data } = await axios.post(
+        API_URL,
+        {
+          action: "search",
+          query: searchKeyword
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 3e4
+        }
+      );
       if (!data || !data.status || !data.result?.pins || data.result.pins.length === 0) {
         await ctx.react("❌");
         return ctx.reply(`❌ Tidak ditemukan gambar untuk kata kunci: *"${searchKeyword}"*`);
@@ -264,7 +293,8 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
       const medias = [];
       for (const pin of pins) {
         const images = pin.media?.images;
-        const imageUrl = images?.orig?.url || images?.large?.url || images?.medium?.url || images?.small?.url;
+        const imageUrl =
+          images?.orig?.url || images?.large?.url || images?.medium?.url || images?.small?.url;
         if (imageUrl) {
           medias.push({
             type: "image",
@@ -282,14 +312,18 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
 
 ┌  ◦  *Query* : ${searchKeyword}
 └  ◦  *Found* : ${pins.length} Pins`;
-        await sock.sendMessage(ctx.chat, {
-          image: {
-            url: medias[0].url
+        await sock.sendMessage(
+          ctx.chat,
+          {
+            image: {
+              url: medias[0].url
+            },
+            caption: singleCaption
           },
-          caption: singleCaption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -309,7 +343,10 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

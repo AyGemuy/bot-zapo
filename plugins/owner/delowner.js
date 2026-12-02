@@ -1,10 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  makeJid
-} from "../../core/tools.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { makeJid } from "../../core/tools.js";
 import db from "../../data/db.js";
 
 function parseFlags(input = "") {
@@ -25,7 +21,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,7 +55,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["delowner", "hapusowner", "deleteowner", "delown", "rmowner"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["delowner", "hapusowner", "deleteowner", "delown", "rmowner"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -66,12 +69,11 @@ export default {
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const hasQuotedTarget = Boolean(ctx.quoted?.sender);
-      const hasAction = Boolean(flags.delete || flags.search || flags.list || flags.all || cleanPrompt || hasQuotedTarget);
+      const hasAction = Boolean(
+        flags.delete || flags.search || flags.list || flags.all || cleanPrompt || hasQuotedTarget
+      );
       if (!hasAction || flags.help) {
         return ctx.reply(`–  *D E L  O W N E R*
 
@@ -98,17 +100,22 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
       }
       if (targetRaw && targetRaw.length >= 5) {
         const noJid = targetRaw;
-        const targetJid = typeof makeJid === "function" ? makeJid(noJid) : `${noJid}@s.whatsapp.net`;
+        const targetJid =
+          typeof makeJid === "function" ? makeJid(noJid) : `${noJid}@s.whatsapp.net`;
         if (noJid === mainAuthorNum) {
           return ctx.reply("❌ Tidak dapat menghapus Owner Utama / Developer bot.");
         }
-        const isCurrentOwner = (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) || Boolean(app.db?.user?.[targetJid]?.ownerAcces);
+        const isCurrentOwner =
+          (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) ||
+          Boolean(app.db?.user?.[targetJid]?.ownerAcces);
         if (!isCurrentOwner) {
           return ctx.reply(`❌ Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
         }
         await ctx.react("⏳");
         if (Array.isArray(app.config?.owner)) {
-          app.config.owner = app.config.owner.filter(v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid);
+          app.config.owner = app.config.owner.filter(
+            v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid
+          );
         }
         if (app.db?.user?.[targetJid]) {
           app.db.user[targetJid].ownerAcces = false;
@@ -127,9 +134,14 @@ Akses owner berhasil dicabut.
         await ctx.react("✅");
         return;
       }
-      const allOwners = Array.isArray(app.config?.owner) ? [...new Set(app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))] : [];
+      const allOwners = Array.isArray(app.config?.owner)
+        ? [...new Set(app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))]
+        : [];
       let deletableOwners = allOwners.filter(num => num !== mainAuthorNum);
-      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(/\D/g, "");
+      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(
+        /\D/g,
+        ""
+      );
       const isSearch = Boolean(searchQuery && !flags.list);
       if (isSearch) {
         deletableOwners = deletableOwners.filter(num => num.includes(searchQuery));
@@ -137,7 +149,9 @@ Akses owner berhasil dicabut.
       if (deletableOwners.length === 0) {
         await ctx.react("❌");
         if (isSearch) {
-          return ctx.reply(`❌ Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`);
+          return ctx.reply(
+            `❌ Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`
+          );
         }
         return ctx.reply(`–  *O W N E R S*
 
@@ -147,22 +161,29 @@ Saat ini hanya ada Owner Utama (+${mainAuthorNum}) yang permanen.
 └  ◦  *Action* : Ketik ${prefix}listowner untuk melihat info owner`);
       }
       await ctx.react("⏳");
-      const listSections = [{
-        title: `${botName} • Cabut Akses Owner`,
-        rows: deletableOwners.map(num => ({
-          title: `[ Cabut ] +${num}`,
-          id: `${prefix}delowner -d ${num}`,
-          description: `Cabut status owner (+${num})`
-        }))
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🗑️ PILIH OWNER (${deletableOwners.length})`,
-          sections: listSections
-        })
-      }];
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const listSections = [
+        {
+          title: `${botName} • Cabut Akses Owner`,
+          rows: deletableOwners.map(num => ({
+            title: `[ Cabut ] +${num}`,
+            id: `${prefix}delowner -d ${num}`,
+            description: `Cabut status owner (+${num})`
+          }))
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🗑️ PILIH OWNER (${deletableOwners.length})`,
+            sections: listSections
+          })
+        }
+      ];
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut adalah nomor pemilik bot yang dapat dicabut.
 

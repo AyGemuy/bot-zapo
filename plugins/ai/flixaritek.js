@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   DEFAULT_VERSION: "v53",
   TIMEOUT: 15e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "flixaritek",
@@ -84,7 +81,9 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         mediaUrl = uploadRes.url;
       }
@@ -115,20 +114,21 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
         body.image = mediaUrl;
       }
       const apiUrl = `${app.config?.api?.wudysoft}/api/ai/video/${version}?action=generate`;
-      const {
-        data
-      } = await axios.post(apiUrl, body, {
+      const { data } = await axios.post(apiUrl, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
         },
         timeout: CONFIG.TIMEOUT
       });
-      const resultUrl = data?.result?.url || (typeof data?.result === "string" ? data.result : null) || data?.url;
+      const resultUrl =
+        data?.result?.url || (typeof data?.result === "string" ? data.result : null) || data?.url;
       const isSuccess = data?.status === "success" || data?.status === true;
       if (!isSuccess || !resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`);
+        return ctx.reply(
+          `❌ Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`
+        );
       }
       const jobId = data?.result?.jobId || data?.jobId || data?.result?.video_id || "-";
       const bodyText = `–  *F L I X A R I T E K  A I*
@@ -144,15 +144,19 @@ Proses olah media berhasil diselesaikan.
 “${prompt}”`;
       const isVideoResult = outputMode === "video" || /\.(mp4|mov|webm)/i.test(resultUrl);
       if (isVideoResult) {
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: resultUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: resultUrl
+            },
+            caption: bodyText,
+            mimetype: "video/mp4"
           },
-          caption: bodyText,
-          mimetype: "video/mp4"
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, `${botFooter} • ${version.toUpperCase()}`, [], {
@@ -162,21 +166,29 @@ Proses olah media berhasil diselesaikan.
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: resultUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: resultUrl
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[FlixAritek Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada FlixAritek AI: ${errMsg}`);
     }
   }

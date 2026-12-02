@@ -1,352 +1,396 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
-const BOARD_TILES = [{
-  id: 0,
-  name: "GO ➔",
-  type: "go",
-  price: 0,
-  rent: 0,
-  color: "c-corner",
-  icon: "✨"
-}, {
-  id: 1,
-  name: "Mediter.",
-  type: "property",
-  price: 60,
-  rent: 10,
-  color: "c-brown",
-  group: "brown"
-}, {
-  id: 2,
-  name: "Vault",
-  type: "chest",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "💎"
-}, {
-  id: 3,
-  name: "Baltic",
-  type: "property",
-  price: 60,
-  rent: 10,
-  color: "c-brown",
-  group: "brown"
-}, {
-  id: 4,
-  name: "Income Tax",
-  type: "tax",
-  price: 200,
-  rent: 200,
-  color: "c-special",
-  icon: "🪙"
-}, {
-  id: 5,
-  name: "Reading RR",
-  type: "railroad",
-  price: 200,
-  rent: 35,
-  color: "c-special",
-  icon: "🚆"
-}, {
-  id: 6,
-  name: "Oriental",
-  type: "property",
-  price: 100,
-  rent: 15,
-  color: "c-lblue",
-  group: "lblue"
-}, {
-  id: 7,
-  name: "Chance",
-  type: "chance",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "⚡"
-}, {
-  id: 8,
-  name: "Vermont",
-  type: "property",
-  price: 100,
-  rent: 15,
-  color: "c-lblue",
-  group: "lblue"
-}, {
-  id: 9,
-  name: "Conn. Ave",
-  type: "property",
-  price: 120,
-  rent: 20,
-  color: "c-lblue",
-  group: "lblue"
-}, {
-  id: 10,
-  name: "JUST VISIT",
-  type: "jail",
-  price: 0,
-  rent: 0,
-  color: "c-corner",
-  icon: "⛓️"
-}, {
-  id: 11,
-  name: "St. Charles",
-  type: "property",
-  price: 140,
-  rent: 25,
-  color: "c-pink",
-  group: "pink"
-}, {
-  id: 12,
-  name: "Electric Co",
-  type: "utility",
-  price: 150,
-  rent: 30,
-  color: "c-special",
-  icon: "💡"
-}, {
-  id: 13,
-  name: "States Ave",
-  type: "property",
-  price: 140,
-  rent: 25,
-  color: "c-pink",
-  group: "pink"
-}, {
-  id: 14,
-  name: "Virginia",
-  type: "property",
-  price: 160,
-  rent: 30,
-  color: "c-pink",
-  group: "pink"
-}, {
-  id: 15,
-  name: "Penn Rail",
-  type: "railroad",
-  price: 200,
-  rent: 35,
-  color: "c-special",
-  icon: "🚆"
-}, {
-  id: 16,
-  name: "St. James",
-  type: "property",
-  price: 180,
-  rent: 35,
-  color: "c-orange",
-  group: "orange"
-}, {
-  id: 17,
-  name: "Vault",
-  type: "chest",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "💎"
-}, {
-  id: 18,
-  name: "Tennessee",
-  type: "property",
-  price: 180,
-  rent: 35,
-  color: "c-orange",
-  group: "orange"
-}, {
-  id: 19,
-  name: "New York",
-  type: "property",
-  price: 200,
-  rent: 40,
-  color: "c-orange",
-  group: "orange"
-}, {
-  id: 20,
-  name: "FREE PARK",
-  type: "parking",
-  price: 0,
-  rent: 0,
-  color: "c-corner",
-  icon: "🚗"
-}, {
-  id: 21,
-  name: "Kentucky",
-  type: "property",
-  price: 220,
-  rent: 45,
-  color: "c-red",
-  group: "red"
-}, {
-  id: 22,
-  name: "Chance",
-  type: "chance",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "⚡"
-}, {
-  id: 23,
-  name: "Indiana",
-  type: "property",
-  price: 220,
-  rent: 45,
-  color: "c-red",
-  group: "red"
-}, {
-  id: 24,
-  name: "Illinois",
-  type: "property",
-  price: 240,
-  rent: 50,
-  color: "c-red",
-  group: "red"
-}, {
-  id: 25,
-  name: "B.&O. Rail",
-  type: "railroad",
-  price: 200,
-  rent: 35,
-  color: "c-special",
-  icon: "🚆"
-}, {
-  id: 26,
-  name: "Atlantic",
-  type: "property",
-  price: 260,
-  rent: 55,
-  color: "c-yellow",
-  group: "yellow"
-}, {
-  id: 27,
-  name: "Ventnor",
-  type: "property",
-  price: 260,
-  rent: 55,
-  color: "c-yellow",
-  group: "yellow"
-}, {
-  id: 28,
-  name: "Water Works",
-  type: "utility",
-  price: 150,
-  rent: 30,
-  color: "c-special",
-  icon: "💧"
-}, {
-  id: 29,
-  name: "Marvin",
-  type: "property",
-  price: 280,
-  rent: 60,
-  color: "c-yellow",
-  group: "yellow"
-}, {
-  id: 30,
-  name: "GO TO JAIL",
-  type: "gotojail",
-  price: 0,
-  rent: 0,
-  color: "c-corner",
-  icon: "🚨"
-}, {
-  id: 31,
-  name: "Pacific",
-  type: "property",
-  price: 300,
-  rent: 70,
-  color: "c-green",
-  group: "green"
-}, {
-  id: 32,
-  name: "N. Carolina",
-  type: "property",
-  price: 300,
-  rent: 70,
-  color: "c-green",
-  group: "green"
-}, {
-  id: 33,
-  name: "Vault",
-  type: "chest",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "💎"
-}, {
-  id: 34,
-  name: "Penn. Ave",
-  type: "property",
-  price: 320,
-  rent: 75,
-  color: "c-green",
-  group: "green"
-}, {
-  id: 35,
-  name: "Short Line",
-  type: "railroad",
-  price: 200,
-  rent: 35,
-  color: "c-special",
-  icon: "🚆"
-}, {
-  id: 36,
-  name: "Chance",
-  type: "chance",
-  price: 0,
-  rent: 0,
-  color: "c-special",
-  icon: "⚡"
-}, {
-  id: 37,
-  name: "Park Place",
-  type: "property",
-  price: 350,
-  rent: 85,
-  color: "c-blue",
-  group: "blue"
-}, {
-  id: 38,
-  name: "Luxury Tax",
-  type: "tax",
-  price: 100,
-  rent: 100,
-  color: "c-special",
-  icon: "🪐"
-}, {
-  id: 39,
-  name: "Boardwalk",
-  type: "property",
-  price: 400,
-  rent: 100,
-  color: "c-blue",
-  group: "blue"
-}];
-const TOKEN_COLORS = [{
-  name: "Cyan",
-  color: "#00dfd8",
-  grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #00dfd8 50%, #004b75 100%)",
-  glow: "0 0 12px #00dfd8"
-}, {
-  name: "Pink",
-  color: "#ff007f",
-  grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #ff007f 50%, #750035 100%)",
-  glow: "0 0 12px #ff007f"
-}, {
-  name: "Green",
-  color: "#00f5a0",
-  grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #00f5a0 50%, #005e3a 100%)",
-  glow: "0 0 12px #00f5a0"
-}, {
-  name: "Yellow",
-  color: "#ffd200",
-  grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #ffd200 50%, #735a00 100%)",
-  glow: "0 0 12px #ffd200"
-}];
+const BOARD_TILES = [
+  {
+    id: 0,
+    name: "GO ➔",
+    type: "go",
+    price: 0,
+    rent: 0,
+    color: "c-corner",
+    icon: "✨"
+  },
+  {
+    id: 1,
+    name: "Mediter.",
+    type: "property",
+    price: 60,
+    rent: 10,
+    color: "c-brown",
+    group: "brown"
+  },
+  {
+    id: 2,
+    name: "Vault",
+    type: "chest",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "💎"
+  },
+  {
+    id: 3,
+    name: "Baltic",
+    type: "property",
+    price: 60,
+    rent: 10,
+    color: "c-brown",
+    group: "brown"
+  },
+  {
+    id: 4,
+    name: "Income Tax",
+    type: "tax",
+    price: 200,
+    rent: 200,
+    color: "c-special",
+    icon: "🪙"
+  },
+  {
+    id: 5,
+    name: "Reading RR",
+    type: "railroad",
+    price: 200,
+    rent: 35,
+    color: "c-special",
+    icon: "🚆"
+  },
+  {
+    id: 6,
+    name: "Oriental",
+    type: "property",
+    price: 100,
+    rent: 15,
+    color: "c-lblue",
+    group: "lblue"
+  },
+  {
+    id: 7,
+    name: "Chance",
+    type: "chance",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "⚡"
+  },
+  {
+    id: 8,
+    name: "Vermont",
+    type: "property",
+    price: 100,
+    rent: 15,
+    color: "c-lblue",
+    group: "lblue"
+  },
+  {
+    id: 9,
+    name: "Conn. Ave",
+    type: "property",
+    price: 120,
+    rent: 20,
+    color: "c-lblue",
+    group: "lblue"
+  },
+  {
+    id: 10,
+    name: "JUST VISIT",
+    type: "jail",
+    price: 0,
+    rent: 0,
+    color: "c-corner",
+    icon: "⛓️"
+  },
+  {
+    id: 11,
+    name: "St. Charles",
+    type: "property",
+    price: 140,
+    rent: 25,
+    color: "c-pink",
+    group: "pink"
+  },
+  {
+    id: 12,
+    name: "Electric Co",
+    type: "utility",
+    price: 150,
+    rent: 30,
+    color: "c-special",
+    icon: "💡"
+  },
+  {
+    id: 13,
+    name: "States Ave",
+    type: "property",
+    price: 140,
+    rent: 25,
+    color: "c-pink",
+    group: "pink"
+  },
+  {
+    id: 14,
+    name: "Virginia",
+    type: "property",
+    price: 160,
+    rent: 30,
+    color: "c-pink",
+    group: "pink"
+  },
+  {
+    id: 15,
+    name: "Penn Rail",
+    type: "railroad",
+    price: 200,
+    rent: 35,
+    color: "c-special",
+    icon: "🚆"
+  },
+  {
+    id: 16,
+    name: "St. James",
+    type: "property",
+    price: 180,
+    rent: 35,
+    color: "c-orange",
+    group: "orange"
+  },
+  {
+    id: 17,
+    name: "Vault",
+    type: "chest",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "💎"
+  },
+  {
+    id: 18,
+    name: "Tennessee",
+    type: "property",
+    price: 180,
+    rent: 35,
+    color: "c-orange",
+    group: "orange"
+  },
+  {
+    id: 19,
+    name: "New York",
+    type: "property",
+    price: 200,
+    rent: 40,
+    color: "c-orange",
+    group: "orange"
+  },
+  {
+    id: 20,
+    name: "FREE PARK",
+    type: "parking",
+    price: 0,
+    rent: 0,
+    color: "c-corner",
+    icon: "🚗"
+  },
+  {
+    id: 21,
+    name: "Kentucky",
+    type: "property",
+    price: 220,
+    rent: 45,
+    color: "c-red",
+    group: "red"
+  },
+  {
+    id: 22,
+    name: "Chance",
+    type: "chance",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "⚡"
+  },
+  {
+    id: 23,
+    name: "Indiana",
+    type: "property",
+    price: 220,
+    rent: 45,
+    color: "c-red",
+    group: "red"
+  },
+  {
+    id: 24,
+    name: "Illinois",
+    type: "property",
+    price: 240,
+    rent: 50,
+    color: "c-red",
+    group: "red"
+  },
+  {
+    id: 25,
+    name: "B.&O. Rail",
+    type: "railroad",
+    price: 200,
+    rent: 35,
+    color: "c-special",
+    icon: "🚆"
+  },
+  {
+    id: 26,
+    name: "Atlantic",
+    type: "property",
+    price: 260,
+    rent: 55,
+    color: "c-yellow",
+    group: "yellow"
+  },
+  {
+    id: 27,
+    name: "Ventnor",
+    type: "property",
+    price: 260,
+    rent: 55,
+    color: "c-yellow",
+    group: "yellow"
+  },
+  {
+    id: 28,
+    name: "Water Works",
+    type: "utility",
+    price: 150,
+    rent: 30,
+    color: "c-special",
+    icon: "💧"
+  },
+  {
+    id: 29,
+    name: "Marvin",
+    type: "property",
+    price: 280,
+    rent: 60,
+    color: "c-yellow",
+    group: "yellow"
+  },
+  {
+    id: 30,
+    name: "GO TO JAIL",
+    type: "gotojail",
+    price: 0,
+    rent: 0,
+    color: "c-corner",
+    icon: "🚨"
+  },
+  {
+    id: 31,
+    name: "Pacific",
+    type: "property",
+    price: 300,
+    rent: 70,
+    color: "c-green",
+    group: "green"
+  },
+  {
+    id: 32,
+    name: "N. Carolina",
+    type: "property",
+    price: 300,
+    rent: 70,
+    color: "c-green",
+    group: "green"
+  },
+  {
+    id: 33,
+    name: "Vault",
+    type: "chest",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "💎"
+  },
+  {
+    id: 34,
+    name: "Penn. Ave",
+    type: "property",
+    price: 320,
+    rent: 75,
+    color: "c-green",
+    group: "green"
+  },
+  {
+    id: 35,
+    name: "Short Line",
+    type: "railroad",
+    price: 200,
+    rent: 35,
+    color: "c-special",
+    icon: "🚆"
+  },
+  {
+    id: 36,
+    name: "Chance",
+    type: "chance",
+    price: 0,
+    rent: 0,
+    color: "c-special",
+    icon: "⚡"
+  },
+  {
+    id: 37,
+    name: "Park Place",
+    type: "property",
+    price: 350,
+    rent: 85,
+    color: "c-blue",
+    group: "blue"
+  },
+  {
+    id: 38,
+    name: "Luxury Tax",
+    type: "tax",
+    price: 100,
+    rent: 100,
+    color: "c-special",
+    icon: "🪐"
+  },
+  {
+    id: 39,
+    name: "Boardwalk",
+    type: "property",
+    price: 400,
+    rent: 100,
+    color: "c-blue",
+    group: "blue"
+  }
+];
+const TOKEN_COLORS = [
+  {
+    name: "Cyan",
+    color: "#00dfd8",
+    grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #00dfd8 50%, #004b75 100%)",
+    glow: "0 0 12px #00dfd8"
+  },
+  {
+    name: "Pink",
+    color: "#ff007f",
+    grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #ff007f 50%, #750035 100%)",
+    glow: "0 0 12px #ff007f"
+  },
+  {
+    name: "Green",
+    color: "#00f5a0",
+    grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #00f5a0 50%, #005e3a 100%)",
+    glow: "0 0 12px #00f5a0"
+  },
+  {
+    name: "Yellow",
+    color: "#ffd200",
+    grad: "radial-gradient(circle at 35% 35%, #ffffff 0%, #ffd200 50%, #735a00 100%)",
+    glow: "0 0 12px #ffd200"
+  }
+];
 const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 function initDB(jid = null, name = "") {
@@ -389,7 +433,7 @@ function cleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.monopoly)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.monopoly[cId];
       changed = true;
@@ -424,14 +468,12 @@ function purgePlayerFromOtherSessions(playerJid) {
   }
   if (changed) saveDB();
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Monopoly Liquid Glass`;
   const formattedButtons = buttons.map(b => {
@@ -883,9 +925,7 @@ function generateMonopolyHTML(session) {
 </html>`;
 }
 async function announceMonopolyBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(generateMonopolyHTML(session));
+  const { buffer: imgBuffer } = await renderHtmlToImage(generateMonopolyHTML(session));
   const currentPlayer = session.players.find(p => p.id === session.turn);
   const currentTile = BOARD_TILES[currentPlayer.position];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
@@ -899,19 +939,22 @@ async function announceMonopolyBoard(sock, ctx, chatId, session, extraLog = "", 
       })
     });
   } else if (session.subState === "CAN_BUY") {
-    buttons.push({
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: `🏢 Beli Properti ($${currentTile.price})`,
-        id: `${prefix}monopoli buy`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "⏩ Lewati (Next)",
-        id: `${prefix}monopoli pass`
-      })
-    });
+    buttons.push(
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: `🏢 Beli Properti ($${currentTile.price})`,
+          id: `${prefix}monopoli buy`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "⏩ Lewati (Next)",
+          id: `${prefix}monopoli pass`
+        })
+      }
+    );
   } else {
     buttons.push({
       name: "quick_reply",
@@ -928,7 +971,8 @@ async function announceMonopolyBoard(sock, ctx, chatId, session, extraLog = "", 
       id: `${prefix}monopoli stop`
     })
   });
-  const rawName = currentPlayer.id === "BOT" ? "🤖 Bot Liquid" : `@${currentPlayer.id.split("@")[0]}`;
+  const rawName =
+    currentPlayer.id === "BOT" ? "🤖 Bot Liquid" : `@${currentPlayer.id.split("@")[0]}`;
   let caption = `🎩 *MONOPOLY LIQUID GLASS DARK EDITION* 🎩\n\n`;
   if (extraLog) caption += `📢 ${extraLog}\n\n`;
   caption += `👉 *Giliran Pemain:* ${rawName}\n`;
@@ -964,19 +1008,22 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
     clearSession(targetChatId);
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎲 Buat Room Monopoli",
-        id: `${prefix}monopoli`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🤖 Lawan Bot (Solo)",
-        id: `${prefix}monopoli bot`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎲 Buat Room Monopoli",
+          id: `${prefix}monopoli`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🤖 Lawan Bot (Solo)",
+          id: `${prefix}monopoli bot`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
       text: `🏳️ Permainan Monopoli dihentikan karena @${sender.split("@")[0]} menyerah / membatalkan sesi. Meja dibersihkan!`,
       buttons: restartButtons,
@@ -1098,7 +1145,13 @@ async function handleBotTurn(sock, ctx, chatId, session) {
   setTimeout(async () => {
     try {
       const active = app.db.monopoly?.[chatId];
-      if (!active || active.sessionId !== currentSessionId || active.state !== "PLAYING" || active.turn !== "BOT") return;
+      if (
+        !active ||
+        active.sessionId !== currentSessionId ||
+        active.state !== "PLAYING" ||
+        active.turn !== "BOT"
+      )
+        return;
       const bot = active.players.find(p => p.id === "BOT");
       if (!bot) return;
       const r1 = Math.floor(Math.random() * 6) + 1;
@@ -1163,7 +1216,14 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     expireTime: now + 9e5
   };
   saveDB();
-  await announceMonopolyBoard(sock, ctx, chatId, app.db.monopoly[chatId], "🏁 Permainan Dimulai! Semua pemain berkumpul di GO dengan modal awal $1,500.", prefix);
+  await announceMonopolyBoard(
+    sock,
+    ctx,
+    chatId,
+    app.db.monopoly[chatId],
+    "🏁 Permainan Dimulai! Semua pemain berkumpul di GO dengan modal awal $1,500.",
+    prefix
+  );
 }
 export default {
   name: "monopoli",
@@ -1172,16 +1232,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".monopoli | .monopoli bot | .monopoli @user",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       cleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(monopoli|monopoly|mono)\s+(roll|buy|pass|stop|nyerah)/i.test(text)) {
         return await handleMonopolyAction(sock, ctx, msg, sender, text);
       }
@@ -1215,19 +1278,22 @@ export default {
         }
         if (app.db.monopoly[activeCId]) {
           clearSession(activeCId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎲 Main Monopoli",
-              id: `${prefix}monopoli`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤖 Lawan Bot",
-              id: `${prefix}monopoli bot`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎲 Main Monopoli",
+                id: `${prefix}monopoli`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Lawan Bot",
+                id: `${prefix}monopoli bot`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, activeCId, {
             text: "🚪 Sesi permainan Monopoli telah dibersihkan.",
             buttons: restartButtons,
@@ -1256,19 +1322,23 @@ export default {
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada permainan yang berlangsung. Ketik `.monopoli stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada permainan yang berlangsung. Ketik `.monopoli stop` terlebih dahulu."
+          );
         }
         return await startMonopolyGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        const pcButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Main Lawan Bot (Solo)",
-            id: `${prefix}monopoli bot`
-          })
-        }];
+        const pcButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Main Lawan Bot (Solo)",
+              id: `${prefix}monopoli bot`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: "💡 *Mode Multiplayer Monopoli membutuhkan Grup.*\nNamun Anda bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
@@ -1279,7 +1349,9 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Sedang ada permainan aktif. Ketik `.monopoli stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Sedang ada permainan aktif. Ketik `.monopoli stop` terlebih dahulu."
+          );
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startMonopolyGame(sock, ctx, chatId, participants, false, prefix);
@@ -1302,25 +1374,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}monopoli join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}monopoli start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}monopoli stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}monopoli join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}monopoli start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}monopoli stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -1332,42 +1408,53 @@ export default {
           return ctx.reply("❌ Tidak ada lobi yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang bisa memulai!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang bisa memulai!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply("❌ Minimal butuh 2 pemain untuk memulai! Atau ketik `.monopoli bot` untuk main solo lawan Bot.");
+          return ctx.reply(
+            "❌ Minimal butuh 2 pemain untuk memulai! Atau ketik `.monopoli bot` untuk main solo lawan Bot."
+          );
         }
         return await startMonopolyGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang berlangsung! Ketik `.monopoli stop` untuk berhenti.");
+          return ctx.reply(
+            "⚠️ Permainan sedang berlangsung! Ketik `.monopoli stop` untuk berhenti."
+          );
         }
         let lobbyText = `📢 *LOBBY MONOPOLI MASIH TERBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
           lobbyText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}monopoli join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}monopoli start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}monopoli stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}monopoli join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}monopoli start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}monopoli stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -1385,32 +1472,42 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const lobbyBody = `🎩 *LOBBY MONOPOLY LIQUID GLASS (40 PETAK)* 🎩\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1/4 Terdaftar (2-4 Pemain / Lawan Bot)\n\n` + `Kumpulkan properti terbaik, tarik uang sewa, dan buat lawan Anda bangkrut!\n` + `_Batas persiapan lobi: 2 Menit._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Ikut Gabung (Join)",
-          id: `${prefix}monopoli join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "▶️ Mulai Permainan",
-          id: `${prefix}monopoli start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot (Solo)",
-          id: `${prefix}monopoli bot`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Batal Lobi",
-          id: `${prefix}monopoli stop`
-        })
-      }];
+      const lobbyBody =
+        `🎩 *LOBBY MONOPOLY LIQUID GLASS (40 PETAK)* 🎩\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1/4 Terdaftar (2-4 Pemain / Lawan Bot)\n\n` +
+        `Kumpulkan properti terbaik, tarik uang sewa, dan buat lawan Anda bangkrut!\n` +
+        `_Batas persiapan lobi: 2 Menit._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Ikut Gabung (Join)",
+            id: `${prefix}monopoli join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "▶️ Mulai Permainan",
+            id: `${prefix}monopoli start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot (Solo)",
+            id: `${prefix}monopoli bot`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Batal Lobi",
+            id: `${prefix}monopoli stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

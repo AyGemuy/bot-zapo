@@ -1,24 +1,30 @@
 import { app } from "../../core/state.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "commerce",
   aliases: ["event", "schedulecall", "reqpay", "ordercard"],
   description: "Membuat Event Kalender WhatsApp, Tagihan Pembayaran, atau Kartu Pesanan Produk",
   category: "Tools",
-  example: ".event Rapat Tim | Pembahasan Update | Meet Room\n.reqpay 50000 Tagihan Sewa Bot\n.ordercard ORDER_01 75000 Nama Paket",
+  example:
+    ".event Rapat Tim | Pembahasan Update | Meet Room\n.reqpay 50000 Tagihan Sewa Bot\n.ordercard ORDER_01 75000 Nama Paket",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const botContext = app.config?.utils?.contextInfo || {};
       const args = ctx.args || [];
       if (["event", "schedulecall"].includes(cmd)) {
         const raw = ctx.query || args.join(" ") || "";
-        const parts = raw.split("|").map(s => s?.trim()).filter(Boolean);
+        const parts = raw
+          .split("|")
+          .map(s => s?.trim())
+          .filter(Boolean);
         if (parts.length < 2) {
           return ctx.reply(`–  *C R E A T E  E V E N T*
 
@@ -35,30 +41,47 @@ Contoh:
         const startTime = Math.floor(Date.now() / 1e3) + 3600;
         const endTime = startTime + 7200;
         if (typeof sock.event === "function") {
-          await sock.event().setName(title).setDescription(desc).setLocation({
-            degreesLatitude: -6.2088,
-            degreesLongitude: 106.8456,
-            name: locationOrLink
-          }).setJoinLink(locationOrLink.startsWith("http") ? locationOrLink : "https://whatsapp.com").setStartTime(startTime).setEndTime(endTime).setReminder(1800).send(ctx.id);
+          await sock
+            .event()
+            .setName(title)
+            .setDescription(desc)
+            .setLocation({
+              degreesLatitude: -6.2088,
+              degreesLongitude: 106.8456,
+              name: locationOrLink
+            })
+            .setJoinLink(
+              locationOrLink.startsWith("http") ? locationOrLink : "https://whatsapp.com"
+            )
+            .setStartTime(startTime)
+            .setEndTime(endTime)
+            .setReminder(1800)
+            .send(ctx.id);
         } else {
-          await sock.sendMessage(ctx.id, {
-            eventMessage: {
-              name: title,
-              description: desc,
-              location: {
-                degreesLatitude: -6.2088,
-                degreesLongitude: 106.8456,
-                name: locationOrLink
-              },
-              joinLink: locationOrLink.startsWith("http") ? locationOrLink : "https://whatsapp.com",
-              startTime: startTime,
-              endTime: endTime,
-              hasReminder: true,
-              reminderOffsetSec: 1800
+          await sock.sendMessage(
+            ctx.id,
+            {
+              eventMessage: {
+                name: title,
+                description: desc,
+                location: {
+                  degreesLatitude: -6.2088,
+                  degreesLongitude: 106.8456,
+                  name: locationOrLink
+                },
+                joinLink: locationOrLink.startsWith("http")
+                  ? locationOrLink
+                  : "https://whatsapp.com",
+                startTime: startTime,
+                endTime: endTime,
+                hasReminder: true,
+                reminderOffsetSec: 1800
+              }
+            },
+            {
+              quoted: quotedMsg
             }
-          }, {
-            quoted: quotedMsg
-          });
+          );
         }
         return ctx.react?.("✅");
       }
@@ -66,23 +89,35 @@ Contoh:
         const amount = parseInt(args[0]);
         const note = args.slice(1).join(" ") || "Pembayaran Layanan Bot";
         if (!amount || isNaN(amount)) {
-          return ctx.reply(`Format: \`${prefix}reqpay <JumlahRupiah> <Catatan>\`\nContoh: \`${prefix}reqpay 25000 Sewa Bot 1 Bulan\``);
+          return ctx.reply(
+            `Format: \`${prefix}reqpay <JumlahRupiah> <Catatan>\`\nContoh: \`${prefix}reqpay 25000 Sewa Bot 1 Bulan\``
+          );
         }
         ctx.react?.("⏳");
         const amountInThousand = amount * 1e3;
         if (typeof sock.payment === "function") {
-          await sock.payment().setCurrency("IDR").setAmount(amountInThousand).setFrom(ctx.sender).setNote(note).send(ctx.id);
+          await sock
+            .payment()
+            .setCurrency("IDR")
+            .setAmount(amountInThousand)
+            .setFrom(ctx.sender)
+            .setNote(note)
+            .send(ctx.id);
         } else {
-          await sock.sendMessage(ctx.id, {
-            requestPaymentMessage: {
-              currency: "IDR",
-              amount: amountInThousand,
-              from: ctx.sender,
-              note: note
+          await sock.sendMessage(
+            ctx.id,
+            {
+              requestPaymentMessage: {
+                currency: "IDR",
+                amount: amountInThousand,
+                from: ctx.sender,
+                note: note
+              }
+            },
+            {
+              quoted: quotedMsg
             }
-          }, {
-            quoted: quotedMsg
-          });
+          );
         }
         return ctx.react?.("✅");
       }
@@ -100,17 +135,23 @@ Contoh:
           message: "Terima kasih atas pesanan Anda!",
           sellerJid: sock.user.id,
           thumbnail: {
-            url: app.config?.media?.thumb || "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
+            url:
+              app.config?.media?.thumb ||
+              "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
           }
         };
         if (typeof sock.order === "function") {
           await sock.order().from(payload).send(ctx.id);
         } else {
-          await sock.sendMessage(ctx.id, {
-            orderMessage: payload
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              orderMessage: payload
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.react?.("✅");
       }

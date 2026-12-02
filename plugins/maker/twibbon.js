@@ -1,14 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
   MAKER_URL: `${app.config?.api?.wudysoft}/api/maker/twibbon/v1`,
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
 };
 const twibbonCache = new Map();
 
@@ -35,7 +34,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,16 +58,19 @@ async function resolveAvatarBuffer(sock, ctx, msg) {
   const mime = quotedMsg?.imageMessage?.mimetype || msg.message?.imageMessage?.mimetype;
   if (mime) {
     try {
-      const downloadMsg = quotedMsg?.imageMessage ? {
-        message: quotedMsg
-      } : msg;
+      const downloadMsg = quotedMsg?.imageMessage
+        ? {
+            message: quotedMsg
+          }
+        : msg;
       const buffer = await sock.downloadMediaMessage(downloadMsg);
       if (buffer) return buffer;
     } catch (e) {
       console.error("[Twibbon] Gagal mengunduh gambar dari chat:", e);
     }
   }
-  const mentionedJid = ctx.mentionedJid?.[0] || msg.message?.extendedTextMessage?.contextInfo?.participant;
+  const mentionedJid =
+    ctx.mentionedJid?.[0] || msg.message?.extendedTextMessage?.contextInfo?.participant;
   const targetJid = mentionedJid || ctx.sender || ctx.author;
   if (targetJid) {
     try {
@@ -94,7 +99,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["twibbon", "twib", "frametwibbon", "twibify"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["twibbon", "twib", "frametwibbon", "twibify"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -103,18 +110,18 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Twibbon Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const userCached = twibbonCache.get(senderId);
       if (flags.set !== undefined && userCached?.searchResults) {
         const selectIdx = Number(flags.set) - 1;
         const selected = userCached.searchResults[selectIdx];
         if (!selected) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Pilihan #${flags.set} tidak ditemukan. Pilih angka antara 1 - ${userCached.searchResults.length}`);
+          return ctx.reply(
+            `❌ Pilihan #${flags.set} tidak ditemukan. Pilih angka antara 1 - ${userCached.searchResults.length}`
+          );
         }
         let frameUrl = selected.frameUrl;
         if (!frameUrl && selected.modules) {
@@ -124,7 +131,12 @@ export default {
         if (!frameUrl) {
           frameUrl = selected.image || selected.thumbnail;
         }
-        const captionText = selected.caption || selected.modules?.[0]?.data?.caption || selected.description || selected.title || "Support campaign ini!";
+        const captionText =
+          selected.caption ||
+          selected.modules?.[0]?.data?.caption ||
+          selected.description ||
+          selected.title ||
+          "Support campaign ini!";
         userCached.activeFrame = {
           title: selected.name || selected.title || "Twibbon Campaign",
           frameUrl: frameUrl,
@@ -143,14 +155,21 @@ export default {
 💡 *Langkah Selanjutnya*:
 Balas/reply pesan ini dengan *foto/gambar*, atau ketik \`${prefix}twibbon\` sambil *mention @user* untuk membuat twibbon.`);
       }
-      const hasImageInChat = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage || msg.message?.imageMessage;
+      const hasImageInChat =
+        msg.message?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage ||
+        msg.message?.imageMessage;
       const isMentioning = ctx.mentionedJid?.length > 0;
-      if (userCached?.activeFrame && (hasImageInChat || isMentioning || !cleanPrompt && !flags.url)) {
+      if (
+        userCached?.activeFrame &&
+        (hasImageInChat || isMentioning || (!cleanPrompt && !flags.url))
+      ) {
         await ctx.react("⏳");
         const avatarBuffer = await resolveAvatarBuffer(sock, ctx, msg);
         if (!avatarBuffer) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Foto tidak ditemukan. Kirim/reply gambar atau mention pengguna untuk menggabungkan foto ke frame *"${userCached.activeFrame.title}"*.`);
+          return ctx.reply(
+            `❌ Foto tidak ditemukan. Kirim/reply gambar atau mention pengguna untuk menggabungkan foto ke frame *"${userCached.activeFrame.title}"*.`
+          );
         }
         const payload = {
           avatar: avatarBuffer.toString("base64"),
@@ -175,18 +194,24 @@ Balas/reply pesan ini dengan *foto/gambar*, atau ketik \`${prefix}twibbon\` samb
 
 💬 *Caption Campaign*:
 ${userCached.activeFrame.caption}`;
-        await sock.sendMessage(ctx.id, {
-          image: Buffer.from(resultBuffer),
-          caption: resCaption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: Buffer.from(resultBuffer),
+            caption: resCaption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       const query = cleanPrompt || userCached?.query;
       if (!query && !flags.url) {
-        let activeInfo = userCached?.activeFrame ? `\n\n📌 *Frame Terpilih Sesi Ini*:\n└  *Title*: ${userCached.activeFrame.title}` : "";
+        let activeInfo = userCached?.activeFrame
+          ? `\n\n📌 *Frame Terpilih Sesi Ini*:\n└  *Title*: ${userCached.activeFrame.title}`
+          : "";
         return ctx.reply(`–  *T W I B B O N  S E A R C H  &  M A K E R*
 
 Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
@@ -204,49 +229,59 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
 └  ◦  \`--category <FRM,BKG>\` : Kategori frame (khusus v1)`);
       }
       await ctx.react("⏳");
-      const selectedVersion = flags.v2 ? "v2" : flags.v1 ? "v1" : flags.version === 2 || flags.version === "v2" ? "v2" : "v1";
+      const selectedVersion = flags.v2
+        ? "v2"
+        : flags.v1
+          ? "v1"
+          : flags.version === 2 || flags.version === "v2"
+            ? "v2"
+            : "v1";
       const isV2 = selectedVersion === "v2";
       const searchEndpoint = isV2 ? CONFIG.SEARCH_V2_URL : CONFIG.SEARCH_V1_URL;
       const page = Number(flags.page) || 1;
       const limit = Number(flags.limit) || (isV2 ? 12 : 5);
-      const payload = isV2 ? {
-        query: query,
-        page: page,
-        perPage: limit,
-        sort: flags.sort || "newest"
-      } : {
-        query: query,
-        page: page,
-        limit: limit,
-        numItems: limit,
-        sort: flags.sort || "support",
-        category: flags.category || "FRM,BKG",
-        detail: flags.detail !== undefined ? flags.detail : true,
-        reactive: 1,
-        ...flags
-      };
-      const {
-        data
-      } = await axios.post(searchEndpoint, payload, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
-        },
-        timeout: CONFIG.TIMEOUT
-      }).catch(async () => {
-        return await axios.get(searchEndpoint, {
-          params: payload,
+      const payload = isV2
+        ? {
+            query: query,
+            page: page,
+            perPage: limit,
+            sort: flags.sort || "newest"
+          }
+        : {
+            query: query,
+            page: page,
+            limit: limit,
+            numItems: limit,
+            sort: flags.sort || "support",
+            category: flags.category || "FRM,BKG",
+            detail: flags.detail !== undefined ? flags.detail : true,
+            reactive: 1,
+            ...flags
+          };
+      const { data } = await axios
+        .post(searchEndpoint, payload, {
           headers: {
+            "Content-Type": "application/json",
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
+        })
+        .catch(async () => {
+          return await axios.get(searchEndpoint, {
+            params: payload,
+            headers: {
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: CONFIG.TIMEOUT
+          });
         });
-      });
       const rawCampaigns = data?.campaigns || data?.results || (Array.isArray(data) ? data : []);
       const totalItems = data?.total || data?.total_count || rawCampaigns.length;
       if (!rawCampaigns || rawCampaigns.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Campaign Twibbon [${selectedVersion.toUpperCase()}] dengan kata kunci *"${query}"* tidak ditemukan.`);
+        return ctx.reply(
+          `❌ Campaign Twibbon [${selectedVersion.toUpperCase()}] dengan kata kunci *"${query}"* tidak ditemukan.`
+        );
       }
       const totalPages = Math.ceil(totalItems / limit) || 1;
       twibbonCache.set(senderId, {
@@ -267,10 +302,12 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
           description: `By ${creatorName}`
         };
       });
-      const listSections = [{
-        title: `🎯 HASIL TWIBBON [${selectedVersion.toUpperCase()}] (Hal ${page}/${totalPages})`,
-        rows: listRows
-      }];
+      const listSections = [
+        {
+          title: `🎯 HASIL TWIBBON [${selectedVersion.toUpperCase()}] (Hal ${page}/${totalPages})`,
+          rows: listRows
+        }
+      ];
       const bodyText = `Hi ${userName}!
 Ditemukan *${totalItems}* campaign Twibbon untuk *"${query}"*.
 
@@ -281,13 +318,15 @@ Ditemukan *${totalItems}* campaign Twibbon untuk *"${query}"*.
 └  ◦  *Halaman* : ${page} / ${totalPages}
 
 Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH FRAME TWIBBON",
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH FRAME TWIBBON",
+            sections: listSections
+          })
+        }
+      ];
       const versionFlag = isV2 ? "--v2" : "--v1";
       if (page > 1) {
         buttons.push({
@@ -314,7 +353,10 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
           id: `${prefix}twibbon "${query}" ${isV2 ? "--v1" : "--v2"} -p 1`
         })
       });
-      const bannerImage = rawCampaigns[0]?.thumbnail || rawCampaigns[0]?.image || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerImage =
+        rawCampaigns[0]?.thumbnail ||
+        rawCampaigns[0]?.image ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerImage,
         params: {
@@ -334,14 +376,18 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -350,7 +396,10 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

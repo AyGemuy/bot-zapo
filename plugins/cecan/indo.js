@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   DATA_URL: "https://pastebin.com/raw/j9Hrx7V4",
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   CACHE_TTL: 1e3 * 60 * 60
 };
 const CATEGORY_META = {
@@ -113,7 +112,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -147,10 +149,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
@@ -184,22 +183,27 @@ Temukan koleksi potret cecan pilihan dari berbagai penjuru negara serta idol fav
 └  ◦  *Mode* : Single Pick & Randomizer
 
 Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 PILIH KATEGORI CECAN",
-            sections: [{
-              title: "DAFTAR NEGARA & IDOL",
-              rows: categoryRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎲 Acak Semua Kategori",
-            id: `${prefix}cecan acak`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 PILIH KATEGORI CECAN",
+              sections: [
+                {
+                  title: "DAFTAR NEGARA & IDOL",
+                  rows: categoryRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎲 Acak Semua Kategori",
+              id: `${prefix}cecan acak`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -217,11 +221,15 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(ctx.id, {
-            text: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              text: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -231,9 +239,17 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
       } else {
         selectedKey = allKeys.find(k => k === categoryArg || categoryArg.includes(k));
       }
-      if (!selectedKey || !Array.isArray(cecanDb[selectedKey]) || cecanDb[selectedKey].length === 0) {
+      if (
+        !selectedKey ||
+        !Array.isArray(cecanDb[selectedKey]) ||
+        cecanDb[selectedKey].length === 0
+      ) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Kategori *"${categoryArg}"* tidak ditemukan!\n\n` + `Daftar kategori yang tersedia:\n` + allKeys.map(k => `• ${prefix}cecan ${k}`).join("\n"));
+        return ctx.reply(
+          `❌ Kategori *"${categoryArg}"* tidak ditemukan!\n\n` +
+            `Daftar kategori yang tersedia:\n` +
+            allKeys.map(k => `• ${prefix}cecan ${k}`).join("\n")
+        );
       }
       const imageList = cecanDb[selectedKey];
       const imageUrl = getRandomItem(imageList);
@@ -248,25 +264,29 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
 └  ◦  *CDN* : Catbox Storage
 
 Tekan tombol di bawah untuk meminta foto lainnya:`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: `🔄 Next (${meta.name.split(" ")[0]})`,
-          id: `${prefix}cecan ${selectedKey}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎲 Acak Kategori",
-          id: `${prefix}cecan acak`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📂 Menu Kategori",
-          id: `${prefix}cecan`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: `🔄 Next (${meta.name.split(" ")[0]})`,
+            id: `${prefix}cecan ${selectedKey}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎲 Acak Kategori",
+            id: `${prefix}cecan acak`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📂 Menu Kategori",
+            id: `${prefix}cecan`
+          })
+        }
+      ];
       const options = {
         image: imageUrl,
         params: {
@@ -285,20 +305,26 @@ Tekan tombol di bawah untuk meminta foto lainnya:`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: imageUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: imageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[Cecan Feature Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan saat memuat data: ${error?.message || "Internal Server Error"}`);
+      ctx.reply(
+        `❌ Terjadi kesalahan saat memuat data: ${error?.message || "Internal Server Error"}`
+      );
     }
   }
 };

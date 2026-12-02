@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const processedMsgIds = new Set();
 
@@ -54,89 +52,106 @@ function rewardPlayer(jid, name = "", money = 0, exp = 0) {
 const renderHtmlToImage = html => renderHtml(html);
 
 function generateMysteryBoxes(totalBoxes = 16) {
-  const boxes = [{
-    type: "BOMB",
-    value: 0,
-    label: "💣 BOM!",
-    isBomb: true
-  }, {
-    type: "BOMB",
-    value: 0,
-    label: "💣 BOM!",
-    isBomb: true
-  }, {
-    type: "TRAP",
-    value: 0,
-    label: "🧨 TRAP -50%",
-    isTrap: true
-  }, {
-    type: "SHIELD",
-    value: 500,
-    exp: 50,
-    label: "🛡️ PERISAI"
-  }, {
-    type: "RADAR",
-    value: 750,
-    exp: 60,
-    label: "🔮 X-RAY BOM"
-  }, {
-    type: "CLOVER",
-    value: 1e3,
-    exp: 80,
-    label: "🍀 +1 GILIRAN"
-  }, {
-    type: "JACKPOT",
-    value: 12500,
-    exp: 400,
-    label: "👑 MEGA JACKPOT"
-  }, {
-    type: "MULTI_3X",
-    value: 3,
-    label: "⚡ MULTI x3"
-  }, {
-    type: "MULTI_2X",
-    value: 2,
-    label: "⚡ MULTI x2"
-  }, {
-    type: "EXP_STAR",
-    value: 1500,
-    exp: 650,
-    label: "🌟 EXP SULTAN"
-  }, {
-    type: "GOLD",
-    value: 5e3,
-    exp: 200,
-    label: "💰 PUNDI EMAS"
-  }, {
-    type: "MONEY",
-    value: 3500,
-    exp: 150,
-    label: "💎 BERLIAN"
-  }, {
-    type: "MONEY",
-    value: 2500,
-    exp: 120,
-    label: "💎 BERLIAN"
-  }, {
-    type: "MONEY",
-    value: 2e3,
-    exp: 100,
-    label: "💎 BERLIAN"
-  }, {
-    type: "MONEY",
-    value: 1500,
-    exp: 80,
-    label: "💎 KOIN EMAS"
-  }, {
-    type: "MONEY",
-    value: 1e3,
-    exp: 50,
-    label: "💎 KOIN EMAS"
-  }];
+  const boxes = [
+    {
+      type: "BOMB",
+      value: 0,
+      label: "💣 BOM!",
+      isBomb: true
+    },
+    {
+      type: "BOMB",
+      value: 0,
+      label: "💣 BOM!",
+      isBomb: true
+    },
+    {
+      type: "TRAP",
+      value: 0,
+      label: "🧨 TRAP -50%",
+      isTrap: true
+    },
+    {
+      type: "SHIELD",
+      value: 500,
+      exp: 50,
+      label: "🛡️ PERISAI"
+    },
+    {
+      type: "RADAR",
+      value: 750,
+      exp: 60,
+      label: "🔮 X-RAY BOM"
+    },
+    {
+      type: "CLOVER",
+      value: 1e3,
+      exp: 80,
+      label: "🍀 +1 GILIRAN"
+    },
+    {
+      type: "JACKPOT",
+      value: 12500,
+      exp: 400,
+      label: "👑 MEGA JACKPOT"
+    },
+    {
+      type: "MULTI_3X",
+      value: 3,
+      label: "⚡ MULTI x3"
+    },
+    {
+      type: "MULTI_2X",
+      value: 2,
+      label: "⚡ MULTI x2"
+    },
+    {
+      type: "EXP_STAR",
+      value: 1500,
+      exp: 650,
+      label: "🌟 EXP SULTAN"
+    },
+    {
+      type: "GOLD",
+      value: 5e3,
+      exp: 200,
+      label: "💰 PUNDI EMAS"
+    },
+    {
+      type: "MONEY",
+      value: 3500,
+      exp: 150,
+      label: "💎 BERLIAN"
+    },
+    {
+      type: "MONEY",
+      value: 2500,
+      exp: 120,
+      label: "💎 BERLIAN"
+    },
+    {
+      type: "MONEY",
+      value: 2e3,
+      exp: 100,
+      label: "💎 BERLIAN"
+    },
+    {
+      type: "MONEY",
+      value: 1500,
+      exp: 80,
+      label: "💎 KOIN EMAS"
+    },
+    {
+      type: "MONEY",
+      value: 1e3,
+      exp: 50,
+      label: "💎 KOIN EMAS"
+    }
+  ];
   if (totalBoxes < 16) {
     boxes.splice(12, totalBoxes - 12);
   }
-  boxes.sort(() => Math.random() - .5);
+  boxes.sort(() => Math.random() - 0.5);
   return boxes.map((item, index) => ({
     id: index + 1,
     opened: false,
@@ -260,14 +275,17 @@ function generateBoardHTML(session, lastActionText = "") {
   });
   let playersPodHTML = "";
   session.players.forEach((p, idx) => {
-    const isCurrent = session.state === "PLAYING" && session.players[session.turnIndex]?.id === p.id;
+    const isCurrent =
+      session.state === "PLAYING" && session.players[session.turnIndex]?.id === p.id;
     let statusBadge = "";
     if (p.status === "CLAIMED") {
       statusBadge = '<span class="badge safe">KLAIM 💰</span>';
     } else if (p.status === "BOOM") {
       statusBadge = '<span class="badge boom">GUGUR 💀</span>';
     } else {
-      statusBadge = isCurrent ? '<span class="badge turn">GILIRAN</span>' : '<span class="badge wait">BERMAIN</span>';
+      statusBadge = isCurrent
+        ? '<span class="badge turn">GILIRAN</span>'
+        : '<span class="badge wait">BERMAIN</span>';
     }
     const shieldBadge = p.shield > 0 ? `<span class="shield-tag">🛡️ x${p.shield}</span>` : "";
     playersPodHTML += `
@@ -522,14 +540,12 @@ function generateBoardHTML(session, lastActionText = "") {
 </body>
 </html>`;
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Game Hoki`;
   const formattedButtons = buttons.map(b => {
@@ -577,55 +593,67 @@ async function sendCTA(sock, ctx, targetId, {
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(destJid, {
-      ...image ? {
-        image: image
-      } : {},
-      caption: text,
-      footer: finalFooter,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: text
-            },
-            footer: {
-              text: finalFooter
-            },
-            nativeFlowMessage: {
-              buttons: formattedButtons
-            },
-            contextInfo: options.contextInfo
+    return await sock.sendMessage(
+      destJid,
+      {
+        ...(image
+          ? {
+              image: image
+            }
+          : {}),
+        caption: text,
+        footer: finalFooter,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: text
+              },
+              footer: {
+                text: finalFooter
+              },
+              nativeFlowMessage: {
+                buttons: formattedButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted || undefined
       }
-    }, {
-      quoted: quoted || undefined
-    });
+    );
   } catch (e) {
     if (image) {
-      return await sock.sendMessage(destJid, {
-        image: image,
-        caption: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
-      }, {
-        quoted: quoted || undefined
-      });
+      return await sock.sendMessage(
+        destJid,
+        {
+          image: image,
+          caption: `${text}\n\n_${finalFooter}_`,
+          mentions: mentions
+        },
+        {
+          quoted: quoted || undefined
+        }
+      );
     }
-    return await sock.sendMessage(destJid, {
-      text: `${text}\n\n_${finalFooter}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted || undefined
-    });
+    return await sock.sendMessage(
+      destJid,
+      {
+        text: `${text}\n\n_${finalFooter}_`,
+        mentions: mentions
+      },
+      {
+        quoted: quoted || undefined
+      }
+    );
   }
 }
 async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const html = generateBoardHTML(session, extraNote);
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(html);
+  const { buffer: imgBuffer } = await renderHtmlToImage(html);
   const currentPlayer = session.players[session.turnIndex];
   const unopenedBoxes = session.boxes.filter(b => !b.opened);
   const mentions = session.players.map(p => p.id);
@@ -641,30 +669,38 @@ async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = ""
   const choiceRows = unopenedBoxes.map(b => ({
     title: b.revealed ? `⚠️ Kotak #${b.id} (TERDETEKSI BOM)` : `🎁 Kotak #${b.id}`,
     id: `${prefix}hokian buka ${b.id}`,
-    description: b.revealed ? "AWAS! Radar mendeteksi adanya bom di kotak ini!" : `Buka kotak misteri nomor #${b.id}`
+    description: b.revealed
+      ? "AWAS! Radar mendeteksi adanya bom di kotak ini!"
+      : `Buka kotak misteri nomor #${b.id}`
   }));
-  const buttons = [{
-    name: "single_select",
-    buttonParamsJson: JSON.stringify({
-      title: `🎁 PILIH KOTAK UNTUK DIBUKA`,
-      sections: [{
-        title: "DAFTAR KOTAK MISTERI TERSEDIA",
-        rows: choiceRows
-      }]
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: `🛑 Klaim & Stop (Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")})`,
-      id: `${prefix}hokian stop`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🚪 Batal Sesi",
-      id: `${prefix}hokian batal`
-    })
-  }];
+  const buttons = [
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: `🎁 PILIH KOTAK UNTUK DIBUKA`,
+        sections: [
+          {
+            title: "DAFTAR KOTAK MISTERI TERSEDIA",
+            rows: choiceRows
+          }
+        ]
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: `🛑 Klaim & Stop (Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")})`,
+        id: `${prefix}hokian stop`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🚪 Batal Sesi",
+        id: `${prefix}hokian batal`
+      })
+    }
+  ];
   await sendCTA(sock, ctx, chatId, {
     text: text,
     buttons: buttons,
@@ -686,21 +722,27 @@ function getNextActiveTurnIndex(players, currentIndex) {
 export default {
   name: "hokian",
   aliases: ["hoki", "kotakhoki", "kotakmisteri", "minesbox"],
-  description: "Game Kotak Misteri Hoki-Hokian dengan 10+ Jenis Hadiah (Shield, Radar, Jackpot, Multiplier, dsb).",
+  description:
+    "Game Kotak Misteri Hoki-Hokian dengan 10+ Jenis Hadiah (Shield, Radar, Jackpot, Multiplier, dsb).",
   category: "Game",
   limit: true,
   example: ".hokian (Buat room), .hokian solo (Main sendiri), atau .hokian buka <nomor>",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !app.db?.hokian?.[chatId]) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (/^[.#/!]?(hokian|hoki|kotakhoki)\s+(buka|open|stop|klaim|claim)/i.test(text)) {
         const msgId = msg?.key?.id;
         if (isDuplicateMessage(msgId)) return;
@@ -760,7 +802,9 @@ export default {
       if (rawText === "solo" || !isGroup) {
         const existing = app.db.hokian[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset.");
+          return ctx.reply(
+            "⚠️ Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset."
+          );
         }
         const totalBoxes = 16;
         const boxes = generateMysteryBoxes(totalBoxes);
@@ -770,19 +814,27 @@ export default {
           isSolo: true,
           boxes: boxes,
           turnIndex: 0,
-          players: [{
-            id: sender,
-            name: senderName,
-            status: "PLAYING",
-            accumulatedMoney: 0,
-            accumulatedExp: 0,
-            shield: 0
-          }],
+          players: [
+            {
+              id: sender,
+              name: senderName,
+              status: "PLAYING",
+              accumulatedMoney: 0,
+              accumulatedExp: 0,
+              shield: 0
+            }
+          ],
           createdAt: Date.now(),
           expireTime: Date.now() + 6e5
         };
         saveDB();
-        return await renderAndSendHokiBoard(sock, ctx, chatId, app.db.hokian[chatId], "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu.");
+        return await renderAndSendHokiBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.hokian[chatId],
+          "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu."
+        );
       }
       const activeSession = app.db.hokian[chatId];
       if (rawText === "join" || rawText === "gabung") {
@@ -809,25 +861,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. ${p.name}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}hokian join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚀 Mulai Permainan",
-            id: `${prefix}hokian start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal Lobi",
-            id: `${prefix}hokian batal`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}hokian join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚀 Mulai Permainan",
+              id: `${prefix}hokian start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal Lobi",
+              id: `${prefix}hokian batal`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -839,9 +895,12 @@ export default {
           return ctx.reply("❌ Tidak ada lobi yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya host @${activeSession.host.split("@")[0]} yang dapat memulai game!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya host @${activeSession.host.split("@")[0]} yang dapat memulai game!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         const totalBoxes = 16;
         activeSession.boxes = generateMysteryBoxes(totalBoxes);
@@ -849,35 +908,47 @@ export default {
         activeSession.turnIndex = 0;
         activeSession.expireTime = Date.now() + 6e5;
         saveDB();
-        return await renderAndSendHokiBoard(sock, ctx, chatId, activeSession, "🏁 Permainan Kotak Hoki Royale Resmi Dimulai!");
+        return await renderAndSendHokiBoard(
+          sock,
+          ctx,
+          chatId,
+          activeSession,
+          "🏁 Permainan Kotak Hoki Royale Resmi Dimulai!"
+        );
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`.");
+          return ctx.reply(
+            "⚠️ Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`."
+          );
         }
         let lobbyText = `📢 *LOBBY KOTAK MISTERI MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/6):*\n`;
         activeSession.players.forEach((p, idx) => {
           lobbyText += `${idx + 1}. ${p.name}\n`;
         });
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}hokian join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚀 Mulai Game",
-            id: `${prefix}hokian start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal Lobi",
-            id: `${prefix}hokian batal`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}hokian join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚀 Mulai Game",
+              id: `${prefix}hokian start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal Lobi",
+              id: `${prefix}hokian batal`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -890,45 +961,57 @@ export default {
         state: "LOBBY",
         host: sender,
         isSolo: false,
-        players: [{
-          id: sender,
-          name: senderName,
-          status: "PLAYING",
-          accumulatedMoney: 0,
-          accumulatedExp: 0,
-          shield: 0
-        }],
+        players: [
+          {
+            id: sender,
+            name: senderName,
+            status: "PLAYING",
+            accumulatedMoney: 0,
+            accumulatedExp: 0,
+            shield: 0
+          }
+        ],
         boxes: [],
         createdAt: Date.now(),
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const openBody = `🎁 *LOBBY GAME HOKI-HOKIAN ROYALE (16 KOTAK)* 🎁\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1 / 6 Terkumpul\n` + `• 🎯 *Hadiah:* Mega Jackpot, Multiplier x3, Perisai Kebal Bom, Radar X-Ray, Daun Extra Turn, dan Koin Emas!\n\n` + `_Pilih aksi melalui tombol di bawah atau ketik \`${prefix}hokian solo\` untuk main sendiri._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Gabung (Join)",
-          id: `${prefix}hokian join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚀 Mulai Game",
-          id: `${prefix}hokian start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Main Solo (Langsung)",
-          id: `${prefix}hokian solo`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Tutup Lobi",
-          id: `${prefix}hokian batal`
-        })
-      }];
+      const openBody =
+        `🎁 *LOBBY GAME HOKI-HOKIAN ROYALE (16 KOTAK)* 🎁\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1 / 6 Terkumpul\n` +
+        `• 🎯 *Hadiah:* Mega Jackpot, Multiplier x3, Perisai Kebal Bom, Radar X-Ray, Daun Extra Turn, dan Koin Emas!\n\n` +
+        `_Pilih aksi melalui tombol di bawah atau ketik \`${prefix}hokian solo\` untuk main sendiri._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung (Join)",
+            id: `${prefix}hokian join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚀 Mulai Game",
+            id: `${prefix}hokian start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Main Solo (Langsung)",
+            id: `${prefix}hokian solo`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Tutup Lobi",
+            id: `${prefix}hokian batal`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: openBody,
         buttons: lobbyButtons,
@@ -1048,24 +1131,30 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
     clearSession(chatId);
     let endCaption = `🏁 *PERMAINAN KOTAK HOKI BERAKHIR!*\n\n${actionNote}\n\n*Rekapitulasi Hadiah:*\n`;
     session.players.forEach((p, idx) => {
-      const isClaimed = p.status === "CLAIMED" || p.status === "PLAYING" && p.accumulatedMoney > 0;
-      const rewardStr = isClaimed ? `✅ Berhasil Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)` : `💀 Hangus Terkena Bom`;
+      const isClaimed =
+        p.status === "CLAIMED" || (p.status === "PLAYING" && p.accumulatedMoney > 0);
+      const rewardStr = isClaimed
+        ? `✅ Berhasil Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
+        : `💀 Hangus Terkena Bom`;
       endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${rewardStr}\n`;
     });
     endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuka sesi baru!_`;
-    const endButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${prefix}hokian`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🕹️ Solo Lagi",
-        id: `${prefix}hokian solo`
-      })
-    }];
+    const endButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${prefix}hokian`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🕹️ Solo Lagi",
+          id: `${prefix}hokian solo`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, chatId, {
       text: endCaption,
       buttons: endButtons,
@@ -1096,23 +1185,29 @@ async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
     clearSession(chatId);
     let endCaption = `🏁 *PERMAINAN BERAKHIR!*\n\n${claimNote}\n\n*Semua pemain telah selesai bermain.*\n`;
     session.players.forEach((p, idx) => {
-      const res = p.status === "CLAIMED" ? `✅ Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)` : `💀 Meledak`;
+      const res =
+        p.status === "CLAIMED"
+          ? `✅ Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
+          : `💀 Meledak`;
       endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${res}\n`;
     });
     endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuat sesi baru!_`;
-    const endButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${prefix}hokian`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🕹️ Main Solo",
-        id: `${prefix}hokian solo`
-      })
-    }];
+    const endButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${prefix}hokian`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🕹️ Main Solo",
+          id: `${prefix}hokian solo`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, chatId, {
       text: endCaption,
       buttons: endButtons,

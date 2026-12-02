@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function formatDuration(duration) {
   if (!duration || isNaN(duration)) return "-";
@@ -21,7 +19,9 @@ function formatSize(bytes) {
 }
 
 function extractSoundcloudUrl(text = "") {
-  const match = text.match(/https?:\/\/(?:on\.)?soundcloud\.com\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+[^\s]*/i);
+  const match = text.match(
+    /https?:\/\/(?:on\.)?soundcloud\.com\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+[^\s]*/i
+  );
   return match ? match[0] : null;
 }
 export default {
@@ -51,9 +51,7 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       let audioData = null;
       try {
         const v23Url = `${app.config?.api?.wudysoft}/api/download/soundcloud/v23?url=${encodeURIComponent(scUrl)}`;
-        const {
-          data: res23
-        } = await axios.get(v23Url, {
+        const { data: res23 } = await axios.get(v23Url, {
           timeout: 15e3
         });
         if (res23 && (res23.status === "Completed" || res23.track_model?.length)) {
@@ -74,9 +72,7 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       if (!audioData) {
         try {
           const v21Url = `${app.config?.api?.wudysoft}/api/download/soundcloud/v21?url=${encodeURIComponent(scUrl)}`;
-          const {
-            data: res21
-          } = await axios.get(v21Url, {
+          const { data: res21 } = await axios.get(v21Url, {
             timeout: 15e3
           });
           if (res21 && (res21.status === "success" || res21.file_url)) {
@@ -95,7 +91,9 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       }
       if (!audioData || !audioData.downloadUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk.");
+        return ctx.reply(
+          "❌ Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
+        );
       }
       const infoText = `–  *S O U N D C L O U D*
 
@@ -105,20 +103,23 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
 ${audioData.genre && audioData.genre !== "-" ? `│  ◦  *Genre* : ${audioData.genre}\n` : ""}${audioData.size !== "-" ? `│  ◦  *Size* : ${audioData.size}\n` : ""}└  ◦  *Source* : SoundCloud
 
 Audio sedang dikirimkan ke chat.`;
-      const buttons = [{
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "☁️ Buka di SoundCloud",
-          url: scUrl,
-          merchant_url: scUrl
-        })
-      }, {
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Link Lagu",
-          copy_code: scUrl
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "☁️ Buka di SoundCloud",
+            url: scUrl,
+            merchant_url: scUrl
+          })
+        },
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Link Lagu",
+            copy_code: scUrl
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(infoText, botFooter, buttons, {
           title: `✦ SoundCloud Music • ${audioData.title} ✦`,
@@ -126,29 +127,37 @@ Audio sedang dikirimkan ke chat.`;
           quoted: quotedMsg
         });
       } else if (audioData.thumbnail) {
-        await sock.sendMessage(ctx.from, {
-          image: {
-            url: audioData.thumbnail
+        await sock.sendMessage(
+          ctx.from,
+          {
+            image: {
+              url: audioData.thumbnail
+            },
+            caption: infoText
           },
-          caption: infoText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         await ctx.reply(infoText, {
           quoted: quotedMsg
         });
       }
-      await sock.sendMessage(ctx.from, {
-        audio: {
-          url: audioData.downloadUrl
+      await sock.sendMessage(
+        ctx.from,
+        {
+          audio: {
+            url: audioData.downloadUrl
+          },
+          mimetype: "audio/mpeg",
+          fileName: `${audioData.title.replace(/[\\/:*?"<>|]/g, "_")}.mp3`,
+          ptt: false
         },
-        mimetype: "audio/mpeg",
-        fileName: `${audioData.title.replace(/[\\/:*?"<>|]/g, "_")}.mp3`,
-        ptt: false
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       return await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");

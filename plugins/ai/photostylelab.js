@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v7`;
 const DEFAULT_STYLE = "Turn My Photo Into Studio Ghibli";
 const DEFAULT_TYPE = "creative";
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input) {
@@ -28,7 +25,10 @@ function parseFlags(input) {
     if (["type", "mode_type"].includes(lowerKey)) key = "type";
     if (["prompt", "text", "caption"].includes(lowerKey)) key = "prompt";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -50,7 +50,8 @@ export default {
   description: "AI Photo Style Lab Engine Direct Execution (v7 API).",
   category: "AI",
   limit: true,
-  example: "• Custom Style: photostylelab --style Cyberpunk --prompt add glasses\n• Reply Foto: Reply gambar dengan caption photostylelab Turn My Photo Into Anime",
+  example:
+    "• Custom Style: photostylelab --style Cyberpunk --prompt add glasses\n• Reply Foto: Reply gambar dengan caption photostylelab Turn My Photo Into Anime",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -84,10 +85,7 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
         });
       }
       await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedImageUrl = flags.imageUrl || null;
       if (isMedia && !uploadedImageUrl) {
         const buffer = await ctx.download();
@@ -97,13 +95,17 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`.");
+        return ctx.reply(
+          "❌ Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        );
       }
       const selectedStyle = flags.style || cleanPrompt || DEFAULT_STYLE;
       const userPrompt = flags.prompt || (flags.style && cleanPrompt ? cleanPrompt : "");
@@ -133,14 +135,19 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
       });
       const resData = response.data;
       if (!resData || resData.success === false) {
-        throw new Error(resData?.message || resData?.error || "Gagal memproses gambar pada PhotoStyleLab server.");
+        throw new Error(
+          resData?.message || resData?.error || "Gagal memproses gambar pada PhotoStyleLab server."
+        );
       }
       const rawResult = resData.data || resData.result;
       if (!rawResult) {
         throw new Error("Tidak ada data gambar yang dikembalikan oleh server.");
       }
       let imageBuffer;
-      if (typeof rawResult === "string" && (rawResult.startsWith("http://") || rawResult.startsWith("https://"))) {
+      if (
+        typeof rawResult === "string" &&
+        (rawResult.startsWith("http://") || rawResult.startsWith("https://"))
+      ) {
         const imgRes = await axios.get(rawResult, {
           responseType: "arraybuffer",
           timeout: 6e4
@@ -163,12 +170,16 @@ Transformasi visual foto berhasil diselesaikan.
       if (userPrompt) {
         caption += `\n\n–  *I N S T R U K S I*\n\n“${userPrompt}”`;
       }
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[PhotoStyleLab Error]:", error?.message || error);
@@ -176,7 +187,10 @@ Transformasi visual foto berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

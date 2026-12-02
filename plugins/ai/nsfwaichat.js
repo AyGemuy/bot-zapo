@@ -1,14 +1,16 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const formatTemplate = (text, userName, charName) => {
   if (!text || typeof text !== "string") return text;
-  return text.replace(/\{\{user\}\}/gi, userName).replace(/\{\{char\}\}/gi, charName).replace(/<USER>/gi, userName).replace(/<CHAR>/gi, charName);
+  return text
+    .replace(/\{\{user\}\}/gi, userName)
+    .replace(/\{\{char\}\}/gi, charName)
+    .replace(/<USER>/gi, userName)
+    .replace(/<CHAR>/gi, charName);
 };
 
 function initDB(jid = null, name = "") {
@@ -59,11 +61,9 @@ export default {
   description: "Chat & Roleplay AI Karakter dengan format flag gampang (DB Session Support).",
   category: "AI",
   limit: true,
-  example: "• Cari: `nsfwaichat --search subaru`\n• Detail: `nsfwaichat --detail <id>`\n• Chat: `nsfwaichat Halo apa kabar? --id <id>` (atau cukup reply pesan bot)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "• Cari: `nsfwaichat --search subaru`\n• Detail: `nsfwaichat --detail <id>`\n• Chat: `nsfwaichat Halo apa kabar? --id <id>` (atau cukup reply pesan bot)",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -77,10 +77,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       if (!userText) return;
@@ -88,9 +98,7 @@ export default {
       const userName = ctx.pushName || ctx.sender?.split("@")[0] || "User";
       const botId = sessionData.botId;
       if (!botId) return;
-      const {
-        data: chatRes
-      } = await axios.get(API_BASE, {
+      const { data: chatRes } = await axios.get(API_BASE, {
         params: {
           action: "chat",
           id: botId,
@@ -106,11 +114,13 @@ export default {
       const avatarUrl = chatRes.result?.bot_detail?.avatar_url;
       const cleanReply = formatTemplate(rawReply, userName, charName).trim();
       const bodyText = cleanReply;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: cleanReply
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: cleanReply
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -118,20 +128,28 @@ export default {
           quoted: msg
         });
       } else if (avatarUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: avatarUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: avatarUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -168,7 +186,17 @@ export default {
         return ctx.reply("ℹ️ Tidak ada sesi karakter yang sedang aktif.");
       }
       if (!text) {
-        return ctx.reply(`🎭 *NSFW AI CHARACTER CHAT*\n\n` + `*1️⃣ Cari Karakter:* \n` + `  └ \`${prefix}nsfwaichat --search <nama_karakter>\`\n` + `  └ Contoh: \`${prefix}nsfwaichat --search subaru\`\n\n` + `*2️⃣ Lihat Detail Karakter:* \n` + `  └ \`${prefix}nsfwaichat --detail <id_karakter>\`\n\n` + `*3️⃣ Chat / Roleplay:*\n` + `  └ \`${prefix}nsfwaichat <pesan_kamu> --id <id_karakter>\`\n` + `  └ *Tips Praktis:* Cukup balas/reply pesan karakter untuk melanjutkan obrolan!`);
+        return ctx.reply(
+          `🎭 *NSFW AI CHARACTER CHAT*\n\n` +
+            `*1️⃣ Cari Karakter:* \n` +
+            `  └ \`${prefix}nsfwaichat --search <nama_karakter>\`\n` +
+            `  └ Contoh: \`${prefix}nsfwaichat --search subaru\`\n\n` +
+            `*2️⃣ Lihat Detail Karakter:* \n` +
+            `  └ \`${prefix}nsfwaichat --detail <id_karakter>\`\n\n` +
+            `*3️⃣ Chat / Roleplay:*\n` +
+            `  └ \`${prefix}nsfwaichat <pesan_kamu> --id <id_karakter>\`\n` +
+            `  └ *Tips Praktis:* Cukup balas/reply pesan karakter untuk melanjutkan obrolan!`
+        );
       }
       await ctx.react("⏳");
       let searchQuery = "";
@@ -201,16 +229,17 @@ export default {
         if (existingSession?.botId) {
           botId = existingSession.botId;
         } else if (quotedText) {
-          const idFromQuoted = quotedText.match(/🆔 (?:ID|Bot ID):\s*`([a-f0-9-]+)`/i) || quotedText.match(/--id\s+([a-f0-9-]+)/i) || quotedText.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+          const idFromQuoted =
+            quotedText.match(/🆔 (?:ID|Bot ID):\s*`([a-f0-9-]+)`/i) ||
+            quotedText.match(/--id\s+([a-f0-9-]+)/i) ||
+            quotedText.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
           if (idFromQuoted) {
             botId = idFromQuoted[1];
           }
         }
       }
       if (detailId) {
-        const {
-          data
-        } = await axios.get(API_BASE, {
+        const { data } = await axios.get(API_BASE, {
           params: {
             action: "detail",
             id: detailId
@@ -234,29 +263,35 @@ export default {
         if (firstMsg) detailText += `💬 *Pesan Pembuka:*\n_${firstMsg.slice(0, 350)}_\n\n`;
         detailText += `👉 *Mulai Chat:* \`${prefix}nsfwaichat Halo! --id ${bot.id}\``;
         if (bot.avatar_url) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: bot.avatar_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: bot.avatar_url
+              },
+              caption: detailText.trim()
             },
-            caption: detailText.trim()
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: detailText.trim()
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              text: detailText.trim()
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✅");
         return;
       }
-      if (searchQuery || !botId && prompt) {
+      if (searchQuery || (!botId && prompt)) {
         const query = searchQuery || prompt;
-        const {
-          data
-        } = await axios.get(API_BASE, {
+        const { data } = await axios.get(API_BASE, {
           params: {
             action: "search",
             query: query,
@@ -282,21 +317,27 @@ export default {
         });
         searchList += `👉 *Cara Chat:* \`${prefix}nsfwaichat <pesan> --id <id_karakter>\`\n`;
         searchList += `👉 *Cara Lihat Profil:* \`${prefix}nsfwaichat --detail <id_karakter>\``;
-        await sock.sendMessage(ctx.id, {
-          text: searchList.trim()
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: searchList.trim()
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       if (!botId) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan ID karakter atau balas pesan karakter!\n\n` + `👉 *Format:* \`${prefix}nsfwaichat <pesan_kamu> --id <id_karakter>\`\n` + `👉 *Cari ID:* \`${prefix}nsfwaichat --search <nama>\``);
+        return ctx.reply(
+          `❌ Masukkan ID karakter atau balas pesan karakter!\n\n` +
+            `👉 *Format:* \`${prefix}nsfwaichat <pesan_kamu> --id <id_karakter>\`\n` +
+            `👉 *Cari ID:* \`${prefix}nsfwaichat --search <nama>\``
+        );
       }
-      const {
-        data: chatRes
-      } = await axios.get(API_BASE, {
+      const { data: chatRes } = await axios.get(API_BASE, {
         params: {
           action: "chat",
           id: botId,
@@ -306,18 +347,22 @@ export default {
       });
       if (!chatRes || !chatRes.status || !chatRes.result) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal mendapatkan balasan chat: ${chatRes?.message || "Server error"}`);
+        return ctx.reply(
+          `❌ Gagal mendapatkan balasan chat: ${chatRes?.message || "Server error"}`
+        );
       }
       const rawReply = chatRes.result?.text || "*(Karakter tidak merespon)*";
       const charName = chatRes.result?.bot_detail?.name || "AI Character";
       const avatarUrl = chatRes.result?.bot_detail?.avatar_url;
       const cleanReply = formatTemplate(rawReply, userName, charName).trim();
       const bodyText = cleanReply;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: cleanReply
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: cleanReply
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -325,20 +370,28 @@ export default {
           quoted: quotedMsg
         });
       } else if (avatarUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: avatarUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: avatarUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -347,7 +400,11 @@ export default {
       await ctx.react("✨");
     } catch (error) {
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ NSFW AI Chat Error: ${errMsg}`);
     }
   }

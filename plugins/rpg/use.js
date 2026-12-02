@@ -109,8 +109,8 @@ function generateUseHTML(data) {
     realManaGained,
     remainingQty
   } = data;
-  const hpPct = Math.max(0, Math.min(100, Math.round(hpAfter / hpMax * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round(manaAfter / manaMax * 100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round((hpAfter / hpMax) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((manaAfter / manaMax) * 100)));
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -323,10 +323,14 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   const item = USABLE_ITEMS[itemKey];
   const inv = user.inventory?.[item.category];
   if (!inv || (inv[itemKey] || 0) < qty) {
-    return ctx.reply(`❌ Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`);
+    return ctx.reply(
+      `❌ Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`
+    );
   }
   if ((user.hp || 0) >= (user.hpMax || 100) && (user.mana || 0) >= (user.manaMax || 50)) {
-    return ctx.reply(`–  *F U L L  V I T A L I T Y*\n\nKondisi HP dan Mana karaktermu sudah 100% penuh (${user.hp}/${user.hpMax} HP | ${user.mana}/${user.manaMax} MP)!\nSimpan bekalmu untuk bertarung di *${prefix}tower* atau *${prefix}dungeon*.`);
+    return ctx.reply(
+      `–  *F U L L  V I T A L I T Y*\n\nKondisi HP dan Mana karaktermu sudah 100% penuh (${user.hp}/${user.hpMax} HP | ${user.mana}/${user.manaMax} MP)!\nSimpan bekalmu untuk bertarung di *${prefix}tower* atau *${prefix}dungeon*.`
+    );
   }
   const hpBefore = user.hp || 0;
   const manaBefore = user.mana || 0;
@@ -354,9 +358,7 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
     realManaGained: realManaGained,
     remainingQty: inv[itemKey]
   });
-  const {
-    buffer
-  } = await renderHtmlToImage(html);
+  const { buffer } = await renderHtmlToImage(html);
   const buttons = [];
   if (inv[itemKey] > 0 && (user.hp < user.hpMax || user.mana < user.manaMax)) {
     buttons.push({
@@ -367,26 +369,37 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
       })
     });
   }
-  buttons.push({
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🗼 Uji Stamina di Menara",
-      id: `${prefix}tower`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "⚔️ Masuk Dungeon",
-      id: `${prefix}dungeon`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🎒 Buka Inventory",
-      id: `${prefix}inv`
-    })
-  });
-  const successText = `Hi ${userName}!\nKonsumsi bekal pemulih berhasil digunakan.\n\n` + `–  *P E M U L I H A N  V I T A L*\n\n` + `┌  ◦  *Item Dikonsumsi* : ${item.name} (x${qty})\n` + `${item.hp > 0 ? `│  ◦  *Health (HP)* : ${hpBefore} ➔ ${user.hp}/${user.hpMax} (+${realHpGained})\n` : ""}` + `${item.mana > 0 ? `│  ◦  *Mana (MP)* : ${manaBefore} ➔ ${user.mana}/${user.manaMax} (+${realManaGained})\n` : ""}` + `└  ◦  *Sisa di Tas* : ${inv[itemKey]} Buah\n\n` + `Tenaga karakter terasa kembali segar untuk melanjutkan pertempuran!`;
+  buttons.push(
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🗼 Uji Stamina di Menara",
+        id: `${prefix}tower`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "⚔️ Masuk Dungeon",
+        id: `${prefix}dungeon`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🎒 Buka Inventory",
+        id: `${prefix}inv`
+      })
+    }
+  );
+  const successText =
+    `Hi ${userName}!\nKonsumsi bekal pemulih berhasil digunakan.\n\n` +
+    `–  *P E M U L I H A N  V I T A L*\n\n` +
+    `┌  ◦  *Item Dikonsumsi* : ${item.name} (x${qty})\n` +
+    `${item.hp > 0 ? `│  ◦  *Health (HP)* : ${hpBefore} ➔ ${user.hp}/${user.hpMax} (+${realHpGained})\n` : ""}` +
+    `${item.mana > 0 ? `│  ◦  *Mana (MP)* : ${manaBefore} ➔ ${user.mana}/${user.manaMax} (+${realManaGained})\n` : ""}` +
+    `└  ◦  *Sisa di Tas* : ${inv[itemKey]} Buah\n\n` +
+    `Tenaga karakter terasa kembali segar untuk melanjutkan pertempuran!`;
   const options = {
     image: buffer,
     params: {
@@ -400,30 +413,39 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function") return await ctx.sendCta(successText, "Wudysoft • Vitality Recovery", buttons, options);
-  return await sock.sendMessage(ctx.id, {
-    image: buffer,
-    caption: successText,
-    mentions: [sender]
-  }, {
-    quoted: msg
-  });
+  if (typeof ctx.sendCta === "function")
+    return await ctx.sendCta(successText, "Wudysoft • Vitality Recovery", buttons, options);
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      image: buffer,
+      caption: successText,
+      mentions: [sender]
+    },
+    {
+      quoted: msg
+    }
+  );
 }
 export default {
   name: "use",
   aliases: ["pakai", "consume", "makan", "minum", "heal"],
-  description: "Mengonsumsi makanan, hidangan dapur, atau ramuan pemulih HP & Mana dengan Dynamic HTML Canvas",
+  description:
+    "Mengonsumsi makanan, hidangan dapur, atau ramuan pemulih HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(use|pakai|consume|makan|minum|heal)\s+[a-zA-Z0-9_]+/i.test(text)) {
         return await handleUseAction(sock, ctx, msg, sender, text);
       }
@@ -446,7 +468,12 @@ export default {
       for (const [key, item] of Object.entries(USABLE_ITEMS)) {
         const count = user.inventory?.[item.category]?.[key] || 0;
         if (count > 0) {
-          const statText = [item.hp > 0 ? `+${item.hp} HP` : "", item.mana > 0 ? `+${item.mana} MP` : ""].filter(Boolean).join(" & ");
+          const statText = [
+            item.hp > 0 ? `+${item.hp} HP` : "",
+            item.mana > 0 ? `+${item.mana} MP` : ""
+          ]
+            .filter(Boolean)
+            .join(" & ");
           ownedRows.push({
             title: `${item.emoji} ${item.name} (${count}x)`.slice(0, 24),
             description: `Efek: ${statText}`,
@@ -460,33 +487,46 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🍽️ PILIH MAKANAN / RAMUAN DARI TAS",
-            sections: [{
-              title: `Bekal Milikmu (${ownedRows.length} Jenis)`,
-              rows: ownedRows
-            }]
+            sections: [
+              {
+                title: `Bekal Milikmu (${ownedRows.length} Jenis)`,
+                rows: ownedRows
+              }
+            ]
           })
         });
       }
-      buttons.push({
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⛺ Istirahat (.rest)",
-          id: `${prefix}rest`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🍳 Masak di Dapur (.cook)",
-          id: `${prefix}cook`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      });
-      const menuText = `Hi ${userName}!\nKonsumsi perbekalan makanan atau ramuan untuk memulihkan daya tahan karaktermu.\n\n` + `–  *K O N D I S I  V I T A L*\n\n` + `┌  ◦  *Player* : @${ctx.sender.split("@")[0]}\n` + `│  ◦  *Health* : ${user.hp || 100} / ${user.hpMax || 100} HP\n` + `│  ◦  *Mana* : ${user.mana || 50} / ${user.manaMax || 50} MP\n` + `└  ◦  *Bekal Tersedia* : ${ownedRows.length} Jenis di dalam Tas\n\n` + `${ownedRows.length > 0 ? "Pilih makanan atau ramuan dari menu dropdown di bawah untuk langsung mengonsumsinya:" : "Kamu tidak memiliki makanan atau ramuan pemulih di dalam tas. Masak di *.cook* atau belanja di *.shop*!"}`;
+      buttons.push(
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⛺ Istirahat (.rest)",
+            id: `${prefix}rest`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🍳 Masak di Dapur (.cook)",
+            id: `${prefix}cook`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      );
+      const menuText =
+        `Hi ${userName}!\nKonsumsi perbekalan makanan atau ramuan untuk memulihkan daya tahan karaktermu.\n\n` +
+        `–  *K O N D I S I  V I T A L*\n\n` +
+        `┌  ◦  *Player* : @${ctx.sender.split("@")[0]}\n` +
+        `│  ◦  *Health* : ${user.hp || 100} / ${user.hpMax || 100} HP\n` +
+        `│  ◦  *Mana* : ${user.mana || 50} / ${user.manaMax || 50} MP\n` +
+        `└  ◦  *Bekal Tersedia* : ${ownedRows.length} Jenis di dalam Tas\n\n` +
+        `${ownedRows.length > 0 ? "Pilih makanan atau ramuan dari menu dropdown di bawah untuk langsung mengonsumsinya:" : "Kamu tidak memiliki makanan atau ramuan pemulih di dalam tas. Masak di *.cook* atau belanja di *.shop*!"}`;
       const options = {
         params: {
           bottom_sheet: {
@@ -499,13 +539,18 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(menuText, "Wudysoft • Recovery Center", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        text: menuText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(menuText, "Wudysoft • Recovery Center", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          text: menuText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[USE ERROR]", err);
       ctx.reply(`❌ Terjadi kendala saat menggunakan item: ${err.message}`);

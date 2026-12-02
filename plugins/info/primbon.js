@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/info/primbon`;
 const CONFIG = {
   TIMEOUT: 25e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseDateInput(str) {
@@ -80,47 +79,62 @@ async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, button
         id: b.id || b.copy_code || ""
       })
     }));
-    return await sock.sendMessage(targetJid, {
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    return await sock.sendMessage(
+      targetJid,
+      {
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "primbon",
   aliases: ["ramalan", "weton", "artinama", "tafsirmimpi", "zodiak", "shio", "nomerhoki"],
-  description: "Kumpulan ramalan lengkap Primbon Jawa, Arti Nama, Weton, Jodoh, Zodiak, & Tafsir Mimpi.",
+  description:
+    "Kumpulan ramalan lengkap Primbon Jawa, Arti Nama, Weton, Jodoh, Zodiak, & Tafsir Mimpi.",
   category: "Primbon",
   limit: false,
-  example: "• Arti Nama: primbon artinama Budi\n• Weton: primbon weton 17-08-1945\n• Zodiak: primbon zodiak leo",
+  example:
+    "• Arti Nama: primbon artinama Budi\n• Weton: primbon weton 17-08-1945\n• Zodiak: primbon zodiak leo",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx?.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
-      const textFromQuoted = (ctx?.quoted?.text || ctx?.quoted?.message?.conversation || ctx?.quoted?.message?.extendedTextMessage?.text || "").trim();
+      const textFromQuoted = (
+        ctx?.quoted?.text ||
+        ctx?.quoted?.message?.conversation ||
+        ctx?.quoted?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const input = textFromArgs || textFromQuoted;
       const command = (ctx?.command || "").toLowerCase();
       const args = ctx?.args || [];
@@ -163,41 +177,55 @@ Kumpulan petung ramalan warisan leluhur Nusantara, zodiak, dan tafsir mimpi.
 └  ◦  *Ramalan Jodoh* : \`${prefix}primbon jodoh <Nama1>|<Tgl1>|<Nama2>|<Tgl2>\`
 
 Silakan pilih opsi instan di bawah atau ketik perintah di atas:`;
-        const buttons = [{
-          name: "quick_reply",
-          display_text: "📜 Weton Hari Ini",
-          id: `${prefix}primbon weton ${new Date().getDate()}-${new Date().getMonth() + 1}-${new Date().getFullYear()}`
-        }, {
-          name: "quick_reply",
-          display_text: "🌙 Tafsir Mimpi",
-          id: `${prefix}primbon mimpi ular`
-        }, {
-          name: "quick_reply",
-          display_text: "⭐ Cek Zodiak Leo",
-          id: `${prefix}primbon zodiak leo`
-        }];
-        return await sendPrimbonCta(sock, ctx, ctx.id, menuText, `${botName} • Kitab Primbon Jawa`, buttons, quotedMsg);
+        const buttons = [
+          {
+            name: "quick_reply",
+            display_text: "📜 Weton Hari Ini",
+            id: `${prefix}primbon weton ${new Date().getDate()}-${new Date().getMonth() + 1}-${new Date().getFullYear()}`
+          },
+          {
+            name: "quick_reply",
+            display_text: "🌙 Tafsir Mimpi",
+            id: `${prefix}primbon mimpi ular`
+          },
+          {
+            name: "quick_reply",
+            display_text: "⭐ Cek Zodiak Leo",
+            id: `${prefix}primbon zodiak leo`
+          }
+        ];
+        return await sendPrimbonCta(
+          sock,
+          ctx,
+          ctx.id,
+          menuText,
+          `${botName} • Kitab Primbon Jawa`,
+          buttons,
+          quotedMsg
+        );
       }
       await ctx.react("🔮");
       let apiParams = {};
       if (["artinama", "nama", "arti_nama"].includes(subFeature)) {
-        if (!queryValue) return ctx.reply(`⚠️ Masukkan nama yang ingin dicari artinya!\nContoh: \`${prefix}primbon artinama Budi Santoso\``);
+        if (!queryValue)
+          return ctx.reply(
+            `⚠️ Masukkan nama yang ingin dicari artinya!\nContoh: \`${prefix}primbon artinama Budi Santoso\``
+          );
         apiParams = {
           path: "arti_nama",
           a: queryValue,
           nama: queryValue,
           nama1: queryValue
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Arti nama tidak ditemukan.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Arti nama tidak ditemukan.");
         const m = data.message;
         let out = `–  *A R T I  N A M A*
 
@@ -209,22 +237,24 @@ ${m.arti || "-"}`;
         return ctx.reply(out);
       }
       if (["mimpi", "tafsirmimpi", "tafsir_mimpi"].includes(subFeature)) {
-        if (!queryValue) return ctx.reply(`⚠️ Masukkan kata kunci mimpi!\nContoh: \`${prefix}primbon mimpi ular\``);
+        if (!queryValue)
+          return ctx.reply(
+            `⚠️ Masukkan kata kunci mimpi!\nContoh: \`${prefix}primbon mimpi ular\``
+          );
         apiParams = {
           path: "tafsir_mimpi",
           a: queryValue,
           mimpi: queryValue
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Tafsir mimpi tidak ditemukan.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Tafsir mimpi tidak ditemukan.");
         const m = data.message;
         let out = `–  *T A F S I R  M I M P I*
 
@@ -238,7 +268,9 @@ ${m.arti || "-"}`;
       if (["weton", "wetonjawa", "weton_jawa"].includes(subFeature)) {
         const parsedDate = parseDateInput(queryValue);
         if (!parsedDate) {
-          return ctx.reply(`⚠️ Format tanggal salah! Gunakan: \`Tgl-Bulan-Tahun\`\nContoh: \`${prefix}primbon weton 17-08-1945\``);
+          return ctx.reply(
+            `⚠️ Format tanggal salah! Gunakan: \`Tgl-Bulan-Tahun\`\nContoh: \`${prefix}primbon weton 17-08-1945\``
+          );
         }
         apiParams = {
           path: "weton_jawa",
@@ -249,16 +281,15 @@ ${m.arti || "-"}`;
           bln: parsedDate.month,
           thn: parsedDate.year
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Perhitungan weton gagal.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Perhitungan weton gagal.");
         const m = data.message;
         const out = `–  *W E T O N  J A W A*
 
@@ -281,23 +312,24 @@ ${m.watak_kelahiran?.trim() || "-"}`;
       if (["nomerhoki", "nohoki", "nomer_hoki"].includes(subFeature)) {
         const cleanPhone = queryValue.replace(/[^0-9]/g, "");
         if (!cleanPhone || cleanPhone.length < 8) {
-          return ctx.reply(`⚠️ Masukkan nomor handphone yang valid!\nContoh: \`${prefix}primbon nomerhoki 081234567890\``);
+          return ctx.reply(
+            `⚠️ Masukkan nomor handphone yang valid!\nContoh: \`${prefix}primbon nomerhoki 081234567890\``
+          );
         }
         apiParams = {
           path: "nomer_hoki",
           a: cleanPhone,
           nomer: cleanPhone
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Perhitungan nomor hoki gagal.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Perhitungan nomor hoki gagal.");
         const m = data.message;
         let out = `–  *N O M O R  H O K I*
 
@@ -325,23 +357,23 @@ Analisis energi angka menggunakan perhitungan Bagua Shuzi.
         return ctx.reply(out);
       }
       if (["zodiak"].includes(subFeature)) {
-        if (!queryValue) return ctx.reply(`⚠️ Masukkan nama zodiak!\nContoh: \`${prefix}primbon zodiak aries\``);
+        if (!queryValue)
+          return ctx.reply(`⚠️ Masukkan nama zodiak!\nContoh: \`${prefix}primbon zodiak aries\``);
         const zodiac = normalizeZodiac(queryValue);
         apiParams = {
           path: "zodiak",
           a: zodiac,
           zodiak: zodiac
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Ramalan zodiak gagal dimuat.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Ramalan zodiak gagal dimuat.");
         const m = data.message;
         const out = `–  *Z O D I A K  ${(m.zodiak || zodiac).toUpperCase()}*
 
@@ -361,23 +393,25 @@ ${m.catatan || "-"}`;
         return ctx.reply(out);
       }
       if (["shio"].includes(subFeature)) {
-        if (!queryValue) return ctx.reply(`⚠️ Masukkan nama shio!\nContoh: \`${prefix}primbon shio naga\` atau \`kelinci\``);
+        if (!queryValue)
+          return ctx.reply(
+            `⚠️ Masukkan nama shio!\nContoh: \`${prefix}primbon shio naga\` atau \`kelinci\``
+          );
         const shioName = queryValue.toLowerCase();
         apiParams = {
           path: "shio",
           a: shioName,
           shio: shioName
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Ramalan shio tidak ditemukan.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Ramalan shio tidak ditemukan.");
         const out = `–  *S H I O  ${shioName.toUpperCase()}*
 
 ${data.message}`;
@@ -386,7 +420,9 @@ ${data.message}`;
       if (["mancing", "primbon_memancing_ikan"].includes(subFeature)) {
         const parsedDate = parseDateInput(queryValue);
         if (!parsedDate) {
-          return ctx.reply(`⚠️ Masukkan tanggal mancing! Contoh: \`${prefix}primbon mancing 25-10-2024\``);
+          return ctx.reply(
+            `⚠️ Masukkan tanggal mancing! Contoh: \`${prefix}primbon mancing 25-10-2024\``
+          );
         }
         apiParams = {
           path: "primbon_memancing_ikan",
@@ -397,16 +433,15 @@ ${data.message}`;
           bln: parsedDate.month,
           thn: parsedDate.year
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Gagal menghitung primbon mancing.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Gagal menghitung primbon mancing.");
         const m = data.message;
         let out = `–  *P E T U N G  M A N C I N G*
 
@@ -418,7 +453,12 @@ ${data.message}`;
       if (["jodoh", "ramalan_jodoh"].includes(subFeature)) {
         const parts = queryValue.split("|");
         if (parts.length < 4) {
-          return ctx.reply(`–  *P E T U N G  J O D O H*\n\n` + `Gunakan pemisah pipa (|):\n` + `\`${prefix}primbon jodoh NamaAnda|TglLahirAnda|NamaPasangan|TglLahirPasangan\`\n\n` + `Contoh:\n\`${prefix}primbon jodoh Budi|12-05-1998|Siti|24-11-2000\``);
+          return ctx.reply(
+            `–  *P E T U N G  J O D O H*\n\n` +
+              `Gunakan pemisah pipa (|):\n` +
+              `\`${prefix}primbon jodoh NamaAnda|TglLahirAnda|NamaPasangan|TglLahirPasangan\`\n\n` +
+              `Contoh:\n\`${prefix}primbon jodoh Budi|12-05-1998|Siti|24-11-2000\``
+          );
         }
         const nama1 = parts[0].trim();
         const d1 = parseDateInput(parts[1]);
@@ -438,16 +478,15 @@ ${data.message}`;
           r: d2.month,
           l: d2.year
         };
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: apiParams,
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
           timeout: CONFIG.TIMEOUT
         });
-        if (!data || !data.status || !data.message) throw new Error(data?.message || "Perhitungan ramalan jodoh gagal.");
+        if (!data || !data.status || !data.message)
+          throw new Error(data?.message || "Perhitungan ramalan jodoh gagal.");
         const m = data.message;
         let out = `–  *K E C O C O K A N  J O D O H*
 
@@ -460,11 +499,17 @@ ${m.result || "-"}`;
         if (m.catatan) out += `\n\n💡 _${m.catatan}_`;
         return ctx.reply(out);
       }
-      return ctx.reply(`❌ Sub-fitur primbon \`${subFeature}\` tidak dikenali. Ketik \`${prefix}primbon\` untuk melihat daftar lengkap.`);
+      return ctx.reply(
+        `❌ Sub-fitur primbon \`${subFeature}\` tidak dikenali. Ketik \`${prefix}primbon\` untuk melihat daftar lengkap.`
+      );
     } catch (e) {
       console.error("[PRIMBON ERROR]:", e);
       await ctx.react("❌");
-      const errMsg = e.response?.data?.error || e.response?.data?.message || (typeof e.response?.data === "string" ? e.response.data : null) || e.message;
+      const errMsg =
+        e.response?.data?.error ||
+        e.response?.data?.message ||
+        (typeof e.response?.data === "string" ? e.response.data : null) ||
+        e.message;
       ctx.reply(`❌ Gagal memuat Primbon: ${errMsg}`);
     }
   }

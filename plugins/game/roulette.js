@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const renderHtmlToImage = html => renderHtml(html);
 
@@ -13,30 +11,32 @@ function buildRouletteCanvasHtml(game, statusText = "DUEL READY", deathChance = 
   const isShot = statusText === "BOOM! SHOT DEAD";
   const isClick = statusText === "CLICK! EMPTY";
   const angles = [0, 60, 120, 180, 240, 300];
-  const chambersHtml = angles.map((deg, i) => {
-    let chamberClass = "unfired";
-    let icon = i + 1;
-    if (i < currentChamber) {
-      chamberClass = "empty";
-      icon = "✕";
-    } else if (i === currentChamber) {
-      if (isShot) {
-        chamberClass = "fired-bullet";
-        icon = "💥";
-      } else {
-        chamberClass = "active-next";
-        icon = "●";
+  const chambersHtml = angles
+    .map((deg, i) => {
+      let chamberClass = "unfired";
+      let icon = i + 1;
+      if (i < currentChamber) {
+        chamberClass = "empty";
+        icon = "✕";
+      } else if (i === currentChamber) {
+        if (isShot) {
+          chamberClass = "fired-bullet";
+          icon = "💥";
+        } else {
+          chamberClass = "active-next";
+          icon = "●";
+        }
       }
-    }
-    const rad = deg * Math.PI / 180;
-    const x = Math.round(75 * Math.sin(rad));
-    const y = Math.round(-75 * Math.cos(rad));
-    return `
+      const rad = (deg * Math.PI) / 180;
+      const x = Math.round(75 * Math.sin(rad));
+      const y = Math.round(-75 * Math.cos(rad));
+      return `
       <div class="chamber-hole ${chamberClass}" style="transform: translate(${x}px, ${y}px);">
         ${icon}
       </div>
     `;
-  }).join("");
+    })
+    .join("");
   const statusColor = isShot ? "#ef4444" : isClick ? "#10b981" : "#f59e0b";
   return `
   <!DOCTYPE html>
@@ -271,12 +271,30 @@ function saveDB() {
     db.write(app.db);
   }
 }
-async function sendNeoxrRoulette(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
+async function sendNeoxrRoulette(
+  sock,
+  ctx,
+  targetJid,
+  bodyText,
+  footerText,
+  buttons,
+  quoted = null,
+  mentions = [],
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Russian Roulette Duel ✦`,
@@ -310,69 +328,85 @@ async function sendNeoxrRoulette(sock, ctx, targetJid, bodyText, footerText, but
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(targetJid, {
-      ...mediaPayload,
-      caption: bodyText,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      targetJid,
+      {
+        ...mediaPayload,
+        caption: bodyText,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(targetJid, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      targetJid,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${bodyText}\n\n_${footerText}_`,
+        mentions: mentions
       },
-      caption: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted
-    });
+      {
+        quoted: quoted
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "roulette",
   aliases: ["russianroulette", "rr", "revolver", "duel"],
-  description: "Duel maut Russian Roulette bergantian menarik pelatuk revolver dengan canvas realistis bertema Neoxr",
+  description:
+    "Duel maut Russian Roulette bergantian menarik pelatuk revolver dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us"));
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
       if (!isGroup) return;
       const groupId = ctx.id;
       initDB();
@@ -394,9 +428,26 @@ Waktu giliran telah habis! 🐔
 └  ◦  *Pemenang Duel* : @${winner.jid.split("@")[0]}
 
 _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
-        return await handleGameOver(sock, ctx, groupId, game, winner, loser, "timeout", timeoutText);
+        return await handleGameOver(
+          sock,
+          ctx,
+          groupId,
+          game,
+          winner,
+          loser,
+          "timeout",
+          timeoutText
+        );
       }
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       const prefix = ctx?.prefix || ".";
       if (userText.startsWith(prefix)) return;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
@@ -429,7 +480,9 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
       const subCommand = (args[0] || "").trim().toLowerCase();
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.roulette[groupId]) {
-          return ctx.reply(`⚠️ Tidak ada tantangan duel aktif. Ketik \`${prefix}roulette\` untuk menantang seseorang!`);
+          return ctx.reply(
+            `⚠️ Tidak ada tantangan duel aktif. Ketik \`${prefix}roulette\` untuk menantang seseorang!`
+          );
         }
         const game = app.db.roulette[groupId];
         if (game.status !== "WAITING") {
@@ -446,7 +499,9 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(`❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`);
+            return ctx.reply(
+              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
           }
         }
         game.player2 = {
@@ -460,15 +515,18 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         saveDB();
         startTurnTimer(sock, ctx, groupId);
         await ctx.react("🔫");
-        const buttons = [{
-          name: "quick_reply",
-          display_text: "💥 Tarik Pelatuk",
-          id: `${prefix}roulette shoot`
-        }, {
-          name: "quick_reply",
-          display_text: "🔄 Putar Silinder (1x)",
-          id: `${prefix}roulette spin`
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            display_text: "💥 Tarik Pelatuk",
+            id: `${prefix}roulette shoot`
+          },
+          {
+            name: "quick_reply",
+            display_text: "🔄 Putar Silinder (1x)",
+            id: `${prefix}roulette spin`
+          }
+        ];
         const startDuelText = `Hi Survivors!
 Tantangan diterima! Duel Russian Roulette resmi dimulai.
 
@@ -487,11 +545,19 @@ Arahkan moncong revolver ke kepala dan tarik pelatuknya!
 
 _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         const canvasHtml = buildRouletteCanvasHtml(game, "DUEL STARTED", "16.7%");
-        const {
+        const { buffer, url } = await renderHtmlToImage(canvasHtml);
+        return await sendNeoxrRoulette(
+          sock,
+          ctx,
+          groupId,
+          startDuelText,
+          footerText,
+          buttons,
+          quotedMsg,
+          [game.player1.jid, game.player2.jid, game.turnJid],
           buffer,
           url
-        } = await renderHtmlToImage(canvasHtml);
-        return await sendNeoxrRoulette(sock, ctx, groupId, startDuelText, footerText, buttons, quotedMsg, [game.player1.jid, game.player2.jid, game.turnJid], buffer, url);
+        );
       }
       if (["shoot", "tembak", "dor"].includes(subCommand)) {
         if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
@@ -511,7 +577,8 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         }
         const game = app.db.roulette[groupId];
         if (game.status === "WAITING") {
-          if (game.player1.jid !== senderJid) return ctx.reply("❌ Hanya penantang yang berhak membatalkan tantangan.");
+          if (game.player1.jid !== senderJid)
+            return ctx.reply("❌ Hanya penantang yang berhak membatalkan tantangan.");
           delete app.db.roulette[groupId];
           saveDB();
           return ctx.reply("🛑 Tantangan duel roulette dibatalkan.");
@@ -547,7 +614,9 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(`❌ Saldo tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`);
+          return ctx.reply(
+            `❌ Saldo tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          );
         }
       }
       await ctx.react("🤠");
@@ -581,15 +650,18 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
           });
         }
       }, 60 * 1e3);
-      const buttons = [{
-        name: "quick_reply",
-        display_text: "⚔️ Terima Tantangan",
-        id: `${prefix}roulette join`
-      }, {
-        name: "quick_reply",
-        display_text: "❌ Batal",
-        id: `${prefix}roulette batal`
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Terima Tantangan",
+          id: `${prefix}roulette join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Batal",
+          id: `${prefix}roulette batal`
+        }
+      ];
       const inviteText = `Hi Survivors!
 Tantangan maut Russian Roulette telah dilemparkan!
 
@@ -603,12 +675,24 @@ Tantangan maut Russian Roulette telah dilemparkan!
 
 _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyawa!_`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildRouletteCanvasHtml(app.db.roulette[groupId], "WAITING OPPONENT", "16.7%");
-      const {
+      const canvasHtml = buildRouletteCanvasHtml(
+        app.db.roulette[groupId],
+        "WAITING OPPONENT",
+        "16.7%"
+      );
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      await sendNeoxrRoulette(
+        sock,
+        ctx,
+        groupId,
+        inviteText,
+        footerText,
+        buttons,
+        quotedMsg,
+        mentions,
         buffer,
         url
-      } = await renderHtmlToImage(canvasHtml);
-      await sendNeoxrRoulette(sock, ctx, groupId, inviteText, footerText, buttons, quotedMsg, mentions, buffer, url);
+      );
     } catch (e) {
       console.error("[ROULETTE ERROR]:", e);
       await ctx.react("❌");
@@ -624,9 +708,12 @@ async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
-    return ctx.reply(`⚠️ Bukan giliranmu! Saat ini giliran @${game.turnJid.split("@")[0]} memegang pistol.`, {
-      mentions: [game.turnJid]
-    });
+    return ctx.reply(
+      `⚠️ Bukan giliranmu! Saat ini giliran @${game.turnJid.split("@")[0]} memegang pistol.`,
+      {
+        mentions: [game.turnJid]
+      }
+    );
   }
   const isBullet = game.chambers[game.currentChamber];
   const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
@@ -636,10 +723,7 @@ async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
     saveDB();
     await ctx.react("💥");
     const canvasHtml = buildRouletteCanvasHtml(game, "BOOM! SHOT DEAD", "100%");
-    const {
-      buffer,
-      url
-    } = await renderHtmlToImage(canvasHtml);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const boomText = `Hi All!
 DUAAARRRRRRRRRR! Peluru tajam meletus! 💥💥
 
@@ -650,21 +734,34 @@ DUAAARRRRRRRRRR! Peluru tajam meletus! 💥💥
 └  ◦  *Pemenang Duel* : @${opponent.jid.split("@")[0]}
 
 _Peluru menembus kepala! Duel selesai._`;
-    return await handleGameOver(sock, ctx, groupId, game, opponent, currentPlayer, "shot", boomText, buffer, url);
+    return await handleGameOver(
+      sock,
+      ctx,
+      groupId,
+      game,
+      opponent,
+      currentPlayer,
+      "shot",
+      boomText,
+      buffer,
+      url
+    );
   }
   game.currentChamber += 1;
   const remainingSlots = 6 - game.currentChamber;
-  const nextChance = (1 / remainingSlots * 100).toFixed(1);
+  const nextChance = ((1 / remainingSlots) * 100).toFixed(1);
   game.turnJid = opponent.jid;
   game.expireTime = Date.now() + 45 * 1e3;
   saveDB();
   startTurnTimer(sock, ctx, groupId);
   await ctx.react("😅");
-  const buttons = [{
-    name: "quick_reply",
-    display_text: "💥 Tarik Pelatuk",
-    id: `${prefix}roulette shoot`
-  }];
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "💥 Tarik Pelatuk",
+      id: `${prefix}roulette shoot`
+    }
+  ];
   if (!opponent.hasSpun) {
     buttons.push({
       name: "quick_reply",
@@ -686,11 +783,19 @@ _Peluru menembus kepala! Duel selesai._`;
 👉 Revolver diserahkan ke: @${opponent.jid.split("@")[0]}
 _Ketuk tombol di bawah atau ketik "tembak" di chat!_`;
   const canvasHtml = buildRouletteCanvasHtml(game, "CLICK! EMPTY", `${nextChance}%`);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    safeText,
+    footerText,
+    buttons,
+    quotedMsg,
+    [currentPlayer.jid, opponent.jid],
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  return await sendNeoxrRoulette(sock, ctx, groupId, safeText, footerText, buttons, quotedMsg, [currentPlayer.jid, opponent.jid], buffer, url);
+  );
 }
 async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
   initDB();
@@ -716,11 +821,13 @@ async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
   }
   saveDB();
   await ctx.react("🔄");
-  const buttons = [{
-    name: "quick_reply",
-    display_text: "💥 Tarik Pelatuk Sekarang",
-    id: `${prefix}roulette shoot`
-  }];
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "💥 Tarik Pelatuk Sekarang",
+      id: `${prefix}roulette shoot`
+    }
+  ];
   const spinnerText = `Hi ${currentPlayer.name}!
 SREEEKKK...! Silinder revolver berhasil diputar ulang! 🔄
 
@@ -730,13 +837,21 @@ SREEEKKK...! Silinder revolver berhasil diputar ulang! 🔄
 └  ◦  *Posisi Peluru* : Diacak kembali di sisa ${remaining} slot
 
 _Silinder telah berhenti berputar. Pelatuk tetap harus ditarik!_`;
-  const chance = (1 / remaining * 100).toFixed(1);
+  const chance = ((1 / remaining) * 100).toFixed(1);
   const canvasHtml = buildRouletteCanvasHtml(game, "CYLINDER SPUN", `${chance}%`);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    spinnerText,
+    footerText,
+    buttons,
+    quotedMsg,
+    [currentPlayer.jid],
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  return await sendNeoxrRoulette(sock, ctx, groupId, spinnerText, footerText, buttons, quotedMsg, [currentPlayer.jid], buffer, url);
+  );
 }
 
 function startTurnTimer(sock, ctx, groupId) {
@@ -761,7 +876,18 @@ _Peserta kabur karena ketakutan. Kemenangan otomatis diberikan!_`;
     }
   }, 45 * 1e3);
 }
-async function handleGameOver(sock, ctx, groupId, game, winner, loser, reason, customHeader = "", imageBuffer = null, imageUrl = null) {
+async function handleGameOver(
+  sock,
+  ctx,
+  groupId,
+  game,
+  winner,
+  loser,
+  reason,
+  customHeader = "",
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
@@ -793,10 +919,23 @@ async function handleGameOver(sock, ctx, groupId, game, winner, loser, reason, c
 └  ◦  *Reward* : ${rewardMsg}
 
 _Ketik \`${prefix}roulette\` untuk menantang lawan baru!_`;
-  const buttons = [{
-    name: "quick_reply",
-    display_text: "🔁 Tantang Lagi",
-    id: `${prefix}roulette`
-  }];
-  return await sendNeoxrRoulette(sock, ctx, groupId, finalContent, footerText, buttons, null, [winner.jid, loser.jid], imageBuffer, imageUrl);
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "🔁 Tantang Lagi",
+      id: `${prefix}roulette`
+    }
+  ];
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    finalContent,
+    footerText,
+    buttons,
+    null,
+    [winner.jid, loser.jid],
+    imageBuffer,
+    imageUrl
+  );
 }

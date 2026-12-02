@@ -1,11 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  AIRich
-} from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { AIRich } from "../../core/serialize.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -28,9 +24,7 @@ export default {
       const targetChat = ctx.chat || ctx.id;
       const repoTarget = "AyGemuy/bot-wudysoft";
       const githubApiUrl = `https://api.github.com/repos/${repoTarget}`;
-      const {
-        data
-      } = await axios.get(githubApiUrl, {
+      const { data } = await axios.get(githubApiUrl, {
         headers: {
           "User-Agent": "WhatsApp-Bot-Client"
         },
@@ -48,13 +42,23 @@ export default {
       const repoSize = formatBytes((data.size || 0) * 1024);
       const license = data.license?.name || "MIT License";
       const ownerName = data.owner?.login || "AyGemuy";
-      const avatarUrl = data.owner?.avatar_url || app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
-      const updatedAt = data.updated_at ? new Date(data.updated_at).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-      }) : "Baru saja";
-      const rich = typeof sock?.airich === "function" ? sock.airich() : typeof ctx.aiRich === "function" ? ctx.aiRich() : new AIRich(sock);
+      const avatarUrl =
+        data.owner?.avatar_url ||
+        app.config?.media?.avatar ||
+        "https://files.catbox.moe/8ugr9a.jpg";
+      const updatedAt = data.updated_at
+        ? new Date(data.updated_at).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+          })
+        : "Baru saja";
+      const rich =
+        typeof sock?.airich === "function"
+          ? sock.airich()
+          : typeof ctx.aiRich === "function"
+            ? ctx.aiRich()
+            : new AIRich(sock);
       rich.setTitle(`✦ ${botName} • GitHub Repository ✦`);
       rich.addPost({
         title: `${repoFullName} 🚀`,
@@ -69,17 +73,20 @@ export default {
         shares_count: data.forks_count || 64,
         is_verified: true
       });
-      rich.addTable([
-        ["Info Repositori", "Keterangan"],
-        ["Bahasa", language],
-        ["Lisensi", license],
-        ["Branch", defaultBranch],
-        ["Stars", `${stars} ⭐`],
-        ["Forks", `${forks} 🍴`],
-        ["Watchers", `${watchers} 👁️`],
-        ["Issues", `${openIssues} ⚠️`],
-        ["Ukuran", repoSize]
-      ], "📊 Detail Statistik Repo");
+      rich.addTable(
+        [
+          ["Info Repositori", "Keterangan"],
+          ["Bahasa", language],
+          ["Lisensi", license],
+          ["Branch", defaultBranch],
+          ["Stars", `${stars} ⭐`],
+          ["Forks", `${forks} 🍴`],
+          ["Watchers", `${watchers} 👁️`],
+          ["Issues", `${openIssues} ⚠️`],
+          ["Ukuran", repoSize]
+        ],
+        "📊 Detail Statistik Repo"
+      );
       rich.addCode("bash", `git clone ${repoUrl}.git`);
       rich.addCopyAction(`git clone ${repoUrl}.git`, "📋 Salin Perintah Clone");
       rich.addFooterAction({
@@ -95,9 +102,16 @@ export default {
       await ctx.react("❌");
       const repoTarget = "AyGemuy/bot-wudysoft";
       const fallbackUrl = `https://github.com/${repoTarget}`;
-      await ctx.reply(`–  *S O U R C E  C O D E*\n\n` + `Source code bot ini dapat diakses secara publik melalui tautan GitHub:\n\n` + `┌  ◦  *Repo* : ${repoTarget}\n` + `└  ◦  *Link* : ${fallbackUrl}\n\n` + `_Ketik: \`git clone ${fallbackUrl}.git\` untuk mendownload project._`, {
-        quoted: msg
-      });
+      await ctx.reply(
+        `–  *S O U R C E  C O D E*\n\n` +
+          `Source code bot ini dapat diakses secara publik melalui tautan GitHub:\n\n` +
+          `┌  ◦  *Repo* : ${repoTarget}\n` +
+          `└  ◦  *Link* : ${fallbackUrl}\n\n` +
+          `_Ketik: \`git clone ${fallbackUrl}.git\` untuk mendownload project._`,
+        {
+          quoted: msg
+        }
+      );
     }
   }
 };

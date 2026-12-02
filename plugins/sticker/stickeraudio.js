@@ -12,7 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { proto } from "zapo-js";
-import { downloadMediaMessage, generateMessageIDV2, normalizeMessageContent } from "../../core/wa/index.js";
+import {
+  downloadMediaMessage,
+  generateMessageIDV2,
+  normalizeMessageContent
+} from "../../core/wa/index.js";
 import { writeExif } from "../../lib/exif.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 import { app } from "../../core/state.js";
@@ -23,16 +27,35 @@ const SESSION_TTL_MS = 60 * 1000;
 // Tanpa batas durasi: audio/stiker memakai durasi penuh sumber. Ukuran dijaga lewat kompresi adaptif, bukan pemotongan.
 const WEBP_TARGET_BYTES = 900 * 1024;
 // Tangga kompresi visual (fps, kualitas libwebp, ukuran sisi persegi). Dipakai dari sumber video APAPUN panjangnya.
-const VIDEO_LADDER = [[15, 70, 512], [10, 50, 512], [8, 35, 512], [8, 30, 448], [6, 25, 384], [5, 20, 320], [4, 15, 256], [3, 10, 192]];
+const VIDEO_LADDER = [
+  [15, 70, 512],
+  [10, 50, 512],
+  [8, 35, 512],
+  [8, 30, 448],
+  [6, 25, 384],
+  [5, 20, 320],
+  [4, 15, 256],
+  [3, 10, 192]
+];
 const sessions = (globalThis.__saudioSessions ||= new Map());
 
 /** Durasi sumber (detik) lewat ffprobe; null kalau gagal/tak diketahui (tetap diproses, cuma mulai dari tangga teratas). */
 export async function probeDurationSec(file) {
   try {
-    const { stdout } = await execFileAsync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file]);
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "default=noprint_wrappers=1:nokey=1",
+      file
+    ]);
     const n = parseFloat(stdout);
     return Number.isFinite(n) && n > 0 ? n : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -65,12 +88,25 @@ function cleanJid(jid = "") {
 const varint = n => {
   const out = [];
   let v = n >>> 0;
-  while (v > 127) { out.push((v & 127) | 128); v >>>= 7; }
+  while (v > 127) {
+    out.push((v & 127) | 128);
+    v >>>= 7;
+  }
   out.push(v);
   return Buffer.from(out);
 };
-const ld = (fieldNum, body) => Buffer.concat([varint((fieldNum << 3) | 2), varint(body.length), body]);
-const toRawBytes = val => (!val ? Buffer.alloc(0) : Buffer.isBuffer(val) ? val : val instanceof Uint8Array ? Buffer.from(val) : typeof val === "string" ? Buffer.from(val, "base64") : Buffer.alloc(0));
+const ld = (fieldNum, body) =>
+  Buffer.concat([varint((fieldNum << 3) | 2), varint(body.length), body]);
+const toRawBytes = val =>
+  !val
+    ? Buffer.alloc(0)
+    : Buffer.isBuffer(val)
+      ? val
+      : val instanceof Uint8Array
+        ? Buffer.from(val)
+        : typeof val === "string"
+          ? Buffer.from(val, "base64")
+          : Buffer.alloc(0);
 const enc = (Type, obj) => Buffer.from(Type.encode(obj).finish());
 
 /* ---------------- Hook encode zapo (idempotent, hanya untuk pesan bertanda) ---------------- */
@@ -95,34 +131,69 @@ export function installEncodeHook() {
   M.__saudioHooked = true;
 }
 
-function buildFutureProofAudioStickerBody({ stickerBase, audioBase, quoteContext, zapoInjectedContext, webpMeta, audioSeconds }) {
+function buildFutureProofAudioStickerBody({
+  stickerBase,
+  audioBase,
+  quoteContext,
+  zapoInjectedContext,
+  webpMeta,
+  audioSeconds
+}) {
   const { StickerMessage, AudioMessage } = proto.Message;
   const ContextInfo = proto.ContextInfo || proto.Message.ContextInfo;
   // ContextInfo.mediaDomainInfo = field 74 { mediaKeyDomain(1)=1, e2EeMediaKey(2)=mediaKey }
-  const mediaDomainInfo = key => ld(74, Buffer.concat([Buffer.from([0x08, 0x01]), ld(2, toRawBytes(key))]));
+  const mediaDomainInfo = key =>
+    ld(74, Buffer.concat([Buffer.from([0x08, 0x01]), ld(2, toRawBytes(key))]));
 
   const audioEncoded = enc(AudioMessage, {
-    url: audioBase.url, mimetype: "audio/ogg; codecs=opus", fileSha256: audioBase.fileSha256, fileEncSha256: audioBase.fileEncSha256,
-    fileLength: audioBase.fileLength, mediaKey: audioBase.mediaKey, directPath: audioBase.directPath,
-    mediaKeyTimestamp: audioBase.mediaKeyTimestamp, seconds: audioSeconds, ptt: true, waveform: audioBase.waveform
+    url: audioBase.url,
+    mimetype: "audio/ogg; codecs=opus",
+    fileSha256: audioBase.fileSha256,
+    fileEncSha256: audioBase.fileEncSha256,
+    fileLength: audioBase.fileLength,
+    mediaKey: audioBase.mediaKey,
+    directPath: audioBase.directPath,
+    mediaKeyTimestamp: audioBase.mediaKeyTimestamp,
+    seconds: audioSeconds,
+    ptt: true,
+    waveform: audioBase.waveform
   });
   const audioFullBytes = Buffer.concat([audioEncoded, ld(17, mediaDomainInfo(audioBase.mediaKey))]);
 
   const mergedContext = { ...(zapoInjectedContext || {}), ...(quoteContext || {}) };
   delete mergedContext.mediaDomainInfo;
   delete mergedContext.experienceIds;
-  const baseContextBytes = Object.keys(mergedContext).length && ContextInfo ? enc(ContextInfo, mergedContext) : Buffer.alloc(0);
+  const baseContextBytes =
+    Object.keys(mergedContext).length && ContextInfo
+      ? enc(ContextInfo, mergedContext)
+      : Buffer.alloc(0);
 
   const stickerEncoded = enc(StickerMessage, {
-    url: stickerBase.url, fileSha256: stickerBase.fileSha256, fileEncSha256: stickerBase.fileEncSha256, mediaKey: stickerBase.mediaKey,
-    mimetype: "image/webp", height: webpMeta.height, width: webpMeta.width, directPath: stickerBase.directPath,
-    fileLength: stickerBase.fileLength, mediaKeyTimestamp: stickerBase.mediaKeyTimestamp, isAnimated: webpMeta.isAnimated,
+    url: stickerBase.url,
+    fileSha256: stickerBase.fileSha256,
+    fileEncSha256: stickerBase.fileEncSha256,
+    mediaKey: stickerBase.mediaKey,
+    mimetype: "image/webp",
+    height: webpMeta.height,
+    width: webpMeta.width,
+    directPath: stickerBase.directPath,
+    fileLength: stickerBase.fileLength,
+    mediaKeyTimestamp: stickerBase.mediaKeyTimestamp,
+    isAnimated: webpMeta.isAnimated,
     stickerSentTs: Date.now()
   });
   // StickerMessage.contextInfo (17) = baseContext + mediaDomainInfo (74) + experienceIds [13001, 13007] (82)
-  const stickerContextBytes = Buffer.concat([baseContextBytes, mediaDomainInfo(stickerBase.mediaKey), ld(82, Buffer.concat([varint(13001), varint(13007)]))]);
+  const stickerContextBytes = Buffer.concat([
+    baseContextBytes,
+    mediaDomainInfo(stickerBase.mediaKey),
+    ld(82, Buffer.concat([varint(13001), varint(13007)]))
+  ]);
   // StickerMessage.audioMessage = field 26
-  const stickerFullBytes = Buffer.concat([stickerEncoded, ld(17, stickerContextBytes), ld(26, audioFullBytes)]);
+  const stickerFullBytes = Buffer.concat([
+    stickerEncoded,
+    ld(17, stickerContextBytes),
+    ld(26, audioFullBytes)
+  ]);
   // FutureProofMessage.message (1) -> Message.stickerMessage (26)
   return ld(1, ld(26, stickerFullBytes));
 }
@@ -130,16 +201,17 @@ function buildFutureProofAudioStickerBody({ stickerBase, audioBase, quoteContext
 export function hasAudioStickerWireTags(encodedBytes) {
   if (!encodedBytes || encodedBytes.length < 10) return false;
   const buf = Buffer.from(encodedBytes);
-  return buf.indexOf(Buffer.from([0xb2, 0x08])) !== -1 && buf.indexOf(Buffer.from([0xd2, 0x01])) !== -1;
+  return (
+    buf.indexOf(Buffer.from([0xb2, 0x08])) !== -1 && buf.indexOf(Buffer.from([0xd2, 0x01])) !== -1
+  );
 }
 
 /* ---------------- Deteksi & Unduh Semua Media ---------------- */
 
 function unwrapMessage(rawMsg) {
   if (!rawMsg || typeof rawMsg !== "object") return null;
-  let current = typeof normalizeMessageContent === "function"
-    ? normalizeMessageContent(rawMsg)
-    : rawMsg;
+  let current =
+    typeof normalizeMessageContent === "function" ? normalizeMessageContent(rawMsg) : rawMsg;
 
   for (let i = 0; i < 5 && current; i++) {
     if (current.viewOnceMessage?.message) {
@@ -329,22 +401,22 @@ function parseWebpMeta(buffer, fallbackAnimated = false) {
   const chunk = buffer.subarray(12, 16).toString("ascii");
   if (chunk === "VP8 ") {
     return {
-      width: (buffer.readUInt16LE(26) & 0x3fff) || 512,
-      height: (buffer.readUInt16LE(28) & 0x3fff) || 512,
+      width: buffer.readUInt16LE(26) & 0x3fff || 512,
+      height: buffer.readUInt16LE(28) & 0x3fff || 512,
       isAnimated: false
     };
   }
   if (chunk === "VP8L") {
     return {
-      width: (1 + (buffer[21] | ((buffer[22] & 0x3f) << 8))) || 512,
-      height: (1 + ((buffer[22] >> 6) | (buffer[23] << 2) | ((buffer[24] & 0x0f) << 10))) || 512,
+      width: 1 + (buffer[21] | ((buffer[22] & 0x3f) << 8)) || 512,
+      height: 1 + ((buffer[22] >> 6) | (buffer[23] << 2) | ((buffer[24] & 0x0f) << 10)) || 512,
       isAnimated: false
     };
   }
   if (chunk === "VP8X") {
     return {
-      width: (1 + buffer.readUIntLE(24, 3)) || 512,
-      height: (1 + buffer.readUIntLE(27, 3)) || 512,
+      width: 1 + buffer.readUIntLE(24, 3) || 512,
+      height: 1 + buffer.readUIntLE(27, 3) || 512,
       isAnimated: (buffer[20] & 2) !== 0
     };
   }
@@ -359,8 +431,7 @@ function injectWebpExifFallback(webpBuf, packname, author) {
     emojis: ["🔊"]
   };
   const exifAttr = Buffer.from([
-    0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00,
-    0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00,
+    0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x16, 0x00, 0x00, 0x00
   ]);
   const jsonBuf = Buffer.from(JSON.stringify(json), "utf8");
@@ -455,11 +526,16 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
       }
       await execFileAsync("ffmpeg", [
         "-y",
-        "-i", tmpIn,
-        "-vf", vfScale,
-        "-c:v", "libwebp",
-        "-lossless", "0",
-        "-q:v", "80",
+        "-i",
+        tmpIn,
+        "-vf",
+        vfScale,
+        "-c:v",
+        "libwebp",
+        "-lossless",
+        "0",
+        "-q:v",
+        "80",
         "-an",
         tmpOut
       ]);
@@ -475,13 +551,20 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
       for (const [fps, q, size] of VIDEO_LADDER.slice(start)) {
         await execFileAsync("ffmpeg", [
           "-y",
-          "-i", tmpIn,
-          "-vf", `fps=${fps},${vfScale.replaceAll("512", String(size))}`,
-          "-c:v", "libwebp",
-          "-compression_level", "4",
-          "-q:v", String(q),
-          "-loop", "0",
-          "-vsync", "0",
+          "-i",
+          tmpIn,
+          "-vf",
+          `fps=${fps},${vfScale.replaceAll("512", String(size))}`,
+          "-c:v",
+          "libwebp",
+          "-compression_level",
+          "4",
+          "-q:v",
+          String(q),
+          "-loop",
+          "0",
+          "-vsync",
+          "0",
           "-an",
           tmpOut
         ]);
@@ -495,11 +578,16 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
 
     await execFileAsync("ffmpeg", [
       "-y",
-      "-i", tmpIn,
-      "-vf", vfScale,
-      "-c:v", "libwebp",
-      "-lossless", "0",
-      "-q:v", "80",
+      "-i",
+      tmpIn,
+      "-vf",
+      vfScale,
+      "-c:v",
+      "libwebp",
+      "-lossless",
+      "0",
+      "-q:v",
+      "80",
       "-an",
       tmpOut
     ]);
@@ -521,20 +609,32 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
 
     const args = [
       "-y",
-      "-i", tmpIn,
+      "-i",
+      tmpIn,
       ...(isFromVideo ? ["-map", "0:a:0"] : []),
       "-vn",
-      "-map_metadata", "-1",
-      "-af", "aresample=48000:async=1:first_pts=0",
-      "-c:a", "libopus",
-      "-b:a", "48k",
-      "-vbr", "on",
-      "-compression_level", "10",
-      "-ac", "1",
-      "-ar", "48000",
-      "-application", "audio",
-      "-avoid_negative_ts", "make_zero",
-      "-f", "ogg",
+      "-map_metadata",
+      "-1",
+      "-af",
+      "aresample=48000:async=1:first_pts=0",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "48k",
+      "-vbr",
+      "on",
+      "-compression_level",
+      "10",
+      "-ac",
+      "1",
+      "-ar",
+      "48000",
+      "-application",
+      "audio",
+      "-avoid_negative_ts",
+      "make_zero",
+      "-f",
+      "ogg",
       tmpOut
     ];
 
@@ -576,12 +676,44 @@ export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, qu
   installEncodeHook();
   const nowSec = Math.floor(Date.now() / 1000);
   const finalSeconds = Math.max(1, Math.round(seconds || audio.seconds || 5));
-  const waveform = audio.waveform?.length ? audio.waveform : Buffer.from(Array.from({ length: 64 }, (_, i) => 18 + (audio.__sample?.[(i * 19 + 7) % audio.__sample.length] ?? i * 7) % 76));
-  const stickerBase = { ...sticker, mimetype: "image/webp", mediaKeyTimestamp: sticker.mediaKeyTimestamp ?? nowSec };
-  const audioBase = { ...audio, mimetype: "audio/ogg; codecs=opus", ptt: true, seconds: finalSeconds, waveform, mediaKeyTimestamp: audio.mediaKeyTimestamp ?? nowSec };
-  const builder = captured => buildFutureProofAudioStickerBody({ stickerBase, audioBase, quoteContext, zapoInjectedContext: captured?.contextInfo, webpMeta, audioSeconds: finalSeconds });
+  const waveform = audio.waveform?.length
+    ? audio.waveform
+    : Buffer.from(
+        Array.from(
+          { length: 64 },
+          (_, i) => 18 + ((audio.__sample?.[(i * 19 + 7) % audio.__sample.length] ?? i * 7) % 76)
+        )
+      );
+  const stickerBase = {
+    ...sticker,
+    mimetype: "image/webp",
+    mediaKeyTimestamp: sticker.mediaKeyTimestamp ?? nowSec
+  };
+  const audioBase = {
+    ...audio,
+    mimetype: "audio/ogg; codecs=opus",
+    ptt: true,
+    seconds: finalSeconds,
+    waveform,
+    mediaKeyTimestamp: audio.mediaKeyTimestamp ?? nowSec
+  };
+  const builder = captured =>
+    buildFutureProofAudioStickerBody({
+      stickerBase,
+      audioBase,
+      quoteContext,
+      zapoInjectedContext: captured?.contextInfo,
+      webpMeta,
+      audioSeconds: finalSeconds
+    });
   const message = {
-    stickerMessage: { ...stickerBase, width: webpMeta.width, height: webpMeta.height, isAnimated: webpMeta.isAnimated, ...(quoteContext ? { contextInfo: quoteContext } : {}) },
+    stickerMessage: {
+      ...stickerBase,
+      width: webpMeta.width,
+      height: webpMeta.height,
+      isAnimated: webpMeta.isAnimated,
+      ...(quoteContext ? { contextInfo: quoteContext } : {})
+    },
     messageContextInfo: { messageSecret: randomBytes(32) }
   };
   Object.defineProperty(message, BUILDER, { value: builder, enumerable: true });
@@ -590,7 +722,15 @@ export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, qu
 
 async function uploadMedia(client, buffer, type, mimetype) {
   const up = await client.message.upload(buffer, { type, mimetype });
-  return { url: up.url, directPath: up.directPath, mediaKey: up.mediaKey, fileSha256: up.fileSha256, fileEncSha256: up.fileEncSha256, fileLength: up.fileLength, mediaKeyTimestamp: up.mediaKeyTimestamp };
+  return {
+    url: up.url,
+    directPath: up.directPath,
+    mediaKey: up.mediaKey,
+    fileSha256: up.fileSha256,
+    fileEncSha256: up.fileEncSha256,
+    fileLength: up.fileLength,
+    mediaKeyTimestamp: up.mediaKeyTimestamp
+  };
 }
 
 async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf, fallbackSeconds) {
@@ -607,15 +747,29 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 
   const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
   const qParticipant = quotedMsg?.key?.participant || (ctx.isGroup ? ctx.sender : undefined);
-  const quoteContext = quotedMsg?.key?.id && quotedMsg?.message
-    ? { stanzaId: quotedMsg.key.id, ...(qParticipant ? { participant: cleanJid(qParticipant) } : {}), quotedMessage: quotedMsg.message }
-    : undefined;
+  const quoteContext =
+    quotedMsg?.key?.id && quotedMsg?.message
+      ? {
+          stanzaId: quotedMsg.key.id,
+          ...(qParticipant ? { participant: cleanJid(qParticipant) } : {}),
+          quotedMessage: quotedMsg.message
+        }
+      : undefined;
 
-  const message = buildAudioStickerMessage({ sticker, audio, webpMeta, seconds: fallbackSeconds, quoteContext });
+  const message = buildAudioStickerMessage({
+    sticker,
+    audio,
+    webpMeta,
+    seconds: fallbackSeconds,
+    quoteContext
+  });
   const verify = proto.Message.encode(message).finish();
-  if (!hasAudioStickerWireTags(verify)) throw new Error("Verifikasi wire protobuf gagal: tag 1074/210 tidak ditemukan.");
+  if (!hasAudioStickerWireTags(verify))
+    throw new Error("Verifikasi wire protobuf gagal: tag 1074/210 tidak ditemukan.");
 
-  const to = String(targetChat).includes("@") ? targetChat : `${String(targetChat).replace(/\D/g, "")}@s.whatsapp.net`;
+  const to = String(targetChat).includes("@")
+    ? targetChat
+    : `${String(targetChat).replace(/\D/g, "")}@s.whatsapp.net`;
   const id = generateMessageIDV2(sock?.user?.id || to);
   await client.message.send(to, message, { id });
 }
@@ -625,13 +779,16 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 export default {
   name: "stickeraudio",
   aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick", "asticker"],
-  description: "Membuat stiker bersuara dari semua media (video: otomatis pakai suaranya; foto/stiker: reply audio)",
+  description:
+    "Membuat stiker bersuara dari semua media (video: otomatis pakai suaranya; foto/stiker: reply audio)",
   category: "Sticker",
   limit: true,
-  example: "1. Reply foto/stiker/video dengan .stickeraudio\n2. Reply VN/audio dengan .stickeraudio",
+  example:
+    "1. Reply foto/stiker/video dengan .stickeraudio\n2. Reply VN/audio dengan .stickeraudio",
   execute: async (sock, ctx, msg) => {
     const targetChat = ctx.chat || ctx.id || msg?.key?.remoteJid;
-    const sender = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;
+    const sender =
+      ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;
     const sessionKey = `${targetChat}:${sender}`;
     const session = sessions.get(sessionKey);
 
@@ -676,23 +833,23 @@ export default {
         if (session) {
           return await ctx.reply(
             `⏳ *Sesi Audio Sticker masih aktif!*\n\n` +
-            `Sekarang *reply Voice Note / audio / video* dengan *${cmd}*.\n` +
-            `Batalkan dengan *${cmd} batal*`
+              `Sekarang *reply Voice Note / audio / video* dengan *${cmd}*.\n` +
+              `Batalkan dengan *${cmd} batal*`
           );
         }
 
         return await ctx.reply(
           `–  *S T I C K E R   A U D I O*\n\n` +
-          `Support semua media *(Foto, Stiker, GIF, Video, PTV, Dokumen, VN & Audio)*.\n\n` +
-          `*Cara Penggunaan:*\n` +
-          `🎬 *Video/PTV* : reply dengan *${cmd}* → langsung jadi stiker bersuara (pakai suara video itu sendiri)\n` +
-          `1️⃣ *Foto / stiker* : reply (atau kirim) dengan *${cmd}*\n` +
-          `2️⃣ Kemudian reply *Voice Note / audio / video* dengan *${cmd}*\n\n` +
-          `*Opsi Tambahan:*\n` +
-          `• Custom Pack : *${cmd} Pack|Author*\n` +
-          `• Crop 1:1 : *${cmd} --crop*\n` +
-          `• Video, audio sendiri : *${cmd} --mute* lalu reply audionya\n` +
-          `• Batal Sesi : *${cmd} batal*`
+            `Support semua media *(Foto, Stiker, GIF, Video, PTV, Dokumen, VN & Audio)*.\n\n` +
+            `*Cara Penggunaan:*\n` +
+            `🎬 *Video/PTV* : reply dengan *${cmd}* → langsung jadi stiker bersuara (pakai suara video itu sendiri)\n` +
+            `1️⃣ *Foto / stiker* : reply (atau kirim) dengan *${cmd}*\n` +
+            `2️⃣ Kemudian reply *Voice Note / audio / video* dengan *${cmd}*\n\n` +
+            `*Opsi Tambahan:*\n` +
+            `• Custom Pack : *${cmd} Pack|Author*\n` +
+            `• Crop 1:1 : *${cmd} --crop*\n` +
+            `• Video, audio sendiri : *${cmd} --mute* lalu reply audionya\n` +
+            `• Batal Sesi : *${cmd} batal*`
         );
       }
 
@@ -728,7 +885,7 @@ export default {
       if (!session && media.role === "audio") {
         return await ctx.reply(
           `❌ Belum ada media visual yang disimpan.\n\n` +
-          `Silakan *reply foto, stiker, atau video* terlebih dahulu dengan *${cmd}*, lalu baru reply audionya!`
+            `Silakan *reply foto, stiker, atau video* terlebih dahulu dengan *${cmd}*, lalu baru reply audionya!`
         );
       }
 
@@ -737,7 +894,7 @@ export default {
 
       const hasCrop = /(?:^|\s)--crop(?:\s|$)/i.test(rawQuery);
       const cleanMetaText = rawQuery.replace(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
-      const [rawPack, rawAuthor] = cleanMetaText.split("|").map((v) => v.trim());
+      const [rawPack, rawAuthor] = cleanMetaText.split("|").map(v => v.trim());
 
       const visualRawBuf = await media.download();
       if (!Buffer.isBuffer(visualRawBuf) || visualRawBuf.length === 0) {
@@ -761,7 +918,15 @@ export default {
         }
         if (own?.audioBuf) {
           clearSession(sessionKey);
-          await sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, own.audioBuf, own.seconds || media.seconds);
+          await sendAudioSticker(
+            sock,
+            ctx,
+            msg,
+            stickerBuf,
+            isAnimated,
+            own.audioBuf,
+            own.seconds || media.seconds
+          );
           await ctx.react("✅");
           return;
         }
@@ -770,13 +935,15 @@ export default {
       clearSession(sessionKey);
       const timer = setTimeout(() => {
         if (sessions.delete(sessionKey)) {
-          sock.sendMessage(
-            targetChat,
-            {
-              text: `⌛ Sesi Audio Sticker berakhir. Reply ulang media dengan *${cmd}* untuk memulai lagi.`
-            },
-            { quoted: msg }
-          ).catch(() => {});
+          sock
+            .sendMessage(
+              targetChat,
+              {
+                text: `⌛ Sesi Audio Sticker berakhir. Reply ulang media dengan *${cmd}* untuk memulai lagi.`
+              },
+              { quoted: msg }
+            )
+            .catch(() => {});
         }
       }, SESSION_TTL_MS);
 
@@ -790,14 +957,15 @@ export default {
 
       await ctx.react("✅");
 
-      const videoHint = media.role === "video"
-        ? `\n💡 _Atau ketik *${cmd} auto* untuk memakai suara asli dari video ini._`
-        : "";
+      const videoHint =
+        media.role === "video"
+          ? `\n💡 _Atau ketik *${cmd} auto* untuk memakai suara asli dari video ini._`
+          : "";
 
       return await ctx.reply(
         `✅ *Media visual tersimpan!* (aktif 60 detik)\n\n` +
-        `Sekarang *reply Voice Note / audio / video* dengan *${cmd}* untuk menjadikannya stiker bersuara.${videoHint}\n` +
-        `Ketik *${cmd} batal* untuk membatalkan.`
+          `Sekarang *reply Voice Note / audio / video* dengan *${cmd}* untuk menjadikannya stiker bersuara.${videoHint}\n` +
+          `Ketik *${cmd} batal* untuk membatalkan.`
       );
     } catch (e) {
       console.error("[STICKERAUDIO ERROR]", e);
@@ -806,6 +974,5 @@ export default {
     }
   }
 };
-
 
 export const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };

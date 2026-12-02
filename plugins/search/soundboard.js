@@ -1,10 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 
 function parseFlags(input = "") {
   const flags = {};
@@ -24,7 +22,10 @@ function parseFlags(input = "") {
     if (["related", "rel", "r"].includes(lowerKey)) key = "related";
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -53,23 +54,20 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["soundboard", "sb", "sboard", "mysoundboard"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["soundboard", "sb", "sboard", "mysoundboard"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const soundId = flags.id || null;
       if (soundId) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.get(API_URL, {
+        const { data: res } = await axios.get(API_URL, {
           params: {
             action: "detail",
             id: soundId
@@ -91,30 +89,44 @@ export default {
         const views = formatNumber(sound.views);
         const likes = formatNumber(sound.likes_count);
         const favorites = formatNumber(sound.favorites_count);
-        const caption = `🔊 *SOUNDBOARD DETAIL*\n\n` + `• *Judul:* ${title}\n` + `• *Kategori:* ${category}\n` + `• *Dilihat:* ${views} kali\n` + `• *Disukai:* ${likes} orang\n` + `• *Favorit:* ${favorites}\n` + `• *ID:* \`${sound.id}\`\n\n` + `_Memutar audio..._`;
-        await sock.sendMessage(ctx.id, {
-          text: caption
-        }, {
-          quoted: quotedMsg
-        });
-        await sock.sendMessage(ctx.id, {
-          audio: {
-            url: soundAudio
+        const caption =
+          `🔊 *SOUNDBOARD DETAIL*\n\n` +
+          `• *Judul:* ${title}\n` +
+          `• *Kategori:* ${category}\n` +
+          `• *Dilihat:* ${views} kali\n` +
+          `• *Disukai:* ${likes} orang\n` +
+          `• *Favorit:* ${favorites}\n` +
+          `• *ID:* \`${sound.id}\`\n\n` +
+          `_Memutar audio..._`;
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: caption
           },
-          mimetype: "audio/mpeg",
-          fileName: `${title}.mp3`,
-          ptt: false
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: {
+              url: soundAudio
+            },
+            mimetype: "audio/mpeg",
+            fileName: `${title}.mp3`,
+            ptt: false
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       if (flags.categories) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.get(API_URL, {
+        const { data: res } = await axios.get(API_URL, {
           params: {
             action: "categories"
           },
@@ -130,24 +142,46 @@ export default {
           description: `Lihat suara kategori ${c.name}`,
           id: `${prefix}soundboard --category ${c.id}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 Pilih Kategori",
-            sections: [{
-              title: "KATEGORI SOUNDBOARD",
-              rows: catRows
-            }]
-          })
-        }];
-        await ctx.sendCta(`📂 *DAFTAR KATEGORI SOUNDBOARD*\n\nTersedia *${catList.length}* kategori efek suara. Pilih kategori di bawah:`, `${botName} • Soundboard Categories`, buttons, {
-          quoted: quotedMsg
-        });
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 Pilih Kategori",
+              sections: [
+                {
+                  title: "KATEGORI SOUNDBOARD",
+                  rows: catRows
+                }
+              ]
+            })
+          }
+        ];
+        await ctx.sendCta(
+          `📂 *DAFTAR KATEGORI SOUNDBOARD*\n\nTersedia *${catList.length}* kategori efek suara. Pilih kategori di bawah:`,
+          `${botName} • Soundboard Categories`,
+          buttons,
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       if (!rawText && !flags.trending && !flags.new && !flags.category && !flags.related) {
-        return ctx.reply(`🔊 *SOUNDBOARD MEME & SFX PLAYER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari suara: \`${prefix}soundboard bruh\`\n` + `  👉 Putar suara: \`${prefix}soundboard --id 8277\`\n\n` + `• *Kategori & Filter Cepat:*\n` + `  👉 \`${prefix}soundboard --trending\`\n` + `  👉 \`${prefix}soundboard --new\`\n` + `  👉 \`${prefix}soundboard --categories\`\n` + `  👉 \`${prefix}soundboard --category 914\` (Kategori Memes)\n` + `  👉 \`${prefix}soundboard --related 11961\` (Suara terkait)\n\n` + `• *Opsi Flags:*\n` + `  • \`--page <nomor>\` (Navigasi halaman)`);
+        return ctx.reply(
+          `🔊 *SOUNDBOARD MEME & SFX PLAYER*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari suara: \`${prefix}soundboard bruh\`\n` +
+            `  👉 Putar suara: \`${prefix}soundboard --id 8277\`\n\n` +
+            `• *Kategori & Filter Cepat:*\n` +
+            `  👉 \`${prefix}soundboard --trending\`\n` +
+            `  👉 \`${prefix}soundboard --new\`\n` +
+            `  👉 \`${prefix}soundboard --categories\`\n` +
+            `  👉 \`${prefix}soundboard --category 914\` (Kategori Memes)\n` +
+            `  👉 \`${prefix}soundboard --related 11961\` (Suara terkait)\n\n` +
+            `• *Opsi Flags:*\n` +
+            `  • \`--page <nomor>\` (Navigasi halaman)`
+        );
       }
       await ctx.react("⏳");
       let actionType = "trending";
@@ -167,9 +201,7 @@ export default {
       } else if (flags.trending) {
         actionType = "trending";
       }
-      const {
-        data: res
-      } = await axios.get(API_URL, {
+      const { data: res } = await axios.get(API_URL, {
         params: {
           action: actionType,
           page: page,
@@ -195,36 +227,52 @@ export default {
           id: `${prefix}soundboard --id ${s.id}`
         };
       });
-      const navRows = [{
-        title: "🔥 Trending Sounds",
-        description: "Daftar sound yang sedang populer",
-        id: `${prefix}soundboard --trending`
-      }, {
-        title: "🆕 Suara Baru",
-        description: "Soundboard rilis terbaru",
-        id: `${prefix}soundboard --new`
-      }, {
-        title: "📂 Daftar Kategori",
-        description: "Jelajahi seluruh kategori",
-        id: `${prefix}soundboard --categories`
-      }];
-      const sections = [{
-        title: `🔊 DAFTAR SOUND (Hal ${page})`,
-        rows: soundRows
-      }, {
-        title: "📂 MENU KATEGORI",
-        rows: navRows
-      }];
-      const filterTitle = queryParam.query ? `Cari: "${queryParam.query}"` : `Kategori: ${actionType.toUpperCase()}`;
-      const bodyText = `🔊 *SOUNDBOARD EXPLORER*\n\n` + `• *Filter:* ${filterTitle}\n` + `• *Total Suara:* ${formatNumber(totalCount)}\n` + `• *Halaman:* ${page}\n\n` + `_Pilih suara pada list di bawah untuk memutar audio!_`;
+      const navRows = [
+        {
+          title: "🔥 Trending Sounds",
+          description: "Daftar sound yang sedang populer",
+          id: `${prefix}soundboard --trending`
+        },
+        {
+          title: "🆕 Suara Baru",
+          description: "Soundboard rilis terbaru",
+          id: `${prefix}soundboard --new`
+        },
+        {
+          title: "📂 Daftar Kategori",
+          description: "Jelajahi seluruh kategori",
+          id: `${prefix}soundboard --categories`
+        }
+      ];
+      const sections = [
+        {
+          title: `🔊 DAFTAR SOUND (Hal ${page})`,
+          rows: soundRows
+        },
+        {
+          title: "📂 MENU KATEGORI",
+          rows: navRows
+        }
+      ];
+      const filterTitle = queryParam.query
+        ? `Cari: "${queryParam.query}"`
+        : `Kategori: ${actionType.toUpperCase()}`;
+      const bodyText =
+        `🔊 *SOUNDBOARD EXPLORER*\n\n` +
+        `• *Filter:* ${filterTitle}\n` +
+        `• *Total Suara:* ${formatNumber(totalCount)}\n` +
+        `• *Halaman:* ${page}\n\n` +
+        `_Pilih suara pada list di bawah untuk memutar audio!_`;
       const footerText = `${botName} • Soundboard Cloud`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🔊 Pilih & Putar (${soundRows.length})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🔊 Pilih & Putar (${soundRows.length})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}soundboard`;
       if (actionType === "sounds") baseCmd += ` --search "${queryParam.query}"`;
       else if (actionType === "category") baseCmd += ` --category ${queryParam.id}`;

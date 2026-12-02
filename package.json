@@ -19,7 +19,9 @@
     "test:stickeraudio": "node test/stickeraudio.mjs",
     "test:menu": "node test/menu.mjs",
     "test:versi": "node test/versi.mjs",
-    "test:buttons": "node test/buttons.mjs"
+    "test:buttons": "node test/buttons.mjs",
+    "beautify": "prettier --write \"**/*.{js,mjs,cjs}\" --log-level warn",
+    "beautify:check": "prettier --check \"**/*.{js,mjs,cjs}\""
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -50,7 +52,8 @@
   },
   "devDependencies": {
     "@zapo-js/fake-server": "^1.3.1",
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1"
   },
   "engines": {
     "node": ">=20"

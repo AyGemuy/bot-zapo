@@ -1,16 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 export default {
   name: "sticker-search",
   aliases: ["stickersearch", "ssearch"],
@@ -23,30 +15,48 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const query = (ctx.query || ctx.args?.join(" ") || "").trim();
     if (!query) {
-      const helpText = `– *S T I C K E R  S E A R C H*\n\n` + `┌ ◦ *Usage* : ${prefix}stickersearch <query>\n` + `└ ◦ *Example* : ${prefix}stickersearch cat\n\n` + `${footer}`;
+      const helpText =
+        `– *S T I C K E R  S E A R C H*\n\n` +
+        `┌ ◦ *Usage* : ${prefix}stickersearch <query>\n` +
+        `└ ◦ *Example* : ${prefix}stickersearch cat\n\n` +
+        `${footer}`;
       return ctx.reply(helpText);
     }
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const res = await axios.post("https://api.siputzx.my.id/api/sticker/combot-search", {
-        q: query,
-        page: 1
-      }, {
-        headers: {
-          "Content-Type": "application/json"
+      const res = await axios.post(
+        "https://api.siputzx.my.id/api/sticker/combot-search",
+        {
+          q: query,
+          page: 1
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json"
+          },
+          timeout: 3e4
+        }
+      );
       const data = res.data?.data?.results;
       if (!data || !data.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Stiker tidak ditemukan\n` + `└ ◦ *Query* : "${query}"\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Stiker tidak ditemukan\n` +
+            `└ ◦ *Query* : "${query}"\n\n` +
+            `${footer}`
+        );
       }
       const pack = data[Math.floor(Math.random() * data.length)];
       const stickerUrls = pack.sticker_urls || [];
       if (!stickerUrls.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Pack stiker kosong\n` + `└ ◦ *Info* : Tidak ada item stiker di dalam pack tersebut.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Pack stiker kosong\n` +
+            `└ ◦ *Info* : Tidak ada item stiker di dalam pack tersebut.\n\n` +
+            `${footer}`
+        );
       }
       const authorName = app.config?.author?.name || "Combot Search";
       const packTitle = pack.title || `${query.toUpperCase()} Pack`;
@@ -56,7 +66,8 @@ export default {
           const r = await axios.get(stickerUrls[i], {
             responseType: "arraybuffer",
             headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+              "User-Agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
             },
             timeout: 2e4
           });
@@ -67,7 +78,11 @@ export default {
             categories: ["✨"]
           };
           const webpBuffer = await writeExif(rawBuffer, exif).catch(async () => {
-            return await writeExifVid(rawBuffer, exif) || await writeExifImg(rawBuffer, exif) || rawBuffer;
+            return (
+              (await writeExifVid(rawBuffer, exif)) ||
+              (await writeExifImg(rawBuffer, exif)) ||
+              rawBuffer
+            );
           });
           downloadedStickers.push({
             buffer: webpBuffer,
@@ -79,7 +94,12 @@ export default {
       }
       if (!downloadedStickers.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal mengunduh stiker\n` + `└ ◦ *Info* : Berkas gambar stiker gagal diunduh dari server.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal mengunduh stiker\n` +
+            `└ ◦ *Info* : Berkas gambar stiker gagal diunduh dari server.\n\n` +
+            `${footer}`
+        );
       }
       await stickerPack(sock, ctx.id, downloadedStickers, {
         name: packTitle,
@@ -92,7 +112,12 @@ export default {
       console.error("[StickerSearch Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.response?.data?.message || error.message;
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "stickersearch"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "stickersearch"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

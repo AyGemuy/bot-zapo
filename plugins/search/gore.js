@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
@@ -13,7 +11,8 @@ const CONFIG = {
   },
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36"
 };
 const goreCache = new Map();
 
@@ -36,7 +35,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -71,13 +73,7 @@ async function fetchBuffer(url) {
   });
   return Buffer.from(res.data);
 }
-async function callGoreApi({
-  version = "v1",
-  action = "home",
-  query = "",
-  url = "",
-  page = 1
-}) {
+async function callGoreApi({ version = "v1", action = "home", query = "", url = "", page = 1 }) {
   const endpoint = CONFIG.ENDPOINTS[version] || CONFIG.ENDPOINTS.v1;
   const headers = {
     "Content-Type": "application/json",
@@ -86,15 +82,15 @@ async function callGoreApi({
   const payload = {
     action: action,
     page: page,
-    ...query && {
+    ...(query && {
       query: query,
       q: query,
       keyword: query
-    },
-    ...url && {
+    }),
+    ...(url && {
       url: url,
       slug: url
-    }
+    })
   };
   const res = await axios.post(endpoint, payload, {
     headers: headers,
@@ -122,7 +118,10 @@ async function callGoreApi({
     raw: resData,
     version: version,
     items: normalizedItems,
-    detail: !Array.isArray(resData?.result) && typeof resData?.result === "object" ? resData.result : resData
+    detail:
+      !Array.isArray(resData?.result) && typeof resData?.result === "object"
+        ? resData.result
+        : resData
   };
 }
 export default {
@@ -131,59 +130,81 @@ export default {
   description: "Cari & tonton video dari berbagai versi API Gore Wudysoft (v1, v2, v3, v4)",
   category: "Search",
   limit: true,
-  example: "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
+  example:
+    "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["gore", "seegore", "xgore", "gorecenter", "alivegore"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["gore", "seegore", "xgore", "gorecenter", "alivegore"].some(a => firstWord.endsWith(a))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const targetQuery = cleanPrompt || flags.url;
       const selectedVer = resolveVersion(flags.version);
-      if (targetQuery && !selectedVer && !flags.url && !targetQuery.startsWith("http") && flags.index === undefined && !flags.home) {
-        const versionRows = [{
-          title: "SeeGore Engine (v1)",
-          id: `${prefix}gore "${targetQuery}" -v v1`,
-          description: "Database video & rekaman dari SeeGore.com"
-        }, {
-          title: "XGore Engine (v2)",
-          id: `${prefix}gore "${targetQuery}" -v v2`,
-          description: "Kategori BestGore & arsip dari XGore.net"
-        }, {
-          title: "GoreCenter Engine (v3)",
-          id: `${prefix}gore "${targetQuery}" -v v3`,
-          description: "Koleksi berita insiden dari GoreCenter.com"
-        }, {
-          title: "AliveGore Engine (v4)",
-          id: `${prefix}gore "${targetQuery}" -v v4`,
-          description: "Pusat arsip rekaman video dari AliveGore.com"
-        }];
-        const listSections = [{
-          title: "PILIH ENGINE / VERSI API",
-          rows: versionRows
-        }];
+      if (
+        targetQuery &&
+        !selectedVer &&
+        !flags.url &&
+        !targetQuery.startsWith("http") &&
+        flags.index === undefined &&
+        !flags.home
+      ) {
+        const versionRows = [
+          {
+            title: "SeeGore Engine (v1)",
+            id: `${prefix}gore "${targetQuery}" -v v1`,
+            description: "Database video & rekaman dari SeeGore.com"
+          },
+          {
+            title: "XGore Engine (v2)",
+            id: `${prefix}gore "${targetQuery}" -v v2`,
+            description: "Kategori BestGore & arsip dari XGore.net"
+          },
+          {
+            title: "GoreCenter Engine (v3)",
+            id: `${prefix}gore "${targetQuery}" -v v3`,
+            description: "Koleksi berita insiden dari GoreCenter.com"
+          },
+          {
+            title: "AliveGore Engine (v4)",
+            id: `${prefix}gore "${targetQuery}" -v v4`,
+            description: "Pusat arsip rekaman video dari AliveGore.com"
+          }
+        ];
+        const listSections = [
+          {
+            title: "PILIH ENGINE / VERSI API",
+            rows: versionRows
+          }
+        ];
         const bannerImage = "https://files.catbox.moe/g2e6i5.jpg";
-        const bodyText = `– *G O R E  -  E N G I N E*\n\n` + `┌ ◦ *Query* : ${targetQuery}\n` + `│ ◦ *Engines* : 4 Endpoint (v1 - v4)\n` + `└ ◦ *Action* : Pilih versi API pada menu di bawah\n\n` + `${footer}`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH ENGINE",
-            sections: listSections
-          })
-        }];
+        const bodyText =
+          `– *G O R E  -  E N G I N E*\n\n` +
+          `┌ ◦ *Query* : ${targetQuery}\n` +
+          `│ ◦ *Engines* : 4 Endpoint (v1 - v4)\n` +
+          `└ ◦ *Action* : Pilih versi API pada menu di bawah\n\n` +
+          `${footer}`;
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH ENGINE",
+              sections: listSections
+            })
+          }
+        ];
         const options = {
           image: bannerImage,
           params: {
@@ -203,14 +224,18 @@ export default {
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, `${botName} • Gore Search`, buttons, options);
         } else {
-          return await sock.sendMessage(ctx.id, {
-            image: {
-              url: bannerImage
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: bannerImage
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("⏳");
@@ -226,36 +251,62 @@ export default {
         const title = info.title || "No Title";
         const videoUrl = info.video_url || "";
         const posterUrl = info.poster || info.thumbnail || "";
-        const desc = info.description ? info.description.length > 500 ? `${info.description.slice(0, 500)}...` : info.description : "-";
+        const desc = info.description
+          ? info.description.length > 500
+            ? `${info.description.slice(0, 500)}...`
+            : info.description
+          : "-";
         if (!videoUrl && !info.title && !info.images?.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat detail\n` + `└ ◦ *Info* : Tautan konten tidak valid atau sudah kedaluwarsa.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat detail\n` +
+              `└ ◦ *Info* : Tautan konten tidak valid atau sudah kedaluwarsa.\n\n` +
+              `${footer}`
+          );
         }
-        const caption = `– *G O R E  -  D E T A I L*\n\n` + `┌ ◦ *Title* : ${title}\n` + `│ ◦ *Date* : ${info.uploaded_date || "-"}\n` + `│ ◦ *Views* : ${info.views_count || info.views || "-"}\n` + `│ ◦ *Votes* : 👍 ${info.upvotes || "0"} (💬 ${info.comments_count || "0"})\n` + `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` + `*Deskripsi:*\n` + `_${desc}_\n\n` + `${footer}`;
+        const caption =
+          `– *G O R E  -  D E T A I L*\n\n` +
+          `┌ ◦ *Title* : ${title}\n` +
+          `│ ◦ *Date* : ${info.uploaded_date || "-"}\n` +
+          `│ ◦ *Views* : ${info.views_count || info.views || "-"}\n` +
+          `│ ◦ *Votes* : 👍 ${info.upvotes || "0"} (💬 ${info.comments_count || "0"})\n` +
+          `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
+          `*Deskripsi:*\n` +
+          `_${desc}_\n\n` +
+          `${footer}`;
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(ctx.id, {
-              video: videoBuffer,
-              caption: caption,
-              mimetype: "video/mp4"
-            }, {
-              quoted: quotedMsg
-            });
+            await sock.sendMessage(
+              ctx.id,
+              {
+                video: videoBuffer,
+                caption: caption,
+                mimetype: "video/mp4"
+              },
+              {
+                quoted: quotedMsg
+              }
+            );
             return ctx.react("✅");
           } catch (e) {
             console.error("[Video Send Error]:", e?.message);
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: posterUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: posterUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption);
         }
@@ -265,7 +316,14 @@ export default {
       const actionType = isHome ? "home" : "search";
       let postData = null;
       const userCached = goreCache.get(senderId);
-      if (userCached && userCached.query === targetQuery && userCached.version === activeVer && userCached.action === actionType && userCached.page === (flags.page || 1) && userCached.items?.length) {
+      if (
+        userCached &&
+        userCached.query === targetQuery &&
+        userCached.version === activeVer &&
+        userCached.action === actionType &&
+        userCached.page === (flags.page || 1) &&
+        userCached.items?.length
+      ) {
         postData = userCached;
       } else {
         const apiRes = await callGoreApi({
@@ -276,7 +334,12 @@ export default {
         });
         if (!apiRes?.items?.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Konten tidak ditemukan\n` + `└ ◦ *Query* : "${targetQuery || "Home"}" [${activeVer.toUpperCase()}]\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Konten tidak ditemukan\n` +
+              `└ ◦ *Query* : "${targetQuery || "Home"}" [${activeVer.toUpperCase()}]\n\n` +
+              `${footer}`
+          );
         }
         postData = {
           query: targetQuery,
@@ -294,7 +357,12 @@ export default {
         const selectedPost = postList[targetIdx];
         if (!selectedPost) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Indeks konten salah\n` + `└ ◦ *Index* : #${flags.index}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Indeks konten salah\n` +
+              `└ ◦ *Index* : #${flags.index}\n\n` +
+              `${footer}`
+          );
         }
         const detailRes = await callGoreApi({
           version: activeVer,
@@ -305,32 +373,52 @@ export default {
         const title = d.title || selectedPost.title;
         const videoUrl = d.video_url || "";
         const posterUrl = d.poster || selectedPost.thumbnail || "";
-        const desc = d.description ? d.description.length > 500 ? `${d.description.slice(0, 500)}...` : d.description : "-";
-        const caption = `– *G O R E  -  V I D E O*\n\n` + `┌ ◦ *Title* : ${title}\n` + `│ ◦ *Views* : ${d.views_count || selectedPost.views}\n` + `│ ◦ *Date* : ${d.uploaded_date || selectedPost.date}\n` + `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` + `*Deskripsi:*\n` + `_${desc}_\n\n` + `${footer}`;
+        const desc = d.description
+          ? d.description.length > 500
+            ? `${d.description.slice(0, 500)}...`
+            : d.description
+          : "-";
+        const caption =
+          `– *G O R E  -  V I D E O*\n\n` +
+          `┌ ◦ *Title* : ${title}\n` +
+          `│ ◦ *Views* : ${d.views_count || selectedPost.views}\n` +
+          `│ ◦ *Date* : ${d.uploaded_date || selectedPost.date}\n` +
+          `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
+          `*Deskripsi:*\n` +
+          `_${desc}_\n\n` +
+          `${footer}`;
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(ctx.id, {
-              video: videoBuffer,
-              caption: caption,
-              mimetype: "video/mp4"
-            }, {
-              quoted: quotedMsg
-            });
+            await sock.sendMessage(
+              ctx.id,
+              {
+                video: videoBuffer,
+                caption: caption,
+                mimetype: "video/mp4"
+              },
+              {
+                quoted: quotedMsg
+              }
+            );
             return ctx.react("✅");
           } catch (e) {
             console.error("[Video Download Error]:", e?.message);
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: posterUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: posterUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption);
         }
@@ -346,19 +434,30 @@ export default {
           description: `${p.date}${viewStr} • ${p.category}`.slice(0, 60)
         };
       });
-      const listSections = [{
-        title: `DAFTAR KONTEN (${totalPosts} Video | ${activeVer.toUpperCase()})`,
-        rows: postRows
-      }];
+      const listSections = [
+        {
+          title: `DAFTAR KONTEN (${totalPosts} Video | ${activeVer.toUpperCase()})`,
+          rows: postRows
+        }
+      ];
       const bannerImage = postList[0]?.thumbnail || "https://files.catbox.moe/g2e6i5.jpg";
-      const bodyText = `– *G O R E  -  F E E D*\n\n` + `┌ ◦ *Query* : "${targetQuery || "Latest Posts"}"\n` + `│ ◦ *Engine* : ${activeVer.toUpperCase()}\n` + `│ ◦ *Page* : ${currentPage}\n` + `└ ◦ *Total* : ${totalPosts} Konten\n\n` + `_Pilih video pada tombol di bawah untuk memutar:_\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "PILIH KONTEN VIDEO",
-          sections: listSections
-        })
-      }];
+      const bodyText =
+        `– *G O R E  -  F E E D*\n\n` +
+        `┌ ◦ *Query* : "${targetQuery || "Latest Posts"}"\n` +
+        `│ ◦ *Engine* : ${activeVer.toUpperCase()}\n` +
+        `│ ◦ *Page* : ${currentPage}\n` +
+        `└ ◦ *Total* : ${totalPosts} Konten\n\n` +
+        `_Pilih video pada tombol di bawah untuk memutar:_\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "PILIH KONTEN VIDEO",
+            sections: listSections
+          })
+        }
+      ];
       if (currentPage > 1) {
         buttons.push({
           name: "quick_reply",
@@ -394,14 +493,18 @@ export default {
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, `${botName} • Gore Suite`, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -410,11 +513,19 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "gore"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "gore"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

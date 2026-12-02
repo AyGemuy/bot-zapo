@@ -1,11 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "remini",
   aliases: ["reminiai", "unblur"],
@@ -35,12 +31,12 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan kualitasnya.
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+        return ctx.reply(
+          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+        );
       }
       const imageUrlInput = uploadRes.url;
-      const {
-        data
-      } = await axios.get("https://api.termai.cc/api/tools/remini", {
+      const { data } = await axios.get("https://api.termai.cc/api/tools/remini", {
         params: {
           url: imageUrlInput,
           key: app.config.api?.termaiKey || "Bell409"
@@ -58,18 +54,26 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan kualitasnya.
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Proses* : Jernih & Tajam`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: resultUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: resultUrl
+          },
+          caption: captionText
         },
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Remini Error: ${errMsg}`);
     }
   }

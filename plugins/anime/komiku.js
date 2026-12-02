@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/baca-komik/v3`,
   TIMEOUT: 45e3,
@@ -25,7 +23,10 @@ function parseFlags(input = "") {
     if (["latest", "updates", "l", "home", "h"].includes(key)) key = "home";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -70,10 +71,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Komiku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *K O M I K U  O R G*
 
@@ -97,9 +95,7 @@ Layanan baca komik Manga, Manhwa, dan Manhua berbahasa Indonesia.
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (flags.chapter) {
         const targetUrl = String(flags.chapter).trim();
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "download",
             url: targetUrl
@@ -163,14 +159,20 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka tautan browser un
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: previewImage ? {
-              url: previewImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: previewImage
+                ? {
+                    url: previewImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -182,9 +184,7 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka tautan browser un
         if (cached) {
           comic = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
+          const { data } = await axios.get(CONFIG.API_URL, {
             params: {
               action: "detail",
               url: targetUrl
@@ -216,10 +216,12 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka tautan browser un
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📖 PILIH CHAPTER UNTUK BACA",
-              sections: [{
-                title: `DAFTAR CHAPTER (Hal ${page}/${totalPages} • Total: ${totalCh})`,
-                rows: chRows
-              }]
+              sections: [
+                {
+                  title: `DAFTAR CHAPTER (Hal ${page}/${totalPages} • Total: ${totalCh})`,
+                  rows: chRows
+                }
+              ]
             })
           });
         }
@@ -271,7 +273,7 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka tautan browser un
 └  ◦  *Genre* : ${genres}
 
 –  *S I N O P S I S*
-${comic.description ? comic.description.length > 350 ? comic.description.slice(0, 350) + "..." : comic.description : "Tidak ada ringkasan sinopsis."}
+${comic.description ? (comic.description.length > 350 ? comic.description.slice(0, 350) + "..." : comic.description) : "Tidak ada ringkasan sinopsis."}
 
 Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
         const posterImage = comic.thumbnail || null;
@@ -281,22 +283,26 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.popular || flags.home) {
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "home"
           },
@@ -318,16 +324,20 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
           id: `${prefix}bacakomik -d ${item.link}`,
           description: `Chapter: ${item.latest_chapter || item.chapter || "-"} | ${item.genre || item.info || ""}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📂 DAFTAR ${label}`,
-            sections: [{
-              title: `🔥 KOMIKU (${label})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📂 DAFTAR ${label}`,
+              sections: [
+                {
+                  title: `🔥 KOMIKU (${label})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const bodyText = `–  *K O M I K U  ${label}*
 
 Berikut daftar komik pilihan pada kategori ${label}.
@@ -339,14 +349,20 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topThumb ? {
-              url: topThumb
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topThumb
+                ? {
+                    url: topThumb
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -354,11 +370,11 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}bacakomik one piece\``);
+        return ctx.reply(
+          `❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}bacakomik one piece\``
+        );
       }
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: querySearch
@@ -375,16 +391,20 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
         id: `${prefix}bacakomik -d ${item.link}`,
         description: `Tipe: ${item.type || "Manga"} | ${item.latest_chapter ? `Up: ${item.latest_chapter}` : ""}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       const bodyText = `Hi ${userName}!
 Ditemukan *${searchList.length}* judul komik untuk kata kunci: \`${querySearch}\`.
 
@@ -398,14 +418,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & cha
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topThumb ? {
-            url: topThumb
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topThumb
+              ? {
+                  url: topThumb
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -414,7 +440,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & cha
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.error || parsed.message || errMsg;
         } catch {}
       }

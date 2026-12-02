@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/nsfw/bokeptod`,
   TIMEOUT: 4e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -30,7 +29,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -47,28 +49,40 @@ function parseFlags(input = "") {
   };
 }
 async function callBokeptodApi(action, payload = {}, version = "v1") {
-  const targetVersion = ["v1", "v2"].includes(String(version).toLowerCase()) ? String(version).toLowerCase() : "v1";
+  const targetVersion = ["v1", "v2"].includes(String(version).toLowerCase())
+    ? String(version).toLowerCase()
+    : "v1";
   const targetEndpoint = `${CONFIG.BASE_URL}/${targetVersion}`;
-  const res = await axios.post(targetEndpoint, {
-    action: action,
-    ...payload
-  }, {
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CONFIG.USER_AGENT
+  const res = await axios.post(
+    targetEndpoint,
+    {
+      action: action,
+      ...payload
     },
-    timeout: CONFIG.TIMEOUT
-  });
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": CONFIG.USER_AGENT
+      },
+      timeout: CONFIG.TIMEOUT
+    }
+  );
   return res?.data;
 }
 export default {
   name: "bokeptod",
   aliases: ["bkptd", "bktod", "todsearch"],
-  description: "Pencarian dan streaming video dewasa dari Bokeptod (Default API V1, Opsi V2 via POST)",
+  description:
+    "Pencarian dan streaming video dewasa dari Bokeptod (Default API V1, Opsi V2 via POST)",
   category: "NSFW",
   limit: true,
   nsfw: true,
-  example: "bokeptod jepang\n" + "bokeptod viral indo --v2\n" + "bokeptod --tag bocil --page 2\n" + "bokeptod --home\n" + "bokeptod --detail <link_video>",
+  example:
+    "bokeptod jepang\n" +
+    "bokeptod viral indo --v2\n" +
+    "bokeptod --tag bocil --page 2\n" +
+    "bokeptod --home\n" +
+    "bokeptod --detail <link_video>",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -83,39 +97,75 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || ctx.quoted?.message?.conversation || ctx.quoted?.message?.extendedTextMessage?.text || ctx.quotedText || "").trim();
-      const {
-        flags,
-        cleanPrompt: initialPrompt
-      } = parseFlags(rawText);
+      const quotedText = (
+        ctx.quoted?.text ||
+        ctx.quoted?.caption ||
+        ctx.quoted?.body ||
+        ctx.quoted?.message?.conversation ||
+        ctx.quoted?.message?.extendedTextMessage?.text ||
+        ctx.quotedText ||
+        ""
+      ).trim();
+      const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const page = Number(flags.page) || 1;
       let apiVersion = "v1";
-      if (flags.v2 || flags.version && String(flags.version).includes("2")) {
+      if (flags.v2 || (flags.version && String(flags.version).includes("2"))) {
         apiVersion = "v2";
-      } else if (flags.v1 || flags.version && String(flags.version).includes("1")) {
+      } else if (flags.v1 || (flags.version && String(flags.version).includes("1"))) {
         apiVersion = "v1";
       }
       const urlRegex = /https?:\/\/[^\s]+bokeptod\.[^\s]+/i;
       const isUrl = urlRegex.test(query);
       if (!query && !flags.home && !flags.tag && !flags.detail) {
-        const helpText = `– *B O K E P T O D*\n\n` + `┌ ◦ *Usage* : ${prefix}bokeptod <query>\n` + `│ ◦ *Tag* : ${prefix}bokeptod --tag <nama_tag>\n` + `│ ◦ *Latest* : ${prefix}bokeptod --home\n` + `└ ◦ *Detail* : ${prefix}bokeptod --detail <url>\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}bokeptod viral indo\n` + `│ ◦ *Engine v2* : ${prefix}bokeptod jepang --v2\n` + `└ ◦ *Tag* : ${prefix}bokeptod --tag indo --page 2\n\n` + `${footer}`;
+        const helpText =
+          `– *B O K E P T O D*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}bokeptod <query>\n` +
+          `│ ◦ *Tag* : ${prefix}bokeptod --tag <nama_tag>\n` +
+          `│ ◦ *Latest* : ${prefix}bokeptod --home\n` +
+          `└ ◦ *Detail* : ${prefix}bokeptod --detail <url>\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Search* : ${prefix}bokeptod viral indo\n` +
+          `│ ◦ *Engine v2* : ${prefix}bokeptod jepang --v2\n` +
+          `└ ◦ *Tag* : ${prefix}bokeptod --tag indo --page 2\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
       if (flags.detail || isUrl) {
         const targetUrl = flags.detail ? String(flags.detail) : query;
-        const data = await callBokeptodApi("detail", {
-          url: targetUrl
-        }, apiVersion);
+        const data = await callBokeptodApi(
+          "detail",
+          {
+            url: targetUrl
+          },
+          apiVersion
+        );
         if (!data?.status || !data?.result) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Detail video tidak ditemukan\n` + `└ ◦ *Info* : Tautan video sudah kedaluwarsa atau salah.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Detail video tidak ditemukan\n` +
+              `└ ◦ *Info* : Tautan video sudah kedaluwarsa atau salah.\n\n` +
+              `${footer}`
+          );
         }
         const v = data.result;
-        const categories = (Array.isArray(v.categories) ? v.categories.map(c => c.name || c) : []).join(", ") || "-";
+        const categories =
+          (Array.isArray(v.categories) ? v.categories.map(c => c.name || c) : []).join(", ") || "-";
         const videoStreamUrl = v.embed_url || v.video_url || "-";
-        const detailCaption = `– *B O K E P T O D  -  D E T A I L*\n\n` + `┌ ◦ *Title* : ${v.title}\n` + `│ ◦ *Duration* : ${v.duration || v.duration_raw || "-"}\n` + `│ ◦ *Views* : ${v.views_text || v.views_count || v.views || 0}\n` + `│ ◦ *Rating* : ${v.rating || "-"}\n` + `│ ◦ *Likes* : ${v.likes || 0} / Dislikes: ${v.dislikes || 0}\n` + `│ ◦ *Category* : ${categories}\n` + `│ ◦ *Uploader* : ${v.author || v.uploader || "Admin"}\n` + `│ ◦ *Stream* : ${videoStreamUrl}\n` + `└ ◦ *Page Link* : ${v.url}\n\n` + `${footer}`;
+        const detailCaption =
+          `– *B O K E P T O D  -  D E T A I L*\n\n` +
+          `┌ ◦ *Title* : ${v.title}\n` +
+          `│ ◦ *Duration* : ${v.duration || v.duration_raw || "-"}\n` +
+          `│ ◦ *Views* : ${v.views_text || v.views_count || v.views || 0}\n` +
+          `│ ◦ *Rating* : ${v.rating || "-"}\n` +
+          `│ ◦ *Likes* : ${v.likes || 0} / Dislikes: ${v.dislikes || 0}\n` +
+          `│ ◦ *Category* : ${categories}\n` +
+          `│ ◦ *Uploader* : ${v.author || v.uploader || "Admin"}\n` +
+          `│ ◦ *Stream* : ${videoStreamUrl}\n` +
+          `└ ◦ *Page Link* : ${v.url}\n\n` +
+          `${footer}`;
         const thumbUrl = v.thumbnail || v.poster || "https://files.catbox.moe/g2e6i5.jpg";
         if (typeof ctx.sendCta === "function") {
           const buttons = [];
@@ -136,27 +186,44 @@ export default {
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: thumbUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: thumbUrl
+              },
+              caption: detailCaption
             },
-            caption: detailCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.react("✅");
       }
       if (flags.tag) {
         const tagSlug = String(flags.tag === true ? query : flags.tag).trim();
-        const data = await callBokeptodApi("tag", {
-          slug: tagSlug,
-          page: page
-        }, apiVersion);
-        const items = Array.isArray(data?.result?.items) ? data.result.items : Array.isArray(data?.result) ? data.result : [];
+        const data = await callBokeptodApi(
+          "tag",
+          {
+            slug: tagSlug,
+            page: page
+          },
+          apiVersion
+        );
+        const items = Array.isArray(data?.result?.items)
+          ? data.result.items
+          : Array.isArray(data?.result)
+            ? data.result
+            : [];
         if (!data?.status || !items.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Video tidak ditemukan\n` + `└ ◦ *Tag* : "${tagSlug}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Video tidak ditemukan\n` +
+              `└ ◦ *Tag* : "${tagSlug}"\n\n` +
+              `${footer}`
+          );
         }
         const totalItems = data.result?.total_items || items.length;
         const totalPages = data.result?.pagination?.total_pages || 1;
@@ -165,20 +232,31 @@ export default {
           id: `${prefix}bokeptod --detail ${item.url} --${apiVersion}`,
           description: `⏱️ ${item.duration || "-"} | 👁️ ${item.views_text || item.views_count || 0}`
         }));
-        const bodyText = `– *B O K E P T O D  -  T A G*\n\n` + `┌ ◦ *Tag* : ${tagSlug.toUpperCase()}\n` + `│ ◦ *Total* : ${totalItems} Video\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` + `_Pilih video pada tombol di bawah untuk memutar:_\n\n` + `${footer}`;
+        const bodyText =
+          `– *B O K E P T O D  -  T A G*\n\n` +
+          `┌ ◦ *Tag* : ${tagSlug.toUpperCase()}\n` +
+          `│ ◦ *Total* : ${totalItems} Video\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` +
+          `_Pilih video pada tombol di bawah untuk memutar:_\n\n` +
+          `${footer}`;
         const bannerImage = items[0]?.thumbnail || "https://files.catbox.moe/g2e6i5.jpg";
         if (typeof ctx.sendCta === "function") {
-          const listSections = [{
-            title: "DAFTAR VIDEO TAG",
-            rows: actionRows
-          }];
-          const buttons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "PILIH VIDEO",
-              sections: listSections
-            })
-          }];
+          const listSections = [
+            {
+              title: "DAFTAR VIDEO TAG",
+              rows: actionRows
+            }
+          ];
+          const buttons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "PILIH VIDEO",
+                sections: listSections
+              })
+            }
+          ];
           if (page > 1) {
             buttons.push({
               name: "quick_reply",
@@ -211,14 +289,27 @@ export default {
         return ctx.react("✅");
       }
       if (flags.home) {
-        const data = await callBokeptodApi("home", {
-          page: page,
-          filter: "latest"
-        }, apiVersion);
-        const items = Array.isArray(data?.result?.items) ? data.result.items : Array.isArray(data?.result) ? data.result : [];
+        const data = await callBokeptodApi(
+          "home",
+          {
+            page: page,
+            filter: "latest"
+          },
+          apiVersion
+        );
+        const items = Array.isArray(data?.result?.items)
+          ? data.result.items
+          : Array.isArray(data?.result)
+            ? data.result
+            : [];
         if (!data?.status || !items.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat feed\n` + `└ ◦ *Info* : Konten video terbaru tidak tersedia.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat feed\n` +
+              `└ ◦ *Info* : Konten video terbaru tidak tersedia.\n\n` +
+              `${footer}`
+          );
         }
         const totalItems = data.result?.total_items || items.length;
         const totalPages = data.result?.pagination?.total_pages || 1;
@@ -227,20 +318,30 @@ export default {
           id: `${prefix}bokeptod --detail ${item.url} --${apiVersion}`,
           description: `⏱️ ${item.duration || "-"} | 👁️ ${item.views_text || item.views_count || 0}`
         }));
-        const bodyText = `– *B O K E P T O D  -  L A T E S T*\n\n` + `┌ ◦ *Total* : ${totalItems} Video\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` + `_Pilih video pada tombol di bawah untuk membuka pemutar:_\n\n` + `${footer}`;
+        const bodyText =
+          `– *B O K E P T O D  -  L A T E S T*\n\n` +
+          `┌ ◦ *Total* : ${totalItems} Video\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` +
+          `_Pilih video pada tombol di bawah untuk membuka pemutar:_\n\n` +
+          `${footer}`;
         const bannerImage = items[0]?.thumbnail || "https://files.catbox.moe/g2e6i5.jpg";
         if (typeof ctx.sendCta === "function") {
-          const listSections = [{
-            title: "VIDEO TERBARU",
-            rows: actionRows
-          }];
-          const buttons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "PILIH VIDEO",
-              sections: listSections
-            })
-          }];
+          const listSections = [
+            {
+              title: "VIDEO TERBARU",
+              rows: actionRows
+            }
+          ];
+          const buttons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "PILIH VIDEO",
+                sections: listSections
+              })
+            }
+          ];
           if (page > 1) {
             buttons.push({
               name: "quick_reply",
@@ -272,14 +373,27 @@ export default {
         }
         return ctx.react("✅");
       }
-      const data = await callBokeptodApi("search", {
-        query: query,
-        page: page
-      }, apiVersion);
-      const items = Array.isArray(data?.result?.items) ? data.result.items : Array.isArray(data?.result) ? data.result : [];
+      const data = await callBokeptodApi(
+        "search",
+        {
+          query: query,
+          page: page
+        },
+        apiVersion
+      );
+      const items = Array.isArray(data?.result?.items)
+        ? data.result.items
+        : Array.isArray(data?.result)
+          ? data.result
+          : [];
       if (!data?.status || !items.length) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Video tidak ditemukan\n` + `└ ◦ *Query* : "${query}"\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Video tidak ditemukan\n` +
+            `└ ◦ *Query* : "${query}"\n\n` +
+            `${footer}`
+        );
       }
       const totalItems = data.result?.total_items || items.length;
       const totalPages = data.result?.pagination?.total_pages || 1;
@@ -288,20 +402,31 @@ export default {
         id: `${prefix}bokeptod --detail ${item.url} --${apiVersion}`,
         description: `⏱️ ${item.duration || "-"} | 👁️ ${item.views_text || item.views_count || 0}`
       }));
-      const bodyText = `– *B O K E P T O D  -  S E A R C H*\n\n` + `┌ ◦ *Query* : "${query}"\n` + `│ ◦ *Total* : ${totalItems} Video\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` + `_Pilih video pada tombol di bawah untuk melihat detail:_\n\n` + `${footer}`;
+      const bodyText =
+        `– *B O K E P T O D  -  S E A R C H*\n\n` +
+        `┌ ◦ *Query* : "${query}"\n` +
+        `│ ◦ *Total* : ${totalItems} Video\n` +
+        `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+        `└ ◦ *Engine* : Bokeptod ${apiVersion.toUpperCase()}\n\n` +
+        `_Pilih video pada tombol di bawah untuk melihat detail:_\n\n` +
+        `${footer}`;
       const bannerImage = items[0]?.thumbnail || "https://files.catbox.moe/g2e6i5.jpg";
       if (typeof ctx.sendCta === "function") {
-        const listSections = [{
-          title: "HASIL PENCARIAN",
-          rows: searchRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH VIDEO",
-            sections: listSections
-          })
-        }];
+        const listSections = [
+          {
+            title: "HASIL PENCARIAN",
+            rows: searchRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH VIDEO",
+              sections: listSections
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -338,11 +463,19 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "bokeptod"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "bokeptod"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

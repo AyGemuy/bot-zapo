@@ -1,13 +1,8 @@
 import { app } from "../../core/state.js";
-import {
-  performance
-} from "perf_hooks";
+import { performance } from "perf_hooks";
 const createClient = lazyRequire("@libsql/client", "createClient");
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import { lazyRequire } from "../../core/lazy.js";
 
 function formatBytes(bytes) {
@@ -31,7 +26,9 @@ async function getTursoStats() {
       authToken: config.token
     });
     const start = performance.now();
-    const res = await client.execute("SELECT length(value) as len FROM bot_db WHERE key = 'data' LIMIT 1;");
+    const res = await client.execute(
+      "SELECT length(value) as len FROM bot_db WHERE key = 'data' LIMIT 1;"
+    );
     const ping = (performance.now() - start).toFixed(1);
     if (res.rows.length > 0) {
       const byteSize = Number(res.rows[0].len || 0);
@@ -67,7 +64,12 @@ export default {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+    const quotedMsg =
+      typeof metaQuoted === "function"
+        ? metaQuoted(ctx)
+        : typeof simpleQuoted === "function"
+          ? simpleQuoted(ctx)
+          : msg;
     try {
       const sub = (ctx.args?.[0] || "").toLowerCase();
       const targetParam = ctx.args?.[1];
@@ -76,17 +78,29 @@ export default {
         if (app.db) await db.write(app.db);
         const jsonString = JSON.stringify(app.db || {}, null, 2);
         const buffer = Buffer.from(jsonString, "utf-8");
-        const docCaption = `– *D A T A B A S E  -  B A C K U P*\n\n` + `┌ ◦ *Size* : ${formatBytes(buffer.length)}\n` + `│ ◦ *Total Users* : ${Object.keys(app.db?.user || {}).length} Pengguna\n` + `│ ◦ *Total Groups* : ${Object.keys(app.db?.group || {}).length} Grup\n` + `│ ◦ *Engine* : In-Memory Buffer (Zero Disk)\n` + `└ ◦ *Time* : ${new Date().toLocaleString("id-ID", {
-timeZone: "Asia/Jakarta"
-})} WIB\n\n` + `_Berkas cadangan basis data berhasil diekspor._\n\n` + `${footer}`;
-        await sock.sendMessage(ctx.id, {
-          document: buffer,
-          mimetype: "application/json",
-          fileName: `database_backup_${Date.now()}.json`,
-          caption: docCaption
-        }, {
-          quoted: quotedMsg
-        });
+        const docCaption =
+          `– *D A T A B A S E  -  B A C K U P*\n\n` +
+          `┌ ◦ *Size* : ${formatBytes(buffer.length)}\n` +
+          `│ ◦ *Total Users* : ${Object.keys(app.db?.user || {}).length} Pengguna\n` +
+          `│ ◦ *Total Groups* : ${Object.keys(app.db?.group || {}).length} Grup\n` +
+          `│ ◦ *Engine* : In-Memory Buffer (Zero Disk)\n` +
+          `└ ◦ *Time* : ${new Date().toLocaleString("id-ID", {
+            timeZone: "Asia/Jakarta"
+          })} WIB\n\n` +
+          `_Berkas cadangan basis data berhasil diekspor._\n\n` +
+          `${footer}`;
+        await sock.sendMessage(
+          ctx.id,
+          {
+            document: buffer,
+            mimetype: "application/json",
+            fileName: `database_backup_${Date.now()}.json`,
+            caption: docCaption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
@@ -94,7 +108,12 @@ timeZone: "Asia/Jakarta"
         if (typeof ctx.react === "function") await ctx.react("⏳");
         await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        const syncText = `– *D A T A B A S E  -  S Y N C*\n\n` + `┌ ◦ *Status* : Sukses\n` + `└ ◦ *Engine* : Turso Cloud SQLite\n\n` + `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` + `${footer}`;
+        const syncText =
+          `– *D A T A B A S E  -  S Y N C*\n\n` +
+          `┌ ◦ *Status* : Sukses\n` +
+          `└ ◦ *Engine* : Turso Cloud SQLite\n\n` +
+          `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` +
+          `${footer}`;
         return ctx.reply(syncText, {
           quoted: quotedMsg
         });
@@ -102,9 +121,16 @@ timeZone: "Asia/Jakarta"
       if (sub === "resetlimit") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const defaultLimit = app.config?.defaultLimit || 20;
-        const totalReset = typeof db.resetAllLimits === "function" ? db.resetAllLimits(defaultLimit) : 0;
+        const totalReset =
+          typeof db.resetAllLimits === "function" ? db.resetAllLimits(defaultLimit) : 0;
         if (typeof ctx.react === "function") await ctx.react("✅");
-        const resetLimitText = `– *R E S E T  L I M I T*\n\n` + `┌ ◦ *Status* : Sukses\n` + `│ ◦ *Users* : ${totalReset} Pengguna\n` + `└ ◦ *Default Limit* : ${defaultLimit} Limit\n\n` + `_Limit harian seluruh pengguna berhasil dikembalikan ke default._\n\n` + `${footer}`;
+        const resetLimitText =
+          `– *R E S E T  L I M I T*\n\n` +
+          `┌ ◦ *Status* : Sukses\n` +
+          `│ ◦ *Users* : ${totalReset} Pengguna\n` +
+          `└ ◦ *Default Limit* : ${defaultLimit} Limit\n\n` +
+          `_Limit harian seluruh pengguna berhasil dikembalikan ke default._\n\n` +
+          `${footer}`;
         return ctx.reply(resetLimitText, {
           quoted: quotedMsg
         });
@@ -120,19 +146,34 @@ timeZone: "Asia/Jakarta"
           targetJid = ctx.quoted.sender;
         }
         if (!targetJid) {
-          const noUserText = `– *D E L E T E  U S E R*\n\n` + `┌ ◦ *Usage* : ${prefix}db deluser <nomor/@user>\n` + `└ ◦ *Example* : ${prefix}db deluser 6281234567890\n\n` + `${footer}`;
+          const noUserText =
+            `– *D E L E T E  U S E R*\n\n` +
+            `┌ ◦ *Usage* : ${prefix}db deluser <nomor/@user>\n` +
+            `└ ◦ *Example* : ${prefix}db deluser 6281234567890\n\n` +
+            `${footer}`;
           return ctx.reply(noUserText);
         }
         if (!app.db.user?.[targetJid]) {
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Pengguna tidak ditemukan\n` + `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` + `${footer}`, {
-            mentions: [targetJid],
-            quoted: quotedMsg
-          });
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Pengguna tidak ditemukan\n` +
+              `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` +
+              `${footer}`,
+            {
+              mentions: [targetJid],
+              quoted: quotedMsg
+            }
+          );
         }
         delete app.db.user[targetJid];
         await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("🗑️");
-        const delUserSuccess = `– *D E L E T E  U S E R*\n\n` + `┌ ◦ *Status* : Sukses Terhapus\n` + `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` + `_Data pengguna berhasil dibersihkan dari basis data._\n\n` + `${footer}`;
+        const delUserSuccess =
+          `– *D E L E T E  U S E R*\n\n` +
+          `┌ ◦ *Status* : Sukses Terhapus\n` +
+          `└ ◦ *Target* : @${targetJid.split("@")[0]}\n\n` +
+          `_Data pengguna berhasil dibersihkan dari basis data._\n\n` +
+          `${footer}`;
         return ctx.reply(delUserSuccess, {
           mentions: [targetJid],
           quoted: quotedMsg
@@ -141,15 +182,30 @@ timeZone: "Asia/Jakarta"
       if (sub === "delgroup" || sub === "resetgroup") {
         let targetGroup = targetParam || ctx.id;
         if (!targetGroup.endsWith("@g.us")) {
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : ID grup tidak valid\n` + `└ ◦ *Example* : ${prefix}db delgroup 120363xxx@g.us\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : ID grup tidak valid\n` +
+              `└ ◦ *Example* : ${prefix}db delgroup 120363xxx@g.us\n\n` +
+              `${footer}`
+          );
         }
         if (!app.db.group?.[targetGroup]) {
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Data grup tidak ditemukan\n` + `└ ◦ *Target* : ${targetGroup}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Data grup tidak ditemukan\n` +
+              `└ ◦ *Target* : ${targetGroup}\n\n` +
+              `${footer}`
+          );
         }
         delete app.db.group[targetGroup];
         await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("🗑️");
-        const delGroupSuccess = `– *D E L E T E  G R O U P*\n\n` + `┌ ◦ *Status* : Sukses Terhapus\n` + `└ ◦ *Target* : ${targetGroup}\n\n` + `_Seluruh konfigurasi grup berhasil di-reset ke awal._\n\n` + `${footer}`;
+        const delGroupSuccess =
+          `– *D E L E T E  G R O U P*\n\n` +
+          `┌ ◦ *Status* : Sukses Terhapus\n` +
+          `└ ◦ *Target* : ${targetGroup}\n\n` +
+          `_Seluruh konfigurasi grup berhasil di-reset ke awal._\n\n` +
+          `${footer}`;
         return ctx.reply(delGroupSuccess, {
           quoted: quotedMsg
         });
@@ -160,7 +216,12 @@ timeZone: "Asia/Jakarta"
         app.db.totalHits = 0;
         await db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        const resetStatsText = `– *R E S E T  S T A T S*\n\n` + `┌ ◦ *Status* : Sukses\n` + `└ ◦ *Total Hits* : 0 Commands\n\n` + `_Seluruh riwayat statistik hit dan aktivitas perintah telah dikosongkan._\n\n` + `${footer}`;
+        const resetStatsText =
+          `– *R E S E T  S T A T S*\n\n` +
+          `┌ ◦ *Status* : Sukses\n` +
+          `└ ◦ *Total Hits* : 0 Commands\n\n` +
+          `_Seluruh riwayat statistik hit dan aktivitas perintah telah dikosongkan._\n\n` +
+          `${footer}`;
         return ctx.reply(resetStatsText, {
           quoted: quotedMsg
         });
@@ -170,56 +231,90 @@ timeZone: "Asia/Jakarta"
       const totalUsers = Object.keys(app.db?.user || {}).length;
       const totalGroups = Object.keys(app.db?.group || {}).length;
       const registeredUsers = Object.values(app.db?.user || {}).filter(u => u.registered).length;
-      const premiumUsers = Object.values(app.db?.user || {}).filter(u => u.premium?.status || u.ownerAcces).length;
+      const premiumUsers = Object.values(app.db?.user || {}).filter(
+        u => u.premium?.status || u.ownerAcces
+      ).length;
       const totalHits = app.db?.totalHits || 0;
-      const bodyText = `– *D A T A B A S E*\n\n` + `┌ ◦ *Status* : ${tursoStats.connected ? "Connected (Cloud)" : "Disconnected"}\n` + `│ ◦ *Data Size* : ${tursoStats.size || "0 B"}\n` + `│ ◦ *Latency* : ${tursoStats.ping || "Timeout"}\n` + `│ ◦ *Endpoint* : ${tursoStats.url || "-"}\n` + `└ ◦ *Storage* : In-Memory / Zero Disk\n\n` + `– *S T A T I S T I C*\n\n` + `┌ ◦ *Total Users* : ${totalUsers} Pengguna\n` + `│ ◦ *Registered* : ${registeredUsers} Pengguna\n` + `│ ◦ *Premium* : ${premiumUsers} Pengguna\n` + `│ ◦ *Total Groups* : ${totalGroups} Grup\n` + `└ ◦ *Total Hits* : ${totalHits} Perintah\n\n` + `_Pilih opsi administrasi basis data pada tombol di bawah:_\n\n` + `${footer}`;
-      const sections = [{
-        title: "SINKRONISASI & CADANGAN",
-        rows: [{
-          title: "Sinkronisasi Database",
-          id: `${prefix}db sync`,
-          description: "Tuliskan seluruh data memori ke Turso Cloud"
-        }, {
-          title: "Download Backup File",
-          id: `${prefix}db backup`,
-          description: "Ekspor dan kirim berkas database JSON ke chat"
-        }]
-      }, {
-        title: "OPERASI CLEANUP & RESET",
-        rows: [{
-          title: "Reset Limit Semua User",
-          id: `${prefix}db resetlimit`,
-          description: `Kembalikan limit non-prem ke default (${app.config?.defaultLimit || 20})`
-        }, {
-          title: "Reset Hit & Statistik",
-          id: `${prefix}db resetstats`,
-          description: "Kosongkan hitungan riwayat penggunaan perintah"
-        }, {
-          title: "Reset Data Grup Ini",
-          id: `${prefix}db delgroup`,
-          description: "Hapus konfigurasi grup saat ini"
-        }]
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "PILIH OPSI DATABASE",
-          sections: sections
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Sync Database",
-          id: `${prefix}db sync`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Ambil Backup",
-          id: `${prefix}db backup`
-        })
-      }];
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.thumb || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bodyText =
+        `– *D A T A B A S E*\n\n` +
+        `┌ ◦ *Status* : ${tursoStats.connected ? "Connected (Cloud)" : "Disconnected"}\n` +
+        `│ ◦ *Data Size* : ${tursoStats.size || "0 B"}\n` +
+        `│ ◦ *Latency* : ${tursoStats.ping || "Timeout"}\n` +
+        `│ ◦ *Endpoint* : ${tursoStats.url || "-"}\n` +
+        `└ ◦ *Storage* : In-Memory / Zero Disk\n\n` +
+        `– *S T A T I S T I C*\n\n` +
+        `┌ ◦ *Total Users* : ${totalUsers} Pengguna\n` +
+        `│ ◦ *Registered* : ${registeredUsers} Pengguna\n` +
+        `│ ◦ *Premium* : ${premiumUsers} Pengguna\n` +
+        `│ ◦ *Total Groups* : ${totalGroups} Grup\n` +
+        `└ ◦ *Total Hits* : ${totalHits} Perintah\n\n` +
+        `_Pilih opsi administrasi basis data pada tombol di bawah:_\n\n` +
+        `${footer}`;
+      const sections = [
+        {
+          title: "SINKRONISASI & CADANGAN",
+          rows: [
+            {
+              title: "Sinkronisasi Database",
+              id: `${prefix}db sync`,
+              description: "Tuliskan seluruh data memori ke Turso Cloud"
+            },
+            {
+              title: "Download Backup File",
+              id: `${prefix}db backup`,
+              description: "Ekspor dan kirim berkas database JSON ke chat"
+            }
+          ]
+        },
+        {
+          title: "OPERASI CLEANUP & RESET",
+          rows: [
+            {
+              title: "Reset Limit Semua User",
+              id: `${prefix}db resetlimit`,
+              description: `Kembalikan limit non-prem ke default (${app.config?.defaultLimit || 20})`
+            },
+            {
+              title: "Reset Hit & Statistik",
+              id: `${prefix}db resetstats`,
+              description: "Kosongkan hitungan riwayat penggunaan perintah"
+            },
+            {
+              title: "Reset Data Grup Ini",
+              id: `${prefix}db delgroup`,
+              description: "Hapus konfigurasi grup saat ini"
+            }
+          ]
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "PILIH OPSI DATABASE",
+            sections: sections
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Sync Database",
+            id: `${prefix}db sync`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Ambil Backup",
+            id: `${prefix}db backup`
+          })
+        }
+      ];
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.thumb ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerMedia,
         params: {
@@ -247,7 +342,12 @@ timeZone: "Asia/Jakarta"
     } catch (e) {
       console.error("[DATABASE CMD ERROR]:", e);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${e.message}\n` + `└ ◦ *Command* : ${ctx.command || "database"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${e.message}\n` +
+          `└ ◦ *Command* : ${ctx.command || "database"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

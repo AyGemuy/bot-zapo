@@ -1,11 +1,10 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 2e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function formatDate(timestamp) {
@@ -13,13 +12,15 @@ function formatDate(timestamp) {
   try {
     const num = Number(timestamp);
     const date = new Date(num > 1e11 ? num : num * 1e3);
-    return date.toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit"
-    }) + " WIB";
+    return (
+      date.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }) + " WIB"
+    );
   } catch {
     return "-";
   }
@@ -46,13 +47,16 @@ export default {
       const uidMatch = text.match(/\b\d{6,12}\b/);
       const uid = uidMatch ? uidMatch[0] : null;
       if (!uid) {
-        return ctx.reply(`–  *F R E E  F I R E  S T A L K*\n\n` + `Silakan masukkan UID Free Fire akun target yang ingin diperiksa.\n\n` + `┌  ◦  *Format* : ${prefix}stalkff <uid>\n` + `└  ◦  *Contoh* : ${prefix}stalkff 12345678`);
+        return ctx.reply(
+          `–  *F R E E  F I R E  S T A L K*\n\n` +
+            `Silakan masukkan UID Free Fire akun target yang ingin diperiksa.\n\n` +
+            `┌  ◦  *Format* : ${prefix}stalkff <uid>\n` +
+            `└  ◦  *Contoh* : ${prefix}stalkff 12345678`
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const apiUrl = `${app.config?.api?.wudysoft}/api/stalker/free-fire/v4?uid=${encodeURIComponent(uid)}`;
-      const {
-        data: res
-      } = await axios.get(apiUrl, {
+      const { data: res } = await axios.get(apiUrl, {
         headers: {
           "User-Agent": CONFIG.USER_AGENT
         },
@@ -60,16 +64,18 @@ export default {
       });
       if (!res || !res.status || !res.result) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`);
+        return ctx.reply(
+          `❌ Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`
+        );
       }
       const {
         basic_info = {},
-          clan_basic_info = {},
-          pet_info = {},
-          credit_score_info = {},
-          social_info = {},
-          diamond_cost_res = {},
-          verified = false
+        clan_basic_info = {},
+        pet_info = {},
+        credit_score_info = {},
+        social_info = {},
+        diamond_cost_res = {},
+        verified = false
       } = res.result;
       const nickname = basic_info.nickname || "Unknown";
       const level = basic_info.level || "-";
@@ -135,19 +141,22 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
 –  *B I O G R A F I*
 
 “${bio}”`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔄 Segarkan Data",
-          id: `${prefix}stalkff ${uid}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin UID",
-          id: `${prefix}copy ${uid}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Segarkan Data",
+            id: `${prefix}stalkff ${uid}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin UID",
+            id: `${prefix}copy ${uid}`
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -165,17 +174,23 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(caption, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: caption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: caption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[FF Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`);
+      ctx.reply(
+        `❌ Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`
+      );
     }
   }
 };

@@ -5,11 +5,14 @@ import { decodeJid, safeSendMessage, applyButtonsToBuilder, Button } from "./ser
 
 export function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
-  return list.filter(Boolean).map(j => decodeJid(String(j).trim())).filter(j => {
-    if (j.includes("@lid") || !j.endsWith("@s.whatsapp.net")) return false;
-    const num = j.split("@")[0].replace(/\D/g, "");
-    return num.length >= 7 && num.length <= 16;
-  });
+  return list
+    .filter(Boolean)
+    .map(j => decodeJid(String(j).trim()))
+    .filter(j => {
+      if (j.includes("@lid") || !j.endsWith("@s.whatsapp.net")) return false;
+      const num = j.split("@")[0].replace(/\D/g, "");
+      return num.length >= 7 && num.length <= 16;
+    });
 }
 export function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
   if (action === "add") {
@@ -21,15 +24,18 @@ export function buildGroupNotif(action, userNum, groupName, totalMember, actorTa
       canvasMessage: "Selamat datang & semoga betah!",
       usertype: "Member",
       bodyText: `Halo @${userNum}, selamat datang di *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Members* : ${totalMember} Anggota\n└  ◦  *Group* : ${groupName}\n\n“ Patuhi tata tertib yang berlaku dan semoga betah di grup ini. ”`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Menu",
-        id: ".menu"
-      }, {
-        name: "quick_reply",
-        display_text: "Rules",
-        id: ".rules"
-      }]
+      buttons: [
+        {
+          name: "quick_reply",
+          display_text: "Menu",
+          id: ".menu"
+        },
+        {
+          name: "quick_reply",
+          display_text: "Rules",
+          id: ".rules"
+        }
+      ]
     };
   }
   if (action === "remove") {
@@ -41,11 +47,13 @@ export function buildGroupNotif(action, userNum, groupName, totalMember, actorTa
       canvasMessage: "Sampai jumpa & terima kasih!",
       usertype: "Ex-Member",
       bodyText: `Selamat tinggal @${userNum}, telah keluar dari *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n└  ◦  *Sisa Member* : ${totalMember} Anggota\n\n“ Terima kasih telah menjadi bagian dari grup ini. ”`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Sayonara",
-        id: "sayonara"
-      }]
+      buttons: [
+        {
+          name: "quick_reply",
+          display_text: "Sayonara",
+          id: "sayonara"
+        }
+      ]
     };
   }
   if (action === "promote") {
@@ -57,11 +65,13 @@ export function buildGroupNotif(action, userNum, groupName, totalMember, actorTa
       canvasMessage: "Selamat atas jabatan barunya!",
       usertype: "Admin",
       bodyText: `Selamat kepada @${userNum}, sekarang resmi menjadi admin di grup *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Action By* : ${actorTag}\n└  ◦  *Group* : ${groupName}`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Admin Menu",
-        id: ".adminmenu"
-      }]
+      buttons: [
+        {
+          name: "quick_reply",
+          display_text: "Admin Menu",
+          id: ".adminmenu"
+        }
+      ]
     };
   }
   if (action === "demote") {
@@ -73,11 +83,13 @@ export function buildGroupNotif(action, userNum, groupName, totalMember, actorTa
       canvasMessage: "Pencabutan wewenang admin grup.",
       usertype: "Member",
       bodyText: `Pemberitahuan untuk @${userNum}, status admin kamu telah dicabut di grup *${groupName}*.\n\n┌  ◦  *User* : @${userNum}\n│  ◦  *Action By* : ${actorTag}\n└  ◦  *Group* : ${groupName}`,
-      buttons: [{
-        name: "quick_reply",
-        display_text: "Menu Utama",
-        id: ".menu"
-      }]
+      buttons: [
+        {
+          name: "quick_reply",
+          display_text: "Menu Utama",
+          id: ".menu"
+        }
+      ]
     };
   }
   return null;
@@ -86,7 +98,8 @@ export async function generateWelcomeCard(params) {
   try {
     const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
     const selectedModel = params.model ?? Math.floor(Math.random() * 17) + 1;
-    const uniqueUserId = params.userid || `UID-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const uniqueUserId =
+      params.userid || `UID-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     const payload = {
       group_avatar: params.group_avatar || "https://files.catbox.moe/g2e6i5.jpg",
       group_name: String(params.group_name || "WhatsApp Group"),
@@ -99,7 +112,10 @@ export async function generateWelcomeCard(params) {
       username: String(params.username || "User"),
       message: String(params.message || "Welcome to this server!"),
       foot_up: String(params.foot_up || "Terhubung ke Jaringan WhatsApp"),
-      foot_end: String(params.foot_end || `Hak Cipta © ${new Date().getFullYear()}, ${app.config?.name || "Cyberdyne Systems"}`),
+      foot_end: String(
+        params.foot_end ||
+          `Hak Cipta © ${new Date().getFullYear()}, ${app.config?.name || "Cyberdyne Systems"}`
+      ),
       model: Number(selectedModel)
     };
     const response = await axios.post(`${baseApi}/api/maker/welcome/v1`, payload, {
@@ -117,15 +133,11 @@ export async function generateWelcomeCard(params) {
     return null;
   }
 }
-export async function sendGroupCtaMessage(sock, jid, {
-  title = "",
-  subtitle = "",
-  body = "",
-  footer = "",
-  media = null,
-  buttons = [],
-  mentions = []
-}) {
+export async function sendGroupCtaMessage(
+  sock,
+  jid,
+  { title = "", subtitle = "", body = "", footer = "", media = null, buttons = [], mentions = [] }
+) {
   const cleanJid = decodeJid(jid);
   const safeMentions = sanitizeMentions(mentions);
   try {

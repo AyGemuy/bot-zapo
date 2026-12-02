@@ -1,28 +1,19 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/lines/v1`,
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 50
 };
 const slinCache = new Map();
 async function sendSmartStickerPack(sock, jid, packData, options = {}) {
-  const {
-    quoted
-  } = options;
+  const { quoted } = options;
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
@@ -31,11 +22,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      stickerPack: packData
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        stickerPack: packData
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   if (typeof stickerPack === "function") {
     try {
@@ -53,11 +48,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
-    await sock.sendMessage(jid, {
-      sticker: item.data
-    }, {
-      quoted: i === 0 ? quoted : undefined
-    });
+    await sock.sendMessage(
+      jid,
+      {
+        sticker: item.data
+      },
+      {
+        quoted: i === 0 ? quoted : undefined
+      }
+    );
     if (i < packData.stickers.length - 1) {
       await new Promise(r => setTimeout(r, 600));
     }
@@ -83,7 +82,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -140,7 +142,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["stickerline", "linestick", "linesearch", "linesticker", "slin"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["stickerline", "linestick", "linesearch", "linesticker", "slin"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -150,11 +156,9 @@ export default {
       const authorName = app.config?.author?.name || "LINE Store";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (flags.download) {
         await ctx.react("⏳");
         let targetUrl = String(flags.download).trim();
@@ -162,12 +166,17 @@ export default {
           const userCache = slinCache.get(senderId);
           const cachedItem = userCache?.get(targetUrl);
           if (cachedItem) {
-            targetUrl = cachedItem.payloadForProduct?.animationUrl || cachedItem.payloadForProduct?.staticUrl || cachedItem.listIcon?.src;
+            targetUrl =
+              cachedItem.payloadForProduct?.animationUrl ||
+              cachedItem.payloadForProduct?.staticUrl ||
+              cachedItem.listIcon?.src;
           }
         }
         if (!targetUrl || !/^https?:\/\/.+/i.test(targetUrl)) {
           await ctx.react("❌");
-          return ctx.reply("❌ URL stiker tidak valid atau sesi pencarian telah kedaluwarsa. Silakan lakukan pencarian ulang.");
+          return ctx.reply(
+            "❌ URL stiker tidak valid atau sesi pencarian telah kedaluwarsa. Silakan lakukan pencarian ulang."
+          );
         }
         const buffer = await fetchBuffer(targetUrl);
         const exif = {
@@ -176,11 +185,15 @@ export default {
           categories: ["🐻"]
         };
         const sticker = await buildStickerBuffer(buffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const query = flags.search || cleanPrompt;
@@ -205,18 +218,20 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
       await ctx.react("⏳");
       let limit = Number(flags.limit) || CONFIG.DEFAULT_LIMIT;
       if (limit > CONFIG.MAX_LIMIT) limit = CONFIG.MAX_LIMIT;
-      const {
-        data
-      } = await axios.post(CONFIG.API_URL, {
-        query: query,
-        offset: 0,
-        limit: limit
-      }, {
-        headers: {
-          "Content-Type": "application/json"
+      const { data } = await axios.post(
+        CONFIG.API_URL,
+        {
+          query: query,
+          offset: 0,
+          limit: limit
         },
-        timeout: CONFIG.TIMEOUT
-      });
+        {
+          headers: {
+            "Content-Type": "application/json"
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       const items = data?.items || [];
       if (!items.length) {
         await ctx.react("❌");
@@ -234,7 +249,10 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
         const downloadedStickers = [];
         for (const item of items) {
           try {
-            const stikerUrl = item.payloadForProduct?.animationUrl || item.payloadForProduct?.staticUrl || item.listIcon?.src;
+            const stikerUrl =
+              item.payloadForProduct?.animationUrl ||
+              item.payloadForProduct?.staticUrl ||
+              item.listIcon?.src;
             if (!stikerUrl) continue;
             const rawBuffer = await fetchBuffer(stikerUrl);
             const exif = {
@@ -258,14 +276,19 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
         await ctx.reply(`–  *P R O C E S S I N G*
 
 Sedang merakit ${downloadedStickers.length} stiker LINE ke dalam format Sticker Pack WhatsApp...`);
-        await sendSmartStickerPack(sock, ctx.id, {
-          name: `${query.toUpperCase()} LINE Pack`,
-          publisher: authorName,
-          stickers: downloadedStickers,
-          cover: downloadedStickers[0]?.data
-        }, {
-          quoted: quotedMsg
-        });
+        await sendSmartStickerPack(
+          sock,
+          ctx.id,
+          {
+            name: `${query.toUpperCase()} LINE Pack`,
+            publisher: authorName,
+            stickers: downloadedStickers,
+            cover: downloadedStickers[0]?.data
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const itemsPerPage = 10;
@@ -277,22 +300,30 @@ Sedang merakit ${downloadedStickers.length} stiker LINE ke dalam format Sticker 
       const startIndex = (page - 1) * itemsPerPage;
       const currentPageItems = items.slice(startIndex, startIndex + itemsPerPage);
       const topItem = items[0];
-      const previewThumb = topItem.listIcon?.src || topItem.payloadForProduct?.staticUrl || "https://stickershop.line-scdn.net/stickershop/v1/product/8924289/LINEStorePC/main.png";
-      const listSections = [{
-        title: "⚡ OPSI CEPAT",
-        rows: [{
-          title: `📦 Unduh Full Pack (${totalItems} Stiker)`,
-          id: `${prefix}stickerline -s "${query}" -l ${limit} --all`,
-          description: `Kirim seluruh ${totalItems} stiker ini sebagai satu WA Pack utuh`
-        }]
-      }, {
-        title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
-        rows: currentPageItems.map(item => ({
-          title: `${item.hasAnimation ? "🎞️" : "🖼️"} ${item.title}`.slice(0, 24),
-          id: `${prefix}stickerline -d ${item.id}`,
-          description: `Author: ${item.authorName || "-"} | Harga: ${item.priceString || item.price || "Free"}`
-        }))
-      }];
+      const previewThumb =
+        topItem.listIcon?.src ||
+        topItem.payloadForProduct?.staticUrl ||
+        "https://stickershop.line-scdn.net/stickershop/v1/product/8924289/LINEStorePC/main.png";
+      const listSections = [
+        {
+          title: "⚡ OPSI CEPAT",
+          rows: [
+            {
+              title: `📦 Unduh Full Pack (${totalItems} Stiker)`,
+              id: `${prefix}stickerline -s "${query}" -l ${limit} --all`,
+              description: `Kirim seluruh ${totalItems} stiker ini sebagai satu WA Pack utuh`
+            }
+          ]
+        },
+        {
+          title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
+          rows: currentPageItems.map(item => ({
+            title: `${item.hasAnimation ? "🎞️" : "🖼️"} ${item.title}`.slice(0, 24),
+            id: `${prefix}stickerline -d ${item.id}`,
+            description: `Author: ${item.authorName || "-"} | Harga: ${item.priceString || item.price || "Free"}`
+          }))
+        }
+      ];
       const lineStoreUrl = `https://store.line.me${topItem.productUrl || `/stickershop/product/${topItem.id}/en`}`;
       const bodyText = `Hi ${userName}!
 Berikut adalah hasil pencarian stiker resmi LINE Store.
@@ -306,13 +337,15 @@ Berikut adalah hasil pencarian stiker resmi LINE Store.
 └  ◦  *Page* : ${page} / ${totalPages}
 
 Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📥 PILIH & UNDUH STIKER",
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📥 PILIH & UNDUH STIKER",
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -358,14 +391,18 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: previewThumb
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: previewThumb
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -374,7 +411,10 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

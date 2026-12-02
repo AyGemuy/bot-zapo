@@ -1,18 +1,15 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chattide`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const MAX_HISTORY = 10;
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,10 @@ function parseFlags(input) {
     let val = true;
     if (["image", "img", "imageurl"].includes(key)) key = "image";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -61,9 +61,7 @@ function parseFlags(input) {
   };
 }
 async function requestChattideAI(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -91,19 +89,23 @@ function recordSessionMessage(chatId, messageId, userText, assistantText) {
   if (userText) {
     s.messages.push({
       role: "user",
-      content: [{
-        type: "text",
-        text: userText
-      }]
+      content: [
+        {
+          type: "text",
+          text: userText
+        }
+      ]
     });
   }
   if (assistantText) {
     s.messages.push({
       role: "assistant",
-      content: [{
-        type: "text",
-        text: assistantText
-      }]
+      content: [
+        {
+          type: "text",
+          text: assistantText
+        }
+      ]
     });
   }
   if (s.messages.length > MAX_HISTORY * 2) {
@@ -124,10 +126,7 @@ export default {
   category: "AI",
   limit: true,
   example: "chattide jelaskan teori relativitas atau reply pesan bot untuk melanjutkan percakapan",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -141,10 +140,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -163,31 +172,41 @@ export default {
       const bodyPayload = {
         prompt: userText || (uploadedMediaUrl ? "Tolong jelaskan gambar ini." : "Lanjutkan."),
         messages: sessionData.messages || [],
-        ...uploadedMediaUrl ? {
-          image: uploadedMediaUrl
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              image: uploadedMediaUrl
+            }
+          : {})
       };
       const data = await requestChattideAI(bodyPayload);
       if (!data || !data.status) {
-        throw new Error(data?.error || data?.message || "Gagal mendapatkan respon dari Chattide AI.");
+        throw new Error(
+          data?.error || data?.message || "Gagal mendapatkan respon dari Chattide AI."
+        );
       }
       const answerText = (data.result || "Respon kosong diterima.").trim();
       let sentMsg;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(answerText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: answerText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: answerText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -207,7 +226,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["chattide", "tide", "chattideai", "gpt4mini"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["chattide", "tide", "chattideai", "gpt4mini"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -217,7 +238,9 @@ export default {
         if (app.db.chattide[chatId]) {
           delete app.db.chattide[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Chattide AI berhasil direset!* Topik baru dimulai.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Chattide AI berhasil direset!* Topik baru dimulai."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi percakapan aktif Chattide di room chat ini.");
       }
@@ -245,10 +268,7 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -264,34 +284,46 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
       const bodyPayload = {
         prompt: cleanPrompt || (uploadedMediaUrl ? "Jelaskan gambar ini." : "Halo!"),
         messages: previousMessages,
-        ...uploadedMediaUrl ? {
-          image: uploadedMediaUrl
-        } : flags.image ? {
-          image: flags.image
-        } : {},
+        ...(uploadedMediaUrl
+          ? {
+              image: uploadedMediaUrl
+            }
+          : flags.image
+            ? {
+                image: flags.image
+              }
+            : {}),
         ...flags
       };
       const data = await requestChattideAI(bodyPayload);
       if (!data || !data.status) {
-        throw new Error(data?.error || data?.message || "Gagal mendapatkan respon dari Chattide AI.");
+        throw new Error(
+          data?.error || data?.message || "Gagal mendapatkan respon dari Chattide AI."
+        );
       }
       const answerText = (data.result || "Respon kosong diterima.").trim();
       let sentMsg;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(answerText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: answerText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: answerText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {

@@ -1,6 +1,4 @@
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "setprofile",
   aliases: ["setbotname", "setbio", "setppbot", "delppbot"],
@@ -27,14 +25,17 @@ Silakan masukkan nama baru untuk bot.
         }
         await sock.updateProfileName(text);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *S E T  N A M E*
+        return ctx.reply(
+          `–  *S E T  N A M E*
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Nama Baru* : ${text}
 
-Nama tampilan bot telah berhasil diperbarui.`, {
-          quoted: quotedMsg
-        });
+Nama tampilan bot telah berhasil diperbarui.`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (cmd === "setbio") {
         if (!text) {
@@ -48,14 +49,17 @@ Silakan masukkan teks bio/status baru untuk bot.
         }
         await sock.updateProfileStatus(text);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *S E T  B I O*
+        return ctx.reply(
+          `–  *S E T  B I O*
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Bio Baru* : ${text}
 
-Status/tentang bot telah berhasil diperbarui.`, {
-          quoted: quotedMsg
-        });
+Status/tentang bot telah berhasil diperbarui.`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (cmd === "setppbot") {
         const target = ctx.quoted || ctx;
@@ -73,42 +77,59 @@ Silakan balas (reply) gambar atau kirim gambar dengan caption perintah.
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Gagal mengunduh berkas media gambar.");
         }
-        const botJid = sock.user?.id ? sock.user.id.includes(":") ? sock.user.id.split(":")[0] + "@s.whatsapp.net" : sock.user.id : sock.user?.jid;
+        const botJid = sock.user?.id
+          ? sock.user.id.includes(":")
+            ? sock.user.id.split(":")[0] + "@s.whatsapp.net"
+            : sock.user.id
+          : sock.user?.jid;
         await sock.updateProfilePicture(botJid, buffer);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *S E T  P P  B O T*
+        return ctx.reply(
+          `–  *S E T  P P  B O T*
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Aksi* : Update Foto Profil
 
-Foto profil bot telah berhasil diperbarui.`, {
-          quoted: quotedMsg
-        });
+Foto profil bot telah berhasil diperbarui.`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (cmd === "delppbot") {
-        const botJid = sock.user?.id ? sock.user.id.includes(":") ? sock.user.id.split(":")[0] + "@s.whatsapp.net" : sock.user.id : sock.user?.jid;
+        const botJid = sock.user?.id
+          ? sock.user.id.includes(":")
+            ? sock.user.id.split(":")[0] + "@s.whatsapp.net"
+            : sock.user.id
+          : sock.user?.jid;
         await sock.removeProfilePicture(botJid);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *D E L  P P  B O T*
+        return ctx.reply(
+          `–  *D E L  P P  B O T*
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Aksi* : Hapus Foto Profil
 
-Foto profil bot telah berhasil dihapus.`, {
-          quoted: quotedMsg
-        });
+Foto profil bot telah berhasil dihapus.`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
-      return ctx.reply(`–  *S E T  P R O F I L E*
+      return ctx.reply(
+        `–  *S E T  P R O F I L E*
 
 Silakan pilih opsi pengaturan profil bot yang ingin Anda gunakan:
 
 ┌  ◦  *Ganti Nama* : \`${prefix}setbotname <nama>\`
 │  ◦  *Ganti Bio* : \`${prefix}setbio <teks>\`
 │  ◦  *Ganti Foto* : \`${prefix}setppbot\` (reply foto)
-└  ◦  *Hapus Foto* : \`${prefix}delppbot\``, {
-        quoted: quotedMsg
-      });
+└  ◦  *Hapus Foto* : \`${prefix}delppbot\``,
+        {
+          quoted: quotedMsg
+        }
+      );
     } catch (e) {
       console.error("[SETPROFILE ERROR]", e);
       if (typeof ctx.react === "function") await ctx.react("❌");

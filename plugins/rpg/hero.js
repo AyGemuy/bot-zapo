@@ -44,8 +44,8 @@ function generateHeroCardHTML(data) {
     stats,
     freePoints
   } = data;
-  const hpPct = Math.max(0, Math.min(100, Math.round(hp / hpMax * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round(mana / manaMax * 100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((mana / manaMax) * 100)));
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -323,22 +323,24 @@ function calculateCombatPower(user) {
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + (user.stats?.vit || 10) * 1;
   let petMultiplier = 1;
   if (user.pet) {
-    petMultiplier += user.pet.level * .05 + user.pet.stage * .1;
+    petMultiplier += user.pet.level * 0.05 + user.pet.stage * 0.1;
   }
-  const cp = Math.round((totalAtk * 3.5 + totalDef * 4 + (user.hpMax || 100) * .4 + (user.manaMax || 50) * .3) * petMultiplier);
+  const cp = Math.round(
+    (totalAtk * 3.5 + totalDef * 4 + (user.hpMax || 100) * 0.4 + (user.manaMax || 50) * 0.3) *
+      petMultiplier
+  );
   return {
     cp: cp,
     totalAtk: totalAtk,
     totalDef: totalDef
   };
 }
-async function sendHeroCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendHeroCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Master Soul Card`;
   const formattedButtons = buttons.map(b => {
@@ -381,16 +383,17 @@ async function sendHeroCTA(sock, ctx, targetId, {
 }
 async function renderMasterHeroHUD(user, userName) {
   ensureStats(user);
-  const {
-    cp
-  } = calculateCombatPower(user);
+  const { cp } = calculateCombatPower(user);
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnName = wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "Tangan Kosong";
   const armName = armKey ? armKey.replace(/_/g, " ").toUpperCase() : "Pakaian Biasa";
   const wpnRefine = user.refine?.[wpnKey] || 0;
   const armRefine = user.refine?.[armKey] || 0;
-  const guildRank = user.guild?.rankIndex !== undefined ? ["F", "E", "D", "C", "B", "A", "S", "SSS"][user.guild.rankIndex] : "F";
+  const guildRank =
+    user.guild?.rankIndex !== undefined
+      ? ["F", "E", "D", "C", "B", "A", "S", "SSS"][user.guild.rankIndex]
+      : "F";
   const guildTitle = GUILD_TITLES[guildRank] || "Adventurer Recruit";
   let petName = "Tidak Ada Peliharaan";
   let petBuffText = "Tangkap di .pet tame";
@@ -432,7 +435,9 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
       return ctx.reply(`❌ Atribut tidak valid. Pilihan: STR, VIT, AGI, INT.`);
     }
     if ((user.stats.freePoints || 0) <= 0) {
-      return ctx.reply(`❌ Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`);
+      return ctx.reply(
+        `❌ Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`
+      );
     }
     user.stats[attr] += 1;
     user.stats.allocated += 1;
@@ -447,19 +452,24 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     }
     saveDB();
     const hud = await renderMasterHeroHUD(user, userName);
-    const buttons = [{
-      display_text: "💪 +1 STR",
-      id: `${prefix}hero add str`
-    }, {
-      display_text: "🛡️ +1 VIT",
-      id: `${prefix}hero add vit`
-    }, {
-      display_text: "⚡ +1 AGI",
-      id: `${prefix}hero add agi`
-    }, {
-      display_text: "🔮 +1 INT",
-      id: `${prefix}hero add int`
-    }];
+    const buttons = [
+      {
+        display_text: "💪 +1 STR",
+        id: `${prefix}hero add str`
+      },
+      {
+        display_text: "🛡️ +1 VIT",
+        id: `${prefix}hero add vit`
+      },
+      {
+        display_text: "⚡ +1 AGI",
+        id: `${prefix}hero add agi`
+      },
+      {
+        display_text: "🔮 +1 INT",
+        id: `${prefix}hero add int`
+      }
+    ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `✨ *POIN STATUS BERHASIL DIALOKASIKAN!* ✨\n\n+1 Poin ditambahkan ke *${attr.toUpperCase()}*.\nSisa Poin Gratis: *${user.stats.freePoints} Poin*.`,
       buttons: buttons,
@@ -470,7 +480,9 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   if (action === "reset") {
     const costReset = 5e4;
     if ((user.money || 0) < costReset) {
-      return ctx.reply(`❌ Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`);
+      return ctx.reply(
+        `❌ Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
+      );
     }
     user.money -= costReset;
     user.stats.str = 10;
@@ -481,19 +493,24 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     user.stats.freePoints = (Number(user.level) || 1) * 3;
     saveDB();
     const hud = await renderMasterHeroHUD(user, userName);
-    const buttons = [{
-      display_text: "💪 +1 STR",
-      id: `${prefix}hero add str`
-    }, {
-      display_text: "🛡️ +1 VIT",
-      id: `${prefix}hero add vit`
-    }, {
-      display_text: "⚡ +1 AGI",
-      id: `${prefix}hero add agi`
-    }, {
-      display_text: "🔮 +1 INT",
-      id: `${prefix}hero add int`
-    }];
+    const buttons = [
+      {
+        display_text: "💪 +1 STR",
+        id: `${prefix}hero add str`
+      },
+      {
+        display_text: "🛡️ +1 VIT",
+        id: `${prefix}hero add vit`
+      },
+      {
+        display_text: "⚡ +1 AGI",
+        id: `${prefix}hero add agi`
+      },
+      {
+        display_text: "🔮 +1 INT",
+        id: `${prefix}hero add int`
+      }
+    ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `🔄 *POIN STATUS TELAH DIRESET ULANG!* 🔄\n\nSemua atribut telah dikembalikan ke angka dasar 10.\nKamu mendapatkan kembali *${user.stats.freePoints} Poin Bebas*!`,
       buttons: buttons,
@@ -508,15 +525,18 @@ export default {
   description: "Master Character Sheet, Total Combat Power, dan Alokasi Poin Atribut Realtime",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?hero\s+(add|tambah|reset)/i.test(text)) {
         return await handleHeroAction(sock, ctx, msg, sender, text);
       }
@@ -532,28 +552,38 @@ export default {
       initDB(sender, userName);
       const user = app.db.user[sender];
       const hud = await renderMasterHeroHUD(user, userName);
-      const buttons = [{
-        display_text: "💪 +1 STR",
-        id: `${prefix}hero add str`
-      }, {
-        display_text: "🛡️ +1 VIT",
-        id: `${prefix}hero add vit`
-      }, {
-        display_text: "⚡ +1 AGI",
-        id: `${prefix}hero add agi`
-      }, {
-        display_text: "🔮 +1 INT",
-        id: `${prefix}hero add int`
-      }, {
-        display_text: "🔄 Reset Status",
-        id: `${prefix}hero reset`
-      }];
-      const {
-        cp,
-        totalAtk,
-        totalDef
-      } = calculateCombatPower(user);
-      const bodyText = `🎖️ *MASTER HERO CHARACTER SHEET* 🎖️\n\n` + `• 👤 *Petualang:* @${userName}\n` + `• 🌟 *Level:* Lv. ${user.level} (${user.exp}/${user.level * 100} XP)\n` + `• ⚡ *Total Combat Power:* ${cp.toLocaleString("id-ID")} CP\n` + `• ⚔️ *Total Serangan:* ${totalAtk} ATK\n` + `• 🛡️ *Total Pertahanan:* ${totalDef} DEF\n` + `• 🎁 *Sisa Poin Status:* ${user.stats.freePoints || 0} Poin Bebas\n\n` + `_Ketuk tombol di bawah untuk mendistribusikan poin kekuatanmu:_`;
+      const buttons = [
+        {
+          display_text: "💪 +1 STR",
+          id: `${prefix}hero add str`
+        },
+        {
+          display_text: "🛡️ +1 VIT",
+          id: `${prefix}hero add vit`
+        },
+        {
+          display_text: "⚡ +1 AGI",
+          id: `${prefix}hero add agi`
+        },
+        {
+          display_text: "🔮 +1 INT",
+          id: `${prefix}hero add int`
+        },
+        {
+          display_text: "🔄 Reset Status",
+          id: `${prefix}hero reset`
+        }
+      ];
+      const { cp, totalAtk, totalDef } = calculateCombatPower(user);
+      const bodyText =
+        `🎖️ *MASTER HERO CHARACTER SHEET* 🎖️\n\n` +
+        `• 👤 *Petualang:* @${userName}\n` +
+        `• 🌟 *Level:* Lv. ${user.level} (${user.exp}/${user.level * 100} XP)\n` +
+        `• ⚡ *Total Combat Power:* ${cp.toLocaleString("id-ID")} CP\n` +
+        `• ⚔️ *Total Serangan:* ${totalAtk} ATK\n` +
+        `• 🛡️ *Total Pertahanan:* ${totalDef} DEF\n` +
+        `• 🎁 *Sisa Poin Status:* ${user.stats.freePoints || 0} Poin Bebas\n\n` +
+        `_Ketuk tombol di bawah untuk mendistribusikan poin kekuatanmu:_`;
       await sendHeroCTA(sock, ctx, ctx.id, {
         text: bodyText,
         buttons: buttons,

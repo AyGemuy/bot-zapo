@@ -1,12 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v37`,
   TIMEOUT: 9e4,
@@ -45,10 +41,13 @@ function parseFlags(rawStr = "") {
   while ((match = flagRegex.exec(rawStr)) !== null) {
     const key = match[1].toLowerCase();
     let val = match[2] ? match[2].trim() : true;
-    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'"))) val = val.slice(1, -1);
+    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'")))
+      val = val.slice(1, -1);
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -56,10 +55,9 @@ function parseFlags(rawStr = "") {
 }
 async function getVoiceList() {
   const now = Date.now();
-  if (cachedVoices.list.length && now - cachedVoices.lastFetched < CONFIG.CACHE_TTL) return cachedVoices.list;
-  const {
-    data
-  } = await axios.get(`${CONFIG.API_URL}?action=voice_list`, {
+  if (cachedVoices.list.length && now - cachedVoices.lastFetched < CONFIG.CACHE_TTL)
+    return cachedVoices.list;
+  const { data } = await axios.get(`${CONFIG.API_URL}?action=voice_list`, {
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -89,34 +87,55 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.playVoice[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.playVoice[senderId]) {
           delete app.db.playVoice[senderId];
           saveDB();
         }
-        return ctx.reply(`– *P L A Y  V O I C E*\n\n` + `┌ ◦ *Status* : Sesi suara berhasil direset\n` + `└ ◦ *Action* : Ketik ${prefix}playvoice --list untuk memilih suara baru.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *P L A Y  V O I C E*\n\n` +
+            `┌ ◦ *Status* : Sesi suara berhasil direset\n` +
+            `└ ◦ *Action* : Ketik ${prefix}playvoice --list untuk memilih suara baru.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         if (!userSession) {
-          return ctx.reply(`– *S T A T U S*\n\n` + `┌ ◦ *Status* : Belum ada sesi suara aktif\n` + `└ ◦ *Action* : Ketik ${prefix}playvoice --list untuk memilih suara.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *S T A T U S*\n\n` +
+              `┌ ◦ *Status* : Belum ada sesi suara aktif\n` +
+              `└ ◦ *Action* : Ketik ${prefix}playvoice --list untuk memilih suara.\n\n` +
+              `${footer}`
+          );
         }
-        return ctx.reply(`– *S T A T U S*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Character* : ${userSession.voiceName}\n` + `│ ◦ *ID* : ${userSession.voiceId}\n` + `└ ◦ *Accent* : ${userSession.accent} (${userSession.gender})\n\n` + `_Ketik ${prefix}playvoice <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Character* : ${userSession.voiceName}\n` +
+            `│ ◦ *ID* : ${userSession.voiceId}\n` +
+            `└ ◦ *Accent* : ${userSession.accent} (${userSession.gender})\n\n` +
+            `_Ketik ${prefix}playvoice <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const allVoices = await getVoiceList();
         const queryTarget = String(flags.setvoice).toLowerCase().trim();
-        const found = allVoices.find(v => (v.voice_id || v.id)?.toLowerCase() === queryTarget || v.name?.toLowerCase().includes(queryTarget));
+        const found = allVoices.find(
+          v =>
+            (v.voice_id || v.id)?.toLowerCase() === queryTarget ||
+            v.name?.toLowerCase().includes(queryTarget)
+        );
         const newSession = {
           voiceId: found ? found.voice_id || found.id : String(flags.setvoice),
           voiceName: found ? found.name : flags.name || `Model #${flags.setvoice}`,
@@ -127,22 +146,48 @@ export default {
         app.db.playVoice[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *P L A Y  V O I C E*\n\n` + `┌ ◦ *Character* : ${newSession.voiceName}\n` + `│ ◦ *Accent* : ${newSession.accent} (${newSession.gender})\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}playvoice <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *P L A Y  V O I C E*\n\n` +
+            `┌ ◦ *Character* : ${newSession.voiceName}\n` +
+            `│ ◦ *Accent* : ${newSession.accent} (${newSession.gender})\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}playvoice <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.list || flags.query || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.list ||
+        flags.query ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         await ctx.react("⏳");
         const allVoices = await getVoiceList();
         let filtered = allVoices;
-        const q = String(flags.search || flags.query || !flags.page && cleanText || "").toLowerCase().trim();
+        const q = String(flags.search || flags.query || (!flags.page && cleanText) || "")
+          .toLowerCase()
+          .trim();
         if (q && q !== "true") {
-          filtered = filtered.filter(v => v.name?.toLowerCase().includes(q) || v.accent?.toLowerCase().includes(q));
+          filtered = filtered.filter(
+            v => v.name?.toLowerCase().includes(q) || v.accent?.toLowerCase().includes(q)
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(filtered.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = filtered.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = filtered.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         if (!pageItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Suara tidak ditemukan\n` + `└ ◦ *Query* : "${q}" (Halaman ${page})\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${q}" (Halaman ${page})\n\n` +
+              `${footer}`
+          );
         }
         const voiceRows = pageItems.map(v => ({
           title: `${v.gender === "female" ? "👩" : "👨"} ${v.name}`.slice(0, 24),
@@ -152,16 +197,20 @@ export default {
         let baseCmd = `${prefix}playvoice`;
         if (q && q !== "true") baseCmd += ` --search "${q}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH KARAKTER (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR SUARA (Hal ${page}/${totalPages})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH KARAKTER (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR SUARA (Hal ${page}/${totalPages})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -180,7 +229,14 @@ export default {
             })
           });
         }
-        const bodyText = `– *P L A Y  V O I C E  -  L I S T*\n\n` + `┌ ◦ *Total* : ${filtered.length} Suara Tersedia\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + (q && q !== "true" ? `│ ◦ *Search* : "${q}"\n` : "") + `└ ◦ *Engine* : PlayAI Zero-Shot Clone\n\n` + `_Pilih karakter suara pada tombol di bawah:_\n\n` + `${footer}`;
+        const bodyText =
+          `– *P L A Y  V O I C E  -  L I S T*\n\n` +
+          `┌ ◦ *Total* : ${filtered.length} Suara Tersedia\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          (q && q !== "true" ? `│ ◦ *Search* : "${q}"\n` : "") +
+          `└ ◦ *Engine* : PlayAI Zero-Shot Clone\n\n` +
+          `_Pilih karakter suara pada tombol di bawah:_\n\n` +
+          `${footer}`;
         const options = {
           params: {
             bottom_sheet: {
@@ -207,33 +263,54 @@ export default {
       }
       const selectedVoice = flags.voice || (userSession ? userSession.voiceId : null);
       if (!selectedVoice) {
-        return ctx.reply(`– *P L A Y  V O I C E*\n\n` + `┌ ◦ *Status* : Belum memilih karakter suara\n` + `│ ◦ *List* : ${prefix}playvoice --list\n` + `└ ◦ *Search* : ${prefix}playvoice --search <query>\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *P L A Y  V O I C E*\n\n` +
+            `┌ ◦ *Status* : Belum memilih karakter suara\n` +
+            `│ ◦ *List* : ${prefix}playvoice --list\n` +
+            `└ ◦ *Search* : ${prefix}playvoice --search <query>\n\n` +
+            `${footer}`
+        );
       }
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        return ctx.reply(`– *P L A Y  V O I C E*\n\n` + `┌ ◦ *Active* : ${userSession?.voiceName || selectedVoice}\n` + `│ ◦ *Usage* : ${prefix}playvoice <teks>\n` + `└ ◦ *Example* : ${prefix}playvoice Halo apa kabar?\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *P L A Y  V O I C E*\n\n` +
+            `┌ ◦ *Active* : ${userSession?.voiceName || selectedVoice}\n` +
+            `│ ◦ *Usage* : ${prefix}playvoice <teks>\n` +
+            `└ ◦ *Example* : ${prefix}playvoice Halo apa kabar?\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
-      const res = await axios.post(CONFIG.API_URL, {
-        action: "generate",
-        text: String(textToSpeak),
-        voice_id: String(selectedVoice),
-        speed: Number(flags.speed || 1)
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
+      const res = await axios.post(
+        CONFIG.API_URL,
+        {
+          action: "generate",
+          text: String(textToSpeak),
+          voice_id: String(selectedVoice),
+          speed: Number(flags.speed || 1)
         },
-        responseType: "arraybuffer",
-        timeout: CONFIG.TIMEOUT
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          responseType: "arraybuffer",
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       await sendPTT(sock, targetJid, Buffer.from(res.data), quotedMsg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[PlayVoice Error]:", error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "playvoice"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "playvoice"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

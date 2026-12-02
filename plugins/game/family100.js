@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 import { wrongFeedback, similarity } from "../../core/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
@@ -15,34 +13,36 @@ function buildFamily100CanvasHtml(session, statusText = "PLAYING") {
   const totalFound = session.terjawab.filter(Boolean).length;
   const isAllSolved = totalFound === totalAnswers;
   const isTimeout = statusText === "TIMEOUT" || statusText === "REVEALED";
-  const boardSlots = session.jawaban.map((ans, idx) => {
-    const found = session.terjawab[idx];
-    if (found) {
-      return `
+  const boardSlots = session.jawaban
+    .map((ans, idx) => {
+      const found = session.terjawab[idx];
+      if (found) {
+        return `
         <div class="slot-card solved">
           <div class="slot-idx">${idx + 1}</div>
           <div class="slot-text">${ans.toUpperCase()}</div>
           <div class="slot-user">${found.name ? found.name.slice(0, 10) : "USER"}</div>
         </div>
       `;
-    }
-    if (isTimeout) {
-      return `
+      }
+      if (isTimeout) {
+        return `
         <div class="slot-card missed">
           <div class="slot-idx">${idx + 1}</div>
           <div class="slot-text">${ans.toUpperCase()}</div>
           <div class="slot-user">MISSED</div>
         </div>
       `;
-    }
-    return `
+      }
+      return `
       <div class="slot-card locked">
         <div class="slot-idx">${idx + 1}</div>
         <div class="slot-text">● ● ● ● ●</div>
         <div class="slot-user">LOCKED</div>
       </div>
     `;
-  }).join("");
+    })
+    .join("");
   const statusColor = isAllSolved ? "#22c55e" : isTimeout ? "#ef4444" : "#f59e0b";
   const statusBadge = isAllSolved ? "SELESAI (100%)" : isTimeout ? "TERBONGKAR" : "SURVEY BERJALAN";
   return `
@@ -276,7 +276,11 @@ function saveDB() {
 }
 
 function normalizeText(str) {
-  return (str || "").toLowerCase().replace(/[^\w\s]/gi, "").replace(/\s+/g, " ").trim();
+  return (str || "")
+    .toLowerCase()
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function formatFamily100Board(session) {
@@ -307,27 +311,54 @@ Berikut adalah papan skor survei Family 100 terbaru.
   text += `\n_Balas (reply) pesan ini langsung dengan tebakanmu untuk menjawab!_`;
   return text;
 }
-async function sendNeoxrFamily100(sock, ctx, chatId, session, textContent, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
+async function sendNeoxrFamily100(
+  sock,
+  ctx,
+  chatId,
+  session,
+  textContent,
+  quotedMsg,
+  prefix = ".",
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
-  const mentions = [...new Set((session.terjawab || []).filter(Boolean).map(t => t.jid).filter(Boolean))];
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "📋 Cek Papan Survei",
-      id: `${prefix}family100 --papan`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏳️ Menyerah",
-      id: `${prefix}family100 --nyerah`
-    })
-  }];
+  const mentions = [
+    ...new Set(
+      (session.terjawab || [])
+        .filter(Boolean)
+        .map(t => t.jid)
+        .filter(Boolean)
+    )
+  ];
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "📋 Cek Papan Survei",
+        id: `${prefix}family100 --papan`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏳️ Menyerah",
+        id: `${prefix}family100 --nyerah`
+      })
+    }
+  ];
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Family 100 Arena ✦`,
@@ -356,56 +387,72 @@ async function sendNeoxrFamily100(sock, ctx, chatId, session, textContent, quote
   }
   if (!sentMsg) {
     try {
-      const mediaPayload = imageBuffer ? {
-        image: imageBuffer
-      } : imageUrl ? {
-        image: {
-          url: imageUrl
-        }
-      } : {};
-      sentMsg = await sock.sendMessage(chatId, {
-        ...mediaPayload,
-        caption: textContent,
-        footer: footerText,
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: textContent
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons: buttons
-              },
-              contextInfo: options.contextInfo
+      const mediaPayload = imageBuffer
+        ? {
+            image: imageBuffer
+          }
+        : imageUrl
+          ? {
+              image: {
+                url: imageUrl
+              }
+            }
+          : {};
+      sentMsg = await sock.sendMessage(
+        chatId,
+        {
+          ...mediaPayload,
+          caption: textContent,
+          footer: footerText,
+          viewOnceMessage: {
+            message: {
+              interactiveMessage: {
+                body: {
+                  text: textContent
+                },
+                footer: {
+                  text: footerText
+                },
+                nativeFlowMessage: {
+                  buttons: buttons
+                },
+                contextInfo: options.contextInfo
+              }
             }
           }
+        },
+        {
+          quoted: quotedMsg
         }
-      }, {
-        quoted: quotedMsg
-      });
+      );
     } catch (e) {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
-      sentMsg = await sock.sendMessage(chatId, {
-        image: imageBuffer || {
-          url: imageUrl
+      sentMsg = await sock.sendMessage(
+        chatId,
+        {
+          image: imageBuffer || {
+            url: imageUrl
+          },
+          caption: `${textContent}\n\n_${footerText}_`,
+          mentions: mentions
         },
-        caption: `${textContent}\n\n_${footerText}_`,
-        mentions: mentions
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
     } else {
-      sentMsg = await sock.sendMessage(chatId, {
-        text: `${textContent}\n\n_${footerText}_`,
-        mentions: mentions
-      }, {
-        quoted: quotedMsg
-      });
+      sentMsg = await sock.sendMessage(
+        chatId,
+        {
+          text: `${textContent}\n\n_${footerText}_`,
+          mentions: mentions
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
     }
   }
   if (sentMsg?.key?.id && session) {
@@ -425,10 +472,7 @@ export default {
   category: "Game",
   limit: true,
   example: "family100",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -442,10 +486,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingGame = quotedStanzaId && (quotedStanzaId === session.questionMsgId || Array.isArray(session.msgIds) && session.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingGame =
+        quotedStanzaId &&
+        (quotedStanzaId === session.questionMsgId ||
+          (Array.isArray(session.msgIds) && session.msgIds.includes(quotedStanzaId)));
       if (!isQuotingGame) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const cleanUser = normalizeText(userText);
@@ -462,18 +516,22 @@ Jawaban *"${session.jawaban[alreadyAnswered].toUpperCase()}"* sudah pernah dijaw
 –  *A L R E A D Y  A N S W E R E D*
 
 Silakan cari dan tebak jawaban survei lainnya!`;
-        await sock.sendMessage(chatId, {
-          text: alreadyText,
-          mentions: [answerer.jid]
-        }, {
-          quoted: msg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            text: alreadyText,
+            mentions: [answerer.jid]
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       }
       const answerIndex = session.jawaban.findIndex((ans, idx) => {
         if (session.terjawab[idx]) return false;
         const cleanAns = normalizeText(ans);
-        return cleanAns === cleanUser || cleanAns.includes(cleanUser) && cleanUser.length >= 3;
+        return cleanAns === cleanUser || (cleanAns.includes(cleanUser) && cleanUser.length >= 3);
       });
       if (answerIndex !== -1) {
         const matchedAnswer = session.jawaban[answerIndex];
@@ -498,10 +556,7 @@ Silakan cari dan tebak jawaban survei lainnya!`;
           delete app.db.family100[chatId];
           saveDB();
           const winCanvasHtml = buildFamily100CanvasHtml(session, "SOLVED");
-          const {
-            buffer,
-            url
-          } = await renderHtmlToImage(winCanvasHtml);
+          const { buffer, url } = await renderHtmlToImage(winCanvasHtml);
           const winText = `Hi Survivors!
 Luar biasa! Seluruh jawaban survei berhasil dibuka 100%!
 
@@ -512,22 +567,30 @@ ${finalBoard}
 _Permainan selesai. Selamat kepada seluruh pemenang!_`;
           if (typeof ctx?.react === "function") await ctx.react("🎉");
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            await sock.sendMessage(
+              chatId,
+              {
+                image: buffer || {
+                  url: url
+                },
+                caption: winText,
+                mentions: allWinners
               },
-              caption: winText,
-              mentions: allWinners
-            }, {
-              quoted: msg
-            });
+              {
+                quoted: msg
+              }
+            );
           } else {
-            await sock.sendMessage(chatId, {
-              text: winText,
-              mentions: allWinners
-            }, {
-              quoted: msg
-            });
+            await sock.sendMessage(
+              chatId,
+              {
+                text: winText,
+                mentions: allWinners
+              },
+              {
+                quoted: msg
+              }
+            );
           }
           return true;
         }
@@ -542,24 +605,51 @@ Tebakanmu ada dalam survei! (+Rp 3.000 | +150 EXP)
 
 ${updatedBoard}`;
         const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
-        const {
+        const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
+        if (typeof ctx?.react === "function") await ctx.react("✅");
+        await sendNeoxrFamily100(
+          sock,
+          ctx,
+          chatId,
+          session,
+          correctInfo,
+          msg,
+          ctx?.prefix || ".",
           buffer,
           url
-        } = await renderHtmlToImage(boardCanvasHtml);
-        if (typeof ctx?.react === "function") await ctx.react("✅");
-        await sendNeoxrFamily100(sock, ctx, chatId, session, correctInfo, msg, ctx?.prefix || ".", buffer, url);
+        );
         return true;
       } else {
         // jawaban survei yang belum terjawab: cari yang paling mirip untuk umpan balik "dikit lagi"
         const open = session.jawaban.filter((_, i) => !session.terjawab[i]);
-        const best = open.reduce((b, a) => { const sc = similarity(userText, a); return sc > b.sc ? { a, sc } : b; }, { a: open[0] || "", sc: -1 });
-        const fb = wrongFeedback({ chatId, sender: ctx?.sender, guess: userText, answer: best.a, name: ctx?.pushName || "Pemain", hintAfter: 99 });
-        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(chatId, {
-          text: fb.verdict === "wrong" ? `${fb.text}\n_Tidak ada di survei — masih ${open.length} jawaban tersisa._` : fb.text
-        }, {
-          quoted: msg
+        const best = open.reduce(
+          (b, a) => {
+            const sc = similarity(userText, a);
+            return sc > b.sc ? { a, sc } : b;
+          },
+          { a: open[0] || "", sc: -1 }
+        );
+        const fb = wrongFeedback({
+          chatId,
+          sender: ctx?.sender,
+          guess: userText,
+          answer: best.a,
+          name: ctx?.pushName || "Pemain",
+          hintAfter: 99
         });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
+        await sock.sendMessage(
+          chatId,
+          {
+            text:
+              fb.verdict === "wrong"
+                ? `${fb.text}\n_Tidak ada di survei — masih ${open.length} jawaban tersisa._`
+                : fb.text
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       }
     } catch (e) {
@@ -578,16 +668,18 @@ ${updatedBoard}`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
-      if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("batal")) {
+      if (
+        rawText.includes("nyerah") ||
+        rawText.includes("surrender") ||
+        rawText.includes("end") ||
+        rawText.includes("batal")
+      ) {
         if (app.db.family100[chatId]) {
           const session = app.db.family100[chatId];
           delete app.db.family100[chatId];
           saveDB();
           const revealCanvasHtml = buildFamily100CanvasHtml(session, "REVEALED");
-          const {
-            buffer,
-            url
-          } = await renderHtmlToImage(revealCanvasHtml);
+          const { buffer, url } = await renderHtmlToImage(revealCanvasHtml);
           const totalAnswers = session.jawaban.length;
           let revealText = `Hi ${userName}!
 Sesi Family 100 telah dihentikan.
@@ -612,52 +704,74 @@ Sesi Family 100 telah dihentikan.
           });
           revealText += `\n_Ketik \`${prefix}family100\` untuk memulai ronde baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            return await sock.sendMessage(
+              chatId,
+              {
+                image: buffer || {
+                  url: url
+                },
+                caption: revealText.trim(),
+                mentions: mentions
               },
-              caption: revealText.trim(),
-              mentions: mentions
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           }
-          return await sock.sendMessage(chatId, {
-            text: revealText.trim(),
-            mentions: mentions
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: revealText.trim(),
+              mentions: mentions
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.reply("❌ Tidak ada sesi Family 100 yang sedang aktif di grup ini.");
       }
       if (rawText.includes("papan") || rawText.includes("board")) {
         if (!app.db.family100[chatId]) {
-          return ctx.reply(`❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}family100*`);
+          return ctx.reply(
+            `❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}family100*`
+          );
         }
         const session = app.db.family100[chatId];
         const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
-        const {
+        const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
+        const boardText = formatFamily100Board(session);
+        return await sendNeoxrFamily100(
+          sock,
+          ctx,
+          chatId,
+          session,
+          boardText,
+          quotedMsg,
+          prefix,
           buffer,
           url
-        } = await renderHtmlToImage(boardCanvasHtml);
-        const boardText = formatFamily100Board(session);
-        return await sendNeoxrFamily100(sock, ctx, chatId, session, boardText, quotedMsg, prefix, buffer, url);
+        );
       }
       if (app.db.family100[chatId]) {
         const session = app.db.family100[chatId];
         const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
-        const {
+        const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
+        const boardText = formatFamily100Board(session);
+        return await sendNeoxrFamily100(
+          sock,
+          ctx,
+          chatId,
+          session,
+          boardText,
+          quotedMsg,
+          prefix,
           buffer,
           url
-        } = await renderHtmlToImage(boardCanvasHtml);
-        const boardText = formatFamily100Board(session);
-        return await sendNeoxrFamily100(sock, ctx, chatId, session, boardText, quotedMsg, prefix, buffer, url);
+        );
       }
       await ctx.react("⏳");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
@@ -685,10 +799,7 @@ Sesi Family 100 telah dihentikan.
           delete app.db.family100[chatId];
           saveDB();
           const timeoutCanvasHtml = buildFamily100CanvasHtml(activeSession, "TIMEOUT");
-          const {
-            buffer,
-            url
-          } = await renderHtmlToImage(timeoutCanvasHtml);
+          const { buffer, url } = await renderHtmlToImage(timeoutCanvasHtml);
           const totalAnswers = activeSession.jawaban.length;
           let timeoutText = `Hi All!
 Waktu survei Family 100 telah habis! ⌛
@@ -730,16 +841,27 @@ Waktu survei Family 100 telah habis! ⌛
       }, TIMEOUT_SECONDS * 1e3);
       const initialBoard = formatFamily100Board(app.db.family100[chatId]);
       const initialCanvasHtml = buildFamily100CanvasHtml(app.db.family100[chatId], "PLAYING");
-      const {
-        buffer: cardBuffer,
-        url: cardUrl
-      } = await renderHtmlToImage(initialCanvasHtml);
-      await sendNeoxrFamily100(sock, ctx, chatId, app.db.family100[chatId], initialBoard, quotedMsg, prefix, cardBuffer, cardUrl);
+      const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(initialCanvasHtml);
+      await sendNeoxrFamily100(
+        sock,
+        ctx,
+        chatId,
+        app.db.family100[chatId],
+        initialBoard,
+        quotedMsg,
+        prefix,
+        cardBuffer,
+        cardUrl
+      );
       await ctx.react("👨‍👩‍👧‍👦");
     } catch (error) {
       console.error("[Family 100 Execute Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Family 100 Error: ${errMsg}`);
     }
   }

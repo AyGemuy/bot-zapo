@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -61,25 +59,30 @@ function getBotList() {
 
 function findBotByKey(key = "") {
   const k = String(key).toLowerCase().trim();
-  if (AI_BOT_CONFIG[k]) return {
-    key: k,
-    ...AI_BOT_CONFIG[k]
-  };
+  if (AI_BOT_CONFIG[k])
+    return {
+      key: k,
+      ...AI_BOT_CONFIG[k]
+    };
   return null;
 }
 
 function normJid(jid = "") {
-  return String(jid).split(":")[0].split("@")[0].replace(/[^0-9]/g, "");
+  return String(jid)
+    .split(":")[0]
+    .split("@")[0]
+    .replace(/[^0-9]/g, "");
 }
 
 function findBotByJid(jid = "") {
   const clean = normJid(jid);
   if (!clean) return null;
   for (const [key, val] of Object.entries(AI_BOT_CONFIG)) {
-    if (normJid(val.jid) === clean) return {
-      key: key,
-      ...val
-    };
+    if (normJid(val.jid) === clean)
+      return {
+        key: key,
+        ...val
+      };
   }
   return null;
 }
@@ -110,18 +113,26 @@ async function doCopyNForward(sock, targetJid, msg, quoted) {
     return await sock.copyNForward(targetJid, msg, FORWARDING_SCORE, {}, quoted);
   }
   try {
-    return await sock.sendMessage(targetJid, {
-      forward: msg,
-      forwardingScore: 0
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      targetJid,
+      {
+        forward: msg,
+        forwardingScore: 0
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch {
-    return await sock.sendMessage(targetJid, {
-      forward: msg
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      targetJid,
+      {
+        forward: msg
+      },
+      {
+        quoted: quoted
+      }
+    );
   }
 }
 async function forwardToOrigin(sock, session, msg) {
@@ -132,19 +143,19 @@ async function forwardToOrigin(sock, session, msg) {
 export default {
   name: "aibot",
   aliases: ["botai", "aichat", "botchat"],
-  description: "Chat dengan AI Bot lain di WhatsApp (Bot-to-Bot) via full copy n forward. Auto-detect bot.",
+  description:
+    "Chat dengan AI Bot lain di WhatsApp (Bot-to-Bot) via full copy n forward. Auto-detect bot.",
   category: "AI",
   limit: true,
   example: "aibot Halo, siapa kamu?\naibot --bot shmooz\naibot --bot shmooz Halo!\naibot --reset",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
       initDB();
-      const candidates = [ctx?.sender, ctx?.senderAlt, ctx?.userPhoneJid, ctx?.senderNumber].filter(Boolean);
+      const candidates = [ctx?.sender, ctx?.senderAlt, ctx?.userPhoneJid, ctx?.senderNumber].filter(
+        Boolean
+      );
       let senderBot = null;
       for (const c of candidates) {
         senderBot = findBotByJid(c);
@@ -166,12 +177,11 @@ export default {
       }
       if (!matchedList.length) return;
       if (typeof ctx?.react === "function") await ctx.react("🤖");
-      const botMsgTs = Number(msg?.messageTimestamp || ctx?.messageTimestamp || Math.floor(Date.now() / 1e3));
+      const botMsgTs = Number(
+        msg?.messageTimestamp || ctx?.messageTimestamp || Math.floor(Date.now() / 1e3)
+      );
       const botMsgId = msg?.key?.id || null;
-      for (const {
-          session
-        }
-        of matchedList) {
+      for (const { session } of matchedList) {
         try {
           if (!Array.isArray(session.forwardedIds)) session.forwardedIds = [];
           if (botMsgId && session.forwardedIds.includes(botMsgId)) continue;
@@ -181,7 +191,8 @@ export default {
           await forwardToOrigin(sock, session, msg);
           if (botMsgId) {
             session.forwardedIds.push(botMsgId);
-            if (session.forwardedIds.length > 50) session.forwardedIds = session.forwardedIds.slice(-50);
+            if (session.forwardedIds.length > 50)
+              session.forwardedIds = session.forwardedIds.slice(-50);
           }
           session.lastBotMsgId = botMsgId;
           session.lastBotAt = Date.now();
@@ -202,7 +213,13 @@ export default {
     try {
       const chatId = ctx.id;
       const isGroup = Boolean(ctx.isGroup || ctx.group);
-      const senderId = ctx.sender || ctx.userPhoneJid || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender ||
+        ctx.userPhoneJid ||
+        ctx.author ||
+        msg.key?.participant ||
+        msg.key?.remoteJid ||
+        ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -227,7 +244,11 @@ export default {
       if (setMatch) {
         const bot = findBotByKey(setMatch[1]);
         if (!bot) {
-          return ctx.reply(`❌ Bot tidak ditemukan. Tersedia: ${getBotList().map(b => b.key).join(", ")}`);
+          return ctx.reply(
+            `❌ Bot tidak ditemukan. Tersedia: ${getBotList()
+              .map(b => b.key)
+              .join(", ")}`
+          );
         }
         forcedBot = bot;
         rawText = (setMatch[2] || "").trim();
@@ -264,16 +285,20 @@ export default {
           id: `${prefix}aibot --bot ${b.key} Halo!`,
           description: `${b.description.slice(0, 48)} • ${b.jid.split("@")[0]}`.slice(0, 60)
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH AI BOT",
-            sections: [{
-              title: "AIBOT ROSTER",
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH AI BOT",
+              sections: [
+                {
+                  title: "AIBOT ROSTER",
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const bodyText = `–  *A I  B O T  C H A T*
 
 ┌  ◦  *Bot Default* : ${targetBot.name}
@@ -296,7 +321,9 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  ${r.description}\n  \`${r.id}\``).join("\n\n");
+          let fallback =
+            `${bodyText}\n\n` +
+            rows.map(r => `• *${r.title}*\n  ${r.description}\n  \`${r.id}\``).join("\n\n");
           await ctx.reply(fallback);
         }
         return;
@@ -344,9 +371,10 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
               mimetype: mime,
               ptt: false
             });
-            if (promptText) await sock.sendMessage(botJid, {
-              text: promptText
-            });
+            if (promptText)
+              await sock.sendMessage(botJid, {
+                text: promptText
+              });
           } else {
             await sock.sendMessage(botJid, {
               document: buffer,

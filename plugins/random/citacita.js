@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sound/windah`,
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "citacita",

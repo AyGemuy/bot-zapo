@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/misc/voice/imyfone`;
 const DEFAULT_VOICE_ID = "0001";
 
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
     if (["page", "p"].includes(lowerKey)) key = "page";
     if (["limit", "l"].includes(lowerKey)) key = "limit";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -57,21 +58,23 @@ function ensureArray(data) {
 }
 async function searchTTS(searchText, pageNum = 1, pageSize = 10) {
   try {
-    const {
-      data
-    } = await axios.post(API_URL, {
-      action: "search_tts",
-      searchText: String(searchText || ""),
-      pageNum: Number(pageNum) || 1,
-      pageSize: Number(pageSize) || 10,
-      productId: 1
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+    const { data } = await axios.post(
+      API_URL,
+      {
+        action: "search_tts",
+        searchText: String(searchText || ""),
+        pageNum: Number(pageNum) || 1,
+        pageSize: Number(pageSize) || 10,
+        productId: 1
       },
-      timeout: 3e4
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        },
+        timeout: 3e4
+      }
+    );
     return ensureArray(data?.data || data?.result || data);
   } catch (err) {
     return [];
@@ -95,14 +98,15 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["imyfone", "voxbox", "topmediai", "ai-voice", "ttsvoice"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["imyfone", "voxbox", "topmediai", "ai-voice", "ttsvoice"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const searchKeyword = flags.search || null;
       const page = Number(flags.page) || 1;
       const limit = Number(flags.limit) || 10;
@@ -111,7 +115,12 @@ export default {
         const voiceList = await searchTTS(searchKeyword, page, limit);
         if (!Array.isArray(voiceList) || voiceList.length === 0) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Model suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchKeyword}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Model suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchKeyword}"\n\n` +
+              `${footer}`
+          );
         }
         const topVoice = voiceList[0];
         const sampleText = quotedText || "Halo! Ini adalah contoh suara dari iMyFone AI.";
@@ -120,26 +129,45 @@ export default {
           description: `ID: ${v.voice_id || "-"} • ${v.voice_type || "General"}`,
           id: `${prefix}imyfone --id ${v.voice_id} --text "${sampleText}"`
         }));
-        const sections = [{
-          title: `MODEL SUARA (Hal ${page})`,
-          rows: voiceRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL SUARA (${voiceList.length})`,
-            sections: sections
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Salin Voice ID Teratas",
-            copy_code: String(topVoice.voice_id || "")
-          })
-        }];
-        const apiAccents = (Array.isArray(topVoice.accent) ? topVoice.accent : []).join(", ") || "-";
-        const bodyText = `– *I M Y F O N E  -  S E A R C H*\n\n` + `┌ ◦ *Name* : ${topVoice.voice_name || "-"}\n` + `│ ◦ *Type* : ${topVoice.voice_type || "-"}\n` + `│ ◦ *Age* : ${topVoice.voice_age || "-"}\n` + `│ ◦ *Voice ID* : ${topVoice.voice_id || "-"}\n` + `└ ◦ *Accents* : ${apiAccents}\n\n` + `_Pilih model suara pada menu di bawah:_\n\n` + `${footer}`;
-        const bannerMedia = topVoice.avatar_url || topVoice.avatar_url_webp || app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const sections = [
+          {
+            title: `MODEL SUARA (Hal ${page})`,
+            rows: voiceRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL SUARA (${voiceList.length})`,
+              sections: sections
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "Salin Voice ID Teratas",
+              copy_code: String(topVoice.voice_id || "")
+            })
+          }
+        ];
+        const apiAccents =
+          (Array.isArray(topVoice.accent) ? topVoice.accent : []).join(", ") || "-";
+        const bodyText =
+          `– *I M Y F O N E  -  S E A R C H*\n\n` +
+          `┌ ◦ *Name* : ${topVoice.voice_name || "-"}\n` +
+          `│ ◦ *Type* : ${topVoice.voice_type || "-"}\n` +
+          `│ ◦ *Age* : ${topVoice.voice_age || "-"}\n` +
+          `│ ◦ *Voice ID* : ${topVoice.voice_id || "-"}\n` +
+          `└ ◦ *Accents* : ${apiAccents}\n\n` +
+          `_Pilih model suara pada menu di bawah:_\n\n` +
+          `${footer}`;
+        const bannerMedia =
+          topVoice.avatar_url ||
+          topVoice.avatar_url_webp ||
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {
@@ -168,8 +196,16 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, `${botName} • iMyFone VoxBox`, buttons, options);
         } else {
-          let fallbackMsg = `– *I M Y F O N E  -  S E A R C H*\n\n` + `┌ ◦ *Query* : "${searchKeyword}"\n` + `└ ◦ *Total* : ${voiceList.length} Model\n\n`;
-          fallbackMsg += voiceList.map(v => `• *${v.voice_name || "Voice"}* (${v.voice_type || "-"})\n  ID: \`${v.voice_id}\``).join("\n\n");
+          let fallbackMsg =
+            `– *I M Y F O N E  -  S E A R C H*\n\n` +
+            `┌ ◦ *Query* : "${searchKeyword}"\n` +
+            `└ ◦ *Total* : ${voiceList.length} Model\n\n`;
+          fallbackMsg += voiceList
+            .map(
+              v =>
+                `• *${v.voice_name || "Voice"}* (${v.voice_type || "-"})\n  ID: \`${v.voice_id}\``
+            )
+            .join("\n\n");
           fallbackMsg += `\n\n${footer}`;
           await ctx.reply(fallbackMsg);
         }
@@ -177,24 +213,42 @@ export default {
         return;
       }
       if (!rawText && !quotedText) {
-        const helpText = `– *I M Y F O N E*\n\n` + `┌ ◦ *Usage* : ${prefix}imyfone <teks>\n` + `│ ◦ *Quoted* : Balas pesan teks dengan ${prefix}imyfone\n` + `│ ◦ *Search* : ${prefix}imyfone --search <nama>\n` + `└ ◦ *Function* : Mengubah teks menjadi suara AI (iMyFone VoxBox)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Basic* : ${prefix}imyfone Halo selamat pagi!\n` + `│ ◦ *Search* : ${prefix}imyfone --search naruto\n` + `└ ◦ *Custom* : ${prefix}imyfone --id 0001 --text "Halo" --speed 1\n\n` + `${footer}`;
+        const helpText =
+          `– *I M Y F O N E*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}imyfone <teks>\n` +
+          `│ ◦ *Quoted* : Balas pesan teks dengan ${prefix}imyfone\n` +
+          `│ ◦ *Search* : ${prefix}imyfone --search <nama>\n` +
+          `└ ◦ *Function* : Mengubah teks menjadi suara AI (iMyFone VoxBox)\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Basic* : ${prefix}imyfone Halo selamat pagi!\n` +
+          `│ ◦ *Search* : ${prefix}imyfone --search naruto\n` +
+          `└ ◦ *Custom* : ${prefix}imyfone --id 0001 --text "Halo" --speed 1\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       const textToSpeech = flags.text || cleanPrompt || quotedText;
       if (!textToSpeech) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Teks kosong\n` + `└ ◦ *Example* : ${prefix}imyfone Halo selamat datang!\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Teks kosong\n` +
+            `└ ◦ *Example* : ${prefix}imyfone Halo selamat datang!\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const activeVoiceId = String(flags.id || DEFAULT_VOICE_ID);
       let voiceMeta = {};
       const voiceMetaList = await searchTTS(activeVoiceId, 1, 5);
       if (Array.isArray(voiceMetaList) && voiceMetaList.length > 0) {
-        voiceMeta = voiceMetaList.find(v => String(v?.voice_id) === activeVoiceId) || voiceMetaList[0] || {};
+        voiceMeta =
+          voiceMetaList.find(v => String(v?.voice_id) === activeVoiceId) || voiceMetaList[0] || {};
       }
       const dynamicAccents = Array.isArray(voiceMeta?.accent) ? voiceMeta.accent : [];
       const speedVal = typeof flags.speed === "number" ? flags.speed : parseFloat(flags.speed) || 1;
-      const pitchVal = typeof flags.pitch === "number" ? flags.pitch : parseInt(flags.pitch, 10) || 3;
-      const volumeVal = typeof flags.volume === "number" ? flags.volume : parseInt(flags.volume, 10) || 50;
+      const pitchVal =
+        typeof flags.pitch === "number" ? flags.pitch : parseInt(flags.pitch, 10) || 3;
+      const volumeVal =
+        typeof flags.volume === "number" ? flags.volume : parseInt(flags.volume, 10) || 50;
       const payloadTTS = {
         action: "create_tts",
         voiceId: activeVoiceId,
@@ -209,9 +263,7 @@ export default {
         isAudition: 1,
         countryCode: "US"
       };
-      const {
-        data
-      } = await axios.post(API_URL, payloadTTS, {
+      const { data } = await axios.post(API_URL, payloadTTS, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -220,17 +272,23 @@ export default {
       });
       const resultAudio = data?.data?.decrypted_oss_url || data?.data?.oss_url;
       if (!resultAudio || !String(resultAudio).startsWith("http")) {
-        throw new Error(data?.message || "Gagal membuat audio TTS. Periksa kembali teks atau Voice ID.");
+        throw new Error(
+          data?.message || "Gagal membuat audio TTS. Periksa kembali teks atau Voice ID."
+        );
       }
-      await sock.sendMessage(ctx.id, {
-        audio: {
-          url: resultAudio
+      await sock.sendMessage(
+        ctx.id,
+        {
+          audio: {
+            url: resultAudio
+          },
+          mimetype: "audio/mp4",
+          ptt: true
         },
-        mimetype: "audio/mp4",
-        ptt: true
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[iMyFone Error]:", error);
@@ -238,11 +296,19 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "imyfone"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "imyfone"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

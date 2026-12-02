@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const formatDate = timestamp => {
   if (!timestamp) return "-";
@@ -16,7 +14,12 @@ const formatDate = timestamp => {
 };
 
 function escapeHTML(str) {
-  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 const renderHtmlToImage = html => renderHtml(html);
 
@@ -262,14 +265,12 @@ function generateGroupCardHTML({
 </body>
 </html>`;
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Group Inspector`;
   const formattedButtons = buttons.map(b => {
@@ -347,12 +348,22 @@ export default {
         target = inviteLink;
       } else if (queryText.endsWith("@g.us")) {
         target = queryText;
-      } else if (ctx.isGroup || ctx.group || ctx.chat?.endsWith("@g.us") || ctx.id?.endsWith("@g.us")) {
+      } else if (
+        ctx.isGroup ||
+        ctx.group ||
+        ctx.chat?.endsWith("@g.us") ||
+        ctx.id?.endsWith("@g.us")
+      ) {
         target = ctx.chat || ctx.id;
       }
       if (!target) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan link grup WhatsApp atau gunakan perintah ini langsung di dalam grup!\n\n` + `👉 *Contoh Link:* \`${prefix}inspect https://chat.whatsapp.com/xxx\`\n` + `👉 *Di Dalam Grup:* Cukup ketik \`${prefix}inspect\`\n` + `👉 *Reply Link:* Balas pesan berisi link lalu ketik \`${prefix}inspect\``);
+        return ctx.reply(
+          `❌ Masukkan link grup WhatsApp atau gunakan perintah ini langsung di dalam grup!\n\n` +
+            `👉 *Contoh Link:* \`${prefix}inspect https://chat.whatsapp.com/xxx\`\n` +
+            `👉 *Di Dalam Grup:* Cukup ketik \`${prefix}inspect\`\n` +
+            `👉 *Reply Link:* Balas pesan berisi link lalu ketik \`${prefix}inspect\``
+        );
       }
       let groupInfo = null;
       if (inviteCode) {
@@ -361,13 +372,17 @@ export default {
         });
       } else if (target.endsWith("@g.us")) {
         groupInfo = await sock.groupMetadata(target).catch(() => {
-          throw new Error("Gagal mengambil metadata grup atau bot tidak berada di dalam grup tersebut.");
+          throw new Error(
+            "Gagal mengambil metadata grup atau bot tidak berada di dalam grup tersebut."
+          );
         });
         try {
           const code = await sock.groupInviteCode(target);
           if (code) inviteLink = `https://chat.whatsapp.com/${code}`;
         } catch (_) {
-          inviteLink = groupInfo.desc?.match(/https:\/\/chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i)?.[0] || "";
+          inviteLink =
+            groupInfo.desc?.match(/https:\/\/chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i)?.[0] ||
+            "";
         }
       }
       if (!groupInfo) {
@@ -376,7 +391,12 @@ export default {
       }
       const groupId = groupInfo.id || target || "-";
       const subject = groupInfo.subject || "Grup WhatsApp";
-      const rawOwner = groupInfo.ownerPn || groupInfo.owner || groupInfo.subjectOwnerPn || groupInfo.subjectOwner || "-";
+      const rawOwner =
+        groupInfo.ownerPn ||
+        groupInfo.owner ||
+        groupInfo.subjectOwnerPn ||
+        groupInfo.subjectOwner ||
+        "-";
       const ownerNumber = rawOwner !== "-" ? rawOwner.split("@")[0].split(":")[0] : "-";
       const creationDate = formatDate(groupInfo.creation);
       const memberCount = groupInfo.size || groupInfo.participants?.length || 0;
@@ -386,7 +406,11 @@ export default {
       }
       const isAnnounce = groupInfo.announce ? "🔒 Hanya Admin" : "🔓 Semua Peserta";
       const isRestrict = groupInfo.restrict ? "🔒 Hanya Admin" : "🔓 Semua Peserta";
-      const isCommunity = groupInfo.isCommunity ? "🏢 Induk Komunitas" : groupInfo.linkedParent ? "👥 Sub-Komunitas" : "Regular Group";
+      const isCommunity = groupInfo.isCommunity
+        ? "🏢 Induk Komunitas"
+        : groupInfo.linkedParent
+          ? "👥 Sub-Komunitas"
+          : "Regular Group";
       const desc = groupInfo.desc || "Tidak ada deskripsi yang disetel.";
       const mentions = [];
       if (ownerNumber !== "-" && /^\d+$/.test(ownerNumber)) {
@@ -411,10 +435,14 @@ export default {
         desc: desc,
         groupPic: groupPic
       });
-      const {
-        buffer: imgBuffer
-      } = await renderHtmlToImage(htmlContent);
-      const bodyText = `🏷️ *WHATSAPP GROUP INSPECTOR*\n\n` + `• 📌 *Nama:* ${subject}\n` + `• 🆔 *ID:* \`${groupId}\`\n` + `• 👑 *Owner:* ${ownerNumber !== "-" ? `@${ownerNumber}` : "-"}\n` + `• 👥 *Anggota:* ${memberCount} Member (${adminCount} Admin)\n\n` + `_Detail selengkapnya tercantum pada kartu visual di atas._`;
+      const { buffer: imgBuffer } = await renderHtmlToImage(htmlContent);
+      const bodyText =
+        `🏷️ *WHATSAPP GROUP INSPECTOR*\n\n` +
+        `• 📌 *Nama:* ${subject}\n` +
+        `• 🆔 *ID:* \`${groupId}\`\n` +
+        `• 👑 *Owner:* ${ownerNumber !== "-" ? `@${ownerNumber}` : "-"}\n` +
+        `• 👥 *Anggota:* ${memberCount} Member (${adminCount} Admin)\n\n` +
+        `_Detail selengkapnya tercantum pada kartu visual di atas._`;
       const buttons = [];
       if (inviteLink) {
         buttons.push({

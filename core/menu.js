@@ -12,19 +12,50 @@ const upper = s => String(s).toUpperCase();
 
 /* ---------- data ---------- */
 export function greeting(h = new Date().getHours()) {
-  return h < 4 ? "Selamat Malam" : h < 11 ? "Selamat Pagi" : h < 15 ? "Selamat Siang" : h < 18 ? "Selamat Sore" : "Selamat Malam";
+  return h < 4
+    ? "Selamat Malam"
+    : h < 11
+      ? "Selamat Pagi"
+      : h < 15
+        ? "Selamat Siang"
+        : h < 18
+          ? "Selamat Sore"
+          : "Selamat Malam";
 }
 export function userInfo(ctx) {
-  const num = String(ctx.sender || "").split("@")[0].split(":")[0];
+  const num = String(ctx.sender || "")
+    .split("@")[0]
+    .split(":")[0];
   const u = app.db?.user?.[ctx.sender];
-  const isOwner = u?.ownerAcces === true || (app.config?.owner || []).flat(Infinity).some(o => String(o).replace(/\D/g, "") === num);
+  const isOwner =
+    u?.ownerAcces === true ||
+    (app.config?.owner || []).flat(Infinity).some(o => String(o).replace(/\D/g, "") === num);
   const isPremium = u?.premium?.status === true || isOwner;
-  return { num, isOwner, isPremium, status: isOwner ? "Owner" : isPremium ? "Premium" : "Free User", level: u?.level || 1, limit: isOwner || isPremium ? "Unlimited" : u?.limit ?? app.config?.defaultLimit ?? 20, name: ctx.pushname || num };
+  return {
+    num,
+    isOwner,
+    isPremium,
+    status: isOwner ? "Owner" : isPremium ? "Premium" : "Free User",
+    level: u?.level || 1,
+    limit: isOwner || isPremium ? "Unlimited" : (u?.limit ?? app.config?.defaultLimit ?? 20),
+    name: ctx.pushname || num
+  };
 }
 export function botInfo() {
-  return { name: app.config?.name || "Wudysoft", version: app.config?.versions || app.config?.version || "2.0.0", footer: app.config?.footer || "Wudysoft • Multi-Device", uptime: runtime(process.uptime()) };
+  return {
+    name: app.config?.name || "Wudysoft",
+    version: app.config?.versions || app.config?.version || "2.0.0",
+    footer: app.config?.footer || "Wudysoft • Multi-Device",
+    uptime: runtime(process.uptime())
+  };
 }
-const SAMPLE_CATS = { Ai: ["gpt", "gemini", "imagine"], Downloader: ["tiktok", "ytmp3", "ig", "spotify"], Group: ["kick", "promote", "tagall"], Sticker: ["sticker", "toimg", "stickeraudio"], Tools: ["button", "ssweb", "translate"] };
+const SAMPLE_CATS = {
+  Ai: ["gpt", "gemini", "imagine"],
+  Downloader: ["tiktok", "ytmp3", "ig", "spotify"],
+  Group: ["kick", "promote", "tagall"],
+  Sticker: ["sticker", "toimg", "stickeraudio"],
+  Tools: ["button", "ssweb", "translate"]
+};
 const catCmd = c => (typeof c === "object" && c ? c : { name: String(c) });
 
 /** Bangun tema+font efektif untuk menu (override khusus menu, atau ikut tema/font global). */
@@ -35,11 +66,15 @@ export function resolveStyle(cfg = custom.getMenu()) {
 }
 
 /* ---------- teks ---------- */
-const badgeOf = c => [c.limit ? "Ⓛ" : "", c.owner ? "Ⓞ" : "", c.premium ? "Ⓟ" : ""].filter(Boolean).join("");
+const badgeOf = c =>
+  [c.limit ? "Ⓛ" : "", c.owner ? "Ⓞ" : "", c.premium ? "Ⓟ" : ""].filter(Boolean).join("");
 function catBlock(cat, cmds, { prefix, cfg, th }) {
-  const items = cmds.map(catCmd).map(c => `${prefix}${c.name}${cfg.showBadges && badgeOf(c) ? " " + badgeOf(c) : ""}`);
+  const items = cmds
+    .map(catCmd)
+    .map(c => `${prefix}${c.name}${cfg.showBadges && badgeOf(c) ? " " + badgeOf(c) : ""}`);
   if (cfg.listStyle === "compact") return `${custom.heading(cat, th)}\n${items.join(" · ")}`;
-  if (cfg.listStyle === "bullets") return `${custom.heading(cat, th)}\n${items.map(i => `${th.bullet || "•"} ${i}`).join("\n")}`;
+  if (cfg.listStyle === "bullets")
+    return `${custom.heading(cat, th)}\n${items.map(i => `${th.bullet || "•"} ${i}`).join("\n")}`;
   return `${custom.heading(cat, th)}\n\n${custom.lines(items, th)}`;
 }
 export function mainText({ vars, cfg, th }) {
@@ -49,105 +84,337 @@ export function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
   const q = s => custom.quote(s, th);
   if (cat) {
     const cmds = cats[cat] || [];
-    return [q(`Hi @${user.num}!\nBerikut daftar perintah kategori *${upper(cat)}*.`), "",
-      custom.heading("Info", th), "", custom.box([["Category", upper(cat)], ["Total", `${cmds.length} Perintah`], ["Prefix", `[ ${prefix} ]`]], th), "",
-      catBlock(cat, cmds, { prefix, cfg, th }), "",
-      ...(cfg.showBadges ? [custom.heading("Note", th), "", custom.lines(["Ⓛ Limit · Ⓟ Premium · Ⓞ Owner", `Ketik *${prefix}allmenu* untuk semua kategori.`], th), ""] : []),
-      custom.heading(bot.footer, { ...th, titleStyle: "plain" })].join("\n");
+    return [
+      q(`Hi @${user.num}!\nBerikut daftar perintah kategori *${upper(cat)}*.`),
+      "",
+      custom.heading("Info", th),
+      "",
+      custom.box(
+        [
+          ["Category", upper(cat)],
+          ["Total", `${cmds.length} Perintah`],
+          ["Prefix", `[ ${prefix} ]`]
+        ],
+        th
+      ),
+      "",
+      catBlock(cat, cmds, { prefix, cfg, th }),
+      "",
+      ...(cfg.showBadges
+        ? [
+            custom.heading("Note", th),
+            "",
+            custom.lines(
+              ["Ⓛ Limit · Ⓟ Premium · Ⓞ Owner", `Ketik *${prefix}allmenu* untuk semua kategori.`],
+              th
+            ),
+            ""
+          ]
+        : []),
+      custom.heading(bot.footer, { ...th, titleStyle: "plain" })
+    ].join("\n");
   }
   const total = Object.values(cats).flat().length;
-  return [q(`Hi @${user.num}!\nBerikut seluruh katalog perintah yang tersedia.`), "",
-    custom.heading("Info", th), "", custom.box([["Name", bot.name], ["Version", `v${bot.version}`], ["Prefix", `[ ${prefix} ]`], ["Runtime", bot.uptime], ["Category", `${Object.keys(cats).length} Kategori`], ["Commands", `${total} Fitur`]], th), "",
-    custom.heading("User", th), "", custom.box([["User", `@${user.num}`], ["Limit", String(user.limit)], ["Level", `Lv. ${user.level}`], ["Status", user.status]], th), "",
-    Object.entries(cats).filter(([, c]) => c?.length).sort(([a], [b]) => a.localeCompare(b)).map(([n, c]) => catBlock(n, c, { prefix, cfg, th })).join("\n\n"), "",
-    custom.heading(bot.footer, { ...th, titleStyle: "plain" })].join("\n");
+  return [
+    q(`Hi @${user.num}!\nBerikut seluruh katalog perintah yang tersedia.`),
+    "",
+    custom.heading("Info", th),
+    "",
+    custom.box(
+      [
+        ["Name", bot.name],
+        ["Version", `v${bot.version}`],
+        ["Prefix", `[ ${prefix} ]`],
+        ["Runtime", bot.uptime],
+        ["Category", `${Object.keys(cats).length} Kategori`],
+        ["Commands", `${total} Fitur`]
+      ],
+      th
+    ),
+    "",
+    custom.heading("User", th),
+    "",
+    custom.box(
+      [
+        ["User", `@${user.num}`],
+        ["Limit", String(user.limit)],
+        ["Level", `Lv. ${user.level}`],
+        ["Status", user.status]
+      ],
+      th
+    ),
+    "",
+    Object.entries(cats)
+      .filter(([, c]) => c?.length)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([n, c]) => catBlock(n, c, { prefix, cfg, th }))
+      .join("\n\n"),
+    "",
+    custom.heading(bot.footer, { ...th, titleStyle: "plain" })
+  ].join("\n");
 }
 
 /* ---------- header & tombol ---------- */
 export function bannerUrl({ cfg, user, bot, total, label }) {
   if (cfg.bannerUrl) return cfg.bannerUrl;
   const p = new URLSearchParams({
-    header: "NEBULA MECHA", tooltip: user.isOwner ? "CLEARANCE: ROOT" : user.isPremium ? "CLEARANCE: VIP" : "CLEARANCE: ALPHA", avatar: user.avatar || app.config?.media?.avatar || "https://i.pravatar.cc/400?img=58",
-    badge: user.isOwner ? "OWNER 👑" : user.isPremium ? "PREMIUM ⭐" : `LEVEL ${user.level} 🎮`, info_pre: "✦ BOT ENGINE ✦", info_badge: `${total} CMDS`, name: upper(user.name).slice(0, 20),
-    badge_line: label || `${bot.name} v${bot.version}`, role: user.isOwner ? "ROOT SYSTEM ADMIN" : user.isPremium ? "VIP RESEARCHER" : "STANDARD CITIZEN", email: `${user.num}@whatsapp.net`, phone: `+${user.num}`,
-    pin: `UPTIME: ${bot.uptime.slice(0, 15)}`, valid: user.isOwner || user.isPremium ? "VALID: LIFETIME" : "VALID: 3025", clearance: user.isOwner ? "CLEARANCE: ROOT" : `CLEARANCE: NEB-${user.level}`,
-    mag: user.isOwner || user.isPremium ? "LIMIT: INF" : `LIMIT: ${user.limit}`, model: String(Math.floor(Math.random() * 4) + 1)
+    header: "NEBULA MECHA",
+    tooltip: user.isOwner
+      ? "CLEARANCE: ROOT"
+      : user.isPremium
+        ? "CLEARANCE: VIP"
+        : "CLEARANCE: ALPHA",
+    avatar: user.avatar || app.config?.media?.avatar || "https://i.pravatar.cc/400?img=58",
+    badge: user.isOwner ? "OWNER 👑" : user.isPremium ? "PREMIUM ⭐" : `LEVEL ${user.level} 🎮`,
+    info_pre: "✦ BOT ENGINE ✦",
+    info_badge: `${total} CMDS`,
+    name: upper(user.name).slice(0, 20),
+    badge_line: label || `${bot.name} v${bot.version}`,
+    role: user.isOwner
+      ? "ROOT SYSTEM ADMIN"
+      : user.isPremium
+        ? "VIP RESEARCHER"
+        : "STANDARD CITIZEN",
+    email: `${user.num}@whatsapp.net`,
+    phone: `+${user.num}`,
+    pin: `UPTIME: ${bot.uptime.slice(0, 15)}`,
+    valid: user.isOwner || user.isPremium ? "VALID: LIFETIME" : "VALID: 3025",
+    clearance: user.isOwner ? "CLEARANCE: ROOT" : `CLEARANCE: NEB-${user.level}`,
+    mag: user.isOwner || user.isPremium ? "LIMIT: INF" : `LIMIT: ${user.limit}`,
+    model: String(Math.floor(Math.random() * 4) + 1)
   });
   return `${API()}/api/maker/id/v1?${p}`;
 }
 const qr = (text, id) => ({ name: "quick_reply", params: { display_text: text, id } });
-const sel = (title, sections, icon = "DEFAULT") => ({ name: "single_select", params: { title: NUL, sections: [{ title, rows: sections }], icon } });
+const sel = (title, sections, icon = "DEFAULT") => ({
+  name: "single_select",
+  params: { title: NUL, sections: [{ title, rows: sections }], icon }
+});
 export function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   if (kind === "cat") {
-    const rows = (cats[cat] || []).map(catCmd).map(c => ({ title: `${prefix}${c.name} ${[c.limit && "[LIMIT]", c.owner && "[OWNER]", c.premium && "[PREM]"].filter(Boolean).join(" ")}`.trim(), description: c.description || "Ketuk untuk menjalankan", id: `${prefix}${c.name}` }));
-    return [{ name: "", params: {} }, sel(`${bot.name} • ${upper(cat)}`, rows), sel(`${bot.name} • NAVIGASI`, [{ title: "All Menu", description: "Semua kategori perintah", id: `${prefix}allmenu` }, { title: "Menu Utama", description: "Kembali ke beranda", id: `${prefix}menu` }], "REVIEW"), qr(NUL, `${prefix}menu`)];
+    const rows = (cats[cat] || []).map(catCmd).map(c => ({
+      title:
+        `${prefix}${c.name} ${[c.limit && "[LIMIT]", c.owner && "[OWNER]", c.premium && "[PREM]"].filter(Boolean).join(" ")}`.trim(),
+      description: c.description || "Ketuk untuk menjalankan",
+      id: `${prefix}${c.name}`
+    }));
+    return [
+      { name: "", params: {} },
+      sel(`${bot.name} • ${upper(cat)}`, rows),
+      sel(
+        `${bot.name} • NAVIGASI`,
+        [
+          { title: "All Menu", description: "Semua kategori perintah", id: `${prefix}allmenu` },
+          { title: "Menu Utama", description: "Kembali ke beranda", id: `${prefix}menu` }
+        ],
+        "REVIEW"
+      ),
+      qr(NUL, `${prefix}menu`)
+    ];
   }
   if (cfg.mode === "button") {
-    const b = shown.slice(0, cfg.maxButtons).map(c => qr(`${cfg.categoryIcon} ${c}`, `${prefix}allmenu ${c}`));
+    const b = shown
+      .slice(0, cfg.maxButtons)
+      .map(c => qr(`${cfg.categoryIcon} ${c}`, `${prefix}allmenu ${c}`));
     if (cfg.showAllMenu) b.push(qr("All Menu", `${prefix}allmenu`));
     return b;
   }
-  const catRows = shown.map(c => ({ title: `${cfg.categoryIcon} ${upper(c)}`, description: `Koleksi ${cats[c]?.length || 0} menu perintah`, id: `${prefix}allmenu ${c}` }));
-  return [{ name: "", params: {} }, sel(`${bot.name} • ${cfg.listHeading}`, catRows),
-    sel(`${bot.name} • MENU UTAMA`, [{ title: "All Menu", description: "Buka semua perintah bot", id: `${prefix}allmenu` }, { title: "Speed Test", description: "Cek kecepatan respon bot", id: `${prefix}ping` }, { title: "Owner Bot", description: "Hubungi pemilik bot", id: `${prefix}owner` }], "REVIEW"), qr(NUL, `${prefix}ping`)];
+  const catRows = shown.map(c => ({
+    title: `${cfg.categoryIcon} ${upper(c)}`,
+    description: `Koleksi ${cats[c]?.length || 0} menu perintah`,
+    id: `${prefix}allmenu ${c}`
+  }));
+  return [
+    { name: "", params: {} },
+    sel(`${bot.name} • ${cfg.listHeading}`, catRows),
+    sel(
+      `${bot.name} • MENU UTAMA`,
+      [
+        { title: "All Menu", description: "Buka semua perintah bot", id: `${prefix}allmenu` },
+        { title: "Speed Test", description: "Cek kecepatan respon bot", id: `${prefix}ping` },
+        { title: "Owner Bot", description: "Hubungi pemilik bot", id: `${prefix}owner` }
+      ],
+      "REVIEW"
+    ),
+    qr(NUL, `${prefix}ping`)
+  ];
 }
 
 /** Rangkai seluruh tampilan menu (tanpa mengirim) — dipakai pengiriman nyata dan pratinjau dashboard. */
-export function composeMenu({ kind = "main", cat = "", cats, ctxLike, cfg = custom.getMenu(), prefix = "." }) {
+export function composeMenu({
+  kind = "main",
+  cat = "",
+  cats,
+  ctxLike,
+  cfg = custom.getMenu(),
+  prefix = "."
+}) {
   const { th, font, sty } = resolveStyle(cfg);
-  const user = ctxLike.user, bot = botInfo();
+  const user = ctxLike.user,
+    bot = botInfo();
   const names = Object.keys(cats).sort();
   const shown = names.filter(c => !cfg.hiddenCategories.includes(c));
   const total = Object.values(cats).flat().length;
-  const vars = { greeting: greeting(), user: `@${user.num}`, name: user.name, bot: bot.name, version: bot.version, prefix, runtime: bot.uptime, categories: shown.length, commands: total, limit: user.limit, level: user.level, status: user.status, footer: th.footer || bot.footer };
+  const vars = {
+    greeting: greeting(),
+    user: `@${user.num}`,
+    name: user.name,
+    bot: bot.name,
+    version: bot.version,
+    prefix,
+    runtime: bot.uptime,
+    categories: shown.length,
+    commands: total,
+    limit: user.limit,
+    level: user.level,
+    status: user.status,
+    footer: th.footer || bot.footer
+  };
   const matched = cat ? names.find(n => n.toLowerCase() === String(cat).toLowerCase()) : null;
   const k = kind === "main" ? "main" : matched ? "cat" : "all";
-  let text = k === "main" ? mainText({ vars, cfg, th }) : allText({ vars, cats, cat: matched, cfg, th, prefix, user, bot });
-  if (k === "main" && cfg.mode === "text") text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length || 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
+  let text =
+    k === "main"
+      ? mainText({ vars, cfg, th })
+      : allText({ vars, cats, cat: matched, cfg, th, prefix, user, bot });
+  if (k === "main" && cfg.mode === "text")
+    text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length || 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
   text = sty(text);
-  const buttons = k === "main" || k === "cat" ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown }) : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown });
+  const buttons =
+    k === "main" || k === "cat"
+      ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
+      : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown });
   const header = cfg.showBanner ? cfg.header : "none";
-  return { kind: k, header, text, footerSmall: sty(th.footer || bot.footer), buttons, theme: th.id, font, mode: k === "main" ? cfg.mode : "list", vars, matched, total, bot, shown };
+  return {
+    kind: k,
+    header,
+    text,
+    footerSmall: sty(th.footer || bot.footer),
+    buttons,
+    theme: th.id,
+    font,
+    mode: k === "main" ? cfg.mode : "list",
+    vars,
+    matched,
+    total,
+    bot,
+    shown
+  };
 }
 
 /* ---------- pengiriman ---------- */
 export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
-  const cfg = custom.getMenu(), prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
+  const cfg = custom.getMenu(),
+    prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
   const cats = app.runtime.loader?.getCommandsByCategory?.() || {};
   const user = userInfo(ctx);
-  try { user.avatar = await sock.profilePictureUrl(ctx.sender, "image"); } catch {}
+  try {
+    user.avatar = await sock.profilePictureUrl(ctx.sender, "image");
+  } catch {}
   const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix });
-  const quoted = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-  if (mc.mode === "text" && mc.kind === "main") return ctx.reply(mc.text, { mentions: [ctx.sender] });
+  const quoted =
+    typeof metaQuoted === "function"
+      ? metaQuoted(ctx)
+      : typeof simpleQuoted === "function"
+        ? simpleQuoted(ctx)
+        : msg;
+  if (mc.mode === "text" && mc.kind === "main")
+    return ctx.reply(mc.text, { mentions: [ctx.sender] });
   if (mc.mode === "poll" && mc.kind === "main") {
     // Poll menu: memilih opsi = menjalankan perintahnya (handler membaca suara poll → .allmenu <kategori>)
     await ctx.reply(mc.text, { mentions: [ctx.sender] });
-    return ctx.pollMenu(`${mc.bot.name} • ${cfg.listHeading}`, [...mc.shown.slice(0, 11).map(c => `${cfg.categoryIcon} ${c}|${prefix}allmenu ${c}`), ...(cfg.showAllMenu ? [`📚 All Menu|${prefix}allmenu`] : [])].slice(0, 12));
+    return ctx.pollMenu(
+      `${mc.bot.name} • ${cfg.listHeading}`,
+      [
+        ...mc.shown.slice(0, 11).map(c => `${cfg.categoryIcon} ${c}|${prefix}allmenu ${c}`),
+        ...(cfg.showAllMenu ? [`📚 All Menu|${prefix}allmenu`] : [])
+      ].slice(0, 12)
+    );
   }
-  const img = bannerUrl({ cfg, user, bot: mc.bot, total: mc.total, label: mc.matched ? `CAT: ${upper(mc.matched)}` : kind === "all" ? `${mc.bot.name} CATALOG` : undefined });
-  const contextInfo = { mentionedJid: [ctx.sender], ...app.config?.utils?.contextInfo || { forwardingScore: 999, isForwarded: true } };
-  const ctaButtons = mc.buttons.map(b => ({ name: b.name, buttonParamsJson: JSON.stringify(b.params ?? {}) }));
-  const opts = { contextInfo, quoted, params: { bottom_sheet: { in_thread_buttons_limit: 1, divider_indices: [1], list_title: `${mc.bot.name} • Main Menu`, button_title: cfg.listTitle } } };
-  let body = mc.text, footer = mc.footerSmall;
+  const img = bannerUrl({
+    cfg,
+    user,
+    bot: mc.bot,
+    total: mc.total,
+    label: mc.matched
+      ? `CAT: ${upper(mc.matched)}`
+      : kind === "all"
+        ? `${mc.bot.name} CATALOG`
+        : undefined
+  });
+  const contextInfo = {
+    mentionedJid: [ctx.sender],
+    ...(app.config?.utils?.contextInfo || { forwardingScore: 999, isForwarded: true })
+  };
+  const ctaButtons = mc.buttons.map(b => ({
+    name: b.name,
+    buttonParamsJson: JSON.stringify(b.params ?? {})
+  }));
+  const opts = {
+    contextInfo,
+    quoted,
+    params: {
+      bottom_sheet: {
+        in_thread_buttons_limit: 1,
+        divider_indices: [1],
+        list_title: `${mc.bot.name} • Main Menu`,
+        button_title: cfg.listTitle
+      }
+    }
+  };
+  let body = mc.text,
+    footer = mc.footerSmall;
   switch (mc.header) {
     case "a2ui": {
       const a2ui = typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
       if (a2ui) {
         const image = a2ui.raw("Image", { url: img, fit: "scale-down", variant: "mediumFeature" });
-        a2ui.root([a2ui.card(a2ui.raw("Column", { children: [image], align: "center", justify: "center" }))]);
-        if (typeof a2ui.send === "function") return a2ui.send(sock, ctx.id, { bodyText: NUL, footer: mc.text, buttons: mc.buttons, header: {}, contextInfo, quoted });
+        a2ui.root([
+          a2ui.card(a2ui.raw("Column", { children: [image], align: "center", justify: "center" }))
+        ]);
+        if (typeof a2ui.send === "function")
+          return a2ui.send(sock, ctx.id, {
+            bodyText: NUL,
+            footer: mc.text,
+            buttons: mc.buttons,
+            header: {},
+            contextInfo,
+            quoted
+          });
       }
-      body = NUL; footer = mc.text; break; // fallback: teks di footer tanpa gambar
+      body = NUL;
+      footer = mc.text;
+      break; // fallback: teks di footer tanpa gambar
     }
-    case "document": opts.document = img; opts.docOpts = { mimetype: "application/pdf", fileName: cfg.docName, pageCount: 2026, fileLength: 99999999999 }; break;
-    case "location": opts.location = { thumbnail: img, name: cfg.locName || mc.bot.name, address: cfg.locAddress || mc.bot.footer }; break;
+    case "document":
+      opts.document = img;
+      opts.docOpts = {
+        mimetype: "application/pdf",
+        fileName: cfg.docName,
+        pageCount: 2026,
+        fileLength: 99999999999
+      };
+      break;
+    case "location":
+      opts.location = {
+        thumbnail: img,
+        name: cfg.locName || mc.bot.name,
+        address: cfg.locAddress || mc.bot.footer
+      };
+      break;
     case "offer": {
       opts.image = img;
-      opts.params.limited_time_offer = { text: cfg.offerText, url: cfg.offerUrl || undefined, copy_code: cfg.offerCode || undefined, expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400 };
+      opts.params.limited_time_offer = {
+        text: cfg.offerText,
+        url: cfg.offerUrl || undefined,
+        copy_code: cfg.offerCode || undefined,
+        expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400
+      };
       break;
     }
-    case "none": break;
-    default: opts.image = img; // image: teks panjang di body, ringkas di footer
+    case "none":
+      break;
+    default:
+      opts.image = img; // image: teks panjang di body, ringkas di footer
   }
   return ctx.sendCta(body, footer, ctaButtons, opts);
 }
@@ -155,9 +422,58 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
 /** Pratinjau dashboard: komposisi nyata (tema+font+header+tombol) dari draf konfigurasi, dengan data contoh. */
 export function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
   const cfg = { ...custom.cleanMenu(draft) };
-  const cats = Object.fromEntries(Object.entries(SAMPLE_CATS).map(([k, v]) => [k, v.map(name => ({ name, description: `Contoh ${name}`, limit: name === "gpt", premium: name === "spotify" }))]));
-  const user = { num: "628123456789", name: "Budi", isOwner: false, isPremium: true, status: "Premium", level: 7, limit: "Unlimited" };
+  const cats = Object.fromEntries(
+    Object.entries(SAMPLE_CATS).map(([k, v]) => [
+      k,
+      v.map(name => ({
+        name,
+        description: `Contoh ${name}`,
+        limit: name === "gpt",
+        premium: name === "spotify"
+      }))
+    ])
+  );
+  const user = {
+    num: "628123456789",
+    name: "Budi",
+    isOwner: false,
+    isPremium: true,
+    status: "Premium",
+    level: 7,
+    limit: "Unlimited"
+  };
   const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix: "." });
-  const hdr = { image: "🖼️ Gambar header", document: `📄 ${cfg.docName}`, location: `📍 ${cfg.locName || mc.bot.name}`, offer: `🏷️ ${cfg.offerText}`, a2ui: "🧩 Kartu A2UI", none: "" }[mc.header] || "";
-  return { header: mc.header, headerLabel: hdr, text: mc.text, footer: mc.footerSmall, buttons: (mc.mode === "poll" ? mc.shown.slice(0, 11).map(c => ({ name: "poll", params: { display_text: `☑ ${cfg.categoryIcon} ${c}` } })) : mc.buttons).map(b => ({ label: b.params?.display_text || (b.name === "single_select" ? b.params.sections?.[0]?.title : b.name) || "", name: b.name })).filter(b => b.label && b.label !== NUL), theme: mc.theme, font: mc.font, mode: mc.mode, kind: mc.kind };
+  const hdr =
+    {
+      image: "🖼️ Gambar header",
+      document: `📄 ${cfg.docName}`,
+      location: `📍 ${cfg.locName || mc.bot.name}`,
+      offer: `🏷️ ${cfg.offerText}`,
+      a2ui: "🧩 Kartu A2UI",
+      none: ""
+    }[mc.header] || "";
+  return {
+    header: mc.header,
+    headerLabel: hdr,
+    text: mc.text,
+    footer: mc.footerSmall,
+    buttons: (mc.mode === "poll"
+      ? mc.shown
+          .slice(0, 11)
+          .map(c => ({ name: "poll", params: { display_text: `☑ ${cfg.categoryIcon} ${c}` } }))
+      : mc.buttons
+    )
+      .map(b => ({
+        label:
+          b.params?.display_text ||
+          (b.name === "single_select" ? b.params.sections?.[0]?.title : b.name) ||
+          "",
+        name: b.name
+      }))
+      .filter(b => b.label && b.label !== NUL),
+    theme: mc.theme,
+    font: mc.font,
+    mode: mc.mode,
+    kind: mc.kind
+  };
 }

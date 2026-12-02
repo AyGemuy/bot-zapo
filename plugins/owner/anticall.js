@@ -14,10 +14,22 @@ export default {
     const c = app.config;
     if (["on", "aktif", "1"].includes(a)) c.anticall = true;
     else if (["off", "mati", "0"].includes(a)) c.anticall = false;
-    else if (a === "block") { c.anticall = true; c.anticallBlock = true; }
-    else if (a === "unblock") c.anticallBlock = false;
-    else if (a !== "status") return ctx.reply("–  *A N T I - C A L L*\n\nFormat: *.anticall on | off | block | unblock | status*");
-    try { app.db.settings ||= {}; app.db.settings.anticall = Boolean(c.anticall); app.db.settings.anticallBlock = Boolean(c.anticallBlock); db.write(app.db); } catch {}
-    return ctx.reply(`–  *A N T I - C A L L*\n\n┌ ◦ *Tolak panggilan* : ${c.anticall ? "AKTIF" : "mati"}\n│ ◦ *Blokir penelpon* : ${c.anticallBlock ? "ya" : "tidak"}\n└ ◦ *Sesi* : tidak terpengaruh (panggilan ditolak tanpa logout)`);
+    else if (a === "block") {
+      c.anticall = true;
+      c.anticallBlock = true;
+    } else if (a === "unblock") c.anticallBlock = false;
+    else if (a !== "status")
+      return ctx.reply(
+        "–  *A N T I - C A L L*\n\nFormat: *.anticall on | off | block | unblock | status*"
+      );
+    try {
+      app.db.settings ||= {};
+      app.db.settings.anticall = Boolean(c.anticall);
+      app.db.settings.anticallBlock = Boolean(c.anticallBlock);
+      db.write(app.db);
+    } catch {}
+    return ctx.reply(
+      `–  *A N T I - C A L L*\n\n┌ ◦ *Tolak panggilan* : ${c.anticall ? "AKTIF" : "mati"}\n│ ◦ *Blokir penelpon* : ${c.anticallBlock ? "ya" : "tidak"}\n└ ◦ *Sesi* : tidak terpengaruh (panggilan ditolak tanpa logout)`
+    );
   }
 };

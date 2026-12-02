@@ -1,9 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 
 function initDB(communityId = null) {
   if (!app.db) app.db = {};
@@ -27,34 +24,47 @@ export default {
   aliases: ["komunitas", "comm"],
   description: "Manajemen Komunitas WhatsApp Lengkap (Create, Link, Unlink, Info, Invite, Leave)",
   category: "Community",
-  example: ".comm create Nama Komunitas | Deskripsi\n.comm link <GroupJID>\n.comm unlink <GroupJID>\n.comm info",
+  example:
+    ".comm create Nama Komunitas | Deskripsi\n.comm link <GroupJID>\n.comm unlink <GroupJID>\n.comm info",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Community Manager";
       const replyWithContext = async (text, options = {}) => {
-        return await sock.sendMessage(ctx.id, {
-          text: text,
-          contextInfo: {
-            ...botContext,
-            ...options.contextInfo
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: text,
+            contextInfo: {
+              ...botContext,
+              ...options.contextInfo
+            },
+            ...options
           },
-          ...options
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       };
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
       if (["create", "buat"].includes(action)) {
-        if (!ctx.isOwner && !ctx.isROwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
+        if (!ctx.isOwner && !ctx.isROwner)
+          return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const input = args.slice(1).join(" ");
         const [subject, description] = input.split("|").map(s => s?.trim());
         if (!subject) {
-          return replyWithContext(`–  *C R E A T E  C O M M U N I T Y*\n\nFormat: \`${prefix}comm create Nama Komunitas | Deskripsi Singkat\``);
+          return replyWithContext(
+            `–  *C R E A T E  C O M M U N I T Y*\n\nFormat: \`${prefix}comm create Nama Komunitas | Deskripsi Singkat\``
+          );
         }
         ctx.react?.("⏳");
         const result = await sock.communityCreate(subject, description || "");
@@ -105,17 +115,20 @@ ${meta.desc ? `–  *D E S C R I P T I O N*\n${meta.desc}` : ""}`;
         });
       }
       if (["link", "addgroup"].includes(action)) {
-        if (!ctx.isOwner && !ctx.isAdmin) return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
+        if (!ctx.isOwner && !ctx.isAdmin)
+          return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
         const groupJid = args[1] || (ctx.isGroup ? ctx.chat : null);
         const communityJid = args[2] || (ctx.chat.endsWith("@g.us") ? null : args[1]);
-        if (!groupJid) return replyWithContext(`Format: \`${prefix}comm link <GroupJID> [CommunityJID]\``);
+        if (!groupJid)
+          return replyWithContext(`Format: \`${prefix}comm link <GroupJID> [CommunityJID]\``);
         ctx.react?.("⏳");
         await sock.communityLinkGroup(groupJid, communityJid || ctx.chat);
         ctx.react?.("✅");
         return replyWithContext(`✅ Grup \`${groupJid}\` berhasil ditautkan ke dalam komunitas.`);
       }
       if (["unlink", "removegroup"].includes(action)) {
-        if (!ctx.isOwner && !ctx.isAdmin) return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
+        if (!ctx.isOwner && !ctx.isAdmin)
+          return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
         const groupJid = args[1];
         if (!groupJid) return replyWithContext(`Format: \`${prefix}comm unlink <GroupJID>\``);
         ctx.react?.("⏳");
@@ -124,12 +137,15 @@ ${meta.desc ? `–  *D E S C R I P T I O N*\n${meta.desc}` : ""}`;
         return replyWithContext(`✅ Grup \`${groupJid}\` berhasil dilepas dari komunitas.`);
       }
       if (["revoke", "resetlink"].includes(action)) {
-        if (!ctx.isOwner && !ctx.isAdmin) return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
+        if (!ctx.isOwner && !ctx.isAdmin)
+          return replyWithContext(botMsg.admin || "–  *A D M I N  O N L Y*");
         const commJid = args[1] || ctx.chat;
         ctx.react?.("⏳");
         const newCode = await sock.communityRevokeInvite(commJid);
         ctx.react?.("✅");
-        return replyWithContext(`🔄 Tautan undangan komunitas diperbarui:\nhttps://chat.whatsapp.com/${newCode}`);
+        return replyWithContext(
+          `🔄 Tautan undangan komunitas diperbarui:\nhttps://chat.whatsapp.com/${newCode}`
+        );
       }
       if (action === "leave") {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");

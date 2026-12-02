@@ -1,21 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/emoji`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 40
 };
@@ -45,7 +38,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -99,35 +95,65 @@ async function callEmojiApi(payload = {}) {
 export default {
   name: "emoji",
   aliases: ["emojisticker", "emojipedia", "emojikitchen", "mashup", "notoemoji", "emojigg"],
-  description: "Download emoji multi-vendor, Emoji Kitchen Mashup, atau Custom Emoji via Wudysoft API",
+  description:
+    "Download emoji multi-vendor, Emoji Kitchen Mashup, atau Custom Emoji via Wudysoft API",
   category: "Sticker",
   limit: true,
-  example: "emoji 😭\nReply pesan dengan .emoji\nReply pesan dengan .emoji --vendor apple\nemoji 🐱 🚀 (Kitchen)\nemoji 😭 --all",
+  example:
+    "emoji 😭\nReply pesan dengan .emoji\nReply pesan dengan .emoji --vendor apple\nemoji 🐱 🚀 (Kitchen)\nemoji 😭 --all",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const authorName = app.config?.author?.name || "Emoji Downloader";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["emoji", "emojisticker", "emojipedia", "emojikitchen", "mashup", "notoemoji", "emojigg"].some(a => firstWord.endsWith(a))) {
+        if (
+          [
+            "emoji",
+            "emojisticker",
+            "emojipedia",
+            "emojikitchen",
+            "mashup",
+            "notoemoji",
+            "emojigg"
+          ].some(a => firstWord.endsWith(a))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || ctx.quoted?.message?.conversation || ctx.quoted?.message?.extendedTextMessage?.text || ctx.quotedText || "").trim();
-      const {
-        flags,
-        cleanPrompt: initialPrompt
-      } = parseFlags(rawText);
+      const quotedText = (
+        ctx.quoted?.text ||
+        ctx.quoted?.caption ||
+        ctx.quoted?.body ||
+        ctx.quoted?.message?.conversation ||
+        ctx.quoted?.message?.extendedTextMessage?.text ||
+        ctx.quotedText ||
+        ""
+      ).trim();
+      const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       let cleanPrompt = initialPrompt || quotedText;
       const argsArray = cleanPrompt.split(/\s+/).filter(Boolean);
       if (!cleanPrompt && !flags.vendor && flags.index === undefined) {
-        const helpText = `– *E M O J I*\n\n` + `┌ ◦ *Usage* : ${prefix}emoji <emoji>\n` + `│ ◦ *Quoted* : Balas pesan berisi emoji dengan ${prefix}emoji\n` + `└ ◦ *Function* : Mengunduh emoji multi-vendor & Emoji Kitchen\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Multi Vendor* : ${prefix}emoji 😭\n` + `│ ◦ *Specific Vendor* : ${prefix}emoji 😭 --vendor apple\n` + `│ ◦ *Kitchen Mashup* : ${prefix}emoji 🐱 🚀\n` + `│ ◦ *All Vendors Pack* : ${prefix}emoji 😭 --all\n` + `│ ◦ *Google Noto HQ* : ${prefix}emoji 🔥 --noto\n` + `└ ◦ *Custom Emoji* : ${prefix}emoji pepe --gg\n\n` + `${footer}`;
+        const helpText =
+          `– *E M O J I*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}emoji <emoji>\n` +
+          `│ ◦ *Quoted* : Balas pesan berisi emoji dengan ${prefix}emoji\n` +
+          `└ ◦ *Function* : Mengunduh emoji multi-vendor & Emoji Kitchen\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Multi Vendor* : ${prefix}emoji 😭\n` +
+          `│ ◦ *Specific Vendor* : ${prefix}emoji 😭 --vendor apple\n` +
+          `│ ◦ *Kitchen Mashup* : ${prefix}emoji 🐱 🚀\n` +
+          `│ ◦ *All Vendors Pack* : ${prefix}emoji 😭 --all\n` +
+          `│ ◦ *Google Noto HQ* : ${prefix}emoji 🔥 --noto\n` +
+          `└ ◦ *Custom Emoji* : ${prefix}emoji pepe --gg\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -145,7 +171,12 @@ export default {
           const mashupUrl = apiRes?.result?.mashup_url;
           if (!mashupUrl) {
             await ctx.react("❌");
-            return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Kombinasi tidak didukung\n` + `└ ◦ *Combo* : ${e1} + ${e2}\n\n` + `${footer}`);
+            return ctx.reply(
+              `– *E R R O R*\n\n` +
+                `┌ ◦ *Status* : Kombinasi tidak didukung\n` +
+                `└ ◦ *Combo* : ${e1} + ${e2}\n\n` +
+                `${footer}`
+            );
           }
           const rawBuffer = await fetchBuffer(mashupUrl);
           const exif = {
@@ -154,11 +185,15 @@ export default {
             categories: [e1, e2]
           };
           const sticker = await buildStickerBuffer(rawBuffer, exif);
-          await sock.sendMessage(ctx.id, {
-            sticker: sticker
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              sticker: sticker
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           await ctx.react("✅");
           return;
         }
@@ -171,7 +206,12 @@ export default {
         const imgUrl = apiRes?.result?.image_url;
         if (!imgUrl) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Karakter tidak valid\n` + `└ ◦ *Info* : Emoji tidak didukung oleh Google Noto.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Karakter tidak valid\n` +
+              `└ ◦ *Info* : Emoji tidak didukung oleh Google Noto.\n\n` +
+              `${footer}`
+          );
         }
         const rawBuffer = await fetchBuffer(imgUrl);
         const exif = {
@@ -180,11 +220,15 @@ export default {
           categories: [cleanPrompt]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -196,13 +240,25 @@ export default {
         const ggItems = apiRes?.result || [];
         if (!Array.isArray(ggItems) || !ggItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Emoji tidak ditemukan\n` + `└ ◦ *Query* : "${cleanPrompt}" (Emoji.gg)\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Emoji tidak ditemukan\n` +
+              `└ ◦ *Query* : "${cleanPrompt}" (Emoji.gg)\n\n` +
+              `${footer}`
+          );
         }
-        const targetItem = flags.index ? ggItems[Number(flags.index) - 1] || ggItems[0] : ggItems[0];
+        const targetItem = flags.index
+          ? ggItems[Number(flags.index) - 1] || ggItems[0]
+          : ggItems[0];
         const downloadUrl = targetItem?.image;
         if (!downloadUrl) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gambar tidak tersedia\n` + `└ ◦ *Info* : Gagal memperoleh URL dari Emoji.gg.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gambar tidak tersedia\n` +
+              `└ ◦ *Info* : Gagal memperoleh URL dari Emoji.gg.\n\n` +
+              `${footer}`
+          );
         }
         const rawBuffer = await fetchBuffer(downloadUrl);
         const exif = {
@@ -211,11 +267,15 @@ export default {
           categories: ["✨"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -231,7 +291,12 @@ export default {
         });
         if (!apiRes?.status || !apiRes?.result) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Data emoji tidak ditemukan\n` + `└ ◦ *Target* : "${targetEmoji}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Data emoji tidak ditemukan\n` +
+              `└ ◦ *Target* : "${targetEmoji}"\n\n` +
+              `${footer}`
+          );
         }
         emojiData = {
           query: targetEmoji,
@@ -246,14 +311,24 @@ export default {
       const vendors = emojiData?.vendors || [];
       if (!vendors.length) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Vendor tidak ditemukan\n` + `└ ◦ *Info* : Tidak ada variasi platform untuk emoji "${targetEmoji}".\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Vendor tidak ditemukan\n` +
+            `└ ◦ *Info* : Tidak ada variasi platform untuk emoji "${targetEmoji}".\n\n` +
+            `${footer}`
+        );
       }
       if (flags.vendor) {
         const vQuery = String(flags.vendor).toLowerCase().trim();
         const found = vendors.find(v => v.name?.toLowerCase().includes(vQuery));
         if (!found || !found.image) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Vendor tidak ditemukan\n` + `└ ◦ *Available* : ${vendors.map(v => v.name).join(", ")}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Vendor tidak ditemukan\n` +
+              `└ ◦ *Available* : ${vendors.map(v => v.name).join(", ")}\n\n` +
+              `${footer}`
+          );
         }
         const rawBuffer = await fetchBuffer(found.image);
         const exif = {
@@ -262,11 +337,15 @@ export default {
           categories: [emojiData.code]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -275,7 +354,12 @@ export default {
         const found = vendors[targetIdx];
         if (!found || !found.image) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Index vendor salah\n` + `└ ◦ *Index* : #${flags.index}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Index vendor salah\n` +
+              `└ ◦ *Index* : #${flags.index}\n\n` +
+              `${footer}`
+          );
         }
         const rawBuffer = await fetchBuffer(found.image);
         const exif = {
@@ -284,11 +368,15 @@ export default {
           categories: [emojiData.code]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -316,7 +404,12 @@ export default {
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memproses pack\n` + `└ ◦ *Info* : Berkas gambar vendor tidak dapat diunduh.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memproses pack\n` +
+              `└ ◦ *Info* : Berkas gambar vendor tidak dapat diunduh.\n\n` +
+              `${footer}`
+          );
         }
         await stickerPack(sock, ctx.id, downloadedStickers, {
           name: `${emojiData.title} (${emojiData.code})`,
@@ -335,15 +428,18 @@ export default {
       if (page > totalPages) page = totalPages;
       const startIndex = (page - 1) * itemsPerPage;
       const currentPageItems = vendors.slice(startIndex, startIndex + itemsPerPage);
-      const actionRows = [{
-        title: `Unduh Full Pack (${totalVendors} Vendor)`,
-        id: `${prefix}emoji ${emojiData.code} --all`,
-        description: "Kirim semua variasi vendor sebagai 1 Sticker Pack"
-      }, {
-        title: "Google Noto Emoji HQ",
-        id: `${prefix}emoji ${emojiData.code} --noto`,
-        description: "Unduh versi resolusi tinggi 512px dari Google Noto"
-      }];
+      const actionRows = [
+        {
+          title: `Unduh Full Pack (${totalVendors} Vendor)`,
+          id: `${prefix}emoji ${emojiData.code} --all`,
+          description: "Kirim semua variasi vendor sebagai 1 Sticker Pack"
+        },
+        {
+          title: "Google Noto Emoji HQ",
+          id: `${prefix}emoji ${emojiData.code} --noto`,
+          description: "Unduh versi resolusi tinggi 512px dari Google Noto"
+        }
+      ];
       const vendorRows = currentPageItems.map((v, i) => {
         const realIndex = startIndex + i + 1;
         return {
@@ -352,22 +448,33 @@ export default {
           description: `Pilih stiker versi vendor ${v.name}`
         };
       });
-      const listSections = [{
-        title: "OPSI CEPAT",
-        rows: actionRows
-      }, {
-        title: `PILIH VENDOR (Hal ${page}/${totalPages})`,
-        rows: vendorRows
-      }];
+      const listSections = [
+        {
+          title: "OPSI CEPAT",
+          rows: actionRows
+        },
+        {
+          title: `PILIH VENDOR (Hal ${page}/${totalPages})`,
+          rows: vendorRows
+        }
+      ];
       const bannerImage = vendors[0]?.image || "https://files.catbox.moe/g2e6i5.jpg";
-      const bodyText = `– *E M O J I*\n\n` + `┌ ◦ *Emoji* : ${emojiData.code} (${emojiData.title})\n` + `│ ◦ *Total* : ${totalVendors} Platform Vendor\n` + `│ ◦ *Slug* : ${emojiData.slug}\n` + `└ ◦ *Action* : Pilih variasi vendor pada tombol di bawah\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "DAFTAR DESAIN VENDOR",
-          sections: listSections
-        })
-      }];
+      const bodyText =
+        `– *E M O J I*\n\n` +
+        `┌ ◦ *Emoji* : ${emojiData.code} (${emojiData.title})\n` +
+        `│ ◦ *Total* : ${totalVendors} Platform Vendor\n` +
+        `│ ◦ *Slug* : ${emojiData.slug}\n` +
+        `└ ◦ *Action* : Pilih variasi vendor pada tombol di bawah\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "DAFTAR DESAIN VENDOR",
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -412,14 +519,18 @@ export default {
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, `${botName} • Emoji Suite`, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -428,11 +539,19 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "emoji"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "emoji"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

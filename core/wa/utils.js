@@ -2,20 +2,37 @@ import crypto from "crypto";
 import { jidDecode } from "./jid.js";
 
 export const DisconnectReason = {
-  connectionClosed: 428, connectionLost: 408, connectionReplaced: 440,
-  timedOut: 408, loggedOut: 401, badSession: 500, restartRequired: 515,
-  multideviceMismatch: 411, forbidden: 403, unavailableService: 503
+  connectionClosed: 428,
+  connectionLost: 408,
+  connectionReplaced: 440,
+  timedOut: 408,
+  loggedOut: 401,
+  badSession: 500,
+  restartRequired: 515,
+  multideviceMismatch: 411,
+  forbidden: 403,
+  unavailableService: 503
 };
 export const Browsers = {
-  ubuntu: b => ["Ubuntu", b, "22.04.4"], macOS: b => ["Mac OS", b, "14.4.1"],
-  zapo: b => ["Zapo", b, "1.12.0"], windows: b => ["Windows", b, "10.0.22631"],
+  ubuntu: b => ["Ubuntu", b, "22.04.4"],
+  macOS: b => ["Mac OS", b, "14.4.1"],
+  zapo: b => ["Zapo", b, "1.12.0"],
+  windows: b => ["Windows", b, "10.0.22631"],
   appropriate: b => ["Ubuntu", b, "22.04.4"]
 };
 export const BufferJSON = {
-  replacer: (_, v) => (v?.type === "Buffer" && Array.isArray(v.data) ? { type: "Buffer", data: Buffer.from(v.data).toString("base64") }
-    : v instanceof Uint8Array ? { type: "Buffer", data: Buffer.from(v).toString("base64") } : v),
-  reviver: (_, v) => (v?.type === "Buffer" && typeof v.data === "string" ? Buffer.from(v.data, "base64")
-    : v?.type === "Buffer" && Array.isArray(v.data) ? Buffer.from(v.data) : v)
+  replacer: (_, v) =>
+    v?.type === "Buffer" && Array.isArray(v.data)
+      ? { type: "Buffer", data: Buffer.from(v.data).toString("base64") }
+      : v instanceof Uint8Array
+        ? { type: "Buffer", data: Buffer.from(v).toString("base64") }
+        : v,
+  reviver: (_, v) =>
+    v?.type === "Buffer" && typeof v.data === "string"
+      ? Buffer.from(v.data, "base64")
+      : v?.type === "Buffer" && Array.isArray(v.data)
+        ? Buffer.from(v.data)
+        : v
 };
 export const delay = ms => new Promise(r => setTimeout(r, ms));
 export const unixTimestampSeconds = (d = new Date()) => Math.floor(d.getTime() / 1000);
@@ -30,14 +47,28 @@ export const generateMessageIDV2 = userId => {
   crypto.randomBytes(16).copy(data, 28);
   return "3EB0" + crypto.createHash("sha256").update(data).digest("hex").slice(0, 18).toUpperCase();
 };
-export const generateMessageID = () => "3EB0" + crypto.randomBytes(18).toString("hex").toUpperCase();
+export const generateMessageID = () =>
+  "3EB0" + crypto.randomBytes(18).toString("hex").toUpperCase();
 
 export const getDevice = id =>
-  /^3A.{18}$/.test(id) ? "ios" : /^3E.{20}$/.test(id) ? "web" : /^(.{21}|.{32})$/.test(id) ? "android"
-  : /^(3F|.{18}$)/.test(id) ? "desktop" : "unknown";
+  /^3A.{18}$/.test(id)
+    ? "ios"
+    : /^3E.{20}$/.test(id)
+      ? "web"
+      : /^(.{21}|.{32})$/.test(id)
+        ? "android"
+        : /^(3F|.{18}$)/.test(id)
+          ? "desktop"
+          : "unknown";
 
-const WRAPPERS = ["ephemeralMessage", "viewOnceMessage", "documentWithCaptionMessage", "viewOnceMessageV2",
-  "viewOnceMessageV2Extension", "editedMessage"];
+const WRAPPERS = [
+  "ephemeralMessage",
+  "viewOnceMessage",
+  "documentWithCaptionMessage",
+  "viewOnceMessageV2",
+  "viewOnceMessageV2Extension",
+  "editedMessage"
+];
 export const normalizeMessageContent = content => {
   if (!content) return undefined;
   for (let i = 0; i < 5; i++) {
@@ -50,14 +81,26 @@ export const normalizeMessageContent = content => {
 export const extractMessageContent = content => {
   const pick = c => {
     c = normalizeMessageContent(c);
-    if (c?.buttonsMessage) return pick({ [Object.keys(c.buttonsMessage).find(k => /Message$/.test(k) && c.buttonsMessage[k]) || "conversation"]: c.buttonsMessage[Object.keys(c.buttonsMessage).find(k => /Message$/.test(k) && c.buttonsMessage[k])] });
+    if (c?.buttonsMessage)
+      return pick({
+        [Object.keys(c.buttonsMessage).find(k => /Message$/.test(k) && c.buttonsMessage[k]) ||
+        "conversation"]:
+          c.buttonsMessage[
+            Object.keys(c.buttonsMessage).find(k => /Message$/.test(k) && c.buttonsMessage[k])
+          ]
+      });
     return c;
   };
   return pick(content);
 };
 export const getContentType = content => {
   if (!content) return undefined;
-  return Object.keys(content).find(k => (k === "conversation" || /Message(V\d+)?$/.test(k) || k === "bloksWidget") && k !== "senderKeyDistributionMessage" && content[k] != null);
+  return Object.keys(content).find(
+    k =>
+      (k === "conversation" || /Message(V\d+)?$/.test(k) || k === "bloksWidget") &&
+      k !== "senderKeyDistributionMessage" &&
+      content[k] != null
+  );
 };
 export const toBuffer = async stream => {
   if (Buffer.isBuffer(stream)) return stream;
@@ -66,11 +109,18 @@ export const toBuffer = async stream => {
   return Buffer.concat(chunks);
 };
 export const getAggregateVotesInPollMessage = ({ message, pollUpdates }) => {
-  const opts = (message?.pollCreationMessage || message?.pollCreationMessageV2 || message?.pollCreationMessageV3
-    || message?.pollCreationMessageV5 || message?.pollCreationMessageV6)?.options || [];
+  const opts =
+    (
+      message?.pollCreationMessage ||
+      message?.pollCreationMessageV2 ||
+      message?.pollCreationMessageV3 ||
+      message?.pollCreationMessageV5 ||
+      message?.pollCreationMessageV6
+    )?.options || [];
   const map = new Map(opts.map(o => [o.optionName, { name: o.optionName, voters: [] }]));
   for (const u of pollUpdates || []) {
-    const voter = u.pollUpdateMessageKey?.participant || u.pollUpdateMessageKey?.remoteJid || u.voter;
+    const voter =
+      u.pollUpdateMessageKey?.participant || u.pollUpdateMessageKey?.remoteJid || u.voter;
     for (const name of u.vote?.selectedOptions || u.selectedOptions || []) {
       const e = map.get(typeof name === "string" ? name : String(name));
       if (e && voter && !e.voters.includes(voter)) e.voters.push(voter);

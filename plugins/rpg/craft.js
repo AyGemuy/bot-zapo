@@ -161,12 +161,7 @@ function deductNestedValue(obj, dotKey, qty) {
 }
 
 function generateCraftHTML(data) {
-  const {
-    playerName,
-    recipe,
-    isSuccess,
-    inventory
-  } = data;
+  const { playerName, recipe, isSuccess, inventory } = data;
   let reqListHTML = "";
   for (const [key, needed] of Object.entries(recipe.req)) {
     const owned = getNestedValue(inventory, key);
@@ -356,7 +351,9 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
     const owned = getNestedValue(user.inventory || {}, matKey);
     if (owned < qty) {
       const matName = matKey.split(".")[1].toUpperCase();
-      return ctx.reply(`❌ Bahan tidak cukup untuk membuat *${recipe.name}*!\nButuh: *${qty}x ${matName}* (Milikmu: ${owned}).`);
+      return ctx.reply(
+        `❌ Bahan tidak cukup untuk membuat *${recipe.name}*!\nButuh: *${qty}x ${matName}* (Milikmu: ${owned}).`
+      );
     }
   }
   for (const [matKey, qty] of Object.entries(recipe.req)) {
@@ -374,9 +371,7 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
     isSuccess: true,
     inventory: user.inventory
   });
-  const {
-    buffer
-  } = await renderHtmlToImage(html);
+  const { buffer } = await renderHtmlToImage(html);
   const buttons = [];
   if (recipe.cat === "weapon" || recipe.cat === "armor") {
     buttons.push({
@@ -387,20 +382,30 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
       })
     });
   }
-  buttons.push({
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔥 Tempa Refine (.forge)",
-      id: `${prefix}forge select ${targetItem}`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🎒 Buka Inventory",
-      id: `${prefix}inv`
-    })
-  });
-  const successText = `Hi ${userName}!\nProses pembuatan item berhasil diselesaikan.\n\n` + `–  *C R A F T I N G  S U C C E S S*\n\n` + `┌  ◦  *Item* : ${recipe.name}\n` + `│  ◦  *Kategori* : ${recipe.cat.toUpperCase()}\n` + `│  ◦  *Statistik* : ${recipe.stat}\n` + `└  ◦  *Hadiah* : +40 EXP\n\n` + `Perlengkapan telah masuk ke tas (*${prefix}inv*) dan siap dipasang atau ditempa!`;
+  buttons.push(
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔥 Tempa Refine (.forge)",
+        id: `${prefix}forge select ${targetItem}`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🎒 Buka Inventory",
+        id: `${prefix}inv`
+      })
+    }
+  );
+  const successText =
+    `Hi ${userName}!\nProses pembuatan item berhasil diselesaikan.\n\n` +
+    `–  *C R A F T I N G  S U C C E S S*\n\n` +
+    `┌  ◦  *Item* : ${recipe.name}\n` +
+    `│  ◦  *Kategori* : ${recipe.cat.toUpperCase()}\n` +
+    `│  ◦  *Statistik* : ${recipe.stat}\n` +
+    `└  ◦  *Hadiah* : +40 EXP\n\n` +
+    `Perlengkapan telah masuk ke tas (*${prefix}inv*) dan siap dipasang atau ditempa!`;
   const options = {
     image: buffer,
     params: {
@@ -414,30 +419,39 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function") return await ctx.sendCta(successText, "Wudysoft • Workshop", buttons, options);
-  return await sock.sendMessage(ctx.id, {
-    image: buffer,
-    caption: successText,
-    mentions: [sender]
-  }, {
-    quoted: msg
-  });
+  if (typeof ctx.sendCta === "function")
+    return await ctx.sendCta(successText, "Wudysoft • Workshop", buttons, options);
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      image: buffer,
+      caption: successText,
+      mentions: [sender]
+    },
+    {
+      quoted: msg
+    }
+  );
 }
 export default {
   name: "craft",
   aliases: ["forgeitem", "nempa", "workshop", "bikin"],
-  description: "Menempa senjata, zirah pelindung, beliung tambang, dan joran pancing dengan Dynamic HTML Canvas",
+  description:
+    "Menempa senjata, zirah pelindung, beliung tambang, dan joran pancing dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?craft\s+[a-zA-Z0-9_]+/i.test(text)) {
         return await handleCraftAction(sock, ctx, msg, sender, text);
       }
@@ -462,40 +476,52 @@ export default {
         isSuccess: false,
         inventory: user.inventory || {}
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
+      const { buffer } = await renderHtmlToImage(html);
       const rows = Object.entries(RECIPES).map(([key, val]) => {
-        const matList = Object.entries(val.req).map(([m, q]) => `${q}x ${m.split(".")[1]}`).join(", ");
+        const matList = Object.entries(val.req)
+          .map(([m, q]) => `${q}x ${m.split(".")[1]}`)
+          .join(", ");
         return {
           title: `${val.icon} ${val.name}`.slice(0, 24),
           description: `Bahan: ${matList}`,
           id: `${prefix}craft ${key}`
         };
       });
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🔨 KATALOG RESEP TEMPAAN",
-          sections: [{
-            title: "Pilih Perlengkapan Untuk Ditempa",
-            rows: rows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⛏️ Tambang Mineral",
-          id: `${prefix}mine`
-        })
-      }];
-      const bodyText = `Hi ${userName}!\nSelamat datang di Bengkel Pandai Besi & Perlengkapan Tempur Kerajaan.\n\n` + `–  *W O R K S H O P  M E N U*\n\n` + `┌  ◦  *Weapons* : Stone, Iron, Diamond, Holy Light Blade\n` + `│  ◦  *Armors* : Leather, Iron Plate, Crystal Aegis\n` + `└  ◦  *Tools* : Iron/Diamond Pickaxe, Titanium Fishing Rod\n\n` + `Buka menu dropdown di bawah untuk memilih resep yang ingin kamu buat:`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🔨 KATALOG RESEP TEMPAAN",
+            sections: [
+              {
+                title: "Pilih Perlengkapan Untuk Ditempa",
+                rows: rows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⛏️ Tambang Mineral",
+            id: `${prefix}mine`
+          })
+        }
+      ];
+      const bodyText =
+        `Hi ${userName}!\nSelamat datang di Bengkel Pandai Besi & Perlengkapan Tempur Kerajaan.\n\n` +
+        `–  *W O R K S H O P  M E N U*\n\n` +
+        `┌  ◦  *Weapons* : Stone, Iron, Diamond, Holy Light Blade\n` +
+        `│  ◦  *Armors* : Leather, Iron Plate, Crystal Aegis\n` +
+        `└  ◦  *Tools* : Iron/Diamond Pickaxe, Titanium Fishing Rod\n\n` +
+        `Buka menu dropdown di bawah untuk memilih resep yang ingin kamu buat:`;
       const options = {
         image: buffer,
         params: {
@@ -511,14 +537,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(bodyText, "Wudysoft • Workshop", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(bodyText, "Wudysoft • Workshop", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: bodyText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[CRAFT ERROR]", err);
       ctx.reply(`❌ Terjadi kendala di workshop: ${err.message}`);

@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
   DEFAULT_RATIO: "16:9",
   DEFAULT_AGENT: "uncensored-ai-image-editor",
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "senzia",
@@ -19,7 +16,8 @@ export default {
   description: "AI Image Generator & Editor menggunakan Senzia (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
+  example:
+    "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -70,18 +68,20 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         let type = "all";
         if (lowerText.includes("t2i")) type = "t2i";
         else if (lowerText.includes("i2i")) type = "i2i";
-        const {
-          data
-        } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/senzia`, {
-          action: "models",
-          type: type
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": CONFIG.USER_AGENT
+        const { data } = await axios.post(
+          `${app.config?.api?.wudysoft}/api/ai/senzia`,
+          {
+            action: "models",
+            type: type
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: 3e4
+          }
+        );
         if (!data || !data.status) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengambil daftar model dari server.");
@@ -162,13 +162,13 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         body.image = uploadRes.url;
       }
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/senzia`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/senzia`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -177,7 +177,9 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       });
       if (!data || !data.status || !data.resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        );
       }
       const returnedState = data.state || "";
       const usedModel = data.modelDisplayName || data.model || model;
@@ -196,15 +198,18 @@ Proses olah visual berhasil diselesaikan.
       const buttons = [];
       if (returnedState) {
         const nextCommand = `${prefix}senzia <tulis_prompt_edit_lanjutan> --state ${returnedState}`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "📋 Salin Lanjutan Edit",
-          copy_code: nextCommand
-        }, {
-          name: "cta_copy",
-          display_text: "🔑 Salin State Token",
-          copy_code: returnedState
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "📋 Salin Lanjutan Edit",
+            copy_code: nextCommand
+          },
+          {
+            name: "cta_copy",
+            display_text: "🔑 Salin State Token",
+            copy_code: returnedState
+          }
+        );
       }
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -214,20 +219,28 @@ Proses olah visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: data.resultUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: data.resultUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[Senzia Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Senzia AI: ${errMsg}`);
     }
   }

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/download/scribd`;
 
 function formatSize(bytes) {
@@ -25,7 +23,8 @@ export default {
   description: "Cari dan unduh dokumen / PDF dari Scribd secara gratis",
   category: "Downloader",
   limit: false,
-  example: "scribd mtk atau scribd 904240987 atau scribd https://www.scribd.com/document/904240987/pts-mtk",
+  example:
+    "scribd mtk atau scribd 904240987 atau scribd https://www.scribd.com/document/904240987/pts-mtk",
   execute: async (sock, ctx, msg) => {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
@@ -71,7 +70,9 @@ Silakan tentukan kata kunci pencarian atau masukkan link/ID dokumen Scribd.
         const buffer = Buffer.from(fileResponse.data);
         if (!buffer || buffer.length === 0) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh dokumen. Berkas mungkin telah dihapus atau tidak tersedia.");
+          return ctx.reply(
+            "❌ Gagal mengunduh dokumen. Berkas mungkin telah dihapus atau tidak tersedia."
+          );
         }
         const safeFileName = `${docTitle.replace(/[\\/:*?"<>|]/g, "_")}.pdf`;
         const caption = `–  *S C R I B D*
@@ -83,21 +84,23 @@ Silakan tentukan kata kunci pencarian atau masukkan link/ID dokumen Scribd.
 └  ◦  *Size* : ${formatSize(buffer.length)}
 
 Dokumen PDF sedang dikirimkan ke chat.`;
-        await sock.sendMessage(ctx.from, {
-          document: buffer,
-          mimetype: "application/pdf",
-          fileName: safeFileName,
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.from,
+          {
+            document: buffer,
+            mimetype: "application/pdf",
+            fileName: safeFileName,
+            caption: caption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return await ctx.react("✅");
       }
       await ctx.react("🔍");
       const searchUrl = `${BASE_API}?action=search&query=${encodeURIComponent(rawText)}`;
-      const {
-        data: searchRes
-      } = await axios.get(searchUrl, {
+      const { data: searchRes } = await axios.get(searchUrl, {
         timeout: 15e3
       });
       const items = searchRes?.result?.modules?.[0]?.items || [];
@@ -121,11 +124,13 @@ Dokumen PDF sedang dikirimkan ke chat.`;
         description: `Oleh: ${r.publisher} • Dibaca: ${r.reads}x`,
         id: `${prefix}scribd ${r.id}`
       }));
-      const resultListText = results.map((r, i) => {
-        const isLast = i === results.length - 1;
-        const branch = isLast ? "└" : "│";
-        return `${branch}  ◦  *${r.index}.* ${r.title}\n   (ID: ${r.id} • ${r.pages} Hlm • ${r.publisher})`;
-      }).join("\n");
+      const resultListText = results
+        .map((r, i) => {
+          const isLast = i === results.length - 1;
+          const branch = isLast ? "└" : "│";
+          return `${branch}  ◦  *${r.index}.* ${r.title}\n   (ID: ${r.id} • ${r.pages} Hlm • ${r.publisher})`;
+        })
+        .join("\n");
       const bodyText = `Hi ${userName}!
 Berikut adalah dokumen Scribd yang berhasil ditemukan.
 
@@ -140,16 +145,20 @@ ${resultListText}
 
 Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengunduh.`;
       if (typeof ctx.sendCta === "function") {
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📥 PILIH DOKUMEN UNTUK UNDUH",
-            sections: [{
-              title: `${botName} • HASIL PENCARIAN`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📥 PILIH DOKUMEN UNTUK UNDUH",
+              sections: [
+                {
+                  title: `${botName} • HASIL PENCARIAN`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         await ctx.sendCta(bodyText, botFooter, buttons, {
           title: `✦ Scribd Search • ${rawText} ✦`,
           quoted: quotedMsg

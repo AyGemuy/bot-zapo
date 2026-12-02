@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 
 function parseFlags(input = "") {
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
     if (["search", "s", "find"].includes(key)) key = "search";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -57,7 +58,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["setchat", "banchat", "unbanchat", "groupban", "bangroup", "unbangroup", "chatban"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["setchat", "banchat", "unbanchat", "groupban", "bangroup", "unbangroup", "chatban"].some(
+            alias => firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -65,10 +70,7 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Chat Access & Ban Manager`;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
       let action = flags.action || null;
       if (!action && freeTokens[0]) {
@@ -79,14 +81,18 @@ export default {
       }
       let targetJid = flags.target || null;
       if (!targetJid) {
-        const potentialJid = freeTokens.find(t => t.includes("@g.us") || /\d{10,}/.test(t) && t !== action);
+        const potentialJid = freeTokens.find(
+          t => t.includes("@g.us") || (/\d{10,}/.test(t) && t !== action)
+        );
         if (potentialJid) {
           targetJid = potentialJid.includes("@") ? potentialJid : `${potentialJid}@g.us`;
         } else if (ctx.id?.endsWith("@g.us")) {
           targetJid = ctx.id;
         }
       }
-      const hasAction = Boolean(action || flags.list || flags.search || targetJid && targetJid !== ctx.id);
+      const hasAction = Boolean(
+        action || flags.list || flags.search || (targetJid && targetJid !== ctx.id)
+      );
       if (!hasAction && !flags.list && flags.help) {
         return ctx.reply(`–  *C H A T  M A N A G E R*
 
@@ -106,7 +112,7 @@ Silakan tentukan aksi dan target chat yang ingin dikelola.
 └  ◦  *-h, --help*   : Menampilkan panduan bantuan ini`);
       }
       if (!app.db.group) app.db.group = {};
-      if (flags.list || action === "list" || !action && targetJid) {
+      if (flags.list || action === "list" || (!action && targetJid)) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const bannedEntries = Object.entries(app.db.group).filter(([, d]) => d?.bans === true);
         const bannedJids = bannedEntries.map(([jid]) => jid);
@@ -147,21 +153,28 @@ Silakan tentukan aksi dan target chat yang ingin dikelola.
         } else if (!actionRows.length) {
           listSections.push({
             title: "📋 INFO STATUS",
-            rows: [{
-              title: "✨ Tidak Ada Chat Diban",
-              id: `${prefix}setchat --help`,
-              description: "Semua grup dan chat berjalan normal"
-            }]
+            rows: [
+              {
+                title: "✨ Tidak Ada Chat Diban",
+                id: `${prefix}setchat --help`,
+                description: "Semua grup dan chat berjalan normal"
+              }
+            ]
           });
         }
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `🚫 KELOLA BAN (${bannedJids.length} Terban)`,
-            sections: listSections
-          })
-        }];
-        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `🚫 KELOLA BAN (${bannedJids.length} Terban)`,
+              sections: listSections
+            })
+          }
+        ];
+        const bannerMedia =
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const bodyText = `–  *C H A T  M A N A G E R*
 
 ┌  ◦  *Target Chat* : \`${targetJid || "Tidak ada"}\`
@@ -190,7 +203,8 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
         } else {
           let listText = bodyText + "\n\n";
           if (bannedJids.length) {
-            listText += "*Daftar Ter-ban:*\n" + bannedJids.map((j, i) => `${i + 1}. \`${j}\``).join("\n");
+            listText +=
+              "*Daftar Ter-ban:*\n" + bannedJids.map((j, i) => `${i + 1}. \`${j}\``).join("\n");
           }
           await ctx.reply(listText, {
             quoted: quotedMsg
@@ -200,7 +214,9 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
         return;
       }
       if (!targetJid) {
-        return ctx.reply("❌ Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup.");
+        return ctx.reply(
+          "❌ Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup."
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (typeof db.ensureGroup === "function") {
@@ -222,11 +238,15 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
 └  ◦  *Otoritas* : Owner Level
 
 Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
-        await sock.sendMessage(ctx.id, {
-          text: banText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: banText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
@@ -240,15 +260,21 @@ Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
 └  ◦  *Otoritas* : Owner Level
 
 Bot telah diaktifkan kembali dan dapat merespon perintah seperti biasa.`;
-        await sock.sendMessage(ctx.id, {
-          text: unbanText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: unbanText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
-      return ctx.reply(`❌ Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`);
+      return ctx.reply(
+        `❌ Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`
+      );
     } catch (e) {
       console.error("[SetChat Error]:", e?.message || e);
       if (typeof ctx.react === "function") await ctx.react("❌");

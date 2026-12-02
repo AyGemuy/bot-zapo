@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wiki`,
   TIMEOUT: 35e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -26,7 +25,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -59,7 +61,8 @@ async function callWikiApi(query, detail = true, related = true) {
 export default {
   name: "wiki",
   aliases: ["wikipedia", "wikisearch", "ensiklopedia", "wikip"],
-  description: "Cari ringkasan ensiklopedia, biografi tokoh, sejarah, dan informasi lengkap dari Wikipedia",
+  description:
+    "Cari ringkasan ensiklopedia, biografi tokoh, sejarah, dan informasi lengkap dari Wikipedia",
   category: "Information",
   limit: true,
   example: "wiki Prabowo Subianto\nwiki Albert Einstein --full\nReply chat dengan .wiki",
@@ -69,21 +72,40 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["wiki", "wikipedia", "wikisearch", "ensiklopedia", "wikip"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["wiki", "wikipedia", "wikisearch", "ensiklopedia", "wikip"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || ctx.quoted?.message?.conversation || ctx.quoted?.message?.extendedTextMessage?.text || ctx.quotedText || "").trim();
-      const {
-        flags,
-        cleanPrompt: initialPrompt
-      } = parseFlags(rawText);
+      const quotedText = (
+        ctx.quoted?.text ||
+        ctx.quoted?.caption ||
+        ctx.quoted?.body ||
+        ctx.quoted?.message?.conversation ||
+        ctx.quoted?.message?.extendedTextMessage?.text ||
+        ctx.quotedText ||
+        ""
+      ).trim();
+      const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query) {
-        return ctx.reply(`📚 *WIKIPEDIA ENSIKLOPEDIA INDONESIA*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 *Cari Topik/Tokoh:* \`${prefix}wiki <kata_kunci>\`\n` + `  👉 *Cari Artikel Lengkap:* \`${prefix}wiki <kata_kunci> --full\`\n` + `  👉 *Cari via Reply Pesan:* Balas pesan berisi teks dengan \`${prefix}wiki\`\n\n` + `📌 *Contoh Perintah:*\n` + `• \`${prefix}wiki Prabowo Subianto\`\n` + `• \`${prefix}wiki Black Hole\`\n` + `• \`${prefix}wiki Indonesia --full\``);
+        return ctx.reply(
+          `📚 *WIKIPEDIA ENSIKLOPEDIA INDONESIA*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 *Cari Topik/Tokoh:* \`${prefix}wiki <kata_kunci>\`\n` +
+            `  👉 *Cari Artikel Lengkap:* \`${prefix}wiki <kata_kunci> --full\`\n` +
+            `  👉 *Cari via Reply Pesan:* Balas pesan berisi teks dengan \`${prefix}wiki\`\n\n` +
+            `📌 *Contoh Perintah:*\n` +
+            `• \`${prefix}wiki Prabowo Subianto\`\n` +
+            `• \`${prefix}wiki Black Hole\`\n` +
+            `• \`${prefix}wiki Indonesia --full\``
+        );
       }
       await ctx.react("⏳");
       const data = await callWikiApi(query, true, true);
@@ -98,7 +120,8 @@ export default {
       if (article.infobox && typeof article.infobox === "object") {
         const entries = Object.entries(article.infobox).slice(0, 8);
         if (entries.length) {
-          infoboxText = `📌 *INFO CEPAT:*\n` + entries.map(([k, v]) => `• *${k}:* ${v}`).join("\n") + `\n\n`;
+          infoboxText =
+            `📌 *INFO CEPAT:*\n` + entries.map(([k, v]) => `• *${k}:* ${v}`).join("\n") + `\n\n`;
         }
       }
       let contentText = "";
@@ -119,61 +142,88 @@ export default {
       if (!contentText) {
         contentText = `${article.description || "Tidak ada deskripsi singkat."}\n\n`;
       }
-      const bodyCaption = `📚 *WIKIPEDIA: ${article.title.toUpperCase()}*\n` + (article.description ? `_${article.description}_\n\n` : "\n") + `${infoboxText}` + `${contentText.trim()}\n\n` + `🌐 *Link Wikipedia:* ${article.url}\n` + `📊 *Total Referensi:* ${article.stats?.references || 0} Sumber`;
-      const otherArticles = results.slice(1, 6).concat(article.related_articles || []).slice(0, 8);
-      const actionRows = otherArticles.filter((item, idx, self) => item.title && self.findIndex(t => t.title === item.title) === idx).map((item, i) => ({
-        title: `${item.title.slice(0, 30)}`,
-        id: `${prefix}wiki ${item.title}`,
-        description: (item.description || "Lihat artikel ini").slice(0, 45)
-      }));
+      const bodyCaption =
+        `📚 *WIKIPEDIA: ${article.title.toUpperCase()}*\n` +
+        (article.description ? `_${article.description}_\n\n` : "\n") +
+        `${infoboxText}` +
+        `${contentText.trim()}\n\n` +
+        `🌐 *Link Wikipedia:* ${article.url}\n` +
+        `📊 *Total Referensi:* ${article.stats?.references || 0} Sumber`;
+      const otherArticles = results
+        .slice(1, 6)
+        .concat(article.related_articles || [])
+        .slice(0, 8);
+      const actionRows = otherArticles
+        .filter(
+          (item, idx, self) => item.title && self.findIndex(t => t.title === item.title) === idx
+        )
+        .map((item, i) => ({
+          title: `${item.title.slice(0, 30)}`,
+          id: `${prefix}wiki ${item.title}`,
+          description: (item.description || "Lihat artikel ini").slice(0, 45)
+        }));
       if (thumbUrl) {
         if (actionRows.length && typeof ctx.sendCta === "function") {
-          const listSections = [{
-            title: `🔍 ARTIKEL TERKAIT`,
-            rows: actionRows
-          }];
-          const buttons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: `📂 PILIH ARTIKEL LAIN`,
-              sections: listSections
-            })
-          }, {
-            name: "cta_url",
-            display_text: "🌐 Baca di Web Wikipedia",
-            url: article.url
-          }];
+          const listSections = [
+            {
+              title: `🔍 ARTIKEL TERKAIT`,
+              rows: actionRows
+            }
+          ];
+          const buttons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: `📂 PILIH ARTIKEL LAIN`,
+                sections: listSections
+              })
+            },
+            {
+              name: "cta_url",
+              display_text: "🌐 Baca di Web Wikipedia",
+              url: article.url
+            }
+          ];
           await ctx.sendCta(bodyCaption, `${botName} • Wikipedia`, buttons, {
             image: thumbUrl,
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: thumbUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: thumbUrl
+              },
+              caption: bodyCaption
             },
-            caption: bodyCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       } else {
         if (actionRows.length && typeof ctx.sendCta === "function") {
-          const listSections = [{
-            title: `🔍 ARTIKEL TERKAIT`,
-            rows: actionRows
-          }];
-          const buttons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: `📂 PILIH ARTIKEL LAIN`,
-              sections: listSections
-            })
-          }, {
-            name: "cta_url",
-            display_text: "🌐 Baca di Web Wikipedia",
-            url: article.url
-          }];
+          const listSections = [
+            {
+              title: `🔍 ARTIKEL TERKAIT`,
+              rows: actionRows
+            }
+          ];
+          const buttons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: `📂 PILIH ARTIKEL LAIN`,
+                sections: listSections
+              })
+            },
+            {
+              name: "cta_url",
+              display_text: "🌐 Baca di Web Wikipedia",
+              url: article.url
+            }
+          ];
           await ctx.sendCta(bodyCaption, `${botName} • Wikipedia`, buttons, {
             quoted: quotedMsg
           });
@@ -188,7 +238,10 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }

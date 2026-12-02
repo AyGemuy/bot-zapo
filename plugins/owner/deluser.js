@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  makeJid
-} from "../../core/tools.js";
+import { makeJid } from "../../core/tools.js";
 import db from "../../data/db.js";
 export default {
   name: "deluser",

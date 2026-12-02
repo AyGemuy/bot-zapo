@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/anichin/v1`,
   TIMEOUT: 45e3,
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
     if (["latest", "updates", "l"].includes(key)) key = "latest";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -62,7 +63,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["anichin", "donghua", "achin", "anichinmoe"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["anichin", "donghua", "achin", "anichinmoe"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -71,10 +74,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Anichin`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *A N I C H I N  D O N G H U A*
 
@@ -100,9 +100,7 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (flags.episode) {
         const epSlug = String(flags.episode).trim();
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "episode",
             slug: epSlug
@@ -161,10 +159,12 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📥 DOWNLOAD EPISODE INI",
-              sections: [{
-                title: "PILIH SERVER & RESOLUSI",
-                rows: downloadRows
-              }]
+              sections: [
+                {
+                  title: "PILIH SERVER & RESOLUSI",
+                  rows: downloadRows
+                }
+              ]
             })
           });
         }
@@ -179,10 +179,12 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 PILIH EPISODE LAIN",
-              sections: [{
-                title: "DAFTAR EPISODE TERSEDIA",
-                rows: epRows
-              }]
+              sections: [
+                {
+                  title: "DAFTAR EPISODE TERSEDIA",
+                  rows: epRows
+                }
+              ]
             })
           });
         }
@@ -212,9 +214,7 @@ Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navi
         if (cached) {
           donghua = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
+          const { data } = await axios.get(CONFIG.API_URL, {
             params: {
               action: "detail",
               slug: targetSlug
@@ -246,10 +246,12 @@ Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navi
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "▶️ PILIH EPISODE NONTON",
-              sections: [{
-                title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
-                rows: epRows
-              }]
+              sections: [
+                {
+                  title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
+                  rows: epRows
+                }
+              ]
             })
           });
         }
@@ -288,7 +290,7 @@ Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navi
 └  ◦  *Genre* : ${genres}
 
 –  *S I N O P S I S*
-${donghua.synopsis ? donghua.synopsis.length > 350 ? donghua.synopsis.slice(0, 350) + "..." : donghua.synopsis : "Tidak ada ringkasan sinopsis."}
+${donghua.synopsis ? (donghua.synopsis.length > 350 ? donghua.synopsis.slice(0, 350) + "..." : donghua.synopsis) : "Tidak ada ringkasan sinopsis."}
 
 Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
         const posterImage = donghua.thumbnail || donghua.cover || null;
@@ -298,22 +300,26 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.schedule) {
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "schedule"
           },
@@ -338,13 +344,15 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             });
           }
         });
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📅 PILIH JADWAL HARI INI",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📅 PILIH JADWAL HARI INI",
+              sections: sections
+            })
+          }
+        ];
         const bodyText = `–  *A N I C H I N  S C H E D U L E*
 
 Jadwal tayang rilis Donghua Subtitle Indonesia setiap minggunya.
@@ -365,9 +373,7 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
         const isPop = Boolean(flags.popular);
         const action = isPop ? "popular" : "latest";
         const page = Number(flags.page) || 1;
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: action,
             page: page
@@ -390,16 +396,20 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
           id: `${prefix}anichin -d ${item.url}`,
           description: `Tipe: ${item.type || "Donghua"} | ${item.episode || item.extra_info || "Sub Indo"}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📂 DAFTAR ${label}`,
-            sections: [{
-              title: `🔥 ANICHIN (${label})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📂 DAFTAR ${label}`,
+              sections: [
+                {
+                  title: `🔥 ANICHIN (${label})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (!isPop) {
           if (page > 1) {
             buttons.push({
@@ -429,14 +439,20 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topThumbnail ? {
-              url: topThumbnail
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topThumbnail
+                ? {
+                    url: topThumbnail
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -444,12 +460,12 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul donghua yang ingin dicari!\nContoh: \`${prefix}anichin soul land\``);
+        return ctx.reply(
+          `❌ Masukkan judul donghua yang ingin dicari!\nContoh: \`${prefix}anichin soul land\``
+        );
       }
       const page = Number(flags.page) || 1;
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: querySearch,
@@ -468,16 +484,20 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         id: `${prefix}anichin -d ${item.url}`,
         description: `Tipe: ${item.type || "Donghua"} | Status: ${item.status || "Ongoing"}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       if (resSearch.has_prev) {
         buttons.push({
           name: "quick_reply",
@@ -512,14 +532,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topThumb ? {
-            url: topThumb
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topThumb
+              ? {
+                  url: topThumb
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -528,7 +554,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/ok-xxx`;
 
 function parseFlags(input = "") {
@@ -24,7 +22,10 @@ function parseFlags(input = "") {
     if (["tag", "tags"].includes(lowerKey)) key = "tags";
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -60,10 +61,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const sendVideoResult = async detail => {
         const sources = detail.media?.sources || [];
         const primarySource = sources.find(s => s.url && s.url.includes(".mp4")) || sources[0];
@@ -73,37 +71,67 @@ export default {
         const duration = detail.duration || "N/A";
         const views = detail.views || "-";
         const uploadDate = detail.upload_date || "-";
-        const models = Array.isArray(detail.models) && detail.models.length ? detail.models.map(m => m.name).join(", ") : "-";
-        const channels = Array.isArray(detail.channels) && detail.channels.length ? detail.channels.map(c => c.name).join(", ") : "-";
-        const tags = Array.isArray(detail.tags) && detail.tags.length ? detail.tags.slice(0, 6).map(t => `#${t.name}`).join(" ") : "-";
+        const models =
+          Array.isArray(detail.models) && detail.models.length
+            ? detail.models.map(m => m.name).join(", ")
+            : "-";
+        const channels =
+          Array.isArray(detail.channels) && detail.channels.length
+            ? detail.channels.map(c => c.name).join(", ")
+            : "-";
+        const tags =
+          Array.isArray(detail.tags) && detail.tags.length
+            ? detail.tags
+                .slice(0, 6)
+                .map(t => `#${t.name}`)
+                .join(" ")
+            : "-";
         const image = detail.poster || null;
-        const caption = `🔞 *OK.XXX VIDEO DETAIL*\n\n` + `• *Judul:* ${title}\n` + `• *Model:* ${models}\n` + `• *Channel:* ${channels}\n` + `• *Durasi:* ${duration}\n` + `• *Dilihat:* ${views}\n` + `• *Upload:* ${uploadDate}\n` + `• *Tags:* ${tags}\n\n` + `🔗 *Tautan:* https://ok.xxx/video/${detail.slug || detail.id}/\n\n` + `_Mengirim video..._`;
+        const caption =
+          `🔞 *OK.XXX VIDEO DETAIL*\n\n` +
+          `• *Judul:* ${title}\n` +
+          `• *Model:* ${models}\n` +
+          `• *Channel:* ${channels}\n` +
+          `• *Durasi:* ${duration}\n` +
+          `• *Dilihat:* ${views}\n` +
+          `• *Upload:* ${uploadDate}\n` +
+          `• *Tags:* ${tags}\n\n` +
+          `🔗 *Tautan:* https://ok.xxx/video/${detail.slug || detail.id}/\n\n` +
+          `_Mengirim video..._`;
         if (isDirectMp4) {
           try {
-            const {
-              data: videoBuffer
-            } = await axios.get(videoUrl, {
+            const { data: videoBuffer } = await axios.get(videoUrl, {
               responseType: "arraybuffer",
               timeout: 6e4,
               maxContentLength: 80 * 1024 * 1024
             });
-            await sock.sendMessage(ctx.id, {
-              video: Buffer.from(videoBuffer),
-              caption: caption,
-              mimetype: "video/mp4"
-            }, {
-              quoted: quotedMsg
-            });
+            await sock.sendMessage(
+              ctx.id,
+              {
+                video: Buffer.from(videoBuffer),
+                caption: caption,
+                mimetype: "video/mp4"
+              },
+              {
+                quoted: quotedMsg
+              }
+            );
             await ctx.react("✅");
             return;
           } catch (mediaErr) {}
         }
-        const fallbackText = caption + (isDirectMp4 ? `\n⚠️ _Peringatan: Server kehabisan ruang disk (ENOSPC). Video dapat diputar/diunduh langsung via tombol di bawah._` : `\n💡 _Video berformat HLS Stream. Silakan tonton online langsung via tombol di bawah._`);
-        const buttons = [{
-          name: "cta_url",
-          display_text: "▶️ Tonton Streaming Online",
-          url: `https://ok.xxx/video/${detail.slug || detail.id}/`
-        }];
+        const fallbackText =
+          caption +
+          (isDirectMp4
+            ? `\n⚠️ _Peringatan: Server kehabisan ruang disk (ENOSPC). Video dapat diputar/diunduh langsung via tombol di bawah._`
+            : `\n💡 _Video berformat HLS Stream. Silakan tonton online langsung via tombol di bawah._`);
+        const buttons = [
+          {
+            name: "cta_url",
+            display_text: "▶️ Tonton Streaming Online",
+            url: `https://ok.xxx/video/${detail.slug || detail.id}/`
+          }
+        ];
         if (videoUrl && videoUrl.startsWith("http")) {
           buttons.push({
             name: "cta_url",
@@ -131,20 +159,24 @@ export default {
         }
         await ctx.react("✅");
       };
-      const targetUrl = flags.url || (/^\d+$/.test(cleanPrompt) || cleanPrompt.startsWith("http") ? cleanPrompt : null);
+      const targetUrl =
+        flags.url ||
+        (/^\d+$/.test(cleanPrompt) || cleanPrompt.startsWith("http") ? cleanPrompt : null);
       if (targetUrl) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "detail",
-          url: targetUrl
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "detail",
+            url: targetUrl
           },
-          timeout: 4e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: 4e4
+          }
+        );
         if (!res || res.status === false || !res.title) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal memuat data video OK.XXX. Pastikan URL atau ID video valid.");
@@ -153,7 +185,16 @@ export default {
       }
       const searchQuery = flags.search || cleanPrompt;
       if (!searchQuery && !flags.popular && !flags.trending && !flags.home) {
-        return ctx.reply(`🔞 *OK.XXX SEARCH & STREAM*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari video: \`${prefix}okxxx japanese\`\n` + `  👉 Video populer: \`${prefix}okxxx --popular\`\n` + `  👉 Video trending: \`${prefix}okxxx --trending\`\n` + `  👉 Buka via URL/ID: \`${prefix}okxxx --url 776554\`\n\n` + `• *Opsi Flags:*\n` + `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)`);
+        return ctx.reply(
+          `🔞 *OK.XXX SEARCH & STREAM*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari video: \`${prefix}okxxx japanese\`\n` +
+            `  👉 Video populer: \`${prefix}okxxx --popular\`\n` +
+            `  👉 Video trending: \`${prefix}okxxx --trending\`\n` +
+            `  👉 Buka via URL/ID: \`${prefix}okxxx --url 776554\`\n\n` +
+            `• *Opsi Flags:*\n` +
+            `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)`
+        );
       }
       await ctx.react("⏳");
       const page = Number(flags.page) || 1;
@@ -187,9 +228,7 @@ export default {
           page: page
         };
       }
-      const {
-        data: res
-      } = await axios.post(API_URL, postPayload, {
+      const { data: res } = await axios.post(API_URL, postPayload, {
         headers: {
           "Content-Type": "application/json"
         },
@@ -209,36 +248,50 @@ export default {
           id: `${prefix}okxxx --url ${v.id || v.slug}`
         };
       });
-      const navRows = [{
-        title: "🔥 Video Terpopuler",
-        description: "Koleksi video paling banyak dilihat",
-        id: `${prefix}okxxx --popular`
-      }, {
-        title: "📈 Video Trending",
-        description: "Video yang sedang hits minggu ini",
-        id: `${prefix}okxxx --trending`
-      }, {
-        title: "🆕 Video Terbaru",
-        description: "Video rilis paling baru di OK.XXX",
-        id: `${prefix}okxxx --home`
-      }];
-      const sections = [{
-        title: `🔞 DAFTAR VIDEO (Hal ${page})`,
-        rows: videoRows
-      }, {
-        title: "📂 KATEGORI CEPAT",
-        rows: navRows
-      }];
+      const navRows = [
+        {
+          title: "🔥 Video Terpopuler",
+          description: "Koleksi video paling banyak dilihat",
+          id: `${prefix}okxxx --popular`
+        },
+        {
+          title: "📈 Video Trending",
+          description: "Video yang sedang hits minggu ini",
+          id: `${prefix}okxxx --trending`
+        },
+        {
+          title: "🆕 Video Terbaru",
+          description: "Video rilis paling baru di OK.XXX",
+          id: `${prefix}okxxx --home`
+        }
+      ];
+      const sections = [
+        {
+          title: `🔞 DAFTAR VIDEO (Hal ${page})`,
+          rows: videoRows
+        },
+        {
+          title: "📂 KATEGORI CEPAT",
+          rows: navRows
+        }
+      ];
       const filterTitle = searchQuery ? `Cari: "${searchQuery}"` : actionType.toUpperCase();
-      const bodyText = `🔞 *OK.XXX VIDEO EXPLORER*\n\n` + `• *Filter:* ${filterTitle}\n` + `• *Ditemukan:* ${videoList.length} Video\n` + `• *Halaman:* ${page}\n\n` + `_Pilih video di bawah untuk membuka detail, streaming, atau mengunduh video!_`;
+      const bodyText =
+        `🔞 *OK.XXX VIDEO EXPLORER*\n\n` +
+        `• *Filter:* ${filterTitle}\n` +
+        `• *Ditemukan:* ${videoList.length} Video\n` +
+        `• *Halaman:* ${page}\n\n` +
+        `_Pilih video di bawah untuk membuka detail, streaming, atau mengunduh video!_`;
       const footerText = `${botName} • OK.XXX Clips`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🔞 Pilih Video (${videoRows.length})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🔞 Pilih Video (${videoRows.length})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}okxxx`;
       if (searchQuery) baseCmd += ` --search "${searchQuery}"`;
       else if (flags.popular) baseCmd += ` --popular`;

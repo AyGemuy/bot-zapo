@@ -1,15 +1,15 @@
 import axios from "axios";
-import {
-  randomUUID
-} from "crypto";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { randomUUID } from "crypto";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 
 function esc(v) {
-  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 async function fetchYouTube(targetUrl) {
   try {
@@ -18,7 +18,8 @@ async function fetchYouTube(targetUrl) {
         url: targetUrl
       },
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       },
       timeout: 45e3
     });
@@ -49,15 +50,7 @@ async function fetchYouTube(targetUrl) {
   };
 }
 
-function buildPlayerHtml({
-  title,
-  channel,
-  duration,
-  audioUrl,
-  thumbnail,
-  quality,
-  views
-}) {
+function buildPlayerHtml({ title, channel, duration, audioUrl, thumbnail, quality, views }) {
   return `<style>
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
     :root{--a:#ff0000}
@@ -124,7 +117,8 @@ function buildPlayerHtml({
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /(?:^|\s)(?:--([a-zA-Z0-9_-]+)|-([a-zA-Z]))(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
+  const flagRegex =
+    /(?:^|\s)(?:--([a-zA-Z0-9_-]+)|-([a-zA-Z]))(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = (match[1] || match[2]).toLowerCase();
@@ -135,7 +129,10 @@ function parseFlags(input = "") {
     if (["video", "mp4", "v"].includes(key)) key = "video";
     if (["player", "p", "rich"].includes(key)) key = "player";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -163,13 +160,22 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      const targetUrl = flags.url || cleanPrompt.match(/https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/[^\s]+/i)?.[0] || (cleanPrompt.includes("youtu") ? cleanPrompt : null);
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      const targetUrl =
+        flags.url ||
+        cleanPrompt.match(/https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/[^\s]+/i)?.[0] ||
+        (cleanPrompt.includes("youtu") ? cleanPrompt : null);
       if (!targetUrl || !/(youtube\.com|youtu\.be)/i.test(targetUrl)) {
-        return ctx.reply(`🎬 *YOUTUBE DOWNLOADER & HTML PLAYER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Format Standar: \`${prefix}yttest <link_youtube>\`\n` + `  👉 Audio Saja: \`${prefix}yttest <link_youtube> --audio\`\n` + `  👉 Video Saja: \`${prefix}yttest <link_youtube> --video\`\n\n` + `• *Opsi Flags:*\n` + `  • \`--audio\` / \`-a\` (Kirim audio MP3 saja)\n` + `  • \`--video\` / \`-v\` (Kirim video MP4 saja)`);
+        return ctx.reply(
+          `🎬 *YOUTUBE DOWNLOADER & HTML PLAYER*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Format Standar: \`${prefix}yttest <link_youtube>\`\n` +
+            `  👉 Audio Saja: \`${prefix}yttest <link_youtube> --audio\`\n` +
+            `  👉 Video Saja: \`${prefix}yttest <link_youtube> --video\`\n\n` +
+            `• *Opsi Flags:*\n` +
+            `  • \`--audio\` / \`-a\` (Kirim audio MP3 saja)\n` +
+            `  • \`--video\` / \`-v\` (Kirim video MP4 saja)`
+        );
       }
       await ctx.react("⏳");
       const result = await fetchYouTube(targetUrl);
@@ -187,81 +193,106 @@ export default {
         views: d.views
       });
       const fullHtml = `<!DOCTYPE html>\n${htmlPayload}`;
-      await sock.relayMessage(ctx.chat, {
-        messageContextInfo: {
-          deviceListMetadata: {},
-          deviceListMetadataVersion: 2,
-          botMetadata: {
-            messageDisclaimerText: `YouTube Media Player • ${d.channel}`
-          }
-        },
-        botForwardedMessage: {
-          message: {
-            richResponseMessage: {
-              messageType: 1,
-              submessages: [{
-                messageType: 2,
-                messageText: `> ${d.title}`
-              }],
-              unifiedResponse: {
-                data: Buffer.from(JSON.stringify({
-                  response_id: randomUUID(),
-                  sections: [{
-                    view_model: {
-                      primitive: {
-                        __typename: "GenAIaeacdsnwHtmlPrimitive",
-                        payload: fullHtml,
-                        url: "https://www.youtube.com",
-                        trusted_sources: ["youtube.com"]
-                      },
-                      __typename: "GenAISingleLayoutViewModel"
+      await sock
+        .relayMessage(
+          ctx.chat,
+          {
+            messageContextInfo: {
+              deviceListMetadata: {},
+              deviceListMetadataVersion: 2,
+              botMetadata: {
+                messageDisclaimerText: `YouTube Media Player • ${d.channel}`
+              }
+            },
+            botForwardedMessage: {
+              message: {
+                richResponseMessage: {
+                  messageType: 1,
+                  submessages: [
+                    {
+                      messageType: 2,
+                      messageText: `> ${d.title}`
                     }
-                  }]
-                })).toString("base64")
-              },
-              contextInfo: {
-                forwardingScore: 1,
-                isForwarded: true,
-                forwardedAiBotMessageInfo: {
-                  botJid: "0@bot"
-                },
-                forwardOrigin: 4
+                  ],
+                  unifiedResponse: {
+                    data: Buffer.from(
+                      JSON.stringify({
+                        response_id: randomUUID(),
+                        sections: [
+                          {
+                            view_model: {
+                              primitive: {
+                                __typename: "GenAIaeacdsnwHtmlPrimitive",
+                                payload: fullHtml,
+                                url: "https://www.youtube.com",
+                                trusted_sources: ["youtube.com"]
+                              },
+                              __typename: "GenAISingleLayoutViewModel"
+                            }
+                          }
+                        ]
+                      })
+                    ).toString("base64")
+                  },
+                  contextInfo: {
+                    forwardingScore: 1,
+                    isForwarded: true,
+                    forwardedAiBotMessageInfo: {
+                      botJid: "0@bot"
+                    },
+                    forwardOrigin: 4
+                  }
+                }
               }
             }
-          }
-        }
-      }, {}).catch(() => {});
+          },
+          {}
+        )
+        .catch(() => {});
       const onlyVideo = Boolean(flags.video);
       const onlyAudio = Boolean(flags.audio);
       if ((!onlyVideo || onlyAudio) && d.audio) {
         try {
-          await sock.sendMessage(ctx.chat, {
-            audio: {
-              url: d.audio
+          await sock.sendMessage(
+            ctx.chat,
+            {
+              audio: {
+                url: d.audio
+              },
+              mimetype: "audio/mpeg",
+              fileName: `${d.title}.mp3`,
+              ptt: false
             },
-            mimetype: "audio/mpeg",
-            fileName: `${d.title}.mp3`,
-            ptt: false
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } catch (audioErr) {
           console.error("[YT AUDIO ERROR]:", audioErr.message);
         }
       }
       if ((!onlyAudio || onlyVideo) && d.video) {
         try {
-          const caption = `🎬 *${d.title}*\n\n` + `• *Channel:* ${d.channel}\n` + `• *Durasi:* ${d.duration || "-"}\n` + `• *Kualitas:* ${d.quality}\n` + `• *Tayangan:* ${formatNumber(d.views)}`;
-          await sock.sendMessage(ctx.chat, {
-            video: {
-              url: d.video
+          const caption =
+            `🎬 *${d.title}*\n\n` +
+            `• *Channel:* ${d.channel}\n` +
+            `• *Durasi:* ${d.duration || "-"}\n` +
+            `• *Kualitas:* ${d.quality}\n` +
+            `• *Tayangan:* ${formatNumber(d.views)}`;
+          await sock.sendMessage(
+            ctx.chat,
+            {
+              video: {
+                url: d.video
+              },
+              mimetype: "video/mp4",
+              fileName: `${d.title}.mp4`,
+              caption: caption
             },
-            mimetype: "video/mp4",
-            fileName: `${d.title}.mp4`,
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } catch (videoErr) {
           console.error("[YT VIDEO ERROR]:", videoErr.message);
         }

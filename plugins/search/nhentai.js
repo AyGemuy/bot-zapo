@@ -7,7 +7,8 @@ const CONFIG = {
   MAX_LIMIT: 25,
   DEFAULT_IMAGE_SERVER: "https://i1.nhentai.net",
   DEFAULT_THUMB_SERVER: "https://t1.nhentai.net",
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 const nhCache = new Map();
 let cdnCache = null;
@@ -48,7 +49,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -60,7 +64,10 @@ function parseFlags(input = "") {
   }
   const cleanPrompt = input.replace(flagRegex, "").trim();
   if (!flags.id) {
-    const idMatch = cleanPrompt.match(/nhentai\.net\/g\/(\d+)/i) || cleanPrompt.match(/\/g\/(\d+)/i) || cleanPrompt.match(/^(\d{4,})$/);
+    const idMatch =
+      cleanPrompt.match(/nhentai\.net\/g\/(\d+)/i) ||
+      cleanPrompt.match(/\/g\/(\d+)/i) ||
+      cleanPrompt.match(/^(\d{4,})$/);
     if (idMatch) flags.id = idMatch[1];
   }
   return {
@@ -92,7 +99,9 @@ async function apiGet(action, params = {}) {
 }
 
 function truncate(text = "", max = 100) {
-  const str = String(text || "").replace(/\s+/g, " ").trim();
+  const str = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
   return str.length > max ? `${str.slice(0, max - 1)}…` : str;
 }
 
@@ -109,7 +118,9 @@ function formatDate(unix) {
 }
 
 function normalizePath(path = "") {
-  return String(path).replace(/^\/+/, "").replace(/\.webp\.webp$/i, ".webp");
+  return String(path)
+    .replace(/^\/+/, "")
+    .replace(/\.webp\.webp$/i, ".webp");
 }
 async function getCdn() {
   if (cdnCache) return cdnCache;
@@ -132,7 +143,14 @@ async function imageUrl(path, thumb = false) {
 }
 
 function galleryTitle(g = {}) {
-  return g.english_title || g.japanese_title || g.title?.english || g.title?.pretty || g.title?.japanese || `Gallery #${g.id || "-"}`;
+  return (
+    g.english_title ||
+    g.japanese_title ||
+    g.title?.english ||
+    g.title?.pretty ||
+    g.title?.japanese ||
+    `Gallery #${g.id || "-"}`
+  );
 }
 
 function galleryCommand(prefix, id) {
@@ -145,7 +163,8 @@ export default {
   category: "NSFW",
   nsfw: true,
   limit: true,
-  example: 'nhentai -q "big breasts" -p 1 | nhentai -i 608785 | nhentai --random | nhentai --popular | nhentai -t 683',
+  example:
+    'nhentai -q "big breasts" -p 1 | nhentai -i 608785 | nhentai --random | nhentai --popular | nhentai -t 683',
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -160,12 +179,10 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • NHentai`;
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const quotedMsg = typeof ctx.quoted === "function" ? ctx.quoted() : ctx.quoted || msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const helpText = `–  *N H E N T A I*  (18+)
 
 Halo ${userName}, berikut cara penggunaan:
@@ -194,17 +211,25 @@ Halo ${userName}, berikut cara penggunaan:
       if (flags.help) {
         return ctx.reply(helpText);
       }
-      const hasAny = flags.query || flags.id || flags.tag || flags.random || flags.popular || flags.galleries || flags.tags || flags.config || flags.cdn || flags.zones || flags.related || flags.comments || cleanPrompt;
+      const hasAny =
+        flags.query ||
+        flags.id ||
+        flags.tag ||
+        flags.random ||
+        flags.popular ||
+        flags.galleries ||
+        flags.tags ||
+        flags.config ||
+        flags.cdn ||
+        flags.zones ||
+        flags.related ||
+        flags.comments ||
+        cleanPrompt;
       if (!hasAny) {
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const showList = async ({
-        action,
-        params = {},
-        title = "Hasil",
-        subtitle = ""
-      }) => {
+      const showList = async ({ action, params = {}, title = "Hasil", subtitle = "" }) => {
         const data = await apiGet(action, params);
         const results = data?.result || [];
         if (!results.length) {
@@ -214,16 +239,21 @@ Halo ${userName}, berikut cara penggunaan:
         const page = Number(params.page || 1);
         const perPage = data.per_page || results.length || 25;
         const total = data.total;
-        const totalPages = data.num_pages || (total ? Math.ceil(total / perPage) : page + (results.length >= 25 ? 1 : 0)) || 1;
+        const totalPages =
+          data.num_pages ||
+          (total ? Math.ceil(total / perPage) : page + (results.length >= 25 ? 1 : 0)) ||
+          1;
         const rows = results.slice(0, 10).map((g, i) => ({
           title: `${i + 1}. ${truncate(galleryTitle(g), 65)}`,
           id: galleryCommand(prefix, g.id),
           description: `${g.num_pages || "?"} halaman • ${g.num_favorites || 0} favorit`
         }));
-        const sections = [{
-          title: "📚 PILIH GALLERY",
-          rows: rows
-        }];
+        const sections = [
+          {
+            title: "📚 PILIH GALLERY",
+            rows: rows
+          }
+        ];
         const buildPageCmd = nextPage => {
           const parts = [`${prefix}nhentai`];
           if (action === "search") parts.push(`-q "${params.query}"`);
@@ -235,13 +265,15 @@ Halo ${userName}, berikut cara penggunaan:
           parts.push(`-p ${nextPage}`);
           return parts.join(" ");
         };
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 DAFTAR GALLERY",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 DAFTAR GALLERY",
+              sections: sections
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -268,7 +300,9 @@ Halo ${userName}, berikut cara penggunaan:
           })
         });
         const first = results[0];
-        const nhentaiUrl = first?.id ? `https://nhentai.net/g/${first.id}/` : "https://nhentai.net/";
+        const nhentaiUrl = first?.id
+          ? `https://nhentai.net/g/${first.id}/`
+          : "https://nhentai.net/";
         buttons.push({
           name: "cta_url",
           buttonParamsJson: JSON.stringify({
@@ -307,14 +341,18 @@ Pilih gallery lewat menu di bawah.
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: bannerImage
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: bannerImage
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✅");
       };
@@ -324,7 +362,11 @@ Pilih gallery lewat menu di bawah.
         });
         const gid = data?.id || id;
         const title = galleryTitle(data);
-        const tags = (data.tags || []).filter(t => ["tag", "parody", "artist", "group", "category"].includes(t.type)).slice(0, 14).map(t => t.name).join(", ");
+        const tags = (data.tags || [])
+          .filter(t => ["tag", "parody", "artist", "group", "category"].includes(t.type))
+          .slice(0, 14)
+          .map(t => t.name)
+          .join(", ");
         const coverPath = data.cover?.path || data.thumbnail?.path;
         const cover = coverPath ? await imageUrl(coverPath, false) : null;
         const bodyText = `–  *N H E N T A I*
@@ -339,32 +381,37 @@ Pilih gallery lewat menu di bawah.
 
 ⚠️ Konten 18+`;
         const nhentaiUrl = `https://nhentai.net/g/${gid}/`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎲 Random",
-            id: `${prefix}nhentai --random`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔁 Related",
-            id: `${prefix}nhentai --related -i ${gid}`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💬 Komentar",
-            id: `${prefix}nhentai --comments -i ${gid}`
-          })
-        }, {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🌐 Buka NHentai",
-            url: nhentaiUrl,
-            merchant_url: nhentaiUrl
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎲 Random",
+              id: `${prefix}nhentai --random`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔁 Related",
+              id: `${prefix}nhentai --related -i ${gid}`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💬 Komentar",
+              id: `${prefix}nhentai --comments -i ${gid}`
+            })
+          },
+          {
+            name: "cta_url",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🌐 Buka NHentai",
+              url: nhentaiUrl,
+              merchant_url: nhentaiUrl
+            })
+          }
+        ];
         const options = {
           image: cover || undefined,
           params: {
@@ -384,14 +431,18 @@ Pilih gallery lewat menu di bawah.
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else if (cover) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: cover
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: cover
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(bodyText);
         }
@@ -400,7 +451,9 @@ Pilih gallery lewat menu di bawah.
       if (flags.config || flags.cdn || flags.zones) {
         const action = flags.config ? "config" : flags.cdn ? "cdn" : "zones";
         const data = await apiGet(action);
-        await ctx.reply(`– *NHENTAI ${action.toUpperCase()}*\n\n\`\`\`${JSON.stringify(data, null, 2).slice(0, 3500)}\`\`\``);
+        await ctx.reply(
+          `– *NHENTAI ${action.toUpperCase()}*\n\n\`\`\`${JSON.stringify(data, null, 2).slice(0, 3500)}\`\`\``
+        );
         return ctx.react("✅");
       }
       if (flags.random) {
@@ -512,7 +565,10 @@ Pilih gallery lewat menu di bawah.
       let errorMessage = error?.message || "Unknown error";
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

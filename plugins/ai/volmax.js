@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/volmax`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,10 @@ function parseFlags(input = "") {
     if (["ver", "v"].includes(key)) key = "gptVersion";
     if (["img", "image"].includes(key)) key = "media";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -61,24 +61,24 @@ function parseFlags(input = "") {
   };
 }
 async function requestVolmaxAi(payload = {}) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CONFIG.USER_AGENT
-    },
-    timeout: CONFIG.TIMEOUT
-  }).catch(err => {
-    return axios.get(API_URL, {
-      params: payload,
+  const { data } = await axios
+    .post(API_URL, payload, {
       headers: {
+        "Content-Type": "application/json",
         "User-Agent": CONFIG.USER_AGENT
       },
       timeout: CONFIG.TIMEOUT
+    })
+    .catch(err => {
+      return axios.get(API_URL, {
+        params: payload,
+        headers: {
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      });
     });
-  });
-  if (!data || data.status !== 200 && data.status !== true) {
+  if (!data || (data.status !== 200 && data.status !== true)) {
     throw new Error(data?.error || data?.message || "Gagal memproses respons dari Volmax AI.");
   }
   return data;
@@ -114,14 +114,13 @@ function recordSession(chatId, messageId, updatedMessages, model) {
 export default {
   name: "volmax",
   aliases: ["volmaxai", "vlmax", "vmax"],
-  description: "Asisten AI Percakapan Cerdas berbasis Volmax Azure GPT-4o-mini (Full Memory & Reply Listener).",
+  description:
+    "Asisten AI Percakapan Cerdas berbasis Volmax Azure GPT-4o-mini (Full Memory & Reply Listener).",
   category: "AI",
   limit: true,
-  example: "volmax Halo, jelaskan apa itu black hole?\nBalas/reply pesan bot untuk melanjutkan percakapan secara langsung.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "volmax Halo, jelaskan apa itu black hole?\nBalas/reply pesan bot untuk melanjutkan percakapan secara langsung.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -135,10 +134,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -155,7 +164,9 @@ export default {
         }
       }
       const currentMessages = Array.isArray(sessionData.messages) ? [...sessionData.messages] : [];
-      const userPrompt = userText || (uploadedMediaUrl ? `Tolong analisa gambar ini: ${uploadedMediaUrl}` : "Lanjutkan");
+      const userPrompt =
+        userText ||
+        (uploadedMediaUrl ? `Tolong analisa gambar ini: ${uploadedMediaUrl}` : "Lanjutkan");
       currentMessages.push({
         role: "user",
         content: userPrompt
@@ -173,11 +184,13 @@ export default {
         content: answerText
       });
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, `_Model: ${botModel}_`, buttons, {
@@ -185,20 +198,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       recordSession(chatId, newMsgId, currentMessages, botModel);
@@ -211,7 +232,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -223,11 +245,18 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.volmaxAi[chatId]) {
           delete app.db.volmaxAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Volmax AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Volmax AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
@@ -259,10 +288,7 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -274,8 +300,13 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
         }
       }
       const existingSession = app.db.volmaxAi[chatId];
-      const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
-      const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? `Tolong analisa gambar ini: ${uploadedMediaUrl}` : "Halo");
+      const currentMessages = Array.isArray(existingSession?.messages)
+        ? [...existingSession.messages]
+        : [];
+      const promptText =
+        cleanPrompt ||
+        flags.prompt ||
+        (uploadedMediaUrl ? `Tolong analisa gambar ini: ${uploadedMediaUrl}` : "Halo");
       currentMessages.push({
         role: "user",
         content: promptText
@@ -294,11 +325,13 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
         content: answerText
       });
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, `_Model: ${botModel}_`, buttons, {
@@ -306,20 +339,28 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
           quoted: quotedMsg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       recordSession(chatId, sentMsgId, currentMessages, botModel);
@@ -327,7 +368,8 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
     } catch (error) {
       console.error("[Volmax AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.message || "Gagal memproses permintaan ke Volmax AI.";
+      const errMsg =
+        error.response?.data?.error || error.message || "Gagal memproses permintaan ke Volmax AI.";
       ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
     }
   }

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 
 function getAccuWeatherIconUrl(iconNum) {
@@ -10,14 +8,12 @@ function getAccuWeatherIconUrl(iconNum) {
   return `https://developer.accuweather.com/sites/default/files/${String(iconNum).padStart(2, "0")}-s.png`;
 }
 const renderHtmlToImage = html => renderHtml(html);
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • AccuWeather Report`;
   const formattedButtons = buttons.map(b => {
@@ -501,9 +497,13 @@ export default {
     const isHourly = /--hourly|--jam/i.test(rawText);
     const isDaily = /--daily|--harian|--forecast/i.test(rawText);
     const isIndex = /--index|--aktivitas|--kesehatan/i.test(rawText);
-    const cityQuery = rawText.replace(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "").trim();
+    const cityQuery = rawText
+      .replace(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "")
+      .trim();
     if (!cityQuery) {
-      return ctx.reply(`🌤️ Masukkan nama kota!\nContoh: \`${prefix}cuaca Bandung\` atau \`${prefix}cuaca Jakarta --hourly\``);
+      return ctx.reply(
+        `🌤️ Masukkan nama kota!\nContoh: \`${prefix}cuaca Bandung\` atau \`${prefix}cuaca Jakarta --hourly\``
+      );
     }
     try {
       await ctx.react("⏳");
@@ -531,34 +531,46 @@ export default {
         captionTitle = "INDEKS KESEHATAN & AKTIVITAS";
       }
       const htmlContent = generateWeatherHTML(viewMode, data);
-      const {
-        buffer: imgBuffer
-      } = await renderHtmlToImage(htmlContent);
-      const bodyText = `🌤️ *ACCUWEATHER REPORT: ${cityName.toUpperCase()}*\n\n` + `• 📊 *Tampilan:* ${captionTitle}\n` + `• 🌡️ *Suhu Saat Ini:* ${curr.temperature?.metric?.value || "-"}°C (Terasa: ${curr.real_feel_temperature?.metric?.value || "-"}°C)\n` + `• 🌤️ *Kondisi:* ${curr.weather_text || "-"}\n\n` + `_Pilih detail prakiraan lainnya melalui tombol menu di bawah:_`;
-      const actionRows = [{
-        title: "🌤️ Cuaca Realtime",
-        id: `${prefix}cuaca ${cityQuery}`,
-        description: "Lihat kondisi cuaca saat ini"
-      }, {
-        title: "⏱️ Prakiraan Tiap Jam",
-        id: `${prefix}cuaca ${cityQuery} --hourly`,
-        description: "Prakiraan 7 jam ke depan"
-      }, {
-        title: "📅 Prakiraan 5 Hari",
-        id: `${prefix}cuaca ${cityQuery} --daily`,
-        description: "Prakiraan suhu & cuaca 5 hari"
-      }, {
-        title: "🏃 Indeks Aktivitas",
-        id: `${prefix}cuaca ${cityQuery} --index`,
-        description: "Indeks kesehatan, UV & olahraga"
-      }];
-      const buttons = [{
-        title: "📊 PILIH DETAIL PRAKIRAAN",
-        sections: [{
-          title: `Menu Cuaca (${loc.localized_name})`,
-          rows: actionRows
-        }]
-      }];
+      const { buffer: imgBuffer } = await renderHtmlToImage(htmlContent);
+      const bodyText =
+        `🌤️ *ACCUWEATHER REPORT: ${cityName.toUpperCase()}*\n\n` +
+        `• 📊 *Tampilan:* ${captionTitle}\n` +
+        `• 🌡️ *Suhu Saat Ini:* ${curr.temperature?.metric?.value || "-"}°C (Terasa: ${curr.real_feel_temperature?.metric?.value || "-"}°C)\n` +
+        `• 🌤️ *Kondisi:* ${curr.weather_text || "-"}\n\n` +
+        `_Pilih detail prakiraan lainnya melalui tombol menu di bawah:_`;
+      const actionRows = [
+        {
+          title: "🌤️ Cuaca Realtime",
+          id: `${prefix}cuaca ${cityQuery}`,
+          description: "Lihat kondisi cuaca saat ini"
+        },
+        {
+          title: "⏱️ Prakiraan Tiap Jam",
+          id: `${prefix}cuaca ${cityQuery} --hourly`,
+          description: "Prakiraan 7 jam ke depan"
+        },
+        {
+          title: "📅 Prakiraan 5 Hari",
+          id: `${prefix}cuaca ${cityQuery} --daily`,
+          description: "Prakiraan suhu & cuaca 5 hari"
+        },
+        {
+          title: "🏃 Indeks Aktivitas",
+          id: `${prefix}cuaca ${cityQuery} --index`,
+          description: "Indeks kesehatan, UV & olahraga"
+        }
+      ];
+      const buttons = [
+        {
+          title: "📊 PILIH DETAIL PRAKIRAAN",
+          sections: [
+            {
+              title: `Menu Cuaca (${loc.localized_name})`,
+              rows: actionRows
+            }
+          ]
+        }
+      ];
       if (curr.link) {
         buttons.push({
           text: "🌐 Buka di AccuWeather",

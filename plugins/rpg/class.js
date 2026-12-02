@@ -46,11 +46,7 @@ const CLASSES = {
 };
 
 function generateClassHTML(data) {
-  const {
-    playerName,
-    currentClass,
-    classes
-  } = data;
+  const { playerName, currentClass, classes } = data;
   let cardsHTML = "";
   for (const [key, c] of Object.entries(classes)) {
     const isSelected = currentClass === key;
@@ -115,15 +111,18 @@ export default {
   description: "Memilih spesialisasi Class karakter RPG untuk memperoleh buff stat masif",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?class\s+(pick|pilih|warrior|mage|archer|paladin)/i.test(text)) {
         const parts = text.split(/\s+/);
         const target = (parts[2] || parts[1]).toLowerCase();
@@ -136,13 +135,17 @@ export default {
         }
         const cost = user.jobClass ? 1e5 : 0;
         if (user.money < cost) {
-          return ctx.reply(`❌ Biaya ganti class adalah *Rp ${cost.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`);
+          return ctx.reply(
+            `❌ Biaya ganti class adalah *Rp ${cost.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
+          );
         }
         user.money -= cost;
         user.jobClass = target;
         db.write(app.db);
         const c = CLASSES[target];
-        return ctx.reply(`🎉 *CLASS AWAKENING BERHASIL!* 🎉\n\nKamu kini resmi menjadi *${c.name}*!\n• +${c.bonusAtk} ATK | +${c.bonusDef} DEF\n• +${c.bonusHp} Max HP | +${c.bonusMp} Max MP\n• Skill Pasif: *${c.skill}*!`);
+        return ctx.reply(
+          `🎉 *CLASS AWAKENING BERHASIL!* 🎉\n\nKamu kini resmi menjadi *${c.name}*!\n• +${c.bonusAtk} ATK | +${c.bonusDef} DEF\n• +${c.bonusHp} Max HP | +${c.bonusMp} Max MP\n• Skill Pasif: *${c.skill}*!`
+        );
       }
     } catch (e) {
       console.error("[CLASS BEFORE ERROR]:", e);
@@ -159,35 +162,42 @@ export default {
         currentClass: user.jobClass || null,
         classes: CLASSES
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Warrior",
-          id: `${prefix}class warrior`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔮 Mage",
-          id: `${prefix}class mage`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🏹 Archer",
-          id: `${prefix}class archer`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🛡️ Paladin",
-          id: `${prefix}class paladin`
-        })
-      }];
-      const text = `⚔️ *AULA SPESIALISASI CLASS KARAKTER* ⚔️\n\n` + `• 👤 *Player:* @${userName}\n` + `• 🎖️ *Class Aktif:* ${user.jobClass ? CLASSES[user.jobClass].name : "Belum Memilih Class"}\n\n` + `_Pilih class di bawah untuk mengaktifkan pohon kekuatanmu:_`;
+      const { buffer } = await renderHtmlToImage(html);
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Warrior",
+            id: `${prefix}class warrior`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔮 Mage",
+            id: `${prefix}class mage`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🏹 Archer",
+            id: `${prefix}class archer`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🛡️ Paladin",
+            id: `${prefix}class paladin`
+          })
+        }
+      ];
+      const text =
+        `⚔️ *AULA SPESIALISASI CLASS KARAKTER* ⚔️\n\n` +
+        `• 👤 *Player:* @${userName}\n` +
+        `• 🎖️ *Class Aktif:* ${user.jobClass ? CLASSES[user.jobClass].name : "Belum Memilih Class"}\n\n` +
+        `_Pilih class di bawah untuk mengaktifkan pohon kekuatanmu:_`;
       const options = {
         image: buffer,
         params: {
@@ -201,14 +211,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(text, "Wudysoft • Class System", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: text,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(text, "Wudysoft • Class System", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: text,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       ctx.reply(`❌ Error: ${err.message}`);
     }

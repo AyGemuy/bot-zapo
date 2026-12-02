@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const formatValue = val => {
   const map = {
     all: "Everyone (Semua Orang)",
@@ -20,7 +18,8 @@ const formatValue = val => {
 export default {
   name: "privacy",
   aliases: ["privacysetting", "setprivacy", "privasi"],
-  description: "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
+  description:
+    "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
   category: "Settings",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
   execute: async (sock, ctx, msg) => {
@@ -128,7 +127,7 @@ Konfigurasi privasi berhasil diterapkan ke server WhatsApp.
       let currentPrivacy = {};
       try {
         if (typeof sock.fetchPrivacySettings === "function") {
-          currentPrivacy = await sock.fetchPrivacySettings(true) || {};
+          currentPrivacy = (await sock.fetchPrivacySettings(true)) || {};
         }
       } catch (err) {
         console.error("[PRIVACY ERROR] Gagal fetchPrivacySettings:", err?.message);
@@ -153,127 +152,170 @@ Konfigurasi visibilitas dan proteksi akun WhatsApp Anda saat ini:
 └  ◦  *Call Privacy* : ${callPrivacy}
 
 Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "⚙️ KELOLA PRIVASI AKUN",
-          sections: [{
-            title: "1. Terakhir Dilihat (Last Seen)",
-            rows: [{
-              title: "Semua Orang (Everyone)",
-              description: "Bisa dilihat semua pengguna",
-              id: `${prefix}privacy --type=lastseen --val=all`
-            }, {
-              title: "Kontak Saya (My Contacts)",
-              description: "Hanya nomor yang tersimpan di kontak",
-              id: `${prefix}privacy --type=lastseen --val=contacts`
-            }, {
-              title: "Kontak Kecuali... (Blacklist)",
-              description: "Kecualikan kontak blacklist",
-              id: `${prefix}privacy --type=lastseen --val=contact_blacklist`
-            }, {
-              title: "Tidak Ada (Nobody)",
-              description: "Sembunyikan dari siapa saja",
-              id: `${prefix}privacy --type=lastseen --val=none`
-            }]
-          }, {
-            title: "2. Status Online",
-            rows: [{
-              title: "Semua Orang (Everyone)",
-              description: "Semua orang bisa melihat saat bot online",
-              id: `${prefix}privacy --type=online --val=all`
-            }, {
-              title: "Samakan dengan Last Seen",
-              description: "Mengikuti setelan Terakhir Dilihat",
-              id: `${prefix}privacy --type=online --val=match_last_seen`
-            }]
-          }, {
-            title: "3. Foto Profil (Profile Picture)",
-            rows: [{
-              title: "Semua Orang (Everyone)",
-              description: "Foto profil terbuka untuk publik",
-              id: `${prefix}privacy --type=profile --val=all`
-            }, {
-              title: "Kontak Saya (My Contacts)",
-              description: "Hanya untuk kontak tersimpan",
-              id: `${prefix}privacy --type=profile --val=contacts`
-            }, {
-              title: "Kontak Kecuali... (Blacklist)",
-              description: "Sembunyikan dari daftar blacklist",
-              id: `${prefix}privacy --type=profile --val=contact_blacklist`
-            }, {
-              title: "Tidak Ada (Nobody)",
-              description: "Sembunyikan foto profil dari semua orang",
-              id: `${prefix}privacy --type=profile --val=none`
-            }]
-          }, {
-            title: "4. Status / Story Privacy",
-            rows: [{
-              title: "Semua Orang (Everyone)",
-              description: "Story dapat dilihat semua orang",
-              id: `${prefix}privacy --type=status --val=all`
-            }, {
-              title: "Kontak Saya (My Contacts)",
-              description: "Story hanya untuk kontak tersimpan",
-              id: `${prefix}privacy --type=status --val=contacts`
-            }, {
-              title: "Kontak Kecuali... (Blacklist)",
-              description: "Kecualikan kontak blacklist dari story",
-              id: `${prefix}privacy --type=status --val=contact_blacklist`
-            }, {
-              title: "Sembunyikan (Nobody)",
-              description: "Tidak ada yang dapat melihat story",
-              id: `${prefix}privacy --type=status --val=none`
-            }]
-          }, {
-            title: "5. Laporan Dibaca (Read Receipts)",
-            rows: [{
-              title: "Aktifkan Centang Biru (All)",
-              description: "Tampilkan centang biru saat pesan dibaca",
-              id: `${prefix}privacy --type=readreceipts --val=all`
-            }, {
-              title: "Matikan Centang Biru (None)",
-              description: "Sembunyikan laporan dibaca",
-              id: `${prefix}privacy --type=readreceipts --val=none`
-            }]
-          }, {
-            title: "6. Izin Masuk Grup (Group Add)",
-            rows: [{
-              title: "Semua Orang (Everyone)",
-              description: "Semua pengguna bisa menambahkan bot ke grup",
-              id: `${prefix}privacy --type=groups --val=all`
-            }, {
-              title: "Kontak Saya (My Contacts)",
-              description: "Hanya kontak tersimpan yang berhak invite",
-              id: `${prefix}privacy --type=groups --val=contacts`
-            }, {
-              title: "Kontak Kecuali... (Blacklist)",
-              description: "Kecualikan blacklist dari izin invite grup",
-              id: `${prefix}privacy --type=groups --val=contact_blacklist`
-            }]
-          }, {
-            title: "7. Pesan Sementara Default",
-            rows: [{
-              title: "Nonaktifkan (Off)",
-              description: "Pesan tidak terhapus otomatis",
-              id: `${prefix}privacy --type=disappearing --val=0`
-            }, {
-              title: "24 Jam",
-              description: "Pesan terhapus setelah 24 jam",
-              id: `${prefix}privacy --type=disappearing --val=86400`
-            }, {
-              title: "7 Hari",
-              description: "Pesan terhapus setelah 7 hari",
-              id: `${prefix}privacy --type=disappearing --val=604800`
-            }, {
-              title: "90 Hari",
-              description: "Pesan terhapus setelah 90 hari",
-              id: `${prefix}privacy --type=disappearing --val=7776000`
-            }]
-          }]
-        })
-      }];
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "⚙️ KELOLA PRIVASI AKUN",
+            sections: [
+              {
+                title: "1. Terakhir Dilihat (Last Seen)",
+                rows: [
+                  {
+                    title: "Semua Orang (Everyone)",
+                    description: "Bisa dilihat semua pengguna",
+                    id: `${prefix}privacy --type=lastseen --val=all`
+                  },
+                  {
+                    title: "Kontak Saya (My Contacts)",
+                    description: "Hanya nomor yang tersimpan di kontak",
+                    id: `${prefix}privacy --type=lastseen --val=contacts`
+                  },
+                  {
+                    title: "Kontak Kecuali... (Blacklist)",
+                    description: "Kecualikan kontak blacklist",
+                    id: `${prefix}privacy --type=lastseen --val=contact_blacklist`
+                  },
+                  {
+                    title: "Tidak Ada (Nobody)",
+                    description: "Sembunyikan dari siapa saja",
+                    id: `${prefix}privacy --type=lastseen --val=none`
+                  }
+                ]
+              },
+              {
+                title: "2. Status Online",
+                rows: [
+                  {
+                    title: "Semua Orang (Everyone)",
+                    description: "Semua orang bisa melihat saat bot online",
+                    id: `${prefix}privacy --type=online --val=all`
+                  },
+                  {
+                    title: "Samakan dengan Last Seen",
+                    description: "Mengikuti setelan Terakhir Dilihat",
+                    id: `${prefix}privacy --type=online --val=match_last_seen`
+                  }
+                ]
+              },
+              {
+                title: "3. Foto Profil (Profile Picture)",
+                rows: [
+                  {
+                    title: "Semua Orang (Everyone)",
+                    description: "Foto profil terbuka untuk publik",
+                    id: `${prefix}privacy --type=profile --val=all`
+                  },
+                  {
+                    title: "Kontak Saya (My Contacts)",
+                    description: "Hanya untuk kontak tersimpan",
+                    id: `${prefix}privacy --type=profile --val=contacts`
+                  },
+                  {
+                    title: "Kontak Kecuali... (Blacklist)",
+                    description: "Sembunyikan dari daftar blacklist",
+                    id: `${prefix}privacy --type=profile --val=contact_blacklist`
+                  },
+                  {
+                    title: "Tidak Ada (Nobody)",
+                    description: "Sembunyikan foto profil dari semua orang",
+                    id: `${prefix}privacy --type=profile --val=none`
+                  }
+                ]
+              },
+              {
+                title: "4. Status / Story Privacy",
+                rows: [
+                  {
+                    title: "Semua Orang (Everyone)",
+                    description: "Story dapat dilihat semua orang",
+                    id: `${prefix}privacy --type=status --val=all`
+                  },
+                  {
+                    title: "Kontak Saya (My Contacts)",
+                    description: "Story hanya untuk kontak tersimpan",
+                    id: `${prefix}privacy --type=status --val=contacts`
+                  },
+                  {
+                    title: "Kontak Kecuali... (Blacklist)",
+                    description: "Kecualikan kontak blacklist dari story",
+                    id: `${prefix}privacy --type=status --val=contact_blacklist`
+                  },
+                  {
+                    title: "Sembunyikan (Nobody)",
+                    description: "Tidak ada yang dapat melihat story",
+                    id: `${prefix}privacy --type=status --val=none`
+                  }
+                ]
+              },
+              {
+                title: "5. Laporan Dibaca (Read Receipts)",
+                rows: [
+                  {
+                    title: "Aktifkan Centang Biru (All)",
+                    description: "Tampilkan centang biru saat pesan dibaca",
+                    id: `${prefix}privacy --type=readreceipts --val=all`
+                  },
+                  {
+                    title: "Matikan Centang Biru (None)",
+                    description: "Sembunyikan laporan dibaca",
+                    id: `${prefix}privacy --type=readreceipts --val=none`
+                  }
+                ]
+              },
+              {
+                title: "6. Izin Masuk Grup (Group Add)",
+                rows: [
+                  {
+                    title: "Semua Orang (Everyone)",
+                    description: "Semua pengguna bisa menambahkan bot ke grup",
+                    id: `${prefix}privacy --type=groups --val=all`
+                  },
+                  {
+                    title: "Kontak Saya (My Contacts)",
+                    description: "Hanya kontak tersimpan yang berhak invite",
+                    id: `${prefix}privacy --type=groups --val=contacts`
+                  },
+                  {
+                    title: "Kontak Kecuali... (Blacklist)",
+                    description: "Kecualikan blacklist dari izin invite grup",
+                    id: `${prefix}privacy --type=groups --val=contact_blacklist`
+                  }
+                ]
+              },
+              {
+                title: "7. Pesan Sementara Default",
+                rows: [
+                  {
+                    title: "Nonaktifkan (Off)",
+                    description: "Pesan tidak terhapus otomatis",
+                    id: `${prefix}privacy --type=disappearing --val=0`
+                  },
+                  {
+                    title: "24 Jam",
+                    description: "Pesan terhapus setelah 24 jam",
+                    id: `${prefix}privacy --type=disappearing --val=86400`
+                  },
+                  {
+                    title: "7 Hari",
+                    description: "Pesan terhapus setelah 7 hari",
+                    id: `${prefix}privacy --type=disappearing --val=604800`
+                  },
+                  {
+                    title: "90 Hari",
+                    description: "Pesan terhapus setelah 90 hari",
+                    id: `${prefix}privacy --type=disappearing --val=7776000`
+                  }
+                ]
+              }
+            ]
+          })
+        }
+      ];
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         params: {
           bottom_sheet: {

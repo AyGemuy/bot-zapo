@@ -2,9 +2,7 @@ import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import db from "../../data/db.js";
-import {
-  runtime
-} from "../../core/tools.js";
+import { runtime } from "../../core/tools.js";
 import {
   startJadiBot,
   deleteJadiBot,
@@ -53,11 +51,13 @@ async function clearJadibotSession(sock, targetKey, autoDelete = true) {
 
 function formatDate(timestamp) {
   if (!timestamp) return "Tidak diketahui";
-  return new Date(timestamp).toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    dateStyle: "full",
-    timeStyle: "medium"
-  }) + " WIB";
+  return (
+    new Date(timestamp).toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "full",
+      timeStyle: "medium"
+    }) + " WIB"
+  );
 }
 
 function formatSize(bytes) {
@@ -72,26 +72,32 @@ export default {
   aliases: ["subbot", "listjadibot", "deljadibot", "stopjadibot", "infojadibot", "cleanbot"],
   description: "Manajemen Jadibot Full DB Interactive via CTA Single List",
   category: "Tools",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       initDB();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const senderNum = sender?.split("@")[0]?.replace(/\D/g, "");
       if (!senderNum || !app.db.jadibot[senderNum]) return false;
       const session = app.db.jadibot[senderNum];
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const userText = (ctx?.text || ctx?.body || msg?.message?.conversation || "").trim().toLowerCase();
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const userText = (ctx?.text || ctx?.body || msg?.message?.conversation || "")
+        .trim()
+        .toLowerCase();
       const isQuoting = quotedStanzaId && session.msgKey?.id === quotedStanzaId;
-      if ((isQuoting || session.chatId === ctx.chat) && ["batal", "cancel", "stop", "exit"].includes(userText)) {
+      if (
+        (isQuoting || session.chatId === ctx.chat) &&
+        ["batal", "cancel", "stop", "exit"].includes(userText)
+      ) {
         await clearJadibotSession(sock, senderNum, true);
         await deleteJadiBot(senderNum);
         if (typeof ctx?.react === "function") await ctx.react("🛑");
-        await ctx.reply(`–  *C A N C E L L E D*\n\nSesi penautan Jadibot untuk @${senderNum} berhasil dibatalkan dan pesan pairing telah dibersihkan.`, {
-          mentions: [`${senderNum}@s.whatsapp.net`]
-        });
+        await ctx.reply(
+          `–  *C A N C E L L E D*\n\nSesi penautan Jadibot untuk @${senderNum} berhasil dibatalkan dan pesan pairing telah dibersihkan.`,
+          {
+            mentions: [`${senderNum}@s.whatsapp.net`]
+          }
+        );
         return true;
       }
       return false;
@@ -136,7 +142,21 @@ export default {
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const keepFiles = ["zapo.sqlite", "zapo.sqlite-", "jadibots.sqlite", "jadibots.sqlite-", "poll-options.json", "registry.json", "creds.json", "app-state-sync-version-", "pre-key-", "session-", "sender-key-", "app-state-sync-key-", "lid-mapping-"];
+      const keepFiles = [
+        "zapo.sqlite",
+        "zapo.sqlite-",
+        "jadibots.sqlite",
+        "jadibots.sqlite-",
+        "poll-options.json",
+        "registry.json",
+        "creds.json",
+        "app-state-sync-version-",
+        "pre-key-",
+        "session-",
+        "sender-key-",
+        "app-state-sync-key-",
+        "lid-mapping-"
+      ];
       let deleted = 0;
       let corrupted = 0;
       let freedBytes = 0;
@@ -151,7 +171,9 @@ export default {
             corrupted++;
             continue;
           }
-          const shouldKeep = keepFiles.some(p => p.endsWith("-") ? file.startsWith(p) : file === p);
+          const shouldKeep = keepFiles.some(p =>
+            p.endsWith("-") ? file.startsWith(p) : file === p
+          );
           if (!shouldKeep) {
             const hoursOld = (Date.now() - stats.mtimeMs) / (1e3 * 60 * 60);
             if (hoursOld > 24) {
@@ -172,28 +194,36 @@ export default {
       const list = getJadiBotsList();
       if (!list.length) {
         const emptyText = `Hi @${myNum}!\n–  *J A D I B O T*\n\nSaat ini belum ada sub-bot yang terdaftar atau online.\n\n┌  ◦  *Total* : 0 Sub-Bot\n└  ◦  *Action* : Tautkan nomor Anda via menu di bawah`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔘 MENU JADIBOT",
-            sections: [{
-              title: "Mulai Penautan",
-              rows: [{
-                title: "🔑 Buat via Pairing Code",
-                description: "Tautkan via kode 8 digit instan",
-                id: `${prefix}jadibot pair`
-              }, {
-                title: "📷 Buat via QR Code",
-                description: "Tautkan via scanner QR Code kamera",
-                id: `${prefix}jadibot qr`
-              }, {
-                title: "🏠 Menu Utama Jadibot",
-                description: "Kembali ke dashboard utama",
-                id: `${prefix}jadibot`
-              }]
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔘 MENU JADIBOT",
+              sections: [
+                {
+                  title: "Mulai Penautan",
+                  rows: [
+                    {
+                      title: "🔑 Buat via Pairing Code",
+                      description: "Tautkan via kode 8 digit instan",
+                      id: `${prefix}jadibot pair`
+                    },
+                    {
+                      title: "📷 Buat via QR Code",
+                      description: "Tautkan via scanner QR Code kamera",
+                      id: `${prefix}jadibot qr`
+                    },
+                    {
+                      title: "🏠 Menu Utama Jadibot",
+                      description: "Kembali ke dashboard utama",
+                      id: `${prefix}jadibot`
+                    }
+                  ]
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -216,41 +246,54 @@ export default {
           mentions: [`${myNum}@s.whatsapp.net`]
         });
       }
-      const botListText = list.map((b, i) => {
-        const isLast = i === list.length - 1;
-        const branch = isLast ? "└" : "│";
-        const status = b.status === "ONLINE" ? "Online" : "Offline";
-        const uptime = b.uptime ? runtime(b.uptime / 1e3) : "Tidak Aktif";
-        return `${branch}  ◦  *${i + 1}.* @${b.number} [${status}] (${uptime})`;
-      }).join("\n");
+      const botListText = list
+        .map((b, i) => {
+          const isLast = i === list.length - 1;
+          const branch = isLast ? "└" : "│";
+          const status = b.status === "ONLINE" ? "Online" : "Offline";
+          const uptime = b.uptime ? runtime(b.uptime / 1e3) : "Tidak Aktif";
+          return `${branch}  ◦  *${i + 1}.* @${b.number} [${status}] (${uptime})`;
+        })
+        .join("\n");
       const bodyText = `Hi @${myNum}!\nBerikut adalah daftar sub-bot yang terdaftar dan beroperasi.\n\n–  *J A D I B O T*\n\n┌  ◦  *Total* : ${list.length} Sub-Bots\n└  ◦  *Action* : Pilih bot dari menu di bawah untuk melihat rincian\n\n–  *A C T I V E  B O T S*\n\n${botListText}`;
       const botRows = list.map(b => ({
         title: `+${b.number} [${b.status}]`.slice(0, 24),
         description: `Lihat status & rincian bot ini`.slice(0, 72),
         id: `${prefix}infojadibot ${b.number}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📋 PILIH SUB-BOT",
-          sections: [{
-            title: "Daftar Nomor Jadibot",
-            rows: botRows
-          }, {
-            title: "Navigasi Lainnya",
-            rows: [{
-              title: "➕ Tautkan Sub-Bot Baru",
-              description: "Mulai sesi penautan Jadibot baru",
-              id: `${prefix}jadibot pair`
-            }, {
-              title: "🏠 Dashboard Utama",
-              description: "Kembali ke menu beranda Jadibot",
-              id: `${prefix}jadibot`
-            }]
-          }]
-        })
-      }];
-      const allMentions = [`${myNum}@s.whatsapp.net`, ...list.map(b => `${b.number}@s.whatsapp.net`)];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📋 PILIH SUB-BOT",
+            sections: [
+              {
+                title: "Daftar Nomor Jadibot",
+                rows: botRows
+              },
+              {
+                title: "Navigasi Lainnya",
+                rows: [
+                  {
+                    title: "➕ Tautkan Sub-Bot Baru",
+                    description: "Mulai sesi penautan Jadibot baru",
+                    id: `${prefix}jadibot pair`
+                  },
+                  {
+                    title: "🏠 Dashboard Utama",
+                    description: "Kembali ke menu beranda Jadibot",
+                    id: `${prefix}jadibot`
+                  }
+                ]
+              }
+            ]
+          })
+        }
+      ];
+      const allMentions = [
+        `${myNum}@s.whatsapp.net`,
+        ...list.map(b => `${b.number}@s.whatsapp.net`)
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -277,9 +320,12 @@ export default {
       const list = getJadiBotsList();
       const botData = list.find(b => b.number === targetNum);
       if (!botData) {
-        return ctx.reply(`❌ Jadibot dengan nomor *@${targetNum}* tidak ditemukan di dalam sistem database.`, {
-          mentions: [targetPrivateJid]
-        });
+        return ctx.reply(
+          `❌ Jadibot dengan nomor *@${targetNum}* tidak ditemukan di dalam sistem database.`,
+          {
+            mentions: [targetPrivateJid]
+          }
+        );
       }
       const isOnline = botData.status === "ONLINE";
       const statusBadge = isOnline ? "Online (Active)" : "Offline (Disconnected)";
@@ -289,39 +335,51 @@ export default {
       const speedStr = isOnline ? `${botData.speed || 120}ms` : "-";
       const sessionPath = `session_jadibot/${botData.number}`;
       const bodyText = `–  *J A D I B O T  I N F O*\n\n┌  ◦  *Number* : @${botData.number}\n│  ◦  *Status* : ${statusBadge}\n│  ◦  *Uptime* : ${uptimeStr}\n│  ◦  *Connected* : ${joinTime}\n│  ◦  *Platform* : ${platformStr}\n│  ◦  *Speed* : ${speedStr}\n└  ◦  *Session* : ${sessionPath}\n\nGunakan menu di bawah untuk mengelola sub-bot ini.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "⚙️ PENGATURAN SUB-BOT",
-          sections: [{
-            title: `Tindakan (+${botData.number})`,
-            rows: [{
-              title: "🧹 Bersihkan Sesi Bot",
-              description: "Bersihkan file sampah tanpa logout",
-              id: `${prefix}jadibot clean ${botData.number}`
-            }, {
-              title: "🛑 Hentikan & Hapus Sesi",
-              description: `Matikan dan bersihkan sesi +${botData.number}`,
-              id: `${prefix}deljadibot ${botData.number}`
-            }, {
-              title: "📋 Kembali ke Daftar Sub-Bot",
-              description: "Lihat list semua Jadibot yang terdaftar",
-              id: `${prefix}listjadibot`
-            }]
-          }, {
-            title: "Navigasi Lainnya",
-            rows: [{
-              title: "➕ Buat Sesi Jadibot Baru",
-              description: "Tautkan nomor lain sebagai sub-bot",
-              id: `${prefix}jadibot pair`
-            }, {
-              title: "🏠 Menu Utama Jadibot",
-              description: "Kembali ke dashboard utama",
-              id: `${prefix}jadibot`
-            }]
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "⚙️ PENGATURAN SUB-BOT",
+            sections: [
+              {
+                title: `Tindakan (+${botData.number})`,
+                rows: [
+                  {
+                    title: "🧹 Bersihkan Sesi Bot",
+                    description: "Bersihkan file sampah tanpa logout",
+                    id: `${prefix}jadibot clean ${botData.number}`
+                  },
+                  {
+                    title: "🛑 Hentikan & Hapus Sesi",
+                    description: `Matikan dan bersihkan sesi +${botData.number}`,
+                    id: `${prefix}deljadibot ${botData.number}`
+                  },
+                  {
+                    title: "📋 Kembali ke Daftar Sub-Bot",
+                    description: "Lihat list semua Jadibot yang terdaftar",
+                    id: `${prefix}listjadibot`
+                  }
+                ]
+              },
+              {
+                title: "Navigasi Lainnya",
+                rows: [
+                  {
+                    title: "➕ Buat Sesi Jadibot Baru",
+                    description: "Tautkan nomor lain sebagai sub-bot",
+                    id: `${prefix}jadibot pair`
+                  },
+                  {
+                    title: "🏠 Menu Utama Jadibot",
+                    description: "Kembali ke dashboard utama",
+                    id: `${prefix}jadibot`
+                  }
+                ]
+              }
+            ]
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -344,7 +402,12 @@ export default {
         mentions: [targetPrivateJid, `${myNum}@s.whatsapp.net`]
       });
     }
-    if (command === "deljadibot" || command === "stopjadibot" || subCmd === "delete" || subCmd === "stop") {
+    if (
+      command === "deljadibot" ||
+      command === "stopjadibot" ||
+      subCmd === "delete" ||
+      subCmd === "stop"
+    ) {
       if (!isOwner && targetNum !== myNum) {
         targetNum = myNum;
       }
@@ -354,28 +417,36 @@ export default {
       if (typeof ctx.react === "function") await ctx.react(success ? "✅" : "❌");
       if (success) {
         const bodyText = `–  *J A D I B O T*\n\nSesi sub-bot untuk nomor *@${targetNum}* telah diputus dan dibersihkan dari server.`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔘 MENU NAVIGASI",
-            sections: [{
-              title: "Aksi Selanjutnya",
-              rows: [{
-                title: "➕ Sambungkan Ulang",
-                description: "Buat sesi Jadibot baru via pairing",
-                id: `${prefix}jadibot pair ${targetNum}`
-              }, {
-                title: "📋 Cek Daftar Sub-Bot",
-                description: "Lihat daftar bot yang masih aktif",
-                id: `${prefix}listjadibot`
-              }, {
-                title: "🏠 Menu Utama Jadibot",
-                description: "Kembali ke menu beranda",
-                id: `${prefix}jadibot`
-              }]
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔘 MENU NAVIGASI",
+              sections: [
+                {
+                  title: "Aksi Selanjutnya",
+                  rows: [
+                    {
+                      title: "➕ Sambungkan Ulang",
+                      description: "Buat sesi Jadibot baru via pairing",
+                      id: `${prefix}jadibot pair ${targetNum}`
+                    },
+                    {
+                      title: "📋 Cek Daftar Sub-Bot",
+                      description: "Lihat daftar bot yang masih aktif",
+                      id: `${prefix}listjadibot`
+                    },
+                    {
+                      title: "🏠 Menu Utama Jadibot",
+                      description: "Kembali ke menu beranda",
+                      id: `${prefix}jadibot`
+                    }
+                  ]
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -406,13 +477,19 @@ export default {
     if (subCmd === "qr") {
       await clearJadibotSession(sock, targetNum, true);
       if (ctx.isGroup) {
-        await ctx.reply(`📩 QR Code Jadibot untuk @${targetNum} dikirimkan ke chat pribadi demi privasi dan keamanan akun.`, {
-          mentions: [targetPrivateJid]
-        });
+        await ctx.reply(
+          `📩 QR Code Jadibot untuk @${targetNum} dikirimkan ke chat pribadi demi privasi dan keamanan akun.`,
+          {
+            mentions: [targetPrivateJid]
+          }
+        );
       } else {
-        await ctx.reply(`⏳ Menyiapkan QR Code Jadibot untuk @${targetNum}, mohon tunggu sebentar...`, {
-          mentions: [targetPrivateJid]
-        });
+        await ctx.reply(
+          `⏳ Menyiapkan QR Code Jadibot untuk @${targetNum}, mohon tunggu sebentar...`,
+          {
+            mentions: [targetPrivateJid]
+          }
+        );
       }
       return await startJadiBot(sock, targetPrivateJid, {
         mode: "qr",
@@ -454,16 +531,22 @@ export default {
         }
       });
     }
-    if (subCmd === "pair" || subCmd === "code" || !subCmd && !command.includes("jadibot")) {
+    if (subCmd === "pair" || subCmd === "code" || (!subCmd && !command.includes("jadibot"))) {
       await clearJadibotSession(sock, targetNum, true);
       if (ctx.isGroup) {
-        await ctx.reply(`📩 Kode pairing Jadibot untuk @${targetNum} telah dikirimkan ke chat pribadinya.`, {
-          mentions: [targetPrivateJid]
-        });
+        await ctx.reply(
+          `📩 Kode pairing Jadibot untuk @${targetNum} telah dikirimkan ke chat pribadinya.`,
+          {
+            mentions: [targetPrivateJid]
+          }
+        );
       } else {
-        await ctx.reply(`⏳ Sedang meminta kode pairing untuk @${targetNum} dari server WhatsApp...`, {
-          mentions: [targetPrivateJid]
-        });
+        await ctx.reply(
+          `⏳ Sedang meminta kode pairing untuk @${targetNum} dari server WhatsApp...`,
+          {
+            mentions: [targetPrivateJid]
+          }
+        );
       }
       return await startJadiBot(sock, targetPrivateJid, {
         mode: "pair",
@@ -471,34 +554,43 @@ export default {
           await clearJadibotSession(sock, targetNum, true);
           const codeFormatted = pairingCode?.match(/.{1,4}/g)?.join("-") || pairingCode;
           const bodyText = `–  *P A I R I N G  C O D E*\n\nKode penautan perangkat berhasil dibuat.\n\n┌  ◦  *Target* : @${targetNum}\n│  ◦  *Code* : ${codeFormatted}\n│  ◦  *Attempt* : ${attempt} / ${max}\n│  ◦  *Expiry* : 2 Menit (Auto-Delete)\n└  ◦  *Cancel* : Balas pesan ini dengan kata "batal"\n\nBuka Perangkat Tertaut > Tautkan dengan nomor telepon > Masukkan kode.`;
-          const buttons = [{
-            name: "cta_copy",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📋 Salin Kode Pairing",
-              copy_code: codeFormatted
-            })
-          }, {
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "🔘 OPSI PENAUTAN",
-              sections: [{
-                title: "Opsi Tambahan",
-                rows: [{
-                  title: "🛑 Batalkan Penautan",
-                  description: "Hapus sesi dan batalkan proses pairing",
-                  id: `${prefix}deljadibot ${targetNum}`
-                }, {
-                  title: "📷 Ganti ke Mode QR Code",
-                  description: "Tautkan perangkat dengan scan QR Code",
-                  id: `${prefix}jadibot qr ${targetNum}`
-                }, {
-                  title: "📋 Lihat Daftar Sub-Bot",
-                  description: "Cek bot yang sedang aktif",
-                  id: `${prefix}listjadibot`
-                }]
-              }]
-            })
-          }];
+          const buttons = [
+            {
+              name: "cta_copy",
+              buttonParamsJson: JSON.stringify({
+                display_text: "📋 Salin Kode Pairing",
+                copy_code: codeFormatted
+              })
+            },
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "🔘 OPSI PENAUTAN",
+                sections: [
+                  {
+                    title: "Opsi Tambahan",
+                    rows: [
+                      {
+                        title: "🛑 Batalkan Penautan",
+                        description: "Hapus sesi dan batalkan proses pairing",
+                        id: `${prefix}deljadibot ${targetNum}`
+                      },
+                      {
+                        title: "📷 Ganti ke Mode QR Code",
+                        description: "Tautkan perangkat dengan scan QR Code",
+                        id: `${prefix}jadibot qr ${targetNum}`
+                      },
+                      {
+                        title: "📋 Lihat Daftar Sub-Bot",
+                        description: "Cek bot yang sedang aktif",
+                        id: `${prefix}listjadibot`
+                      }
+                    ]
+                  }
+                ]
+              })
+            }
+          ];
           const options = {
             params: {
               bottom_sheet: {
@@ -558,45 +650,56 @@ export default {
     const myBot = list.find(b => b.number === myNum);
     const myBotStatus = myBot ? `Active (+${myBot.number})` : "Inactive";
     const bodyText = `Hi @${myNum}!\nSelamat datang di Jadibot Control Center.\n\n–  *C O N T R O L  H U B*\n\n┌  ◦  *User* : @${myNum}\n│  ◦  *Status Bot Anda* : ${myBotStatus}\n│  ◦  *Total Bots* : ${list.length} Sub-Bots\n└  ◦  *Engine* : Cloned Instance (Multi-Device)\n\n_Tips: Anda bisa tag/reply user lain untuk membuatkan sesi Jadibot (contoh: ${prefix}jadibot pair @user)._`;
-    const menuRows = [{
-      title: "🔑 Tautkan via Pairing Code",
-      description: "Dapatkan 8 digit kode pairing instan (Rekomendasi)",
-      id: `${prefix}jadibot pair`
-    }, {
-      title: "📷 Tautkan via QR Code",
-      description: "Tautkan via scanner QR Code kamera",
-      id: `${prefix}jadibot qr`
-    }, {
-      title: "📋 Daftar Seluruh Sub-Bot",
-      description: "Lihat status & rincian semua sub-bot aktif",
-      id: `${prefix}listjadibot`
-    }];
+    const menuRows = [
+      {
+        title: "🔑 Tautkan via Pairing Code",
+        description: "Dapatkan 8 digit kode pairing instan (Rekomendasi)",
+        id: `${prefix}jadibot pair`
+      },
+      {
+        title: "📷 Tautkan via QR Code",
+        description: "Tautkan via scanner QR Code kamera",
+        id: `${prefix}jadibot qr`
+      },
+      {
+        title: "📋 Daftar Seluruh Sub-Bot",
+        description: "Lihat status & rincian semua sub-bot aktif",
+        id: `${prefix}listjadibot`
+      }
+    ];
     if (myBot) {
-      menuRows.unshift({
-        title: "ℹ️ Rincian Sub-Bot Saya",
-        description: `Lihat statistik & uptime bot kamu (+${myNum})`,
-        id: `${prefix}infojadibot ${myNum}`
-      }, {
-        title: "🧹 Bersihkan Sesi Bot Saya",
-        description: "Hapus file sampah tanpa logout",
-        id: `${prefix}jadibot clean ${myNum}`
-      });
+      menuRows.unshift(
+        {
+          title: "ℹ️ Rincian Sub-Bot Saya",
+          description: `Lihat statistik & uptime bot kamu (+${myNum})`,
+          id: `${prefix}infojadibot ${myNum}`
+        },
+        {
+          title: "🧹 Bersihkan Sesi Bot Saya",
+          description: "Hapus file sampah tanpa logout",
+          id: `${prefix}jadibot clean ${myNum}`
+        }
+      );
       menuRows.push({
         title: "🛑 Hentikan Bot Saya",
         description: "Hapus sesi Jadibot dari nomor kamu",
         id: `${prefix}deljadibot ${myNum}`
       });
     }
-    const buttons = [{
-      name: "single_select",
-      buttonParamsJson: JSON.stringify({
-        title: "🔘 MENU UTAMA JADIBOT",
-        sections: [{
-          title: "Navigasi & Fitur Jadibot",
-          rows: menuRows
-        }]
-      })
-    }];
+    const buttons = [
+      {
+        name: "single_select",
+        buttonParamsJson: JSON.stringify({
+          title: "🔘 MENU UTAMA JADIBOT",
+          sections: [
+            {
+              title: "Navigasi & Fitur Jadibot",
+              rows: menuRows
+            }
+          ]
+        })
+      }
+    ];
     const options = {
       params: {
         bottom_sheet: {

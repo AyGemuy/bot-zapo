@@ -1,11 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/scanqr/v2`;
 
 function parseFlags(input = "") {
@@ -18,7 +14,10 @@ function parseFlags(input = "") {
     let val = true;
     if (["url", "link", "u"].includes(key)) key = "url";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -37,7 +36,8 @@ export default {
   description: "Membaca dan memindai isi kode QR atau Barcode dari gambar",
   category: "Tools",
   limit: true,
-  example: "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
+  example:
+    "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -46,10 +46,7 @@ export default {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const rawText = (ctx.query || ctx.text || "").trim();
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let imageUrlInput = flags.url || "";
       if (!imageUrlInput) {
         if (/^https?:\/\/.+/i.test(cleanPrompt)) {
@@ -90,19 +87,22 @@ _Mendukung berbagai format barcode seperti QR Code, Data Matrix, Aztec, UPC, EAN
         });
       }
       await ctx.react?.("⏳");
-      const {
-        data
-      } = await axios.post(API_URL, {
-        url: imageUrlInput
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      const { data } = await axios.post(
+        API_URL,
+        {
+          url: imageUrlInput
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          },
+          timeout: 3e4
+        }
+      );
       const scanResult = data?.result;
-      if (!scanResult || !scanResult.raw && !scanResult.parsed) {
+      if (!scanResult || (!scanResult.raw && !scanResult.parsed)) {
         await ctx.react?.("❌");
         return ctx.reply(`–  *E R R O R*
 
@@ -124,13 +124,15 @@ Pemindaian barcode/QR code berhasil diselesaikan.
 –  *C O N T E N T*
 
 \`\`\`${parsedText}\`\`\``;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Isi Kode",
-          copy_code: parsedText
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Isi Kode",
+            copy_code: parsedText
+          })
+        }
+      ];
       if (isUrl) {
         buttons.push({
           name: "cta_url",
@@ -152,18 +154,28 @@ Pemindaian barcode/QR code berhasil diselesaikan.
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: `${bodyText}\n\n_${botFooter}_`
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: `${bodyText}\n\n_${botFooter}_`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react?.("✅");
     } catch (error) {
       console.error("[ScanQR Error]:", error);
       await ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
-      ctx.reply(`–  *E R R O R*\n\n┌  ◦  *Detail* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "scanqr"}`);
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
+      ctx.reply(
+        `–  *E R R O R*\n\n┌  ◦  *Detail* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "scanqr"}`
+      );
     }
   }
 };

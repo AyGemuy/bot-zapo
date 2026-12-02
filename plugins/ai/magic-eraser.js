@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "magiceraser",
@@ -16,7 +13,8 @@ export default {
   description: "AI Image Generator & Editor menggunakan MagicEraser (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: magiceraser cyberpunk anime girl\n• Image-to-Image: Reply gambar dengan caption magiceraser filter anime style",
+  example:
+    "• Text-to-Image: magiceraser cyberpunk anime girl\n• Image-to-Image: Reply gambar dengan caption magiceraser filter anime style",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -59,25 +57,33 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         params.image = uploadRes.url;
       }
-      const {
-        data
-      } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magiceraser/v2`, {
+      const { data } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magiceraser/v2`, {
         params: params,
         headers: {
           "User-Agent": CONFIG.USER_AGENT
         },
         timeout: CONFIG.TIMEOUT
       });
-      const resultImage = Array.isArray(data?.result) ? data.result[0] : data?.result || data?.image;
+      const resultImage = Array.isArray(data?.result)
+        ? data.result[0]
+        : data?.result || data?.image;
       if (!data || data.status !== true || !resultImage) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        );
       }
-      const mode = data?.type ? data.type.toUpperCase() : params.image ? "IMAGE-TO-IMAGE (I2I)" : "TEXT-TO-IMAGE (T2I)";
+      const mode = data?.type
+        ? data.type.toUpperCase()
+        : params.image
+          ? "IMAGE-TO-IMAGE (I2I)"
+          : "TEXT-TO-IMAGE (T2I)";
       const modelUsed = data?.model_used || "magiceraser_v1";
       const bodyText = `–  *M A G I C  E R A S E R*
 
@@ -98,20 +104,28 @@ Proses olah visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: resultImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: resultImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[MagicEraser Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada MagicEraser: ${errMsg}`);
     }
   }

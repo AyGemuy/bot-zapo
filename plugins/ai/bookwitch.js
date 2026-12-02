@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,8 @@ function saveDB() {
 function parseFlags(input = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
     let match;
     while ((match = flagRegex.exec(input)) !== null) {
       let key = match[1].toLowerCase();
@@ -54,7 +52,10 @@ function parseFlags(input = "") {
       if (["img", "image", "mediaurl"].includes(key)) key = "media";
       if (["s", "session", "token"].includes(key)) key = "state";
       if (rawVal !== undefined) {
-        if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -79,9 +80,7 @@ function parseFlags(input = "") {
 }
 async function requestBookWitchAPI(payload = {}) {
   try {
-    const {
-      data
-    } = await axios.post(API_URL, payload, {
+    const { data } = await axios.post(API_URL, payload, {
       headers: {
         "Content-Type": "application/json",
         "User-Agent": CONFIG.USER_AGENT
@@ -131,10 +130,7 @@ export default {
   category: "AI",
   limit: true,
   example: "bookwitch jelaskan sinopsis novel laskar pelangi atau reply bot untuk lanjut chat",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -148,10 +144,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -170,35 +176,50 @@ export default {
       const bodyPayload = {
         prompt: userText || "Lanjutkan penjelasan sebelumnya",
         state: sessionData.state || undefined,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : {})
       };
       const res = await requestBookWitchAPI(bodyPayload);
       if (!res || !res.status) {
-        throw new Error(res?.result?.error_message || res?.error || "Gagal mendapatkan respon dari BookWitch AI.");
+        throw new Error(
+          res?.result?.error_message || res?.error || "Gagal mendapatkan respon dari BookWitch AI."
+        );
       }
       const result = res.result || {};
       const answerContent = (result.content || "Respon berhasil diselesaikan.").trim();
       const newState = result.state || sessionData.state;
       const count = result.messages_count || sessionData.messagesCount + 2;
       const bodyText = answerContent;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerContent
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerContent
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${app.config?.name || "BookWitch"} • AI Assistant`, buttons, {
-          quoted: msg
-        });
+        sentMsg = await ctx.sendCta(
+          bodyText,
+          `${app.config?.name || "BookWitch"} • AI Assistant`,
+          buttons,
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(chatId, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          chatId,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -218,7 +239,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["bookwitch", "bwai", "bookwitchai", "witchai"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["bookwitch", "bwai", "bookwitchai", "witchai"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -230,7 +253,9 @@ export default {
         if (app.db.bookwitch[chatId]) {
           delete app.db.bookwitch[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan BookWitch AI berhasil direset!* Topik baru dapat dimulai.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan BookWitch AI berhasil direset!* Topik baru dapat dimulai."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif BookWitch AI di obrolan ini.");
       }
@@ -258,10 +283,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         try {
@@ -278,30 +300,41 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
       }
       const existingSession = app.db.bookwitch[chatId];
       const stateToUse = flags.state || existingSession?.state || undefined;
-      const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan isi gambar ini secara mendalam" : "Halo");
+      const promptText =
+        cleanPrompt ||
+        flags.prompt ||
+        (uploadedMediaUrl ? "Jelaskan isi gambar ini secara mendalam" : "Halo");
       const bodyPayload = {
         prompt: promptText,
         state: stateToUse,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : flags.media ? {
-          media: flags.media
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : flags.media
+            ? {
+                media: flags.media
+              }
+            : {})
       };
       const res = await requestBookWitchAPI(bodyPayload);
       if (!res || !res.status) {
-        throw new Error(res?.result?.error_message || res?.error || "Gagal mendapatkan respon dari BookWitch AI.");
+        throw new Error(
+          res?.result?.error_message || res?.error || "Gagal mendapatkan respon dari BookWitch AI."
+        );
       }
       const result = res.result || {};
       const answerContent = (result.content || "Respon berhasil diselesaikan.").trim();
       const newState = result.state || stateToUse;
       const totalMessages = result.messages_count || 2;
       const bodyText = answerContent;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerContent
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerContent
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -309,14 +342,20 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(chatId, {
-          image: uploadedMediaUrl ? {
-            url: uploadedMediaUrl
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          chatId,
+          {
+            image: uploadedMediaUrl
+              ? {
+                  url: uploadedMediaUrl
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -326,7 +365,8 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
     } catch (error) {
       console.error("[BookWitch Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.result?.error_message || error.response?.data?.error || error.message;
+      const errMsg =
+        error.response?.data?.result?.error_message || error.response?.data?.error || error.message;
       ctx.reply(`❌ Terjadi kendala pada BookWitch AI: ${errMsg}`);
     }
   }

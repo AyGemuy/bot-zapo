@@ -21,7 +21,11 @@ const genId = () => "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase()
 
 function attachQuoted(message, quoted) {
   if (!quoted) return message;
-  const ctx = { stanzaId: quoted.key.id, participant: quoted.key.participant, quotedMessage: quoted.message };
+  const ctx = {
+    stanzaId: quoted.key.id,
+    participant: quoted.key.participant,
+    quotedMessage: quoted.message
+  };
   const holder = message.extendedTextMessage || message.imageMessage || message.videoMessage;
   if (holder) {
     holder.contextInfo = { ...(holder.contextInfo || {}), ...ctx };
@@ -40,7 +44,10 @@ export class CFCBuilder {
   }
 
   _push(message, { participant, timestamp, quoted, id } = {}) {
-    if (!participant) throw new Error("opts.participant wajib diisi (JID anggota yang akan tampil sebagai pengirim entri ini).");
+    if (!participant)
+      throw new Error(
+        "opts.participant wajib diisi (JID anggota yang akan tampil sebagai pengirim entri ini)."
+      );
     attachQuoted(message, quoted);
     const key = { remoteJid: this.groupJid, fromMe: false, id: id || genId(), participant };
     const wmi = proto.WebMessageInfo.fromObject({
@@ -68,14 +75,35 @@ export class CFCBuilder {
    */
   async addImage(source, opts = {}) {
     const buf = Buffer.isBuffer(source) ? source : Buffer.from(source);
-    const up = await this.sock.client.message.upload(buf, { type: "image", mimetype: opts.mimetype || "image/jpeg" });
-    const message = { imageMessage: { caption: opts.caption || "", mimetype: up.mimetype || "image/jpeg", url: up.url, directPath: up.directPath, mediaKey: up.mediaKey, fileSha256: up.fileSha256, fileEncSha256: up.fileEncSha256, fileLength: up.fileLength, mediaKeyTimestamp: up.mediaKeyTimestamp } };
+    const up = await this.sock.client.message.upload(buf, {
+      type: "image",
+      mimetype: opts.mimetype || "image/jpeg"
+    });
+    const message = {
+      imageMessage: {
+        caption: opts.caption || "",
+        mimetype: up.mimetype || "image/jpeg",
+        url: up.url,
+        directPath: up.directPath,
+        mediaKey: up.mediaKey,
+        fileSha256: up.fileSha256,
+        fileEncSha256: up.fileEncSha256,
+        fileLength: up.fileLength,
+        mediaKeyTimestamp: up.mediaKeyTimestamp
+      }
+    };
     return this._push(message, opts);
   }
 
   /** Reaksi buatan ke entri `target` (hasil addText/addImage) dari builder yang sama. */
   addReaction(target, emoji, opts = {}) {
-    const message = { reactionMessage: { key: target.key, text: emoji, senderTimestampMs: (opts.timestamp ?? Math.floor(Date.now() / 1e3)) * 1000 } };
+    const message = {
+      reactionMessage: {
+        key: target.key,
+        text: emoji,
+        senderTimestampMs: (opts.timestamp ?? Math.floor(Date.now() / 1e3)) * 1000
+      }
+    };
     return this._push(message, { ...opts, id: genId() });
   }
 
@@ -83,13 +111,18 @@ export class CFCBuilder {
   async send(groupJid, toJids) {
     groupJid = groupJid || this.groupJid;
     if (!groupJid?.endsWith("@g.us")) throw new Error(NOT_GROUP);
-    if (!this.messages.length) throw new Error("Builder kosong: tambahkan pesan dengan addText/addImage/addReaction dulu.");
+    if (!this.messages.length)
+      throw new Error("Builder kosong: tambahkan pesan dengan addText/addImage/addReaction dulu.");
     const list = (Array.isArray(toJids) ? toJids : [toJids]).filter(Boolean);
-    if (!list.length) throw new Error("toJids wajib diisi (anggota grup yang akan menerima bundel).");
+    if (!list.length)
+      throw new Error("toJids wajib diisi (anggota grup yang akan menerima bundel).");
     if (typeof this.sock.client?.message?.shareGroupHistory !== "function") {
       throw new Error("zapo-js versi ini tidak mengekspos client.message.shareGroupHistory.");
     }
-    return this.sock.client.message.shareGroupHistory(groupJid, { toJids: list, messages: this.messages });
+    return this.sock.client.message.shareGroupHistory(groupJid, {
+      toJids: list,
+      messages: this.messages
+    });
   }
 }
 

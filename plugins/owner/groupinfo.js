@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "groupinfo",
   aliases: ["ginfo", "infogrup", "infogroup", "gcinfo"],
@@ -58,7 +56,10 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
         try {
           groupPp = await sock.profilePictureUrl(targetJid, "image");
         } catch (e) {
-          groupPp = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/nurea0.jpg";
+          groupPp =
+            app.config?.media?.banner1 ||
+            app.config?.media?.banner2 ||
+            "https://files.catbox.moe/nurea0.jpg";
         }
       }
       const info = inviteInfo || metadata;
@@ -70,16 +71,20 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
       const groupId = info.id || targetJid;
       const memberCount = info.size || metadata?.participants?.length || 0;
       const participants = metadata?.participants || info.participants || [];
-      const adminCount = participants.filter(p => p.admin === "admin" || p.admin === "superadmin").length;
+      const adminCount = participants.filter(
+        p => p.admin === "admin" || p.admin === "superadmin"
+      ).length;
       const rawOwner = info.ownerPn || info.owner || metadata?.owner || "-";
       const ownerNumber = rawOwner.split("@")[0].replace(/[^0-9]/g, "");
       const ownerText = ownerNumber ? `+${ownerNumber}` : "-";
       const creationTimestamp = info.creation || metadata?.creation;
-      const createdDate = creationTimestamp ? new Date(creationTimestamp * 1e3).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      }) : "-";
+      const createdDate = creationTimestamp
+        ? new Date(creationTimestamp * 1e3).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          })
+        : "-";
       const isRestricted = info.restrict ?? metadata?.restrict ?? false;
       const isAnnounce = info.announce ?? metadata?.announce ?? false;
       const isApproval = info.joinApprovalMode ?? metadata?.joinApprovalMode ?? false;
@@ -115,19 +120,22 @@ ${groupDesc}`;
           })
         });
       }
-      buttons.push({
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin ID Grup",
-          copy_code: groupId
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🏠 Menu Utama",
-          id: `${prefix}menu`
-        })
-      });
+      buttons.push(
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin ID Grup",
+            copy_code: groupId
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🏠 Menu Utama",
+            id: `${prefix}menu`
+          })
+        }
+      );
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
           title: `✦ Group Info • ${subject} ✦`,
@@ -136,20 +144,28 @@ ${groupDesc}`;
           quoted: quotedMsg
         });
       } else if (groupPp) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: groupPp
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: groupPp
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {

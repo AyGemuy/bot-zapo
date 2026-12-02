@@ -1,9 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 const CURSE_TYPES = {
   tuyul: {
     id: "tuyul",
@@ -61,14 +58,21 @@ function getUserExp(jid) {
 }
 export default {
   name: "santet",
-  aliases: ["dukun", "ruqyah", "pagargaib", "jimat", "terawang", "ceksantet", "tokodukun", "buangbalak"],
-  description: "Klinik Dukun Warga: Kirim santet tuyul, pasang pagar gaib, atau ruqyah kawanmu! (Full DB & Interactive CTA)",
+  aliases: [
+    "dukun",
+    "ruqyah",
+    "pagargaib",
+    "jimat",
+    "terawang",
+    "ceksantet",
+    "tokodukun",
+    "buangbalak"
+  ],
+  description:
+    "Klinik Dukun Warga: Kirim santet tuyul, pasang pagar gaib, atau ruqyah kawanmu! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -96,7 +100,7 @@ Kutukan gaib pada @${senderJid.split("@")[0]} telah habis dan sirna.`;
         curse.stolenTotal = (curse.stolenTotal || 0) + stealAmount;
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("👶");
-        if (Math.random() < .2) {
+        if (Math.random() < 0.2) {
           const tuyulText = `–  *T U Y U L*
 
 Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari @${senderJid.split("@")[0]}!`;
@@ -126,15 +130,20 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Shaman Clinic ✦`,
@@ -153,12 +162,16 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
       if (command === "pagargaib" || command === "jimat") {
@@ -198,19 +211,22 @@ Perisai pagar gaib berhasil diaktifkan.
 │  ◦  *Protection* : Rajah Kebal Santet
 │  ◦  *Duration* : 24 Jam
 └  ◦  *Effect* : Memantulkan santet kembali ke pengirim`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "👁️ Terawang Diri",
-            id: `${prefix}terawang`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📜 Klinik Santet",
-            id: `${prefix}santet`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "👁️ Terawang Diri",
+              id: `${prefix}terawang`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📜 Klinik Santet",
+              id: `${prefix}santet`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Pagar Gaib Aktif ✦`
@@ -221,9 +237,14 @@ Perisai pagar gaib berhasil diaktifkan.
         const isSelf = target === senderJid;
         initDB(target);
         if (!app.db.curses[target]) {
-          return ctx.reply(isSelf ? "✨ Tubuh Anda bersih, tidak ada hawa santet yang menempel." : `✨ Sahabat @${target.split("@")[0]} bersih dan tidak sedang terkena santet apapun.`, {
-            mentions: [target]
-          });
+          return ctx.reply(
+            isSelf
+              ? "✨ Tubuh Anda bersih, tidak ada hawa santet yang menempel."
+              : `✨ Sahabat @${target.split("@")[0]} bersih dan tidak sedang terkena santet apapun.`,
+            {
+              mentions: [target]
+            }
+          );
         }
         const RUQYAH_COST = 80;
         if (getUserExp(senderJid) < RUQYAH_COST) {
@@ -247,13 +268,15 @@ Ritual pembersihan gaib berhasil diselesaikan.
 └  ◦  *Cleansed* : ${curseData.curseName}
 
 Pengaruh santet telah dinetralisir sepenuhnya.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧿 Pasang Pagar Gaib",
-            id: `${prefix}pagargaib`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🧿 Pasang Pagar Gaib",
+              id: `${prefix}pagargaib`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, target],
           title: `✦ Ruqyah Selesai ✦`
@@ -288,21 +311,24 @@ Pengaruh santet telah dinetralisir sepenuhnya.`;
 └  ◦  *Curse Status* : ${statusCurse}
 
 Ketik *${prefix}ruqyah* jika ada kutukan yang terdeteksi.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📿 Lakukan Ruqyah",
-            id: `${prefix}ruqyah @${target.split("@")[0]}`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧿 Pasang Pagar Gaib",
-            id: `${prefix}pagargaib`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📿 Lakukan Ruqyah",
+              id: `${prefix}ruqyah @${target.split("@")[0]}`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🧿 Pasang Pagar Gaib",
+              id: `${prefix}pagargaib`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
-          mentions: [target, ...app.db.curses[target] ? [app.db.curses[target].casterJid] : []],
+          mentions: [target, ...(app.db.curses[target] ? [app.db.curses[target].casterJid] : [])],
           title: `✦ Penerawangan Gaib ✦`
         });
       }
@@ -320,42 +346,52 @@ Klinik dukun dan layanan spiritual warga.
 └  ◦  *Ruqyah* : ${prefix}ruqyah @user
 
 Pilih layanan spiritual atau katalog kutukan melalui menu di bawah.`;
-          const menuSections = [{
-            title: "🛡️ LAYANAN SPIRITUAL",
-            rows: [{
-              title: "🧿 Pasang Pagar Gaib",
-              id: `${prefix}pagargaib`,
-              description: "Lindungi diri dari santet selama 24 jam (200 EXP)"
-            }, {
-              title: "👁️ Terawang Diri",
-              id: `${prefix}terawang`,
-              description: "Periksa keberadaan kutukan di tubuh Anda"
-            }, {
-              title: "📿 Ruqyah Diri",
-              id: `${prefix}ruqyah`,
-              description: "Bersihkan kutukan yang sedang menyerang (80 EXP)"
-            }]
-          }, {
-            title: "💀 KATALOG ILMU SANTET",
-            rows: Object.values(CURSE_TYPES).map(c => ({
-              title: `${c.name}`,
-              id: `${prefix}santet`,
-              description: `Mahar: ${c.cost} EXP | Durasi: ${c.durationHours} Jam`
-            }))
-          }];
-          const helpButtons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "📜 MENU LAYANAN GAIB",
-              sections: menuSections
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🧿 Pasang Pagar Gaib",
-              id: `${prefix}pagargaib`
-            })
-          }];
+          const menuSections = [
+            {
+              title: "🛡️ LAYANAN SPIRITUAL",
+              rows: [
+                {
+                  title: "🧿 Pasang Pagar Gaib",
+                  id: `${prefix}pagargaib`,
+                  description: "Lindungi diri dari santet selama 24 jam (200 EXP)"
+                },
+                {
+                  title: "👁️ Terawang Diri",
+                  id: `${prefix}terawang`,
+                  description: "Periksa keberadaan kutukan di tubuh Anda"
+                },
+                {
+                  title: "📿 Ruqyah Diri",
+                  id: `${prefix}ruqyah`,
+                  description: "Bersihkan kutukan yang sedang menyerang (80 EXP)"
+                }
+              ]
+            },
+            {
+              title: "💀 KATALOG ILMU SANTET",
+              rows: Object.values(CURSE_TYPES).map(c => ({
+                title: `${c.name}`,
+                id: `${prefix}santet`,
+                description: `Mahar: ${c.cost} EXP | Durasi: ${c.durationHours} Jam`
+              }))
+            }
+          ];
+          const helpButtons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "📜 MENU LAYANAN GAIB",
+                sections: menuSections
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🧿 Pasang Pagar Gaib",
+                id: `${prefix}pagargaib`
+              })
+            }
+          ];
           return await sendInteractive(helpBody, botFooter, helpButtons, {
             title: `✦ Klinik Dukun Warga ✦`,
             buttonTitle: "Pilih Layanan"
@@ -378,22 +414,27 @@ Pilih jenis santet yang ingin dikirimkan ke target melalui menu di bawah.`;
             id: `${prefix}santet @${targetNum} ${c.id}`,
             description: `Mahar: ${c.cost} EXP • ${c.desc.slice(0, 45)}...`
           }));
-          const curseButtons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: `🎯 PILIH SANTET UNTUK @${targetNum}`,
-              sections: [{
-                title: "JENIS SANTET TERSEDIA",
-                rows: curseRows
-              }]
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "👁️ Terawang Korban",
-              id: `${prefix}terawang @${targetNum}`
-            })
-          }];
+          const curseButtons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: `🎯 PILIH SANTET UNTUK @${targetNum}`,
+                sections: [
+                  {
+                    title: "JENIS SANTET TERSEDIA",
+                    rows: curseRows
+                  }
+                ]
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "👁️ Terawang Korban",
+                id: `${prefix}terawang @${targetNum}`
+              })
+            }
+          ];
           return await sendInteractive(selectBody, botFooter, curseButtons, {
             mentions: [target],
             title: `✦ Pilih Ilmu Santet ✦`,
@@ -423,13 +464,15 @@ Mahar tidak mencukupi untuk ${selectedCurse.name}.
             stolenTotal: 0
           };
           saveDB();
-          const bounceButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📿 Ruqyah Diri Sendiri",
-              id: `${prefix}ruqyah`
-            })
-          }];
+          const bounceButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "📿 Ruqyah Diri Sendiri",
+                id: `${prefix}ruqyah`
+              })
+            }
+          ];
           const bounceBody = `–  *B O U N C E D*
 
 Santet memantul balik karena target dilindungi Pagar Gaib!
@@ -446,9 +489,12 @@ Kutukan ${selectedCurse.name} kini berbalik menghantam pengirim sendiri.`;
         }
         const targetCurse = app.db.curses[target];
         if (targetCurse && targetCurse.expireAt > now) {
-          return ctx.reply(`⚠️ Target @${target.split("@")[0]} masih menanggung kutukan santet lain. Tunggu sampai masa kutukannya habis.`, {
-            mentions: [target]
-          });
+          return ctx.reply(
+            `⚠️ Target @${target.split("@")[0]} masih menanggung kutukan santet lain. Tunggu sampai masa kutukannya habis.`,
+            {
+              mentions: [target]
+            }
+          );
         }
         addExp(senderJid, -selectedCurse.cost);
         app.db.curses[target] = {
@@ -469,19 +515,22 @@ Ritual pengiriman santet berhasil diselesaikan.
 └  ◦  *Duration* : ${selectedCurse.durationHours} Jam
 
 ${selectedCurse.desc}`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📿 Tolong Ruqyah Korban",
-            id: `${prefix}ruqyah @${target.split("@")[0]}`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧿 Pasang Pagar Gaib",
-            id: `${prefix}pagargaib`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📿 Tolong Ruqyah Korban",
+              id: `${prefix}ruqyah @${target.split("@")[0]}`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🧿 Pasang Pagar Gaib",
+              id: `${prefix}pagargaib`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, target],
           title: `✦ Ritual Santet Berhasil ✦`

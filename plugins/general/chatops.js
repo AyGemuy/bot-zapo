@@ -1,12 +1,20 @@
 import { app } from "../../core/state.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "chatops",
-  aliases: ["pinchat", "unpinchat", "mutechat", "unmutechat", "archive", "unarchive", "markread", "markunread", "clearchat"],
-  description: "Manajemen dan operasi obrolan WhatsApp (Archive, Mute, Pin, Read/Unread) [Owner Only]",
+  aliases: [
+    "pinchat",
+    "unpinchat",
+    "mutechat",
+    "unmutechat",
+    "archive",
+    "unarchive",
+    "markread",
+    "markunread",
+    "clearchat"
+  ],
+  description:
+    "Manajemen dan operasi obrolan WhatsApp (Archive, Mute, Pin, Read/Unread) [Owner Only]",
   category: "Owner",
   owner: true,
   example: ".pinchat | .mutechat 8h | .archive | .markread",
@@ -16,7 +24,12 @@ export default {
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       if (!ctx.isOwner) {
         return ctx.reply(botMsg.owner || "–  *A C C E S S  D E N I E D*");
       }
@@ -24,26 +37,39 @@ export default {
       ctx.react?.("⏳");
       if (["pinchat", "unpinchat"].includes(cmd)) {
         const isPin = cmd === "pinchat";
-        await sock.chatModify({
-          pin: isPin
-        }, chatId);
+        await sock.chatModify(
+          {
+            pin: isPin
+          },
+          chatId
+        );
         ctx.react?.("✅");
-        return ctx.reply(`✅ Obrolan berhasil ${isPin ? "disematkan (Pinned) 📌" : "dilepas sematan (Unpinned)"}.`);
+        return ctx.reply(
+          `✅ Obrolan berhasil ${isPin ? "disematkan (Pinned) 📌" : "dilepas sematan (Unpinned)"}.`
+        );
       }
       if (["archive", "unarchive"].includes(cmd)) {
         const isArchive = cmd === "archive";
-        await sock.chatModify({
-          archive: isArchive,
-          lastMessages: [msg]
-        }, chatId);
+        await sock.chatModify(
+          {
+            archive: isArchive,
+            lastMessages: [msg]
+          },
+          chatId
+        );
         ctx.react?.("✅");
-        return ctx.reply(`✅ Obrolan berhasil ${isArchive ? "diarsipkan 🗄️" : "dikeluarkan dari arsip"}.`);
+        return ctx.reply(
+          `✅ Obrolan berhasil ${isArchive ? "diarsipkan 🗄️" : "dikeluarkan dari arsip"}.`
+        );
       }
       if (["mutechat", "unmutechat"].includes(cmd)) {
         if (cmd === "unmutechat") {
-          await sock.chatModify({
-            mute: null
-          }, chatId);
+          await sock.chatModify(
+            {
+              mute: null
+            },
+            chatId
+          );
           ctx.react?.("✅");
           return ctx.reply("🔔 Obrolan berhasil di-unmute.");
         }
@@ -52,28 +78,41 @@ export default {
         if (durationArg.endsWith("h")) ms = parseFloat(durationArg) * 3600 * 1e3;
         else if (durationArg.endsWith("d")) ms = parseFloat(durationArg) * 86400 * 1e3;
         else if (durationArg === "forever" || durationArg === "selamanya") ms = 365 * 86400 * 1e3;
-        await sock.chatModify({
-          mute: ms
-        }, chatId);
+        await sock.chatModify(
+          {
+            mute: ms
+          },
+          chatId
+        );
         ctx.react?.("✅");
         return ctx.reply(`🔕 Obrolan berhasil dibisukan selama *${durationArg}*.`);
       }
       if (["markread", "markunread"].includes(cmd)) {
         const isRead = cmd === "markread";
-        await sock.chatModify({
-          markRead: isRead
-        }, chatId);
+        await sock.chatModify(
+          {
+            markRead: isRead
+          },
+          chatId
+        );
         ctx.react?.("✅");
-        return ctx.reply(`✅ Obrolan ditandai sebagai *${isRead ? "Sudah Dibaca" : "Belum Dibaca"}*.`);
+        return ctx.reply(
+          `✅ Obrolan ditandai sebagai *${isRead ? "Sudah Dibaca" : "Belum Dibaca"}*.`
+        );
       }
       if (cmd === "clearchat") {
-        await sock.chatModify({
-          delete: true,
-          lastMessages: [{
-            key: msg.key,
-            messageTimestamp: msg.messageTimestamp
-          }]
-        }, chatId);
+        await sock.chatModify(
+          {
+            delete: true,
+            lastMessages: [
+              {
+                key: msg.key,
+                messageTimestamp: msg.messageTimestamp
+              }
+            ]
+          },
+          chatId
+        );
         ctx.react?.("✅");
         return ctx.reply("🧹 Riwayat obrolan berhasil dibersihkan.");
       }

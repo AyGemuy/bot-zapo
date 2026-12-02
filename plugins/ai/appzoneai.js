@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/appzoneai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -48,7 +45,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -62,9 +62,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestAppZone(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -107,11 +105,9 @@ export default {
   description: "AI Chat Assistant & Vision (Teks & Gambar) via AppZone AI Engine with DB Session.",
   category: "AI",
   limit: true,
-  example: "• Teks: appzoneai jelaskan teori relativitas\n• Vision: Reply foto dengan appzoneai jelaskan gambar ini\n• Model: appzoneai halo! --model gpt-5.4-mini\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "• Teks: appzoneai jelaskan teori relativitas\n• Vision: Reply foto dengan appzoneai jelaskan gambar ini\n• Model: appzoneai halo! --model gpt-5.4-mini\nBalas/reply pesan bot untuk melanjutkan obrolan.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -125,10 +121,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -144,7 +150,9 @@ export default {
           }
         }
       }
-      const promptText = userText || (mediaUrl ? "Deskripsikan dan jelaskan gambar ini secara mendalam." : "Lanjutkan");
+      const promptText =
+        userText ||
+        (mediaUrl ? "Deskripsikan dan jelaskan gambar ini secara mendalam." : "Lanjutkan");
       const currentMessages = Array.isArray(sessionData.messages) ? [...sessionData.messages] : [];
       currentMessages.push({
         role: "user",
@@ -153,12 +161,16 @@ export default {
       const body = {
         prompt: promptText,
         messages: currentMessages,
-        ...sessionData.model ? {
-          model: sessionData.model
-        } : {},
-        ...mediaUrl ? {
-          media: mediaUrl
-        } : {}
+        ...(sessionData.model
+          ? {
+              model: sessionData.model
+            }
+          : {}),
+        ...(mediaUrl
+          ? {
+              media: mediaUrl
+            }
+          : {})
       };
       const data = await requestAppZone(body);
       if (!data || data.status !== true || !data.result) {
@@ -166,11 +178,13 @@ export default {
       }
       const answerText = data.result.trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -178,20 +192,28 @@ export default {
           quoted: msg
         });
       } else if (mediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: mediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: mediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -222,11 +244,18 @@ export default {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.appZoneAi[chatId]) {
           delete app.db.appZoneAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan AppZone AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan AppZone AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi AppZone AI yang aktif di room chat ini.");
       }
@@ -252,10 +281,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let mediaUrl = "";
       if (isMedia) {
         const buffer = await ctx.download();
@@ -266,14 +292,20 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         mediaUrl = uploadRes.url;
       }
       const existingSession = app.db.appZoneAi[chatId];
       const modelToUse = flags.model || existingSession?.model || undefined;
-      const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
-      const finalPrompt = cleanPrompt || (mediaUrl ? "Deskripsikan dan jelaskan gambar ini secara mendalam." : "Halo!");
+      const currentMessages = Array.isArray(existingSession?.messages)
+        ? [...existingSession.messages]
+        : [];
+      const finalPrompt =
+        cleanPrompt ||
+        (mediaUrl ? "Deskripsikan dan jelaskan gambar ini secara mendalam." : "Halo!");
       currentMessages.push({
         role: "user",
         content: finalPrompt
@@ -281,25 +313,33 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
       const body = {
         prompt: finalPrompt,
         messages: currentMessages,
-        ...modelToUse ? {
-          model: modelToUse
-        } : {},
-        ...mediaUrl ? {
-          media: mediaUrl
-        } : {}
+        ...(modelToUse
+          ? {
+              model: modelToUse
+            }
+          : {}),
+        ...(mediaUrl
+          ? {
+              media: mediaUrl
+            }
+          : {})
       };
       const data = await requestAppZone(body);
       if (!data || data.status !== true || !data.result) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses permintaan: ${data?.message || data?.error || "AI tidak memberikan respon."}`);
+        return ctx.reply(
+          `❌ Gagal memproses permintaan: ${data?.message || data?.error || "AI tidak memberikan respon."}`
+        );
       }
       const answerText = data.result.trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -307,20 +347,28 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
           quoted: quotedMsg
         });
       } else if (mediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: mediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: mediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -334,7 +382,11 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
     } catch (error) {
       console.error("[AppZone AI Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada server AppZone AI: ${errMsg}`);
     }
   }

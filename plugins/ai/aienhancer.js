@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "NANO_BANANA",
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -28,7 +25,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -47,7 +47,8 @@ export default {
   description: "AI Image Generator & Transformer via AIEnhancer (Text-to-Image & Image-to-Image).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: aienhancer futuristic cyberpunk city --ar 16:9\n• Image-to-Image: Reply gambar dengan caption: aienhancer anime style",
+  example:
+    "• Text-to-Image: aienhancer futuristic cyberpunk city --ar 16:9\n• Image-to-Image: Reply gambar dengan caption: aienhancer anime style",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -80,10 +81,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const model = flags.model || CONFIG.DEFAULT_MODEL;
       const aspectRatio = flags.aspectRatio || undefined;
       let imageUrl = null;
@@ -96,22 +94,26 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         imageUrl = uploadRes.url;
       }
-      const finalPrompt = cleanPrompt || (imageUrl ? "enhance details, masterpiece, high quality" : "masterpiece, high quality");
+      const finalPrompt =
+        cleanPrompt ||
+        (imageUrl ? "enhance details, masterpiece, high quality" : "masterpiece, high quality");
       const body = {
         prompt: finalPrompt,
         image: imageUrl,
         model: model,
-        ...aspectRatio ? {
-          aspectRatio: aspectRatio
-        } : {}
+        ...(aspectRatio
+          ? {
+              aspectRatio: aspectRatio
+            }
+          : {})
       };
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/aienhancer`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/aienhancer`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -119,10 +121,13 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         timeout: CONFIG.TIMEOUT
       });
       const resObj = data?.result;
-      const outputUrl = resObj?.output || (typeof resObj === "string" ? resObj : null) || data?.output;
-      if (!data || data.status !== "success" && data.status !== true || !outputUrl) {
+      const outputUrl =
+        resObj?.output || (typeof resObj === "string" ? resObj : null) || data?.output;
+      if (!data || (data.status !== "success" && data.status !== true) || !outputUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`
+        );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const caption = `–  *A I  E N H A N C E R*
@@ -135,19 +140,27 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: outputUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: outputUrl
+          },
+          caption: caption.trim()
         },
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[AI Enhancer Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada server AI Enhancer: ${errMsg}`);
     }
   }

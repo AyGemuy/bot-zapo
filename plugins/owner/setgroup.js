@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 const GROUP_FEATURES = {
   welcome: {
@@ -103,7 +101,10 @@ function parseFlags(input = "") {
     if (["help", "h"].includes(key)) key = "help";
     if (["text", "msg", "pesan", "t", "m"].includes(key)) key = "text";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -119,7 +120,28 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setgroup",
-  aliases: ["groupsetting", "gcset", "gcsetting", "groupconfig", "welcome", "leave", "detect", "antidelete", "antilink", "antibot", "antitoxic", "nsfw", "mute", "setwelcome", "setleave", "autolevelup", "levelup", "autolevel", "lvlup", "level"],
+  aliases: [
+    "groupsetting",
+    "gcset",
+    "gcsetting",
+    "groupconfig",
+    "welcome",
+    "leave",
+    "detect",
+    "antidelete",
+    "antilink",
+    "antibot",
+    "antitoxic",
+    "nsfw",
+    "mute",
+    "setwelcome",
+    "setleave",
+    "autolevelup",
+    "levelup",
+    "autolevel",
+    "lvlup",
+    "level"
+  ],
   description: "Kelola seluruh setelan fitur dan proteksi otomatisasi grup",
   category: "Group",
   admin: true,
@@ -170,17 +192,36 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        const allCmds = ["setgroup", "groupsetting", "gcset", "gcsetting", "groupconfig", "welcome", "leave", "detect", "antidelete", "antilink", "antibot", "antitoxic", "nsfw", "mute", "setwelcome", "setleave", "autolevelup", "levelup", "autolevel", "lvlup", "level"];
+        const allCmds = [
+          "setgroup",
+          "groupsetting",
+          "gcset",
+          "gcsetting",
+          "groupconfig",
+          "welcome",
+          "leave",
+          "detect",
+          "antidelete",
+          "antilink",
+          "antibot",
+          "antitoxic",
+          "nsfw",
+          "mute",
+          "setwelcome",
+          "setleave",
+          "autolevelup",
+          "levelup",
+          "autolevel",
+          "lvlup",
+          "level"
+        ];
         if (allCmds.some(a => firstWord.endsWith(a))) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
-      if (cmd === "setwelcome" || cmd === "welcome" && flags.text) {
+      if (cmd === "setwelcome" || (cmd === "welcome" && flags.text)) {
         const customText = flags.text || cleanPrompt;
         if (!customText) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -201,11 +242,14 @@ Silakan masukkan template pesan sambutan untuk member baru.
         groupData.welcome = customText;
         if (typeof db.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *S E T  W E L C O M E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan sambutan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`, {
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          `–  *S E T  W E L C O M E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan sambutan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
-      if (cmd === "setleave" || cmd === "leave" && flags.text) {
+      if (cmd === "setleave" || (cmd === "leave" && flags.text)) {
         const customText = flags.text || cleanPrompt;
         if (!customText) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -225,12 +269,17 @@ Silakan masukkan template pesan perpisahan member keluar.
         groupData.leave = customText;
         if (typeof db.write === "function") db.write(app.db);
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *S E T  L E A V E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan perpisahan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`, {
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          `–  *S E T  L E A V E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan perpisahan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (flags.help) {
-        const allKeys = Object.keys(GROUP_FEATURES).map(k => `\`${k}\``).join(", ");
+        const allKeys = Object.keys(GROUP_FEATURES)
+          .map(k => `\`${k}\``)
+          .join(", ");
         return ctx.reply(`–  *S E T  G R O U P*
 
 Silakan tentukan pengaturan fitur atau proteksi otomatisasi grup.
@@ -246,7 +295,8 @@ Silakan tentukan pengaturan fitur atau proteksi otomatisasi grup.
 ${allKeys}`);
       }
       const directKey = findFeatureKey(cmd);
-      const isMenuCall = freeTokens.length === 0 && !flags.key && !directKey || Boolean(flags.list);
+      const isMenuCall =
+        (freeTokens.length === 0 && !flags.key && !directKey) || Boolean(flags.list);
       if (isMenuCall) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         let groupMetadata = {};
@@ -281,7 +331,10 @@ ${allKeys}`);
             users: `${(groupMetadata.participants || []).length || 1}`,
             u_title: "Active Entities",
             desc_title: "Core mission",
-            desc: (groupMetadata.desc || "Keamanan dan manajemen otomatis grup WhatsApp.").slice(0, 160),
+            desc: (groupMetadata.desc || "Keamanan dan manajemen otomatis grup WhatsApp.").slice(
+              0,
+              160
+            ),
             tag_a: groupData.antilink ? "ANTI_LINK" : "NO_ADS",
             tag_b: groupData.autolevelup !== false ? "LEVELUP_ON" : "PRO_VIBES",
             tag_c: groupData.welcome ? "WELCOME_ON" : "CLEAN_JOIN",
@@ -301,15 +354,17 @@ ${allKeys}`);
             file_count: "124",
             avatar: groupPic
           };
-          const {
-            data
-          } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/grup/v1`, groupPayload, {
-            responseType: "arraybuffer",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            timeout: 2e4
-          });
+          const { data } = await axios.post(
+            `${app.config?.api?.wudysoft}/api/maker/grup/v1`,
+            groupPayload,
+            {
+              responseType: "arraybuffer",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              timeout: 2e4
+            }
+          );
           if (data) mediaOutput = Buffer.from(data);
         } catch (_) {}
         let featureStatusText = "";
@@ -317,7 +372,7 @@ ${allKeys}`);
           const val = groupData[item.key];
           const isCustom = typeof val === "string";
           const isActive = item.key === "autolevelup" ? val !== false : Boolean(val);
-          const badge = isActive ? isCustom ? "🟢 [CUSTOM]" : "🟢 [ON]" : "🔴 [OFF]";
+          const badge = isActive ? (isCustom ? "🟢 [CUSTOM]" : "🟢 [ON]") : "🔴 [OFF]";
           featureStatusText += `│  ◦  ${item.name} : ${badge}\n`;
         }
         const bodyText = `–  *G R O U P  S E T T I N G S*
@@ -334,7 +389,10 @@ ${featureStatusText.trimEnd()}
 
 Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
         const actionRows = Object.entries(GROUP_FEATURES).map(([k, item]) => {
-          const isActive = item.key === "autolevelup" ? groupData[item.key] !== false : Boolean(groupData[item.key]);
+          const isActive =
+            item.key === "autolevelup"
+              ? groupData[item.key] !== false
+              : Boolean(groupData[item.key]);
           const nextAction = isActive ? "off" : "on";
           return {
             title: `${isActive ? "🟢" : "🔴"} ${item.name}`,
@@ -342,17 +400,21 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
             description: `Status: ${isActive ? "Aktif (ON)" : "Nonaktif (OFF)"} • Klik untuk ubah`
           };
         });
-        const listSections = [{
-          title: "🛡️ PENGATURAN OTOMASI & KEAMANAN",
-          rows: actionRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚙️ BUKA PANEL FITUR GRUP",
-            sections: listSections
-          })
-        }];
+        const listSections = [
+          {
+            title: "🛡️ PENGATURAN OTOMASI & KEAMANAN",
+            rows: actionRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚙️ BUKA PANEL FITUR GRUP",
+              sections: listSections
+            })
+          }
+        ];
         const options = {
           image: mediaOutput,
           params: {
@@ -395,20 +457,30 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
       if (directKey) {
         targetKey = directKey;
         if (targetVal === null) {
-          const current = targetKey === "autolevelup" ? groupData[targetKey] !== false : Boolean(groupData[targetKey]);
+          const current =
+            targetKey === "autolevelup"
+              ? groupData[targetKey] !== false
+              : Boolean(groupData[targetKey]);
           targetVal = !current;
         }
       } else {
         targetKey = targetKey || findFeatureKey(freeTokens[0] || "");
         if (targetKey && targetVal === null) {
-          const current = targetKey === "autolevelup" ? groupData[targetKey] !== false : Boolean(groupData[targetKey]);
+          const current =
+            targetKey === "autolevelup"
+              ? groupData[targetKey] !== false
+              : Boolean(groupData[targetKey]);
           targetVal = !current;
         }
       }
       if (!targetKey || !GROUP_FEATURES[targetKey]) {
-        const listKeys = Object.keys(GROUP_FEATURES).map(k => `\`${k}\``).join(", ");
+        const listKeys = Object.keys(GROUP_FEATURES)
+          .map(k => `\`${k}\``)
+          .join(", ");
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`–  *S E T  G R O U P*\n\nFitur pengaturan tidak ditemukan.\n\n┌  ◦  *Pilihan* : ${listKeys}\n└  ◦  *Example* : ${prefix}autolevelup on atau ${prefix}welcome on`);
+        return ctx.reply(
+          `–  *S E T  G R O U P*\n\nFitur pengaturan tidak ditemukan.\n\n┌  ◦  *Pilihan* : ${listKeys}\n└  ◦  *Example* : ${prefix}autolevelup on atau ${prefix}welcome on`
+        );
       }
       const item = GROUP_FEATURES[targetKey];
       groupData[item.key] = targetVal;
@@ -422,11 +494,15 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
 └  ◦  *Fungsi* : ${item.desc}
 
 Pengaturan fitur grup berhasil diperbarui.`;
-      return sock.sendMessage(ctx.id, {
-        text: successText
-      }, {
-        quoted: quotedMsg
-      });
+      return sock.sendMessage(
+        ctx.id,
+        {
+          text: successText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
     } catch (err) {
       console.error("[SetGroup Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");

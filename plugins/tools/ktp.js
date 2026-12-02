@@ -1,11 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/ktp/v1`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
@@ -52,7 +48,10 @@ function parseKtpFlags(input = "") {
     if (["photo", "foto", "img", "image"].includes(key)) key = "photo";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (!isNaN(rawVal) && rawVal.trim() !== "" && ["model"].includes(key)) {
@@ -83,12 +82,25 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const {
-        flags,
-        cleanText
-      } = parseKtpFlags(rawQuery);
+      const { flags, cleanText } = parseKtpFlags(rawQuery);
       if (flags.help) {
-        const helpText = `– *K T P  M A K E R*\n\n` + `┌ ◦ *Usage* : ${prefix}ktp <nama / @user>\n` + `│ ◦ *Quoted* : Balas foto dengan ${prefix}ktp <nama>\n` + `└ ◦ *Function* : Membuat replika identitas KTP Indonesia\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Basic* : ${prefix}ktp Joko Widodo\n` + `│ ◦ *Model* : ${prefix}ktp Budi Santoso --model 2\n` + `└ ◦ *Custom* : ${prefix}ktp --nama "Budi" --nik "3374..." --model 1\n\n` + `– *O P T I O N S*\n\n` + `┌ ◦ *--model* : 1 s/d 4\n` + `│ ◦ *--provinsi* : Nama provinsi\n` + `│ ◦ *--kabupaten* : Nama kota/kabupaten\n` + `│ ◦ *--ttl* : Tempat, tanggal lahir\n` + `│ ◦ *--gender* : Laki-laki / Perempuan\n` + `└ ◦ *--alamat* : Alamat lengkap\n\n` + `${footer}`;
+        const helpText =
+          `– *K T P  M A K E R*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}ktp <nama / @user>\n` +
+          `│ ◦ *Quoted* : Balas foto dengan ${prefix}ktp <nama>\n` +
+          `└ ◦ *Function* : Membuat replika identitas KTP Indonesia\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Basic* : ${prefix}ktp Joko Widodo\n` +
+          `│ ◦ *Model* : ${prefix}ktp Budi Santoso --model 2\n` +
+          `└ ◦ *Custom* : ${prefix}ktp --nama "Budi" --nik "3374..." --model 1\n\n` +
+          `– *O P T I O N S*\n\n` +
+          `┌ ◦ *--model* : 1 s/d 4\n` +
+          `│ ◦ *--provinsi* : Nama provinsi\n` +
+          `│ ◦ *--kabupaten* : Nama kota/kabupaten\n` +
+          `│ ◦ *--ttl* : Tempat, tanggal lahir\n` +
+          `│ ◦ *--gender* : Laki-laki / Perempuan\n` +
+          `└ ◦ *--alamat* : Alamat lengkap\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -97,7 +109,10 @@ export default {
       if (!photoUrl && urlMatch) {
         photoUrl = urlMatch[0];
       }
-      const hasMedia = ctx.isMedia || ctx.quoted?.isMedia || Boolean(ctx.msg?.imageMessage || ctx.quoted?.msg?.imageMessage);
+      const hasMedia =
+        ctx.isMedia ||
+        ctx.quoted?.isMedia ||
+        Boolean(ctx.msg?.imageMessage || ctx.quoted?.msg?.imageMessage);
       if (!photoUrl && hasMedia) {
         let buffer = null;
         if (typeof ctx.download === "function") {
@@ -125,8 +140,14 @@ export default {
           photoUrl = DEFAULT_AVATAR;
         }
       }
-      const fallbackName = (typeof ctx.getName === "function" ? ctx.getName(targetJid) : null) || ctx.pushname || "Warga Negara";
-      const cleanInputName = cleanText.replace(/https?:\/\/[^\s]+/gi, "").replace(/@\d+/g, "").trim();
+      const fallbackName =
+        (typeof ctx.getName === "function" ? ctx.getName(targetJid) : null) ||
+        ctx.pushname ||
+        "Warga Negara";
+      const cleanInputName = cleanText
+        .replace(/https?:\/\/[^\s]+/gi, "")
+        .replace(/@\d+/g, "")
+        .trim();
       const nama = flags.nama || cleanInputName || fallbackName;
       const modelNum = Math.min(Math.max(Number(flags.model) || 1, 1), 4);
       const signName = flags.sign || nama.split(" ")[0] || "TandaTangan";
@@ -173,35 +194,55 @@ export default {
       const ktpBuffer = Buffer.from(imgRes.data);
       if (!ktpBuffer || ktpBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memproses gambar\n` + `└ ◦ *Info* : Berkas gambar KTP kosong atau server gagal merender.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal memproses gambar\n` +
+            `└ ◦ *Info* : Berkas gambar KTP kosong atau server gagal merender.\n\n` +
+            `${footer}`
+        );
       }
-      const caption = `– *K T P  M A K E R*\n\n` + `┌ ◦ *NIK* : ${ktpPayload.nik}\n` + `│ ◦ *Name* : ${ktpPayload.nama}\n` + `│ ◦ *TTL* : ${ktpPayload.ttl}\n` + `│ ◦ *Address* : ${ktpPayload.alamat} (RT ${ktpPayload.rt})\n` + `│ ◦ *Region* : ${ktpPayload.kabupaten}, ${ktpPayload.provinsi}\n` + `└ ◦ *Template* : Model ${modelNum}\n\n` + `${footer}`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Salin NIK",
-          id: "copy_nik",
-          copy_code: ktpPayload.nik
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: `Coba Model ${modelNum === 4 ? 1 : modelNum + 1}`,
-          id: `${prefix}ktp --nama "${ktpPayload.nama}" --model ${modelNum === 4 ? 1 : modelNum + 1}`
-        })
-      }];
+      const caption =
+        `– *K T P  M A K E R*\n\n` +
+        `┌ ◦ *NIK* : ${ktpPayload.nik}\n` +
+        `│ ◦ *Name* : ${ktpPayload.nama}\n` +
+        `│ ◦ *TTL* : ${ktpPayload.ttl}\n` +
+        `│ ◦ *Address* : ${ktpPayload.alamat} (RT ${ktpPayload.rt})\n` +
+        `│ ◦ *Region* : ${ktpPayload.kabupaten}, ${ktpPayload.provinsi}\n` +
+        `└ ◦ *Template* : Model ${modelNum}\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Salin NIK",
+            id: "copy_nik",
+            copy_code: ktpPayload.nik
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: `Coba Model ${modelNum === 4 ? 1 : modelNum + 1}`,
+            id: `${prefix}ktp --nama "${ktpPayload.nama}" --model ${modelNum === 4 ? 1 : modelNum + 1}`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(caption, `${botName} • Identity Maker`, buttons, {
           image: ktpBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: ktpBuffer,
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: ktpBuffer,
+            caption: caption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -210,11 +251,19 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "ktp"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "ktp"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/juragan-film`,
   TIMEOUT: 6e4,
@@ -23,7 +21,10 @@ function parseFlags(input = "") {
     if (["home", "h", "latest", "l"].includes(key)) key = "home";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,7 +57,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["juraganfilm", "juragan", "jfilm", "jf", "nontonfilm"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["juraganfilm", "juragan", "jfilm", "jf", "nontonfilm"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -65,10 +70,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • JuraganFilm`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *J U R A G A N  F I L M*
 
@@ -93,9 +95,7 @@ Layanan katalog dan streaming Film Layar Lebar & Serial TV Subtitle Indonesia.
         if (cached) {
           item = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
+          const { data } = await axios.get(CONFIG.API_URL, {
             params: {
               action: "detail",
               url: targetUrl
@@ -104,7 +104,9 @@ Layanan katalog dan streaming Film Layar Lebar & Serial TV Subtitle Indonesia.
           });
           if (!data?.status || !data?.result || typeof data.result === "string") {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(`❌ Gagal: ${typeof data?.result === "string" ? data.result : "Film tidak ditemukan."}`);
+            return ctx.reply(
+              `❌ Gagal: ${typeof data?.result === "string" ? data.result : "Film tidak ditemukan."}`
+            );
           }
           item = data.result;
           juraganCache.set(targetUrl, item);
@@ -133,10 +135,12 @@ Layanan katalog dan streaming Film Layar Lebar & Serial TV Subtitle Indonesia.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 PILIH EPISODE LAIN",
-              sections: [{
-                title: `DAFTAR EPISODE (${episodes.length} Total)`,
-                rows: epRows
-              }]
+              sections: [
+                {
+                  title: `DAFTAR EPISODE (${episodes.length} Total)`,
+                  rows: epRows
+                }
+              ]
             })
           });
         }
@@ -153,7 +157,7 @@ Layanan katalog dan streaming Film Layar Lebar & Serial TV Subtitle Indonesia.
 └  ◦  *Pemeran* : ${cast}
 
 –  *S I N O P S I S*
-${item.synopsis ? item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + "..." : item.synopsis : "Tidak ada ringkasan cerita."}
+${item.synopsis ? (item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + "..." : item.synopsis) : "Tidak ada ringkasan cerita."}
 
 ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung menonton!" : ""}`;
         const posterImage = item.poster || null;
@@ -163,23 +167,27 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.home) {
         const page = Number(flags.page) || 1;
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "home",
             page: page
@@ -191,7 +199,11 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Gagal memuat katalog beranda film.");
         }
-        const movieList = homeData.latest_movie || homeData.box_office || Object.values(homeData).find(val => Array.isArray(val) && val.length > 0) || [];
+        const movieList =
+          homeData.latest_movie ||
+          homeData.box_office ||
+          Object.values(homeData).find(val => Array.isArray(val) && val.length > 0) ||
+          [];
         if (movieList.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Tidak ada film yang ditemukan.");
@@ -201,16 +213,20 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
           id: `${prefix}juraganfilm -d ${m.link || m.url}`,
           description: `⭐ ${m.rating || "-"} | ${m.quality || "HD"} | ${m.year || "-"} | ${m.type || "Movie"}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎬 PILIH FILM TERBARU",
-            sections: [{
-              title: `🔥 KATALOG TERBARU (Halaman ${page})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🎬 PILIH FILM TERBARU",
+              sections: [
+                {
+                  title: `🔥 KATALOG TERBARU (Halaman ${page})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -238,14 +254,20 @@ Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan 
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topPoster ? {
-              url: topPoster
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topPoster
+                ? {
+                    url: topPoster
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -253,12 +275,12 @@ Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan 
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}juraganfilm avatar\``);
+        return ctx.reply(
+          `❌ Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}juraganfilm avatar\``
+        );
       }
       const page = Number(flags.page) || 1;
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: querySearch,
@@ -276,16 +298,20 @@ Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan 
         id: `${prefix}juraganfilm -d ${item.link || item.url}`,
         description: `⭐ ${item.rating || "-"} | ${item.quality || "HD"} | ${item.year || "-"} | ${item.type || "Movie"}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -317,14 +343,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topPoster ? {
-            url: topPoster
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topPoster
+              ? {
+                  url: topPoster
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -333,7 +365,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || parsed.result || errMsg;
         } catch {}
       }

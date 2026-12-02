@@ -2,12 +2,8 @@ import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import chalk from "chalk";
-import {
-  decodeJid
-} from "../../core/serialize.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { decodeJid } from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
@@ -82,7 +78,8 @@ async function getActiveGroupsFromCache(sock) {
 export default {
   name: "fixsession",
   aliases: ["resync", "clearsession", "fixgroup", "rekeysession", "fixgc"],
-  description: "Deep Handshake & Reset Sender-Key khusus untuk grup yang error / pesan menunggu (Index Memory Mode).",
+  description:
+    "Deep Handshake & Reset Sender-Key khusus untuk grup yang error / pesan menunggu (Index Memory Mode).",
   category: "Owner",
   owner: true,
   example: ".fixsession (langsung di grup) | .fixsession all",
@@ -111,9 +108,11 @@ export default {
               text: `_🔄 Resyncing session keys (Index Mode)... [${Date.now()}]_`
             });
             if (handshakeMsg?.key) {
-              await sock.sendMessage(cleanId, {
-                delete: handshakeMsg.key
-              }).catch(() => {});
+              await sock
+                .sendMessage(cleanId, {
+                  delete: handshakeMsg.key
+                })
+                .catch(() => {});
             }
           } catch (_) {
             await sock.sendPresenceUpdate("paused", cleanId).catch(() => {});
@@ -128,18 +127,34 @@ export default {
           return false;
         }
       };
-      if (ctx.isGroup && (!argsText || argsText.toLowerCase() === "here" || argsText.toLowerCase() === "gc")) {
+      if (
+        ctx.isGroup &&
+        (!argsText || argsText.toLowerCase() === "here" || argsText.toLowerCase() === "gc")
+      ) {
         const result = await recoverGroupDeep(ctx.chat);
         if (result?.success) {
           if (typeof ctx.react === "function") await ctx.react("✨");
-          return ctx.reply(`–  *G R O U P  S E S S I O N  F I X E D*\n\n` + `Sesi enkripsi grup ini berhasil diperbaiki via index memori!\n\n` + `┌  ◦  *Nama Grup* : ${result.meta?.subject || "Grup"}\n` + `│  ◦  *JID Grup* : \`${ctx.chat}\`\n` + `│  ◦  *Total Member* : ${result.meta?.participants?.length || 0} Anggota\n` + `│  ◦  *Index Kunci Dibersihkan* : ${result.clearedKeys} Entri\n` + `└  ◦  *Status SKDM* : Fresh Re-keyed (Normal 🟢)\n\n` + `_Pesan yang macet / "Waiting for this message" kini sudah ditata ulang._`);
+          return ctx.reply(
+            `–  *G R O U P  S E S S I O N  F I X E D*\n\n` +
+              `Sesi enkripsi grup ini berhasil diperbaiki via index memori!\n\n` +
+              `┌  ◦  *Nama Grup* : ${result.meta?.subject || "Grup"}\n` +
+              `│  ◦  *JID Grup* : \`${ctx.chat}\`\n` +
+              `│  ◦  *Total Member* : ${result.meta?.participants?.length || 0} Anggota\n` +
+              `│  ◦  *Index Kunci Dibersihkan* : ${result.clearedKeys} Entri\n` +
+              `└  ◦  *Status SKDM* : Fresh Re-keyed (Normal 🟢)\n\n` +
+              `_Pesan yang macet / "Waiting for this message" kini sudah ditata ulang._`
+          );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung.");
+          return ctx.reply(
+            "❌ Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung."
+          );
         }
       }
       if (argsText.toLowerCase() === "all" || argsText.toLowerCase() === "semua") {
-        await ctx.reply("🔄 *Memproses perbaikan sesi untuk seluruh grup (Index Mode)...*\nMohon tunggu sejenak.");
+        await ctx.reply(
+          "🔄 *Memproses perbaikan sesi untuk seluruh grup (Index Mode)...*\nMohon tunggu sejenak."
+        );
         const participatingGroups = await getActiveGroupsFromCache(sock);
         const groupKeys = Array.from(participatingGroups.keys());
         if (!groupKeys.length) {
@@ -160,7 +175,15 @@ export default {
           await new Promise(r => setTimeout(r, 400));
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *A L L  G R O U P S  R E C O V E R E D*\n\n` + `Sesi seluruh grup WhatsApp berhasil diperbarui lewat index memori.\n\n` + `┌  ◦  *Total Grup* : ${groupKeys.length}\n` + `│  ◦  *Sukses* : ${successCount} Grup\n` + `│  ◦  *Gagal / Keluar* : ${failCount}\n` + `└  ◦  *Index Kunci Direset* : ${totalClearedIndex} Entri RAM\n\n` + `_Kunci baru telah didistribusikan ke WhatsApp Server. Semua grup dapat digunakan kembali._`);
+        return ctx.reply(
+          `–  *A L L  G R O U P S  R E C O V E R E D*\n\n` +
+            `Sesi seluruh grup WhatsApp berhasil diperbarui lewat index memori.\n\n` +
+            `┌  ◦  *Total Grup* : ${groupKeys.length}\n` +
+            `│  ◦  *Sukses* : ${successCount} Grup\n` +
+            `│  ◦  *Gagal / Keluar* : ${failCount}\n` +
+            `└  ◦  *Index Kunci Direset* : ${totalClearedIndex} Entri RAM\n\n` +
+            `_Kunci baru telah didistribusikan ke WhatsApp Server. Semua grup dapat digunakan kembali._`
+        );
       }
       let targetJid = null;
       if (argsText.endsWith("@g.us")) {
@@ -178,10 +201,18 @@ export default {
         const res = await recoverGroupDeep(targetJid);
         if (res?.success) {
           if (typeof ctx.react === "function") await ctx.react("✨");
-          return ctx.reply(`–  *G R O U P  S E S S I O N  F I X E D*\n\n` + `┌  ◦  *JID Grup* : \`${targetJid}\`\n` + `│  ◦  *Nama Grup* : ${res.meta?.subject || "Grup"}\n` + `│  ◦  *Index Kunci Direset* : ${res.clearedKeys} Entri\n` + `└  ◦  *Status* : Normal & Sinkron 🟢`);
+          return ctx.reply(
+            `–  *G R O U P  S E S S I O N  F I X E D*\n\n` +
+              `┌  ◦  *JID Grup* : \`${targetJid}\`\n` +
+              `│  ◦  *Nama Grup* : ${res.meta?.subject || "Grup"}\n` +
+              `│  ◦  *Index Kunci Direset* : ${res.clearedKeys} Entri\n` +
+              `└  ◦  *Status* : Normal & Sinkron 🟢`
+          );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`);
+          return ctx.reply(
+            `❌ Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`
+          );
         }
       }
       const participatingGroups = await getActiveGroupsFromCache(sock);
@@ -190,14 +221,18 @@ export default {
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Bot saat ini tidak berada di grup manapun.");
       }
-      const sections = [{
-        title: "⚡ RECOVERY MASSAL",
-        rows: [{
-          title: "⚡ PERBAIKI SEMUA GRUP SEKALIGUS",
-          description: `Reset kunci enkripsi untuk seluruh (${activeGroupEntries.length}) grup`,
-          id: `${prefix}fixsession all`
-        }]
-      }];
+      const sections = [
+        {
+          title: "⚡ RECOVERY MASSAL",
+          rows: [
+            {
+              title: "⚡ PERBAIKI SEMUA GRUP SEKALIGUS",
+              description: `Reset kunci enkripsi untuk seluruh (${activeGroupEntries.length}) grup`,
+              id: `${prefix}fixsession all`
+            }
+          ]
+        }
+      ];
       const groupRows = activeGroupEntries.slice(0, 30).map(([jid, meta]) => {
         const name = meta?.subject || `Grup (${jid.split("@")[0].slice(-5)})`;
         const memberCount = meta?.participants?.length || meta?.size || 0;
@@ -217,13 +252,15 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
 
 ┌  ◦  *Total Grup Aktif* : ${activeGroupEntries.length} Grup
 └  ◦  *Target* : Pilih salah satu grup atau perbaiki semua`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🔧 PILIH GRUP TARGET",
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🔧 PILIH GRUP TARGET",
+            sections: sections
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -238,9 +275,12 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await ctx.reply(`${bodyText}\n\nKetik:\n• \`${prefix}fixsession all\` (Semua Grup)\n• \`${prefix}fixsession <JID_GRUP>\` (Spesifik)`, {
-          quoted: quotedMsg
-        });
+        await ctx.reply(
+          `${bodyText}\n\nKetik:\n• \`${prefix}fixsession all\` (Semua Grup)\n• \`${prefix}fixsession <JID_GRUP>\` (Spesifik)`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {

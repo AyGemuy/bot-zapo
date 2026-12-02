@@ -1,39 +1,41 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(text) {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+([^-][^\s]*|\"[^\"]*\"|'[^']*'))?/g;
-  let cleanText = text.replace(flagRegex, (match, key, val) => {
-    if (val === undefined) {
-      flags[key] = true;
-    } else {
-      let cleanVal = val.trim();
-      if (cleanVal.startsWith('"') && cleanVal.endsWith('"') || cleanVal.startsWith("'") && cleanVal.endsWith("'")) {
-        cleanVal = cleanVal.slice(1, -1);
-      }
-      if (!isNaN(cleanVal) && cleanVal !== "") {
-        flags[key] = Number(cleanVal);
-      } else if (cleanVal.toLowerCase() === "true") {
+  let cleanText = text
+    .replace(flagRegex, (match, key, val) => {
+      if (val === undefined) {
         flags[key] = true;
-      } else if (cleanVal.toLowerCase() === "false") {
-        flags[key] = false;
       } else {
-        flags[key] = cleanVal;
+        let cleanVal = val.trim();
+        if (
+          (cleanVal.startsWith('"') && cleanVal.endsWith('"')) ||
+          (cleanVal.startsWith("'") && cleanVal.endsWith("'"))
+        ) {
+          cleanVal = cleanVal.slice(1, -1);
+        }
+        if (!isNaN(cleanVal) && cleanVal !== "") {
+          flags[key] = Number(cleanVal);
+        } else if (cleanVal.toLowerCase() === "true") {
+          flags[key] = true;
+        } else if (cleanVal.toLowerCase() === "false") {
+          flags[key] = false;
+        } else {
+          flags[key] = cleanVal;
+        }
       }
-    }
-    return "";
-  }).trim();
+      return "";
+    })
+    .trim();
   return {
     prompt: cleanText.replace(/\s+/g, " "),
     flags: flags
@@ -45,7 +47,8 @@ export default {
   description: "AI Generator & Multi-Tool Image Editor menggunakan Pixnova AI (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• T2I: pixnova a cute cat wearing sunglasses\n• I2I: Reply foto dengan caption pixnova remove hat\n• Auto I2I: Reply foto dengan caption pixnova - --tool photo2anime",
+  example:
+    "• T2I: pixnova a cute cat wearing sunglasses\n• I2I: Reply foto dengan caption pixnova remove hat\n• Auto I2I: Reply foto dengan caption pixnova - --tool photo2anime",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -81,10 +84,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
         });
       }
       await ctx.react("⏳");
-      const {
-        prompt: rawPrompt,
-        flags
-      } = parseFlags(text);
+      const { prompt: rawPrompt, flags } = parseFlags(text);
       let isI2I = false;
       let imageUrl = null;
       if (isMedia) {
@@ -96,7 +96,9 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
@@ -104,15 +106,17 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       delete flags.tool;
       if (!imageUrl && selectedTool !== "text2image" && selectedTool !== "ai-body") {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`);
+        return ctx.reply(
+          `❌ Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`
+        );
       }
       const finalPrompt = rawPrompt || "-";
       const body = {
         prompt: finalPrompt,
         tool: selectedTool,
-        ...imageUrl && {
+        ...(imageUrl && {
           imageUrl: imageUrl
-        },
+        }),
         ...flags
       };
       const response = await axios.post(`${app.config?.api?.wudysoft}/api/ai/pixnova/v1`, body, {
@@ -125,7 +129,9 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       const resData = response.data;
       if (!resData?.success || !resData?.result) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`
+        );
       }
       const resultUrl = resData.result;
       const imgRes = await axios.get(resultUrl, {
@@ -134,7 +140,10 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       });
       const imageBuffer = Buffer.from(imgRes.data);
       const mode = isI2I ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
-      const appliedFlags = Object.keys(flags).length > 0 ? `\n│  ◦  *Custom Flags* : \`${JSON.stringify(flags)}\`` : "";
+      const appliedFlags =
+        Object.keys(flags).length > 0
+          ? `\n│  ◦  *Custom Flags* : \`${JSON.stringify(flags)}\``
+          : "";
       const caption = `–  *P I X N O V A  A I*
 
 Proses olah visual berhasil diselesaikan.
@@ -146,12 +155,16 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[Pixnova AI Error]:", error?.message || error);
@@ -159,7 +172,10 @@ Proses olah visual berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

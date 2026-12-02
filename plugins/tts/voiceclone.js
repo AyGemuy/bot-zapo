@@ -9,7 +9,8 @@ const CONFIG = {
   DEFAULT_VOICE_ID: "af_heart",
   DEFAULT_VOICE_NAME: "Heart (US Female)",
   TIMEOUT: 90000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 6
 };
 
@@ -43,7 +44,8 @@ function saveDB() {
 function parseFlags(rawStr = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(rawStr)) !== null) {
@@ -61,7 +63,10 @@ function parseFlags(rawStr = "") {
       if (["quota", "usage", "kuota"].includes(key)) key = "quota";
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -72,7 +77,9 @@ function parseFlags(rawStr = "") {
       flags[key] = val;
     }
 
-    const cleanText = rawStr.replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "").trim();
+    const cleanText = rawStr
+      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
+      .trim();
     return { flags, cleanText };
   } catch (err) {
     console.error("[TTSv63 parseFlags Error]:", err?.message || err);
@@ -82,16 +89,20 @@ function parseFlags(rawStr = "") {
 
 async function requestVoiceCloneAPI(action, payload = {}) {
   try {
-    const { data } = await axios.post(CONFIG.API_URL, {
-      action: action,
-      ...payload
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const { data } = await axios.post(
+      CONFIG.API_URL,
+      {
+        action: action,
+        ...payload
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
 
     if (!data?.status) {
       throw new Error(data?.error || data?.result?.error || "Gagal memproses permintaan audio.");
@@ -112,11 +123,15 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
       } catch (_) {}
     }
 
-    await sock.sendMessage(targetJid, {
-      audio: { url: audioUrl },
-      mimetype: "audio/mp4",
-      ptt: true
-    }, { quoted: quotedMsg });
+    await sock.sendMessage(
+      targetJid,
+      {
+        audio: { url: audioUrl },
+        mimetype: "audio/mp4",
+        ptt: true
+      },
+      { quoted: quotedMsg }
+    );
   } catch (err) {
     console.error("[TTSv63 sendAudioResponse Error]:", err?.message || err);
     throw err;
@@ -137,7 +152,8 @@ export default {
     const botFooter = `${botName} • VoiceClone TTS v63`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
 
     try {
       initDB(senderId, ctx.pushName);
@@ -154,11 +170,13 @@ export default {
           delete app.db.voiceclone[senderId];
           saveDB();
         }
-        return ctx.reply(`– *V O I C E C L O N E  v 6 3*\n\n` +
-          `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
-          `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME} (\`${CONFIG.DEFAULT_VOICE_ID}\`)\n` +
-          `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv63 --list\` untuk melihat daftar model suara natural.\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *V O I C E C L O N E  v 6 3*\n\n` +
+            `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME} (\`${CONFIG.DEFAULT_VOICE_ID}\`)\n` +
+            `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv63 --list\` untuk melihat daftar model suara natural.\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 2. Info Status & Kuota Pengguna
@@ -176,16 +194,20 @@ export default {
 
         const activeId = userSession.voice_id || CONFIG.DEFAULT_VOICE_ID;
         const activeName = userSession.voice_name || CONFIG.DEFAULT_VOICE_NAME;
-        const remMinutes = usageData?.result?.remaining_minutes ?? userSession.remaining_minutes ?? 0.5;
+        const remMinutes =
+          usageData?.result?.remaining_minutes ?? userSession.remaining_minutes ?? 0.5;
 
-        return ctx.reply(`– *V O I C E C L O N E  I N F O*\n\n` +
-          `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
-          `│ ◦ *Suara Aktif* : ${activeName}\n` +
-          `│ ◦ *Voice ID* : \`${activeId}\`\n` +
-          `│ ◦ *Kecepatan* : ${userSession.speed || 1}x\n` +
-          `└ ◦ *Sisa Kuota* : ±${Number(remMinutes).toFixed(2)} Menit (Auto-Renew)\n\n` +
-          `_Ketik \`${prefix}ttsv63 <teks>\` untuk mulai berbicara._\n\n` +
-          `${botFooter}`, { mentions: [senderId] });
+        return ctx.reply(
+          `– *V O I C E C L O N E  I N F O*\n\n` +
+            `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Suara Aktif* : ${activeName}\n` +
+            `│ ◦ *Voice ID* : \`${activeId}\`\n` +
+            `│ ◦ *Kecepatan* : ${userSession.speed || 1}x\n` +
+            `└ ◦ *Sisa Kuota* : ±${Number(remMinutes).toFixed(2)} Menit (Auto-Renew)\n\n` +
+            `_Ketik \`${prefix}ttsv63 <teks>\` untuk mulai berbicara._\n\n` +
+            `${botFooter}`,
+          { mentions: [senderId] }
+        );
       }
 
       // 3. Simpan Preset Suara Pengguna
@@ -199,18 +221,31 @@ export default {
         saveDB();
 
         await ctx.react("✅");
-        return ctx.reply(`– *V O I C E C L O N E  P R E S E T*\n\n` +
-          `┌ ◦ *Model Suara* : ${voiceName}\n` +
-          `│ ◦ *Voice ID* : \`${voiceId}\`\n` +
-          `└ ◦ *Status* : Tersimpan sebagai suara default Anda.\n\n` +
-          `_Ketik \`${prefix}ttsv63 <teks>\` untuk berbicara dengan suara ini._\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *V O I C E C L O N E  P R E S E T*\n\n` +
+            `┌ ◦ *Model Suara* : ${voiceName}\n` +
+            `│ ◦ *Voice ID* : \`${voiceId}\`\n` +
+            `└ ◦ *Status* : Tersimpan sebagai suara default Anda.\n\n` +
+            `_Ketik \`${prefix}ttsv63 <teks>\` untuk berbicara dengan suara ini._\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 4. Daftar & Pencarian Suara (Search & List)
-      if (flags.list || flags.search || rawText.startsWith("--list") || rawText.startsWith("--search") || flags.page) {
+      if (
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        rawText.startsWith("--search") ||
+        flags.page
+      ) {
         await ctx.react("🔍");
-        const searchQuery = typeof flags.search === "string" ? flags.search : (typeof flags.list === "string" ? flags.list : cleanText);
+        const searchQuery =
+          typeof flags.search === "string"
+            ? flags.search
+            : typeof flags.list === "string"
+              ? flags.list
+              : cleanText;
 
         const voiceData = await requestVoiceCloneAPI("voice_list", {
           state: userSession.state || undefined,
@@ -228,17 +263,22 @@ export default {
         const voices = voiceData?.result?.voices || [];
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "all"}".`);
+          return ctx.reply(
+            `❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "all"}".`
+          );
         }
 
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(voices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = voices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = voices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
 
         const rows = pageItems.map((v, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
           const vName = (v.name || v.id).slice(0, 24);
-          const accent = v.accent ? `${v.accent.toUpperCase()}` : (v.language || "EN");
+          const accent = v.accent ? `${v.accent.toUpperCase()}` : v.language || "EN";
           const gender = v.gender ? v.gender.charAt(0).toUpperCase() + v.gender.slice(1) : "Voice";
 
           return {
@@ -248,16 +288,20 @@ export default {
           };
         });
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR SUARA KOKORO (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR SUARA KOKORO (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const baseCmd = `${prefix}ttsv63 ${searchQuery && searchQuery !== "true" ? `--search "${searchQuery}"` : "--list"}`;
         if (page > 1) {
@@ -279,7 +323,8 @@ export default {
           });
         }
 
-        const bodyList = `– *V O I C E C L O N E  L I B R A R Y*\n\n` +
+        const bodyList =
+          `– *V O I C E C L O N E  L I B R A R Y*\n\n` +
           `┌ ◦ *Total Model* : ${voices.length} Suara Alami\n` +
           `│ ◦ *Halaman* : ${page} dari ${totalPages}\n` +
           (searchQuery && searchQuery !== "true" ? `│ ◦ *Pencarian* : "${searchQuery}"\n` : "") +
@@ -308,7 +353,8 @@ export default {
         const activeId = userSession.voice_id || CONFIG.DEFAULT_VOICE_ID;
         const activeName = userSession.voice_name || CONFIG.DEFAULT_VOICE_NAME;
 
-        const guideText = `– *V O I C E C L O N E  T T S  v 6 3*\n\n` +
+        const guideText =
+          `– *V O I C E C L O N E  T T S  v 6 3*\n\n` +
           `┌ ◦ *Suara Aktif* : ${activeName}\n` +
           `│ ◦ *Voice ID* : \`${activeId}\`\n` +
           `└ ◦ *Engine* : Kokoro-82M Neural Model\n\n` +
@@ -330,7 +376,7 @@ export default {
       await ctx.react("⏳");
 
       const voiceIdToUse = flags.voice || userSession.voice_id || CONFIG.DEFAULT_VOICE_ID;
-      const speedToUse = flags.speed ? Number(flags.speed) : (userSession.speed || 1);
+      const speedToUse = flags.speed ? Number(flags.speed) : userSession.speed || 1;
 
       const ttsData = await requestVoiceCloneAPI("create", {
         state: userSession.state || undefined,
@@ -353,7 +399,6 @@ export default {
 
       await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
       await ctx.react("🎙️");
-
     } catch (error) {
       console.error("[TTSv63 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");

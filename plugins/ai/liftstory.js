@@ -1,16 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -27,7 +24,10 @@ function parseFlags(input = "") {
     if (["list", "l", "templates", "menu"].includes(lowerKey)) key = "list";
     if (["help", "h"].includes(lowerKey)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -44,17 +44,19 @@ function parseFlags(input = "") {
   };
 }
 async function getTemplates() {
-  const {
-    data
-  } = await axios.post(BASE_URL, {
-    action: "templates"
-  }, {
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CONFIG.USER_AGENT
+  const { data } = await axios.post(
+    BASE_URL,
+    {
+      action: "templates"
     },
-    timeout: 3e4
-  });
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": CONFIG.USER_AGENT
+      },
+      timeout: 3e4
+    }
+  );
   return data?.result || data?.templates || data?.data || [];
 }
 export default {
@@ -63,14 +65,19 @@ export default {
   description: "AI Image-to-Image Styles & Templates via LiftStory Engine dengan CTA UI List.",
   category: "AI",
   limit: true,
-  example: "• Pilih Template: liftstory --template Lego\n• Apply Foto: Reply gambar dengan caption liftstory --template Cyberpunk",
+  example:
+    "• Pilih Template: liftstory --template Lego\n• Apply Foto: Reply gambar dengan caption liftstory --template Cyberpunk",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["liftstory", "liftstoryai", "ghibliv16", "listtemplate", "listtemplates"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["liftstory", "liftstoryai", "ghibliv16", "listtemplate", "listtemplates"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -79,11 +86,11 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • LiftStory AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      const isListReq = flags.list || ["list", "templates", "template"].includes(cleanPrompt.toLowerCase()) || ["listtemplate", "listtemplates"].includes(ctx.command?.toLowerCase());
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      const isListReq =
+        flags.list ||
+        ["list", "templates", "template"].includes(cleanPrompt.toLowerCase()) ||
+        ["listtemplate", "listtemplates"].includes(ctx.command?.toLowerCase());
       if (isListReq) {
         await ctx.react("⏳");
         const templates = await getTemplates();
@@ -113,20 +120,23 @@ export default {
             id: `${prefix}liftstory --template ${t.id}`
           }))
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `🎨 PILIH TEMPLATE (${uniqueTemplates.length})`,
-            sections: sections
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📌 Salin Default Template ID",
-            id: "copy_default",
-            copy_code: DEFAULT_TEMPLATE
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `🎨 PILIH TEMPLATE (${uniqueTemplates.length})`,
+              sections: sections
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📌 Salin Default Template ID",
+              id: "copy_default",
+              copy_code: DEFAULT_TEMPLATE
+            })
+          }
+        ];
         const bodyText = `–  *L I F T S T O R Y  T E M P L A T E S*
 
 Ditemukan ragam gaya visual untuk transformasi foto berbasis AI.
@@ -135,7 +145,10 @@ Ditemukan ragam gaya visual untuk transformasi foto berbasis AI.
 └  ◦  *Total Kategori* : ${Object.keys(categorized).length} Kategori
 
 Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID template:`;
-        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia =
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {
@@ -156,7 +169,9 @@ Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID templat
           await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE LIFTSTORY AI*\n\n`;
-          fallbackMsg += uniqueTemplates.map(t => `• *${t.name}* (${t.category})\n  ID: \`${t.id}\``).join("\n\n");
+          fallbackMsg += uniqueTemplates
+            .map(t => `• *${t.name}* (${t.category})\n  ID: \`${t.id}\``)
+            .join("\n\n");
           await ctx.reply(fallbackMsg);
         }
         await ctx.react("✅");
@@ -189,7 +204,12 @@ Layanan transformasi gaya visual foto menggunakan ratusan template artistik terk
       const queryTemp = String(flags.template || cleanPrompt || "").trim();
       if (queryTemp) {
         const templates = await getTemplates().catch(() => []);
-        const found = templates.find(t => t.id.toLowerCase() === queryTemp.toLowerCase() || t.name.toLowerCase() === queryTemp.toLowerCase() || t.name.toLowerCase().includes(queryTemp.toLowerCase()));
+        const found = templates.find(
+          t =>
+            t.id.toLowerCase() === queryTemp.toLowerCase() ||
+            t.name.toLowerCase() === queryTemp.toLowerCase() ||
+            t.name.toLowerCase().includes(queryTemp.toLowerCase())
+        );
         if (found) {
           templateId = found.id;
           templateName = found.name;
@@ -208,20 +228,23 @@ Template berhasil dipilih dan siap digunakan.
 
 Silakan kirim atau balas (reply) foto dengan perintah:
 \`${prefix}liftstory --template ${templateId}\``;
-        const infoButtons = [{
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: `📋 Salin Template ID (${templateName.slice(0, 15)})`,
-            id: "copy_selected_id",
-            copy_code: templateId
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎨 Pilih Template Lain",
-            id: `${prefix}liftstory --list`
-          })
-        }];
+        const infoButtons = [
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: `📋 Salin Template ID (${templateName.slice(0, 15)})`,
+              id: "copy_selected_id",
+              copy_code: templateId
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎨 Pilih Template Lain",
+              id: `${prefix}liftstory --list`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(infoBody, botFooter, infoButtons, {
             quoted: quotedMsg
@@ -240,13 +263,17 @@ Silakan kirim atau balas (reply) foto dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`.");
+        return ctx.reply(
+          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        );
       }
       let bodyOverride = {};
       if (flags.body) {
@@ -261,9 +288,11 @@ Silakan kirim atau balas (reply) foto dengan perintah:
         action: "generate",
         imageUrl: uploadedImageUrl,
         template: templateId,
-        ...flags.token ? {
-          token: flags.token
-        } : {},
+        ...(flags.token
+          ? {
+              token: flags.token
+            }
+          : {}),
         ...flags,
         ...bodyOverride
       };
@@ -277,7 +306,9 @@ Silakan kirim atau balas (reply) foto dengan perintah:
       const resData = response.data;
       const resultUrl = resData?.result || resData?.data?.url || resData?.url;
       if (!resultUrl) {
-        throw new Error(resData?.message || "Gagal mendapatkan URL gambar hasil dari server LiftStory.");
+        throw new Error(
+          resData?.message || "Gagal mendapatkan URL gambar hasil dari server LiftStory."
+        );
       }
       const imgRes = await axios.get(resultUrl, {
         responseType: "arraybuffer",
@@ -295,32 +326,39 @@ Transformasi visual template berhasil diselesaikan.
 ┌  ◦  *Style* : ${templateName}
 │  ◦  *Template ID* : \`${templateId}\`
 └  ◦  *Task ID* : \`${resData?.id || "-"}\``;
-      const resultButtons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: `📋 Salin Template ID (${templateName.slice(0, 15)})`,
-          id: "copy_template_id",
-          copy_code: templateId
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎨 Ganti Gaya Lain",
-          id: `${prefix}liftstory --list`
-        })
-      }];
+      const resultButtons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: `📋 Salin Template ID (${templateName.slice(0, 15)})`,
+            id: "copy_template_id",
+            copy_code: templateId
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎨 Ganti Gaya Lain",
+            id: `${prefix}liftstory --list`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: imageBuffer,
-          caption: resultCaption.trim()
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: imageBuffer,
+            caption: resultCaption.trim()
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -329,7 +367,10 @@ Transformasi visual template berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

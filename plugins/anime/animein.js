@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animein`;
 const CONFIG = {
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -29,7 +28,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -48,7 +50,8 @@ export default {
   description: "Cari anime, info rincian, daftar episode, streaming, & klip FYP via Animein",
   category: "Anime",
   limit: true,
-  example: "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
+  example:
+    "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -64,17 +67,12 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const query = flags.search || cleanPrompt;
       if (flags.stream) {
         const epId = String(flags.stream).trim();
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "streams",
             id: epId
@@ -144,22 +142,24 @@ Pilih kualitas pemutaran video di bawah ini:`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: episode.image
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: episode.image
+              },
+              caption: `${bodyText}\n\n🔗 *Link Video:* ${bestServer?.link || servers[0]?.link}`
             },
-            caption: `${bodyText}\n\n🔗 *Link Video:* ${bestServer?.link || servers[0]?.link}`
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (flags.id) {
         const movieId = String(flags.id).trim();
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "info",
             input: movieId
@@ -175,8 +175,11 @@ Pilih kualitas pemutaran video di bawah ini:`;
           await ctx.react?.("❌");
           return ctx.reply(`❌ Anime dengan ID *#${movieId}* tidak ditemukan.`);
         }
-        const cleanSynopsis = (movie.synopsis || "Tidak ada sinopsis.").replace(/\r\n/g, "\n").trim();
-        const shortSynopsis = cleanSynopsis.length > 350 ? `${cleanSynopsis.slice(0, 350)}...` : cleanSynopsis;
+        const cleanSynopsis = (movie.synopsis || "Tidak ada sinopsis.")
+          .replace(/\r\n/g, "\n")
+          .trim();
+        const shortSynopsis =
+          cleanSynopsis.length > 350 ? `${cleanSynopsis.slice(0, 350)}...` : cleanSynopsis;
         const episodeRows = episodes.slice(0, 15).map(ep => ({
           title: `${ep.title || `Episode ${ep.index}`}`,
           id: `${prefix}anime --stream ${ep.id}`,
@@ -197,17 +200,21 @@ Pilih kualitas pemutaran video di bawah ini:`;
 “${shortSynopsis}”
 
 Pilih episode di bawah untuk mulai memutar video.`;
-        const listSections = [{
-          title: `DAFTAR EPISODE (${episodes.length} Total)`,
-          rows: episodeRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📺 PILIH EPISODE",
-            sections: listSections
-          })
-        }];
+        const listSections = [
+          {
+            title: `DAFTAR EPISODE (${episodes.length} Total)`,
+            rows: episodeRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📺 PILIH EPISODE",
+              sections: listSections
+            })
+          }
+        ];
         if (episodes[0]?.id) {
           buttons.push({
             name: "quick_reply",
@@ -238,21 +245,23 @@ Pilih episode di bawah untuk mulai memutar video.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: movie.image_poster || movie.image_cover
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: movie.image_poster || movie.image_cover
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (flags.popular) {
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "home",
             include: "popular",
@@ -279,16 +288,20 @@ Berikut adalah anime terpopuler yang sedang banyak ditonton di Animein:
 
 ┌  ◦  *Total* : ${popularList.length} Anime
 └  ◦  *Pilihan* : Buka menu di bawah untuk rincian & episode`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔥 PILIH ANIME POPULER",
-            sections: [{
-              title: "Anime Trending",
-              rows: popularRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔥 PILIH ANIME POPULER",
+              sections: [
+                {
+                  title: "Anime Trending",
+                  rows: popularRows
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           image: popularList[0]?.image_cover || popularList[0]?.image_poster,
           contextInfo: {
@@ -309,9 +322,7 @@ Berikut adalah anime terpopuler yang sedang banyak ditonton di Animein:
       }
       if (flags.fyp) {
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "getFyp"
           },
@@ -339,22 +350,27 @@ Cuplikan momen anime favorit dari komunitas:
 │  ◦  *Episode* : ${topFyp.episode}
 │  ◦  *Caption* : “${topFyp.caption || "-"}”
 └  ◦  *Diupload Oleh* : @${topFyp.username || "User"}`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎬 DAFTAR KLIP FYP",
-            sections: [{
-              title: "Cuplikan Komunitas",
-              rows: fypRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Nonton Full Episode",
-            id: `${prefix}anime --stream ${topFyp.id_episode}`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🎬 DAFTAR KLIP FYP",
+              sections: [
+                {
+                  title: "Cuplikan Komunitas",
+                  rows: fypRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Nonton Full Episode",
+              id: `${prefix}anime --stream ${topFyp.id_episode}`
+            })
+          }
+        ];
         const options = {
           image: topFyp.url_thumbnail || topFyp.poster,
           contextInfo: {
@@ -393,9 +409,7 @@ Akses streaming & database anime terlengkap Subtitle Indonesia.
 └  ◦  *--fyp* : Jelajahi klip cuplikan momen anime`);
       }
       await ctx.react?.("⏳");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
           keyword: query
@@ -427,22 +441,27 @@ Ditemukan ${movies.length} judul anime untuk kata kunci: *"${query}"*.
 └  ◦  *Views* : ${Number(topAnime.views || 0).toLocaleString("id-ID")}x
 
 Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎬 HASIL PENCARIAN (${movies.length})`,
-          sections: [{
-            title: "Pilih Anime",
-            rows: searchRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "ℹ️ Rincian Teratas",
-          id: `${prefix}anime --id ${topAnime.id}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎬 HASIL PENCARIAN (${movies.length})`,
+            sections: [
+              {
+                title: "Pilih Anime",
+                rows: searchRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "ℹ️ Rincian Teratas",
+            id: `${prefix}anime --id ${topAnime.id}`
+          })
+        }
+      ];
       const options = {
         image: topAnime.image_cover || topAnime.image_poster,
         params: {
@@ -464,14 +483,18 @@ Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(targetChat, {
-          image: {
-            url: topAnime.image_poster || topAnime.image_cover
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: {
+              url: topAnime.image_poster || topAnime.image_cover
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (error) {
       console.error("[Animein Error]:", error);

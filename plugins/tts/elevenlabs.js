@@ -9,7 +9,8 @@ const CONFIG = {
   DEFAULT_VOICE: "rom",
   DEFAULT_VOICE_NAME: "Rom (Default Multilingual)",
   TIMEOUT: 90000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 6
 };
 
@@ -20,7 +21,12 @@ const PRESET_VOICES = [
   { alias: "sarah", id: "EXAVITQu4vr4xnSDxMaL", name: "Sarah", desc: "Warm & Friendly Female" },
   { alias: "bella", id: "hpp4J3VqNfWAUOO0d1Us", name: "Bella", desc: "Soft & Pleasant Female" },
   { alias: "liam", id: "TX3LPaxmHKxFdv7VOQHJ", name: "Liam", desc: "Energetic Young Male" },
-  { alias: "charlie", id: "IKne3meq5aSn9XLyUdCD", name: "Charlie", desc: "Casual & Conversational Male" },
+  {
+    alias: "charlie",
+    id: "IKne3meq5aSn9XLyUdCD",
+    name: "Charlie",
+    desc: "Casual & Conversational Male"
+  },
   { alias: "george", id: "JBFqnCBsd6RMkjVDRZzb", name: "George", desc: "British Accent Male" },
   { alias: "alice", id: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice", desc: "British Accent Female" },
   { alias: "voen", id: "DJ74E8GS3xm0DR7wPOJU", name: "Voen", desc: "Clear & Crisp Character" },
@@ -58,7 +64,8 @@ function saveDB() {
 function parseFlags(rawStr = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(rawStr)) !== null) {
@@ -75,7 +82,10 @@ function parseFlags(rawStr = "") {
       if (["set", "setvoice"].includes(key)) key = "setvoice";
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -86,7 +96,9 @@ function parseFlags(rawStr = "") {
       flags[key] = val;
     }
 
-    const cleanText = rawStr.replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "").trim();
+    const cleanText = rawStr
+      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
+      .trim();
     return { flags, cleanText };
   } catch (err) {
     console.error("[TTSv65 parseFlags Error]:", err?.message || err);
@@ -122,8 +134,14 @@ async function requestElevenLabsAPI(action, payload = {}, isBinary = false) {
       };
     }
 
-    if (response.status >= 400 || response.data?.status === false || response.data?.status === "error") {
-      throw new Error(response.data?.error || response.data?.result || `HTTP Error ${response.status}`);
+    if (
+      response.status >= 400 ||
+      response.data?.status === false ||
+      response.data?.status === "error"
+    ) {
+      throw new Error(
+        response.data?.error || response.data?.result || `HTTP Error ${response.status}`
+      );
     }
 
     return response.data;
@@ -142,11 +160,15 @@ async function sendAudioResponse(sock, targetJid, audioBuffer, quotedMsg) {
       } catch (_) {}
     }
 
-    await sock.sendMessage(targetJid, {
-      audio: audioBuffer,
-      mimetype: "audio/mp4",
-      ptt: true
-    }, { quoted: quotedMsg });
+    await sock.sendMessage(
+      targetJid,
+      {
+        audio: audioBuffer,
+        mimetype: "audio/mp4",
+        ptt: true
+      },
+      { quoted: quotedMsg }
+    );
   } catch (err) {
     console.error("[TTSv65 sendAudioResponse Error]:", err?.message || err);
     throw err;
@@ -167,7 +189,8 @@ export default {
     const botFooter = `${botName} • ElevenLabs v65`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
 
     try {
       initDB(senderId, ctx.pushName);
@@ -184,11 +207,13 @@ export default {
           delete app.db.elevenlabs[senderId];
           saveDB();
         }
-        return ctx.reply(`– *E L E V E N L A B S  v 6 5*\n\n` +
-          `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
-          `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
-          `└ ◦ *Pilihan Suara* : Ketik \`${prefix}ttsv65 --list\` untuk melihat karakter suara lain.\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *E L E V E N L A B S  v 6 5*\n\n` +
+            `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
+            `└ ◦ *Pilihan Suara* : Ketik \`${prefix}ttsv65 --list\` untuk melihat karakter suara lain.\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 2. Cek Sisa Kuota Karakter (Balance)
@@ -197,12 +222,15 @@ export default {
         const balData = await requestElevenLabsAPI("balance");
         const bal = balData?.result || {};
 
-        return ctx.reply(`– *E L E V E N L A B S  Q U O T A*\n\n` +
-          `┌ ◦ *Tier Akun* : ${bal.tier || "Free"}\n` +
-          `│ ◦ *Sisa Kuota* : *${bal.remaining_characters?.toLocaleString("id-ID") ?? "-"}* Karakter\n` +
-          `│ ◦ *Total Terpakai* : ${bal.character_count?.toLocaleString("id-ID") ?? "-"} / ${bal.character_limit?.toLocaleString("id-ID") ?? "-"}\n` +
-          `└ ◦ *Status Kunci* : ${bal.status || "Aktif ✅"}\n\n` +
-          `${botFooter}`, { quoted: quotedMsg });
+        return ctx.reply(
+          `– *E L E V E N L A B S  Q U O T A*\n\n` +
+            `┌ ◦ *Tier Akun* : ${bal.tier || "Free"}\n` +
+            `│ ◦ *Sisa Kuota* : *${bal.remaining_characters?.toLocaleString("id-ID") ?? "-"}* Karakter\n` +
+            `│ ◦ *Total Terpakai* : ${bal.character_count?.toLocaleString("id-ID") ?? "-"} / ${bal.character_limit?.toLocaleString("id-ID") ?? "-"}\n` +
+            `└ ◦ *Status Kunci* : ${bal.status || "Aktif ✅"}\n\n` +
+            `${botFooter}`,
+          { quoted: quotedMsg }
+        );
       }
 
       // 3. Info Status Suara Aktif
@@ -210,22 +238,27 @@ export default {
         const activeVoice = userSession.voice || CONFIG.DEFAULT_VOICE;
         const activeName = userSession.voice_name || CONFIG.DEFAULT_VOICE_NAME;
 
-        return ctx.reply(`– *E L E V E N L A B S  I N F O*\n\n` +
-          `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
-          `│ ◦ *Karakter Suara* : ${activeName} (\`${activeVoice}\`)\n` +
-          `│ ◦ *Stability* : ${userSession.stability || 0.5}\n` +
-          `│ ◦ *Similarity Boost* : ${userSession.similarity || 0.75}\n` +
-          `└ ◦ *Model Engine* : Eleven Multilingual v2\n\n` +
-          `_Ketik \`${prefix}ttsv65 <teks>\` untuk mulai berbicara._\n\n` +
-          `${botFooter}`, { mentions: [senderId] });
+        return ctx.reply(
+          `– *E L E V E N L A B S  I N F O*\n\n` +
+            `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Karakter Suara* : ${activeName} (\`${activeVoice}\`)\n` +
+            `│ ◦ *Stability* : ${userSession.stability || 0.5}\n` +
+            `│ ◦ *Similarity Boost* : ${userSession.similarity || 0.75}\n` +
+            `└ ◦ *Model Engine* : Eleven Multilingual v2\n\n` +
+            `_Ketik \`${prefix}ttsv65 <teks>\` untuk mulai berbicara._\n\n` +
+            `${botFooter}`,
+          { mentions: [senderId] }
+        );
       }
 
       // 4. Simpan Suara Default Pengguna
       if (flags.setvoice) {
         const voiceInput = String(flags.setvoice).toLowerCase().trim();
-        const found = PRESET_VOICES.find(p => p.alias === voiceInput || p.id === voiceInput || p.name.toLowerCase() === voiceInput);
+        const found = PRESET_VOICES.find(
+          p => p.alias === voiceInput || p.id === voiceInput || p.name.toLowerCase() === voiceInput
+        );
         const voiceAlias = found ? found.alias : voiceInput;
-        const voiceName = found ? found.name : (flags.name || voiceInput);
+        const voiceName = found ? found.name : flags.name || voiceInput;
 
         userSession.voice = voiceAlias;
         userSession.voice_name = voiceName;
@@ -234,26 +267,46 @@ export default {
         saveDB();
 
         await ctx.react("✅");
-        return ctx.reply(`– *E L E V E N L A B S  P R E S E T*\n\n` +
-          `┌ ◦ *Karakter* : ${voiceName}\n` +
-          `│ ◦ *Voice Code* : \`${voiceAlias}\`\n` +
-          `└ ◦ *Status* : Tersimpan sebagai suara default Anda.\n\n` +
-          `_Ketik \`${prefix}ttsv65 <teks>\` untuk berbicara dengan suara ini._\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *E L E V E N L A B S  P R E S E T*\n\n` +
+            `┌ ◦ *Karakter* : ${voiceName}\n` +
+            `│ ◦ *Voice Code* : \`${voiceAlias}\`\n` +
+            `└ ◦ *Status* : Tersimpan sebagai suara default Anda.\n\n` +
+            `_Ketik \`${prefix}ttsv65 <teks>\` untuk berbicara dengan suara ini._\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 5. Daftar & Pencarian Suara (Search & List)
-      if (flags.list || flags.search || rawText.startsWith("--list") || rawText.startsWith("--search") || flags.page) {
+      if (
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        rawText.startsWith("--search") ||
+        flags.page
+      ) {
         await ctx.react("🔍");
-        const searchQuery = typeof flags.search === "string" ? flags.search : (typeof flags.list === "string" ? flags.list : cleanText);
+        const searchQuery =
+          typeof flags.search === "string"
+            ? flags.search
+            : typeof flags.list === "string"
+              ? flags.list
+              : cleanText;
         let voices = [...PRESET_VOICES];
 
         if (searchQuery && searchQuery !== "true") {
           const q = searchQuery.toLowerCase();
-          voices = voices.filter(v => v.alias.includes(q) || v.name.toLowerCase().includes(q) || v.desc.toLowerCase().includes(q));
+          voices = voices.filter(
+            v =>
+              v.alias.includes(q) ||
+              v.name.toLowerCase().includes(q) ||
+              v.desc.toLowerCase().includes(q)
+          );
           // Jika tidak ada di preset lokal, coba cari di server ElevenLabs
           if (!voices.length) {
-            const apiVoices = await requestElevenLabsAPI("voices", { query: searchQuery }).catch(() => null);
+            const apiVoices = await requestElevenLabsAPI("voices", { query: searchQuery }).catch(
+              () => null
+            );
             if (apiVoices?.voices?.length) {
               voices = apiVoices.voices.map(v => ({
                 alias: v.voice_id,
@@ -272,7 +325,10 @@ export default {
 
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(voices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = voices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = voices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
 
         const rows = pageItems.map((v, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
@@ -283,16 +339,20 @@ export default {
           };
         });
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH KARAKTER SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL ELEVENLABS (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH KARAKTER SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL ELEVENLABS (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const baseCmd = `${prefix}ttsv65 ${searchQuery && searchQuery !== "true" ? `--search "${searchQuery}"` : "--list"}`;
         if (page > 1) {
@@ -314,7 +374,8 @@ export default {
           });
         }
 
-        const bodyList = `– *E L E V E N L A B S  V O I C E S*\n\n` +
+        const bodyList =
+          `– *E L E V E N L A B S  V O I C E S*\n\n` +
           `┌ ◦ *Total Model* : ${voices.length} Karakter Suara\n` +
           `│ ◦ *Halaman* : ${page} dari ${totalPages}\n` +
           (searchQuery && searchQuery !== "true" ? `│ ◦ *Pencarian* : "${searchQuery}"\n` : "") +
@@ -343,7 +404,8 @@ export default {
         const activeVoice = userSession.voice || CONFIG.DEFAULT_VOICE;
         const activeName = userSession.voice_name || CONFIG.DEFAULT_VOICE_NAME;
 
-        const guideText = `– *E L E V E N L A B S  T T S  v 6 5*\n\n` +
+        const guideText =
+          `– *E L E V E N L A B S  T T S  v 6 5*\n\n` +
           `┌ ◦ *Suara Aktif* : ${activeName} (\`${activeVoice}\`)\n` +
           `└ ◦ *Engine* : ElevenLabs Multilingual v2\n\n` +
           `– *P E R I N T A H  U T A M A*\n\n` +
@@ -366,23 +428,30 @@ export default {
       await ctx.react("⏳");
 
       const voiceToUse = flags.voice || userSession.voice || CONFIG.DEFAULT_VOICE;
-      const stabilityToUse = flags.stability !== undefined ? Number(flags.stability) : (userSession.stability ?? 0.5);
-      const similarityToUse = flags.similarity !== undefined ? Number(flags.similarity) : (userSession.similarity ?? 0.75);
+      const stabilityToUse =
+        flags.stability !== undefined ? Number(flags.stability) : (userSession.stability ?? 0.5);
+      const similarityToUse =
+        flags.similarity !== undefined
+          ? Number(flags.similarity)
+          : (userSession.similarity ?? 0.75);
 
       // Gunakan raw=true agar API langsung mengembalikan binary audio mp3
-      const audioResult = await requestElevenLabsAPI("generate", {
-        text: textToSpeak,
-        voice: String(voiceToUse),
-        stability: stabilityToUse,
-        similarity_boost: similarityToUse,
-        raw: "true"
-      }, true);
+      const audioResult = await requestElevenLabsAPI(
+        "generate",
+        {
+          text: textToSpeak,
+          voice: String(voiceToUse),
+          stability: stabilityToUse,
+          similarity_boost: similarityToUse,
+          raw: "true"
+        },
+        true
+      );
 
       if (!audioResult?.buffer) throw new Error("Gagal menerima file audio dari ElevenLabs.");
 
       await sendAudioResponse(sock, targetJid, audioResult.buffer, quotedMsg);
       await ctx.react("🎙️");
-
     } catch (error) {
       console.error("[TTSv65 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");

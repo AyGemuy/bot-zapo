@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/nonton-anime/v1`,
   TIMEOUT: 45e3,
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
     if (["popular", "pop", "top"].includes(key)) key = "popular";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -62,7 +63,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["nontonanime", "naid", "nontonanimeid", "na"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["nontonanime", "naid", "nontonanimeid", "na"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -71,10 +74,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • NontonAnimeID`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *N O N T O N  A N I M E  I D*
 
@@ -98,9 +98,7 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap.
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (flags.stream) {
         const targetUrl = String(flags.stream).trim();
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "stream",
             url: targetUrl
@@ -110,7 +108,9 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap.
         const res = data?.result;
         if (!data?.status || !res || typeof res === "string") {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat episode anime. Tautan mungkin tidak valid atau kedaluwarsa.");
+          return ctx.reply(
+            "❌ Gagal memuat episode anime. Tautan mungkin tidak valid atau kedaluwarsa."
+          );
         }
         const buttons = [];
         if (res.default_video_url && res.default_video_url.startsWith("http")) {
@@ -167,10 +167,12 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📥 DOWNLOAD EPISODE INI",
-              sections: [{
-                title: "SERVER & RESOLUSI",
-                rows: downloadRows
-              }]
+              sections: [
+                {
+                  title: "SERVER & RESOLUSI",
+                  rows: downloadRows
+                }
+              ]
             })
           });
         }
@@ -201,9 +203,7 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
         if (cached) {
           anime = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
+          const { data } = await axios.get(CONFIG.API_URL, {
             params: {
               action: "detail",
               url: targetUrl
@@ -235,10 +235,12 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "▶️ PILIH EPISODE UNTUK NONTON",
-              sections: [{
-                title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
-                rows: epRows
-              }]
+              sections: [
+                {
+                  title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
+                  rows: epRows
+                }
+              ]
             })
           });
         }
@@ -274,7 +276,7 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
 └  ◦  *Genre* : ${genres}
 
 –  *S I N O P S I S*
-${anime.synopsis ? anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) + "..." : anime.synopsis : "Tidak ada ringkasan cerita."}
+${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) + "..." : anime.synopsis) : "Tidak ada ringkasan cerita."}
 
 Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
         const posterImage = anime.poster || null;
@@ -284,23 +286,27 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.ongoing) {
         const page = Number(flags.page) || 1;
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "ongoing",
             page: page
@@ -317,16 +323,20 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
           id: `${prefix}nontonanime -d ${item.link}`,
           description: `Episode: ${item.current_episode || "-"} | Skor: ⭐ ${item.rating || "-"}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔥 PILIH ANIME ONGOING",
-            sections: [{
-              title: `SEDANG TAYANG (Halaman ${page})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔥 PILIH ANIME ONGOING",
+              sections: [
+                {
+                  title: `SEDANG TAYANG (Halaman ${page})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -354,22 +364,26 @@ Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topImage ? {
-              url: topImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topImage
+                ? {
+                    url: topImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.schedule) {
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "schedule"
           },
@@ -395,13 +409,15 @@ Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
             });
           }
         });
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📅 LIHAT JADWAL HARI INI",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📅 LIHAT JADWAL HARI INI",
+              sections: sections
+            })
+          }
+        ];
         const bodyText = `–  *J A D W A L  R I L I S  A N I M E*
 
 Jadwal pembaruan episode anime mingguan di NontonAnimeID.
@@ -421,12 +437,12 @@ Silakan klik tombol di bawah untuk memilih anime berdasarkan hari tayang!`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}nontonanime one piece\``);
+        return ctx.reply(
+          `❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}nontonanime one piece\``
+        );
       }
       const page = Number(flags.page) || 1;
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: querySearch,
@@ -444,16 +460,20 @@ Silakan klik tombol di bawah untuk memilih anime berdasarkan hari tayang!`;
         id: `${prefix}nontonanime -d ${item.link}`,
         description: `⭐ ${item.rating || "-"} | ${item.type || "Anime"} | ${item.season || ""}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -485,14 +505,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topImage ? {
-            url: topImage
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topImage
+              ? {
+                  url: topImage
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -501,7 +527,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

@@ -1,9 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -34,7 +31,8 @@ function extractTargetJids(ctx, msg) {
   } else if (msg.message?.extendedTextMessage?.contextInfo?.participant) {
     targets.add(msg.message.extendedTextMessage.contextInfo.participant);
   }
-  const mentioned = ctx.mentionedJid || msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+  const mentioned =
+    ctx.mentionedJid || msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
   for (const jid of mentioned) {
     if (jid) targets.add(jid);
   }
@@ -51,7 +49,9 @@ function extractTargetJids(ctx, msg) {
 
 function parseDuration(args = []) {
   for (const arg of args) {
-    const match = String(arg).trim().match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)$/i);
+    const match = String(arg)
+      .trim()
+      .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)$/i);
     if (match) {
       const val = parseFloat(match[1]);
       const unit = (match[2] || "s").toLowerCase();
@@ -72,9 +72,9 @@ function parseDuration(args = []) {
 }
 
 function formatTime(ms) {
-  const seconds = Math.floor(ms / 1e3 % 60);
-  const minutes = Math.floor(ms / (1e3 * 60) % 60);
-  const hours = Math.floor(ms / (1e3 * 60 * 60) % 24);
+  const seconds = Math.floor((ms / 1e3) % 60);
+  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
+  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
   const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
   const parts = [];
   if (days > 0) parts.push(`${days} Hari`);
@@ -97,7 +97,12 @@ async function executeMemberAction(sock, chatId, targets, action, adminJid = "")
   try {
     const isAdd = action === "add";
     const botContext = app.config?.utils?.contextInfo || {};
-    const results = await safeGroupParticipantsUpdate(sock, chatId, targets, isAdd ? "add" : "remove");
+    const results = await safeGroupParticipantsUpdate(
+      sock,
+      chatId,
+      targets,
+      isAdd ? "add" : "remove"
+    );
     const successList = [];
     const failedList = [];
     if (Array.isArray(results)) {
@@ -106,7 +111,9 @@ async function executeMemberAction(sock, chatId, targets, action, adminJid = "")
         const status = String(res.status);
         const userTag = `@${jid.split("@")[0]}`;
         if (status === "200") {
-          successList.push(`• ${isAdd ? "✅" : "🚪"} ${userTag} _(${isAdd ? "Berhasil ditambahkan" : "Dikeluarkan"})_`);
+          successList.push(
+            `• ${isAdd ? "✅" : "🚪"} ${userTag} _(${isAdd ? "Berhasil ditambahkan" : "Dikeluarkan"})_`
+          );
         } else if (isAdd && status === "403") {
           failedList.push(`• 🔒 ${userTag} _(Privasi undangan aktif, butuh link grup)_`);
         } else if (isAdd && status === "408") {
@@ -156,16 +163,14 @@ async function executeMemberAction(sock, chatId, targets, action, adminJid = "")
 export default {
   name: "kick",
   aliases: ["tendang", "remove", "keluarkan", "dor", "add", "tambah", "invite", "masukkan"],
-  description: "Mengeluarkan (kick) atau menambahkan (add) anggota grup secara instan atau dengan jadwal hitung mundur (AI Group Supported)",
+  description:
+    "Mengeluarkan (kick) atau menambahkan (add) anggota grup secara instan atau dengan jadwal hitung mundur (AI Group Supported)",
   category: "Group",
   group: true,
   admin: true,
   botAdmin: true,
   example: ".kick @user 10s / .add 628123456789 1m",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -196,15 +201,24 @@ export default {
       const chatId = ctx.id || ctx.chat;
       if (!ctx.isGroup && !chatId?.endsWith("@g.us")) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(botMsg.group || "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*.");
+        return ctx.reply(
+          botMsg.group ||
+            "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*."
+        );
       }
       if (!ctx.isAdmin && !ctx.isOwner && !ctx.isROwner) {
         if (typeof ctx.react === "function") await ctx.react("🚫");
-        return ctx.reply(botMsg.admin || "–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh *Admin Grup*.");
+        return ctx.reply(
+          botMsg.admin ||
+            "–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh *Admin Grup*."
+        );
       }
       if (!ctx.isBotAdmin) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(botMsg.botAdmin || "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini.");
+        return ctx.reply(
+          botMsg.botAdmin ||
+            "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini."
+        );
       }
       initDB(chatId);
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
@@ -248,10 +262,14 @@ Silakan tentukan target peserta grup yang ingin diproses.
 └  ◦  *Batalkan* : \`${prefix}${cmd} cancel\``);
       }
       const botJid = (sock.user?.id?.split(":")[0] || ctx.botNumber) + "@s.whatsapp.net";
-      const targets = isAdd ? allTargets : allTargets.filter(jid => jid !== ctx.sender && jid !== botJid);
+      const targets = isAdd
+        ? allTargets
+        : allTargets.filter(jid => jid !== ctx.sender && jid !== botJid);
       if (!targets.length && !isAdd) {
         if (typeof ctx.react === "function") await ctx.react("⚠️");
-        return ctx.reply("⚠️ Anda tidak dapat mengeluarkan diri sendiri atau bot menggunakan perintah ini.");
+        return ctx.reply(
+          "⚠️ Anda tidak dapat mengeluarkan diri sendiri atau bot menggunakan perintah ini."
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (duration.ms > 0) {
@@ -268,7 +286,9 @@ Silakan tentukan target peserta grup yang ingin diproses.
         setTimeout(async () => {
           initDB(chatId);
           const currentTimers = app.db.group[chatId]?.memberTimers || [];
-          const taskIndex = currentTimers.findIndex(t => t.action === actionType && t.targetTime === targetTimestamp);
+          const taskIndex = currentTimers.findIndex(
+            t => t.action === actionType && t.targetTime === targetTimestamp
+          );
           if (taskIndex !== -1) {
             const task = currentTimers[taskIndex];
             app.db.group[chatId].memberTimers.splice(taskIndex, 1);
@@ -285,13 +305,15 @@ Silakan tentukan target peserta grup yang ingin diproses.
 └  ◦  *Hitung Mundur* : ${formatTime(duration.ms)}
 
 Target akan diproses otomatis oleh sistem setelah waktu tercapai.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: `⏱️ Batalkan ${actionTitle}`,
-            id: `${prefix}${cmd} cancel`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: `⏱️ Batalkan ${actionTitle}`,
+              id: `${prefix}${cmd} cancel`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(scheduleNotice, botFooter, buttons, {
             quoted: msg,
@@ -301,23 +323,29 @@ Target akan diproses otomatis oleh sistem setelah waktu tercapai.`;
             }
           });
         }
-        return await sock.sendMessage(chatId, {
-          text: scheduleNotice,
-          mentions: [ctx.sender, ...targets],
-          contextInfo: {
-            ...botContext,
-            mentionedJid: [ctx.sender, ...targets]
+        return await sock.sendMessage(
+          chatId,
+          {
+            text: scheduleNotice,
+            mentions: [ctx.sender, ...targets],
+            contextInfo: {
+              ...botContext,
+              mentionedJid: [ctx.sender, ...targets]
+            }
+          },
+          {
+            quoted: msg
           }
-        }, {
-          quoted: msg
-        });
+        );
       }
       await executeMemberAction(sock, chatId, targets, actionType, ctx.sender);
       if (typeof ctx.react === "function") await ctx.react(isAdd ? "✅" : "🚪");
     } catch (err) {
       console.error("[MEMBER ACTION ERROR]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errText = app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
+      const errText =
+        app.config?.msg?.error ||
+        "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan.";
       ctx.reply(`${errText}\n\n*Detail*: ${err.message || err}`);
     }
   }

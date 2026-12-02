@@ -1,12 +1,18 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-const VALID_TYPES = ["affect", "batslap", "beautiful", "darkness", "delete", "gay", "greyscale", "invert", "kiss"];
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+const VALID_TYPES = [
+  "affect",
+  "batslap",
+  "beautiful",
+  "darkness",
+  "delete",
+  "gay",
+  "greyscale",
+  "invert",
+  "kiss"
+];
 export default {
   name: "cfilter",
   aliases: ["canvafyfilter", "filtercanvas"],
@@ -97,32 +103,48 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
       if (intensity !== null && !isNaN(intensity)) {
         payload.intensity = intensity;
       }
-      const response = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/filter`, payload, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        responseType: "arraybuffer",
-        timeout: 6e4
-      });
+      const response = await axios.post(
+        `${app.config?.api?.wudysoft}/api/canvas/canvafy/filter`,
+        payload,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          responseType: "arraybuffer",
+          timeout: 6e4
+        }
+      );
       if (!response.data) {
         ctx.react?.("❌");
         return ctx.reply("❌ Gagal memproses gambar dari server.");
       }
       const resultBuffer = Buffer.from(response.data);
-      const caption = `–  *C A N V A F Y  F I L T E R*
+      const caption =
+        `–  *C A N V A F Y  F I L T E R*
 
-┌  ◦  *Filter* : \`${selectedType.toUpperCase()}\`` + (intensity ? `\n│  ◦  *Intensity* : \`${intensity}\`` : "") + (secondaryImage ? `\n│  ◦  *Image 2* : Terpasang` : "") + `\n└  ◦  *Status* : Sukses`;
-      await sock.sendMessage(ctx.id, {
-        image: resultBuffer,
-        caption: caption
-      }, {
-        quoted: quotedMsg
-      });
+┌  ◦  *Filter* : \`${selectedType.toUpperCase()}\`` +
+        (intensity ? `\n│  ◦  *Intensity* : \`${intensity}\`` : "") +
+        (secondaryImage ? `\n│  ◦  *Image 2* : Terpasang` : "") +
+        `\n└  ◦  *Status* : Sukses`;
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: resultBuffer,
+          caption: caption
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Filter Error: ${errMsg}`);
     }
   }

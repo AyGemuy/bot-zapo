@@ -419,13 +419,12 @@ function cleanExpiredSessions(sender = null) {
   }
   saveDB();
 }
-async function sendForgeCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendForgeCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Blacksmith Workshop`;
   const formattedButtons = buttons.map(b => {
@@ -493,31 +492,38 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const nLvl = user.refine[newItem] || 0;
     const tLvl = Math.min(10, nLvl + 1);
     const tierCfg = FORGE_TIERS[tLvl];
-    const curStat = BASE_STATS[newItem].base + nLvl * (BASE_STATS[newItem].type === "weapon" ? 6 : 4);
-    const nxtStat = BASE_STATS[newItem].base + tLvl * (BASE_STATS[newItem].type === "weapon" ? 6 : 4);
-    const hud = await renderHtmlToImage(generateForgeHTML({
-      itemKey: newItem,
-      itemName: BASE_STATS[newItem].name,
-      itemType: BASE_STATS[newItem].type,
-      currentLevel: nLvl,
-      targetLevel: tLvl,
-      currentStat: curStat,
-      nextStat: nxtStat,
-      chance: tierCfg.chance,
-      costMoney: tierCfg.cost,
-      playerMoney: user.money,
-      reqOres: tierCfg.ores,
-      playerOres: user.inventory.ores,
-      statusText: `Senjata ${BASE_STATS[newItem].name} diletakkan di atas landasan.`,
-      statusColor: "#48bb78"
-    }));
-    const buttons = [{
-      display_text: "🔨 Pukul Palu (Mulai Tempa)",
-      id: `${prefix}forge hammer`
-    }, {
-      display_text: "🚪 Tinggalkan Bengkel",
-      id: `${prefix}forge exit`
-    }];
+    const curStat =
+      BASE_STATS[newItem].base + nLvl * (BASE_STATS[newItem].type === "weapon" ? 6 : 4);
+    const nxtStat =
+      BASE_STATS[newItem].base + tLvl * (BASE_STATS[newItem].type === "weapon" ? 6 : 4);
+    const hud = await renderHtmlToImage(
+      generateForgeHTML({
+        itemKey: newItem,
+        itemName: BASE_STATS[newItem].name,
+        itemType: BASE_STATS[newItem].type,
+        currentLevel: nLvl,
+        targetLevel: tLvl,
+        currentStat: curStat,
+        nextStat: nxtStat,
+        chance: tierCfg.chance,
+        costMoney: tierCfg.cost,
+        playerMoney: user.money,
+        reqOres: tierCfg.ores,
+        playerOres: user.inventory.ores,
+        statusText: `Senjata ${BASE_STATS[newItem].name} diletakkan di atas landasan.`,
+        statusColor: "#48bb78"
+      })
+    );
+    const buttons = [
+      {
+        display_text: "🔨 Pukul Palu (Mulai Tempa)",
+        id: `${prefix}forge hammer`
+      },
+      {
+        display_text: "🚪 Tinggalkan Bengkel",
+        id: `${prefix}forge exit`
+      }
+    ];
     return await sendForgeCTA(sock, ctx, ctx.id, {
       text: `🔥 *LANDASAN PANDAI BESI DIPERBARUI!*\n\nKamu memilih untuk meningkatkan *${BASE_STATS[newItem].name} (+${nLvl})*.\nTekan tombol di bawah untuk menempa.`,
       buttons: buttons,
@@ -532,11 +538,15 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const targetLvl = curLvl + 1;
     const tier = FORGE_TIERS[targetLvl];
     if (user.money < tier.cost) {
-      return ctx.reply(`❌ Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`);
+      return ctx.reply(
+        `❌ Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`
+      );
     }
     for (const [ore, needed] of Object.entries(tier.ores)) {
       if ((user.inventory.ores[ore] || 0) < needed) {
-        return ctx.reply(`❌ Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`);
+        return ctx.reply(
+          `❌ Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`
+        );
       }
     }
     user.money -= tier.cost;
@@ -567,33 +577,41 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const nextCfg = FORGE_TIERS[newTgtLvl] || FORGE_TIERS[10];
     const curStat = itemInfo.base + newCurLvl * (itemInfo.type === "weapon" ? 6 : 4);
     const nxtStat = itemInfo.base + newTgtLvl * (itemInfo.type === "weapon" ? 6 : 4);
-    const hud = await renderHtmlToImage(generateForgeHTML({
-      itemKey: itemKey,
-      itemName: itemInfo.name,
-      itemType: itemInfo.type,
-      currentLevel: newCurLvl,
-      targetLevel: newTgtLvl,
-      currentStat: curStat,
-      nextStat: nxtStat,
-      chance: nextCfg.chance,
-      costMoney: nextCfg.cost,
-      playerMoney: user.money,
-      reqOres: nextCfg.ores,
-      playerOres: user.inventory.ores,
-      statusText: statusMsg,
-      statusColor: statusColor
-    }));
-    const resultButtons = [{
-      display_text: "🔨 Tempa Lagi",
-      id: `${prefix}forge hammer`
-    }, {
-      display_text: "🎒 Cek Tas (.inv)",
-      id: `${prefix}inv`
-    }, {
-      display_text: "🚪 Selesai",
-      id: `${prefix}forge exit`
-    }];
-    let caption = isSuccess ? `🎉 *DENTINGAN PALU BERHASIL!* 🎉\n\nSelamat! *${itemInfo.name}* berhasil ditingkatkan menjadi *+${newCurLvl}*!\nStat tempurmu meningkat pesat!` : `💥 *TEMPAAN GAGAL!* 💥\n\n${statusMsg}\nBahan mineral dan biaya telah terpakai oleh pandai besi.`;
+    const hud = await renderHtmlToImage(
+      generateForgeHTML({
+        itemKey: itemKey,
+        itemName: itemInfo.name,
+        itemType: itemInfo.type,
+        currentLevel: newCurLvl,
+        targetLevel: newTgtLvl,
+        currentStat: curStat,
+        nextStat: nxtStat,
+        chance: nextCfg.chance,
+        costMoney: nextCfg.cost,
+        playerMoney: user.money,
+        reqOres: nextCfg.ores,
+        playerOres: user.inventory.ores,
+        statusText: statusMsg,
+        statusColor: statusColor
+      })
+    );
+    const resultButtons = [
+      {
+        display_text: "🔨 Tempa Lagi",
+        id: `${prefix}forge hammer`
+      },
+      {
+        display_text: "🎒 Cek Tas (.inv)",
+        id: `${prefix}inv`
+      },
+      {
+        display_text: "🚪 Selesai",
+        id: `${prefix}forge exit`
+      }
+    ];
+    let caption = isSuccess
+      ? `🎉 *DENTINGAN PALU BERHASIL!* 🎉\n\nSelamat! *${itemInfo.name}* berhasil ditingkatkan menjadi *+${newCurLvl}*!\nStat tempurmu meningkat pesat!`
+      : `💥 *TEMPAAN GAGAL!* 💥\n\n${statusMsg}\nBahan mineral dan biaya telah terpakai oleh pandai besi.`;
     return await sendForgeCTA(sock, ctx, ctx.id, {
       text: caption,
       buttons: resultButtons,
@@ -604,24 +622,30 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   if (action === "exit" || action === "keluar") {
     delete app.db.forge[sender];
     saveDB();
-    return ctx.reply("🚪 Kamu telah meninggalkan bengkel pandai besi. Senjatamu telah disimpan kembali ke tas.");
+    return ctx.reply(
+      "🚪 Kamu telah meninggalkan bengkel pandai besi. Senjatamu telah disimpan kembali ke tas."
+    );
   }
 }
 export default {
   name: "forge",
   aliases: ["tempa", "blacksmith", "refine"],
-  description: "Menempa senjata dan baju zirah ke +1 hingga +10 dengan Dynamic Realistic HTML Canvas",
+  description:
+    "Menempa senjata dan baju zirah ke +1 hingga +10 dengan Dynamic Realistic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?forge\s+(hammer|tempa|select|pilih|exit|keluar)/i.test(text)) {
         return await handleForgeAction(sock, ctx, msg, sender, text);
       }
@@ -658,33 +682,46 @@ export default {
         expireTime: Date.now() + 18e4
       };
       saveDB();
-      const hud = await renderHtmlToImage(generateForgeHTML({
-        itemKey: defaultItem,
-        itemName: itemInfo.name,
-        itemType: itemInfo.type,
-        currentLevel: curLvl,
-        targetLevel: targetLvl,
-        currentStat: curStat,
-        nextStat: nxtStat,
-        chance: tier.chance,
-        costMoney: tier.cost,
-        playerMoney: user.money,
-        reqOres: tier.ores,
-        playerOres: user.inventory.ores,
-        statusText: "Bengkel siap. Masukkan bahan dan ketuk palu tempa!",
-        statusColor: "#ffd08a"
-      }));
-      const startButtons = [{
-        display_text: "🔨 Pukul Palu (Tempa)",
-        id: `${prefix}forge hammer`
-      }, {
-        display_text: "🛡️ Tempa Armor Iron",
-        id: `${prefix}forge select armor_iron`
-      }, {
-        display_text: "🚪 Batal",
-        id: `${prefix}forge exit`
-      }];
-      const introText = `🔥 *SELAMAT DATANG DI BENGKEL PANDAI BESI KERAJAAN!* 🔥\n\n` + `Pandai Besi siap menempa perlengkapanmu hingga *+10 DIVINE*!\n` + `• Target Item: *${itemInfo.name} (+${curLvl})*\n` + `• Target Tingkat: *+${targetLvl}*\n` + `• Peluang Sukses: *${tier.chance}%*\n` + `• Biaya Jasa: *Rp ${tier.cost.toLocaleString("id-ID")}*\n\n` + `_Pastikan kantong mineralmu mencukupi sebelum memukul palu!_`;
+      const hud = await renderHtmlToImage(
+        generateForgeHTML({
+          itemKey: defaultItem,
+          itemName: itemInfo.name,
+          itemType: itemInfo.type,
+          currentLevel: curLvl,
+          targetLevel: targetLvl,
+          currentStat: curStat,
+          nextStat: nxtStat,
+          chance: tier.chance,
+          costMoney: tier.cost,
+          playerMoney: user.money,
+          reqOres: tier.ores,
+          playerOres: user.inventory.ores,
+          statusText: "Bengkel siap. Masukkan bahan dan ketuk palu tempa!",
+          statusColor: "#ffd08a"
+        })
+      );
+      const startButtons = [
+        {
+          display_text: "🔨 Pukul Palu (Tempa)",
+          id: `${prefix}forge hammer`
+        },
+        {
+          display_text: "🛡️ Tempa Armor Iron",
+          id: `${prefix}forge select armor_iron`
+        },
+        {
+          display_text: "🚪 Batal",
+          id: `${prefix}forge exit`
+        }
+      ];
+      const introText =
+        `🔥 *SELAMAT DATANG DI BENGKEL PANDAI BESI KERAJAAN!* 🔥\n\n` +
+        `Pandai Besi siap menempa perlengkapanmu hingga *+10 DIVINE*!\n` +
+        `• Target Item: *${itemInfo.name} (+${curLvl})*\n` +
+        `• Target Tingkat: *+${targetLvl}*\n` +
+        `• Peluang Sukses: *${tier.chance}%*\n` +
+        `• Biaya Jasa: *Rp ${tier.cost.toLocaleString("id-ID")}*\n\n` +
+        `_Pastikan kantong mineralmu mencukupi sebelum memukul palu!_`;
       await sendForgeCTA(sock, ctx, ctx.id, {
         text: introText,
         buttons: startButtons,

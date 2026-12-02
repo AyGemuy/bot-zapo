@@ -1,56 +1,59 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 const activeRaids = new Map();
-const VEHICLE_CATALOG = [{
-  id: "onthel",
-  name: "Sepeda Onthel Tua Kuno",
-  type: "Sepeda",
-  price: 60,
-  topSpeed: 30,
-  fuelConsumption: 0,
-  immuneRaid: true,
-  desc: "Bebas tilang, ramah lingkungan, tapi bikin betis berotot."
-}, {
-  id: "beat",
-  name: "Honda Beat Karbu Getar",
-  type: "Motor",
-  price: 350,
-  topSpeed: 95,
-  fuelConsumption: 5,
-  immuneRaid: false,
-  desc: "Motor sejuta umat. Lincah selap-selip di gang sempit."
-}, {
-  id: "rxking",
-  name: "Yamaha RX-King Jet Darat",
-  type: "Motor",
-  price: 850,
-  topSpeed: 140,
-  fuelConsumption: 9,
-  immuneRaid: false,
-  desc: "Motor sangar 2-tak, tarikan jambret, knalpot berasap kencang."
-}, {
-  id: "vespa",
-  name: "Vespa Tua Klasik 1985",
-  type: "Motor",
-  price: 550,
-  topSpeed: 85,
-  fuelConsumption: 6,
-  immuneRaid: false,
-  desc: "Gayanya anak retro, sesekali mogok di lampu merah."
-}, {
-  id: "innova",
-  name: "Innova Diesel Cumi-Cumi",
-  type: "Mobil",
-  price: 2200,
-  topSpeed: 180,
-  fuelConsumption: 12,
-  immuneRaid: false,
-  desc: "Raja jalan tol, semburan asap hitam legam menutupi pandangan."
-}];
+const VEHICLE_CATALOG = [
+  {
+    id: "onthel",
+    name: "Sepeda Onthel Tua Kuno",
+    type: "Sepeda",
+    price: 60,
+    topSpeed: 30,
+    fuelConsumption: 0,
+    immuneRaid: true,
+    desc: "Bebas tilang, ramah lingkungan, tapi bikin betis berotot."
+  },
+  {
+    id: "beat",
+    name: "Honda Beat Karbu Getar",
+    type: "Motor",
+    price: 350,
+    topSpeed: 95,
+    fuelConsumption: 5,
+    immuneRaid: false,
+    desc: "Motor sejuta umat. Lincah selap-selip di gang sempit."
+  },
+  {
+    id: "rxking",
+    name: "Yamaha RX-King Jet Darat",
+    type: "Motor",
+    price: 850,
+    topSpeed: 140,
+    fuelConsumption: 9,
+    immuneRaid: false,
+    desc: "Motor sangar 2-tak, tarikan jambret, knalpot berasap kencang."
+  },
+  {
+    id: "vespa",
+    name: "Vespa Tua Klasik 1985",
+    type: "Motor",
+    price: 550,
+    topSpeed: 85,
+    fuelConsumption: 6,
+    immuneRaid: false,
+    desc: "Gayanya anak retro, sesekali mogok di lampu merah."
+  },
+  {
+    id: "innova",
+    name: "Innova Diesel Cumi-Cumi",
+    type: "Mobil",
+    price: 2200,
+    topSpeed: 180,
+    fuelConsumption: 12,
+    immuneRaid: false,
+    desc: "Raja jalan tol, semburan asap hitam legam menutupi pandangan."
+  }
+];
 
 function initDB(jid = null) {
   if (!app.db) app.db = {};
@@ -102,14 +105,24 @@ function getUserExp(jid) {
 }
 export default {
   name: "kendaraan",
-  aliases: ["garasi", "dealer", "belimotor", "belimobil", "bikinsim", "isibensin", "knalpotbrong", "balap", "dragrace", "razia", "pakaikendaraan"],
-  description: "Simulasi Otomotif & Satlantas: Koleksi kendaraan, pasang knalpot mberr, ujian SIM, dan razia polisi! (Full DB & Interactive CTA)",
+  aliases: [
+    "garasi",
+    "dealer",
+    "belimotor",
+    "belimobil",
+    "bikinsim",
+    "isibensin",
+    "knalpotbrong",
+    "balap",
+    "dragrace",
+    "razia",
+    "pakaikendaraan"
+  ],
+  description:
+    "Simulasi Otomotif & Satlantas: Koleksi kendaraan, pasang knalpot mberr, ujian SIM, dan razia polisi! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -118,7 +131,7 @@ export default {
       initDB(senderJid);
       const userGarage = app.db.garages[senderJid];
       if (!userGarage?.currentVehicle) return;
-      if (userGarage.hasBrong && Math.random() < .25 && typeof ctx?.react === "function") {
+      if (userGarage.hasBrong && Math.random() < 0.25 && typeof ctx?.react === "function") {
         await ctx.react("💨");
       }
       const activeRaid = activeRaids.get(chatId);
@@ -175,17 +188,22 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const myGarage = app.db.garages[senderJid];
       const mySim = app.db.licenses[senderJid];
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Garage & Traffic ✦`,
@@ -204,12 +222,16 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
       if (command === "kendaraan") {
@@ -226,50 +248,64 @@ Selamat datang di panel otomotif & layanan Satlantas.
 └  ◦  *License* : SIM C [ ${mySim.simC ? "Active" : "None"} ] | SIM A [ ${mySim.simA ? "Active" : "None"} ]
 
 Kelola garasi, beli kendaraan baru, atau ikuti ujian SIM melalui menu di bawah.`;
-        const menuSections = [{
-          title: "🏠 GARASI & KENDARAAN",
-          rows: [{
-            title: "🏠 Cek Isi Garasi",
-            id: `${prefix}garasi`,
-            description: "Lihat status bensin, top speed, dan unit kendaraan"
-          }, {
-            title: "🏪 Showroom Dealer",
-            id: `${prefix}dealer`,
-            description: "Katalog unit motor dan mobil baru"
-          }, {
-            title: "⛽ Isi Bensin Pertalite",
-            id: `${prefix}isibensin`,
-            description: "Isi penuh tangki bahan bakar kendaraan (50 EXP)"
-          }, {
-            title: "🔊 Knalpot Brong Racing",
-            id: `${prefix}knalpotbrong`,
-            description: "Pasang atau copot knalpot bising (+20 km/h)"
-          }]
-        }, {
-          title: "🪪 SATLANTAS & POLISI",
-          rows: [{
-            title: "🪪 Loket Ujian SIM",
-            id: `${prefix}bikinsim`,
-            description: "Buat SIM C Motor atau SIM A Mobil (Resmi/Calo)"
-          }, {
-            title: "🚨 Mulai Operasi Razia",
-            id: `${prefix}razia`,
-            description: "Gelar razia polisi 60 detik di grup"
-          }]
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 PILIH MENU OTOMOTIF",
-            sections: menuSections
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏪 Showroom Dealer",
-            id: `${prefix}dealer`
-          })
-        }];
+        const menuSections = [
+          {
+            title: "🏠 GARASI & KENDARAAN",
+            rows: [
+              {
+                title: "🏠 Cek Isi Garasi",
+                id: `${prefix}garasi`,
+                description: "Lihat status bensin, top speed, dan unit kendaraan"
+              },
+              {
+                title: "🏪 Showroom Dealer",
+                id: `${prefix}dealer`,
+                description: "Katalog unit motor dan mobil baru"
+              },
+              {
+                title: "⛽ Isi Bensin Pertalite",
+                id: `${prefix}isibensin`,
+                description: "Isi penuh tangki bahan bakar kendaraan (50 EXP)"
+              },
+              {
+                title: "🔊 Knalpot Brong Racing",
+                id: `${prefix}knalpotbrong`,
+                description: "Pasang atau copot knalpot bising (+20 km/h)"
+              }
+            ]
+          },
+          {
+            title: "🪪 SATLANTAS & POLISI",
+            rows: [
+              {
+                title: "🪪 Loket Ujian SIM",
+                id: `${prefix}bikinsim`,
+                description: "Buat SIM C Motor atau SIM A Mobil (Resmi/Calo)"
+              },
+              {
+                title: "🚨 Mulai Operasi Razia",
+                id: `${prefix}razia`,
+                description: "Gelar razia polisi 60 detik di grup"
+              }
+            ]
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 PILIH MENU OTOMOTIF",
+              sections: menuSections
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏪 Showroom Dealer",
+              id: `${prefix}dealer`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Otomotif & Satlantas ✦`,
@@ -292,22 +328,27 @@ Pilih unit kendaraan yang ingin dibeli melalui menu di bawah.`;
           id: `${prefix}belimotor ${v.id}`,
           description: `Harga: ${v.price} EXP • Top Speed: ${v.topSpeed} km/h • ${v.type}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🛒 PILIH KENDARAAN",
-            sections: [{
-              title: "KATALOG KENDARAAN RESMI",
-              rows: catalogRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏠 Cek Garasi",
-            id: `${prefix}garasi`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🛒 PILIH KENDARAAN",
+              sections: [
+                {
+                  title: "KATALOG KENDARAAN RESMI",
+                  rows: catalogRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏠 Cek Garasi",
+              id: `${prefix}garasi`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           title: `✦ Showroom Dealer Resmi ✦`,
           buttonTitle: "Pilih Unit"
@@ -325,7 +366,9 @@ Silakan tentukan kode kendaraan yang ingin dibeli.
         }
         const vehicle = VEHICLE_CATALOG.find(v => v.id === targetId);
         if (!vehicle) {
-          return ctx.reply(`❌ Kendaraan [${targetId}] tidak ditemukan di dealer. Ketik *${prefix}dealer* untuk melihat katalog.`);
+          return ctx.reply(
+            `❌ Kendaraan [${targetId}] tidak ditemukan di dealer. Ketik *${prefix}dealer* untuk melihat katalog.`
+          );
         }
         const userExp = getUserExp(senderJid);
         if (userExp < vehicle.price) {
@@ -356,19 +399,22 @@ Pembelian unit kendaraan berhasil diselesaikan.
 └  ◦  *Fuel Tank* : 100% Pertalite
 
 Pastikan Anda memiliki SIM (*${prefix}bikinsim*) agar bebas dari tilang razia polisi.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏠 Cek Garasi",
-            id: `${prefix}garasi`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🪪 Bikin SIM",
-            id: `${prefix}bikinsim`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏠 Cek Garasi",
+              id: `${prefix}garasi`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🪪 Bikin SIM",
+              id: `${prefix}bikinsim`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Kendaraan Terdaftar ✦`
@@ -396,13 +442,15 @@ Garasi Anda masih kosong.
 └  ◦  *Status* : Belum memiliki kendaraan
 
 Kunjungi dealer resmi (*${prefix}dealer*) untuk membeli kendaraan pertamamu.`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏪 Showroom Dealer",
-              id: `${prefix}dealer`
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏪 Showroom Dealer",
+                id: `${prefix}dealer`
+              })
+            }
+          ];
           return await sendInteractive(emptyBody, botFooter, buttons, {
             mentions: [senderJid],
             title: `✦ Garasi Kosong ✦`
@@ -436,10 +484,12 @@ Koleksi kendaraan Anda: ${myGarage.vehicles.length} unit di garasi.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "🔄 GANTI KENDARAAN",
-              sections: [{
-                title: "UNIT DI GARASI ANDA",
-                rows: switchRows
-              }]
+              sections: [
+                {
+                  title: "UNIT DI GARASI ANDA",
+                  rows: switchRows
+                }
+              ]
             })
           });
         }
@@ -476,39 +526,49 @@ Layanan permohonan Surat Izin Mengemudi (SIM).
 └  ◦  *SIM A* : ${mySim.simA ? "Active" : "None"}
 
 Pilih jenis SIM dan metode ujian melalui menu di bawah.`;
-          const simRows = [{
-            title: "🛵 SIM C Motor (Jalur Tes)",
-            id: `${prefix}bikinsim C tes`,
-            description: "Biaya: 75 EXP • Lulus tes angka 8 tanpa jatuh kaki"
-          }, {
-            title: "🛵 SIM C Motor (Jalur Calo)",
-            id: `${prefix}bikinsim C nembak`,
-            description: "Biaya: 300 EXP • 100% Terbit kilat dibantu ordal"
-          }, {
-            title: "🏎️ SIM A Mobil (Jalur Tes)",
-            id: `${prefix}bikinsim A tes`,
-            description: "Biaya: 75 EXP • Lulus tes tanjakan & parkir paralel"
-          }, {
-            title: "🏎️ SIM A Mobil (Jalur Calo)",
-            id: `${prefix}bikinsim A nembak`,
-            description: "Biaya: 300 EXP • 100% Terbit kilat tanpa tes"
-          }];
-          const simButtons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "🪪 PILIH JALUR SIM",
-              sections: [{
-                title: "LOKET SATPAS RESMI",
-                rows: simRows
-              }]
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏠 Cek Garasi",
-              id: `${prefix}garasi`
-            })
-          }];
+          const simRows = [
+            {
+              title: "🛵 SIM C Motor (Jalur Tes)",
+              id: `${prefix}bikinsim C tes`,
+              description: "Biaya: 75 EXP • Lulus tes angka 8 tanpa jatuh kaki"
+            },
+            {
+              title: "🛵 SIM C Motor (Jalur Calo)",
+              id: `${prefix}bikinsim C nembak`,
+              description: "Biaya: 300 EXP • 100% Terbit kilat dibantu ordal"
+            },
+            {
+              title: "🏎️ SIM A Mobil (Jalur Tes)",
+              id: `${prefix}bikinsim A tes`,
+              description: "Biaya: 75 EXP • Lulus tes tanjakan & parkir paralel"
+            },
+            {
+              title: "🏎️ SIM A Mobil (Jalur Calo)",
+              id: `${prefix}bikinsim A nembak`,
+              description: "Biaya: 300 EXP • 100% Terbit kilat tanpa tes"
+            }
+          ];
+          const simButtons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "🪪 PILIH JALUR SIM",
+                sections: [
+                  {
+                    title: "LOKET SATPAS RESMI",
+                    rows: simRows
+                  }
+                ]
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏠 Cek Garasi",
+                id: `${prefix}garasi`
+              })
+            }
+          ];
           return await sendInteractive(simBody, botFooter, simButtons, {
             mentions: [senderJid],
             title: `✦ Satpas SIM Satlantas ✦`,
@@ -538,13 +598,15 @@ Penerbitan SIM ${simType} kilat berhasil diselesaikan.
 │  ◦  *Type* : SIM ${simType}
 │  ◦  *Fee* : -${CALO_COST} EXP
 └  ◦  *Status* : Resmi Terbit (Jalur Calo)`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏠 Masuk Garasi",
-              id: `${prefix}garasi`
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏠 Masuk Garasi",
+                id: `${prefix}garasi`
+              })
+            }
+          ];
           return await sendInteractive(caloBody, botFooter, buttons, {
             mentions: [senderJid],
             title: `✦ SIM Resmi Terbit ✦`
@@ -555,7 +617,7 @@ Penerbitan SIM ${simType} kilat berhasil diselesaikan.
           return ctx.reply(`❌ Biaya pendaftaran ujian SIM resmi adalah *${RESMI_COST} EXP*.`);
         }
         addExp(senderJid, -RESMI_COST);
-        const isPassed = Math.random() < .65;
+        const isPassed = Math.random() < 0.65;
         if (isPassed) {
           if (simType === "C") mySim.simC = true;
           if (simType === "A") mySim.simA = true;
@@ -567,24 +629,29 @@ Selamat, Anda dinyatakan lulus ujian praktik SIM ${simType}!
 ┌  ◦  *Driver* : @${senderNum}
 │  ◦  *Type* : SIM ${simType}
 └  ◦  *Status* : Resmi Terbit`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏠 Cek Garasi",
-              id: `${prefix}garasi`
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏠 Cek Garasi",
+                id: `${prefix}garasi`
+              })
+            }
+          ];
           return await sendInteractive(passBody, botFooter, buttons, {
             mentions: [senderJid],
             title: `✦ Lulus Ujian Praktik ✦`
           });
         } else {
-          return ctx.reply(`–  *F A I L E D*
+          return ctx.reply(
+            `–  *F A I L E D*
 
 Anda gagal dalam ujian praktik SIM ${simType} (-${RESMI_COST} EXP).
-Silakan coba lagi nanti atau gunakan jalur nembak calo (*${prefix}bikinsim ${simType} nembak*).`, {
-            mentions: [senderJid]
-          });
+Silakan coba lagi nanti atau gunakan jalur nembak calo (*${prefix}bikinsim ${simType} nembak*).`,
+            {
+              mentions: [senderJid]
+            }
+          );
         }
       }
       if (command === "isibensin") {
@@ -599,7 +666,9 @@ Silakan coba lagi nanti atau gunakan jalur nembak calo (*${prefix}bikinsim ${sim
         }
         const FUEL_COST = 50;
         if (getUserExp(senderJid) < FUEL_COST) {
-          return ctx.reply(`❌ Saldo EXP Anda tidak cukup untuk membeli Pertalite (*${FUEL_COST} EXP*).`);
+          return ctx.reply(
+            `❌ Saldo EXP Anda tidak cukup untuk membeli Pertalite (*${FUEL_COST} EXP*).`
+          );
         }
         addExp(senderJid, -FUEL_COST);
         myGarage.fuel = 100;
@@ -611,19 +680,22 @@ Pengisian bahan bakar Pertalite telah selesai.
 ┌  ◦  *Vehicle* : ${myGarage.currentVehicle.name}
 │  ◦  *Cost* : -${FUEL_COST} EXP
 └  ◦  *Fuel Tank* : 100% Penuh`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏠 Buka Garasi",
-            id: `${prefix}garasi`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏁 Mulai Balapan",
-            id: `${prefix}balap`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏠 Buka Garasi",
+              id: `${prefix}garasi`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏁 Mulai Balapan",
+              id: `${prefix}balap`
+            })
+          }
+        ];
         return await sendInteractive(fuelBody, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Tangki Bensin Penuh ✦`
@@ -631,7 +703,9 @@ Pengisian bahan bakar Pertalite telah selesai.
       }
       if (command === "knalpotbrong") {
         if (!myGarage.currentVehicle || myGarage.currentVehicle.type === "Sepeda") {
-          return ctx.reply("❌ Hanya motor atau mobil bermesin yang dapat dipasangi knalpot racing.");
+          return ctx.reply(
+            "❌ Hanya motor atau mobil bermesin yang dapat dipasangi knalpot racing."
+          );
         }
         myGarage.hasBrong = !myGarage.hasBrong;
         saveDB();
@@ -645,19 +719,22 @@ Knalpot racing brong berhasil dipasang.
 └  ◦  *Risk* : Rawan razia Satlantas
 
 Ketik *${prefix}knalpotbrong* lagi jika ingin mengembalikan ke knalpot standar.`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏠 Cek Garasi",
-              id: `${prefix}garasi`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🔇 Copot Knalpot",
-              id: `${prefix}knalpotbrong`
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏠 Cek Garasi",
+                id: `${prefix}garasi`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🔇 Copot Knalpot",
+                id: `${prefix}knalpotbrong`
+              })
+            }
+          ];
           return await sendInteractive(brongBody, botFooter, buttons, {
             title: `✦ Knalpot Racing Dipasang ✦`
           });
@@ -700,19 +777,22 @@ Operasi Patuh Zebra Satlantas sedang berlangsung di grup!
 └  ◦  *Target 2* : Pengendara knalpot brong
 
 Anggota yang mengirim chat tanpa kelengkapan surat akan langsung dijatuhi denda tilang ETLE!`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🪪 Bikin SIM",
-            id: `${prefix}bikinsim`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏠 Ke Garasi",
-            id: `${prefix}garasi`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🪪 Bikin SIM",
+              id: `${prefix}bikinsim`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏠 Ke Garasi",
+              id: `${prefix}garasi`
+            })
+          }
+        ];
         return await sendInteractive(raidBody, botFooter, buttons, {
           title: `✦ Operasi Razia Dimulai ✦`
         });
@@ -740,18 +820,30 @@ Tantang kawan Anda adu cepat di jalan tol.
         }
         const betAmount = Math.max(20, parseInt(ctx.args?.[1], 10) || 50);
         if (getUserExp(senderJid) < betAmount) {
-          return ctx.reply(`❌ Saldo EXP Anda tidak cukup untuk taruhan sebesar *${betAmount} EXP*.`);
+          return ctx.reply(
+            `❌ Saldo EXP Anda tidak cukup untuk taruhan sebesar *${betAmount} EXP*.`
+          );
         }
         if (getUserExp(target) < betAmount) {
-          return ctx.reply(`❌ Lawan tidak memiliki cukup EXP (*${betAmount} EXP*) untuk taruhan ini.`);
+          return ctx.reply(
+            `❌ Lawan tidak memiliki cukup EXP (*${betAmount} EXP*) untuk taruhan ini.`
+          );
         }
-        if (myGarage.fuel < 10) return ctx.reply("⛽ Bensin Anda sekarat. Silakan isi bensin di SPBU.");
-        if (opponentGarage.fuel < 10) return ctx.reply("⛽ Bensin lawan sedang tiris untuk tancap gas.");
+        if (myGarage.fuel < 10)
+          return ctx.reply("⛽ Bensin Anda sekarat. Silakan isi bensin di SPBU.");
+        if (opponentGarage.fuel < 10)
+          return ctx.reply("⛽ Bensin lawan sedang tiris untuk tancap gas.");
         myGarage.fuel -= 10;
         opponentGarage.fuel -= 10;
         saveDB();
-        const mySpeed = myGarage.currentVehicle.topSpeed + (myGarage.hasBrong ? 20 : 0) + Math.floor(Math.random() * 30);
-        const oppSpeed = opponentGarage.currentVehicle.topSpeed + (opponentGarage.hasBrong ? 20 : 0) + Math.floor(Math.random() * 30);
+        const mySpeed =
+          myGarage.currentVehicle.topSpeed +
+          (myGarage.hasBrong ? 20 : 0) +
+          Math.floor(Math.random() * 30);
+        const oppSpeed =
+          opponentGarage.currentVehicle.topSpeed +
+          (opponentGarage.hasBrong ? 20 : 0) +
+          Math.floor(Math.random() * 30);
         const isUserWinner = mySpeed >= oppSpeed;
         const winnerJid = isUserWinner ? senderJid : target;
         const loserJid = isUserWinner ? target : senderJid;

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
 const API_URL = `${app.config?.api?.wudysoft}/api/download/savetube/v1`;
@@ -49,7 +47,9 @@ Silakan masukkan tautan YouTube yang valid.
 │  ◦  *Example Video* : ${prefix}savetube https://youtu.be/xxx 720
 └  ◦  *Example Audio* : ${prefix}savetube https://youtu.be/xxx mp3`);
       }
-      const otherArgs = rawArgs.filter(arg => !/https?:\/\//i.test(arg)).map(a => a.toLowerCase().replace(/p$/i, ""));
+      const otherArgs = rawArgs
+        .filter(arg => !/https?:\/\//i.test(arg))
+        .map(a => a.toLowerCase().replace(/p$/i, ""));
       let reqType = "video";
       let reqQuality = "360";
       let hasExplicitQualityOrType = false;
@@ -65,22 +65,26 @@ Silakan masukkan tautan YouTube yang valid.
         }
       }
       await ctx.react("⏳");
-      const {
-        data: resData
-      } = await axios.post(API_URL, {
-        url: url,
-        quality: reqQuality,
-        type: reqType
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      const { data: resData } = await axios.post(
+        API_URL,
+        {
+          url: url,
+          quality: reqQuality,
+          type: reqType
         },
-        timeout: 45e3
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 45e3
+        }
+      );
       if (!resData || !resData.status || !resData.data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses video dari server. Pastikan tautan valid dan tidak dibatasi usia.");
+        return ctx.reply(
+          "❌ Gagal memproses video dari server. Pastikan tautan valid dan tidak dibatasi usia."
+        );
       }
       const info = resData.data.videoInfo || {};
       const downloadUrl = resData.data.downloadUrl || info.video_formats?.find(v => v.url)?.url;
@@ -90,7 +94,9 @@ Silakan masukkan tautan YouTube yang valid.
       if (hasExplicitQualityOrType) {
         if (!downloadUrl) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Link unduhan untuk kualitas *${reqQuality}p (${reqType})* tidak tersedia.`);
+          return ctx.reply(
+            `❌ Link unduhan untuk kualitas *${reqQuality}p (${reqType})* tidak tersedia.`
+          );
         }
         const directCaption = `–  *Y O U T U B E*
 
@@ -98,24 +104,32 @@ Silakan masukkan tautan YouTube yang valid.
 │  ◦  *Quality* : ${reqQuality}p (${reqType.toUpperCase()})
 └  ◦  *Duration* : ${durationLabel}`;
         if (reqType === "audio") {
-          await sock.sendMessage(ctx.id, {
-            audio: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              audio: {
+                url: downloadUrl
+              },
+              mimetype: "audio/mp4",
+              fileName: `${info.titleSlug || "audio"}.mp3`
             },
-            mimetype: "audio/mp4",
-            fileName: `${info.titleSlug || "audio"}.mp3`
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            video: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              video: {
+                url: downloadUrl
+              },
+              caption: directCaption
             },
-            caption: directCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✅");
         return;
@@ -126,36 +140,49 @@ Silakan masukkan tautan YouTube yang valid.
         id: `${prefix}savetube ${url} ${v.quality}`,
         description: `Resolusi ${v.width || 0}x${v.height || v.quality}`
       }));
-      const audioRows = [{
-        title: "🎵 Audio MP3 High Quality",
-        id: `${prefix}savetube ${url} mp3`,
-        description: "Download format audio MP3 128-320kbps"
-      }];
-      const listSections = [{
-        title: "🎥 PILIHAN RESOLUSI VIDEO",
-        rows: videoRows.length > 0 ? videoRows : [{
-          title: "🎥 Video 360p (Default)",
-          id: `${prefix}savetube ${url} 360`,
-          description: "Download video MP4 standar"
-        }]
-      }, {
-        title: "🎵 FORMAT AUDIO",
-        rows: audioRows
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📥 PILIH KUALITAS / FORMAT",
-          sections: listSections
-        })
-      }, {
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎬 Tonton di YouTube",
-          url: url,
-          merchant_url: url
-        })
-      }];
+      const audioRows = [
+        {
+          title: "🎵 Audio MP3 High Quality",
+          id: `${prefix}savetube ${url} mp3`,
+          description: "Download format audio MP3 128-320kbps"
+        }
+      ];
+      const listSections = [
+        {
+          title: "🎥 PILIHAN RESOLUSI VIDEO",
+          rows:
+            videoRows.length > 0
+              ? videoRows
+              : [
+                  {
+                    title: "🎥 Video 360p (Default)",
+                    id: `${prefix}savetube ${url} 360`,
+                    description: "Download video MP4 standar"
+                  }
+                ]
+        },
+        {
+          title: "🎵 FORMAT AUDIO",
+          rows: audioRows
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📥 PILIH KUALITAS / FORMAT",
+            sections: listSections
+          })
+        },
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎬 Tonton di YouTube",
+            url: url,
+            merchant_url: url
+          })
+        }
+      ];
       if (downloadUrl) {
         buttons.push({
           name: "cta_url",
@@ -181,10 +208,12 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
       await ctx.sendCta(bodyText, botFooter, buttons, {
         title: `✦ SaveTube • YouTube Media ✦`,
         subtitle: `Duration: ${durationLabel}`,
-        ...thumbBuffer ? {
-          media: thumbBuffer,
-          mediaType: "image"
-        } : {},
+        ...(thumbBuffer
+          ? {
+              media: thumbBuffer,
+              mediaType: "image"
+            }
+          : {}),
         quoted: quotedMsg
       });
       if (downloadUrl) {
@@ -193,14 +222,18 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
 ┌  ◦  *Title* : ${title}
 │  ◦  *Quality* : 360p (Default)
 └  ◦  *Duration* : ${durationLabel}`;
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: downloadUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: downloadUrl
+            },
+            caption: defaultCaption
           },
-          caption: defaultCaption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (e) {

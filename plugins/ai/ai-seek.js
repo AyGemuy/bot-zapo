@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ai-seek`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -45,7 +42,10 @@ function parseFlags(input) {
     if (["token_jwt", "jwt"].includes(key)) key = "token";
     if (["image", "img"].includes(key)) key = "media";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -62,9 +62,7 @@ function parseFlags(input) {
   };
 }
 async function requestAiSeek(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -106,10 +104,7 @@ export default {
   category: "AI",
   limit: true,
   example: "aiseek Siapa penemu lampu pijar? atau reply pesan bot untuk melanjutkan",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -123,10 +118,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -146,23 +151,29 @@ export default {
         prompt: userText || (uploadedMediaUrl ? "Jelaskan gambar ini secara detail" : "Lanjutkan"),
         session: sessionData.session || null,
         token: sessionData.token || null,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : {})
       };
       const data = await requestAiSeek(bodyPayload);
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal mendapatkan respon dari AI-Seek.");
       }
-      const answerText = (typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon."
+      ).trim();
       const returnedSession = data.session || bodyPayload.session || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -170,20 +181,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -209,11 +228,18 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.aiSeek[chatId]) {
           delete app.db.aiSeek[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan AI-Seek berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan AI-Seek berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi AI-Seek yang aktif di chat ini.");
       }
@@ -242,10 +268,7 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -260,35 +283,49 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
       const sessionToUse = flags.session || existingSession?.session || null;
       const tokenToUse = flags.token || existingSession?.token || null;
       const bodyPayload = {
-        prompt: flags.prompt || cleanPrompt || (uploadedMediaUrl ? "Jelaskan gambar ini secara detail" : "Halo"),
+        prompt:
+          flags.prompt ||
+          cleanPrompt ||
+          (uploadedMediaUrl ? "Jelaskan gambar ini secara detail" : "Halo"),
         session: sessionToUse,
         token: tokenToUse,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : flags.media ? {
-          media: flags.media
-        } : {},
-        ...flags.messages ? {
-          messages: typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
-        } : {},
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : flags.media
+            ? {
+                media: flags.media
+              }
+            : {}),
+        ...(flags.messages
+          ? {
+              messages:
+                typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
+            }
+          : {}),
         ...flags
       };
       const data = await requestAiSeek(bodyPayload);
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal mendapatkan respon dari AI-Seek.");
       }
-      const answerText = (typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon."
+      ).trim();
       const returnedSession = data.session || bodyPayload.session || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const bodyText = answerText;
       let nextCommand = `${prefix}aiseek <tulis_prompt_lanjutan>`;
       if (returnedSession) nextCommand += ` --session ${returnedSession}`;
       if (returnedToken) nextCommand += ` --token ${returnedToken}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Lanjutan Sesi",
-        copy_code: nextCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Lanjutan Sesi",
+          copy_code: nextCommand
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -308,20 +345,28 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
           quoted: quotedMsg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -331,7 +376,11 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
     } catch (error) {
       console.error("[AI-Seek Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada AI-Seek: ${errMsg}`);
     }
   }

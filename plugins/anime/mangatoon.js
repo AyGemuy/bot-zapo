@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/mangatoon`;
 const CONFIG = {
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_READ_CHARS: 3500
 };
 
@@ -29,7 +28,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -48,7 +50,8 @@ export default {
   description: "Cari dan baca novel/komik MangaToon langsung di WhatsApp",
   category: "Anime",
   limit: true,
-  example: "• Cari: .mangatoon Demon Slayer\n• Pilih Bab: .mangatoon --id 6307265\n• Baca Bab: .mangatoon --id 6307265 -e 1\n• Kirim Dokumen: .mangatoon --id 6307265 -e 1 --doc",
+  example:
+    "• Cari: .mangatoon Demon Slayer\n• Pilih Bab: .mangatoon --id 6307265\n• Baca Bab: .mangatoon --id 6307265 -e 1\n• Kirim Dokumen: .mangatoon --id 6307265 -e 1 --doc",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -64,17 +67,12 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const query = flags.search || cleanPrompt;
       if (flags.id) {
         const novelId = String(flags.id).trim();
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "dl_all",
             id: novelId
@@ -87,17 +85,24 @@ export default {
         const chapters = data?.result || [];
         if (!data?.status || !chapters.length) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Novel dengan ID *#${novelId}* tidak ditemukan atau belum memiliki bab.`);
+          return ctx.reply(
+            `❌ Novel dengan ID *#${novelId}* tidak ditemukan atau belum memiliki bab.`
+          );
         }
         const topEp = chapters[0]?.data || {};
         const novelTitle = topEp.content_title || "MangaToon Novel";
         const coverUrl = topEp.content_image_url || "https://files.catbox.moe/g2e6i5.jpg";
         if (flags.episode !== undefined) {
           const targetWeight = Number(flags.episode) || 1;
-          const chapterItem = chapters.find(c => Number(c.ep?.weight) === targetWeight) || chapters[targetWeight - 1] || chapters[0];
+          const chapterItem =
+            chapters.find(c => Number(c.ep?.weight) === targetWeight) ||
+            chapters[targetWeight - 1] ||
+            chapters[0];
           if (!chapterItem?.data) {
             await ctx.react?.("❌");
-            return ctx.reply(`❌ Bab ${targetWeight} tidak ditemukan. Total bab yang tersedia: ${chapters.length}.`);
+            return ctx.reply(
+              `❌ Bab ${targetWeight} tidak ditemukan. Total bab yang tersedia: ${chapters.length}.`
+            );
           }
           const epData = chapterItem.data;
           const storyText = (epData.data || epData.markdown_data_url || "").trim();
@@ -133,11 +138,13 @@ export default {
             const docBuffer = Buffer.from(storyText, "utf-8");
             const docFileName = `${novelTitle} - ${epTitle}.txt`.replace(/[\\/:*?"<>|]/g, "");
             await ctx.react?.("📖");
-            return await sock.sendMessage(targetChat, {
-              document: docBuffer,
-              fileName: docFileName,
-              mimetype: "text/plain",
-              caption: `–  *M A N G A T O O N  R E A D E R*
+            return await sock.sendMessage(
+              targetChat,
+              {
+                document: docBuffer,
+                fileName: docFileName,
+                mimetype: "text/plain",
+                caption: `–  *M A N G A T O O N  R E A D E R*
 
 ┌  ◦  *Novel* : ${novelTitle}
 │  ◦  *Bab* : ${epTitle}
@@ -145,9 +152,11 @@ export default {
 └  ◦  *Status* : Selesai diunduh ✅
 
 _Isi bab dikirim sebagai file dokumen agar teks tidak terpotong dan nyaman dibaca._`
-            }, {
-              quoted: quotedMsg
-            });
+              },
+              {
+                quoted: quotedMsg
+              }
+            );
           }
           const readContent = `–  *M A N G A T O O N  R E A D E R*
 
@@ -186,22 +195,27 @@ ${storyText}`;
 └  ◦  *Status Rilis* : ${topEp.is_end ? "Tamat" : "Sedang Berjalan"}
 
 Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📖 PILIH BAB NOVEL",
-            sections: [{
-              title: `Daftar Bab (${chapters.length} Total)`,
-              rows: chapterRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Baca Bab 1",
-            id: `${prefix}mangatoon --id ${novelId} -e 1`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📖 PILIH BAB NOVEL",
+              sections: [
+                {
+                  title: `Daftar Bab (${chapters.length} Total)`,
+                  rows: chapterRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Baca Bab 1",
+              id: `${prefix}mangatoon --id ${novelId} -e 1`
+            })
+          }
+        ];
         const options = {
           image: coverUrl,
           params: {
@@ -223,14 +237,18 @@ Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: coverUrl
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: coverUrl
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (!query) {
@@ -252,9 +270,7 @@ Layanan pencarian dan pembaca novel online resmi dari MangaToon.
 └  ◦  *-d, --doc* : Paksa kirim bab sebagai berkas .txt`);
       }
       await ctx.react?.("⏳");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
           word: query
@@ -287,23 +303,29 @@ Ditemukan ${results.length} judul cerita untuk kata kunci: *"${query}"*.
 └  ◦  *Pembaca* : ${Number(topNovel.watch_count || 0).toLocaleString("id-ID")}x
 
 Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📚 DAFTAR NOVEL (${results.length})`,
-          sections: [{
-            title: "Pilih Judul Cerita",
-            rows: searchRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📖 Baca Cerita Teratas",
-          id: `${prefix}mangatoon --id ${topNovel.id} -e 1`
-        })
-      }];
-      const coverUrl = topNovel.image_url || topNovel.big_image_url || "https://files.catbox.moe/g2e6i5.jpg";
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📚 DAFTAR NOVEL (${results.length})`,
+            sections: [
+              {
+                title: "Pilih Judul Cerita",
+                rows: searchRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📖 Baca Cerita Teratas",
+            id: `${prefix}mangatoon --id ${topNovel.id} -e 1`
+          })
+        }
+      ];
+      const coverUrl =
+        topNovel.image_url || topNovel.big_image_url || "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: coverUrl,
         params: {
@@ -325,14 +347,18 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(targetChat, {
-          image: {
-            url: coverUrl
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: {
+              url: coverUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (error) {
       console.error("[MangaToon Error]:", error);

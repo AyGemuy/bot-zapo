@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/roblox",
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "robloxstalk",
@@ -23,12 +22,15 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Roblox Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
-        return ctx.reply(`–  *R O B L O X  S T A L K*\n\n` + `Silakan masukkan username Roblox yang ingin Anda periksa.\n\n` + `┌  ◦  *Format* : ${prefix}robloxstalk <username>\n` + `└  ◦  *Contoh* : ${prefix}robloxstalk lelia_liyaa`);
+        return ctx.reply(
+          `–  *R O B L O X  S T A L K*\n\n` +
+            `Silakan masukkan username Roblox yang ingin Anda periksa.\n\n` +
+            `┌  ◦  *Format* : ${prefix}robloxstalk <username>\n` +
+            `└  ◦  *Contoh* : ${prefix}robloxstalk lelia_liyaa`
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        data
-      } = await axios.get(`${CONFIG.BASE_URL}?q=${encodeURIComponent(username)}`, {
+      const { data } = await axios.get(`${CONFIG.BASE_URL}?q=${encodeURIComponent(username)}`, {
         headers: {
           "User-Agent": CONFIG.USER_AGENT
         },
@@ -64,19 +66,22 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
 –  *B I O G R A F I*
 
 “${(basic.description || "Tidak ada bio yang dicantumkan.").trim()}”`;
-      const buttons = [{
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🌐 Kunjungi Profil",
-          url: basic.profile_url || `https://www.roblox.com/users/${basic.user_id}/profile`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔄 Segarkan Profil",
-          id: `${prefix}robloxstalk ${basic.username || username}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🌐 Kunjungi Profil",
+            url: basic.profile_url || `https://www.roblox.com/users/${basic.user_id}/profile`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Segarkan Profil",
+            id: `${prefix}robloxstalk ${basic.username || username}`
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -98,27 +103,37 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
         await ctx.sendCta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: avatarUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: avatarUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: caption
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              text: caption
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[Roblox Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`);
+      ctx.reply(
+        `❌ Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`
+      );
     }
   }
 };

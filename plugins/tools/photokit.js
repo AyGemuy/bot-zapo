@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
 const CONFIG = {
   TIMEOUT: 18e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -24,7 +21,10 @@ function parseFlags(input = "") {
     if (["cutout", "use_cutout", "c"].includes(key)) key = "use_cutout";
     if (["seed"].includes(key)) key = "seed";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -46,7 +46,8 @@ export default {
   description: "AI Image Editing & Enhancer menggunakan PhotoKit API",
   category: "AI",
   limit: true,
-  example: "• Reply/Kirim gambar: photokit cyberpunk style --strength 0.8 --cutout true --seed 12345",
+  example:
+    "• Reply/Kirim gambar: photokit cyberpunk style --strength 0.8 --cutout true --seed 12345",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -62,10 +63,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • PhotoKit Studio`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(text);
+      const { flags, cleanPrompt } = parseFlags(text);
       if (!isMedia || !cleanPrompt) {
         const guideText = `–  *P H O T O K I T  S T U D I O*
 
@@ -95,9 +93,12 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
       const uploadRes = await upload(mediaBuffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+        return ctx.reply(
+          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+        );
       }
-      const strength = flags.strength !== undefined && !isNaN(flags.strength) ? Number(flags.strength) : 1;
+      const strength =
+        flags.strength !== undefined && !isNaN(flags.strength) ? Number(flags.strength) : 1;
       const useCutout = flags.use_cutout !== undefined ? Boolean(flags.use_cutout) : true;
       const seed = flags.seed !== undefined && !isNaN(flags.seed) ? Number(flags.seed) : null;
       const payload = {
@@ -126,7 +127,9 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
         try {
           const jsonErr = JSON.parse(responseBuffer.toString("utf-8"));
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal: ${jsonErr.message || jsonErr.error || "Terjadi kesalahan pada sistem PhotoKit."}`);
+          return ctx.reply(
+            `❌ Gagal: ${jsonErr.message || jsonErr.error || "Terjadi kesalahan pada sistem PhotoKit."}`
+          );
         } catch {}
       }
       const captionText = `–  *P H O T O K I T  S T U D I O*
@@ -140,25 +143,31 @@ Proses editing visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${cleanPrompt}”`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Prompt",
-          copy_code: cleanPrompt
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Prompt",
+            copy_code: cleanPrompt
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(captionText, botFooter, buttons, {
           media: responseBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: responseBuffer,
-          caption: captionText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: responseBuffer,
+            caption: captionText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -167,7 +176,9 @@ Proses editing visual berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const rawErr = Buffer.isBuffer(error.response.data) ? error.response.data.toString("utf-8") : error.response.data;
+          const rawErr = Buffer.isBuffer(error.response.data)
+            ? error.response.data.toString("utf-8")
+            : error.response.data;
           const parsed = typeof rawErr === "string" ? JSON.parse(rawErr) : rawErr;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}

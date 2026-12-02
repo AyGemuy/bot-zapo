@@ -1,16 +1,22 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-const VALID_MODELS = ["flux", "tamarin", "superAnime", "visiCanvas", "realistic", "oldRealistic", "anime", "3danime"];
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+const VALID_MODELS = [
+  "flux",
+  "tamarin",
+  "superAnime",
+  "visiCanvas",
+  "realistic",
+  "oldRealistic",
+  "anime",
+  "3danime"
+];
 const VALID_SIZES = ["1:2", "9:16", "3:4", "1:1", "4:3", "16:9", "2:1"];
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "mjai",
@@ -18,7 +24,8 @@ export default {
   description: "AI Image Generator & Editor menggunakan Midjourney AI (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: mjai cute cybernetic cat --model anime --size 16:9\n• Image-to-Image: Reply gambar dengan caption: mjai turn into anime character",
+  example:
+    "• Text-to-Image: mjai cute cybernetic cat --model anime --size 16:9\n• Image-to-Image: Reply gambar dengan caption: mjai turn into anime character",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -92,7 +99,9 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         imageUrl = uploadRes.url;
       }
@@ -105,18 +114,18 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
         imageUrl: imageUrl || "",
         rangeValue: null
       };
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/image/mjai`, payload, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/image/mjai`, payload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
         },
         timeout: CONFIG.TIMEOUT
       });
-      if (!data || data.state !== "success" && !data.result?.length) {
+      if (!data || (data.state !== "success" && !data.result?.length)) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`);
+        return ctx.reply(
+          `❌ Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        );
       }
       const results = data.result || [];
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -134,20 +143,28 @@ Proses olah visual berhasil diselesaikan.
 
 “${data.prompt || prompt}”`;
       for (const imgUrl of results) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: imgUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: imgUrl
+            },
+            caption: caption.trim()
           },
-          caption: caption.trim()
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[Midjourney Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Midjourney AI: ${errMsg}`);
     }
   }

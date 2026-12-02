@@ -1,13 +1,8 @@
 import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
-import {
-  getMessagePayload
-} from "../../core/serialize.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { getMessagePayload } from "../../core/serialize.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -21,15 +16,18 @@ function formatSize(bytes) {
 
 function getAvailableSessionDirs() {
   const dirs = [];
-  const mainCandidates = [{
-    id: "main",
-    name: "Main Session",
-    path: path.join(process.cwd(), "session")
-  }, {
-    id: "main",
-    name: "Main Session",
-    path: path.join(process.cwd(), "Session")
-  }];
+  const mainCandidates = [
+    {
+      id: "main",
+      name: "Main Session",
+      path: path.join(process.cwd(), "session")
+    },
+    {
+      id: "main",
+      name: "Main Session",
+      path: path.join(process.cwd(), "Session")
+    }
+  ];
   for (const c of mainCandidates) {
     if (fs.existsSync(c.path)) {
       dirs.push(c);
@@ -56,13 +54,28 @@ function getAvailableSessionDirs() {
 }
 
 function cleanDirectorySession(targetDir, isAggressive = false) {
-  if (!fs.existsSync(targetDir)) return {
-    deleted: 0,
-    corrupted: 0,
-    freed: 0,
-    total: 0
-  };
-  const keepFiles = ["zapo.sqlite", "zapo.sqlite-", "jadibots.sqlite", "jadibots.sqlite-", "poll-options.json", "registry.json", "creds.json", "app-state-sync-version-", "pre-key-", "session-", "sender-key-", "app-state-sync-key-", "lid-mapping-"];
+  if (!fs.existsSync(targetDir))
+    return {
+      deleted: 0,
+      corrupted: 0,
+      freed: 0,
+      total: 0
+    };
+  const keepFiles = [
+    "zapo.sqlite",
+    "zapo.sqlite-",
+    "jadibots.sqlite",
+    "jadibots.sqlite-",
+    "poll-options.json",
+    "registry.json",
+    "creds.json",
+    "app-state-sync-version-",
+    "pre-key-",
+    "session-",
+    "sender-key-",
+    "app-state-sync-key-",
+    "lid-mapping-"
+  ];
   let deleted = 0;
   let corrupted = 0;
   let freed = 0;
@@ -77,7 +90,9 @@ function cleanDirectorySession(targetDir, isAggressive = false) {
         corrupted++;
         continue;
       }
-      const shouldKeep = keepFiles.some(pattern => pattern.endsWith("-") ? file.startsWith(pattern) : file === pattern);
+      const shouldKeep = keepFiles.some(pattern =>
+        pattern.endsWith("-") ? file.startsWith(pattern) : file === pattern
+      );
       if (!shouldKeep) {
         const hoursOld = (Date.now() - stats.mtimeMs) / (1e3 * 60 * 60);
         if (hoursOld > (isAggressive ? 1 : 24)) {
@@ -104,7 +119,8 @@ export default {
   example: ".cleansession all | .cleansession main | .cleansession",
   execute: async (sock, ctx, msg) => {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Fitur ini khusus hanya dapat digunakan oleh *Owner Bot*.");
+      if (!ctx.isOwner)
+        return ctx.reply("❌ Fitur ini khusus hanya dapat digunakan oleh *Owner Bot*.");
       const args = ctx.args || [];
       const subCommand = (args[0] || "").toLowerCase();
       const fullInput = ctx.query || args.join(" ") || ctx.text || ctx.body || "";
@@ -113,19 +129,29 @@ export default {
       const targetId = matchTarget ? matchTarget[1] : null;
       const cancelId = matchCancel ? matchCancel[1] : null;
       const rawSender = ctx.sender || ctx.from || ctx.id || "";
-      const senderJid = rawSender.includes("@") ? rawSender.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net" : rawSender;
+      const senderJid = rawSender.includes("@")
+        ? rawSender.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+        : rawSender;
       const userNumber = senderJid.split("@")[0].replace(/\D/g, "");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       if (cancelId) {
         ctx.react?.("🗑️");
-        return ctx.reply(`✅ Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`);
+        return ctx.reply(
+          `✅ Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`
+        );
       }
       if (subCommand === "all" || subCommand === "semua") {
         const sessionDirs = getAvailableSessionDirs();
-        if (!sessionDirs.length) return ctx.reply("❌ Tidak ada direktori session aktif yang terdeteksi.");
+        if (!sessionDirs.length)
+          return ctx.reply("❌ Tidak ada direktori session aktif yang terdeteksi.");
         ctx.react?.("⏳");
         await ctx.reply(`🔄 *Memproses pembersihan menyeluruh (${sessionDirs.length} Sesi)...*`);
         let totalDeleted = 0;
@@ -141,7 +167,16 @@ export default {
           await sleep(300);
         }
         ctx.react?.("✅");
-        return ctx.reply(`–  *C L E A N  A L L  S E S S I O N S*\n\n` + `┌  ◦  *Total Direktori* : ${sessionDirs.length} Sesi\n` + `│  ◦  *Total File Scan* : ${totalScanned} File\n` + `│  ◦  *File Dihapus* : ${totalDeleted} File\n` + `│  ◦  *Corrupt (0-byte)* : ${totalCorrupted} File\n` + `│  ◦  *Memori Dibebaskan* : ${formatSize(totalFreed)}\n` + `└  ◦  *Status* : Sukses & Bebas Desync ✅\n\n` + `_Semua folder session berhasil dibersihkan dari file sampah._`);
+        return ctx.reply(
+          `–  *C L E A N  A L L  S E S S I O N S*\n\n` +
+            `┌  ◦  *Total Direktori* : ${sessionDirs.length} Sesi\n` +
+            `│  ◦  *Total File Scan* : ${totalScanned} File\n` +
+            `│  ◦  *File Dihapus* : ${totalDeleted} File\n` +
+            `│  ◦  *Corrupt (0-byte)* : ${totalCorrupted} File\n` +
+            `│  ◦  *Memori Dibebaskan* : ${formatSize(totalFreed)}\n` +
+            `└  ◦  *Status* : Sukses & Bebas Desync ✅\n\n` +
+            `_Semua folder session berhasil dibersihkan dari file sampah._`
+        );
       }
       if (["main", "utama", "self"].includes(subCommand)) {
         const sessionDirs = getAvailableSessionDirs();
@@ -150,7 +185,15 @@ export default {
         ctx.react?.("⏳");
         const res = cleanDirectorySession(main.path, false);
         ctx.react?.("✅");
-        return ctx.reply(`–  *C L E A N  M A I N  S E S S I O N*\n\n` + `┌  ◦  *Direktori* : \`${main.name}\`\n` + `│  ◦  *Total File* : ${res.total} File\n` + `│  ◦  *Sampah Dihapus* : ${res.deleted} File\n` + `│  ◦  *Corrupt (0-byte)* : ${res.corrupted} File\n` + `└  ◦  *Memori Bebas* : ${formatSize(res.freed)}\n\n` + `_File login (creds.json & keys) tetap aman & terlindungi._`);
+        return ctx.reply(
+          `–  *C L E A N  M A I N  S E S S I O N*\n\n` +
+            `┌  ◦  *Direktori* : \`${main.name}\`\n` +
+            `│  ◦  *Total File* : ${res.total} File\n` +
+            `│  ◦  *Sampah Dihapus* : ${res.deleted} File\n` +
+            `│  ◦  *Corrupt (0-byte)* : ${res.corrupted} File\n` +
+            `└  ◦  *Memori Bebas* : ${formatSize(res.freed)}\n\n` +
+            `_File login (creds.json & keys) tetap aman & terlindungi._`
+        );
       }
       if (targetId) {
         ctx.react?.("⏳");
@@ -162,12 +205,24 @@ export default {
         }
         const res = cleanDirectorySession(target.path, true);
         ctx.react?.("✅");
-        const successText = `–  *C L E A N  S E S S I O N*\n\n` + `┌  ◦  *Target Sesi* : ${target.name}\n` + `│  ◦  *File Dipindai* : ${res.total} File\n` + `│  ◦  *Sampah Dibersihkan* : ${res.deleted} File\n` + `│  ◦  *Corrupt (0-byte)* : ${res.corrupted} File\n` + `│  ◦  *Ruang Dihemat* : ${formatSize(res.freed)}\n` + `└  ◦  *Status* : Optimal & Bersih ✅\n\n` + `Pemeliharaan folder session selesai tanpa memutuskan koneksi bot.`;
-        return await sock.sendMessage(ctx.id, {
-          text: successText
-        }, {
-          quoted: msg
-        });
+        const successText =
+          `–  *C L E A N  S E S S I O N*\n\n` +
+          `┌  ◦  *Target Sesi* : ${target.name}\n` +
+          `│  ◦  *File Dipindai* : ${res.total} File\n` +
+          `│  ◦  *Sampah Dibersihkan* : ${res.deleted} File\n` +
+          `│  ◦  *Corrupt (0-byte)* : ${res.corrupted} File\n` +
+          `│  ◦  *Ruang Dihemat* : ${formatSize(res.freed)}\n` +
+          `└  ◦  *Status* : Optimal & Bersih ✅\n\n` +
+          `Pemeliharaan folder session selesai tanpa memutuskan koneksi bot.`;
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: successText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       ctx.react?.("⏳");
       const sessionDirs = getAvailableSessionDirs();
@@ -177,14 +232,27 @@ export default {
       }
       const generatedId = "cs_" + Math.random().toString(36).substring(2, 7);
       const hours = new Date().getHours();
-      const greeting = hours < 4 ? "Selamat Malam" : hours < 11 ? "Selamat Pagi" : hours < 15 ? "Selamat Siang" : hours < 18 ? "Selamat Sore" : "Selamat Malam";
-      let mediaOutput = app.config?.media?.banner1 || app.config?.media?.thumb || app.config?.media?.banner2 || null;
+      const greeting =
+        hours < 4
+          ? "Selamat Malam"
+          : hours < 11
+            ? "Selamat Pagi"
+            : hours < 15
+              ? "Selamat Siang"
+              : hours < 18
+                ? "Selamat Sore"
+                : "Selamat Malam";
+      let mediaOutput =
+        app.config?.media?.banner1 ||
+        app.config?.media?.thumb ||
+        app.config?.media?.banner2 ||
+        null;
       const baseContextInfo = {
         mentionedJid: [senderJid],
-        ...app.config?.utils?.contextInfo || {
+        ...(app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
-        }
+        })
       };
       const rows = [];
       for (const s of sessionDirs) {
@@ -199,29 +267,46 @@ export default {
         });
       }
       const limitedRows = rows.slice(0, 25);
-      const bodyText = `“Hi @${userNumber}, ${greeting}!\n` + `Sistem pemeliharaan session *Toxic-MD* siap dijalankan.”\n\n` + `–  *S E S S I O N  I N F O*\n\n` + `┌  ◦  *ID Dispatch* : \`${generatedId}\`\n` + `│  ◦  *Operator* : @${userNumber}\n` + `│  ◦  *Metode* : Safe Whitelist (Anti-Logout)\n` + `│  ◦  *Direktori Terdeteksi* : ${sessionDirs.length} Sesi\n` + `└  ◦  *Masa Aktif* : 5 Menit (Auto-Purge)\n\n` + `–  *P E N T I N G*\n\n` + `┌  ◦  File \`creds.json\` & \`pre-keys\` penting tidak akan dihapus.\n` + `└  ◦  Pilih target sesi melalui tombol menu di bawah ini.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎯 PILIH SESI TARGET (${limitedRows.length})`,
-          sections: [{
-            title: `${botName} • DAFTAR SESI AKTIF`,
-            rows: limitedRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚡ Bersihkan Semua Sesi",
-          id: `${prefix}cleansession all`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "❌ Batalkan",
-          id: `${prefix}cleansession --cancel=${generatedId}`
-        })
-      }];
+      const bodyText =
+        `“Hi @${userNumber}, ${greeting}!\n` +
+        `Sistem pemeliharaan session *Toxic-MD* siap dijalankan.”\n\n` +
+        `–  *S E S S I O N  I N F O*\n\n` +
+        `┌  ◦  *ID Dispatch* : \`${generatedId}\`\n` +
+        `│  ◦  *Operator* : @${userNumber}\n` +
+        `│  ◦  *Metode* : Safe Whitelist (Anti-Logout)\n` +
+        `│  ◦  *Direktori Terdeteksi* : ${sessionDirs.length} Sesi\n` +
+        `└  ◦  *Masa Aktif* : 5 Menit (Auto-Purge)\n\n` +
+        `–  *P E N T I N G*\n\n` +
+        `┌  ◦  File \`creds.json\` & \`pre-keys\` penting tidak akan dihapus.\n` +
+        `└  ◦  Pilih target sesi melalui tombol menu di bawah ini.`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎯 PILIH SESI TARGET (${limitedRows.length})`,
+            sections: [
+              {
+                title: `${botName} • DAFTAR SESI AKTIF`,
+                rows: limitedRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚡ Bersihkan Semua Sesi",
+            id: `${prefix}cleansession all`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "❌ Batalkan",
+            id: `${prefix}cleansession --cancel=${generatedId}`
+          })
+        }
+      ];
       const options = {
         image: mediaOutput,
         title: `✦ ${botName} • Session Maintenance Dispatcher ✦`,

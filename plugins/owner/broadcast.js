@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function getActiveGroups(sock) {
   const dbGroups = app.db?.group || {};
@@ -38,7 +36,9 @@ function getActivePrivateUsers(sock) {
   const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "");
   const userList = [];
   for (const [jid, data] of Object.entries(dbUsers)) {
-    const cleanJid = jid.includes("@") ? jid.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net" : jid;
+    const cleanJid = jid.includes("@")
+      ? jid.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+      : jid;
     if (!cleanJid.endsWith("@s.whatsapp.net")) continue;
     if (cleanJid.includes(botNumber)) continue;
     if (data?.banned === true || data?.bans === true) continue;
@@ -57,7 +57,8 @@ function getRawQuotedMessage(sock, ctx, msg) {
   if (ctx.quoted.message && ctx.quoted.key) return ctx.quoted;
   const rawMsg = msg?.message;
   const firstKey = rawMsg ? Object.keys(rawMsg)[0] : null;
-  const contextInfo = rawMsg?.extendedTextMessage?.contextInfo || (firstKey ? rawMsg[firstKey]?.contextInfo : null);
+  const contextInfo =
+    rawMsg?.extendedTextMessage?.contextInfo || (firstKey ? rawMsg[firstKey]?.contextInfo : null);
   if (contextInfo?.quotedMessage) {
     const botJid = (sock?.user?.id || sock?.user?.jid || "").split(":")[0] + "@s.whatsapp.net";
     return {
@@ -96,12 +97,16 @@ export default {
       } catch (_) {
         const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
         try {
-          return await sock.sendMessage(ctx.chat || ctx.id, {
-            text: fallback,
-            mentions: [ctx.sender]
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            ctx.chat || ctx.id,
+            {
+              text: fallback,
+              mentions: [ctx.sender]
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         } catch (_) {
           return null;
         }
@@ -109,7 +114,11 @@ export default {
     };
     if (!ctx.isOwner) {
       if (typeof ctx.react === "function") await ctx.react("🚫");
-      return replyInApp(`Fitur ini dibatasi khusus untuk *Owner Bot*.\n` + `Anda tidak memiliki izin otoritas untuk menyiarkan pesan massal.`, "A C C E S S  D E N I E D");
+      return replyInApp(
+        `Fitur ini dibatasi khusus untuk *Owner Bot*.\n` +
+          `Anda tidak memiliki izin otoritas untuk menyiarkan pesan massal.`,
+        "A C C E S S  D E N I E D"
+      );
     }
     try {
       const args = ctx.args || [];
@@ -137,7 +146,14 @@ export default {
           contentQuery = args.slice(1).join(" ").trim();
         } else {
           if (typeof ctx.react === "function") await ctx.react("❓");
-          return replyInApp(`Silakan tentukan tujuan broadcast:\n\n` + `┌  ◦  \`${prefix}bc gc <pesan>\` : Siaran ke semua Grup (Aktif)\n` + `│  ◦  \`${prefix}bc pc <pesan>\` : Siaran ke semua Private Chat (Personal)\n` + `└  ◦  \`${prefix}bc all <pesan>\` : Siaran ke Grup & Private Chat\n\n` + `_Dapat me-reply jenis pesan apapun (Stiker/Audio/Media/Poll/Dokumen) untuk di-copy langsung._`, "B R O A D C A S T  M E N U");
+          return replyInApp(
+            `Silakan tentukan tujuan broadcast:\n\n` +
+              `┌  ◦  \`${prefix}bc gc <pesan>\` : Siaran ke semua Grup (Aktif)\n` +
+              `│  ◦  \`${prefix}bc pc <pesan>\` : Siaran ke semua Private Chat (Personal)\n` +
+              `└  ◦  \`${prefix}bc all <pesan>\` : Siaran ke Grup & Private Chat\n\n` +
+              `_Dapat me-reply jenis pesan apapun (Stiker/Audio/Media/Poll/Dokumen) untuk di-copy langsung._`,
+            "B R O A D C A S T  M E N U"
+          );
         }
       }
       let targetMsg = null;
@@ -148,9 +164,13 @@ export default {
       }
       if (!targetMsg) {
         if (typeof ctx.react === "function") await ctx.react("❓");
-        return ctx.reply(`❌ Silakan sertakan teks siaran atau *reply pesan* (stiker, foto, video, polling, audio, dll.) yang ingin di-broadcast.\n` + `Contoh: \`${prefix}bc ${targetScope} Halo semua!\` atau reply pesan lalu ketik \`${prefix}bc ${targetScope}\``, {
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          `❌ Silakan sertakan teks siaran atau *reply pesan* (stiker, foto, video, polling, audio, dll.) yang ingin di-broadcast.\n` +
+            `Contoh: \`${prefix}bc ${targetScope} Halo semua!\` atau reply pesan lalu ketik \`${prefix}bc ${targetScope}\``,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const targets = [];
@@ -176,12 +196,19 @@ export default {
       }
       if (!targets.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`);
+        return ctx.reply(
+          `❌ Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`
+        );
       }
-      const totalDelaySec = Math.ceil(targets.length * 600 / 1e3);
-      await ctx.reply(`🔄 *Memulai broadcast ke ${targets.length} penerima (${targetScope.toUpperCase()})...*\n` + `_Metode: copyNForward (forward: false)_\n` + `_Estimasi waktu: ~${totalDelaySec} detik._`, {
-        quoted: quotedMsg
-      });
+      const totalDelaySec = Math.ceil((targets.length * 600) / 1e3);
+      await ctx.reply(
+        `🔄 *Memulai broadcast ke ${targets.length} penerima (${targetScope.toUpperCase()})...*\n` +
+          `_Metode: copyNForward (forward: false)_\n` +
+          `_Estimasi waktu: ~${totalDelaySec} detik._`,
+        {
+          quoted: quotedMsg
+        }
+      );
       let successCount = 0;
       let failCount = 0;
       for (const item of targets) {
@@ -202,7 +229,13 @@ export default {
         }
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
-      const reportText = `Pengiriman siaran pesan telah selesai diproses.\n\n` + `┌  ◦  *Kategori* : ${targetScope.toUpperCase()}\n` + `│  ◦  *Total Target* : ${targets.length} Chat\n` + `│  ◦  *Berhasil* : ${successCount} Terkirim 🟢\n` + `│  ◦  *Gagal* : ${failCount} Chat 🔴\n` + `└  ◦  *Tipe* : Direct Copy (Non-Forwarded)`;
+      const reportText =
+        `Pengiriman siaran pesan telah selesai diproses.\n\n` +
+        `┌  ◦  *Kategori* : ${targetScope.toUpperCase()}\n` +
+        `│  ◦  *Total Target* : ${targets.length} Chat\n` +
+        `│  ◦  *Berhasil* : ${successCount} Terkirim 🟢\n` +
+        `│  ◦  *Gagal* : ${failCount} Chat 🔴\n` +
+        `└  ◦  *Tipe* : Direct Copy (Non-Forwarded)`;
       return replyInApp(reportText, "B R O A D C A S T  S U C C E S S");
     } catch (error) {
       console.error("[BC Fatal Error]:", error);

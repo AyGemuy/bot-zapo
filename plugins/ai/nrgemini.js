@@ -1,28 +1,32 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
   DEFAULT_MODEL: "38flash",
-  AVAILABLE_MODELS: [{
-    id: "38flash",
-    name: "Gemini 1.5 Flash (Default)"
-  }, {
-    id: "25flash-default",
-    name: "Gemini 2.5 Flash"
-  }, {
-    id: "25lite",
-    name: "Gemini 2.5 Lite"
-  }, {
-    id: "25native",
-    name: "Gemini 2.5 Native"
-  }],
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
+  AVAILABLE_MODELS: [
+    {
+      id: "38flash",
+      name: "Gemini 1.5 Flash (Default)"
+    },
+    {
+      id: "25flash-default",
+      name: "Gemini 2.5 Flash"
+    },
+    {
+      id: "25lite",
+      name: "Gemini 2.5 Lite"
+    },
+    {
+      id: "25native",
+      name: "Gemini 2.5 Native"
+    }
+  ],
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -56,7 +60,10 @@ function parseFlags(input) {
     if (["ctx", "c"].includes(key)) key = "context";
     if (["temp", "t"].includes(key)) key = "temperature";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -73,9 +80,7 @@ function parseFlags(input) {
   };
 }
 async function requestNrGemini(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -83,7 +88,12 @@ async function requestNrGemini(payload) {
     timeout: CONFIG.TIMEOUT
   });
   if (!data?.status) {
-    throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server NaturalReaders Gemini.");
+    throw new Error(
+      data?.error ||
+        data?.message ||
+        data?.result?.message ||
+        "Response status false dari server NaturalReaders Gemini."
+    );
   }
   return data;
 }
@@ -107,15 +117,19 @@ function recordSession(chatId, messageId, userPrompt, botReply, model) {
   if (userPrompt && botReply) {
     s.history.push({
       role: "user",
-      parts: [{
-        text: userPrompt
-      }]
+      parts: [
+        {
+          text: userPrompt
+        }
+      ]
     });
     s.history.push({
       role: "model",
-      parts: [{
-        text: botReply
-      }]
+      parts: [
+        {
+          text: botReply
+        }
+      ]
     });
     if (s.history.length > 20) {
       s.history = s.history.slice(s.history.length - 20);
@@ -136,11 +150,9 @@ export default {
   description: "Asisten AI Google Gemini via NaturalReaders Engine (Multi-Turn Chat Session).",
   category: "AI",
   limit: true,
-  example: "nrgemini Jelaskan lubang hitam\nnrgemini --model 25flash-default Buatkan puisi\nBalas/reply pesan bot untuk melanjutkan percakapan",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "nrgemini Jelaskan lubang hitam\nnrgemini --model 25flash-default Buatkan puisi\nBalas/reply pesan bot untuk melanjutkan percakapan",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -154,10 +166,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       if (!userText) return;
@@ -170,24 +192,32 @@ export default {
       };
       const data = await requestNrGemini(bodyPayload);
       const result = data?.result || {};
-      const answerText = (typeof result === "string" ? result : result.reply || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof result === "string" ? result : result.reply || "Tidak ada respon."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       recordSession(chatId, newMsgId, userText, answerText, result.model || sessionData.model);
@@ -200,13 +230,16 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["nrgemini", "nr-gemini", "gemininr", "nrgemi"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["nrgemini", "nr-gemini", "gemininr", "nrgemi"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -214,17 +247,31 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • NaturalReaders Gemini`;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.nrGemini[chatId]) {
           delete app.db.nrGemini[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Natural Gemini berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Natural Gemini berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Natural Gemini yang aktif di obrolan ini.");
       }
       if (rawText === "--models" || rawText === "--list") {
-        const modelList = CONFIG.AVAILABLE_MODELS.map(m => `┌ ◦ *ID* : \`${m.id}\`\n└ ◦ *Nama* : ${m.name}`).join("\n\n");
-        return ctx.reply(`–  *D A F T A R  M O D E L  G E M I N I*\n\n` + `${modelList}\n\n` + `_Gunakan flag \`--model <id_model>\` untuk mengganti engine model._\n\n` + `${botFooter}`);
+        const modelList = CONFIG.AVAILABLE_MODELS.map(
+          m => `┌ ◦ *ID* : \`${m.id}\`\n└ ◦ *Nama* : ${m.name}`
+        ).join("\n\n");
+        return ctx.reply(
+          `–  *D A F T A R  M O D E L  G E M I N I*\n\n` +
+            `${modelList}\n\n` +
+            `_Gunakan flag \`--model <id_model>\` untuk mengganti engine model._\n\n` +
+            `${botFooter}`
+        );
       }
       if (!rawText) {
         const guideText = `–  *N A T U R A L  G E M I N I*
@@ -250,10 +297,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const existingSession = app.db.nrGemini[chatId];
       const modelToUse = flags.model || existingSession?.model || CONFIG.DEFAULT_MODEL;
       const bodyPayload = {
@@ -262,31 +306,39 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         model: modelToUse,
         context: flags.context || "",
         history: existingSession?.history || [],
-        temperature: flags.temperature ? Number(flags.temperature) : .7
+        temperature: flags.temperature ? Number(flags.temperature) : 0.7
       };
       if (!bodyPayload.prompt) {
         return ctx.reply("❌ Masukkan pertanyaan atau instruksi teks.");
       }
       const data = await requestNrGemini(bodyPayload);
       const result = data?.result || {};
-      const answerText = (typeof result === "string" ? result : result.reply || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof result === "string" ? result : result.reply || "Tidak ada respon."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       recordSession(chatId, sentMsgId, bodyPayload.prompt, answerText, result.model || modelToUse);
@@ -294,7 +346,11 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
     } catch (error) {
       console.error("[NR-Gemini Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || error.message || "Gagal memproses permintaan ke Natural Gemini.";
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Gagal memproses permintaan ke Natural Gemini.";
       ctx.reply(`❌ Terjadi kesalahan pada Natural Gemini: ${errMsg}`);
     }
   }

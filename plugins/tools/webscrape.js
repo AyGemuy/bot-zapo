@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "webscrape",
   aliases: ["scrapeweb", "webscraping"],
@@ -19,7 +17,11 @@ export default {
       const args = rawText.split(/\s+/);
       const url = args.find(v => /^https?:\/\//i.test(v));
       if (!url) {
-        const helpText = `– *W E B  S C R A P E*\n\n` + `┌ ◦ *Usage* : ${prefix}webscrape <url> [--text]\n` + `└ ◦ *Example* : ${prefix}webscrape https://example.com --text\n\n` + `${footer}`;
+        const helpText =
+          `– *W E B  S C R A P E*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}webscrape <url> [--text]\n` +
+          `└ ◦ *Example* : ${prefix}webscrape https://example.com --text\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -39,21 +41,41 @@ export default {
       const rawContent = data?.data || "";
       if (!rawContent.trim()) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Konten kosong\n` + `└ ◦ *Info* : Tidak ada data yang dapat diekstrak dari situs tersebut.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Konten kosong\n` +
+            `└ ◦ *Info* : Tidak ada data yang dapat diekstrak dari situs tersebut.\n\n` +
+            `${footer}`
+        );
       }
       const isTruncated = rawContent.length > 3500;
       const content = rawContent.substring(0, 3500).trim();
-      const resultText = `– *W E B  S C R A P E*\n\n` + `┌ ◦ *URL* : ${url}\n` + `│ ◦ *Mode* : ${isTextOnly ? "Text Only" : "HTML / Raw"}\n` + `└ ◦ *Status* : ${isTruncated ? "Truncated (3500 Karakter)" : "Selesai"}\n\n` + `\`\`\`\n${content}\n\`\`\`\n\n` + `${footer}`;
-      await sock.sendMessage(ctx.id, {
-        text: resultText
-      }, {
-        quoted: quotedMsg
-      });
+      const resultText =
+        `– *W E B  S C R A P E*\n\n` +
+        `┌ ◦ *URL* : ${url}\n` +
+        `│ ◦ *Mode* : ${isTextOnly ? "Text Only" : "HTML / Raw"}\n` +
+        `└ ◦ *Status* : ${isTruncated ? "Truncated (3500 Karakter)" : "Selesai"}\n\n` +
+        `\`\`\`\n${content}\n\`\`\`\n\n` +
+        `${footer}`;
+      await sock.sendMessage(
+        ctx.id,
+        {
+          text: resultText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "webscrape"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "webscrape"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

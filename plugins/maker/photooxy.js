@@ -1,9 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-const DEFAULT_THEME_URL = "https://photooxy.com/create-blackpink-style-logo-effects-online-for-free-417.html";
+import { simpleQuoted } from "../../lib/quoted.js";
+const DEFAULT_THEME_URL =
+  "https://photooxy.com/create-blackpink-style-logo-effects-online-for-free-417.html";
 export default {
   name: "photooxy",
   aliases: ["photooxy"],
@@ -50,9 +49,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
         url: themeUrl,
         text: text
       };
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/text`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/text`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -60,27 +57,37 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
         timeout: 6e4
       });
       const resultUrl = data?.url || data?.result?.url || data?.result;
-      if (!data || !data.success && !data.status && !resultUrl || !resultUrl) {
+      if (!data || (!data.success && !data.status && !resultUrl) || !resultUrl) {
         ctx.react?.("❌");
-        return ctx.reply(`❌ Gagal membuat efek teks: ${data?.message || "Template tidak didukung atau server error."}`);
+        return ctx.reply(
+          `❌ Gagal membuat efek teks: ${data?.message || "Template tidak didukung atau server error."}`
+        );
       }
       const truncatedTheme = themeUrl.length > 40 ? themeUrl.substring(0, 40) + "..." : themeUrl;
       const captionText = `–  *P H O T O  O X Y*
 
 ┌  ◦  *Teks* : \`${text}\`
 └  ◦  *Template* : ${truncatedTheme}`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: resultUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: resultUrl
+          },
+          caption: captionText
         },
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Text Maker Error: ${errMsg}`);
     }
   }

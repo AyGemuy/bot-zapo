@@ -1,7 +1,5 @@
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "fakeytcomment",
   aliases: ["fakeyt", "ytcomment", "ytc"],
@@ -49,16 +47,24 @@ Silakan masukkan teks komentar yang ingin dibuat.
 
 ┌  ◦  *User* : ${username}
 └  ◦  *Komentar* : "${comment}"`;
-      await sock.sendMessage(ctx.id, {
-        image: Buffer.from(response.data),
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: Buffer.from(response.data),
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Fake YT Comment Error: ${errMsg}`);
     }
   }

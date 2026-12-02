@@ -26,7 +26,8 @@ ${p}button Mau lanjut? // footer: Wudysoft // Ya|${p}ya // Tidak|${p}tidak // ur
 export default {
   name: "button",
   aliases: ["buatbutton", "btn", "buttonmsg", "cta"],
-  description: "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
+  description:
+    "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
   category: "Tools",
   example: ".button Mau lanjut? // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com",
   execute: async (sock, ctx) => {
@@ -34,15 +35,28 @@ export default {
     const raw = String(ctx.query || (ctx.args || []).join(" ") || "").trim();
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));
     let spec;
-    try { spec = parseButtonSpec(raw); } catch (e) { return ctx.reply(`❌ ${e.message}\n\nKetik *${p}button* untuk melihat format.`); }
-    if (!spec.text) return ctx.reply(`❌ Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
-    if (!spec.buttons.length) return ctx.reply(`❌ Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`);
+    try {
+      spec = parseButtonSpec(raw);
+    } catch (e) {
+      return ctx.reply(`❌ ${e.message}\n\nKetik *${p}button* untuk melihat format.`);
+    }
+    if (!spec.text)
+      return ctx.reply(`❌ Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
+    if (!spec.buttons.length)
+      return ctx.reply(
+        `❌ Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`
+      );
     if (spec.buttons.length > 10) return ctx.reply("❌ Maksimal 10 tombol.");
     try {
       await ctx.react?.("⏳");
       const opts = { footer: spec.footer, title: spec.title };
-      if (spec.image) opts[/\.(mp4|mov|webm|mkv)(\?|$)/i.test(spec.image) ? "video" : "image"] = spec.image;
-      else if (ctx.quoted?.isMedia && ctx.quoted.download && ["image", "video", "document"].includes(ctx.quoted.mediaType)) {
+      if (spec.image)
+        opts[/\.(mp4|mov|webm|mkv)(\?|$)/i.test(spec.image) ? "video" : "image"] = spec.image;
+      else if (
+        ctx.quoted?.isMedia &&
+        ctx.quoted.download &&
+        ["image", "video", "document"].includes(ctx.quoted.mediaType)
+      ) {
         const buf = await ctx.quoted.download();
         if (Buffer.isBuffer(buf) && buf.length) opts[ctx.quoted.mediaType] = buf;
       }

@@ -16,7 +16,8 @@ export const jidDecode = jid => {
   const server = jid.slice(sep + 1);
   const [userAgent, device] = jid.slice(0, sep).split(":");
   const user = userAgent.split("_")[0];
-  const domainType = server === "lid" ? 1 : server === "hosted" ? 128 : server === "hosted.lid" ? 129 : 0;
+  const domainType =
+    server === "lid" ? 1 : server === "hosted" ? 128 : server === "hosted.lid" ? 129 : 0;
   return { server, user, domainType, device: device ? +device : undefined };
 };
 export const areJidsSameUser = (a, b) => jidDecode(a)?.user === jidDecode(b)?.user;
@@ -32,7 +33,10 @@ export const isJidStatusBroadcast = jid => jid === STORIES_JID;
 export const isJidNewsletter = jid => typeof jid === "string" && jid.endsWith("@newsletter");
 export const isJidBot = jid => typeof jid === "string" && jid.endsWith("@bot");
 export const isLidUser = jid => typeof jid === "string" && jid.endsWith("@lid");
-export const isPnUser = jid => { const s = srv(jid); return s === "s.whatsapp.net" || s === "c.us"; };
+export const isPnUser = jid => {
+  const s = srv(jid);
+  return s === "s.whatsapp.net" || s === "c.us";
+};
 export const isJidUser = isPnUser;
 export const isHostedPnUser = jid => typeof jid === "string" && jid.endsWith("@hosted");
 export const isHostedLidUser = jid => typeof jid === "string" && jid.endsWith("@hosted.lid");

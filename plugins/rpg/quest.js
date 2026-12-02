@@ -2,122 +2,136 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { renderHtml } from "../../core/render.js";
-const GUILD_RANKS = [{
-  rank: "F",
-  title: "Novice Recruit",
-  repMax: 100,
-  salary: 5e3,
-  color: "#a0aec0"
-}, {
-  rank: "E",
-  title: "Apprentice Scout",
-  repMax: 250,
-  salary: 12e3,
-  color: "#48bb78"
-}, {
-  rank: "D",
-  title: "Bronze Mercenary",
-  repMax: 500,
-  salary: 25e3,
-  color: "#4299e1"
-}, {
-  rank: "C",
-  title: "Silver Knight",
-  repMax: 1e3,
-  salary: 5e4,
-  color: "#9f7aea"
-}, {
-  rank: "B",
-  title: "Gold Vanguard",
-  repMax: 2e3,
-  salary: 1e5,
-  color: "#ecc94b"
-}, {
-  rank: "A",
-  title: "Platinum Champion",
-  repMax: 4e3,
-  salary: 2e5,
-  color: "#ed8936"
-}, {
-  rank: "S",
-  title: "Mythic Grandmaster",
-  repMax: 8e3,
-  salary: 45e4,
-  color: "#f56565"
-}, {
-  rank: "SSS",
-  title: "Legendary Guild Sovereign",
-  repMax: 99999,
-  salary: 1e6,
-  color: "#ffd700"
-}];
-const QUEST_POOL = [{
-  id: "ore_supply",
-  title: "Logistik Tambang Kerajaan",
-  desc: "Setor 5x Biji Besi (Iron Ore) dari hasil menambang.",
-  rewardGold: 2e4,
-  rewardExp: 150,
-  rewardRep: 35,
-  check: u => (u.inventory?.ores?.iron || 0) >= 5,
-  consume: u => {
-    u.inventory.ores.iron -= 5;
+const GUILD_RANKS = [
+  {
+    rank: "F",
+    title: "Novice Recruit",
+    repMax: 100,
+    salary: 5e3,
+    color: "#a0aec0"
+  },
+  {
+    rank: "E",
+    title: "Apprentice Scout",
+    repMax: 250,
+    salary: 12e3,
+    color: "#48bb78"
+  },
+  {
+    rank: "D",
+    title: "Bronze Mercenary",
+    repMax: 500,
+    salary: 25e3,
+    color: "#4299e1"
+  },
+  {
+    rank: "C",
+    title: "Silver Knight",
+    repMax: 1e3,
+    salary: 5e4,
+    color: "#9f7aea"
+  },
+  {
+    rank: "B",
+    title: "Gold Vanguard",
+    repMax: 2e3,
+    salary: 1e5,
+    color: "#ecc94b"
+  },
+  {
+    rank: "A",
+    title: "Platinum Champion",
+    repMax: 4e3,
+    salary: 2e5,
+    color: "#ed8936"
+  },
+  {
+    rank: "S",
+    title: "Mythic Grandmaster",
+    repMax: 8e3,
+    salary: 45e4,
+    color: "#f56565"
+  },
+  {
+    rank: "SSS",
+    title: "Legendary Guild Sovereign",
+    repMax: 99999,
+    salary: 1e6,
+    color: "#ffd700"
   }
-}, {
-  id: "meat_supply",
-  title: "Ransum Prajurit Hutan",
-  desc: "Setor 3x Daging Segar (Meat) dari hasil berburu monster.",
-  rewardGold: 18e3,
-  rewardExp: 120,
-  rewardRep: 30,
-  check: u => (u.inventory?.material?.meat || 0) >= 3,
-  consume: u => {
-    u.inventory.material.meat -= 3;
-  }
-}, {
-  id: "fish_feast",
-  title: "Jamuan Meja Makan Guild",
-  desc: "Setor 2x Ikan Tangkapan (Catfish / Tuna / Salmon).",
-  rewardGold: 22e3,
-  rewardExp: 160,
-  rewardRep: 40,
-  check: u => (u.inventory?.fish?.catfish || 0) + (u.inventory?.fish?.tuna || 0) + (u.inventory?.fish?.salmon || 0) >= 2,
-  consume: u => {
-    let needed = 2;
-    for (const f of ["catfish", "tuna", "salmon"]) {
-      const take = Math.min(needed, u.inventory?.fish?.[f] || 0);
-      u.inventory.fish[f] -= take;
-      needed -= take;
-      if (needed <= 0) break;
+];
+const QUEST_POOL = [
+  {
+    id: "ore_supply",
+    title: "Logistik Tambang Kerajaan",
+    desc: "Setor 5x Biji Besi (Iron Ore) dari hasil menambang.",
+    rewardGold: 2e4,
+    rewardExp: 150,
+    rewardRep: 35,
+    check: u => (u.inventory?.ores?.iron || 0) >= 5,
+    consume: u => {
+      u.inventory.ores.iron -= 5;
     }
+  },
+  {
+    id: "meat_supply",
+    title: "Ransum Prajurit Hutan",
+    desc: "Setor 3x Daging Segar (Meat) dari hasil berburu monster.",
+    rewardGold: 18e3,
+    rewardExp: 120,
+    rewardRep: 30,
+    check: u => (u.inventory?.material?.meat || 0) >= 3,
+    consume: u => {
+      u.inventory.material.meat -= 3;
+    }
+  },
+  {
+    id: "fish_feast",
+    title: "Jamuan Meja Makan Guild",
+    desc: "Setor 2x Ikan Tangkapan (Catfish / Tuna / Salmon).",
+    rewardGold: 22e3,
+    rewardExp: 160,
+    rewardRep: 40,
+    check: u =>
+      (u.inventory?.fish?.catfish || 0) +
+        (u.inventory?.fish?.tuna || 0) +
+        (u.inventory?.fish?.salmon || 0) >=
+      2,
+    consume: u => {
+      let needed = 2;
+      for (const f of ["catfish", "tuna", "salmon"]) {
+        const take = Math.min(needed, u.inventory?.fish?.[f] || 0);
+        u.inventory.fish[f] -= take;
+        needed -= take;
+        if (needed <= 0) break;
+      }
+    }
+  },
+  {
+    id: "forge_mastery",
+    title: "Tanda Kemahiran Pandai Besi",
+    desc: "Miliki minimal 1 senjata/armor dengan tempaan +2 Refine.",
+    rewardGold: 35e3,
+    rewardExp: 250,
+    rewardRep: 50,
+    check: u => Object.values(u.refine || {}).some(lvl => lvl >= 2),
+    consume: () => {}
+  },
+  {
+    id: "beast_companion",
+    title: "Ikatan Makhluk Mistis",
+    desc: "Miliki peliharaan mistis yang telah mencapai Level 3+.",
+    rewardGold: 4e4,
+    rewardExp: 300,
+    rewardRep: 60,
+    check: u => Boolean(u.pet && u.pet.level >= 3),
+    consume: () => {}
   }
-}, {
-  id: "forge_mastery",
-  title: "Tanda Kemahiran Pandai Besi",
-  desc: "Miliki minimal 1 senjata/armor dengan tempaan +2 Refine.",
-  rewardGold: 35e3,
-  rewardExp: 250,
-  rewardRep: 50,
-  check: u => Object.values(u.refine || {}).some(lvl => lvl >= 2),
-  consume: () => {}
-}, {
-  id: "beast_companion",
-  title: "Ikatan Makhluk Mistis",
-  desc: "Miliki peliharaan mistis yang telah mencapai Level 3+.",
-  rewardGold: 4e4,
-  rewardExp: 300,
-  rewardRep: 60,
-  check: u => Boolean(u.pet && u.pet.level >= 3),
-  consume: () => {}
-}];
+];
 
 function generateQuestBoardHTML(data) {
-  const {
-    playerName,
-    rankData,
-    currentRep,
-    quests
-  } = data;
-  const repPct = Math.max(0, Math.min(100, Math.round(currentRep / rankData.repMax * 100)));
+  const { playerName, rankData, currentRep, quests } = data;
+  const repPct = Math.max(0, Math.min(100, Math.round((currentRep / rankData.repMax) * 100)));
   let parchmentsHTML = "";
   quests.forEach((q, idx) => {
     let stampClass = "";
@@ -370,7 +384,7 @@ function ensureDailyQuests(user) {
   const now = Date.now();
   const ONE_DAY = 24 * 60 * 60 * 1e3;
   if (now - user.guild.lastReset > ONE_DAY || user.guild.activeQuests.length === 0) {
-    const shuffled = [...QUEST_POOL].sort(() => Math.random() - .5).slice(0, 3);
+    const shuffled = [...QUEST_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
     user.guild.activeQuests = shuffled.map(q => ({
       id: q.id,
       claimed: false
@@ -379,13 +393,12 @@ function ensureDailyQuests(user) {
     saveDB();
   }
 }
-async function sendQuestCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendQuestCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Adventurer's Guild`;
   const formattedButtons = buttons.map(b => {
@@ -446,7 +459,9 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
     const questData = QUEST_POOL.find(q => q.id === questSession.id);
     if (!questData) return ctx.reply("❌ Misi kadaluarsa.");
     if (!questData.check(user)) {
-      return ctx.reply(`❌ Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`);
+      return ctx.reply(
+        `❌ Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`
+      );
     }
     questData.consume(user);
     questSession.claimed = true;
@@ -462,14 +477,22 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
     }
     saveDB();
     const hud = await renderGuildBoardHUD(user, userName);
-    const buttons = [{
-      display_text: "📜 Lihat Misi Lain",
-      id: `${prefix}quest`
-    }, {
-      display_text: "🎒 Cek Tas (.inv)",
-      id: `${prefix}inv`
-    }];
-    const claimNotice = `✅ *MISI GUILD BERHASIL DISELESAIKAN!* ✅\n\n` + `Kamu telah menuntaskan: *${questData.title}*\n` + `• Imbalan Emas: +Rp ${questData.rewardGold.toLocaleString("id-ID")}\n` + `• Pengalaman: +${questData.rewardExp} EXP\n` + `• Reputasi Guild: +${questData.rewardRep} REP${rankUpMsg}`;
+    const buttons = [
+      {
+        display_text: "📜 Lihat Misi Lain",
+        id: `${prefix}quest`
+      },
+      {
+        display_text: "🎒 Cek Tas (.inv)",
+        id: `${prefix}inv`
+      }
+    ];
+    const claimNotice =
+      `✅ *MISI GUILD BERHASIL DISELESAIKAN!* ✅\n\n` +
+      `Kamu telah menuntaskan: *${questData.title}*\n` +
+      `• Imbalan Emas: +Rp ${questData.rewardGold.toLocaleString("id-ID")}\n` +
+      `• Pengalaman: +${questData.rewardExp} EXP\n` +
+      `• Reputasi Guild: +${questData.rewardRep} REP${rankUpMsg}`;
     return await sendQuestCTA(sock, ctx, ctx.id, {
       text: claimNotice,
       buttons: buttons,
@@ -484,14 +507,16 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
     if (now - user.guild.lastSalary < COOLDOWN_SALARY) {
       const sisa = COOLDOWN_SALARY - (now - user.guild.lastSalary);
       const h = Math.floor(sisa / 36e5);
-      const m = Math.floor(sisa % 36e5 / 6e4);
+      const m = Math.floor((sisa % 36e5) / 6e4);
       return ctx.reply(`⏳ Kamu sudah mengambil gaji hari ini. Tunggu *${h} jam ${m} menit* lagi.`);
     }
     const rank = GUILD_RANKS[user.guild.rankIndex || 0];
     user.money = (Number(user.money) || 0) + rank.salary;
     user.guild.lastSalary = now;
     saveDB();
-    return ctx.reply(`🪙 *GAJI KEHORMATAN GUILD DICAIRKAN!*\n\nSebagai anggota *Rank ${rank.rank} (${rank.title})*, kamu menerima tunjangan harian sebesar *+Rp ${rank.salary.toLocaleString("id-ID")}*!`);
+    return ctx.reply(
+      `🪙 *GAJI KEHORMATAN GUILD DICAIRKAN!*\n\nSebagai anggota *Rank ${rank.rank} (${rank.title})*, kamu menerima tunjangan harian sebesar *+Rp ${rank.salary.toLocaleString("id-ID")}*!`
+    );
   }
 }
 async function renderGuildBoardHUD(user, userName) {
@@ -522,15 +547,18 @@ export default {
   description: "Papan Misi Guild Petualang yang menghubungkan seluruh aktivitas RPG",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?quest\s+(claim|klaim|salary|gaji)/i.test(text)) {
         return await handleQuestAction(sock, ctx, msg, sender, text);
       }
@@ -563,7 +591,13 @@ export default {
         id: `${prefix}quest salary`
       });
       const rank = GUILD_RANKS[user.guild.rankIndex || 0];
-      const bodyText = `📜 *PAPAN MISI GUILD PETUALANG* 📜\n\n` + `• 👤 *Petualang:* @${userName}\n` + `• 🎖️ *Pangkat Guild:* Rank ${rank.rank} (${rank.title})\n` + `• ⭐ *Reputasi:* ${user.guild.rep}/${rank.repMax} REP\n` + `• 💰 *Gaji Harian:* Rp ${rank.salary.toLocaleString("id-ID")}\n\n` + `_Selesaikan misi di atas menggunakan hasil tambang, pancingan, buruan, tempaan, atau peliharaanmu!_`;
+      const bodyText =
+        `📜 *PAPAN MISI GUILD PETUALANG* 📜\n\n` +
+        `• 👤 *Petualang:* @${userName}\n` +
+        `• 🎖️ *Pangkat Guild:* Rank ${rank.rank} (${rank.title})\n` +
+        `• ⭐ *Reputasi:* ${user.guild.rep}/${rank.repMax} REP\n` +
+        `• 💰 *Gaji Harian:* Rp ${rank.salary.toLocaleString("id-ID")}\n\n` +
+        `_Selesaikan misi di atas menggunakan hasil tambang, pancingan, buruan, tempaan, atau peliharaanmu!_`;
       await sendQuestCTA(sock, ctx, ctx.id, {
         text: bodyText,
         buttons: buttons,

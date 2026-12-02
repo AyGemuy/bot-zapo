@@ -1,20 +1,17 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
-  const {
-    caption = "",
-      quoted,
-      albumDelay = 1500
-  } = options;
+  const { caption = "", quoted, albumDelay = 1500 } = options;
   const formattedList = items.map((item, idx) => {
     const itemCaption = idx === 0 ? caption : item.caption || "";
-    const mediaTarget = typeof item.url === "string" ? {
-      url: item.url
-    } : item.url || item.data;
+    const mediaTarget =
+      typeof item.url === "string"
+        ? {
+            url: item.url
+          }
+        : item.url || item.data;
     if (item.type === "video") {
       return {
         video: mediaTarget,
@@ -55,12 +52,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      albumMessage: formattedList
-    }, {
-      albumDelay: albumDelay,
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        albumMessage: formattedList
+      },
+      {
+        albumDelay: albumDelay,
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
@@ -150,14 +151,18 @@ ${desc}`;
           url: imgUrl
         }));
         if (medias.length === 1) {
-          await sock.sendMessage(targetChat, {
-            image: {
-              url: medias[0].url
+          await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: medias[0].url
+              },
+              caption: fullCaption
             },
-            caption: fullCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await sendSmartAlbum(sock, targetChat, medias, {
             caption: fullCaption,
@@ -171,27 +176,35 @@ ${desc}`;
           await ctx.react("❌");
           return ctx.reply("❌ Tautan video tanpa watermark tidak ditemukan.");
         }
-        await sock.sendMessage(targetChat, {
-          video: {
-            url: videoUrl
+        await sock.sendMessage(
+          targetChat,
+          {
+            video: {
+              url: videoUrl
+            },
+            caption: fullCaption
           },
-          caption: fullCaption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const audioUrl = data.music || data.music_info?.play;
       if (audioUrl) {
         try {
-          await sock.sendMessage(targetChat, {
-            audio: {
-              url: audioUrl
+          await sock.sendMessage(
+            targetChat,
+            {
+              audio: {
+                url: audioUrl
+              },
+              mimetype: "audio/mpeg",
+              fileName: `${musicTitle}.mp3`
             },
-            mimetype: "audio/mpeg",
-            fileName: `${musicTitle}.mp3`
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } catch (_) {}
       }
       await ctx.react("✅");

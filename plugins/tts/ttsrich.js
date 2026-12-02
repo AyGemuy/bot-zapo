@@ -1,15 +1,11 @@
 import { app } from "../../core/state.js";
-import {
-  spawn
-} from "child_process";
+import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
@@ -52,7 +48,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -79,12 +77,40 @@ function ffmpegConvert(inputPath, outputPath, opts = {}) {
   const app = opts.application || CONFIG.FFMPEG_APP;
   const frameMs = opts.frameMs || CONFIG.FFMPEG_FRAME_MS;
   return new Promise((resolve, reject) => {
-    const args = ["-y", "-i", inputPath, "-vn", "-ac", "1", "-ar", String(sampleRate), "-c:a", "libopus", "-b:a", bitrate, "-vbr", "on", "-application", app, "-frame_duration", String(frameMs), "-compression_level", "10", "-f", "webm", "-fflags", "+bitexact", "-flags:a", "+bitexact", outputPath];
+    const args = [
+      "-y",
+      "-i",
+      inputPath,
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      String(sampleRate),
+      "-c:a",
+      "libopus",
+      "-b:a",
+      bitrate,
+      "-vbr",
+      "on",
+      "-application",
+      app,
+      "-frame_duration",
+      String(frameMs),
+      "-compression_level",
+      "10",
+      "-f",
+      "webm",
+      "-fflags",
+      "+bitexact",
+      "-flags:a",
+      "+bitexact",
+      outputPath
+    ];
     const proc = spawn("ffmpeg", args, {
       stdio: ["ignore", "ignore", "pipe"]
     });
     let stderr = "";
-    proc.stderr.on("data", d => stderr += d.toString());
+    proc.stderr.on("data", d => (stderr += d.toString()));
     proc.on("error", reject);
     proc.on("close", code => {
       if (code === 0) resolve(outputPath);
@@ -93,12 +119,7 @@ function ffmpegConvert(inputPath, outputPath, opts = {}) {
   });
 }
 
-function generateVisualizerHTML({
-  audioBase64,
-  title,
-  subtitle,
-  accent = "#1ed760"
-}) {
+function generateVisualizerHTML({ audioBase64, title, subtitle, accent = "#1ed760" }) {
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -353,10 +374,14 @@ function generateVisualizerHTML({
 export default {
   name: "ttsrich",
   aliases: ["richspeech", "ttshtml", "speechrich", "ttsvisual", "vtts"],
-  description: "TTS AI dengan konversi ffmpeg + visualizer HTML glass liquid premium (audioplayer interaktif).",
+  description:
+    "TTS AI dengan konversi ffmpeg + visualizer HTML glass liquid premium (audioplayer interaktif).",
   category: "AI",
   limit: true,
-  example: "ttsrich Halo semua, ini demo visualizer\n" + "ttsrich --anime Konnichiwa minna!\n" + "ttsrich --voice Kore --lang indonesian Selamat pagi",
+  example:
+    "ttsrich Halo semua, ini demo visualizer\n" +
+    "ttsrich --anime Konnichiwa minna!\n" +
+    "ttsrich --voice Kore --lang indonesian Selamat pagi",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -375,24 +400,46 @@ export default {
       } catch {}
     };
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.anyToSpeech[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
-      const isAnime = flags.anime !== undefined ? flags.anime === true || String(flags.anime) === "true" : userSession ? userSession.anime : false;
-      const selectedVoice = flags.voice || flags.slug || userSession?.voice || (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
+      const { flags, cleanText } = parseFlags(rawText);
+      const isAnime =
+        flags.anime !== undefined
+          ? flags.anime === true || String(flags.anime) === "true"
+          : userSession
+            ? userSession.anime
+            : false;
+      const selectedVoice =
+        flags.voice ||
+        flags.slug ||
+        userSession?.voice ||
+        (isAnime ? CONFIG.DEFAULT_ANIME_VOICE : CONFIG.DEFAULT_VOICE);
       const selectedLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        return ctx.reply(`– *T T S  R I C H*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` + `│ ◦ *Mode* : ${isAnime ? "Anime" : "Standard"}\n` + `└ ◦ *Pipeline* : TTS v54 ➜ FFmpeg (opus mono 48k) ➜ HTML Glass Visualizer\n\n` + `– *U S A G E*\n\n` + `┌ ◦ ${prefix}ttsrich <teks>\n` + `│ ◦ ${prefix}ttsrich --anime <teks>\n` + `│ ◦ ${prefix}ttsrich --voice Kore <teks>\n` + `└ ◦ ${prefix}ttsrich --lang indonesian <teks>\n\n` + `_Hasil: rich HTML interaktif dengan waveform, seek bar & tombol play._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *T T S  R I C H*\n\n` +
+            `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` +
+            `│ ◦ *Mode* : ${isAnime ? "Anime" : "Standard"}\n` +
+            `└ ◦ *Pipeline* : TTS v54 ➜ FFmpeg (opus mono 48k) ➜ HTML Glass Visualizer\n\n` +
+            `– *U S A G E*\n\n` +
+            `┌ ◦ ${prefix}ttsrich <teks>\n` +
+            `│ ◦ ${prefix}ttsrich --anime <teks>\n` +
+            `│ ◦ ${prefix}ttsrich --voice Kore <teks>\n` +
+            `└ ◦ ${prefix}ttsrich --lang indonesian <teks>\n\n` +
+            `_Hasil: rich HTML interaktif dengan waveform, seek bar & tombol play._\n\n` +
+            `${footer}`
+        );
       }
       if (textToSpeak.length > 500) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Teks maksimal 500 karakter (saat ini ${textToSpeak.length}).\n\n${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Teks maksimal 500 karakter (saat ini ${textToSpeak.length}).\n\n${footer}`
+        );
       }
       await ctx.react("⏳");
       const data = await requestTTS({
@@ -471,22 +518,36 @@ export default {
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(targetJid, {
-          document: Buffer.from(html, "utf-8"),
-          mimetype: "text/html",
-          fileName: `ttsrich_${stamp}.html`,
-          caption: `🎙️ *${displayName}*\n` + `_${textToSpeak.slice(0, 120)}${textToSpeak.length > 120 ? "..." : ""}_`
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetJid,
+          {
+            document: Buffer.from(html, "utf-8"),
+            mimetype: "text/html",
+            fileName: `ttsrich_${stamp}.html`,
+            caption:
+              `🎙️ *${displayName}*\n` +
+              `_${textToSpeak.slice(0, 120)}${textToSpeak.length > 120 ? "..." : ""}_`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[TTSRich Error]:", error);
       cleanup();
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Kesalahan internal.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "ttsrich"}\n\n${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Kesalahan internal.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "ttsrich"}\n\n${footer}`
+      );
     }
   }
 };

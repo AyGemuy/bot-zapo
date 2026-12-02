@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/maker/sologo`,
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 };
 const sologoCache = new Map();
 
@@ -36,7 +35,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -65,7 +67,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["sologo", "logomaker", "createsologo", "sologogen"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["sologo", "logomaker", "createsologo", "sologogen"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -74,11 +80,9 @@ export default {
       const botFooter = app.config?.footer || `${botName} • AI Logo Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const title = flags.title || cleanPrompt;
       if (!title && flags.index === undefined && !flags.all) {
         return ctx.reply(`–  *S O L O G O  A I  M A K E R*
@@ -123,9 +127,7 @@ Gunakan fitur ini untuk membuat desain logo profesional bertenaga AI.
           ai_icon: flags.ai_icon || [],
           ...flags
         };
-        const {
-          data
-        } = await axios.post(CONFIG.API_URL, payload, {
+        const { data } = await axios.post(CONFIG.API_URL, payload, {
           headers: {
             "Content-Type": "application/json",
             "User-Agent": CONFIG.USER_AGENT
@@ -152,27 +154,35 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
           const item = logoData[i];
           const mainThumb = item.thumb;
           if (mainThumb) {
-            await sock.sendMessage(ctx.id, {
-              image: {
-                url: mainThumb
+            await sock.sendMessage(
+              ctx.id,
+              {
+                image: {
+                  url: mainThumb
+                },
+                caption: `🎨 *Logo #${i + 1}* (Main Preview)`
               },
-              caption: `🎨 *Logo #${i + 1}* (Main Preview)`
-            }, {
-              quoted: i === 0 ? quotedMsg : undefined
-            });
+              {
+                quoted: i === 0 ? quotedMsg : undefined
+              }
+            );
           }
           if (Array.isArray(item.style)) {
             for (let j = 0; j < item.style.length; j++) {
               const st = item.style[j];
               if (st.thumb) {
-                await sock.sendMessage(ctx.id, {
-                  image: {
-                    url: st.thumb
+                await sock.sendMessage(
+                  ctx.id,
+                  {
+                    image: {
+                      url: st.thumb
+                    },
+                    caption: `🖼️ *Logo #${i + 1} - Style #${j + 1}*\n*Type*: ${st.title}\n*Desc*: ${st.desc}`
                   },
-                  caption: `🖼️ *Logo #${i + 1} - Style #${j + 1}*\n*Type*: ${st.title}\n*Desc*: ${st.desc}`
-                }, {
-                  quoted: undefined
-                });
+                  {
+                    quoted: undefined
+                  }
+                );
                 await new Promise(r => setTimeout(r, 600));
               }
             }
@@ -186,7 +196,9 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
         const selectedLogo = logoData[logoIdx];
         if (!selectedLogo) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Pilihan Logo #${flags.index} tidak ditemukan. Pilihan yang tersedia: 1 - ${logoData.length}`);
+          return ctx.reply(
+            `❌ Pilihan Logo #${flags.index} tidak ditemukan. Pilihan yang tersedia: 1 - ${logoData.length}`
+          );
         }
         if (flags.style !== undefined) {
           const styleIdx = Number(flags.style) - 1;
@@ -195,45 +207,55 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
             await ctx.react("❌");
             return ctx.reply(`❌ Style #${flags.style} pada Logo #${flags.index} tidak ditemukan.`);
           }
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: selectedStyle.thumb
-            },
-            caption: `–  *S O L O G O  R E S U L T*
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: selectedStyle.thumb
+              },
+              caption: `–  *S O L O G O  R E S U L T*
 
 ┌  ◦  *Judul* : ${title || userCached?.query || "Sologo"}
 ├  ◦  *Logo ID* : #${flags.index}
 ├  ◦  *Style ID* : #${flags.style}
 ├  ◦  *Style Name* : ${selectedStyle.title}
 └  ◦  *Description* : ${selectedStyle.desc}`
-          }, {
-            quoted: quotedMsg
-          });
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           await ctx.react("✅");
           return;
         }
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: selectedLogo.thumb
-          },
-          caption: `–  *S O L O G O  L O G O  #${flags.index}*
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: selectedLogo.thumb
+            },
+            caption: `–  *S O L O G O  L O G O  #${flags.index}*
 
 ┌  ◦  *Judul* : ${title || userCached?.query || "Sologo"}
 └  ◦  *Jumlah Style* : ${selectedLogo.style?.length || 0} varian`
-        }, {
-          quoted: quotedMsg
-        });
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       const listSections = [];
       listSections.push({
         title: "⚡ OPSI CEPAT",
-        rows: [{
-          title: `📦 Kirim Semua Hasil (${logoData.length} Desain)`,
-          id: `${prefix}sologo "${title}" --all`,
-          description: "Unduh seluruh variasi logo beserta latar belakangnya"
-        }]
+        rows: [
+          {
+            title: `📦 Kirim Semua Hasil (${logoData.length} Desain)`,
+            id: `${prefix}sologo "${title}" --all`,
+            description: "Unduh seluruh variasi logo beserta latar belakangnya"
+          }
+        ]
       });
       logoData.forEach((logo, idx) => {
         const logoNum = idx + 1;
@@ -248,7 +270,9 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
         });
       });
       const sloganInfo = flags.slogan ? `\n├  ◦  *Slogan* : ${flags.slogan}` : "";
-      const industryInfo = flags.industry_index ? `\n├  ◦  *Industri* : ${flags.industry_index}` : "";
+      const industryInfo = flags.industry_index
+        ? `\n├  ◦  *Industri* : ${flags.industry_index}`
+        : "";
       const bodyText = `Hi ${userName}!
 Hasil pembuatan logo AI untuk *"${title}"* telah siap.
 
@@ -259,19 +283,22 @@ Hasil pembuatan logo AI untuk *"${title}"* telah siap.
 └  ◦  *Total Style* : ${logoData.reduce((acc, curr) => acc + (curr.style?.length || 0), 0)} opsi varian
 
 Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekaligus.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH DESAIN LOGO",
-          sections: listSections
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📦 Kirim Semua Logo",
-          id: `${prefix}sologo "${title}" --all`
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH DESAIN LOGO",
+            sections: listSections
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📦 Kirim Semua Logo",
+            id: `${prefix}sologo "${title}" --all`
+          })
+        }
+      ];
       const bannerImage = logoData[0]?.thumb || "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerImage,
@@ -292,14 +319,18 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -308,7 +339,10 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

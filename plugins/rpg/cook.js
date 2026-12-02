@@ -2,77 +2,77 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { renderHtml } from "../../core/render.js";
-const RECIPES = [{
-  id: "roast_meat",
-  name: "Steak Panggang Barbarian",
-  icon: "🥩",
-  desc: "Daging bakar lezat penambah kekuatan otot.",
-  ingredients: {
-    "material.meat": 2,
-    "ores.coal": 1
+const RECIPES = [
+  {
+    id: "roast_meat",
+    name: "Steak Panggang Barbarian",
+    icon: "🥩",
+    desc: "Daging bakar lezat penambah kekuatan otot.",
+    ingredients: {
+      "material.meat": 2,
+      "ores.coal": 1
+    },
+    buff: {
+      type: "atk",
+      val: 35,
+      duration: 36e5,
+      label: "+35 ATK Power (1 Jam)"
+    }
   },
-  buff: {
-    type: "atk",
-    val: 35,
-    duration: 36e5,
-    label: "+35 ATK Power (1 Jam)"
-  }
-}, {
-  id: "grilled_fish",
-  name: "Ikan Bakar Rempah Laut",
-  icon: "🐟",
-  desc: "Ikan bakar kaya vitamin yang mempercepat respon indra.",
-  ingredients: {
-    "fish.catfish": 2,
-    "ores.coal": 1
+  {
+    id: "grilled_fish",
+    name: "Ikan Bakar Rempah Laut",
+    icon: "🐟",
+    desc: "Ikan bakar kaya vitamin yang mempercepat respon indra.",
+    ingredients: {
+      "fish.catfish": 2,
+      "ores.coal": 1
+    },
+    buff: {
+      type: "def",
+      val: 25,
+      duration: 36e5,
+      label: "+25 DEF Shield (1 Jam)"
+    }
   },
-  buff: {
-    type: "def",
-    val: 25,
-    duration: 36e5,
-    label: "+25 DEF Shield (1 Jam)"
-  }
-}, {
-  id: "tuna_sashimi",
-  name: "Golden Tuna Sashimi",
-  icon: "🍣",
-  desc: "Irisan ikan tuna segar pelipatganda penyerapan energi.",
-  ingredients: {
-    "fish.tuna": 2,
-    "drink.water": 1
+  {
+    id: "tuna_sashimi",
+    name: "Golden Tuna Sashimi",
+    icon: "🍣",
+    desc: "Irisan ikan tuna segar pelipatganda penyerapan energi.",
+    ingredients: {
+      "fish.tuna": 2,
+      "drink.water": 1
+    },
+    buff: {
+      type: "exp",
+      val: 50,
+      duration: 36e5,
+      label: "+50% Bonus EXP (1 Jam)"
+    }
   },
-  buff: {
-    type: "exp",
-    val: 50,
-    duration: 36e5,
-    label: "+50% Bonus EXP (1 Jam)"
+  {
+    id: "dragon_broth",
+    name: "Sup Kaldu Purba Abadi",
+    icon: "🍲",
+    desc: "Sup legendaris yang langsung memulihkan penuh HP & Mana.",
+    ingredients: {
+      "material.meat": 3,
+      "fish.salmon": 2,
+      "drink.water": 2,
+      "ores.coal": 2
+    },
+    buff: {
+      type: "regen",
+      val: 100,
+      duration: 0,
+      label: "Full HP & Mana Restore (Instan)"
+    }
   }
-}, {
-  id: "dragon_broth",
-  name: "Sup Kaldu Purba Abadi",
-  icon: "🍲",
-  desc: "Sup legendaris yang langsung memulihkan penuh HP & Mana.",
-  ingredients: {
-    "material.meat": 3,
-    "fish.salmon": 2,
-    "drink.water": 2,
-    "ores.coal": 2
-  },
-  buff: {
-    type: "regen",
-    val: 100,
-    duration: 0,
-    label: "Full HP & Mana Restore (Instan)"
-  }
-}];
+];
 
 function generateKitchenHTML(data) {
-  const {
-    playerName,
-    recipes,
-    activeBuffs,
-    inventory
-  } = data;
+  const { playerName, recipes, activeBuffs, inventory } = data;
   let recipesHTML = "";
   recipes.forEach((r, idx) => {
     let ingList = [];
@@ -81,7 +81,9 @@ function generateKitchenHTML(data) {
       const [cat, item] = key.split(".");
       const owned = inventory?.[cat]?.[item] || 0;
       if (owned < need) isCanCook = false;
-      ingList.push(`<span style="color: ${owned >= need ? "#48bb78" : "#f56565"}">${item.toUpperCase()}: ${owned}/${need}</span>`);
+      ingList.push(
+        `<span style="color: ${owned >= need ? "#48bb78" : "#f56565"}">${item.toUpperCase()}: ${owned}/${need}</span>`
+      );
     }
     recipesHTML += `
       <div class="dish-card ${isCanCook ? "cookable" : ""}">
@@ -93,7 +95,12 @@ function generateKitchenHTML(data) {
       </div>
     `;
   });
-  let activeBuffText = activeBuffs.length > 0 ? activeBuffs.map(b => `<span class="buff-chip">⚡ ${b.label} (${b.remain}m)</span>`).join(" ") : "<i>Tidak ada hidangan aktif yang sedang dicerna tubuh.</i>";
+  let activeBuffText =
+    activeBuffs.length > 0
+      ? activeBuffs
+          .map(b => `<span class="buff-chip">⚡ ${b.label} (${b.remain}m)</span>`)
+          .join(" ")
+      : "<i>Tidak ada hidangan aktif yang sedang dicerna tubuh.</i>";
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -253,13 +260,12 @@ function cleanExpiredBuffs(user) {
   }
   saveDB();
 }
-async function sendCookCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendCookCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Tavern Kitchen`;
   const formattedButtons = buttons.map(b => {
@@ -338,7 +344,9 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
       const [cat, item] = key.split(".");
       const owned = user.inventory?.[cat]?.[item] || 0;
       if (owned < need) {
-        return ctx.reply(`❌ Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`);
+        return ctx.reply(
+          `❌ Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`
+        );
       }
     }
     for (const [key, need] of Object.entries(recipe.ingredients)) {
@@ -357,14 +365,21 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
     }
     saveDB();
     const hud = await renderKitchenHUD(user, userName);
-    const buttons = [{
-      display_text: "🍳 Masak Hidangan Lain",
-      id: `${prefix}cook`
-    }, {
-      display_text: "🗼 Uji Buff di Menara",
-      id: `${prefix}tower`
-    }];
-    const cookNotice = `🍽️ *HIDANGAN SELESAI DIMASAK & DISANTAP!* 🍽️\n\n` + `Kamu baru saja menikmati: *${recipe.name}*\n` + `• Efek Aktif: *${recipe.buff.label}*\n\n` + `Tubuhmu terasa dipenuhi energi magis luar biasa!`;
+    const buttons = [
+      {
+        display_text: "🍳 Masak Hidangan Lain",
+        id: `${prefix}cook`
+      },
+      {
+        display_text: "🗼 Uji Buff di Menara",
+        id: `${prefix}tower`
+      }
+    ];
+    const cookNotice =
+      `🍽️ *HIDANGAN SELESAI DIMASAK & DISANTAP!* 🍽️\n\n` +
+      `Kamu baru saja menikmati: *${recipe.name}*\n` +
+      `• Efek Aktif: *${recipe.buff.label}*\n\n` +
+      `Tubuhmu terasa dipenuhi energi magis luar biasa!`;
     return await sendCookCTA(sock, ctx, ctx.id, {
       text: cookNotice,
       buttons: buttons,
@@ -379,15 +394,18 @@ export default {
   description: "Memasak hidangan buff tempur menggunakan ikan, daging, air, dan batu bara",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?cook\s+(make|masak)/i.test(text)) {
         return await handleCookAction(sock, ctx, msg, sender, text);
       }
@@ -403,20 +421,28 @@ export default {
       initDB(sender, userName);
       const user = app.db.user[sender];
       const hud = await renderKitchenHUD(user, userName);
-      const buttons = [{
-        display_text: "🥩 Masak Steak (#1)",
-        id: `${prefix}cook make 1`
-      }, {
-        display_text: "🐟 Masak Ikan (#2)",
-        id: `${prefix}cook make 2`
-      }, {
-        display_text: "🍣 Masak Sashimi (#3)",
-        id: `${prefix}cook make 3`
-      }, {
-        display_text: "🍲 Masak Sup (#4)",
-        id: `${prefix}cook make 4`
-      }];
-      const bodyText = `🍳 *ROYAL TAVERN KITCHEN & FEAST* 🍳\n\n` + `Olah hasil buruan (*Meat*), pancingan (*Fish*), mineral (*Coal*), dan air (*Water*) menjadi santapan magis!\n\n` + `_Ketuk tombol di bawah untuk memasak hidangan pilihanmu:_`;
+      const buttons = [
+        {
+          display_text: "🥩 Masak Steak (#1)",
+          id: `${prefix}cook make 1`
+        },
+        {
+          display_text: "🐟 Masak Ikan (#2)",
+          id: `${prefix}cook make 2`
+        },
+        {
+          display_text: "🍣 Masak Sashimi (#3)",
+          id: `${prefix}cook make 3`
+        },
+        {
+          display_text: "🍲 Masak Sup (#4)",
+          id: `${prefix}cook make 4`
+        }
+      ];
+      const bodyText =
+        `🍳 *ROYAL TAVERN KITCHEN & FEAST* 🍳\n\n` +
+        `Olah hasil buruan (*Meat*), pancingan (*Fish*), mineral (*Coal*), dan air (*Water*) menjadi santapan magis!\n\n` +
+        `_Ketuk tombol di bawah untuk memasak hidangan pilihanmu:_`;
       await sendCookCTA(sock, ctx, ctx.id, {
         text: bodyText,
         buttons: buttons,

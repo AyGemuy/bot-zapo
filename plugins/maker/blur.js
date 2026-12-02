@@ -1,10 +1,6 @@
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "blur",
   aliases: ["makeblur", "blureffect"],
@@ -33,16 +29,21 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+        return ctx.reply(
+          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+        );
       }
       const imageUrlInput = uploadRes.url;
-      const response = await axios.get(`https://api.siputzx.my.id/api/canvas/blur?image=${encodeURIComponent(imageUrlInput)}`, {
-        responseType: "arraybuffer",
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        timeout: 6e4
-      });
+      const response = await axios.get(
+        `https://api.siputzx.my.id/api/canvas/blur?image=${encodeURIComponent(imageUrlInput)}`,
+        {
+          responseType: "arraybuffer",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 6e4
+        }
+      );
       if (!response.data) {
         throw new Error("Gagal memproses efek blur pada gambar.");
       }
@@ -50,16 +51,24 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Proses* : Selesai`;
-      await sock.sendMessage(ctx.id, {
-        image: Buffer.from(response.data),
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: Buffer.from(response.data),
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Blur Effect Error: ${errMsg}`);
     }
   }

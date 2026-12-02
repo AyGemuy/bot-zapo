@@ -1,14 +1,7 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript", options = {}) {
-  const {
-    header = "",
-      footer = "",
-      title = "Code Snippet",
-      quoted = null
-  } = options;
+  const { header = "", footer = "", title = "Code Snippet", quoted = null } = options;
   if (typeof sock?.sendCodeBlockV2 === "function") {
     try {
       return await sock.sendCodeBlockV2(jid, code, quoted, {
@@ -43,16 +36,20 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      aiRich: {
-        language: language,
-        code: code,
-        header: header ? header.trim() : undefined,
-        footer: footer ? footer.trim() : undefined
+    return await sock.sendMessage(
+      jid,
+      {
+        aiRich: {
+          language: language,
+          code: code,
+          header: header ? header.trim() : undefined,
+          footer: footer ? footer.trim() : undefined
+        }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (_) {}
   if (typeof ctx?.sendCode === "function") {
     try {
@@ -66,11 +63,15 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
     } catch (_) {}
   }
   const fallbackText = `${header ? `${header}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${footer ? `\n\n_${footer}_` : ""}`;
-  return await sock.sendMessage(jid, {
-    text: fallbackText
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    jid,
+    {
+      text: fallbackText
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "code",
@@ -82,7 +83,29 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Syntax Highlighter`;
-      const supportedLanguages = ["javascript", "js", "typescript", "ts", "python", "py", "html", "css", "json", "php", "java", "cpp", "c", "csharp", "go", "golang", "rust", "sql", "bash", "sh", "markdown"];
+      const supportedLanguages = [
+        "javascript",
+        "js",
+        "typescript",
+        "ts",
+        "python",
+        "py",
+        "html",
+        "css",
+        "json",
+        "php",
+        "java",
+        "cpp",
+        "c",
+        "csharp",
+        "go",
+        "golang",
+        "rust",
+        "sql",
+        "bash",
+        "sh",
+        "markdown"
+      ];
       let language = "javascript";
       let codeContent = "";
       const quotedRaw = ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body;
@@ -129,7 +152,10 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
         golang: "go"
       };
       if (langMap[language]) language = langMap[language];
-      codeContent = codeContent.replace(/^```[a-zA-Z]*\n?/, "").replace(/```$/, "").trim();
+      codeContent = codeContent
+        .replace(/^```[a-zA-Z]*\n?/, "")
+        .replace(/```$/, "")
+        .trim();
       const lineCount = codeContent.split("\n").length;
       const charCount = codeContent.length;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;

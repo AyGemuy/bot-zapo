@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const getApiUrl = () => {
   const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
   const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
@@ -37,39 +35,46 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
   const botName = app.config?.name || "WudysoftBot";
   const buttons = [];
   if (session.status === "waiting") {
-    buttons.push({
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "♟️ Gabung Lawan",
-        id: `${prefix}catur join`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🤖 Lawan Bot",
-        id: `${prefix}catur bot`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🚪 Batalkan",
-        id: `${prefix}catur batal`
-      })
-    });
+    buttons.push(
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "♟️ Gabung Lawan",
+          id: `${prefix}catur join`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🤖 Lawan Bot",
+          id: `${prefix}catur bot`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🚪 Batalkan",
+          id: `${prefix}catur batal`
+        })
+      }
+    );
   } else {
-    buttons.push({
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🔄 Perbarui Papan",
-        id: `${prefix}catur papan`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🏳️ Menyerah",
-        id: `${prefix}catur menyerah`
-      })
-    });
+    buttons.push(
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🔄 Perbarui Papan",
+          id: `${prefix}catur papan`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🏳️ Menyerah",
+          id: `${prefix}catur menyerah`
+        })
+      }
+    );
   }
   const footerText = `${app.config?.footer || botName} • Turn: ${turnEmoji} (${currentTurnPlayer?.name || "Menunggu Lawan"})`;
   if (typeof ctx?.sendCta === "function") {
@@ -83,20 +88,28 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     } catch {}
   }
   if (session.boardImageUrl && session.boardImageUrl.startsWith("http")) {
-    await sock.sendMessage(chatId, {
-      image: {
-        url: session.boardImageUrl
+    await sock.sendMessage(
+      chatId,
+      {
+        image: {
+          url: session.boardImageUrl
+        },
+        caption: `${textCaption}\n\n_${footerText}_`
       },
-      caption: `${textCaption}\n\n_${footerText}_`
-    }, {
-      quoted: quotedMsg
-    });
+      {
+        quoted: quotedMsg
+      }
+    );
   } else {
-    await sock.sendMessage(chatId, {
-      text: `${textCaption}\n\n_${footerText}_`
-    }, {
-      quoted: quotedMsg
-    });
+    await sock.sendMessage(
+      chatId,
+      {
+        text: `${textCaption}\n\n_${footerText}_`
+      },
+      {
+        quoted: quotedMsg
+      }
+    );
   }
 }
 async function executeMove(gameId, from, to, promotion = "") {
@@ -124,16 +137,20 @@ async function executeMove(gameId, from, to, promotion = "") {
 }
 async function executeBotMove(session, lastData) {
   try {
-    const res = await axios.post(getApiUrl(), {
-      action: "bot",
-      id: session.id
-    }, {
-      headers: {
-        "Content-Type": "application/json"
+    const res = await axios.post(
+      getApiUrl(),
+      {
+        action: "bot",
+        id: session.id
       },
-      timeout: 8e3,
-      validateStatus: status => status < 500
-    });
+      {
+        headers: {
+          "Content-Type": "application/json"
+        },
+        timeout: 8e3,
+        validateStatus: status => status < 500
+      }
+    );
     if (res.data?.boardImageUrl && !res.data.error && res.data.message !== "Invalid action") {
       return res.data;
     }
@@ -142,12 +159,16 @@ async function executeBotMove(session, lastData) {
   let botMove = null;
   if (fen) {
     try {
-      const resAi = await axios.post("https://chess-api.com/v1", {
-        fen: fen,
-        depth: 10
-      }, {
-        timeout: 8e3
-      });
+      const resAi = await axios.post(
+        "https://chess-api.com/v1",
+        {
+          fen: fen,
+          depth: 10
+        },
+        {
+          timeout: 8e3
+        }
+      );
       if (resAi.data?.from && resAi.data?.to) {
         botMove = {
           from: resAi.data.from,
@@ -158,9 +179,12 @@ async function executeBotMove(session, lastData) {
     } catch {}
     if (!botMove) {
       try {
-        const sfRes = await axios.get(`https://stockfish.online/api/s/v2.php?fen=${encodeURIComponent(fen)}&depth=8`, {
-          timeout: 8e3
-        });
+        const sfRes = await axios.get(
+          `https://stockfish.online/api/s/v2.php?fen=${encodeURIComponent(fen)}&depth=8`,
+          {
+            timeout: 8e3
+          }
+        );
         if (sfRes.data?.success && sfRes.data?.bestmove) {
           const match = sfRes.data.bestmove.match(/^bestmove\s+([a-h][1-8])([a-h][1-8])([qrbn])?/i);
           if (match) {
@@ -178,11 +202,12 @@ async function executeBotMove(session, lastData) {
     const randomMove = lastData.moves[Math.floor(Math.random() * lastData.moves.length)];
     if (typeof randomMove === "string") {
       const m = randomMove.match(/([a-h][1-8])([a-h][1-8])([qrbn])?/i);
-      if (m) botMove = {
-        from: m[1],
-        to: m[2],
-        promotion: m[3] || ""
-      };
+      if (m)
+        botMove = {
+          from: m[1],
+          to: m[2],
+          promotion: m[3] || ""
+        };
     } else if (randomMove.from && randomMove.to) {
       botMove = {
         from: randomMove.from,
@@ -200,7 +225,17 @@ async function executeBotMove(session, lastData) {
   }
   return null;
 }
-async function processPlayerMove(sock, ctx, chatId, session, senderJid, from, to, promotion = "", msg = null) {
+async function processPlayerMove(
+  sock,
+  ctx,
+  chatId,
+  session,
+  senderJid,
+  from,
+  to,
+  promotion = "",
+  msg = null
+) {
   const isWhiteTurn = session.turn === "white";
   const currentTurnJid = isWhiteTurn ? session.white?.jid : session.black?.jid;
   if (senderJid !== currentTurnJid) {
@@ -213,7 +248,9 @@ async function processPlayerMove(sock, ctx, chatId, session, senderJid, from, to
   const data = await executeMove(session.id, from, to, promotion);
   if (!data || data.message === "Invalid move" || !data.boardImageUrl) {
     if (typeof ctx?.react === "function") await ctx.react("❌");
-    await ctx.reply(`–  *I N V A L I D  M O V E*\n\nLangkah *${from.toUpperCase()} ➔ ${to.toUpperCase()}* tidak sah sesuai aturan catur.`);
+    await ctx.reply(
+      `–  *I N V A L I D  M O V E*\n\nLangkah *${from.toUpperCase()} ➔ ${to.toUpperCase()}* tidak sah sesuai aturan catur.`
+    );
     return true;
   }
   session.boardImageUrl = data.boardImageUrl;
@@ -224,69 +261,85 @@ async function processPlayerMove(sock, ctx, chatId, session, senderJid, from, to
   if (data.isCheckmate) {
     delete app.db.chess[chatId];
     saveDB();
-    await axios.post(getApiUrl(), {
-      action: "delete",
-      id: session.id
-    }).catch(() => {});
+    await axios
+      .post(getApiUrl(), {
+        action: "delete",
+        id: session.id
+      })
+      .catch(() => {});
     if (senderJid) {
       initDB(senderJid, moverName);
       app.db.user[senderJid].exp = (app.db.user[senderJid].exp || 0) + 500;
       saveDB();
     }
     const checkmateMsg = `–  *C H E C K M A T E*\n\nSelamat! *${moverName}* berhasil memenangkan pertandingan catur! (+500 EXP) 🏆`;
-    const winButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${ctx?.prefix || "."}catur`
-      })
-    }];
+    const winButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${ctx?.prefix || "."}catur`
+        })
+      }
+    ];
     if (typeof ctx?.sendCta === "function") {
       await ctx.sendCta(checkmateMsg, "Permainan Selesai", winButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });
     } else {
-      await sock.sendMessage(chatId, {
-        image: {
-          url: data.boardImageUrl
+      await sock.sendMessage(
+        chatId,
+        {
+          image: {
+            url: data.boardImageUrl
+          },
+          caption: checkmateMsg
         },
-        caption: checkmateMsg
-      }, {
-        quoted: msg
-      });
+        {
+          quoted: msg
+        }
+      );
     }
     return true;
   }
   if (data.isDraw || data.isStalemate) {
     delete app.db.chess[chatId];
     saveDB();
-    await axios.post(getApiUrl(), {
-      action: "delete",
-      id: session.id
-    }).catch(() => {});
-    const drawMsg = `–  *D R A W*\n\nPertandingan catur berakhir seri (Stalemate / Remis).`;
-    const drawButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${ctx?.prefix || "."}catur`
+    await axios
+      .post(getApiUrl(), {
+        action: "delete",
+        id: session.id
       })
-    }];
+      .catch(() => {});
+    const drawMsg = `–  *D R A W*\n\nPertandingan catur berakhir seri (Stalemate / Remis).`;
+    const drawButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${ctx?.prefix || "."}catur`
+        })
+      }
+    ];
     if (typeof ctx?.sendCta === "function") {
       await ctx.sendCta(drawMsg, "Permainan Selesai", drawButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });
     } else {
-      await sock.sendMessage(chatId, {
-        image: {
-          url: data.boardImageUrl
+      await sock.sendMessage(
+        chatId,
+        {
+          image: {
+            url: data.boardImageUrl
+          },
+          caption: drawMsg
         },
-        caption: drawMsg
-      }, {
-        quoted: msg
-      });
+        {
+          quoted: msg
+        }
+      );
     }
     return true;
   }
@@ -301,29 +354,47 @@ async function processPlayerMove(sock, ctx, chatId, session, senderJid, from, to
       if (botData.isCheckmate) {
         delete app.db.chess[chatId];
         saveDB();
-        await axios.post(getApiUrl(), {
-          action: "delete",
-          id: session.id
-        }).catch(() => {});
+        await axios
+          .post(getApiUrl(), {
+            action: "delete",
+            id: session.id
+          })
+          .catch(() => {});
         const botWinMsg = `–  *C H E C K M A T E*\n\n🤖 *${session.black.name}* berhasil mengalahkanmu! Tetap semangat dan coba lagi.`;
-        await sendChessBoard(sock, ctx, chatId, {
-          ...session,
-          boardImageUrl: botData.boardImageUrl
-        }, botWinMsg, msg);
+        await sendChessBoard(
+          sock,
+          ctx,
+          chatId,
+          {
+            ...session,
+            boardImageUrl: botData.boardImageUrl
+          },
+          botWinMsg,
+          msg
+        );
         return true;
       }
       if (botData.isDraw || botData.isStalemate) {
         delete app.db.chess[chatId];
         saveDB();
-        await axios.post(getApiUrl(), {
-          action: "delete",
-          id: session.id
-        }).catch(() => {});
+        await axios
+          .post(getApiUrl(), {
+            action: "delete",
+            id: session.id
+          })
+          .catch(() => {});
         const drawMsg = `–  *D R A W*\n\nPertandingan catur berakhir seri (Remis).`;
-        await sendChessBoard(sock, ctx, chatId, {
-          ...session,
-          boardImageUrl: botData.boardImageUrl
-        }, drawMsg, msg);
+        await sendChessBoard(
+          sock,
+          ctx,
+          chatId,
+          {
+            ...session,
+            boardImageUrl: botData.boardImageUrl
+          },
+          drawMsg,
+          msg
+        );
         return true;
       }
       const botMoveCaption = `–  *C H E S S  M O V E*
@@ -354,10 +425,7 @@ export default {
   category: "Game",
   limit: true,
   example: "catur (buat room), catur bot (lawan bot), atau catur e2 e4 (melangkah)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -367,7 +435,15 @@ export default {
       if (isFromMe) return;
       const session = app.db.chess[chatId];
       const senderJid = ctx?.sender;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (!text || text.startsWith(`${ctx?.prefix || "."}catur`)) return;
       if (session.status === "waiting" && ["join", "ikut", "terima", "gas"].includes(text)) {
         if (session.white.jid === senderJid) {
@@ -375,9 +451,12 @@ export default {
           return true;
         }
         if (session.targetJid && session.targetJid !== senderJid) {
-          await ctx.reply(`❌ Tantangan ini ditujukan khusus untuk @${session.targetJid.split("@")[0]}!`, {
-            mentions: [session.targetJid]
-          });
+          await ctx.reply(
+            `❌ Tantangan ini ditujukan khusus untuk @${session.targetJid.split("@")[0]}!`,
+            {
+              mentions: [session.targetJid]
+            }
+          );
           return true;
         }
         session.black = {
@@ -405,7 +484,17 @@ Tantangan catur diterima, permainan dimulai!
       }
       const moveMatch = text.match(MOVE_REGEX);
       if (session.status === "playing" && moveMatch) {
-        return await processPlayerMove(sock, ctx, chatId, session, senderJid, moveMatch[1], moveMatch[2], moveMatch[3] || "", msg);
+        return await processPlayerMove(
+          sock,
+          ctx,
+          chatId,
+          session,
+          senderJid,
+          moveMatch[1],
+          moveMatch[2],
+          moveMatch[3] || "",
+          msg
+        );
       }
     } catch (e) {
       console.error("[CHESS BEFORE ERROR]:", e.message);
@@ -421,7 +510,9 @@ Tantangan catur diterima, permainan dimulai!
       const senderName = ctx.pushname || "Pemain";
       const botName = app.config?.name || "WudysoftBot";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
-      const botJid = rawBotJid.includes(":") ? `${rawBotJid.split(":")[0]}@s.whatsapp.net` : rawBotJid;
+      const botJid = rawBotJid.includes(":")
+        ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
+        : rawBotJid;
       initDB(senderJid, senderName);
       if (rawText.includes("menyerah") || rawText.includes("resign")) {
         if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada game catur aktif.");
@@ -433,11 +524,15 @@ Tantangan catur diterima, permainan dimulai!
         const loserName = isWhite ? session.white.name : session.black.name;
         delete app.db.chess[chatId];
         saveDB();
-        await axios.post(getApiUrl(), {
-          action: "delete",
-          id: session.id
-        }).catch(() => {});
-        return ctx.reply(`–  *S U R R E N D E R*\n\n${loserName} telah menyerah.\nPemenang: *${winner?.name || "Lawan"}* 🏆`);
+        await axios
+          .post(getApiUrl(), {
+            action: "delete",
+            id: session.id
+          })
+          .catch(() => {});
+        return ctx.reply(
+          `–  *S U R R E N D E R*\n\n${loserName} telah menyerah.\nPemenang: *${winner?.name || "Lawan"}* 🏆`
+        );
       }
       if (rawText.includes("batal") || rawText.includes("cancel")) {
         if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada sesi catur aktif.");
@@ -447,16 +542,19 @@ Tantangan catur diterima, permainan dimulai!
         }
         delete app.db.chess[chatId];
         saveDB();
-        await axios.post(getApiUrl(), {
-          action: "delete",
-          id: session.id
-        }).catch(() => {});
+        await axios
+          .post(getApiUrl(), {
+            action: "delete",
+            id: session.id
+          })
+          .catch(() => {});
         return ctx.reply(`–  *C A N C E L L E D*\n\nPertandingan catur berhasil dibatalkan.`);
       }
       if (rawText.includes("papan") || rawText.includes("board")) {
         if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada game catur aktif.");
         const session = app.db.chess[chatId];
-        const currentName = session.turn === "white" ? session.white.name : session.black?.name || "Menunggu Lawan";
+        const currentName =
+          session.turn === "white" ? session.white.name : session.black?.name || "Menunggu Lawan";
         const turnColor = session.turn === "white" ? "⚪ Putih" : "⚫ Hitam";
         const boardMsg = `–  *C H E S S  B O A R D*
 
@@ -466,19 +564,23 @@ Tantangan catur diterima, permainan dimulai!
       }
       if (rawText.includes("bot") || rawText.includes("ai")) {
         if (app.db.chess[chatId]) {
-          return ctx.reply(`⚠️ Masih ada game catur aktif di chat ini!\nKetik *${prefix}catur batal* untuk mereset.`);
+          return ctx.reply(
+            `⚠️ Masih ada game catur aktif di chat ini!\nKetik *${prefix}catur batal* untuk mereset.`
+          );
         }
         if (typeof ctx?.react === "function") await ctx.react("⏳");
-        const {
-          data
-        } = await axios.post(getApiUrl(), {
-          action: "create"
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data } = await axios.post(
+          getApiUrl(),
+          {
+            action: "create"
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: 3e4
+          }
+        );
         if (!data?.gameId || !data?.boardImageUrl) {
           if (typeof ctx?.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Gagal membuat papan catur dari server.");
@@ -515,17 +617,28 @@ Permainan catur melawan Bot telah dimulai!
 ┌  ◦  *Player* : ⚪ ${senderName}
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
         if (typeof ctx?.react === "function") await ctx.react("♟️");
-        return await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], botStartCaption, quotedMsg);
+        return await sendChessBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.chess[chatId],
+          botStartCaption,
+          quotedMsg
+        );
       }
       if (rawText.includes("join") || rawText.includes("terima")) {
-        if (!app.db.chess[chatId]) return ctx.reply(`❌ Belum ada room. Buat dengan *${prefix}catur*`);
+        if (!app.db.chess[chatId])
+          return ctx.reply(`❌ Belum ada room. Buat dengan *${prefix}catur*`);
         const session = app.db.chess[chatId];
         if (session.status !== "waiting") return ctx.reply("⚠️ Game catur sudah dimulai!");
         if (session.white.jid === senderJid) return ctx.reply("⚠️ Kamu adalah pemain putih!");
         if (session.targetJid && session.targetJid !== senderJid) {
-          return ctx.reply(`❌ Tantangan ini ditujukan khusus untuk @${session.targetJid.split("@")[0]}!`, {
-            mentions: [session.targetJid]
-          });
+          return ctx.reply(
+            `❌ Tantangan ini ditujukan khusus untuk @${session.targetJid.split("@")[0]}!`,
+            {
+              mentions: [session.targetJid]
+            }
+          );
         }
         session.black = {
           jid: senderJid,
@@ -553,10 +666,22 @@ Tantangan catur diterima, permainan dimulai!
       if (app.db.chess[chatId] && moveMatch) {
         const session = app.db.chess[chatId];
         if (session.status !== "playing") return ctx.reply("⚠️ Menunggu lawan bergabung!");
-        return await processPlayerMove(sock, ctx, chatId, session, senderJid, moveMatch[1], moveMatch[2], moveMatch[3] || "", quotedMsg);
+        return await processPlayerMove(
+          sock,
+          ctx,
+          chatId,
+          session,
+          senderJid,
+          moveMatch[1],
+          moveMatch[2],
+          moveMatch[3] || "",
+          quotedMsg
+        );
       }
       if (app.db.chess[chatId]) {
-        return ctx.reply(`⚠️ Masih ada game catur aktif di grup ini!\nKetik *${prefix}catur batal* untuk mereset.`);
+        return ctx.reply(
+          `⚠️ Masih ada game catur aktif di grup ini!\nKetik *${prefix}catur batal* untuk mereset.`
+        );
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
@@ -568,16 +693,18 @@ Tantangan catur diterima, permainan dimulai!
         return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
       }
       if (typeof ctx?.react === "function") await ctx.react("⏳");
-      const {
-        data
-      } = await axios.post(getApiUrl(), {
-        action: "create"
-      }, {
-        headers: {
-          "Content-Type": "application/json"
+      const { data } = await axios.post(
+        getApiUrl(),
+        {
+          action: "create"
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json"
+          },
+          timeout: 3e4
+        }
+      );
       if (!data?.gameId || !data?.boardImageUrl) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Gagal membuat papan catur dari server.");

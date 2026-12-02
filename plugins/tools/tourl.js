@@ -1,10 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "tourl",
   aliases: ["upload", "tolink", "phototourl", "uploadlink"],
@@ -36,7 +32,9 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
       const res = await upload(buffer);
       if (!res?.status || !res?.url) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Upload gagal: ${res?.message || "Terjadi kesalahan saat mengunggah berkas."}`);
+        return ctx.reply(
+          `❌ Upload gagal: ${res?.message || "Terjadi kesalahan saat mengunggah berkas."}`
+        );
       }
       await ctx.react("✅");
       const responseText = `–  *T O  U R L*
@@ -46,20 +44,23 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
 │  ◦  *Mime* : ${res.mime}
 │  ◦  *File* : ${res.filename}
 └  ◦  *Server* : pone.rs CDN`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Direct URL",
-          copy_code: res.url
-        })
-      }, {
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🌐 Buka di Browser",
-          url: res.url,
-          merchant_url: res.url
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Direct URL",
+            copy_code: res.url
+          })
+        },
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🌐 Buka di Browser",
+            url: res.url,
+            merchant_url: res.url
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(responseText, botFooter, buttons, {
           title: `✦ Media to Link ✦`,
@@ -67,11 +68,15 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: responseText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: responseText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (e) {
       await ctx.react("❌");

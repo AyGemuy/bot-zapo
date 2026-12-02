@@ -1,39 +1,48 @@
 import { app } from "../../core/state.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "newsletter",
   aliases: ["saluran", "channel", "ch"],
   description: "Manajemen Saluran / Newsletter WhatsApp terlengkap berbasis zapo-js",
   category: "Newsletter",
-  example: ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
+  example:
+    ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Channel Manager v3.0";
       const replyWithContext = async (text, options = {}) => {
-        return await sock.sendMessage(ctx.id, {
-          text: text,
-          contextInfo: {
-            ...botContext,
-            ...options.contextInfo
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: text,
+            contextInfo: {
+              ...botContext,
+              ...options.contextInfo
+            },
+            ...options
           },
-          ...options
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       };
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
       const defaultJid = app.config?.utils?.newsletterJid || null;
       if (["info", "detail", "cek"].includes(action)) {
-        const target = args[1] || ctx.query?.replace(/^(info|detail|cek)\s*/i, "").trim() || defaultJid;
-        if (!target) return replyWithContext(`Format: \`${prefix}ch info <Link Saluran / JID @newsletter>\``);
+        const target =
+          args[1] || ctx.query?.replace(/^(info|detail|cek)\s*/i, "").trim() || defaultJid;
+        if (!target)
+          return replyWithContext(`Format: \`${prefix}ch info <Link Saluran / JID @newsletter>\``);
         ctx.react?.("⏳");
         let meta = null;
         if (target.includes("whatsapp.com/channel/")) {
@@ -71,7 +80,10 @@ ${meta.description ? `–  *D E S C R I P T I O N*\n${meta.description}\n\n` : "
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const input = args.slice(1).join(" ");
         const [name, description] = input.split("|").map(s => s?.trim());
-        if (!name) return replyWithContext(`Format: \`${prefix}ch create Nama Saluran | Deskripsi Saluran\``);
+        if (!name)
+          return replyWithContext(
+            `Format: \`${prefix}ch create Nama Saluran | Deskripsi Saluran\``
+          );
         ctx.react?.("⏳");
         const res = await sock.newsletterCreate(name, description || "");
         ctx.react?.("✅");
@@ -92,17 +104,23 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         await sock.newsletterDelete(targetJid);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Saluran \`${targetJid}\` telah berhasil dihapus secara permanen.`);
+        return replyWithContext(
+          `✅ Saluran \`${targetJid}\` telah berhasil dihapus secara permanen.`
+        );
       }
       if (["update", "set"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const subAction = (args[1] || "").toLowerCase();
         const targetJid = args[2]?.endsWith("@newsletter") ? args[2] : defaultJid;
         const value = (args[2]?.endsWith("@newsletter") ? args.slice(3) : args.slice(2)).join(" ");
-        if (!targetJid) return replyWithContext(`❌ Tentukan JID Saluran atau isi \`app.config.utils.newsletterJid\``);
+        if (!targetJid)
+          return replyWithContext(
+            `❌ Tentukan JID Saluran atau isi \`app.config.utils.newsletterJid\``
+          );
         ctx.react?.("⏳");
         if (subAction === "name") {
-          if (!value) return replyWithContext(`Format: \`${prefix}ch update name [JID] <Nama Baru>\``);
+          if (!value)
+            return replyWithContext(`Format: \`${prefix}ch update name [JID] <Nama Baru>\``);
           if (typeof sock.newsletterUpdateName === "function") {
             await sock.newsletterUpdateName(targetJid, value);
           } else {
@@ -114,7 +132,8 @@ Saluran WhatsApp resmi berhasil dibuat!
           return replyWithContext(`✅ Nama saluran berhasil diubah menjadi: *${value}*`);
         }
         if (["desc", "description"].includes(subAction)) {
-          if (!value) return replyWithContext(`Format: \`${prefix}ch update desc [JID] <Deskripsi Baru>\``);
+          if (!value)
+            return replyWithContext(`Format: \`${prefix}ch update desc [JID] <Deskripsi Baru>\``);
           if (typeof sock.newsletterUpdateDescription === "function") {
             await sock.newsletterUpdateDescription(targetJid, value);
           } else {
@@ -156,41 +175,63 @@ Saluran WhatsApp resmi berhasil dibuat!
           ctx.react?.("✅");
           return replyWithContext(`✅ Pengaturan reaksi saluran diubah ke: *${mode}*`);
         }
-        return replyWithContext(`Format: \`${prefix}ch update <name|desc|pic|delpic|reactions> [JID] <Value>\``);
+        return replyWithContext(
+          `Format: \`${prefix}ch update <name|desc|pic|delpic|reactions> [JID] <Value>\``
+        );
       }
       if (["transferowner", "changeowner"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
-        const newOwner = args[1]?.endsWith("@s.whatsapp.net") ? args[1] : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
+        const newOwner = args[1]?.endsWith("@s.whatsapp.net")
+          ? args[1]
+          : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
         const targetJid = args[2] || defaultJid;
-        if (!newOwner || !targetJid) return replyWithContext(`Format: \`${prefix}ch transferowner <Nomor@s.whatsapp.net> [ChannelJID]\``);
+        if (!newOwner || !targetJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch transferowner <Nomor@s.whatsapp.net> [ChannelJID]\``
+          );
         ctx.react?.("⏳");
         await sock.newsletterChangeOwner(targetJid, newOwner);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Kepemilikan saluran berhasil dialihkan kepada @${newOwner.split("@")[0]}`, {
-          contextInfo: {
-            mentionedJid: [newOwner]
+        return replyWithContext(
+          `✅ Kepemilikan saluran berhasil dialihkan kepada @${newOwner.split("@")[0]}`,
+          {
+            contextInfo: {
+              mentionedJid: [newOwner]
+            }
           }
-        });
+        );
       }
       if (["demote"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
-        const targetUser = args[1]?.endsWith("@s.whatsapp.net") ? args[1] : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
+        const targetUser = args[1]?.endsWith("@s.whatsapp.net")
+          ? args[1]
+          : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
         const targetJid = args[2] || defaultJid;
-        if (!targetUser || !targetJid) return replyWithContext(`Format: \`${prefix}ch demote <Nomor@s.whatsapp.net> [ChannelJID]\``);
+        if (!targetUser || !targetJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch demote <Nomor@s.whatsapp.net> [ChannelJID]\``
+          );
         ctx.react?.("⏳");
         await sock.newsletterDemote(targetJid, targetUser);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Status admin @${targetUser.split("@")[0]} berhasil dicabut dari saluran.`, {
-          contextInfo: {
-            mentionedJid: [targetUser]
+        return replyWithContext(
+          `✅ Status admin @${targetUser.split("@")[0]} berhasil dicabut dari saluran.`,
+          {
+            contextInfo: {
+              mentionedJid: [targetUser]
+            }
           }
-        });
+        );
       }
       if (["admins", "admininfo"].includes(action)) {
         const targetJid = args[1] || defaultJid;
         if (!targetJid) return replyWithContext(`Format: \`${prefix}ch admins [ChannelJID]\``);
         ctx.react?.("⏳");
-        const [count, info, caps] = await Promise.all([sock.newsletterAdminCount?.(targetJid).catch(() => 0), sock.newsletterAdminInfo?.(targetJid).catch(() => null), sock.newsletterAdminCapabilities?.(targetJid).catch(() => null)]);
+        const [count, info, caps] = await Promise.all([
+          sock.newsletterAdminCount?.(targetJid).catch(() => 0),
+          sock.newsletterAdminInfo?.(targetJid).catch(() => null),
+          sock.newsletterAdminCapabilities?.(targetJid).catch(() => null)
+        ]);
         ctx.react?.("✅");
         let txt = `–  *A D M I N  I N F O*\n\n`;
         txt += `┌  ◦  *Total Admin* : ${count || info?.adminCount || 0}\n`;
@@ -201,35 +242,48 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["inviteadmin", "addadmin"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
-        const targetUser = args[1]?.endsWith("@s.whatsapp.net") ? args[1] : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
+        const targetUser = args[1]?.endsWith("@s.whatsapp.net")
+          ? args[1]
+          : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
         const targetJid = args[2] || defaultJid;
-        if (!targetUser || !targetJid) return replyWithContext(`Format: \`${prefix}ch inviteadmin <Nomor> [ChannelJID]\``);
+        if (!targetUser || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch inviteadmin <Nomor> [ChannelJID]\``);
         ctx.react?.("⏳");
         await sock.newsletterCreateAdminInvite(targetJid, targetUser);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Undangan admin berhasil dikirimkan ke @${targetUser.split("@")[0]}`, {
-          contextInfo: {
-            mentionedJid: [targetUser]
+        return replyWithContext(
+          `✅ Undangan admin berhasil dikirimkan ke @${targetUser.split("@")[0]}`,
+          {
+            contextInfo: {
+              mentionedJid: [targetUser]
+            }
           }
-        });
+        );
       }
       if (["revokeadmininvite", "cancelinvite"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
-        const targetUser = args[1]?.endsWith("@s.whatsapp.net") ? args[1] : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
+        const targetUser = args[1]?.endsWith("@s.whatsapp.net")
+          ? args[1]
+          : `${args[1]?.replace(/\D/g, "")}@s.whatsapp.net`;
         const targetJid = args[2] || defaultJid;
-        if (!targetUser || !targetJid) return replyWithContext(`Format: \`${prefix}ch revokeadmininvite <Nomor> [ChannelJID]\``);
+        if (!targetUser || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch revokeadmininvite <Nomor> [ChannelJID]\``);
         ctx.react?.("⏳");
         await sock.newsletterRevokeAdminInvite(targetJid, targetUser);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Undangan admin untuk @${targetUser.split("@")[0]} dibatalkan.`, {
-          contextInfo: {
-            mentionedJid: [targetUser]
+        return replyWithContext(
+          `✅ Undangan admin untuk @${targetUser.split("@")[0]} dibatalkan.`,
+          {
+            contextInfo: {
+              mentionedJid: [targetUser]
+            }
           }
-        });
+        );
       }
       if (["acceptinvite"].includes(action)) {
         const targetJid = args[1] || defaultJid;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch acceptinvite <ChannelJID>\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch acceptinvite <ChannelJID>\``);
         ctx.react?.("⏳");
         await sock.newsletterAcceptAdminInvite(targetJid);
         ctx.react?.("✅");
@@ -237,7 +291,8 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["pendinginvites"].includes(action)) {
         const targetJid = args[1] || defaultJid;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch pendinginvites [ChannelJID]\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch pendinginvites [ChannelJID]\``);
         ctx.react?.("⏳");
         const pending = await sock.newsletterPendingAdminInvites(targetJid).catch(() => []);
         ctx.react?.("✅");
@@ -248,15 +303,22 @@ Saluran WhatsApp resmi berhasil dibuat!
         });
         return replyWithContext(txt.trimEnd(), {
           contextInfo: {
-            mentionedJid: pending.map(p => p.phoneNumber ? `${p.phoneNumber}@s.whatsapp.net` : p.id)
+            mentionedJid: pending.map(p =>
+              p.phoneNumber ? `${p.phoneNumber}@s.whatsapp.net` : p.id
+            )
           }
         });
       }
       if (["post", "send", "publish"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const channelJid = args[1]?.endsWith("@newsletter") ? args[1] : defaultJid;
-        let textContent = (args[1]?.endsWith("@newsletter") ? args.slice(2) : args.slice(1)).join(" ");
-        if (!channelJid) return replyWithContext(`Format: \`${prefix}ch post <JID@newsletter> Pesan Kamu\` atau isi default JID.`);
+        let textContent = (args[1]?.endsWith("@newsletter") ? args.slice(2) : args.slice(1)).join(
+          " "
+        );
+        if (!channelJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch post <JID@newsletter> Pesan Kamu\` atau isi default JID.`
+          );
         const isAiContent = textContent.includes("--ai");
         const isQuestion = textContent.includes("--question");
         const noAttr = textContent.includes("--noattr");
@@ -272,36 +334,58 @@ Saluran WhatsApp resmi berhasil dibuat!
           const buffer = await target.download().catch(() => null);
           const type = target.mtype || "";
           if (/image/i.test(type)) {
-            sent = await sock.newsletterSendStatus(channelJid, {
-              image: buffer,
-              caption: textContent,
-              question: isQuestion || undefined
-            }, options);
+            sent = await sock.newsletterSendStatus(
+              channelJid,
+              {
+                image: buffer,
+                caption: textContent,
+                question: isQuestion || undefined
+              },
+              options
+            );
           } else if (/video/i.test(type)) {
-            sent = await sock.newsletterSendStatus(channelJid, {
-              video: buffer,
-              caption: textContent
-            }, options);
+            sent = await sock.newsletterSendStatus(
+              channelJid,
+              {
+                video: buffer,
+                caption: textContent
+              },
+              options
+            );
           } else {
-            sent = await sock.newsletterSendStatus(channelJid, {
-              audio: buffer
-            }, options);
+            sent = await sock.newsletterSendStatus(
+              channelJid,
+              {
+                audio: buffer
+              },
+              options
+            );
           }
         } else {
-          if (!textContent) return replyWithContext("❌ Masukkan teks pesan yang ingin diposting ke saluran.");
-          sent = await sock.newsletterSendStatus(channelJid, {
-            text: textContent
-          }, options);
+          if (!textContent)
+            return replyWithContext("❌ Masukkan teks pesan yang ingin diposting ke saluran.");
+          sent = await sock.newsletterSendStatus(
+            channelJid,
+            {
+              text: textContent
+            },
+            options
+          );
         }
         ctx.react?.("✅");
         const serverId = sent?.newsletterStatusServerId || sent?.key?.id || "-";
-        return replyWithContext(`✅ Konten berhasil dipublikasikan!\n*Server ID*: \`${serverId}\`${isAiContent ? "\n*Label*: 🤖 AI-Generated Content" : ""}`);
+        return replyWithContext(
+          `✅ Konten berhasil dipublikasikan!\n*Server ID*: \`${serverId}\`${isAiContent ? "\n*Label*: 🤖 AI-Generated Content" : ""}`
+        );
       }
       if (["revoke", "delpost"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const statusId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || defaultJid;
-        if (!statusId || !targetJid) return replyWithContext(`Format: \`${prefix}ch revoke <StatusID/ServerID> [ChannelJID]\``);
+        if (!statusId || !targetJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch revoke <StatusID/ServerID> [ChannelJID]\``
+          );
         ctx.react?.("⏳");
         await sock.newsletterRevokeStatus(targetJid, statusId);
         ctx.react?.("✅");
@@ -310,16 +394,19 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["follow", "unfollow"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const jid = args[1] || defaultJid;
-        if (!jid || !jid.endsWith("@newsletter")) return replyWithContext(`Format: \`${prefix}ch ${action} <JID_SALURAN@newsletter>\``);
+        if (!jid || !jid.endsWith("@newsletter"))
+          return replyWithContext(`Format: \`${prefix}ch ${action} <JID_SALURAN@newsletter>\``);
         ctx.react?.("⏳");
         if (action === "follow") await sock.newsletterFollow(jid);
         else await sock.newsletterUnfollow(jid);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Berhasil ${action === "follow" ? "mengikuti" : "berhenti mengikuti"} saluran \`${jid}\`.`);
+        return replyWithContext(
+          `✅ Berhasil ${action === "follow" ? "mengikuti" : "berhenti mengikuti"} saluran \`${jid}\`.`
+        );
       }
       if (["mychannels", "subscribed", "listch"].includes(action)) {
         ctx.react?.("⏳");
-        const subscribed = await sock.newsletterSubscribed?.() || [];
+        const subscribed = (await sock.newsletterSubscribed?.()) || [];
         ctx.react?.("✅");
         if (!subscribed.length) return replyWithContext("❌ Bot belum mengikuti saluran manapun.");
         let txt = `–  *S U B S C R I B E D  C H A N N E L S*\n\n`;
@@ -334,7 +421,9 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         const sub = await sock.subscribeNewsletterUpdates(jid);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Berlangganan pembaruan langsung (Live Updates) untuk saluran \`${jid}\` selama ${sub?.duration || "N/A"} detik.`);
+        return replyWithContext(
+          `✅ Berlangganan pembaruan langsung (Live Updates) untuk saluran \`${jid}\` selama ${sub?.duration || "N/A"} detik.`
+        );
       }
       if (["mute", "unmute"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
@@ -351,24 +440,30 @@ Saluran WhatsApp resmi berhasil dibuat!
         const enable = args[2] === "on" || args[2] === "true";
         const targetJid = args[3] || defaultJid;
         if (!["FOLLOWER_NOTIFICATIONS", "ADMIN_NOTIFICATIONS"].includes(type) || !targetJid) {
-          return replyWithContext(`Format: \`${prefix}ch notif <FOLLOWER_NOTIFICATIONS|ADMIN_NOTIFICATIONS> <on/off> [ChannelJID]\``);
+          return replyWithContext(
+            `Format: \`${prefix}ch notif <FOLLOWER_NOTIFICATIONS|ADMIN_NOTIFICATIONS> <on/off> [ChannelJID]\``
+          );
         }
         ctx.react?.("⏳");
         await sock.newsletterUpdateUserSetting(targetJid, type, enable);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Pengaturan \`${type}\` diubah ke *${enable ? "ON" : "OFF"}* untuk saluran \`${targetJid}\`.`);
+        return replyWithContext(
+          `✅ Pengaturan \`${type}\` diubah ke *${enable ? "ON" : "OFF"}* untuk saluran \`${targetJid}\`.`
+        );
       }
       if (["fetchmsg", "messages"].includes(action)) {
         const count = Number(args[1]) || 10;
         const targetJid = args[2] || defaultJid;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch messages [Count] [ChannelJID]\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch messages [Count] [ChannelJID]\``);
         ctx.react?.("⏳");
         const list = await sock.newsletterFetchMessages(targetJid, count);
         ctx.react?.("✅");
         if (!list?.length) return replyWithContext("ℹ️ Tidak ada pesan yang ditemukan.");
         let txt = `–  *L A T E S T  M E S S A G E S*\nTotal: ${list.length}\n\n`;
         list.slice(0, 10).forEach((m, i) => {
-          const body = m.message?.conversation || m.message?.extendedTextMessage?.text || "[Media/Lainnya]";
+          const body =
+            m.message?.conversation || m.message?.extendedTextMessage?.text || "[Media/Lainnya]";
           txt += `┌  ◦  *${i + 1}. ServerID* : \`${m.server_id || m.key?.id}\`\n│  ◦  *Waktu* : ${new Date((m.messageTimestamp || 0) * 1e3).toLocaleString("id-ID")}\n└  ◦  *Pesan* : ${body.slice(0, 60)}\n\n`;
         });
         return replyWithContext(txt.trimEnd());
@@ -376,7 +471,8 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["fetchstatus", "statuses"].includes(action)) {
         const count = Number(args[1]) || 10;
         const targetJid = args[2] || defaultJid;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch statuses [Count] [ChannelJID]\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch statuses [Count] [ChannelJID]\``);
         ctx.react?.("⏳");
         const list = await sock.newsletterFetchStatus(targetJid, {
           count: count
@@ -394,7 +490,9 @@ Saluran WhatsApp resmi berhasil dibuat!
         const serverMsgId = args[2] || ctx.quoted?.id;
         const targetJid = args[3] || (ctx.id.endsWith("@newsletter") ? ctx.id : defaultJid);
         if (!emoji || !serverMsgId || !targetJid) {
-          return replyWithContext(`Format: \`${prefix}ch ${action} <Emoji> <ServerID> [ChannelJID]\`\nContoh Bulk: \`${prefix}ch bulkreact ❤️,🔥 20 <MsgID>\``);
+          return replyWithContext(
+            `Format: \`${prefix}ch ${action} <Emoji> <ServerID> [ChannelJID]\`\nContoh Bulk: \`${prefix}ch bulkreact ❤️,🔥 20 <MsgID>\``
+          );
         }
         ctx.react?.("⏳");
         if (action === "bulkreact" && typeof sock.newsletterBulkReactions === "function") {
@@ -404,7 +502,11 @@ Saluran WhatsApp resmi berhasil dibuat!
           const finalJid = args[4] || targetJid;
           await sock.newsletterBulkReactions(finalJid, realServerId, emojis, count);
         } else {
-          await sock.newsletterReactMessage(targetJid, serverMsgId, emoji === "null" ? null : emoji);
+          await sock.newsletterReactMessage(
+            targetJid,
+            serverMsgId,
+            emoji === "null" ? null : emoji
+          );
         }
         ctx.react?.("✅");
         return replyWithContext(`✅ Reaksi ${emoji} berhasil diproses ke pesan #${serverMsgId}.`);
@@ -413,7 +515,10 @@ Saluran WhatsApp resmi berhasil dibuat!
         const emoji = args[1];
         const serverId = args[2] || ctx.quoted?.id;
         const targetJid = args[3] || defaultJid;
-        if (!emoji || !serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch reactstatus <Emoji/null> <ServerID> [ChannelJID]\``);
+        if (!emoji || !serverId || !targetJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch reactstatus <Emoji/null> <ServerID> [ChannelJID]\``
+          );
         ctx.react?.("⏳");
         await sock.newsletterReactStatus(targetJid, serverId, emoji === "null" ? null : emoji);
         ctx.react?.("✅");
@@ -422,11 +527,13 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["reactsenders"].includes(action)) {
         const serverId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || defaultJid;
-        if (!serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch reactsenders <ServerID> [ChannelJID]\``);
+        if (!serverId || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch reactsenders <ServerID> [ChannelJID]\``);
         ctx.react?.("⏳");
         const senders = await sock.newsletterReactionSenders(targetJid, serverId).catch(() => []);
         ctx.react?.("✅");
-        if (!senders?.length) return replyWithContext("ℹ️ Belum ada pengirim reaksi pada pesan ini.");
+        if (!senders?.length)
+          return replyWithContext("ℹ️ Belum ada pengirim reaksi pada pesan ini.");
         let txt = `–  *R E A C T I O N  S E N D E R S*\n\n`;
         senders.forEach((s, i) => {
           txt += `┌  ◦  *${i + 1}.* @${s.id?.split("@")[0] || s.phoneNumber}\n└  ◦  *Emoji* : ${s.reaction || "-"}\n\n`;
@@ -441,7 +548,8 @@ Saluran WhatsApp resmi berhasil dibuat!
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const serverId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || (ctx.id.endsWith("@newsletter") ? ctx.id : defaultJid);
-        if (!serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch ${action} <ServerID> [ChannelJID]\``);
+        if (!serverId || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch ${action} <ServerID> [ChannelJID]\``);
         ctx.react?.("⏳");
         if (action === "pin") await sock.newsletterPinMessages(targetJid, serverId);
         else await sock.newsletterUnpinMessages(targetJid, serverId);
@@ -452,18 +560,24 @@ Saluran WhatsApp resmi berhasil dibuat!
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const serverId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || defaultJid;
-        if (!serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch ${action} <ServerID> [ChannelJID]\``);
+        if (!serverId || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch ${action} <ServerID> [ChannelJID]\``);
         ctx.react?.("⏳");
         if (action === "labelai") await sock.newsletterLabelAiContent(targetJid, serverId);
         else await sock.newsletterLabelPaidPartnership(targetJid, serverId);
         ctx.react?.("✅");
-        return replyWithContext(`✅ Label ${action === "labelai" ? "AI Content" : "Paid Partnership"} berhasil disematkan.`);
+        return replyWithContext(
+          `✅ Label ${action === "labelai" ? "AI Content" : "Paid Partnership"} berhasil disematkan.`
+        );
       }
       if (["pollvote", "vote"].includes(action)) {
         const option = args[1];
         const serverId = args[2] || ctx.quoted?.id;
         const targetJid = args[3] || defaultJid;
-        if (!option || !serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch vote <NamaOpsi> <ServerID> [ChannelJID]\``);
+        if (!option || !serverId || !targetJid)
+          return replyWithContext(
+            `Format: \`${prefix}ch vote <NamaOpsi> <ServerID> [ChannelJID]\``
+          );
         ctx.react?.("⏳");
         const options = option.includes(",") ? option.split(",").map(o => o.trim()) : option;
         await sock.newsletterSendPollVote(targetJid, serverId, options);
@@ -473,11 +587,14 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["pollvoters"].includes(action)) {
         const serverId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || defaultJid;
-        if (!serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch pollvoters <ServerID> [ChannelJID]\``);
+        if (!serverId || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch pollvoters <ServerID> [ChannelJID]\``);
         ctx.react?.("⏳");
-        const voters = await sock.newsletterPollVoters(targetJid, serverId, {
-          limit: 100
-        }).catch(() => []);
+        const voters = await sock
+          .newsletterPollVoters(targetJid, serverId, {
+            limit: 100
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!voters?.length) return replyWithContext("ℹ️ Belum ada voter pada polling ini.");
         let txt = `–  *P O L L  V O T E R S*\n\n`;
@@ -489,13 +606,17 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["responses", "questionanswers"].includes(action)) {
         const serverId = args[1] || ctx.quoted?.id;
         const targetJid = args[2] || defaultJid;
-        if (!serverId || !targetJid) return replyWithContext(`Format: \`${prefix}ch responses <ServerID> [ChannelJID]\``);
+        if (!serverId || !targetJid)
+          return replyWithContext(`Format: \`${prefix}ch responses <ServerID> [ChannelJID]\``);
         ctx.react?.("⏳");
-        const responses = await sock.newsletterQuestionResponses(targetJid, serverId, {
-          count: 20
-        }).catch(() => []);
+        const responses = await sock
+          .newsletterQuestionResponses(targetJid, serverId, {
+            count: 20
+          })
+          .catch(() => []);
         ctx.react?.("✅");
-        if (!responses?.length) return replyWithContext("ℹ️ Belum ada respon untuk pertanyaan ini.");
+        if (!responses?.length)
+          return replyWithContext("ℹ️ Belum ada respon untuk pertanyaan ini.");
         let txt = `–  *Q U E S T I O N  R E S P O N S E S*\n\n`;
         responses.forEach((r, i) => {
           txt += `┌  ◦  *${i + 1}. ID* : \`${r.serverId || r.id}\`\n│  ◦  *Dari* : ${r.author || "User"}\n└  ◦  *Respon* : ${r.text || "-"}\n\n`;
@@ -508,7 +629,8 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         const subs = await sock.newsletterSubscribers?.(targetJid).catch(() => []);
         ctx.react?.("✅");
-        if (!subs?.length) return replyWithContext("ℹ️ Tidak ada daftar subscriber publik yang dapat diakses.");
+        if (!subs?.length)
+          return replyWithContext("ℹ️ Tidak ada daftar subscriber publik yang dapat diakses.");
         let text = `–  *C H A N N E L  S U B S C R I B E R S*\nTotal terbaca: ${subs.length}\n\n`;
         subs.slice(0, 15).forEach((s, i) => {
           text += `┌  ◦  *${i + 1}.* ${s.displayName || s.id}\n└  ◦  *Role* : ${s.role || "Member"}\n`;
@@ -518,11 +640,14 @@ Saluran WhatsApp resmi berhasil dibuat!
       if (["followers"].includes(action)) {
         const targetJid = args[1] || defaultJid;
         const count = Number(args[2]) || 50;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch followers <ChannelJID> [Count]\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch followers <ChannelJID> [Count]\``);
         ctx.react?.("⏳");
-        const list = await sock.newsletterFollowers?.(targetJid, {
-          count: count
-        }).catch(() => []);
+        const list = await sock
+          .newsletterFollowers?.(targetJid, {
+            count: count
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!list?.length) return replyWithContext("ℹ️ Tidak ada pengikut publik yang ditemukan.");
         let text = `–  *C H A N N E L  F O L L O W E R S*\nTotal: ${list.length}\n\n`;
@@ -533,7 +658,10 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["myaddons"].includes(action)) {
         ctx.react?.("⏳");
-        const [generalAddons, statusAddons] = await Promise.all([sock.newsletterMyAddOns?.().catch(() => null), sock.newsletterStatusMyAddOns?.().catch(() => null)]);
+        const [generalAddons, statusAddons] = await Promise.all([
+          sock.newsletterMyAddOns?.().catch(() => null),
+          sock.newsletterStatusMyAddOns?.().catch(() => null)
+        ]);
         ctx.react?.("✅");
         return replyWithContext(`–  *M Y  A D D - O N S*
 
@@ -546,7 +674,10 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         const data = await sock.newsletterInsights?.(targetJid).catch(() => null);
         ctx.react?.("✅");
-        if (!data) return replyWithContext("❌ Gagal mengambil data wawasan saluran (hanya tersedia untuk admin/owner).");
+        if (!data)
+          return replyWithContext(
+            "❌ Gagal mengambil data wawasan saluran (hanya tersedia untuk admin/owner)."
+          );
         return replyWithContext(`–  *C H A N N E L  I N S I G H T S*
 
 ┌  ◦  *Net Follows* : ${data.netFollows || 0}
@@ -556,11 +687,15 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["enforcements", "pelanggaran"].includes(action)) {
         const targetJid = args[1] || defaultJid;
-        if (!targetJid) return replyWithContext(`Format: \`${prefix}ch enforcements <ChannelJID>\``);
+        if (!targetJid)
+          return replyWithContext(`Format: \`${prefix}ch enforcements <ChannelJID>\``);
         ctx.react?.("⏳");
         const enf = await sock.newsletterEnforcements(targetJid).catch(() => null);
         ctx.react?.("✅");
-        if (!enf) return replyWithContext("✅ Tidak ada data pelanggaran atau pembatasan pada saluran ini.");
+        if (!enf)
+          return replyWithContext(
+            "✅ Tidak ada data pelanggaran atau pembatasan pada saluran ini."
+          );
         return replyWithContext(`–  *E N F O R C E M E N T S*
 
 ┌  ◦  *Admin Profiles* : ${enf.adminProfiles || "Aman"}
@@ -574,7 +709,8 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         const reports = await sock.newsletterReports().catch(() => []);
         ctx.react?.("✅");
-        if (!reports?.length) return replyWithContext("✅ Tidak ada laporan aktif pada saluran Anda.");
+        if (!reports?.length)
+          return replyWithContext("✅ Tidak ada laporan aktif pada saluran Anda.");
         let txt = `–  *C H A N N E L  R E P O R T S*\n\n`;
         reports.forEach((r, i) => {
           txt += `┌  ◦  *${i + 1}. Report ID* : \`${r.id || r.reportId}\`\n└  ◦  *Alasan* : ${r.reason || "-"}\n\n`;
@@ -585,7 +721,8 @@ Saluran WhatsApp resmi berhasil dibuat!
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const reportId = args[1];
         const reason = args.slice(2).join(" ");
-        if (!reportId || !reason) return replyWithContext(`Format: \`${prefix}ch appeal <ReportID> <Alasan Banding>\``);
+        if (!reportId || !reason)
+          return replyWithContext(`Format: \`${prefix}ch appeal <ReportID> <Alasan Banding>\``);
         ctx.react?.("⏳");
         await sock.newsletterAppealReport(reportId, reason);
         ctx.react?.("✅");
@@ -595,9 +732,11 @@ Saluran WhatsApp resmi berhasil dibuat!
         const q = args.slice(1).join(" ");
         if (!q) return replyWithContext(`Format: \`${prefix}ch search <Kata Kunci>\``);
         ctx.react?.("⏳");
-        const results = await sock.newsletterDirectorySearch(q, {
-          limit: 10
-        }).catch(() => []);
+        const results = await sock
+          .newsletterDirectorySearch(q, {
+            limit: 10
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!results.length) return replyWithContext("❌ Tidak ditemukan saluran yang cocok.");
         let txt = `–  *S E A R C H  R E S U L T S*\n\n`;
@@ -608,9 +747,11 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["recommended", "rekomendasi"].includes(action)) {
         ctx.react?.("⏳");
-        const rec = await sock.newsletterRecommended?.({
-          limit: 10
-        }).catch(() => []);
+        const rec = await sock
+          .newsletterRecommended?.({
+            limit: 10
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!rec.length) return replyWithContext("❌ Belum ada saluran yang direkomendasikan.");
         let txt = `–  *R E C O M M E N D E D  C H A N N E L S*\n\n`;
@@ -621,10 +762,12 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["directory"].includes(action)) {
         ctx.react?.("⏳");
-        const directory = await sock.newsletterDirectoryList?.({
-          view: "RECOMMENDED",
-          limit: 10
-        }).catch(() => []);
+        const directory = await sock
+          .newsletterDirectoryList?.({
+            view: "RECOMMENDED",
+            limit: 10
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!directory?.length) return replyWithContext("❌ Gagal memuat direktori saluran.");
         let txt = `–  *D I R E C T O R Y  L I S T*\n\n`;
@@ -635,9 +778,11 @@ Saluran WhatsApp resmi berhasil dibuat!
       }
       if (["categories"].includes(action)) {
         ctx.react?.("⏳");
-        const cats = await sock.newsletterDirectoryCategories?.({
-          perCategoryLimit: 5
-        }).catch(() => []);
+        const cats = await sock
+          .newsletterDirectoryCategories?.({
+            perCategoryLimit: 5
+          })
+          .catch(() => []);
         ctx.react?.("✅");
         if (!cats?.length) return replyWithContext("❌ Gagal memuat kategori direktori.");
         let txt = `–  *D I R E C T O R Y  C A T E G O R I E S*\n\n`;
@@ -650,11 +795,14 @@ Saluran WhatsApp resmi berhasil dibuat!
         const targetJid = args[1] || defaultJid;
         if (!targetJid) return replyWithContext(`Format: \`${prefix}ch similar <ChannelJID>\``);
         ctx.react?.("⏳");
-        const similar = await sock.newsletterSimilar?.(targetJid, {
-          limit: 10
-        }).catch(() => []);
+        const similar = await sock
+          .newsletterSimilar?.(targetJid, {
+            limit: 10
+          })
+          .catch(() => []);
         ctx.react?.("✅");
-        if (!similar?.length) return replyWithContext("❌ Tidak ada saluran serupa yang ditemukan.");
+        if (!similar?.length)
+          return replyWithContext("❌ Tidak ada saluran serupa yang ditemukan.");
         let txt = `–  *S I M I L A R  C H A N N E L S*\n\n`;
         similar.forEach((ch, i) => {
           txt += `┌  ◦  *${i + 1}.* ${ch.name}\n└  ◦  *Link* : https://whatsapp.com/channel/${ch.invite}\n\n`;

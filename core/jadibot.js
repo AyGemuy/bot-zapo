@@ -12,15 +12,8 @@ import {
   extractMessageContent,
   isJidBroadcast
 } from "./wa/index.js";
-import {
-  SerializeMessage,
-  decodeJid,
-  extractNum,
-  unwrapMessage
-} from "./serialize.js";
-import {
-  UpsertMsgHandle
-} from "./handler.js";
+import { SerializeMessage, decodeJid, extractNum, unwrapMessage } from "./serialize.js";
+import { UpsertMsgHandle } from "./handler.js";
 import db from "../data/db.js";
 export const JADIBOT_DIR = path.resolve("./session_jadibot");
 const REGISTRY_FILE = path.join(JADIBOT_DIR, "registry.json");
@@ -43,7 +36,9 @@ export function setRegistered(num, on) {
 // Jadibot memakai file SQLite TERPISAH dari sesi utama, sehingga logout/penghapusan sesi utama tidak menyentuh sub-bot.
 export async function getSharedStore() {
   if (!app.stores.zapoJadi) {
-    app.stores.zapoJadi = await createZapoStore({ file: path.join(JADIBOT_DIR, "jadibots.sqlite") });
+    app.stores.zapoJadi = await createZapoStore({
+      file: path.join(JADIBOT_DIR, "jadibots.sqlite")
+    });
   }
   return app.stores.zapoJadi;
 }
@@ -77,7 +72,10 @@ function loadJadibotGroupCache() {
       loaded++;
     }
     if (loaded > 0) {
-      console.log(chalk.gray(`[ JADIBOT CACHE ] `) + chalk.cyan(`Pre-loaded ${loaded} grup sub-bot dari disk.`));
+      console.log(
+        chalk.gray(`[ JADIBOT CACHE ] `) +
+          chalk.cyan(`Pre-loaded ${loaded} grup sub-bot dari disk.`)
+      );
     }
   } catch (_) {}
 }
@@ -93,9 +91,10 @@ function scheduleFlushJadibotGroupCache() {
 export function flushJadibotGroupCache() {
   try {
     const dir = path.dirname(JADIBOT_CACHE_FILE);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, {
-      recursive: true
-    });
+    if (!fs.existsSync(dir))
+      fs.mkdirSync(dir, {
+        recursive: true
+      });
     const arr = [];
     for (const [jid, entry] of app.jadibot.groupCache.entries()) {
       if (jid.startsWith("__grp_sync__")) continue;
@@ -195,10 +194,13 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
     mediaProcessor: app.stores.mediaProcessor,
     config: { deviceBrowser: "chrome", deviceOs: "Ubuntu" }
   });
-  const savedCreds = await store.session(sessionId).auth.load().catch(() => null);
+  const savedCreds = await store
+    .session(sessionId)
+    .auth.load()
+    .catch(() => null);
   const _origChatModify = sock.chatModify?.bind(sock);
   if (_origChatModify) {
-    sock.chatModify = async function(mod, jid) {
+    sock.chatModify = async function (mod, jid) {
       try {
         return await _origChatModify(mod, jid);
       } catch (err) {
@@ -235,9 +237,10 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
     }
   });
   const enrichSubBotUser = () => {
-    if (!sock.user && sock.authState?.creds?.me) sock.user = {
-      ...sock.authState.creds.me
-    };
+    if (!sock.user && sock.authState?.creds?.me)
+      sock.user = {
+        ...sock.authState.creds.me
+      };
     if (sock.user) {
       const rawId = sock.user.id || "";
       const cleanJid = decodeJid(rawId);
@@ -276,9 +279,11 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
         if (botInstance.pairAttempts > MAX_ATTEMPTS) {
           closeSocketInstance(botInstance);
           deleteJadiBot(cleanNum);
-          await parentSock?.sendMessage(targetPhoneJid, {
-            text: `–  *P A I R I N G  L I M I T*\n\nBatas percobaan pairing (3/3) telah habis tanpa respon.\nSesi otomatis dibatalkan. Ketik *.jadibot pair* untuk mencoba lagi.`
-          }).catch(() => {});
+          await parentSock
+            ?.sendMessage(targetPhoneJid, {
+              text: `–  *P A I R I N G  L I M I T*\n\nBatas percobaan pairing (3/3) telah habis tanpa respon.\nSesi otomatis dibatalkan. Ketik *.jadibot pair* untuk mencoba lagi.`
+            })
+            .catch(() => {});
           return;
         }
         let code = await sock.requestPairingCode(cleanNum);
@@ -308,20 +313,20 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
     }, delay);
     app.jadibot.reconnectTimers.set(cleanNum, timer);
   };
-  sock.ev.on("connection.update", async ({
-    connection,
-    lastDisconnect,
-    qr
-  }) => {
+  sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
     if (qr && !isRegistered && mode === "qr" && typeof options.onQR === "function") {
       botInstance.qrAttempts += 1;
       if (botInstance.qrAttempts > MAX_ATTEMPTS) {
-        console.log(chalk.gray(`[ JADIBOT ] `) + chalk.yellow(`Batas scan QR code tercapai: ${cleanNum}`));
+        console.log(
+          chalk.gray(`[ JADIBOT ] `) + chalk.yellow(`Batas scan QR code tercapai: ${cleanNum}`)
+        );
         closeSocketInstance(botInstance);
         deleteJadiBot(cleanNum);
-        await actualParentSock?.sendMessage(targetPhoneJid, {
-          text: `–  *Q R  L I M I T*\n\nQR code tidak dipindai setelah 3x percobaan.\nSesi dibatalkan. Ketik *.jadibot qr* untuk mengulang.`
-        }).catch(() => {});
+        await actualParentSock
+          ?.sendMessage(targetPhoneJid, {
+            text: `–  *Q R  L I M I T*\n\nQR code tidak dipindai setelah 3x percobaan.\nSesi dibatalkan. Ketik *.jadibot qr* untuk mengulang.`
+          })
+          .catch(() => {});
         return;
       }
       try {
@@ -379,23 +384,35 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
       const botName = sock.user?.name || `Sub-Bot (+${cleanNum})`;
       console.log(chalk.gray(`[ JADIBOT ] `) + chalk.green(`${botName} terhubung (Mode Numpang).`));
       setTimeout(async () => {
-        await actualParentSock?.sendMessage(targetPhoneJid, {
-          text: `–  *J A D I B O T  -  C O N N E C T E D*\n\nSub-Bot berhasil aktif dan menumpang pada server Bot Utama.\n\n┌  ◦  *Nomor* : +${cleanNum}\n│  ◦  *Status* : Online (Numpang)\n└  ◦  *Waktu* : ${new Date().toLocaleString("id-ID", {
-timeZone: "Asia/Jakarta"
-})} WIB\n\n_Ketik *.menu* untuk mulai menggunakan._`
-        }).catch(() => {});
+        await actualParentSock
+          ?.sendMessage(targetPhoneJid, {
+            text: `–  *J A D I B O T  -  C O N N E C T E D*\n\nSub-Bot berhasil aktif dan menumpang pada server Bot Utama.\n\n┌  ◦  *Nomor* : +${cleanNum}\n│  ◦  *Status* : Online (Numpang)\n└  ◦  *Waktu* : ${new Date().toLocaleString(
+              "id-ID",
+              {
+                timeZone: "Asia/Jakarta"
+              }
+            )} WIB\n\n_Ketik *.menu* untuk mulai menggunakan._`
+          })
+          .catch(() => {});
       }, 4e3);
     }
     if (connection === "close") {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       if (statusCode === 515) {
-        console.log(chalk.gray(`[ JADIBOT ] `) + chalk.cyan(`Server meminta restart; zapo-js menyambung ulang otomatis: ${cleanNum}`));
+        console.log(
+          chalk.gray(`[ JADIBOT ] `) +
+            chalk.cyan(`Server meminta restart; zapo-js menyambung ulang otomatis: ${cleanNum}`)
+        );
         setTimeout(() => {
-          if (!sock.client.getState().connected && !app.jadibot.reconnectTimers.has(cleanNum)) triggerEndlessReconnect(500);
+          if (!sock.client.getState().connected && !app.jadibot.reconnectTimers.has(cleanNum))
+            triggerEndlessReconnect(500);
         }, 9e3);
         return;
       }
-      console.log(chalk.gray(`[ JADIBOT ] `) + chalk.yellow(`Koneksi terputus: ${cleanNum} (Status: ${statusCode})`));
+      console.log(
+        chalk.gray(`[ JADIBOT ] `) +
+          chalk.yellow(`Koneksi terputus: ${cleanNum} (Status: ${statusCode})`)
+      );
       if (botInstance.status === "ONLINE") botInstance.status = "OFFLINE";
       if (app.db.jadibot[cleanNum]) {
         app.db.jadibot[cleanNum].status = "OFFLINE";
@@ -412,12 +429,20 @@ timeZone: "Asia/Jakarta"
           app.jadibot.reconnectTimers.delete(cleanNum);
         }
         deleteJadiBot(cleanNum);
-        await actualParentSock?.sendMessage(targetPhoneJid, {
-          text: `–  *J A D I B O T  -  L O G O U T*\n\nSesi Jadibot telah keluar dari akun WhatsApp Anda. Silakan pairing ulang jika ingin menggunakan fitur ini kembali.`
-        }).catch(() => {});
+        await actualParentSock
+          ?.sendMessage(targetPhoneJid, {
+            text: `–  *J A D I B O T  -  L O G O U T*\n\nSesi Jadibot telah keluar dari akun WhatsApp Anda. Silakan pairing ulang jika ingin menggunakan fitur ini kembali.`
+          })
+          .catch(() => {});
         return;
       }
-      if (statusCode === DisconnectReason.connectionLost || statusCode === DisconnectReason.connectionClosed || statusCode === 408 || statusCode === 428 || statusCode === 503) {
+      if (
+        statusCode === DisconnectReason.connectionLost ||
+        statusCode === DisconnectReason.connectionClosed ||
+        statusCode === 408 ||
+        statusCode === 428 ||
+        statusCode === 503
+      ) {
         return triggerEndlessReconnect(3e3);
       }
       if (statusCode === DisconnectReason.connectionReplaced) {
@@ -434,10 +459,7 @@ timeZone: "Asia/Jakarta"
       }
     }
   });
-  sock.ev.on("messages.upsert", async ({
-    type,
-    messages
-  }) => {
+  sock.ev.on("messages.upsert", async ({ type, messages }) => {
     botInstance.lastActivity = Date.now();
     if (type !== "notify" && type !== "append") return;
     const parentBotJid = decodeJid(actualParentSock?.user?.id || actualParentSock?.user?.jid || "");
@@ -465,9 +487,12 @@ timeZone: "Asia/Jakarta"
         const extracted = extractMessageContent(msg.message) || msg.message;
         if (!extracted) continue;
         if (app.config?.autoRead !== false && !msg.key.fromMe) {
-          setTimeout(() => {
-            sock.readMessages([msg.key]).catch(() => {});
-          }, Math.floor(Math.random() * 400) + 300);
+          setTimeout(
+            () => {
+              sock.readMessages([msg.key]).catch(() => {});
+            },
+            Math.floor(Math.random() * 400) + 300
+          );
         }
         const rawM = unwrapMessage(msg.message) || msg.message;
         if (rawM) {
@@ -480,7 +505,8 @@ timeZone: "Asia/Jakarta"
           });
         }
         if (msg.key?.participant && msg.key?.participant.endsWith("@lid")) {
-          const rawSender = msg.participant || msg.key.participantJid || msg.key.participantAlt || jid;
+          const rawSender =
+            msg.participant || msg.key.participantJid || msg.key.participantAlt || jid;
           if (rawSender && !rawSender.endsWith("@lid")) {
             app.caches.lidToPhone.set(decodeJid(msg.key.participant), decodeJid(rawSender));
           }
@@ -492,10 +518,16 @@ timeZone: "Asia/Jakarta"
         ctx.jadiBotNumber = cleanNum;
         ctx.parentSock = actualParentSock;
         const _text = String(ctx.text || ctx.body || "").trim();
-        const _prefixes = Array.isArray(app.config?.prefix) ? app.config.prefix : typeof app.config?.prefix === "string" ? [app.config.prefix] : [".", "!", "/", "#"];
+        const _prefixes = Array.isArray(app.config?.prefix)
+          ? app.config.prefix
+          : typeof app.config?.prefix === "string"
+            ? [app.config.prefix]
+            : [".", "!", "/", "#"];
         const _hasPrefix = _text && _prefixes.some(p => _text.startsWith(p));
         const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() || "";
-        const _isNoprefix = Boolean(app.config?.noprefix && app.runtime.loader?.getCommand?.(_firstWord));
+        const _isNoprefix = Boolean(
+          app.config?.noprefix && app.runtime.loader?.getCommand?.(_firstWord)
+        );
         if ((_hasPrefix || _isNoprefix) && app.config?.autoTyping && !msg.key.fromMe) {
           sock.sendPresenceUpdate("composing", jid).catch(() => {});
           _presenceActive = true;
@@ -574,12 +606,17 @@ export function stopAllJadiBots() {
 export function stopJadiBot(number) {
   const n = String(number).replace(/\D/g, "");
   const t = app.jadibot.reconnectTimers.get(n);
-  if (t) { clearTimeout(t); app.jadibot.reconnectTimers.delete(n); }
+  if (t) {
+    clearTimeout(t);
+    app.jadibot.reconnectTimers.delete(n);
+  }
   let stopped = false;
   for (const map of [app.jadibot.bots, app.jadibot.starting]) {
     const inst = map.get(n);
     if (!inst) continue;
-    try { closeSocketInstance(inst); } catch (_) {}
+    try {
+      closeSocketInstance(inst);
+    } catch (_) {}
     inst.status = "OFFLINE";
     map.delete(n);
     stopped = true;
@@ -612,7 +649,10 @@ export async function initAllJadiBots(parentSock) {
   app.runtime.mainSock = parentSock || app.runtime.mainSock;
   const list = getJadiBotsList();
   if (!list.length) return;
-  console.log(chalk.gray(`[ JADIBOT ] `) + chalk.cyan(`Memulihkan ${list.length} sesi sub-bot secara bertahap...`));
+  console.log(
+    chalk.gray(`[ JADIBOT ] `) +
+      chalk.cyan(`Memulihkan ${list.length} sesi sub-bot secara bertahap...`)
+  );
   for (const bot of list) {
     try {
       if (isSessionRegistered(bot.number)) {
@@ -640,7 +680,9 @@ setInterval(() => {
       if (app.jadibot.reconnectTimers.has(num)) continue;
       const isSocketDead = !inst.sock.ws || inst.sock.ws.readyState !== 1;
       if (isSocketDead && isSessionRegistered(num)) {
-        console.log(chalk.yellow(`⚠️ [JADIBOT WATCHDOG] WebSocket terputus (+${num}) — Reconnecting...`));
+        console.log(
+          chalk.yellow(`⚠️ [JADIBOT WATCHDOG] WebSocket terputus (+${num}) — Reconnecting...`)
+        );
         closeSocketInstance(inst);
         app.jadibot.bots.delete(num);
         startJadiBot(app.runtime.mainSock, inst.userJid, {

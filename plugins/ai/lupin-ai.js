@@ -1,16 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/lupin-ai`;
 const CONFIG = {
   DEFAULT_MODEL: "fal-ai/nano-banana",
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "lupinai",
@@ -18,7 +15,8 @@ export default {
   description: "AI Video & Image Generator via Lupin AI (Veo 3, Sora 2, Kling, Nano Banana).",
   category: "AI",
   limit: true,
-  example: "• Generate: lupinai drone view of neon tokyo --model fal-ai/sora-2/text-to-video\n• Cek Status: lupinai --status <task_id> --token <token>\n• List Model: lupinai --models",
+  example:
+    "• Generate: lupinai drone view of neon tokyo --model fal-ai/sora-2/text-to-video\n• Cek Status: lupinai --status <task_id> --token <token>\n• List Model: lupinai --models",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -57,17 +55,19 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
       }
       await ctx.react("⏳");
       if (text.includes("--models") || text === "models") {
-        const {
-          data
-        } = await axios.post(API_BASE, {
-          action: "models"
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": CONFIG.USER_AGENT
+        const { data } = await axios.post(
+          API_BASE,
+          {
+            action: "models"
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: 3e4
+          }
+        );
         if (!data || !data.models || !data.models.length) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengambil daftar model.");
@@ -79,11 +79,15 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
           modelList += `│  ◦  *Durasi/Tipe* : ${m.seconds || "Auto"} (Koin: ${m.coins})\n`;
           modelList += `└  ◦  *Deskripsi* : ${m.description || "-"}\n\n`;
         });
-        await sock.sendMessage(ctx.id, {
-          text: modelList.trim()
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: modelList.trim()
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
@@ -94,21 +98,25 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
         const token = tokenMatch ? tokenMatch[1] : "";
         if (!token) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan token autentikasi!\nContoh: \`${prefix}lupinai --status ${taskId} --token <token_jwt>\``);
+          return ctx.reply(
+            `❌ Masukkan token autentikasi!\nContoh: \`${prefix}lupinai --status ${taskId} --token <token_jwt>\``
+          );
         }
-        const {
-          data: statusRes
-        } = await axios.post(API_BASE, {
-          action: "status",
-          task_id: taskId,
-          token: token
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": CONFIG.USER_AGENT
+        const { data: statusRes } = await axios.post(
+          API_BASE,
+          {
+            action: "status",
+            task_id: taskId,
+            token: token
           },
-          timeout: CONFIG.TIMEOUT
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: CONFIG.TIMEOUT
+          }
+        );
         if (!statusRes || statusRes.status !== "completed") {
           const checkAgainCommand = `${prefix}lupinai --status ${taskId} --token ${token}`;
           const pendingText = `–  *L U P I N  A I*
@@ -117,11 +125,13 @@ Tugas rendering masih diproses di server antrean.
 
 ┌  ◦  *Task ID* : \`${taskId}\`
 └  ◦  *Status* : \`${statusRes?.status || "Processing"}\` ⏳`;
-          const buttons = [{
-            name: "cta_copy",
-            display_text: "🔄 Salin Cek Ulang",
-            copy_code: checkAgainCommand
-          }];
+          const buttons = [
+            {
+              name: "cta_copy",
+              display_text: "🔄 Salin Cek Ulang",
+              copy_code: checkAgainCommand
+            }
+          ];
           if (typeof ctx.sendCta === "function") {
             await ctx.sendCta(pendingText, botFooter, buttons, {
               title: "– LUPIN AI –",
@@ -129,11 +139,15 @@ Tugas rendering masih diproses di server antrean.
               quoted: quotedMsg
             });
           } else {
-            await sock.sendMessage(ctx.id, {
-              text: pendingText
-            }, {
-              quoted: quotedMsg
-            });
+            await sock.sendMessage(
+              ctx.id,
+              {
+                text: pendingText
+              },
+              {
+                quoted: quotedMsg
+              }
+            );
           }
           await ctx.react("⏳");
           return;
@@ -151,23 +165,31 @@ Proses rendering telah selesai.
 
 “${statusRes.prompt || "-"}”`;
         if (isPhoto) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: mediaUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: mediaUrl
+              },
+              caption: caption.trim()
             },
-            caption: caption.trim()
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            video: {
-              url: mediaUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              video: {
+                url: mediaUrl
+              },
+              caption: caption.trim()
             },
-            caption: caption.trim()
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✅");
         return;
@@ -202,9 +224,7 @@ Proses rendering telah selesai.
       };
       if (imageUrl) body.image = imageUrl;
       if (customToken) body.token = customToken;
-      const {
-        data: genRes
-      } = await axios.post(API_BASE, body, {
+      const { data: genRes } = await axios.post(API_BASE, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -229,11 +249,13 @@ Proses rendering telah ditambahkan ke antrean antarmuka server.
 
 “${prompt}”`;
       const checkStatusCommand = `${prefix}lupinai --status ${taskId} --token ${returnedToken}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Cek Status",
-        copy_code: checkStatusCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Cek Status",
+          copy_code: checkStatusCommand
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -248,17 +270,25 @@ Proses rendering telah ditambahkan ke antrean antarmuka server.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[Lupin AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Lupin AI: ${errMsg}`);
     }
   }

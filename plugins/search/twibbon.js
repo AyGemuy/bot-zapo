@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "twibbon",
   aliases: ["twibbonsearch", "twibify", "frame", "caritwibbon"],
-  description: "Cari frame twibbon dan template kampanye via Twibify dengan tampilan CTA interaktif",
+  description:
+    "Cari frame twibbon dan template kampanye via Twibify dengan tampilan CTA interaktif",
   category: "Search",
   limit: true,
   example: "twibbon <keyword>",
@@ -14,20 +13,26 @@ export default {
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
-        return ctx.reply(`🖼️ *TWIBBON SEARCH*\n\n` + `Silakan masukkan kata kunci twibbon yang ingin dicari!\n` + `👉 Contoh: \`${ctx.prefix || "."}twibbon mpls\``);
+        return ctx.reply(
+          `🖼️ *TWIBBON SEARCH*\n\n` +
+            `Silakan masukkan kata kunci twibbon yang ingin dicari!\n` +
+            `👉 Contoh: \`${ctx.prefix || "."}twibbon mpls\``
+        );
       }
       await ctx.react("⏳");
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/search/twibbon/v2`, {
-        query: query
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      const { data } = await axios.post(
+        `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
+        {
+          query: query
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 3e4
+        }
+      );
       if (!data || !data.results || data.results.length === 0) {
         await ctx.react("❌");
         return ctx.reply(`❌ Tidak ditemukan twibbon untuk kata kunci: *${query}*`);
@@ -40,12 +45,20 @@ export default {
       const creatorName = topResult.creator?.name || "Twibify Creator";
       const downloads = String(topResult.stats?.downloads ?? 0);
       const createdAt = topResult.createdAt || "Baru saja";
-      const hashtags = topResult.hashtags?.length ? topResult.hashtags.map(h => `#${h}`).join(" ") : "-";
+      const hashtags = topResult.hashtags?.length
+        ? topResult.hashtags.map(h => `#${h}`).join(" ")
+        : "-";
       if (!frameImage) {
         throw new Error("URL gambar frame tidak ditemukan pada respon.");
       }
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const bodyText = `🖼️ *${title}*\n\n` + `👤 *Creator:* ${creatorName}\n` + `📥 *Total Download:* ${downloads} kali\n` + `📅 *Dibuat:* ${createdAt}\n` + `🏷️ *Tags:* ${hashtags}\n` + `📊 *Total Ditemukan:* ${total} frame`;
+      const bodyText =
+        `🖼️ *${title}*\n\n` +
+        `👤 *Creator:* ${creatorName}\n` +
+        `📥 *Total Download:* ${downloads} kali\n` +
+        `📅 *Dibuat:* ${createdAt}\n` +
+        `🏷️ *Tags:* ${hashtags}\n` +
+        `📊 *Total Ditemukan:* ${total} frame`;
       const footerText = "Pilih tombol di bawah untuk memasang atau mencari frame lain";
       const buttons = [
         ["Pasang Twibbon", campaignUrl, "cta_url"],
@@ -60,10 +73,12 @@ export default {
         buttons.push({
           name: "single_select",
           title: "🔍 Lihat Twibbon Lainnya",
-          sections: [{
-            title: "Pilihan Twibbon Terkait",
-            rows: otherRows
-          }]
+          sections: [
+            {
+              title: "Pilihan Twibbon Terkait",
+              rows: otherRows
+            }
+          ]
         });
       }
       await ctx.sendCta(bodyText, footerText, buttons, {

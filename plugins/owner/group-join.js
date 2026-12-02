@@ -1,8 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 const LINK_REGEX = /(?:https?:\/\/)?chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 export default {
@@ -16,7 +13,12 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Group Manager`;
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const input = (ctx.args?.[0] || ctx.query || "").trim();
       const match = input.match(LINK_REGEX);
       if (!match) {
@@ -27,19 +29,22 @@ Silakan masukkan tautan undangan grup WhatsApp yang valid.
 
 ┌  ◦  *Format* : ${prefix}join <link_grup>
 └  ◦  *Example* : ${prefix}join https://chat.whatsapp.com/ABCdefGHIjk123456789`;
-        const guideButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📜 Menu Utama",
-            id: `${prefix}menu`
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Format",
-            copy_code: `${prefix}join https://chat.whatsapp.com/`
-          })
-        }];
+        const guideButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📜 Menu Utama",
+              id: `${prefix}menu`
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Format",
+              copy_code: `${prefix}join https://chat.whatsapp.com/`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(guideText, botFooter, guideButtons, {
             title: `✦ ${botName} • Join Guide ✦`,
@@ -82,7 +87,8 @@ Tautan undangan grup tidak dapat digunakan.
       const memberCount = inviteInfo?.size || inviteInfo?.participants?.length || 0;
       const isApprovalMode = Boolean(inviteInfo?.membershipApprovalMode);
       if (groupJid) {
-        const isAlreadyInGroup = Boolean(ctx.db?.group?.[groupJid]) || ctx.isGroup && ctx.id === groupJid;
+        const isAlreadyInGroup =
+          Boolean(ctx.db?.group?.[groupJid]) || (ctx.isGroup && ctx.id === groupJid);
         if (isAlreadyInGroup) {
           await ctx.react("ℹ️");
           return ctx.reply(`–  *A L R E A D Y  J O I N E D*
@@ -106,8 +112,9 @@ Bot sudah terdaftar dan aktif di dalam grup tersebut.
             db.ensureGroup(resolvedChatId);
             await db.write?.(app.db).catch(() => {});
           }
-          sock.sendMessage(resolvedChatId, {
-            text: `Hi everyone!
+          sock
+            .sendMessage(resolvedChatId, {
+              text: `Hi everyone!
 Terima kasih telah mengundang *${botName}* ke dalam grup *${groupName}*.
 
 –  *I N F O*
@@ -117,7 +124,8 @@ Terima kasih telah mengundang *${botName}* ke dalam grup *${groupName}*.
 └  ◦  *Status* : Active
 
 Jadikan bot sebagai admin agar fitur proteksi grup berfungsi maksimal.`
-          }).catch(() => {});
+            })
+            .catch(() => {});
         }
         const successText = `–  *J O I N E D*
 
@@ -129,31 +137,39 @@ Bot berhasil bergabung ke dalam grup WhatsApp.
 └  ◦  *Approval* : ${isApprovalMode ? "Wajib ACC Admin" : "Langsung Masuk"}
 
 Bot telah aktif dan siap digunakan di grup tersebut.`;
-        const successButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚙️ KELOLA SETELAN GRUP",
-            sections: [{
-              title: `${botName} • Opsi Grup`,
-              rows: [{
-                title: "📜 Buka Menu Bot",
-                description: "Lihat semua perintah",
-                id: `${prefix}menu`
-              }, {
-                title: "⚡ Cek Status Bot",
-                description: "Periksa kecepatan respon bot",
-                id: `${prefix}ping`
-              }]
-            }]
-          })
-        }, {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔗 Buka Tautan Grup",
-            url: `https://chat.whatsapp.com/${inviteCode}`,
-            merchant_url: `https://chat.whatsapp.com/${inviteCode}`
-          })
-        }];
+        const successButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚙️ KELOLA SETELAN GRUP",
+              sections: [
+                {
+                  title: `${botName} • Opsi Grup`,
+                  rows: [
+                    {
+                      title: "📜 Buka Menu Bot",
+                      description: "Lihat semua perintah",
+                      id: `${prefix}menu`
+                    },
+                    {
+                      title: "⚡ Cek Status Bot",
+                      description: "Periksa kecepatan respon bot",
+                      id: `${prefix}ping`
+                    }
+                  ]
+                }
+              ]
+            })
+          },
+          {
+            name: "cta_url",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔗 Buka Tautan Grup",
+              url: `https://chat.whatsapp.com/${inviteCode}`,
+              merchant_url: `https://chat.whatsapp.com/${inviteCode}`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(successText, botFooter, successButtons, {
             quoted: quotedMsg,

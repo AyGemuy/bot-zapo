@@ -5,5 +5,9 @@ import { migrateToSqlite } from "../data/db.js";
 
 const force = process.argv.includes("--force");
 const r = await migrateToSqlite({ force });
-console.log(r.migrated ? `✔ Migrasi selesai dari ${r.from}: ${r.rows} baris → data/database.sqlite` : `– Dilewati: ${r.reason}${r.rows ? ` (${r.rows} baris)` : ""}`);
+console.log(
+  r.migrated
+    ? `✔ Migrasi selesai dari ${r.from}: ${r.rows} baris → data/database.sqlite`
+    : `– Dilewati: ${r.reason}${r.rows ? ` (${r.rows} baris)` : ""}`
+);
 process.exit(0);

@@ -1,16 +1,15 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import path from "path";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const http = axios.create({
   maxRedirects: 10,
   validateStatus: () => true
 });
 
 function parseCli(rawText) {
-  const tokens = rawText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replace(/^["']|["']$/g, "")) || [];
+  const tokens =
+    rawText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replace(/^["']|["']$/g, "")) || [];
   let method = "GET";
   let url = null;
   const headers = {};
@@ -36,7 +35,7 @@ function parseCli(rawText) {
       try {
         Object.assign(params, JSON.parse(val));
       } catch {
-        new URLSearchParams(val).forEach((v, k) => params[k] = v);
+        new URLSearchParams(val).forEach((v, k) => (params[k] = v));
       }
     } else if (["-d", "--data", "--body", "-b"].includes(lower) && tokens[i + 1]) {
       const val = tokens[++i];
@@ -72,7 +71,17 @@ export default {
     const cli = parseCli(rawInput);
     const url = cli.url || ctx.quoted?.text?.match(/https?:\/\/[^\s]+/i)?.[0];
     if (!url) {
-      const helpText = `– *H T T P  C L I E N T*\n\n` + `┌ ◦ *Usage* : ${prefix}get <url> [options]\n` + `│ ◦ *Quoted* : Balas pesan yang memiliki tautan URL\n` + `└ ◦ *Function* : Melakukan request HTTP (GET, POST, PUT, DELETE, dsb)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Basic* : ${prefix}get https://api.github.com\n` + `│ ◦ *Post Body* : ${prefix}get --POST <url> -d '{"key":"val"}'\n` + `│ ◦ *Header* : ${prefix}get <url> -H "Authorization: Bearer token"\n` + `└ ◦ *Query* : ${prefix}get <url> -p "page=1"\n\n` + `${footer}`;
+      const helpText =
+        `– *H T T P  C L I E N T*\n\n` +
+        `┌ ◦ *Usage* : ${prefix}get <url> [options]\n` +
+        `│ ◦ *Quoted* : Balas pesan yang memiliki tautan URL\n` +
+        `└ ◦ *Function* : Melakukan request HTTP (GET, POST, PUT, DELETE, dsb)\n\n` +
+        `– *E X A M P L E*\n\n` +
+        `┌ ◦ *Basic* : ${prefix}get https://api.github.com\n` +
+        `│ ◦ *Post Body* : ${prefix}get --POST <url> -d '{"key":"val"}'\n` +
+        `│ ◦ *Header* : ${prefix}get <url> -H "Authorization: Bearer token"\n` +
+        `└ ◦ *Query* : ${prefix}get <url> -p "page=1"\n\n` +
+        `${footer}`;
       return ctx.reply(helpText);
     }
     try {
@@ -81,7 +90,8 @@ export default {
         method: cli.method,
         url: url,
         headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
           Accept: "*/*",
           ...cli.headers
         },
@@ -90,7 +100,9 @@ export default {
         responseType: "arraybuffer"
       });
       const buffer = Buffer.from(res.data);
-      const contentType = String(res.headers["content-type"] || "application/octet-stream").toLowerCase();
+      const contentType = String(
+        res.headers["content-type"] || "application/octet-stream"
+      ).toLowerCase();
       const [mainType, subType = ""] = contentType.split(";")[0].trim().split("/");
       let textContent = null;
       try {
@@ -102,22 +114,42 @@ export default {
         }
       } catch {}
       let messagePayload;
-      const mediaCaption = `– *H T T P  R E S U L T*\n\n` + `┌ ◦ *Method* : ${cli.method}\n` + `│ ◦ *Status* : ${res.status} ${res.statusText}\n` + `└ ◦ *Type* : ${contentType}\n\n` + `${footer}`;
+      const mediaCaption =
+        `– *H T T P  R E S U L T*\n\n` +
+        `┌ ◦ *Method* : ${cli.method}\n` +
+        `│ ◦ *Status* : ${res.status} ${res.statusText}\n` +
+        `└ ◦ *Type* : ${contentType}\n\n` +
+        `${footer}`;
       if (textContent) {
         if (textContent.length > 8e3) {
           messagePayload = {
             document: Buffer.from(textContent, "utf-8"),
             mimetype: contentType.includes("json") ? "application/json" : "text/plain",
             fileName: `response.${contentType.includes("json") ? "json" : "txt"}`,
-            caption: `– *H T T P  R E S U L T*\n\n` + `┌ ◦ *Method* : ${cli.method}\n` + `│ ◦ *Status* : ${res.status} ${res.statusText}\n` + `│ ◦ *Size* : ${(textContent.length / 1024).toFixed(2)} KB\n` + `└ ◦ *Format* : File Document\n\n` + `${footer}`
+            caption:
+              `– *H T T P  R E S U L T*\n\n` +
+              `┌ ◦ *Method* : ${cli.method}\n` +
+              `│ ◦ *Status* : ${res.status} ${res.statusText}\n` +
+              `│ ◦ *Size* : ${(textContent.length / 1024).toFixed(2)} KB\n` +
+              `└ ◦ *Format* : File Document\n\n` +
+              `${footer}`
           };
         } else {
           messagePayload = {
-            text: `– *H T T P  R E S U L T*\n\n` + `┌ ◦ *Method* : ${cli.method}\n` + `│ ◦ *Status* : ${res.status} ${res.statusText}\n` + `└ ◦ *Type* : ${contentType}\n\n` + `\`\`\`\n${textContent}\n\`\`\`\n\n` + `${footer}`
+            text:
+              `– *H T T P  R E S U L T*\n\n` +
+              `┌ ◦ *Method* : ${cli.method}\n` +
+              `│ ◦ *Status* : ${res.status} ${res.statusText}\n` +
+              `└ ◦ *Type* : ${contentType}\n\n` +
+              `\`\`\`\n${textContent}\n\`\`\`\n\n` +
+              `${footer}`
           };
         }
       } else {
-        const defaultFileName = res.headers["content-disposition"]?.match(/filename=["']?([^"';]+)["']?/i)?.[1] || path.basename(new URL(url).pathname) || "downloaded_file";
+        const defaultFileName =
+          res.headers["content-disposition"]?.match(/filename=["']?([^"';]+)["']?/i)?.[1] ||
+          path.basename(new URL(url).pathname) ||
+          "downloaded_file";
         const mediaMap = {
           "image/webp": {
             sticker: buffer
@@ -135,12 +167,19 @@ export default {
             mimetype: contentType
           }
         };
-        messagePayload = mediaMap[`${mainType}/${subType}`] || mediaMap[mainType] || {
-          document: buffer,
-          mimetype: contentType,
-          fileName: defaultFileName,
-          caption: `– *H T T P  R E S U L T*\n\n` + `┌ ◦ *Method* : ${cli.method}\n` + `│ ◦ *Status* : ${res.status} ${res.statusText}\n` + `│ ◦ *Filename* : ${defaultFileName}\n` + `└ ◦ *Type* : ${contentType}\n\n` + `${footer}`
-        };
+        messagePayload = mediaMap[`${mainType}/${subType}`] ||
+          mediaMap[mainType] || {
+            document: buffer,
+            mimetype: contentType,
+            fileName: defaultFileName,
+            caption:
+              `– *H T T P  R E S U L T*\n\n` +
+              `┌ ◦ *Method* : ${cli.method}\n` +
+              `│ ◦ *Status* : ${res.status} ${res.statusText}\n` +
+              `│ ◦ *Filename* : ${defaultFileName}\n` +
+              `└ ◦ *Type* : ${contentType}\n\n` +
+              `${footer}`
+          };
       }
       await sock.sendMessage(ctx.id, messagePayload, {
         quoted: quotedMsg
@@ -149,7 +188,12 @@ export default {
     } catch (error) {
       console.error("[CLI Axios Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${error?.message || error}\n` + `└ ◦ *Command* : ${ctx.command || "get"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${error?.message || error}\n` +
+          `└ ◦ *Command* : ${ctx.command || "get"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

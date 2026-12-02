@@ -1,16 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 import { renderHtml } from "../../core/render.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/kbbi/v4`;
 const ITEMS_PER_PAGE = 6;
 const CONFIG = {
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -25,7 +22,10 @@ function parseFlags(input = "") {
     if (["vn", "audio", "suara"].includes(key)) key = "is_audio";
     if (["card", "img", "image"].includes(key)) key = "is_canvas";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -45,11 +45,18 @@ const renderHtmlToImage = html => renderHtml(html);
 
 function generateKbbiCanvasHtml(item) {
   const word = (item.kata_asli || "Kata").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const kelas = (Array.isArray(item.kelas_kata) && item.kelas_kata.length > 0 ? item.kelas_kata.join(", ") : "Peribahasa/Leksikon").toUpperCase();
+  const kelas = (
+    Array.isArray(item.kelas_kata) && item.kelas_kata.length > 0
+      ? item.kelas_kata.join(", ")
+      : "Peribahasa/Leksikon"
+  ).toUpperCase();
   const def = (item.teks_definisi || "-").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const contohHtml = (item.contoh_penggunaan || []).slice(0, 3).map(c => {
-    return `<div class="contoh-item">• "${c.replace(/</g, "&lt;").replace(/>/g, "&gt;")}"</div>`;
-  }).join("");
+  const contohHtml = (item.contoh_penggunaan || [])
+    .slice(0, 3)
+    .map(c => {
+      return `<div class="contoh-item">• "${c.replace(/</g, "&lt;").replace(/>/g, "&gt;")}"</div>`;
+    })
+    .join("");
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -154,10 +161,14 @@ function generateKbbiCanvasHtml(item) {
 
     <div class="definition-box">${def}</div>
 
-    ${contohHtml ? `
+    ${
+      contohHtml
+        ? `
       <div class="section-title">Contoh Penggunaan</div>
       ${contohHtml}
-    ` : ""}
+    `
+        : ""
+    }
 
     <div class="footer">
       <span>Wudysoft KBBI Canvas Engine</span>
@@ -170,7 +181,8 @@ function generateKbbiCanvasHtml(item) {
 export default {
   name: "kbbi",
   aliases: ["kamus", "artikata", "makna"],
-  description: "Pencarian definisi resmi leksikon & peribahasa KBBI lengkap dengan Canvas Card & Voice Note.",
+  description:
+    "Pencarian definisi resmi leksikon & peribahasa KBBI lengkap dengan Canvas Card & Voice Note.",
   category: "Information",
   limit: true,
   example: "kbbi ubi\nkbbi merdeka --audio\nkbbi ada ubi ada talas --card",
@@ -189,10 +201,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const query = flags.query || cleanPrompt;
       if (!query) {
         const guideText = `–  *K B B I  E D I T I O N*
@@ -209,9 +218,7 @@ ${footer}`;
         });
       }
       await ctx.react("📖");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         params: {
           query: query
         },
@@ -223,30 +230,56 @@ ${footer}`;
       const results = Array.isArray(data?.results) ? data.results : [];
       if (!data?.status || results.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`–  *K B B I  N O T  F O U N D*\n\n` + `┌  ◦  *Kata* : "${query}"\n` + `└  ◦  *Status* : Leksikon tidak ditemukan di KBBI.\n\n` + `${footer}`, {
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          `–  *K B B I  N O T  F O U N D*\n\n` +
+            `┌  ◦  *Kata* : "${query}"\n` +
+            `└  ◦  *Status* : Leksikon tidak ditemukan di KBBI.\n\n` +
+            `${footer}`,
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const selectedIndex = flags.index !== undefined ? Number(flags.index) - 1 : 0;
       const targetItem = results[selectedIndex] || results[0];
       const kata = targetItem.kata_asli || query;
-      const kelasKata = Array.isArray(targetItem.kelas_kata) && targetItem.kelas_kata.length > 0 ? targetItem.kelas_kata.join(", ").toUpperCase() : "Peribahasa/Ungkapan";
+      const kelasKata =
+        Array.isArray(targetItem.kelas_kata) && targetItem.kelas_kata.length > 0
+          ? targetItem.kelas_kata.join(", ").toUpperCase()
+          : "Peribahasa/Ungkapan";
       const definisi = targetItem.teks_definisi || "-";
-      let output = `–  *K A M U S  B E S A R  B A H A S A  I N D O N E S I A*\n\n` + `┌  ◦  *Entri* : ${kata.toUpperCase()}\n` + `├  ◦  *Kelas Kata* : ${kelasKata}\n` + `└  ◦  *Ditemukan* : ${results.length} Makna\n\n` + `┌  ◦  *D E F I N I S I* :\n` + definisi.split("\n").map(l => l ? `│  ${l}` : "│").join("\n") + "\n" + `└  ◦\n\n`;
+      let output =
+        `–  *K A M U S  B E S A R  B A H A S A  I N D O N E S I A*\n\n` +
+        `┌  ◦  *Entri* : ${kata.toUpperCase()}\n` +
+        `├  ◦  *Kelas Kata* : ${kelasKata}\n` +
+        `└  ◦  *Ditemukan* : ${results.length} Makna\n\n` +
+        `┌  ◦  *D E F I N I S I* :\n` +
+        definisi
+          .split("\n")
+          .map(l => (l ? `│  ${l}` : "│"))
+          .join("\n") +
+        "\n" +
+        `└  ◦\n\n`;
       if (Array.isArray(targetItem.contoh_penggunaan) && targetItem.contoh_penggunaan.length > 0) {
-        output += `┌  ◦  *C O N T O H  P E N G G U N A A N* :\n` + targetItem.contoh_penggunaan.slice(0, 4).map(c => `│  • "${c}"`).join("\n") + "\n" + `└  ◦\n\n`;
+        output +=
+          `┌  ◦  *C O N T O H  P E N G G U N A A N* :\n` +
+          targetItem.contoh_penggunaan
+            .slice(0, 4)
+            .map(c => `│  • "${c}"`)
+            .join("\n") +
+          "\n" +
+          `└  ◦\n\n`;
       }
       output += `${footer}`;
       const html = generateKbbiCanvasHtml(targetItem);
-      const {
-        url: canvasUrl,
-        buffer: canvasBuffer
-      } = await renderHtmlToImage(html);
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Definisi",
-        copy_code: definisi
-      }];
+      const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Definisi",
+          copy_code: definisi
+        }
+      ];
       if (canvasUrl) {
         buttons.push({
           name: "cta_url",
@@ -264,10 +297,12 @@ ${footer}`;
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `LIHAT MAKNA LAIN (${results.length})`,
-            sections: [{
-              title: `VARIASI ARTI: "${query.toUpperCase()}"`,
-              rows: rows
-            }]
+            sections: [
+              {
+                title: `VARIASI ARTI: "${query.toUpperCase()}"`,
+                rows: rows
+              }
+            ]
           })
         });
       }
@@ -277,18 +312,26 @@ ${footer}`;
           quoted: quotedMsg
         });
       } else if (canvasBuffer) {
-        await sock.sendMessage(targetJid, {
-          image: canvasBuffer,
-          caption: output
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetJid,
+          {
+            image: canvasBuffer,
+            caption: output
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(targetJid, {
-          text: output
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetJid,
+          {
+            text: output
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const audioUrl = targetItem.audio?.url_alternatif_tts;
       if ((flags.is_audio || flags.vn) && audioUrl) {
@@ -302,8 +345,11 @@ ${footer}`;
     } catch (error) {
       console.error("[KBBI Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.message || "Gagal memproses pencarian KBBI.";
-      ctx.reply(`–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "kbbi"}\n\n${footer}`);
+      const errMsg =
+        error.response?.data?.message || error.message || "Gagal memproses pencarian KBBI.";
+      ctx.reply(
+        `–  *E R R O R*\n\n┌  ◦  *Info* : ${errMsg}\n└  ◦  *Command* : ${ctx.command || "kbbi"}\n\n${footer}`
+      );
     }
   }
 };

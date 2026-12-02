@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -26,7 +24,10 @@ function parseFlags(input = "") {
     if (["btntext", "buttontextcolor"].includes(lowerKey)) key = "btnText";
     if (["btnbg", "buttonbgcolor"].includes(lowerKey)) key = "btnBg";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -55,7 +56,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["msgbox", "messagebox", "retrobox", "winbox"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["msgbox", "messagebox", "retrobox", "winbox"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -81,10 +84,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
    \`${prefix}msgbox chatbot --title Setuju --buttons gak;iy\`
    \`${prefix}msgbox "Simpan file ini?" --title "Konfirmasi" --buttons "Ya;Tidak;Batal" --winColor #008080\``);
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const text = flags.text || cleanPrompt;
       const title = flags.title || "Message";
       const buttons = flags.buttons || "OK";
@@ -125,12 +125,16 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
 ┌  ◦  *Title* : ${title}
 │  ◦  *Message* : ${text}
 └  ◦  *Buttons* : ${String(buttons).split(";").join(" | ")}`;
-      await sock.sendMessage(ctx.id, {
-        image: Buffer.from(buffer),
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: Buffer.from(buffer),
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react?.("✅");
     } catch (error) {
       await ctx.react?.("❌");

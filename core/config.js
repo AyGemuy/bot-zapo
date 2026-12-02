@@ -17,7 +17,8 @@ app.config = {
   },
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
-    token: "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTA3MTE2MjQsImlkIjoiMDFhMGVlYTItZmMwMS03YThjLWJkMzktNmRjYmEyNzRkZDNkIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6Ijg0MTc2NzQxLWQ4NTYtNDdmYi05MjE4LWI4MDU2NGVkYzY5NyJ9.QIfB6KdJa7wW30dmFD9qV4zdeoo4CjARa_B7PJI_xwtH3mCfT3khxBFQpxZYRvK6iJZZYOkdcM5wzr0B-0XuCA"
+    token:
+      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTA3MTE2MjQsImlkIjoiMDFhMGVlYTItZmMwMS03YThjLWJkMzktNmRjYmEyNzRkZDNkIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6Ijg0MTc2NzQxLWQ4NTYtNDdmYi05MjE4LWI4MDU2NGVkYzY5NyJ9.QIfB6KdJa7wW30dmFD9qV4zdeoo4CjARa_B7PJI_xwtH3mCfT3khxBFQpxZYRvK6iJZZYOkdcM5wzr0B-0XuCA"
   },
   prefix: /^[°•π÷×¶∆£¢€¥®™+✓_=|/~!?@#%^&.©^]/i,
   noprefix: true,
@@ -52,12 +53,18 @@ app.config = {
     premium: Infinity
   },
   media: {
-    avatar: "https://server.wallpaperalchemy.com/storage/wallpapers/4028/arlecchino-in-the-rain-genshin-impact-wallpaper.jpg",
-    banner1: "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg",
-    banner2: "https://server.wallpaperalchemy.com/storage/wallpapers/1697/anime-cityscape-sunset-bicycle-girl-wallpaper.jpg",
-    icon1: "https://server.wallpaperalchemy.com/storage/wallpapers/209/arlecchino-genshin-impact-4k-wallpaper.jpeg",
-    icon2: "https://server.wallpaperalchemy.com/storage/wallpapers/3661/arlecchino-genshin-impact-4k-wallpaper.jpg",
-    thumb: "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
+    avatar:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/4028/arlecchino-in-the-rain-genshin-impact-wallpaper.jpg",
+    banner1:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg",
+    banner2:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/1697/anime-cityscape-sunset-bicycle-girl-wallpaper.jpg",
+    icon1:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/209/arlecchino-genshin-impact-4k-wallpaper.jpeg",
+    icon2:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/3661/arlecchino-genshin-impact-4k-wallpaper.jpg",
+    thumb:
+      "https://server.wallpaperalchemy.com/storage/wallpapers/121/4k-anime-wallpaper-starry-night-adventure.jpg"
   },
   sticker: {
     packname: "wudysoft",
@@ -90,9 +97,12 @@ app.config = {
     group: "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*.",
     private: "–  *P R I V A T E  C H A T*\n\nFitur ini hanya dapat digunakan di *Private Chat*.",
     admin: "–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh *Admin Grup*.",
-    botAdmin: "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini.",
-    unreg: "–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar di database!\nKetik *.register <nama>* untuk mendaftar.",
-    limit: "–  *O U T  O F  L I M I T*\n\nLimit penggunaan harian kamu telah habis.\nLimit akan direset setiap pukul 00:00 WIB.",
+    botAdmin:
+      "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini.",
+    unreg:
+      "–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar di database!\nKetik *.register <nama>* untuk mendaftar.",
+    limit:
+      "–  *O U T  O F  L I M I T*\n\nLimit penggunaan harian kamu telah habis.\nLimit akan direset setiap pukul 00:00 WIB.",
     error: "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan."
   }
 };

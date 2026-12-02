@@ -1,12 +1,7 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
-import {
-  badwordList
-} from "../../lib/badword.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { badwordList } from "../../lib/badword.js";
 const CAREER_LADDER = {
   intern: {
     id: "intern",
@@ -84,20 +79,33 @@ function addExp(jid, amount) {
 
 function getKpiBar(score) {
   const safe = Math.max(0, Math.min(100, score));
-  const filled = Math.round(safe / 100 * 8);
+  const filled = Math.round((safe / 100) * 8);
   const empty = 8 - filled;
   const bar = "🟦".repeat(filled) + "⬜".repeat(Math.max(0, empty));
   return `${bar} ${safe}/100`;
 }
 export default {
   name: "kantor",
-  aliases: ["kerja", "clockin", "clockout", "lembur", "gajian", "sp", "lamar", "promosi", "gosip", "projek", "cuti", "profilkerja", "pecat"],
-  description: "Simulasi Kehidupan Korporat: Meniti karir, jam kerja kantor, kejar KPI, dan hindari surat peringatan SP! (Full DB & Interactive CTA)",
+  aliases: [
+    "kerja",
+    "clockin",
+    "clockout",
+    "lembur",
+    "gajian",
+    "sp",
+    "lamar",
+    "promosi",
+    "gosip",
+    "projek",
+    "cuti",
+    "profilkerja",
+    "pecat"
+  ],
+  description:
+    "Simulasi Kehidupan Korporat: Meniti karir, jam kerja kantor, kejar KPI, dan hindari surat peringatan SP! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    ctx
-  }) => {
+  before: async (msg, { ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -106,7 +114,13 @@ export default {
       initDB(senderJid);
       const emp = app.db.employees[senderJid];
       if (!emp) return;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (!text) return;
       if (emp.status === "WORKING" || emp.status === "LEMBUR") {
         if (checkIsBadword(text)) {
@@ -114,7 +128,7 @@ export default {
           saveDB();
           if (typeof ctx?.react === "function") await ctx.react("📑");
         } else {
-          if (Math.random() < .35 && emp.kpi < 100) {
+          if (Math.random() < 0.35 && emp.kpi < 100) {
             emp.kpi = Math.min(100, emp.kpi + 1);
             saveDB();
           }
@@ -135,15 +149,20 @@ export default {
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Corporate Office ✦`,
@@ -162,12 +181,16 @@ export default {
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
       if (command === "lamar") {
@@ -207,19 +230,22 @@ Surat Perjanjian Kerja (PKWT) berhasil ditandatangani.
 └  ◦  *Leave Quota* : 3 Hari
 
 Ketik *${prefix}clockin* untuk memulai shift kerja hari ini.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⏰ Clock-In (Masuk)",
-            id: `${prefix}clockin`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Karyawan",
-            id: `${prefix}profilkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⏰ Clock-In (Masuk)",
+              id: `${prefix}clockin`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Karyawan",
+              id: `${prefix}profilkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: "✦ Penerimaan Karyawan ✦"
@@ -253,61 +279,79 @@ Selamat datang di kantor pusat korporat PT Grup WhatsApp Tbk.
 └  ◦  *KPI* : ${emp ? `${emp.kpi}/100` : "-"}
 
 Pilih aktivitas kerja atau kelola karir Anda melalui menu di bawah.`;
-        const sections = [{
-          title: "⏰ AKTIVITAS SHIFT KERJA",
-          rows: [{
-            title: "⏰ Clock-In (Masuk Kerja)",
-            id: `${prefix}clockin`,
-            description: "Mulai jam kerja aktif harian & kumpulkan KPI"
-          }, {
-            title: "🚪 Clock-Out (Pulang Kerja)",
-            id: `${prefix}clockout`,
-            description: "Akhiri shift kerja & ambil uang transport"
-          }, {
-            title: "☕ Kerja Lembur Malam",
-            id: `${prefix}lembur`,
-            description: "Overtime malam demi uang saku lembur & boost KPI"
-          }]
-        }, {
-          title: "💼 KEUANGAN & KARIR",
-          rows: [{
-            title: "💵 Klaim Gaji Harian",
-            id: `${prefix}gajian`,
-            description: "Ambil slip gaji harian sesuai grade jabatan & KPI"
-          }, {
-            title: "💼 Rapor & Profil Karyawan",
-            id: `${prefix}profilkerja`,
-            description: "Cek catatan sanksi SP, KPI bar, dan sisa cuti"
-          }, {
-            title: "📈 Ajukan Promosi Jabatan",
-            id: `${prefix}promosi`,
-            description: "Naik pangkat jika KPI memenuhi standar divisi"
-          }]
-        }, {
-          title: "🏖️ REHAT & FASILITAS KANTOR",
-          rows: [{
-            title: "☕ Nongkrong di Pantri (Gosip)",
-            id: `${prefix}gosip`,
-            description: "Rehat sejenak mendengar drama kantor & cemilan"
-          }, {
-            title: "🏖️ Ambil Cuti Tahunan",
-            id: `${prefix}cuti`,
-            description: "Libur santai untuk menyegarkan pikiran (+10 KPI)"
-          }]
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 MENU MEJA KERJA",
-            sections: sections
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: emp?.status === "WORKING" ? "🚪 Clock-Out" : "⏰ Clock-In",
-            id: emp?.status === "WORKING" ? `${prefix}clockout` : `${prefix}clockin`
-          })
-        }];
+        const sections = [
+          {
+            title: "⏰ AKTIVITAS SHIFT KERJA",
+            rows: [
+              {
+                title: "⏰ Clock-In (Masuk Kerja)",
+                id: `${prefix}clockin`,
+                description: "Mulai jam kerja aktif harian & kumpulkan KPI"
+              },
+              {
+                title: "🚪 Clock-Out (Pulang Kerja)",
+                id: `${prefix}clockout`,
+                description: "Akhiri shift kerja & ambil uang transport"
+              },
+              {
+                title: "☕ Kerja Lembur Malam",
+                id: `${prefix}lembur`,
+                description: "Overtime malam demi uang saku lembur & boost KPI"
+              }
+            ]
+          },
+          {
+            title: "💼 KEUANGAN & KARIR",
+            rows: [
+              {
+                title: "💵 Klaim Gaji Harian",
+                id: `${prefix}gajian`,
+                description: "Ambil slip gaji harian sesuai grade jabatan & KPI"
+              },
+              {
+                title: "💼 Rapor & Profil Karyawan",
+                id: `${prefix}profilkerja`,
+                description: "Cek catatan sanksi SP, KPI bar, dan sisa cuti"
+              },
+              {
+                title: "📈 Ajukan Promosi Jabatan",
+                id: `${prefix}promosi`,
+                description: "Naik pangkat jika KPI memenuhi standar divisi"
+              }
+            ]
+          },
+          {
+            title: "🏖️ REHAT & FASILITAS KANTOR",
+            rows: [
+              {
+                title: "☕ Nongkrong di Pantri (Gosip)",
+                id: `${prefix}gosip`,
+                description: "Rehat sejenak mendengar drama kantor & cemilan"
+              },
+              {
+                title: "🏖️ Ambil Cuti Tahunan",
+                id: `${prefix}cuti`,
+                description: "Libur santai untuk menyegarkan pikiran (+10 KPI)"
+              }
+            ]
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 MENU MEJA KERJA",
+              sections: sections
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: emp?.status === "WORKING" ? "🚪 Clock-Out" : "⏰ Clock-In",
+              id: emp?.status === "WORKING" ? `${prefix}clockout` : `${prefix}clockin`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           title: `✦ Kantor Utama • PT WhatsApp ✦`,
           buttonTitle: "Buka Meja Kerja"
@@ -315,7 +359,9 @@ Pilih aktivitas kerja atau kelola karir Anda melalui menu di bawah.`;
       }
       if (command === "clockin" || command === "absen") {
         if (emp.status === "WORKING") {
-          return ctx.reply("⚠️ Anda sedang dalam jam kerja aktif. Ketik *.clockout* jika shift sudah selesai.");
+          return ctx.reply(
+            "⚠️ Anda sedang dalam jam kerja aktif. Ketik *.clockout* jika shift sudah selesai."
+          );
         }
         if (emp.status === "LEMBUR") {
           return ctx.reply("⚠️ Anda masih berada dalam sesi lembur malam.");
@@ -333,19 +379,22 @@ Absensi masuk kerja berhasil dicatat sistem.
 └  ◦  *Status* : Active (On-Duty)
 
 Ketik pesan di grup secara sopan untuk menaikkan skor KPI kerjamu.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Clock-Out Pulang",
-            id: `${prefix}clockout`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "☕ Rehat ke Pantri",
-            id: `${prefix}gosip`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Clock-Out Pulang",
+              id: `${prefix}clockout`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "☕ Rehat ke Pantri",
+              id: `${prefix}gosip`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Clock-In Berhasil ✦`
@@ -371,19 +420,22 @@ Shift kerja hari ini telah selesai.
 └  ◦  *Transport* : +${bonusExp} EXP
 
 Selamat beristirahat dari penatnya dunia korporat.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💵 Klaim Gaji",
-            id: `${prefix}gajian`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Kerja",
-            id: `${prefix}profilkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💵 Klaim Gaji",
+              id: `${prefix}gajian`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Kerja",
+              id: `${prefix}profilkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Clock-Out Berhasil ✦`
@@ -396,7 +448,7 @@ Selamat beristirahat dari penatnya dunia korporat.`;
         emp.status = "LEMBUR";
         emp.kpi = Math.min(100, emp.kpi + 3);
         saveDB();
-        const lemburBonus = Math.floor(currentRole.salary * .4);
+        const lemburBonus = Math.floor(currentRole.salary * 0.4);
         addExp(senderJid, lemburBonus);
         const body = `Hi ${userName}!
 Sesi kerja lembur malam telah dimulai.
@@ -408,19 +460,22 @@ Sesi kerja lembur malam telah dimulai.
 └  ◦  *Allowance* : +${lemburBonus} EXP
 
 Jangan lupa istirahat secukupnya setelah menyelesaikan tugas.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Selesai Lembur",
-            id: `${prefix}clockout`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Cek Profil Kerja",
-            id: `${prefix}profilkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Selesai Lembur",
+              id: `${prefix}clockout`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Cek Profil Kerja",
+              id: `${prefix}profilkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Shift Lembur ✦`
@@ -440,9 +495,9 @@ Jadwal pencairan gaji belum tiba.
 └  ◦  *Status* : Processing`);
         }
         let deduction = 0;
-        if (emp.spLevel === 1) deduction = Math.round(currentRole.salary * .15);
-        if (emp.spLevel === 2) deduction = Math.round(currentRole.salary * .35);
-        const performanceBonus = Math.round(emp.kpi / 100 * 50);
+        if (emp.spLevel === 1) deduction = Math.round(currentRole.salary * 0.15);
+        if (emp.spLevel === 2) deduction = Math.round(currentRole.salary * 0.35);
+        const performanceBonus = Math.round((emp.kpi / 100) * 50);
         const netSalary = Math.max(20, currentRole.salary - deduction + performanceBonus);
         addExp(senderJid, netSalary);
         emp.lastGajian = now;
@@ -459,42 +514,50 @@ Slip gaji harian Anda berhasil dicairkan.
 ${deduction > 0 ? `│  ◦  *Penalty (SP ${emp.spLevel})* : -${deduction} EXP\n` : ""}└  ◦  *Total Net Salary* : +${netSalary} EXP
 
 Gaji telah ditransfer langsung ke saldo rekening EXP Anda.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Karyawan",
-            id: `${prefix}profilkerja`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📈 Ajukan Promosi",
-            id: `${prefix}promosi`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Karyawan",
+              id: `${prefix}profilkerja`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📈 Ajukan Promosi",
+              id: `${prefix}promosi`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Transfer Gaji Masuk ✦`
         });
       }
       if (command === "gosip") {
-        const events = [{
-          text: "Mendengar kabar bahwa ada bonus akhir tahun dari direksi. Mood kerja membaik (+5 KPI).",
-          kpiDelta: 5,
-          expDelta: 15
-        }, {
-          text: "Mengambil gorengan kawan di kulkas pantri tanpa izin (+30 EXP).",
-          kpiDelta: 0,
-          expDelta: 30
-        }, {
-          text: "Sedang menggunjing atasan, tiba-tiba manajer lewat di belakangmu (-8 KPI).",
-          kpiDelta: -8,
-          expDelta: 0
-        }, {
-          text: "Kopi sachet pantri tumpah ke dokumen laporan penting (-5 KPI).",
-          kpiDelta: -5,
-          expDelta: -20
-        }];
+        const events = [
+          {
+            text: "Mendengar kabar bahwa ada bonus akhir tahun dari direksi. Mood kerja membaik (+5 KPI).",
+            kpiDelta: 5,
+            expDelta: 15
+          },
+          {
+            text: "Mengambil gorengan kawan di kulkas pantri tanpa izin (+30 EXP).",
+            kpiDelta: 0,
+            expDelta: 30
+          },
+          {
+            text: "Sedang menggunjing atasan, tiba-tiba manajer lewat di belakangmu (-8 KPI).",
+            kpiDelta: -8,
+            expDelta: 0
+          },
+          {
+            text: "Kopi sachet pantri tumpah ke dokumen laporan penting (-5 KPI).",
+            kpiDelta: -5,
+            expDelta: -20
+          }
+        ];
         const chosen = events[Math.floor(Math.random() * events.length)];
         emp.kpi = Math.max(0, Math.min(100, emp.kpi + chosen.kpiDelta));
         saveDB();
@@ -506,19 +569,22 @@ Kejadian rehat di pojok pantri kantor:
 ┌  ◦  *Event* : ${chosen.text}
 │  ◦  *KPI Impact* : ${chosen.kpiDelta >= 0 ? `+${chosen.kpiDelta}` : chosen.kpiDelta} Poin
 └  ◦  *EXP Reward* : ${chosen.expDelta >= 0 ? `+${chosen.expDelta}` : chosen.expDelta} EXP`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor KPI",
-            id: `${prefix}profilkerja`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏢 Meja Kantor",
-            id: `${prefix}kantor`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor KPI",
+              id: `${prefix}profilkerja`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏢 Meja Kantor",
+              id: `${prefix}kantor`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Rehat Pantri Kantor ✦`
@@ -543,19 +609,22 @@ Permohonan cuti tahunan telah disetujui HRD.
 └  ◦  *Remaining* : ${emp.leaveQuota} Hari
 
 Ketik *${prefix}clockin* saat ingin kembali bekerja.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⏰ Masuk Kerja",
-            id: `${prefix}clockin`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Profil",
-            id: `${prefix}profilkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⏰ Masuk Kerja",
+              id: `${prefix}clockin`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Profil",
+              id: `${prefix}profilkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Cuti Tahunan Resmi ✦`
@@ -563,10 +632,14 @@ Ketik *${prefix}clockin* saat ingin kembali bekerja.`;
       }
       if (command === "promosi") {
         if (!currentRole.nextRole) {
-          return ctx.reply("👑 Anda sudah berada di posisi puncak karir sebagai Direktur Utama (CEO).");
+          return ctx.reply(
+            "👑 Anda sudah berada di posisi puncak karir sebagai Direktur Utama (CEO)."
+          );
         }
         if (emp.spLevel > 0) {
-          return ctx.reply(`❌ Promosi ditolak. Anda masih memiliki catatan sanksi *SP-${emp.spLevel}*.`);
+          return ctx.reply(
+            `❌ Promosi ditolak. Anda masih memiliki catatan sanksi *SP-${emp.spLevel}*.`
+          );
         }
         if (emp.kpi < currentRole.minKpiToPromote) {
           return ctx.reply(`–  *P R O M O T I O N*
@@ -591,19 +664,22 @@ Surat keputusan promosi jabatan resmi diterbitkan dewan direksi.
 └  ◦  *Authority* : ${nextRoleData.canGiveSp ? "Berhak memberikan sanksi SP ke bawahan" : "Tanggung jawab kerja meningkat"}
 
 Selamat atas pencapaian karir cemerlang Anda!`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Baru",
-            id: `${prefix}profilkerja`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏢 Meja Kantor",
-            id: `${prefix}kantor`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Baru",
+              id: `${prefix}profilkerja`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏢 Meja Kantor",
+              id: `${prefix}kantor`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Promosi Jabatan Resmi ✦`
@@ -611,7 +687,9 @@ Selamat atas pencapaian karir cemerlang Anda!`;
       }
       if (command === "sp") {
         if (!currentRole.canGiveSp) {
-          return ctx.reply(`❌ Jabatan Anda (${currentRole.title}) belum memiliki wewenang memberikan sanksi SP kepada bawahan.`);
+          return ctx.reply(
+            `❌ Jabatan Anda (${currentRole.title}) belum memiliki wewenang memberikan sanksi SP kepada bawahan.`
+          );
         }
         const target = mentioned[0];
         if (!target) {
@@ -662,13 +740,15 @@ Surat Peringatan (SP-${targetEmp.spLevel}) resmi diterbitkan.
 └  ◦  *Penalty* : -20 KPI & Pemotongan Gaji Harian
 
 Peringatan: SP-3 berarti pemecatan langsung dari perusahaan.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💼 Rapor Pegawai",
-            id: `${prefix}profilkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💼 Rapor Pegawai",
+              id: `${prefix}profilkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, target],
           title: `✦ Surat Peringatan Disiplin ✦`
@@ -689,19 +769,22 @@ Berikut adalah data kepegawaian dan rapor kinerja kerja Anda.
 └  ◦  *Leave* : ${emp.leaveQuota} Hari
 
 Pertahankan skor KPI di atas 80 untuk bonus performa dan promosi karir.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📈 Ajukan Promosi",
-            id: `${prefix}promosi`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "☕ Ke Pantri",
-            id: `${prefix}gosip`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📈 Ajukan Promosi",
+              id: `${prefix}promosi`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "☕ Ke Pantri",
+              id: `${prefix}gosip`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid],
           title: `✦ Rapor Kinerja Karyawan ✦`

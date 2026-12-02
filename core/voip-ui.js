@@ -7,7 +7,11 @@ const FOOTER = () => app.config?.footer || app.config?.watermark || "– Wudysof
 const digits = s => String(s || "").replace(/\D/g, "");
 
 /** Kirim panel tombol. buttons: [[teks, id], ...] (id dijalankan sebagai perintah saat ditekan). */
-export async function sendCallPanel(sock, jid, { title = "V O I P  C A L L", body = "", buttons = [], quoted } = {}) {
+export async function sendCallPanel(
+  sock,
+  jid,
+  { title = "V O I P  C A L L", body = "", buttons = [], quoted } = {}
+) {
   try {
     const b = new Button(sock);
     b.setTitle(title);
@@ -18,33 +22,65 @@ export async function sendCallPanel(sock, jid, { title = "V O I P  C A L L", bod
   } catch (e) {
     console.log(chalk.yellow("[voip-ui] panel tombol gagal, kirim teks biasa:"), e?.message || e);
     const hint = buttons.map(([t, id]) => `• ${t} → ketik \`${id}\``).join("\n");
-    return sock.sendMessage(jid, { text: `*${title}*\n\n${body}${hint ? `\n\n${hint}` : ""}` }, quoted ? { quoted } : {}).catch(() => null);
+    return sock
+      .sendMessage(
+        jid,
+        { text: `*${title}*\n\n${body}${hint ? `\n\n${hint}` : ""}` },
+        quoted ? { quoted } : {}
+      )
+      .catch(() => null);
   }
 }
 
-const ownerJids = () => (Array.isArray(app.config?.owner) ? app.config.owner : [app.config?.owner]).filter(Boolean).map(n => `${digits(n)}@s.whatsapp.net`);
+const ownerJids = () =>
+  (Array.isArray(app.config?.owner) ? app.config.owner : [app.config?.owner])
+    .filter(Boolean)
+    .map(n => `${digits(n)}@s.whatsapp.net`);
 const who = call => digits((call.callCreator || call.peerJid || "").split("@")[0]) || "?";
-const kind = call => `${call.groupJid || call.isGroupCall ? "grup " : ""}${call.mediaType === "video" ? "video" : "suara"}`;
+const kind = call =>
+  `${call.groupJid || call.isGroupCall ? "grup " : ""}${call.mediaType === "video" ? "video" : "suara"}`;
 
 /** Notifikasi panggilan masuk (owner) + opsi auto-jawab (app.config.voipAutoAnswer). Dipasang sekali pada client utama. */
 export function attachVoipUI(sock) {
   const client = sock.client;
   if (!client?.voip || sock._voipUi) return;
   sock._voipUi = true;
-  const p = () => (Array.isArray(app.config?.prefix) ? app.config.prefix[0] : typeof app.config?.prefix === "string" ? app.config.prefix : ".");
+  const p = () =>
+    Array.isArray(app.config?.prefix)
+      ? app.config.prefix[0]
+      : typeof app.config?.prefix === "string"
+        ? app.config.prefix
+        : ".";
 
   client.on("voip_call_incoming", async call => {
     try {
       if (app.config?.anticall) return; // anticall menolak panggilan; jangan bentrok
-      if (app.config?.voipAutoAnswer && !call.groupJid) { await client.voip.acceptCall(call.callId).catch(() => {}); return; }
-      const id = call.callId.slice(0, 10);
-      const buttons = call.groupJid || call.isGroupCall
-        ? [["🔗 Join Call", `${p()}voipjoin ${id}`], ["✅ Jawab", `${p()}voipanswer ${id}`], ["❌ Tolak", `${p()}voipreject ${id}`]]
-        : [["✅ Jawab", `${p()}voipanswer ${id}`], ["❌ Tolak", `${p()}voipreject ${id}`]];
-      for (const jid of ownerJids()) {
-        await sendCallPanel(sock, jid, { title: "PANGGILAN MASUK", body: `📞 Panggilan ${kind(call)} dari *${who(call)}*\nTekan tombol di bawah untuk menanggapi.`, buttons });
+      if (app.config?.voipAutoAnswer && !call.groupJid) {
+        await client.voip.acceptCall(call.callId).catch(() => {});
+        return;
       }
-    } catch (e) { console.log(chalk.yellow("[voip-ui] notifikasi gagal:"), e?.message || e); }
+      const id = call.callId.slice(0, 10);
+      const buttons =
+        call.groupJid || call.isGroupCall
+          ? [
+              ["🔗 Join Call", `${p()}voipjoin ${id}`],
+              ["✅ Jawab", `${p()}voipanswer ${id}`],
+              ["❌ Tolak", `${p()}voipreject ${id}`]
+            ]
+          : [
+              ["✅ Jawab", `${p()}voipanswer ${id}`],
+              ["❌ Tolak", `${p()}voipreject ${id}`]
+            ];
+      for (const jid of ownerJids()) {
+        await sendCallPanel(sock, jid, {
+          title: "PANGGILAN MASUK",
+          body: `📞 Panggilan ${kind(call)} dari *${who(call)}*\nTekan tombol di bawah untuk menanggapi.`,
+          buttons
+        });
+      }
+    } catch (e) {
+      console.log(chalk.yellow("[voip-ui] notifikasi gagal:"), e?.message || e);
+    }
   });
 
   // Panggilan grup yang terlewat/ditolak masih bisa di-join selama berlangsung
@@ -55,7 +91,11 @@ export function attachVoipUI(sock) {
       if (r !== "timeout" && r !== "declined") return;
       const id = call.callId.slice(0, 10);
       for (const jid of ownerJids()) {
-        await sendCallPanel(sock, jid, { title: "PANGGILAN GRUP TERLEWAT", body: `Panggilan ${kind(call)} dari *${who(call)}* belum berakhir untuk peserta lain.\nTekan *Join Call* untuk bergabung.`, buttons: [["🔗 Join Call", `${p()}voipjoin ${id}`]] });
+        await sendCallPanel(sock, jid, {
+          title: "PANGGILAN GRUP TERLEWAT",
+          body: `Panggilan ${kind(call)} dari *${who(call)}* belum berakhir untuk peserta lain.\nTekan *Join Call* untuk bergabung.`,
+          buttons: [["🔗 Join Call", `${p()}voipjoin ${id}`]]
+        });
       }
     } catch {}
   });

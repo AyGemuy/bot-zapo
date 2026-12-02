@@ -1,10 +1,6 @@
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "tonikawa",
   aliases: ["tonikawaframe", "tonikawamaker"],
@@ -33,7 +29,9 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+        return ctx.reply(
+          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+        );
       }
       const imageUrlInput = uploadRes.url;
       const response = await axios.get("https://some-random-api.com/canvas/misc/tonikawa", {
@@ -53,16 +51,24 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Proses* : Selesai`;
-      await sock.sendMessage(ctx.id, {
-        image: Buffer.from(response.data),
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: Buffer.from(response.data),
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Tonikawa Maker Error: ${errMsg}`);
     }
   }

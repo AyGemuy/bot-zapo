@@ -1,12 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v58`,
   DEFAULT_VOICE: "b441c4fd-4910-4c55-ae56-f0291057e2cc",
@@ -14,7 +10,8 @@ const CONFIG = {
   DEFAULT_LANG: "id",
   DEFAULT_MODEL: "sonic-3.6",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -49,7 +46,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -67,7 +66,12 @@ async function requestCartesia(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -81,7 +85,8 @@ export default {
   description: "Ultra-Realistic Text-to-Speech Cartesia Sonic (v58) dengan Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "cartesia --list\ncartesia Halo selamat pagi dunia!\ncartesia Hello, have a nice day! --lang en\ncartesia --reset",
+  example:
+    "cartesia --list\ncartesia Halo selamat pagi dunia!\ncartesia Hello, have a nice day! --lang en\ncartesia --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -89,30 +94,46 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.cartesiaTTS[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.cartesiaTTS[senderId]) {
           delete app.db.cartesiaTTS[senderId];
           saveDB();
         }
-        return ctx.reply(`– *C A R T E S I A  T T S*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG.toUpperCase()}\n` + `│ ◦ *Default Model* : ${CONFIG.DEFAULT_MODEL}\n` + `└ ◦ *Action* : Ketik ${prefix}cartesia --list untuk melihat daftar suara.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *C A R T E S I A  T T S*\n\n` +
+            `┌ ◦ *Status* : Sesi model suara berhasil direset\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME}\n` +
+            `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG.toUpperCase()}\n` +
+            `│ ◦ *Default Model* : ${CONFIG.DEFAULT_MODEL}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}cartesia --list untuk melihat daftar suara.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentVoice = userSession?.voice || CONFIG.DEFAULT_VOICE;
         const currentVoiceName = userSession?.name || CONFIG.DEFAULT_VOICE_NAME;
         const currentLang = userSession?.lang || CONFIG.DEFAULT_LANG;
         const currentModel = userSession?.model || CONFIG.DEFAULT_MODEL;
-        return ctx.reply(`– *S T A T U S  C A R T E S I A  T T S*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Voice Name* : ${currentVoiceName}\n` + `│ ◦ *Voice ID* : \`${currentVoice}\`\n` + `│ ◦ *Language* : ${currentLang.toUpperCase()}\n` + `└ ◦ *Model* : ${currentModel}\n\n` + `_Ketik ${prefix}cartesia <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S  C A R T E S I A  T T S*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Voice Name* : ${currentVoiceName}\n` +
+            `│ ◦ *Voice ID* : \`${currentVoice}\`\n` +
+            `│ ◦ *Language* : ${currentLang.toUpperCase()}\n` +
+            `└ ◦ *Model* : ${currentModel}\n\n` +
+            `_Ketik ${prefix}cartesia <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const targetVoice = String(flags.setvoice);
@@ -129,11 +150,27 @@ export default {
         app.db.cartesiaTTS[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *C A R T E S I A  T T S*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang.toUpperCase()}\n` + `│ ◦ *Model* : ${newSession.model}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}cartesia <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *C A R T E S I A  T T S*\n\n` +
+            `┌ ◦ *Voice Name* : ${newSession.name}\n` +
+            `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` +
+            `│ ◦ *Language* : ${newSession.lang.toUpperCase()}\n` +
+            `│ ◦ *Model* : ${newSession.model}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}cartesia <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         const targetLang = (flags.lang || userSession?.lang || "id").toLowerCase();
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
         const payload = {
           action: "voice_list"
@@ -144,7 +181,12 @@ export default {
         const allVoices = Array.isArray(result?.voices) ? result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat varian suara\n` + `└ ◦ *Info* : Tidak ada voice yang tersedia untuk bahasa "${targetLang}".\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat varian suara\n` +
+              `└ ◦ *Info* : Tidak ada voice yang tersedia untuk bahasa "${targetLang}".\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -153,16 +195,29 @@ export default {
             const name = (v.name || "").toLowerCase();
             const langCode = (v.language || "").toLowerCase();
             const gender = (v.gender || "").toLowerCase();
-            return name.includes(q) || langCode.includes(q) || gender.includes(q) || v.id.toLowerCase() === q;
+            return (
+              name.includes(q) ||
+              langCode.includes(q) ||
+              gender.includes(q) ||
+              v.id.toLowerCase() === q
+            );
           });
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Varian suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Varian suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const voiceRows = pageItems.map(v => {
           const vId = v.id;
           const vName = v.name || "Unknown Voice";
@@ -171,23 +226,30 @@ export default {
           return {
             title: `🎙️ ${vGender} ${vName}`.slice(0, 24),
             id: `${prefix}cartesia --setvoice "${vId}" --name "${vName}" --lang "${vLang}"`,
-            description: `Lang: ${vLang.toUpperCase()} | Gender: ${v.gender || "unknown"}`.slice(0, 60)
+            description: `Lang: ${vLang.toUpperCase()} | Gender: ${v.gender || "unknown"}`.slice(
+              0,
+              60
+            )
           };
         });
         let baseCmd = `${prefix}cartesia`;
         if (targetLang) baseCmd += ` --lang "${targetLang}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL CARTESIA (${pageItems.length})`,
-            sections: [{
-              title: `HALAMAN ${page} DARI ${totalPages} (${targetLang.toUpperCase()})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL CARTESIA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `HALAMAN ${page} DARI ${totalPages} (${targetLang.toUpperCase()})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -206,7 +268,13 @@ export default {
             })
           });
         }
-        const bodyText = `– *C A R T E S I A  T T S  -  L I S T*\n\n` + `┌ ◦ *Filter Bahasa* : ${targetLang.toUpperCase()}\n` + `│ ◦ *Total Varian* : ${matchedVoices.length}\n` + `│ ◦ *Halaman* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Cartesia Sonic (v58)\n\n` + `_Pilih suara dari opsi list di bawah atau ubah halaman dengan tombol navigasi:_`;
+        const bodyText =
+          `– *C A R T E S I A  T T S  -  L I S T*\n\n` +
+          `┌ ◦ *Filter Bahasa* : ${targetLang.toUpperCase()}\n` +
+          `│ ◦ *Total Varian* : ${matchedVoices.length}\n` +
+          `│ ◦ *Halaman* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : Cartesia Sonic (v58)\n\n` +
+          `_Pilih suara dari opsi list di bawah atau ubah halaman dengan tombol navigasi:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -236,11 +304,30 @@ export default {
       const selectedModel = flags.model || userSession?.model || CONFIG.DEFAULT_MODEL;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *C A R T E S I A  T T S*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || "Auto by Lang"}\n` + `│ ◦ *Active Lang* : ${selectedLang.toUpperCase()}\n` + `│ ◦ *Active Model* : ${selectedModel}\n` + `└ ◦ *Engine* : Cartesia Sonic (v58)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Bicara* : ${prefix}cartesia <teks>\n` + `│ ◦ *List Suara* : ${prefix}cartesia --list\n` + `│ ◦ *Cari Suara* : ${prefix}cartesia --search <query>\n` + `│ ◦ *Filter Bahasa* : ${prefix}cartesia --list --lang en\n` + `└ ◦ *Custom* : ${prefix}cartesia <teks> --voice Siti --lang id\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}cartesia Halo semua, selamat datang di layanan kami!\n\n` + `${footer}`;
+        const helpText =
+          `– *C A R T E S I A  T T S*\n\n` +
+          `┌ ◦ *Active Voice* : ${userSession?.name || "Auto by Lang"}\n` +
+          `│ ◦ *Active Lang* : ${selectedLang.toUpperCase()}\n` +
+          `│ ◦ *Active Model* : ${selectedModel}\n` +
+          `└ ◦ *Engine* : Cartesia Sonic (v58)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Bicara* : ${prefix}cartesia <teks>\n` +
+          `│ ◦ *List Suara* : ${prefix}cartesia --list\n` +
+          `│ ◦ *Cari Suara* : ${prefix}cartesia --search <query>\n` +
+          `│ ◦ *Filter Bahasa* : ${prefix}cartesia --list --lang en\n` +
+          `└ ◦ *Custom* : ${prefix}cartesia <teks> --voice Siti --lang id\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}cartesia Halo semua, selamat datang di layanan kami!\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 2e3) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2000 karakter).\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2000 karakter).\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -256,7 +343,9 @@ export default {
       const result = data?.result || {};
       const audioBase64 = result.audio_base64;
       if (!audioBase64) {
-        throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari Cartesia.");
+        throw new Error(
+          data?.error || result.message || "Gagal mendapatkan output audio base64 dari Cartesia."
+        );
       }
       if (!app.db.cartesiaTTS[senderId]) {
         app.db.cartesiaTTS[senderId] = {
@@ -280,8 +369,17 @@ export default {
     } catch (error) {
       console.error("[Cartesia TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan saat memproses text-to-speech Cartesia.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "cartesia"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan saat memproses text-to-speech Cartesia.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "cartesia"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

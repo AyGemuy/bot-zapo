@@ -1,10 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  copyNForward
-} from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { copyNForward } from "../../core/serialize.js";
 import db from "../../data/db.js";
 
 function initDB() {
@@ -37,7 +33,9 @@ function maskNumber(jid = "") {
 }
 async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null) {
   const botName = app.config?.name || "WudysoftBot";
-  const extractedMentions = (bodyText.match(/@(\d+)/g) || []).map(v => `${v.replace("@", "")}@s.whatsapp.net`);
+  const extractedMentions = (bodyText.match(/@(\d+)/g) || []).map(
+    v => `${v.replace("@", "")}@s.whatsapp.net`
+  );
   const mentions = Array.from(new Set([targetJid, ...extractedMentions]));
   const options = {
     params: {
@@ -67,12 +65,16 @@ async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, 
       return res;
     }
   } catch (_) {}
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "anonymous",
@@ -80,21 +82,26 @@ export default {
   description: "Cari teman obrolan rahasia secara anonim (Cari / Stop / Next / Skip)",
   category: "Fun",
   limit: false,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us"));
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
       if (isGroup) return;
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
       const partnerJid = app.db.anonymous.rooms[senderJid];
       if (!partnerJid) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const p = ctx?.prefix || ".";
       const cmdList = [p, "/", "!", "#"];
       if (cmdList.some(prefix => userText.startsWith(prefix))) return;
@@ -131,12 +138,15 @@ export default {
       const userNum = (userJid || "").split("@")[0].replace(/\D/g, "");
       if (isGroup) {
         ctx?.react?.("❌");
-        return ctx.reply(`–  *A N O N Y M O U S*
+        return ctx.reply(
+          `–  *A N O N Y M O U S*
 
 ┌  ◦  *User* : @${userNum}
-└  ◦  *Keterangan* : Fitur ini hanya dapat digunakan di Private Chat (PC).`, {
-          mentions: [userJid]
-        });
+└  ◦  *Keterangan* : Fitur ini hanya dapat digunakan di Private Chat (PC).`,
+          {
+            mentions: [userJid]
+          }
+        );
       }
       ctx?.react?.("⏳");
       initDB();
@@ -145,19 +155,23 @@ export default {
       const p = ctx?.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const subCommand = (ctx?.args?.[0] || ctx?.query || "").trim().toLowerCase();
-      const buttonsDefault = [{
-        name: "quick_reply",
-        display_text: "🔍 Cari Partner",
-        id: `${p}anon start`
-      }, {
-        name: "quick_reply",
-        display_text: "⏭️ Next / Skip",
-        id: `${p}anon next`
-      }, {
-        name: "quick_reply",
-        display_text: "🛑 Stop Chat",
-        id: `${p}anon stop`
-      }];
+      const buttonsDefault = [
+        {
+          name: "quick_reply",
+          display_text: "🔍 Cari Partner",
+          id: `${p}anon start`
+        },
+        {
+          name: "quick_reply",
+          display_text: "⏭️ Next / Skip",
+          id: `${p}anon next`
+        },
+        {
+          name: "quick_reply",
+          display_text: "🛑 Stop Chat",
+          id: `${p}anon stop`
+        }
+      ];
       if (["stop", "keluar", "end", "leave"].includes(subCommand)) {
         const queueIdx = app.db.anonymous.queue.indexOf(userJid);
         if (queueIdx !== -1) {
@@ -170,7 +184,15 @@ export default {
 └  ◦  *Status* : Pencarian Dibatalkan
 
 Anda telah berhasil keluar dari antrean pencarian partner.`;
-          return await sendAnonCta(sock, ctx, userJid, cancelMsg, botFooter, buttonsDefault, quotedMsg);
+          return await sendAnonCta(
+            sock,
+            ctx,
+            userJid,
+            cancelMsg,
+            botFooter,
+            buttonsDefault,
+            quotedMsg
+          );
         }
         const partnerJid = app.db.anonymous.rooms[userJid];
         if (partnerJid) {
@@ -185,32 +207,46 @@ Anda telah berhasil keluar dari antrean pencarian partner.`;
 
 Sesi obrolan selesai. Anda telah memutuskan sambungan dengan partner.`;
           await sendAnonCta(sock, ctx, userJid, userStopMsg, botFooter, buttonsDefault, quotedMsg);
-          const partnerBtns = [{
-            name: "quick_reply",
-            display_text: "🔍 Cari Partner Baru",
-            id: `${p}anon start`
-          }, {
-            name: "quick_reply",
-            display_text: "🏠 Menu Utama",
-            id: `${p}menu`
-          }];
+          const partnerBtns = [
+            {
+              name: "quick_reply",
+              display_text: "🔍 Cari Partner Baru",
+              id: `${p}anon start`
+            },
+            {
+              name: "quick_reply",
+              display_text: "🏠 Menu Utama",
+              id: `${p}menu`
+            }
+          ];
           const partnerStopMsg = `–  *A N O N Y M O U S*
 
 ┌  ◦  *Status* : Obrolan Terputus
 └  ◦  *Keterangan* : Partner telah memutuskan sesi obrolan.
 
 Gunakan tombol di bawah untuk mencari teman mengobrol yang baru.`;
-          return await sendAnonCta(sock, ctx, partnerJid, partnerStopMsg, botFooter, partnerBtns, null);
+          return await sendAnonCta(
+            sock,
+            ctx,
+            partnerJid,
+            partnerStopMsg,
+            botFooter,
+            partnerBtns,
+            null
+          );
         }
         ctx?.react?.("❓");
-        return ctx.reply(`–  *A N O N Y M O U S*
+        return ctx.reply(
+          `–  *A N O N Y M O U S*
 
 ┌  ◦  *User* : @${userNum}
 └  ◦  *Status* : Tidak Sedang Mengobrol
 
-Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`, {
-          mentions: [userJid]
-        });
+Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`,
+          {
+            mentions: [userJid]
+          }
+        );
       }
       if (["next", "skip", "lewati"].includes(subCommand)) {
         const partnerJid = app.db.anonymous.rooms[userJid];
@@ -222,11 +258,21 @@ Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`, {
 
 ┌  ◦  *Status* : Obrolan Dilewati
 └  ◦  *Keterangan* : Partner telah melewati obrolan untuk mencari orang lain.`;
-          await sendAnonCta(sock, ctx, partnerJid, partnerSkipMsg, botFooter, [{
-            name: "quick_reply",
-            display_text: "🔍 Cari Partner Baru",
-            id: `${p}anon start`
-          }], null);
+          await sendAnonCta(
+            sock,
+            ctx,
+            partnerJid,
+            partnerSkipMsg,
+            botFooter,
+            [
+              {
+                name: "quick_reply",
+                display_text: "🔍 Cari Partner Baru",
+                id: `${p}anon start`
+              }
+            ],
+            null
+          );
         }
         const qIndex = app.db.anonymous.queue.indexOf(userJid);
         if (qIndex !== -1) {
@@ -237,40 +283,49 @@ Gunakan perintah \`${p}anon start\` untuk mencari teman obrolan baru.`, {
       if (["start", "cari", "next", "skip", "lewati", "find"].includes(subCommand)) {
         if (app.db.anonymous.rooms[userJid]) {
           ctx?.react?.("❓");
-          return ctx.reply(`–  *A N O N Y M O U S*
+          return ctx.reply(
+            `–  *A N O N Y M O U S*
 
 ┌  ◦  *User* : @${userNum}
 └  ◦  *Status* : Masih Dalam Obrolan
 
-Gunakan \`${p}anon next\` untuk berganti partner atau \`${p}anon stop\` untuk keluar.`, {
-            mentions: [userJid]
-          });
+Gunakan \`${p}anon next\` untuk berganti partner atau \`${p}anon stop\` untuk keluar.`,
+            {
+              mentions: [userJid]
+            }
+          );
         }
         if (app.db.anonymous.queue.includes(userJid)) {
           ctx?.react?.("⏳");
-          return ctx.reply(`–  *A N O N Y M O U S*
+          return ctx.reply(
+            `–  *A N O N Y M O U S*
 
 ┌  ◦  *User* : @${userNum}
 └  ◦  *Status* : Menunggu Antrean
 
-Sistem sedang mencari partner online, mohon bersabar sejenak...`, {
-            mentions: [userJid]
-          });
+Sistem sedang mencari partner online, mohon bersabar sejenak...`,
+            {
+              mentions: [userJid]
+            }
+          );
         }
         if (app.db.anonymous.queue.length > 0) {
           const partnerJid = app.db.anonymous.queue.shift();
           app.db.anonymous.rooms[userJid] = partnerJid;
           app.db.anonymous.rooms[partnerJid] = userJid;
           saveDB();
-          const connectedButtons = [{
-            name: "quick_reply",
-            display_text: "⏭️ Next Partner",
-            id: `${p}anon next`
-          }, {
-            name: "quick_reply",
-            display_text: "🛑 Stop Chat",
-            id: `${p}anon stop`
-          }];
+          const connectedButtons = [
+            {
+              name: "quick_reply",
+              display_text: "⏭️ Next Partner",
+              id: `${p}anon next`
+            },
+            {
+              name: "quick_reply",
+              display_text: "🛑 Stop Chat",
+              id: `${p}anon stop`
+            }
+          ];
           const userTextNotif = `–  *C O N N E C T E D*
 
 ┌  ◦  *User* : @${userNum}
@@ -289,17 +344,35 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
 
 Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
           ctx?.react?.("✅");
-          await sendAnonCta(sock, ctx, userJid, userTextNotif, botFooter, connectedButtons, quotedMsg);
-          return await sendAnonCta(sock, ctx, partnerJid, partnerTextNotif, botFooter, connectedButtons, null);
+          await sendAnonCta(
+            sock,
+            ctx,
+            userJid,
+            userTextNotif,
+            botFooter,
+            connectedButtons,
+            quotedMsg
+          );
+          return await sendAnonCta(
+            sock,
+            ctx,
+            partnerJid,
+            partnerTextNotif,
+            botFooter,
+            connectedButtons,
+            null
+          );
         }
         app.db.anonymous.queue.push(userJid);
         saveDB();
         ctx?.react?.("🔍");
-        const waitingButtons = [{
-          name: "quick_reply",
-          display_text: "🛑 Batal Cari",
-          id: `${p}anon stop`
-        }];
+        const waitingButtons = [
+          {
+            name: "quick_reply",
+            display_text: "🛑 Batal Cari",
+            id: `${p}anon stop`
+          }
+        ];
         const waitingMsg = `–  *S E A R C H I N G*
 
 ┌  ◦  *User* : @${userNum}
@@ -307,7 +380,15 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
 └  ◦  *Antrean* : ${app.db.anonymous.queue.length} Menunggu
 
 Mohon tunggu sebentar, sistem sedang menghubungkanmu dengan pengguna lain.`;
-        return await sendAnonCta(sock, ctx, userJid, waitingMsg, botFooter, waitingButtons, quotedMsg);
+        return await sendAnonCta(
+          sock,
+          ctx,
+          userJid,
+          waitingMsg,
+          botFooter,
+          waitingButtons,
+          quotedMsg
+        );
       }
       const isChatting = Boolean(app.db.anonymous.rooms[userJid]);
       const isQueued = app.db.anonymous.queue.includes(userJid);

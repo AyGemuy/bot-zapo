@@ -1,11 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/wanted/v2`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
@@ -20,7 +16,10 @@ function parseFlags(input = "") {
     if (["image", "img", "imageurl", "url", "u"].includes(key)) key = "imageUrl";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       flags[key] = rawVal;
@@ -37,7 +36,8 @@ function parseFlags(input = "") {
 export default {
   name: "wanted",
   aliases: ["wantedposter", "buronan", "dpo"],
-  description: "Buat poster buronan / Wanted One Piece dari foto, mention user, URL, atau diri sendiri",
+  description:
+    "Buat poster buronan / Wanted One Piece dari foto, mention user, URL, atau diri sendiri",
   category: "Maker",
   limit: true,
   example: "wanted (diri sendiri) atau wanted @user atau reply foto dengan .wanted",
@@ -48,12 +48,18 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawQuery);
+      const { flags, cleanText } = parseFlags(rawQuery);
       if (flags.help) {
-        const helpText = `– *W A N T E D*\n\n` + `┌ ◦ *Usage* : ${prefix}wanted <url / @user>\n` + `│ ◦ *Quoted* : Balas foto dengan ${prefix}wanted\n` + `└ ◦ *Function* : Membuat poster buronan (Wanted Dead or Alive)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Self* : ${prefix}wanted\n` + `│ ◦ *Mention* : ${prefix}wanted @user\n` + `└ ◦ *Custom URL* : ${prefix}wanted https://link-gambar.jpg\n\n` + `${footer}`;
+        const helpText =
+          `– *W A N T E D*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}wanted <url / @user>\n` +
+          `│ ◦ *Quoted* : Balas foto dengan ${prefix}wanted\n` +
+          `└ ◦ *Function* : Membuat poster buronan (Wanted Dead or Alive)\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Self* : ${prefix}wanted\n` +
+          `│ ◦ *Mention* : ${prefix}wanted @user\n` +
+          `└ ◦ *Custom URL* : ${prefix}wanted https://link-gambar.jpg\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -64,7 +70,10 @@ export default {
         targetImageUrl = urlMatch[0];
         targetName = "Custom URL";
       }
-      const hasMedia = ctx.isMedia || ctx.quoted?.isMedia || Boolean(ctx.msg?.imageMessage || ctx.quoted?.msg?.imageMessage);
+      const hasMedia =
+        ctx.isMedia ||
+        ctx.quoted?.isMedia ||
+        Boolean(ctx.msg?.imageMessage || ctx.quoted?.msg?.imageMessage);
       if (!targetImageUrl && hasMedia) {
         let buffer = null;
         if (typeof ctx.download === "function") {
@@ -94,21 +103,31 @@ export default {
         } catch {
           targetImageUrl = DEFAULT_AVATAR;
         }
-        targetName = typeof ctx.getName === "function" ? ctx.getName(targetJid) : targetJid.split("@")[0];
+        targetName =
+          typeof ctx.getName === "function" ? ctx.getName(targetJid) : targetJid.split("@")[0];
       }
       if (!targetImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat gambar\n` + `└ ◦ *Info* : Foto profil atau berkas media target tidak ditemukan.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal memuat gambar\n` +
+            `└ ◦ *Info* : Foto profil atau berkas media target tidak ditemukan.\n\n` +
+            `${footer}`
+        );
       }
-      const response = await axios.post(API_URL, {
-        imageUrl: targetImageUrl
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      const response = await axios.post(
+        API_URL,
+        {
+          imageUrl: targetImageUrl
         },
-        timeout: 6e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 6e4
+        }
+      );
       const resData = response.data;
       const resultUrl = resData?.result || resData?.url || resData?.data?.url;
       if (!resultUrl) {
@@ -121,29 +140,45 @@ export default {
       const posterBuffer = Buffer.from(posterRes.data);
       if (!posterBuffer || posterBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gambar kosong\n` + `└ ◦ *Info* : Server gagal menghasilkan gambar poster.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gambar kosong\n` +
+            `└ ◦ *Info* : Server gagal menghasilkan gambar poster.\n\n` +
+            `${footer}`
+        );
       }
-      const caption = `– *W A N T E D*\n\n` + `┌ ◦ *Target* : ${targetName}\n` + `│ ◦ *Bounty* : ฿ 1,500,000,000\n` + `└ ◦ *Status* : Dead or Alive\n\n` + `${footer}`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Salin Link Poster",
-          id: "copy_wanted_url",
-          copy_code: resultUrl
-        })
-      }];
+      const caption =
+        `– *W A N T E D*\n\n` +
+        `┌ ◦ *Target* : ${targetName}\n` +
+        `│ ◦ *Bounty* : ฿ 1,500,000,000\n` +
+        `└ ◦ *Status* : Dead or Alive\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Salin Link Poster",
+            id: "copy_wanted_url",
+            copy_code: resultUrl
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(caption, `${botName} • Wanted Maker`, buttons, {
           image: posterBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: posterBuffer,
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: posterBuffer,
+            caption: caption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -152,11 +187,19 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "wanted"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "wanted"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

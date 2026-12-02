@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 async function getFilteredGroupList(sock) {
   const dbGroups = app.db?.group || db?.group || {};
@@ -70,7 +68,9 @@ export default {
         seenGroupJids.add(currentChatId);
         const currentGroupData = groupList.find(g => g.jid === currentChatId);
         const currentName = currentGroupData?.subject || "Grup Saat Ini";
-        const currentMembers = currentGroupData?.memberCount ? `${currentGroupData.memberCount} Member` : "Aktif";
+        const currentMembers = currentGroupData?.memberCount
+          ? `${currentGroupData.memberCount} Member`
+          : "Aktif";
         const isCurBanned = Boolean(currentGroupData?.isBanned);
         if (isCurBanned) {
           bannedRows.push({
@@ -123,14 +123,23 @@ export default {
       }
       const totalGroupCount = groupList.length;
       const totalDisplayed = (sections[0]?.rows?.length || 0) + (sections[1]?.rows?.length || 0);
-      const bodyText = `–  *G R O U P - L I S T*\n\n` + `Berikut adalah daftar grup WhatsApp yang diikuti oleh bot saat ini.\n\n` + `┌  ◦  *Name* : ${botName}\n` + `│  ◦  *Total* : ${totalGroupCount} Group\n` + `│  ◦  *Active* : ${activeGroupList.length} Group\n` + `└  ◦  *Banned* : ${bannedGroupList.length} Group\n\n` + `Silakan klik tombol di bawah untuk melihat rincian grup.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📋 PILIH GRUP (${totalDisplayed})`,
-          sections: sections
-        })
-      }];
+      const bodyText =
+        `–  *G R O U P - L I S T*\n\n` +
+        `Berikut adalah daftar grup WhatsApp yang diikuti oleh bot saat ini.\n\n` +
+        `┌  ◦  *Name* : ${botName}\n` +
+        `│  ◦  *Total* : ${totalGroupCount} Group\n` +
+        `│  ◦  *Active* : ${activeGroupList.length} Group\n` +
+        `└  ◦  *Banned* : ${bannedGroupList.length} Group\n\n` +
+        `Silakan klik tombol di bawah untuk melihat rincian grup.`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📋 PILIH GRUP (${totalDisplayed})`,
+            sections: sections
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {

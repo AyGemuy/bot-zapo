@@ -1,18 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
-import {
-  writeExif
-} from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
+import { writeExif } from "../../lib/exif.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
   TIMEOUT: 35e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_STICKERS_PER_PACK: 30
 };
 
@@ -34,7 +29,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -69,33 +67,61 @@ export default {
   description: "Cari dan download Sticker Pack WhatsApp dari database Stickers.cloud",
   category: "Sticker",
   limit: true,
-  example: "stickercloud quby\n" + "stickercloud --slug chubbyquby\n" + "stickercloud spongebob --page 2\n" + "Reply chat dengan .stickercloud",
+  example:
+    "stickercloud quby\n" +
+    "stickercloud --slug chubbyquby\n" +
+    "stickercloud spongebob --page 2\n" +
+    "Reply chat dengan .stickercloud",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["stickercloud", "scloud", "stikercloud", "scpack", "stickerscloud"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["stickercloud", "scloud", "stikercloud", "scpack", "stickerscloud"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || ctx.quoted?.message?.conversation || ctx.quoted?.message?.extendedTextMessage?.text || ctx.quotedText || "").trim();
-      const {
-        flags,
-        cleanPrompt: initialPrompt
-      } = parseFlags(rawText);
+      const quotedText = (
+        ctx.quoted?.text ||
+        ctx.quoted?.caption ||
+        ctx.quoted?.body ||
+        ctx.quoted?.message?.conversation ||
+        ctx.quoted?.message?.extendedTextMessage?.text ||
+        ctx.quotedText ||
+        ""
+      ).trim();
+      const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const authorName = app.config?.author?.name || "StickerCloud";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query && !flags.slug) {
-        return ctx.reply(`☁️ *STICKERCLOUD PACK DOWNLOADER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 *Cari Pack Stiker:* \`${prefix}stickercloud <kata_kunci>\`\n` + `  👉 *Download 1 Pack Utuh:* \`${prefix}stickercloud --slug <nama-slug>\`\n` + `  👉 *Download Stiker by Index:* \`${prefix}stickercloud --slug <nama-slug> -i 1\`\n` + `  👉 *Cari via Reply Pesan:* Balas chat dengan \`${prefix}stickercloud\`\n\n` + `📌 *Contoh Perintah:*\n` + `• \`${prefix}stickercloud quby\`\n` + `• \`${prefix}stickercloud --slug chubbyquby\`\n` + `• \`${prefix}stickercloud pentol --page 2\``);
+        return ctx.reply(
+          `☁️ *STICKERCLOUD PACK DOWNLOADER*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 *Cari Pack Stiker:* \`${prefix}stickercloud <kata_kunci>\`\n` +
+            `  👉 *Download 1 Pack Utuh:* \`${prefix}stickercloud --slug <nama-slug>\`\n` +
+            `  👉 *Download Stiker by Index:* \`${prefix}stickercloud --slug <nama-slug> -i 1\`\n` +
+            `  👉 *Cari via Reply Pesan:* Balas chat dengan \`${prefix}stickercloud\`\n\n` +
+            `📌 *Contoh Perintah:*\n` +
+            `• \`${prefix}stickercloud quby\`\n` +
+            `• \`${prefix}stickercloud --slug chubbyquby\`\n` +
+            `• \`${prefix}stickercloud pentol --page 2\``
+        );
       }
       await ctx.react("⏳");
-      const targetSlug = flags.slug ? String(flags.slug) : !query.includes(" ") && !flags.page ? query : null;
-      if (flags.slug || targetSlug && flags.all) {
+      const targetSlug = flags.slug
+        ? String(flags.slug)
+        : !query.includes(" ") && !flags.page
+          ? query
+          : null;
+      if (flags.slug || (targetSlug && flags.all)) {
         const slugName = flags.slug ? String(flags.slug) : targetSlug;
         const data = await callStickerCloudApi("slug", {
           slug: slugName
@@ -122,18 +148,27 @@ export default {
             author: authorName,
             categories: ["✨"]
           };
-          const stickerBuf = await writeExif({
-            data: rawBuffer,
-            mimetype: "image/webp"
-          }, exif);
-          await sock.sendMessage(ctx.id, {
-            sticker: stickerBuf
-          }, {
-            quoted: quotedMsg
-          });
+          const stickerBuf = await writeExif(
+            {
+              data: rawBuffer,
+              mimetype: "image/webp"
+            },
+            exif
+          );
+          await sock.sendMessage(
+            ctx.id,
+            {
+              sticker: stickerBuf
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           return ctx.react("✅");
         }
-        ctx.reply(`⏳ Sedang mengunduh ${Math.min(stickersList.length, CONFIG.MAX_STICKERS_PER_PACK)} stiker dari pack *${pack.title}*...`);
+        ctx.reply(
+          `⏳ Sedang mengunduh ${Math.min(stickersList.length, CONFIG.MAX_STICKERS_PER_PACK)} stiker dari pack *${pack.title}*...`
+        );
         const downloadedStickers = [];
         const limitCount = Math.min(stickersList.length, CONFIG.MAX_STICKERS_PER_PACK);
         for (let i = 0; i < limitCount; i++) {
@@ -181,20 +216,31 @@ export default {
         id: `${prefix}stickercloud --slug ${p.slug}`,
         description: `Author: @${p.author?.username || "Anon"} | Animasi: ${p.animated ? "Ya" : "Tidak"}`
       }));
-      const bodyText = `☁️ *HASIL PENCARIAN STICKERCLOUD*\n\n` + `• *Kata Kunci:* \`${query}\`\n` + `• *Total Pack:* ${totalFound} Pack (Hal ${currentPage}/${lastPage})\n\n` + `_Pilih salah satu pack stiker di menu bawah untuk langsung mengunduh seluruh stiker ke WhatsApp:_`;
-      const bannerImage = packData[0]?.tray_src || packData[0]?.stickers?.[0]?.sticker_src || "https://files.catbox.moe/g2e6i5.jpg";
+      const bodyText =
+        `☁️ *HASIL PENCARIAN STICKERCLOUD*\n\n` +
+        `• *Kata Kunci:* \`${query}\`\n` +
+        `• *Total Pack:* ${totalFound} Pack (Hal ${currentPage}/${lastPage})\n\n` +
+        `_Pilih salah satu pack stiker di menu bawah untuk langsung mengunduh seluruh stiker ke WhatsApp:_`;
+      const bannerImage =
+        packData[0]?.tray_src ||
+        packData[0]?.stickers?.[0]?.sticker_src ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       if (typeof ctx.sendCta === "function") {
-        const listSections = [{
-          title: `📦 DAFTAR STICKER PACK`,
-          rows: actionRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📂 PILIH STICKER PACK`,
-            sections: listSections
-          })
-        }];
+        const listSections = [
+          {
+            title: `📦 DAFTAR STICKER PACK`,
+            rows: actionRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📂 PILIH STICKER PACK`,
+              sections: listSections
+            })
+          }
+        ];
         if (currentPage > 1) {
           buttons.push({
             name: "quick_reply",
@@ -231,7 +277,10 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }

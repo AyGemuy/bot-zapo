@@ -1,14 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -41,7 +40,8 @@ function saveDB() {
 function parseFlags(input = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
     let match;
     while ((match = flagRegex.exec(input)) !== null) {
       let key = match[1].toLowerCase();
@@ -52,7 +52,10 @@ function parseFlags(input = "") {
       if (["trend", "top", "popular"].includes(key)) key = "trending";
       if (["restart", "reset", "clear"].includes(key)) key = "reset";
       if (rawVal !== undefined) {
-        if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -77,9 +80,7 @@ function parseFlags(input = "") {
 }
 async function requestStoryChatAPI(payload = {}) {
   try {
-    const {
-      data
-    } = await axios.post(API_URL, payload, {
+    const { data } = await axios.post(API_URL, payload, {
       headers: {
         "Content-Type": "application/json",
         "User-Agent": CONFIG.USER_AGENT
@@ -135,10 +136,7 @@ export default {
   category: "AI",
   limit: true,
   example: "storychat halo atau storychat --trending atau reply bot untuk lanjut cerita",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -152,10 +150,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       if (!userText) return;
@@ -176,11 +184,13 @@ export default {
       const updatedMessages = res?.result?.messages || payload.messages;
       const characterDisplayName = sessionData.charName || "STORYTELLER";
       const bodyText = replyText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Cerita",
-        copy_code: replyText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Cerita",
+          copy_code: replyText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, `${characterDisplayName} • StoryChat AI`, buttons, {
@@ -188,18 +198,31 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(chatId, {
-          image: sessionData.avatarUrl ? {
-            url: sessionData.avatarUrl
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          chatId,
+          {
+            image: sessionData.avatarUrl
+              ? {
+                  url: sessionData.avatarUrl
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSession(chatId, newMsgId, sessionData.charId, sessionData.charName, updatedMessages, sessionData.avatarUrl);
+        recordSession(
+          chatId,
+          newMsgId,
+          sessionData.charId,
+          sessionData.charName,
+          updatedMessages,
+          sessionData.avatarUrl
+        );
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -227,14 +250,13 @@ export default {
         if (app.db.storychat[chatId]) {
           delete app.db.storychat[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi cerita StoryChat berhasil direset!* Alur cerita baru dapat dimulai.");
+          return ctx.reply(
+            "🧹 *Sesi cerita StoryChat berhasil direset!* Alur cerita baru dapat dimulai."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif StoryChat di obrolan ini.");
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (flags.trending || ["trending", "trend"].includes(rawText.toLowerCase())) {
         await ctx.react("🔥");
         const res = await requestStoryChatAPI({
@@ -257,18 +279,23 @@ export default {
             description: desc.slice(0, 60)
           };
         });
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔥 PILIH KARAKTER TRENDING",
-            sections: [{
-              title: "10 KARAKTER TERPOPULER SAAT INI",
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔥 PILIH KARAKTER TRENDING",
+              sections: [
+                {
+                  title: "10 KARAKTER TERPOPULER SAAT INI",
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const topChar = list[0];
-        const topBanner = topChar?.avatar_url || topChar?.avatarUrl || app.config?.media?.banner1 || null;
+        const topBanner =
+          topChar?.avatar_url || topChar?.avatarUrl || app.config?.media?.banner1 || null;
         const bodyText = `Hi ${userName}!\nBerikut adalah daftar karakter terpopuler di *StoryChat*.\n\nSilakan klik tombol *PILIH KARAKTER TRENDING* di bawah untuk langsung berinteraksi dengan karakter favoritmu:`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -291,10 +318,13 @@ export default {
         return;
       }
       if (flags.search || rawText.toLowerCase().startsWith("search ")) {
-        const querySearch = typeof flags.search === "string" ? flags.search : cleanPrompt.replace(/^search\s+/i, "");
+        const querySearch =
+          typeof flags.search === "string" ? flags.search : cleanPrompt.replace(/^search\s+/i, "");
         if (!querySearch) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan kata kunci pencarian karakter!\nContoh: \`${prefix}storychat --search demon\``);
+          return ctx.reply(
+            `❌ Masukkan kata kunci pencarian karakter!\nContoh: \`${prefix}storychat --search demon\``
+          );
         }
         await ctx.react("🔍");
         const res = await requestStoryChatAPI({
@@ -316,16 +346,20 @@ export default {
             description: desc.slice(0, 60)
           };
         });
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔍 PILIH HASIL PENCARIAN",
-            sections: [{
-              title: `HASIL UNTUK: "${querySearch.toUpperCase()}"`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔍 PILIH HASIL PENCARIAN",
+              sections: [
+                {
+                  title: `HASIL UNTUK: "${querySearch.toUpperCase()}"`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const bodyText = `Ditemukan *${charactersList.length}* karakter untuk pencarian \`${querySearch}\`.\nSilakan pilih salah satu dari menu di bawah:`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -399,40 +433,57 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
         throw new Error(res?.error || res?.result?.error || "Gagal memproses cerita StoryChat.");
       }
       const replyContent = (res?.result?.reply || "The scene unfolds in silence...").trim();
-      const updatedMessages = res?.result?.messages || [...currentMessages, {
-        role: "user",
-        content: promptUser
-      }, {
-        role: "assistant",
-        content: replyContent
-      }];
+      const updatedMessages = res?.result?.messages || [
+        ...currentMessages,
+        {
+          role: "user",
+          content: promptUser
+        },
+        {
+          role: "assistant",
+          content: replyContent
+        }
+      ];
       const bodyText = replyContent;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Teks Cerita",
-        copy_code: replyContent
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Teks Cerita",
+          copy_code: replyContent
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(chatId, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          chatId,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSession(chatId, sentMsgId, targetCharId, existingSession?.charName || "StoryChat Character", updatedMessages);
+        recordSession(
+          chatId,
+          sentMsgId,
+          targetCharId,
+          existingSession?.charName || "StoryChat Character",
+          updatedMessages
+        );
       }
       await ctx.react("✨");
     } catch (error) {
       console.error("[StoryChat Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.result?.error || error.message;
+      const errMsg =
+        error.response?.data?.error || error.response?.data?.result?.error || error.message;
       ctx.reply(`❌ Terjadi kendala pada StoryChat AI: ${errMsg}`);
     }
   }

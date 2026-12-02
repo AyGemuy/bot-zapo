@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "twitterdl",
   aliases: ["twitter", "twtdl", "twdl", "x", "xdl"],
@@ -43,7 +41,9 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
       if (videos.length > 0) {
         const videoObj = videos[0];
         topThumbnail = videoObj.thumbnail_url || topThumbnail;
-        const sortedUrls = (videoObj.video_urls || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+        const sortedUrls = (videoObj.video_urls || []).sort(
+          (a, b) => (b.bitrate || 0) - (a.bitrate || 0)
+        );
         topVideoUrl = sortedUrls[0]?.url;
         const videoRows = sortedUrls.map((v, i) => {
           const resMatch = v.url.match(/\/vid\/[^\/]+\/(\d+x\d+)\//);
@@ -92,20 +92,23 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
         })
       });
       if (topVideoUrl) {
-        buttons.push({
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📥 Direct Download Link",
-            url: topVideoUrl,
-            merchant_url: topVideoUrl
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Link Unduhan",
-            copy_code: topVideoUrl
-          })
-        });
+        buttons.push(
+          {
+            name: "cta_url",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📥 Direct Download Link",
+              url: topVideoUrl,
+              merchant_url: topVideoUrl
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Link Unduhan",
+              copy_code: topVideoUrl
+            })
+          }
+        );
       }
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -124,26 +127,34 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
 ┌  ◦  *Author* : @${author.screen_name || "Twitter"}
 └  ◦  *Status* : Downloaded`;
       if (topVideoUrl) {
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: topVideoUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: topVideoUrl
+            },
+            caption: mediaCaption
           },
-          caption: mediaCaption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (photos.length > 0) {
         for (const photo of photos) {
           const photoUrl = photo.url || photo;
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: photoUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: photoUrl
+              },
+              caption: mediaCaption
             },
-            caption: mediaCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("✅");

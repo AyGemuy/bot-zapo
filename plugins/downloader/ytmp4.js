@@ -1,11 +1,11 @@
 import fs from "fs";
 import path from "path";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function extractYtId(input = "") {
-  const match = input.match(/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([\w-]{6,})/);
+  const match = input.match(
+    /(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([\w-]{6,})/
+  );
   return match ? `https://www.youtube.com/watch?v=${match[2]}` : input;
 }
 async function pollYtFile(apiUrl) {
@@ -53,7 +53,9 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     const ytUrl = extractYtId(ctx.args[0]);
     if (!ytUrl.includes("youtube.com/")) {
-      return ctx.reply("❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be");
+      return ctx.reply(
+        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      );
     }
     let statusMsg = null;
     let mp4Path = null;
@@ -69,13 +71,16 @@ Silakan masukkan tautan video YouTube yang valid.
     };
     try {
       await upd("⏳ Sedang memproses video YouTube, mohon tunggu...");
-      const result = await pollYtFile(`https://youtubedl.siputzx.my.id/download?type=merge&url=${encodeURIComponent(ytUrl)}`);
+      const result = await pollYtFile(
+        `https://youtubedl.siputzx.my.id/download?type=merge&url=${encodeURIComponent(ytUrl)}`
+      );
       await upd("⬇️ Mengunduh dan menyiapkan berkas video...");
       const mp4Buf = await dlBuffer(result.fileUrl);
       const tmpDir = "./tmp/video";
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, {
-        recursive: true
-      });
+      if (!fs.existsSync(tmpDir))
+        fs.mkdirSync(tmpDir, {
+          recursive: true
+        });
       const time = Date.now();
       mp4Path = path.join(tmpDir, `video_${time}.mp4`);
       fs.writeFileSync(mp4Path, mp4Buf);
@@ -83,13 +88,17 @@ Silakan masukkan tautan video YouTube yang valid.
 
 ┌  ◦  *Title* : ${result.title || "YouTube Video"}
 └  ◦  *Link* : ${ytUrl}`;
-      await sock.sendMessage(ctx.id, {
-        video: mp4Buf,
-        mimetype: "video/mp4",
-        caption: caption
-      }, {
-        quoted: simpleQuoted(ctx)
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          video: mp4Buf,
+          mimetype: "video/mp4",
+          caption: caption
+        },
+        {
+          quoted: simpleQuoted(ctx)
+        }
+      );
       await upd("✅ Video berhasil dikirimkan!");
     } catch (e) {
       await upd(`❌ Gagal: ${e.message}`);

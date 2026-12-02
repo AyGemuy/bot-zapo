@@ -1,35 +1,37 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 const pendingOffers = new Map();
-const FOOD_MENU = [{
-  id: "sandal",
-  name: "Sandal Swallow Bekas",
-  cost: 10,
-  fill: 15,
-  desc: "Pakan hemat darurat • Kenyang +15%"
-}, {
-  id: "nasbung",
-  name: "Nasi Bungkus Karet Dua",
-  cost: 25,
-  fill: 35,
-  desc: "Penuh karbohidrat & lauk • Kenyang +35%"
-}, {
-  id: "seblak",
-  name: "Seblak Pedas Level 100",
-  cost: 40,
-  fill: 50,
-  desc: "Paling bikin melek • Kenyang +50%"
-}, {
-  id: "kobokan",
-  name: "Air Kobokan Warteg",
-  cost: 5,
-  fill: 10,
-  desc: "Penghilang dahaga kilat • Kenyang +10%"
-}];
+const FOOD_MENU = [
+  {
+    id: "sandal",
+    name: "Sandal Swallow Bekas",
+    cost: 10,
+    fill: 15,
+    desc: "Pakan hemat darurat • Kenyang +15%"
+  },
+  {
+    id: "nasbung",
+    name: "Nasi Bungkus Karet Dua",
+    cost: 25,
+    fill: 35,
+    desc: "Penuh karbohidrat & lauk • Kenyang +35%"
+  },
+  {
+    id: "seblak",
+    name: "Seblak Pedas Level 100",
+    cost: 40,
+    fill: 50,
+    desc: "Paling bikin melek • Kenyang +50%"
+  },
+  {
+    id: "kobokan",
+    name: "Air Kobokan Warteg",
+    cost: 5,
+    fill: 10,
+    desc: "Penghilang dahaga kilat • Kenyang +10%"
+  }
+];
 
 function initDB(jid = null) {
   if (!app.db) app.db = {};
@@ -63,14 +65,22 @@ function getUserExp(jid) {
 }
 export default {
   name: "adopsi",
-  aliases: ["babu", "pelihara", "kasihmakan", "gigit", "suruhkerja", "kabur", "cekpeliharaan", "terimababu", "tolakbabu"],
-  description: "Fitur adopsi teman jadi babu/peliharaan interaktif di grup (Full DB & Interactive CTA)",
+  aliases: [
+    "babu",
+    "pelihara",
+    "kasihmakan",
+    "gigit",
+    "suruhkerja",
+    "kabur",
+    "cekpeliharaan",
+    "terimababu",
+    "tolakbabu"
+  ],
+  description:
+    "Fitur adopsi teman jadi babu/peliharaan interaktif di grup (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -79,11 +89,17 @@ export default {
       initDB(senderJid);
       const petData = app.db.pets[senderJid];
       if (!petData || petData.groupId !== chatId) return;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (!text) return;
       if (petData.hunger <= 15) {
         if (typeof ctx?.react === "function") await ctx.react("💀");
-        if (Math.random() < .2) {
+        if (Math.random() < 0.2) {
           const starveText = `–  *S T A R V I N G*
 
 Peliharaan @${senderJid.split("@")[0]} lemas kelaparan!
@@ -116,15 +132,20 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Pet Care ✦`,
@@ -143,15 +164,23 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
-      if ((command === "adopsi" || command === "babu") && (!ctx.args || ctx.args.length === 0) && mentioned.length === 0) {
+      if (
+        (command === "adopsi" || command === "babu") &&
+        (!ctx.args || ctx.args.length === 0) &&
+        mentioned.length === 0
+      ) {
         let isOwner = false;
         let petTarget = null;
         for (const [pJid, data] of Object.entries(app.db.pets)) {
@@ -164,7 +193,8 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
         const isPet = Boolean(app.db.pets[senderJid]);
         let statusText = "Warga Bebas";
         if (isOwner) statusText = `Majikan dari @${petTarget.split("@")[0]}`;
-        if (isPet) statusText = `Babu peliharaan dari @${app.db.pets[senderJid].ownerJid.split("@")[0]}`;
+        if (isPet)
+          statusText = `Babu peliharaan dari @${app.db.pets[senderJid].ownerJid.split("@")[0]}`;
         const body = `Hi ${userName}!
 Simulasi babu dan peliharaan interaktif grup.
 
@@ -175,46 +205,59 @@ Simulasi babu dan peliharaan interaktif grup.
 └  ◦  *Action* : Ketik ${prefix}adopsi @user untuk mengadopsi
 
 Pilih tindakan yang ingin Anda lakukan melalui menu di bawah.`;
-        const sections = [{
-          title: "👑 MENU MAJIKAN",
-          rows: [{
-            title: "📋 Cek Status Peliharaan",
-            id: `${prefix}cekpeliharaan`,
-            description: "Periksa level lapar & loyalitas peliharaan"
-          }, {
-            title: "🍖 Beri Makan Peliharaan",
-            id: `${prefix}kasihmakan`,
-            description: "Pilih menu pakan agar peliharaan kenyang"
-          }, {
-            title: "🧹 Perintahkan Kerja Bakti",
-            id: `${prefix}suruhkerja`,
-            description: "Suruh babu membersihkan grup demi setoran EXP"
-          }]
-        }, {
-          title: "🐾 MENU BABU / PELIHARAAN",
-          rows: [{
-            title: "🦷 Gigit Majikan",
-            id: `${prefix}gigit`,
-            description: "Berontak & coba curi 40 EXP dari majikanmu"
-          }, {
-            title: "🏃‍♂️ Kabur dari Kandang",
-            id: `${prefix}kabur`,
-            description: "Melarikan diri untuk menjadi orang merdeka kembali"
-          }]
-        }];
-        const helpButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🐾 MENU BABU & MAJIKAN",
-            sections: sections
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Cek Status Peliharaan",
-            id: `${prefix}cekpeliharaan`
-          })
-        }];
+        const sections = [
+          {
+            title: "👑 MENU MAJIKAN",
+            rows: [
+              {
+                title: "📋 Cek Status Peliharaan",
+                id: `${prefix}cekpeliharaan`,
+                description: "Periksa level lapar & loyalitas peliharaan"
+              },
+              {
+                title: "🍖 Beri Makan Peliharaan",
+                id: `${prefix}kasihmakan`,
+                description: "Pilih menu pakan agar peliharaan kenyang"
+              },
+              {
+                title: "🧹 Perintahkan Kerja Bakti",
+                id: `${prefix}suruhkerja`,
+                description: "Suruh babu membersihkan grup demi setoran EXP"
+              }
+            ]
+          },
+          {
+            title: "🐾 MENU BABU / PELIHARAAN",
+            rows: [
+              {
+                title: "🦷 Gigit Majikan",
+                id: `${prefix}gigit`,
+                description: "Berontak & coba curi 40 EXP dari majikanmu"
+              },
+              {
+                title: "🏃‍♂️ Kabur dari Kandang",
+                id: `${prefix}kabur`,
+                description: "Melarikan diri untuk menjadi orang merdeka kembali"
+              }
+            ]
+          }
+        ];
+        const helpButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🐾 MENU BABU & MAJIKAN",
+              sections: sections
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Cek Status Peliharaan",
+              id: `${prefix}cekpeliharaan`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, helpButtons, {
           mentions: [petTarget, app.db.pets[senderJid]?.ownerJid].filter(Boolean),
           title: `✦ Menu Adopsi & Babu ✦`,
@@ -236,9 +279,12 @@ Silakan tag teman yang ingin Anda jadikan babu/peliharaan.
         }
         if (app.db.pets[target]) {
           const owner = app.db.pets[target].ownerJid;
-          return ctx.reply(`❌ Target sudah menjadi peliharaan resmi dari @${owner.split("@")[0]}.`, {
-            mentions: [owner]
-          });
+          return ctx.reply(
+            `❌ Target sudah menjadi peliharaan resmi dari @${owner.split("@")[0]}.`,
+            {
+              mentions: [owner]
+            }
+          );
         }
         if (pendingOffers.has(target)) {
           return ctx.reply("⏳ Sedang ada kontrak adopsi lain yang ditujukan padanya.");
@@ -272,19 +318,22 @@ Proposal kontrak adopsi resmi diajukan.
 └  ◦  *Timeout* : 60s
 
 Pilihan di bawah khusus ditujukan untuk @${target.split("@")[0]}.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Terima Kontrak",
-            id: `${prefix}terimababu`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🖕 Tolak Kontrak",
-            id: `${prefix}tolakbabu`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Terima Kontrak",
+              id: `${prefix}terimababu`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🖕 Tolak Kontrak",
+              id: `${prefix}tolakbabu`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, target],
           title: `✦ Proposal Adopsi ✦`
@@ -330,19 +379,22 @@ Kontrak adopsi resmi disahkan kedua belah pihak.
 └  ◦  *Loyalty* : 50%
 
 Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🍖 Beri Makan",
-            id: `${prefix}kasihmakan`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧹 Perintahkan Kerja",
-            id: `${prefix}suruhkerja`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🍖 Beri Makan",
+              id: `${prefix}kasihmakan`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🧹 Perintahkan Kerja",
+              id: `${prefix}suruhkerja`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [offer.ownerJid, senderJid],
           title: `✦ Resmi Diadopsi ✦`
@@ -388,7 +440,9 @@ Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
           if (app.db.pets[senderJid]) {
             return ctx.reply("❌ Anda berstatus sebagai peliharaan. Minta makan ke majikanmu!");
           }
-          return ctx.reply(`❌ Anda belum memiliki peliharaan di grup ini. Ketik *${prefix}adopsi @user* terlebih dahulu.`);
+          return ctx.reply(
+            `❌ Anda belum memiliki peliharaan di grup ini. Ketik *${prefix}adopsi @user* terlebih dahulu.`
+          );
         }
         const petData = app.db.pets[targetPetJid];
         const foodArg = (ctx.args?.[0] || "").toLowerCase();
@@ -407,22 +461,27 @@ Pilih menu makanan melalui menu di bawah.`;
             id: `${prefix}kasihmakan ${f.id}`,
             description: `Biaya: ${f.cost} EXP • ${f.desc}`
           }));
-          const foodButtons = [{
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "🍖 PILIH PAKAN PELIHARAAN",
-              sections: [{
-                title: "DAFTAR PAKAN TERSEDIA",
-                rows: foodRows
-              }]
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📋 Cek Status",
-              id: `${prefix}cekpeliharaan`
-            })
-          }];
+          const foodButtons = [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "🍖 PILIH PAKAN PELIHARAAN",
+                sections: [
+                  {
+                    title: "DAFTAR PAKAN TERSEDIA",
+                    rows: foodRows
+                  }
+                ]
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "📋 Cek Status",
+                id: `${prefix}cekpeliharaan`
+              })
+            }
+          ];
           return await sendInteractive(foodBody, botFooter, foodButtons, {
             mentions: [targetPetJid],
             title: `✦ Warung Pakan Babu ✦`,
@@ -455,19 +514,22 @@ Peliharaan berhasil diberi makan sepiring *${chosenFood.name}*.
 └  ◦  *Loyalty* : +5% (${petData.loyalty}%)
 
 Kedua belah pihak mendapatkan bonus EXP interaksi.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧹 Perintahkan Kerja",
-            id: `${prefix}suruhkerja`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🍖 Beri Makan Lagi",
-            id: `${prefix}kasihmakan`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🧹 Perintahkan Kerja",
+              id: `${prefix}suruhkerja`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🍖 Beri Makan Lagi",
+              id: `${prefix}kasihmakan`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, targetPetJid],
           title: `✦ Makan Siang Babu ✦`
@@ -483,15 +545,20 @@ Kedua belah pihak mendapatkan bonus EXP interaksi.`;
         }
         if (!targetPetJid) {
           if (app.db.pets[senderJid]) {
-            return ctx.reply("❌ Anda adalah peliharaan. Hanya majikan yang berhak memerintah kerja!");
+            return ctx.reply(
+              "❌ Anda adalah peliharaan. Hanya majikan yang berhak memerintah kerja!"
+            );
           }
           return ctx.reply("❌ Anda belum memiliki peliharaan untuk diperintah kerja.");
         }
         const petData = app.db.pets[targetPetJid];
         if (petData.hunger < 25) {
-          return ctx.reply(`❌ Peliharaan @${targetPetJid.split("@")[0]} sedang kelaparan berat (${petData.hunger}%).\nBeri makan dulu (*${prefix}kasihmakan*) sebelum disuruh kerja.`, {
-            mentions: [targetPetJid]
-          });
+          return ctx.reply(
+            `❌ Peliharaan @${targetPetJid.split("@")[0]} sedang kelaparan berat (${petData.hunger}%).\nBeri makan dulu (*${prefix}kasihmakan*) sebelum disuruh kerja.`,
+            {
+              mentions: [targetPetJid]
+            }
+          );
         }
         petData.hunger = Math.max(0, petData.hunger - 20);
         saveDB();
@@ -505,19 +572,22 @@ Peliharaan berhasil diperintahkan kerja bakti membersihkan grup.
 ┌  ◦  *Owner* : @${senderNum} (+${earnedExp} EXP)
 │  ◦  *Pet* : @${targetPetJid.split("@")[0]} (+${Math.floor(earnedExp / 2)} EXP)
 └  ◦  *Hunger* : -20% (${petData.hunger}%)`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🍖 Beri Makan",
-            id: `${prefix}kasihmakan`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Cek Status",
-            id: `${prefix}cekpeliharaan`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🍖 Beri Makan",
+              id: `${prefix}kasihmakan`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Cek Status",
+              id: `${prefix}cekpeliharaan`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, targetPetJid],
           title: `✦ Kerja Bakti Selesai ✦`
@@ -529,7 +599,7 @@ Peliharaan berhasil diperintahkan kerja bakti membersihkan grup.
         }
         const petData = app.db.pets[senderJid];
         const ownerJid = petData.ownerJid;
-        const isSuccess = Math.random() < .5;
+        const isSuccess = Math.random() < 0.5;
         if (isSuccess) {
           addExp(ownerJid, -40);
           addExp(senderJid, 40);
@@ -568,13 +638,15 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
         const body = `–  *E S C A P E*
 
 @${senderNum} berhasil melarikan diri dari majikan @${ownerJid.split("@")[0]} dan kembali merdeka.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🐕 Adopsi Lagi",
-            id: `${prefix}adopsi @${senderNum}`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🐕 Adopsi Lagi",
+              id: `${prefix}adopsi @${senderNum}`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, ownerJid],
           title: `✦ Peliharaan Kabur ✦`
@@ -597,7 +669,9 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
           petData = app.db.pets[senderJid];
         }
         if (!petData) {
-          return ctx.reply(`❌ Anda belum terdaftar sebagai majikan maupun peliharaan. Ketik *${prefix}adopsi @user*.`);
+          return ctx.reply(
+            `❌ Anda belum terdaftar sebagai majikan maupun peliharaan. Ketik *${prefix}adopsi @user*.`
+          );
         }
         const body = `–  *P E T  S T A T U S*
 
@@ -608,31 +682,39 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
 └  ◦  *Loyalty* : ${petData.loyalty}%
 
 Peliharaan kelaparan (< 15%) akan lemas di obrolan grup.`;
-        const buttons = isOwner ? [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🍖 Beri Makan",
-            id: `${prefix}kasihmakan`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🧹 Suruh Kerja",
-            id: `${prefix}suruhkerja`
-          })
-        }] : [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🦷 Gigit Majikan",
-            id: `${prefix}gigit`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏃 Kabur",
-            id: `${prefix}kabur`
-          })
-        }];
+        const buttons = isOwner
+          ? [
+              {
+                name: "quick_reply",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "🍖 Beri Makan",
+                  id: `${prefix}kasihmakan`
+                })
+              },
+              {
+                name: "quick_reply",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "🧹 Suruh Kerja",
+                  id: `${prefix}suruhkerja`
+                })
+              }
+            ]
+          : [
+              {
+                name: "quick_reply",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "🦷 Gigit Majikan",
+                  id: `${prefix}gigit`
+                })
+              },
+              {
+                name: "quick_reply",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "🏃 Kabur",
+                  id: `${prefix}kabur`
+                })
+              }
+            ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [petData.ownerJid, petTarget],
           title: `✦ Status Peliharaan ✦`

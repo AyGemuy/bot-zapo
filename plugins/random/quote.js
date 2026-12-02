@@ -2,13 +2,9 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
-import {
-  fileURLToPath
-} from "url";
+import { fileURLToPath } from "url";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/quotes-html");
@@ -17,7 +13,8 @@ const ITEMS_PER_PAGE = 7;
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/quotes`,
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   CATEGORIES: {
     bacot: {
       name: "Bacot / Savage",
@@ -97,7 +94,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -140,18 +140,16 @@ async function fetchQuote(category) {
 
 function listQuoteTemplates() {
   try {
-    return fs.readdirSync(TEMPLATE_DIR).filter(f => f.endsWith(".html")).map(f => f.replace(/\.html$/i, ""));
+    return fs
+      .readdirSync(TEMPLATE_DIR)
+      .filter(f => f.endsWith(".html"))
+      .map(f => f.replace(/\.html$/i, ""));
   } catch {
     return [DEFAULT_THEME];
   }
 }
 
-function loadAndInjectTemplate(themeName, {
-  quote,
-  category,
-  emoji,
-  botName
-}) {
+function loadAndInjectTemplate(themeName, { quote, category, emoji, botName }) {
   const safeName = String(themeName || DEFAULT_THEME).replace(/[^a-z0-9_-]/gi, "");
   let filePath = path.join(TEMPLATE_DIR, `${safeName}.html`);
   if (!fs.existsSync(filePath)) {
@@ -170,7 +168,17 @@ function loadAndInjectTemplate(themeName, {
 const renderHtmlToImage = html => renderHtml(html);
 export default {
   name: "quotes",
-  aliases: ["quote", "katabijak", "bucin", "katabacot", "pakboy", "galau", "sadboy", "sindiran", "katailham"],
+  aliases: [
+    "quote",
+    "katabijak",
+    "bucin",
+    "katabacot",
+    "pakboy",
+    "galau",
+    "sadboy",
+    "sindiran",
+    "katailham"
+  ],
   description: "Quotes aesthetic dengan banner HTML2IMG & pilihan tema trending dari database/list",
   category: "Quotes",
   limit: true,
@@ -184,16 +192,24 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        const allAliases = ["quotes", "quote", "katabijak", "bucin", "katabacot", "pakboy", "galau", "sadboy", "sindiran", "katailham"];
+        const allAliases = [
+          "quotes",
+          "quote",
+          "katabijak",
+          "bucin",
+          "katabacot",
+          "pakboy",
+          "galau",
+          "sadboy",
+          "sindiran",
+          "katailham"
+        ];
         if (allAliases.some(a => firstWord.endsWith(a))) {
           rawText = raw.slice(firstWord.length).trim();
           commandUsed = firstWord.replace(/^[./!#]/, "");
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Neoxr Bot";
       const botFooter = app.config?.footer || `${botName} • Daily Quotes`;
@@ -202,7 +218,9 @@ export default {
         if (app.db.quotesHtml[chatId]) {
           delete app.db.quotesHtml[chatId];
           saveDB();
-          return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n🧹 *Tema quotes berhasil direset ke mode acak/default!*`);
+          return ctx.reply(
+            `–  *Q U O T E S  -  T E M A*\n\n🧹 *Tema quotes berhasil direset ke mode acak/default!*`
+          );
         }
         return ctx.reply("ℹ️ Belum ada pengaturan tema kustom pada obrolan ini.");
       }
@@ -210,23 +228,42 @@ export default {
         const chosen = String(flags.settheme).toLowerCase().trim();
         const available = listQuoteTemplates();
         if (!available.includes(chosen)) {
-          return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n` + `❌ Tema *"${chosen}"* tidak ditemukan di folder template!\n\n` + `_Ketik \`${prefix}quotes --list\` untuk melihat daftar tema yang tersedia._`);
+          return ctx.reply(
+            `–  *Q U O T E S  -  T E M A*\n\n` +
+              `❌ Tema *"${chosen}"* tidak ditemukan di folder template!\n\n` +
+              `_Ketik \`${prefix}quotes --list\` untuk melihat daftar tema yang tersedia._`
+          );
         }
         if (!app.db.quotesHtml[chatId]) app.db.quotesHtml[chatId] = {};
         app.db.quotesHtml[chatId].theme = chosen;
         app.db.quotesHtml[chatId].updatedAt = Date.now();
         saveDB();
         if (typeof ctx.react === "function") await ctx.react("✅");
-        return ctx.reply(`–  *Q U O T E S  -  T E M A*\n\n` + `┌  ◦  *Status* : Berhasil Disetel\n` + `├  ◦  *Tema Aktif* : ${chosen.toUpperCase()}\n` + `└  ◦  *File* : \`${chosen}.html\`\n\n` + `_Tema ini akan selalu digunakan untuk banner quotes Anda. Ketik \`${prefix}quotes\` untuk mencoba!_`);
+        return ctx.reply(
+          `–  *Q U O T E S  -  T E M A*\n\n` +
+            `┌  ◦  *Status* : Berhasil Disetel\n` +
+            `├  ◦  *Tema Aktif* : ${chosen.toUpperCase()}\n` +
+            `└  ◦  *File* : \`${chosen}.html\`\n\n` +
+            `_Tema ini akan selalu digunakan untuk banner quotes Anda. Ketik \`${prefix}quotes\` untuk mencoba!_`
+        );
       }
-      if (flags.list || flags.page || ["--list", "list", "daftartema"].includes(rawText.toLowerCase())) {
+      if (
+        flags.list ||
+        flags.page ||
+        ["--list", "list", "daftartema"].includes(rawText.toLowerCase())
+      ) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const allTemplates = listQuoteTemplates();
         if (!allTemplates.length) {
           return ctx.reply(`❌ Tidak ada file template .html di dalam folder lib/quotes-html/`);
         }
         let searchQuery = flags.search || "";
-        if (!searchQuery && !flags.page && cleanPrompt && !/^(?:hal|page|\d+)$/i.test(cleanPrompt)) {
+        if (
+          !searchQuery &&
+          !flags.page &&
+          cleanPrompt &&
+          !/^(?:hal|page|\d+)$/i.test(cleanPrompt)
+        ) {
           searchQuery = cleanPrompt;
         }
         let matched = allTemplates;
@@ -251,16 +288,20 @@ export default {
         let baseCmd = `${prefix}quotes`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const listButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TEMA BANNER (${pageItems.length})`,
-            sections: [{
-              title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const listButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TEMA BANNER (${pageItems.length})`,
+              sections: [
+                {
+                  title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           listButtons.push({
             name: "quick_reply",
@@ -280,7 +321,12 @@ export default {
           });
         }
         const currentActiveTheme = app.db.quotesHtml[chatId]?.theme || "Acak / Random";
-        const bodyText = `–  *Q U O T E S  -  T E M A  L I S T*\n\n` + `┌  ◦  *Tema Aktif Saat Ini* : ${currentActiveTheme.toUpperCase()}\n` + `├  ◦  *Total Template* : ${matched.length} Desain\n` + `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` + `_Pilih salah satu tema dari daftar menu di bawah untuk menyetelnya sebagai banner bawaan:_`;
+        const bodyText =
+          `–  *Q U O T E S  -  T E M A  L I S T*\n\n` +
+          `┌  ◦  *Tema Aktif Saat Ini* : ${currentActiveTheme.toUpperCase()}\n` +
+          `├  ◦  *Total Template* : ${matched.length} Desain\n` +
+          `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` +
+          `_Pilih salah satu tema dari daftar menu di bawah untuk menyetelnya sebagai banner bawaan:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -295,7 +341,8 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, listButtons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
+          let fallback =
+            `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
           if (totalPages > 1) {
             fallback += `\n\n_Pindah Halaman: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           }
@@ -304,7 +351,8 @@ export default {
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
-      let selectedCategory = resolveCategory(flags.type) || resolveCategory(cleanPrompt) || resolveCategory(commandUsed);
+      let selectedCategory =
+        resolveCategory(flags.type) || resolveCategory(cleanPrompt) || resolveCategory(commandUsed);
       if (!selectedCategory || flags.random) {
         const categoryKeys = Object.keys(CONFIG.CATEGORIES);
         selectedCategory = categoryKeys[Math.floor(Math.random() * categoryKeys.length)];
@@ -320,7 +368,8 @@ export default {
       const savedTheme = app.db.quotesHtml[chatId]?.theme;
       let chosenTheme = flags.theme?.toLowerCase() || savedTheme;
       if (!chosenTheme || !availableThemes.includes(chosenTheme)) {
-        chosenTheme = availableThemes[Math.floor(Math.random() * availableThemes.length)] || DEFAULT_THEME;
+        chosenTheme =
+          availableThemes[Math.floor(Math.random() * availableThemes.length)] || DEFAULT_THEME;
       }
       const htmlContent = loadAndInjectTemplate(chosenTheme, {
         quote: quoteText.trim(),
@@ -340,28 +389,34 @@ export default {
         id: `${prefix}quotes ${key}`,
         description: data.desc
       }));
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: `🔄 Quotes ${catInfo.name} Lagi`,
-          id: `${prefix}quotes ${selectedCategory}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎨 Ganti / Pilih Tema",
-          id: `${prefix}quotes --list`
-        })
-      }, {
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH KATEGORI QUOTES",
-          sections: [{
-            title: "DAFTAR KATEGORI QUOTES",
-            rows: categoryRows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: `🔄 Quotes ${catInfo.name} Lagi`,
+            id: `${prefix}quotes ${selectedCategory}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎨 Ganti / Pilih Tema",
+            id: `${prefix}quotes --list`
+          })
+        },
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH KATEGORI QUOTES",
+            sections: [
+              {
+                title: "DAFTAR KATEGORI QUOTES",
+                rows: categoryRows
+              }
+            ]
+          })
+        }
+      ];
       const options = {
         image: bannerBuffer || app.config?.media?.banner1 || null,
         params: {
@@ -380,18 +435,26 @@ export default {
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(formattedText, botFooter, buttons, options);
       } else if (bannerBuffer) {
-        await sock.sendMessage(ctx.id, {
-          image: bannerBuffer,
-          caption: formattedText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: bannerBuffer,
+            caption: formattedText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: formattedText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: formattedText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✨");
     } catch (error) {

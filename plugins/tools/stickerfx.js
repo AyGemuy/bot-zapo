@@ -1,10 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  writeExif
-} from "../../lib/exif.js";
-import {
-  downloadMediaNode
-} from "../../core/serialize.js";
+import { writeExif } from "../../lib/exif.js";
+import { downloadMediaNode } from "../../core/serialize.js";
 app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
   circle: {
@@ -79,10 +75,13 @@ function resolveEffectKey(input = "") {
   if (clean.includes("circle") || clean.includes("bulat")) return "circle";
   if (clean.includes("nobg") || clean.includes("remove") || clean.includes("hapus")) return "nobg";
   if (clean.includes("blur") || clean.includes("buram")) return "blur";
-  if (clean.includes("sepia") || clean.includes("vintage") || clean.includes("klasik")) return "sepia";
-  if (clean.includes("invert") || clean.includes("negative") || clean.includes("klise")) return "invert";
+  if (clean.includes("sepia") || clean.includes("vintage") || clean.includes("klasik"))
+    return "sepia";
+  if (clean.includes("invert") || clean.includes("negative") || clean.includes("klise"))
+    return "invert";
   if (clean.includes("fast") || clean.includes("cepat") || clean.includes("2x")) return "fast";
-  if (clean.includes("reverse") || clean.includes("balik") || clean.includes("putar")) return "reverse";
+  if (clean.includes("reverse") || clean.includes("balik") || clean.includes("putar"))
+    return "reverse";
   return null;
 }
 export default {
@@ -90,11 +89,7 @@ export default {
   aliases: ["stikerefek", "editstiker"],
   description: "Pembuat Stiker dengan Filter Eksklusif via lib/exif Engine",
   category: "Tools",
-  execute: async (sock, ctx, msg, {
-    args,
-    prefix,
-    query
-  }) => {
+  execute: async (sock, ctx, msg, { args, prefix, query }) => {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
@@ -102,9 +97,13 @@ export default {
     let effectKey = resolveEffectKey(rawEffectInput);
     let mediaTarget = null;
     let mime = "";
-    const candidateNodes = [ctx.quoted?.msg || ctx.quoted, ctx.quoted?.quoted?.msg || ctx.quoted?.quoted, ctx.msg || ctx].filter(Boolean);
+    const candidateNodes = [
+      ctx.quoted?.msg || ctx.quoted,
+      ctx.quoted?.quoted?.msg || ctx.quoted?.quoted,
+      ctx.msg || ctx
+    ].filter(Boolean);
     for (const node of candidateNodes) {
-      const candidateMime = node.mimetype || node.msg && node.msg.mimetype || "";
+      const candidateMime = node.mimetype || (node.msg && node.msg.mimetype) || "";
       if (/image|video|webp/.test(candidateMime)) {
         mediaTarget = node;
         mime = candidateMime;
@@ -114,7 +113,15 @@ export default {
     const cachedSession = app.sessions.stickerFx.get(sessionKey);
     const hasValidSession = cachedSession && Date.now() - cachedSession.time < 5 * 60 * 1e3;
     if (!mediaTarget && !hasValidSession) {
-      const helpText = `– *S T I C K E R  F X*\n\n` + `┌ ◦ *Usage* : ${prefix}stickerfx <filter>\n` + `│ ◦ *Quoted* : Balas foto/video/stiker dengan ${prefix}stickerfx\n` + `└ ◦ *Function* : Memberikan efek visual khusus pada stiker WhatsApp\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Menu* : Balas media dengan ${prefix}stickerfx\n` + `└ ◦ *Direct* : ${prefix}stickerfx pixel (sambil balas media)\n\n` + `${footer}`;
+      const helpText =
+        `– *S T I C K E R  F X*\n\n` +
+        `┌ ◦ *Usage* : ${prefix}stickerfx <filter>\n` +
+        `│ ◦ *Quoted* : Balas foto/video/stiker dengan ${prefix}stickerfx\n` +
+        `└ ◦ *Function* : Memberikan efek visual khusus pada stiker WhatsApp\n\n` +
+        `– *E X A M P L E*\n\n` +
+        `┌ ◦ *Menu* : Balas media dengan ${prefix}stickerfx\n` +
+        `└ ◦ *Direct* : ${prefix}stickerfx pixel (sambil balas media)\n\n` +
+        `${footer}`;
       return await ctx.reply(helpText);
     }
     if (!effectKey || !STICKER_EFFECTS[effectKey]) {
@@ -122,7 +129,12 @@ export default {
       const downloadedBuffer = await downloadMediaNode(mediaTarget);
       if (!downloadedBuffer) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal mengunduh media\n` + `└ ◦ *Info* : File media tidak dapat diproses dari WhatsApp.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal mengunduh media\n` +
+            `└ ◦ *Info* : File media tidak dapat diproses dari WhatsApp.\n\n` +
+            `${footer}`
+        );
       }
       app.sessions.stickerFx.set(sessionKey, {
         buffer: downloadedBuffer,
@@ -135,18 +147,27 @@ export default {
         description: val.desc,
         id: `${prefix}stickerfx ${key}`
       }));
-      const bodyText = `– *S T I C K E R  F X  -  S T U D I O*\n\n` + `┌ ◦ *Status* : Media Berhasil Diunduh\n` + `│ ◦ *Format* : ${mime}\n` + `└ ◦ *Action* : Pilih efek visual stiker pada tombol di bawah\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "PILIH FILTER STIKER",
-          sections: [{
-            title: "PRESET EFEK VISUAL",
-            rows: rows
-          }],
-          has_multiple_buttons: true
-        })
-      }];
+      const bodyText =
+        `– *S T I C K E R  F X  -  S T U D I O*\n\n` +
+        `┌ ◦ *Status* : Media Berhasil Diunduh\n` +
+        `│ ◦ *Format* : ${mime}\n` +
+        `└ ◦ *Action* : Pilih efek visual stiker pada tombol di bawah\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "PILIH FILTER STIKER",
+            sections: [
+              {
+                title: "PRESET EFEK VISUAL",
+                rows: rows
+              }
+            ],
+            has_multiple_buttons: true
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         return await ctx.sendCta(bodyText, `${botName} • EXIF Studio`, buttons, {
           quoted: msg
@@ -156,32 +177,52 @@ export default {
     }
     await ctx.react("⏳");
     const selected = STICKER_EFFECTS[effectKey];
-    const finalBuffer = hasValidSession ? cachedSession.buffer : await downloadMediaNode(mediaTarget);
+    const finalBuffer = hasValidSession
+      ? cachedSession.buffer
+      : await downloadMediaNode(mediaTarget);
     const finalMime = hasValidSession ? cachedSession.mime : mime;
     if (!finalBuffer) {
       await ctx.react("❌");
-      return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Buffer media kedaluwarsa\n` + `└ ◦ *Action* : Silakan balas ulang media dengan perintah.\n\n` + `${footer}`);
+      return ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Status* : Buffer media kedaluwarsa\n` +
+          `└ ◦ *Action* : Silakan balas ulang media dengan perintah.\n\n` +
+          `${footer}`
+      );
     }
     try {
       const metadata = {
         packname: app.config?.packname || "Wudysoft",
         author: app.config?.author || botName
       };
-      const stickerBuffer = await writeExif({
-        data: finalBuffer,
-        mimetype: finalMime
-      }, metadata, selected.opts);
+      const stickerBuffer = await writeExif(
+        {
+          data: finalBuffer,
+          mimetype: finalMime
+        },
+        metadata,
+        selected.opts
+      );
       await ctx.react("✅");
-      await sock.sendMessage(ctx.id, {
-        sticker: stickerBuffer
-      }, {
-        quoted: msg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          sticker: stickerBuffer
+        },
+        {
+          quoted: msg
+        }
+      );
       app.sessions.stickerFx.delete(sessionKey);
     } catch (err) {
       console.error("[STICKER FX ERROR]:", err);
       await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Gagal memproses efek stiker pada media ini.\n` + `└ ◦ *Command* : ${ctx.command || "stickerfx"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : Gagal memproses efek stiker pada media ini.\n` +
+          `└ ◦ *Command* : ${ctx.command || "stickerfx"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

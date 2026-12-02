@@ -1,12 +1,7 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
-import {
-  badwordList
-} from "../../lib/badword.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { badwordList } from "../../lib/badword.js";
 const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
 
@@ -46,8 +41,8 @@ function addExp(jid, amount) {
 
 function createLoveBar(current, max = 100, length = 8) {
   const safeCurrent = Math.max(0, current);
-  const percentage = Math.min(100, Math.round(safeCurrent / max * 100));
-  const filled = Math.round(percentage / 100 * length);
+  const percentage = Math.min(100, Math.round((safeCurrent / max) * 100));
+  const filled = Math.round((percentage / 100) * length);
   const empty = length - filled;
   const bar = "❤️".repeat(filled) + "🤍".repeat(Math.max(0, empty));
   return `${bar} ${percentage}% (${safeCurrent} Pts)`;
@@ -55,13 +50,11 @@ function createLoveBar(current, max = 100, length = 8) {
 export default {
   name: "jodoh",
   aliases: ["tembak", "nembak", "terima", "tolak", "putus", "cerai", "cekjodoh", "jodohku"],
-  description: "Sistem Asmara Interaktif: Nembak, Terima, Tolak, Putus, Reward Interaksi & Anti-Toxic (Full DB & Interactive CTA)",
+  description:
+    "Sistem Asmara Interaktif: Nembak, Terima, Tolak, Putus, Reward Interaksi & Anti-Toxic (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -71,7 +64,13 @@ export default {
       const session = app.db.couples[senderJid];
       if (!session || session.groupId !== chatId) return;
       const partnerJid = session.partner;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (!text) return;
       if (checkIsBadword(text)) {
         session.lovePoints = Math.max(0, (session.lovePoints || 0) - 10);
@@ -111,8 +110,10 @@ Terdeteksi kata kasar dari pasangan.
           mentions: [senderJid]
         });
       }
-      const quotedSender = ctx?.quoted?.sender || msg?.message?.extendedTextMessage?.contextInfo?.participant;
-      const mentionedJids = ctx?.mentionedJid || msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+      const quotedSender =
+        ctx?.quoted?.sender || msg?.message?.extendedTextMessage?.contextInfo?.participant;
+      const mentionedJids =
+        ctx?.mentionedJid || msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
       const isReplying = quotedSender === partnerJid;
       const isMentioning = mentionedJids.includes(partnerJid);
       if (isReplying || isMentioning) {
@@ -160,15 +161,20 @@ Hubungan asmara semakin harmonis.
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Relationship ✦`,
@@ -187,12 +193,16 @@ Hubungan asmara semakin harmonis.
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
       if (command === "jodoh" && (!ctx.args || ctx.args.length === 0)) {
@@ -207,46 +217,59 @@ Sistem asmara & perjodohan grup.
 ${isCoupled ? `│  ◦  *Love Points* : ${app.db.couples[senderJid].lovePoints || 0} Pts\n` : ""}└  ◦  *Action* : Ketik ${prefix}cekjodoh untuk melihat kartu cinta
 
 Gunakan menu di bawah untuk mengelola hubungan asmara Anda.`;
-        const menuSections = [{
-          title: "👩‍❤️‍👨 STATUS & HUBUNGAN",
-          rows: [{
-            title: "👩‍❤️‍👨 Cek Status Pasangan",
-            id: `${prefix}cekjodoh`,
-            description: "Lihat kartu cinta, love bar, dan durasi jadian"
-          }, {
-            title: "🔮 Radar Jodoh Acak",
-            id: `${prefix}jodohku`,
-            description: "Cari calon gebetan jomblo yang cocok di grup"
-          }, {
-            title: "💔 Putuskan Hubungan",
-            id: `${prefix}putus`,
-            description: "Akhiri hubungan pacaran saat ini (Denda -30 EXP)"
-          }]
-        }, {
-          title: "💌 RESPON LAMARAN",
-          rows: [{
-            title: "🌹 Terima Lamaran Cinta",
-            id: `${prefix}terima`,
-            description: "Terima ajakan pacaran yang sedang ditujukan padamu"
-          }, {
-            title: "🥀 Tolak Lamaran Cinta",
-            id: `${prefix}tolak`,
-            description: "Tolak ajakan pacaran dari orang yang melamarmu"
-          }]
-        }];
-        const helpButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "💘 MENU ASMARA",
-            sections: menuSections
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: isCoupled ? "👩‍❤️‍👨 Kartu Pasangan" : "🔮 Ramal Jodoh",
-            id: isCoupled ? `${prefix}cekjodoh` : `${prefix}jodohku`
-          })
-        }];
+        const menuSections = [
+          {
+            title: "👩‍❤️‍👨 STATUS & HUBUNGAN",
+            rows: [
+              {
+                title: "👩‍❤️‍👨 Cek Status Pasangan",
+                id: `${prefix}cekjodoh`,
+                description: "Lihat kartu cinta, love bar, dan durasi jadian"
+              },
+              {
+                title: "🔮 Radar Jodoh Acak",
+                id: `${prefix}jodohku`,
+                description: "Cari calon gebetan jomblo yang cocok di grup"
+              },
+              {
+                title: "💔 Putuskan Hubungan",
+                id: `${prefix}putus`,
+                description: "Akhiri hubungan pacaran saat ini (Denda -30 EXP)"
+              }
+            ]
+          },
+          {
+            title: "💌 RESPON LAMARAN",
+            rows: [
+              {
+                title: "🌹 Terima Lamaran Cinta",
+                id: `${prefix}terima`,
+                description: "Terima ajakan pacaran yang sedang ditujukan padamu"
+              },
+              {
+                title: "🥀 Tolak Lamaran Cinta",
+                id: `${prefix}tolak`,
+                description: "Tolak ajakan pacaran dari orang yang melamarmu"
+              }
+            ]
+          }
+        ];
+        const helpButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "💘 MENU ASMARA",
+              sections: menuSections
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: isCoupled ? "👩‍❤️‍👨 Kartu Pasangan" : "🔮 Ramal Jodoh",
+              id: isCoupled ? `${prefix}cekjodoh` : `${prefix}jodohku`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, helpButtons, {
           mentions: isCoupled ? [partnerJid] : [],
           title: `✦ Menu Asmara Grup ✦`,
@@ -261,13 +284,15 @@ Anda belum memiliki pasangan aktif.
 
 ┌  ◦  *Status* : Jomblo Mandiri
 └  ◦  *Action* : Ketik ${prefix}jodohku untuk mencari calon pasangan`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🔮 Ramal Jodoh Acak",
-              id: `${prefix}jodohku`
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🔮 Ramal Jodoh Acak",
+                id: `${prefix}jodohku`
+              })
+            }
+          ];
           return await sendInteractive(body, botFooter, buttons);
         }
         const session = app.db.couples[senderJid];
@@ -285,13 +310,15 @@ Berikut adalah data hubungan asmara Anda.
 └  ◦  *Status* : ${(session.lovePoints || 0) >= 50 ? "Siap Pelaminan" : "Tahap Penjajakan"}
 
 Tingkatkan interaksi dengan membalas pesan pasangan di grup untuk memperoleh bonus EXP.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💔 Putus Hubungan",
-            id: `${prefix}putus`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💔 Putus Hubungan",
+              id: `${prefix}putus`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, partnerJid],
           title: `✦ Kartu Status Pasangan ✦`
@@ -300,9 +327,12 @@ Tingkatkan interaksi dengan membalas pesan pasangan di grup untuk memperoleh bon
       if (command === "tembak" || command === "nembak") {
         if (app.db.couples[senderJid]) {
           const curPartner = app.db.couples[senderJid].partner;
-          return ctx.reply(`⚠️ Anda sudah berpacaran dengan @${curPartner.split("@")[0]}.\nPutuskan hubungan terlebih dahulu (*${prefix}putus*) jika ingin berganti pasangan.`, {
-            mentions: [curPartner]
-          });
+          return ctx.reply(
+            `⚠️ Anda sudah berpacaran dengan @${curPartner.split("@")[0]}.\nPutuskan hubungan terlebih dahulu (*${prefix}putus*) jika ingin berganti pasangan.`,
+            {
+              mentions: [curPartner]
+            }
+          );
         }
         const target = mentioned[0];
         if (!target) {
@@ -318,12 +348,17 @@ Silakan tag orang yang ingin Anda jadikan pasangan.
         }
         if (app.db.couples[target]) {
           const theirPartner = app.db.couples[target].partner;
-          return ctx.reply(`❌ Target sudah menjadi pasangan resmi dari @${theirPartner.split("@")[0]}.`, {
-            mentions: [theirPartner]
-          });
+          return ctx.reply(
+            `❌ Target sudah menjadi pasangan resmi dari @${theirPartner.split("@")[0]}.`,
+            {
+              mentions: [theirPartner]
+            }
+          );
         }
         if (pendingProposals.has(target)) {
-          return ctx.reply("⏳ Sedang ada lamaran lain yang ditujukan padanya. Tunggu keputusan doi.");
+          return ctx.reply(
+            "⏳ Sedang ada lamaran lain yang ditujukan padanya. Tunggu keputusan doi."
+          );
         }
         const timer = setTimeout(async () => {
           if (pendingProposals.has(target)) {
@@ -353,19 +388,22 @@ Surat pernyataan cinta resmi dikirimkan.
 └  ◦  *Timeout* : 60s
 
 Pilih opsi di bawah untuk menerima atau menolak lamaran cinta.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🌹 Terima Lamaran",
-            id: `${prefix}terima`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🥀 Tolak Lamaran",
-            id: `${prefix}tolak`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🌹 Terima Lamaran",
+              id: `${prefix}terima`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🥀 Tolak Lamaran",
+              id: `${prefix}tolak`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, target],
           title: `✦ Pernyataan Cinta ✦`
@@ -381,11 +419,16 @@ Pilih opsi di bawah untuk menerima atau menolak lamaran cinta.`;
             }
           }
           if (activeTarget) {
-            return ctx.reply(`❌ Lamaran ini ditujukan khusus untuk @${activeTarget.split("@")[0]}.`, {
-              mentions: [activeTarget]
-            });
+            return ctx.reply(
+              `❌ Lamaran ini ditujukan khusus untuk @${activeTarget.split("@")[0]}.`,
+              {
+                mentions: [activeTarget]
+              }
+            );
           }
-          return ctx.reply(`❌ Saat ini tidak ada yang sedang menyatakan cinta kepada Anda. Ketik *${prefix}jodohku* untuk mencari.`);
+          return ctx.reply(
+            `❌ Saat ini tidak ada yang sedang menyatakan cinta kepada Anda. Ketik *${prefix}jodohku* untuk mencari.`
+          );
         }
         const proposal = pendingProposals.get(senderJid);
         if (proposal.groupId !== chatId) {
@@ -421,13 +464,15 @@ Selamat! Pernyataan cinta resmi diterima.
 └  ◦  *Reward* : +100 EXP masing-masing
 
 Rajinlah berinteraksi di grup untuk merawat hubungan asmara kalian.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "👩‍❤️‍👨 Cek Kartu Pasangan",
-            id: `${prefix}cekjodoh`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "👩‍❤️‍👨 Cek Kartu Pasangan",
+              id: `${prefix}cekjodoh`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [proposer, senderJid],
           title: `✦ Resmi Jadian ✦`
@@ -443,9 +488,12 @@ Rajinlah berinteraksi di grup untuk merawat hubungan asmara kalian.`;
             }
           }
           if (activeTarget) {
-            return ctx.reply(`❌ Opsi ini hanya untuk @${activeTarget.split("@")[0]} yang sedang dilamar.`, {
-              mentions: [activeTarget]
-            });
+            return ctx.reply(
+              `❌ Opsi ini hanya untuk @${activeTarget.split("@")[0]} yang sedang dilamar.`,
+              {
+                mentions: [activeTarget]
+              }
+            );
           }
           return ctx.reply("❌ Tidak ada lamaran cinta aktif yang perlu Anda tolak.");
         }
@@ -464,13 +512,15 @@ Pernyataan cinta ditolak (Friendzone).
 └  ◦  *Penalty* : -50 EXP
 
 Tetap tegar, masih banyak kesempatan lain menantimu.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔮 Ramal Jodoh Lain",
-            id: `${prefix}jodohku`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔮 Ramal Jodoh Lain",
+              id: `${prefix}jodohku`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [proposer, senderJid],
           title: `✦ Penolakan Asmara ✦`
@@ -478,7 +528,9 @@ Tetap tegar, masih banyak kesempatan lain menantimu.`;
       }
       if (command === "putus" || command === "cerai") {
         if (!app.db.couples[senderJid]) {
-          return ctx.reply(`❌ Anda sedang tidak berpacaran dengan siapa pun. Ketik *${prefix}tembak @user* untuk mengajak seseorang.`);
+          return ctx.reply(
+            `❌ Anda sedang tidak berpacaran dengan siapa pun. Ketik *${prefix}tembak @user* untuk mengajak seseorang.`
+          );
         }
         const session = app.db.couples[senderJid];
         const partner = session.partner;
@@ -496,13 +548,15 @@ Hubungan asmara resmi berakhir.
 └  ◦  *Penalty* : -30 EXP masing-masing
 
 Status kalian berdua kembali menjadi jomblo mandiri.`;
-        const buttons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔮 Cari Gebetan Baru",
-            id: `${prefix}jodohku`
-          })
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔮 Cari Gebetan Baru",
+              id: `${prefix}jodohku`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, partner],
           title: `✦ Hubungan Berakhir ✦`
@@ -511,14 +565,21 @@ Status kalian berdua kembali menjadi jomblo mandiri.`;
       if (command === "jodohku") {
         if (app.db.couples[senderJid]) {
           const partner = app.db.couples[senderJid].partner;
-          return ctx.reply(`❌ Kamu sudah berpacaran dengan @${partner.split("@")[0]}. Ketik *${prefix}cekjodoh* untuk melihat status asmara.`, {
-            mentions: [partner]
-          });
+          return ctx.reply(
+            `❌ Kamu sudah berpacaran dengan @${partner.split("@")[0]}. Ketik *${prefix}cekjodoh* untuk melihat status asmara.`,
+            {
+              mentions: [partner]
+            }
+          );
         }
         const metadata = await sock.groupMetadata(chatId);
-        const candidates = metadata.participants.map(p => p.id).filter(id => id !== senderJid && !id.includes("bot") && !app.db.couples[id]);
+        const candidates = metadata.participants
+          .map(p => p.id)
+          .filter(id => id !== senderJid && !id.includes("bot") && !app.db.couples[id]);
         if (candidates.length === 0) {
-          return ctx.reply("❌ Semua anggota di grup ini sudah memiliki pasangan atau tidak tersedia.");
+          return ctx.reply(
+            "❌ Semua anggota di grup ini sudah memiliki pasangan atau tidak tersedia."
+          );
         }
         const chosen = candidates[Math.floor(Math.random() * candidates.length)];
         const candidateSlice = candidates.slice(0, 5);
@@ -536,22 +597,27 @@ Pilih kandidat jomblo dari menu di bawah untuk menyatakan cinta.`;
           id: `${prefix}tembak @${candId.split("@")[0]}`,
           description: `@${candId.split("@")[0]} • Status Jomblo Aktif`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "💘 PILIH CALON GEBETAN",
-            sections: [{
-              title: "KANDIDAT JOMBLO GRUP",
-              rows: candidateRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: `💘 Tembak @${chosen.split("@")[0]}!`,
-            id: `${prefix}tembak @${chosen.split("@")[0]}`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "💘 PILIH CALON GEBETAN",
+              sections: [
+                {
+                  title: "KANDIDAT JOMBLO GRUP",
+                  rows: candidateRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: `💘 Tembak @${chosen.split("@")[0]}!`,
+              id: `${prefix}tembak @${chosen.split("@")[0]}`
+            })
+          }
+        ];
         return await sendInteractive(body, botFooter, buttons, {
           mentions: [senderJid, chosen, ...candidateSlice],
           title: `✦ Radar Jodoh Acak ✦`,

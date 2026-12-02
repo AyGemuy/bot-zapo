@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   SEARCH_URL: `${app.config?.api?.wudysoft}/api/search/spotify/v3`,
   DOWNLOAD_URL: `${app.config?.api?.wudysoft}/api/download/spotify/v6`,
@@ -27,7 +25,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["spotify", "spot", "sp", "spotidl", "spotifydl"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["spotify", "spot", "sp", "spotidl", "spotifydl"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -53,9 +53,7 @@ Silakan masukkan judul lagu atau tautan Spotify.
       const isLinkMatch = rawText.match(CONFIG.SPOTIFY_TRACK_REGEX);
       if (isLinkMatch) {
         const trackUrl = isLinkMatch[0];
-        const {
-          data
-        } = await axios.get(CONFIG.DOWNLOAD_URL, {
+        const { data } = await axios.get(CONFIG.DOWNLOAD_URL, {
           params: {
             url: trackUrl
           },
@@ -64,7 +62,9 @@ Silakan masukkan judul lagu atau tautan Spotify.
         const dlUrl = data.downloadUrl || data.data?.downloadUrl;
         const meta = data.meta || data.data?.meta || {};
         const title = data.title || meta.name || data.name || "Track";
-        const artist = data.artist || (meta.artists ? meta.artists.map(a => a.name).join(", ") : "Unknown Artist");
+        const artist =
+          data.artist ||
+          (meta.artists ? meta.artists.map(a => a.name).join(", ") : "Unknown Artist");
         const coverUrl = meta.album?.images?.[0]?.url;
         const duration = formatDuration(meta.duration_ms || 0);
         if (!dlUrl) {
@@ -80,14 +80,18 @@ Silakan masukkan judul lagu atau tautan Spotify.
 
 _⏳ Tunggu sebentar, audio sedang dikirim..._`;
         if (coverUrl) {
-          await sock.sendMessage(targetChat, {
-            image: {
-              url: coverUrl
+          await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: coverUrl
+              },
+              caption: fullCaption
             },
-            caption: fullCaption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         const audioRes = await axios.get(dlUrl, {
           responseType: "arraybuffer",
@@ -97,19 +101,21 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
           timeout: 9e4
         });
         const audioBuffer = Buffer.from(audioRes.data);
-        await sock.sendMessage(targetChat, {
-          audio: audioBuffer,
-          mimetype: "audio/mpeg",
-          fileName: `${artist} - ${title}.mp3`
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetChat,
+          {
+            audio: audioBuffer,
+            mimetype: "audio/mpeg",
+            fileName: `${artist} - ${title}.mp3`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
-      const {
-        data
-      } = await axios.get(CONFIG.SEARCH_URL, {
+      const { data } = await axios.get(CONFIG.SEARCH_URL, {
         params: {
           action: "search",
           query: rawText
@@ -134,17 +140,21 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
           description: `Artis: ${artists} • Durasi: ${duration}`
         };
       });
-      const listSections = [{
-        title: `🎵 HASIL PENCARIAN: ${rawText.toUpperCase()}`,
-        rows: rows
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🎧 PILIH LAGU",
-          sections: listSections
-        })
-      }];
+      const listSections = [
+        {
+          title: `🎵 HASIL PENCARIAN: ${rawText.toUpperCase()}`,
+          rows: rows
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🎧 PILIH LAGU",
+            sections: listSections
+          })
+        }
+      ];
       const bodyText = `Hi ${userName}!
 Ditemukan *${trackItems.length}* lagu untuk pencarian: \`${rawText}\`
 
@@ -176,14 +186,20 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
           fallbackText += `*${i + 1}.* ${tName} - ${tArtist}\n↳ ${t.external_urls?.spotify}\n\n`;
         });
         fallbackText += `Ketik: \`${prefix}spotify <link>\` untuk mendownload lagu.`;
-        await sock.sendMessage(targetChat, {
-          image: bannerMedia ? {
-            url: bannerMedia
-          } : undefined,
-          caption: fallbackText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: bannerMedia
+              ? {
+                  url: bannerMedia
+                }
+              : undefined,
+            caption: fallbackText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -192,7 +208,10 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

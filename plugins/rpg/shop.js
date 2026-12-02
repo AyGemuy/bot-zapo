@@ -166,15 +166,7 @@ const SHOP_ITEMS = {
 };
 
 function generateShopHTML(data) {
-  const {
-    playerName,
-    type,
-    item,
-    qty,
-    totalPrice,
-    balance,
-    statusText
-  } = data;
+  const { playerName, type, item, qty, totalPrice, balance, statusText } = data;
   const isBuy = type === "BUY";
   const isSell = type === "SELL";
   return `<!DOCTYPE html>
@@ -386,13 +378,16 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx.prefix || ".";
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "jual" || action === "sell") {
-    if (!SHOP_ITEMS[itemKey]) return ctx.reply(`❌ Barang *${itemKey}* tidak dapat dijual ke toko.`);
+    if (!SHOP_ITEMS[itemKey])
+      return ctx.reply(`❌ Barang *${itemKey}* tidak dapat dijual ke toko.`);
     const item = SHOP_ITEMS[itemKey];
     const inv = user.inventory?.[item.category];
     const owned = inv?.[itemKey] || 0;
     const finalQty = qty === "all" ? owned : qty;
     if (finalQty <= 0 || owned < finalQty) {
-      return ctx.reply(`❌ Persediaan di tas tidak mencukupi!\nBarang: *${item.name}*\nButuh: ${finalQty}x (Milikmu: ${owned}x).`);
+      return ctx.reply(
+        `❌ Persediaan di tas tidak mencukupi!\nBarang: *${item.name}*\nButuh: ${finalQty}x (Milikmu: ${owned}x).`
+      );
     }
     inv[itemKey] -= finalQty;
     const totalSell = item.sell * finalQty;
@@ -408,23 +403,30 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
       balance: user.money,
       statusText: "BARANG DITERIMA SAUDAGAR KERAJAAN"
     });
-    const {
-      buffer
-    } = await renderHtmlToImage(html);
-    const buttons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🏪 Belanja Lagi",
-        id: `${prefix}shop`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎒 Buka Inventory",
-        id: `${prefix}inv`
-      })
-    }];
-    const sellText = `Hi ${userName}!\nPenjualan barang berhasil diproses ke kasir.\n\n` + `–  *S H O P  S E L L*\n\n` + `┌  ◦  *Barang Terjual* : ${item.name} (x${finalQty})\n` + `│  ◦  *Pemasukan* : +Rp ${totalSell.toLocaleString("id-ID")}\n` + `└  ◦  *Sisa Saldo Emas* : Rp ${user.money.toLocaleString("id-ID")}\n\n` + `Uang hasil penjualan telah dimasukkan ke pundi emasmu!`;
+    const { buffer } = await renderHtmlToImage(html);
+    const buttons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🏪 Belanja Lagi",
+          id: `${prefix}shop`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎒 Buka Inventory",
+          id: `${prefix}inv`
+        })
+      }
+    ];
+    const sellText =
+      `Hi ${userName}!\nPenjualan barang berhasil diproses ke kasir.\n\n` +
+      `–  *S H O P  S E L L*\n\n` +
+      `┌  ◦  *Barang Terjual* : ${item.name} (x${finalQty})\n` +
+      `│  ◦  *Pemasukan* : +Rp ${totalSell.toLocaleString("id-ID")}\n` +
+      `└  ◦  *Sisa Saldo Emas* : Rp ${user.money.toLocaleString("id-ID")}\n\n` +
+      `Uang hasil penjualan telah dimasukkan ke pundi emasmu!`;
     const options = {
       image: buffer,
       params: {
@@ -438,27 +440,36 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function") return await ctx.sendCta(sellText, "Wudysoft • Shop System", buttons, options);
-    return await sock.sendMessage(ctx.id, {
-      image: buffer,
-      caption: sellText,
-      mentions: [sender]
-    }, {
-      quoted: msg
-    });
+    if (typeof ctx.sendCta === "function")
+      return await ctx.sendCta(sellText, "Wudysoft • Shop System", buttons, options);
+    return await sock.sendMessage(
+      ctx.id,
+      {
+        image: buffer,
+        caption: sellText,
+        mentions: [sender]
+      },
+      {
+        quoted: msg
+      }
+    );
   }
   if (action === "beli" || action === "buy") {
-    if (!SHOP_ITEMS[itemKey]) return ctx.reply(`❌ Barang *${itemKey}* tidak tersedia di katalog belanja.`);
+    if (!SHOP_ITEMS[itemKey])
+      return ctx.reply(`❌ Barang *${itemKey}* tidak tersedia di katalog belanja.`);
     const item = SHOP_ITEMS[itemKey];
     const finalQty = typeof qty === "number" ? qty : 1;
     const totalPrice = item.price * finalQty;
     if ((user.money || 0) < totalPrice) {
-      return ctx.reply(`❌ Saldo emas tidak mencukupi!\nBarang: *${item.name}* (x${finalQty})\nTotal Harga: Rp ${totalPrice.toLocaleString("id-ID")}\nSaldo Milikmu: Rp ${(user.money || 0).toLocaleString("id-ID")}.`);
+      return ctx.reply(
+        `❌ Saldo emas tidak mencukupi!\nBarang: *${item.name}* (x${finalQty})\nTotal Harga: Rp ${totalPrice.toLocaleString("id-ID")}\nSaldo Milikmu: Rp ${(user.money || 0).toLocaleString("id-ID")}.`
+      );
     }
     user.money -= totalPrice;
     user.inventory = user.inventory || {};
     user.inventory[item.category] = user.inventory[item.category] || {};
-    user.inventory[item.category][itemKey] = (user.inventory[item.category][itemKey] || 0) + finalQty;
+    user.inventory[item.category][itemKey] =
+      (user.inventory[item.category][itemKey] || 0) + finalQty;
     db.write(app.db);
     await ctx.react("🛒");
     const html = generateShopHTML({
@@ -470,22 +481,23 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
       balance: user.money,
       statusText: "PEMBAYARAN DITERIMA & BARANG DIKIRIM"
     });
-    const {
-      buffer
-    } = await renderHtmlToImage(html);
-    const buttons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎒 Cek Inventory",
-        id: `${prefix}inv`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🏪 Belanja Lagi",
-        id: `${prefix}shop`
-      })
-    }];
+    const { buffer } = await renderHtmlToImage(html);
+    const buttons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎒 Cek Inventory",
+          id: `${prefix}inv`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🏪 Belanja Lagi",
+          id: `${prefix}shop`
+        })
+      }
+    ];
     if (item.category === "weapon" || item.category === "armor") {
       buttons.unshift({
         name: "quick_reply",
@@ -495,7 +507,13 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         })
       });
     }
-    const buyText = `Hi ${userName}!\nPembelian barang berhasil diselesaikan.\n\n` + `–  *S H O P  B U Y*\n\n` + `┌  ◦  *Barang Dibeli* : ${item.name} (x${finalQty})\n` + `│  ◦  *Total Bayar* : -Rp ${totalPrice.toLocaleString("id-ID")}\n` + `└  ◦  *Sisa Saldo Emas* : Rp ${user.money.toLocaleString("id-ID")}\n\n` + `Barang pesanan telah dimasukkan ke tas inventaris (*${prefix}inv*)!`;
+    const buyText =
+      `Hi ${userName}!\nPembelian barang berhasil diselesaikan.\n\n` +
+      `–  *S H O P  B U Y*\n\n` +
+      `┌  ◦  *Barang Dibeli* : ${item.name} (x${finalQty})\n` +
+      `│  ◦  *Total Bayar* : -Rp ${totalPrice.toLocaleString("id-ID")}\n` +
+      `└  ◦  *Sisa Saldo Emas* : Rp ${user.money.toLocaleString("id-ID")}\n\n` +
+      `Barang pesanan telah dimasukkan ke tas inventaris (*${prefix}inv*)!`;
     const options = {
       image: buffer,
       params: {
@@ -509,14 +527,19 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function") return await ctx.sendCta(buyText, "Wudysoft • Shop System", buttons, options);
-    return await sock.sendMessage(ctx.id, {
-      image: buffer,
-      caption: buyText,
-      mentions: [sender]
-    }, {
-      quoted: msg
-    });
+    if (typeof ctx.sendCta === "function")
+      return await ctx.sendCta(buyText, "Wudysoft • Shop System", buttons, options);
+    return await sock.sendMessage(
+      ctx.id,
+      {
+        image: buffer,
+        caption: buyText,
+        mentions: [sender]
+      },
+      {
+        quoted: msg
+      }
+    );
   }
 }
 export default {
@@ -525,15 +548,18 @@ export default {
   description: "Pasar dan toko perlengkapan petualang lengkap dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(beli|buy|jual|sell)\s+[a-zA-Z0-9_]+/i.test(text)) {
         return await handleShopAction(sock, ctx, msg, sender, text);
       }
@@ -550,7 +576,13 @@ export default {
       const args = ctx.args || [];
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (cmd === "beli" || cmd === "buy" || cmd === "jual" || cmd === "sell") {
-        return await handleShopAction(sock, ctx, msg, ctx.sender, `${prefix}${cmd} ${args.join(" ")}`);
+        return await handleShopAction(
+          sock,
+          ctx,
+          msg,
+          ctx.sender,
+          `${prefix}${cmd} ${args.join(" ")}`
+        );
       }
       const html = generateShopHTML({
         playerName: userName,
@@ -561,9 +593,7 @@ export default {
         balance: user.money || 0,
         statusText: "SAUDAGAR SIAP MELAYANI JUAL-BELI"
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
+      const { buffer } = await renderHtmlToImage(html);
       const grouped = {};
       for (const [key, val] of Object.entries(SHOP_ITEMS)) {
         if (!grouped[val.category]) grouped[val.category] = [];
@@ -588,26 +618,39 @@ export default {
           id: `${prefix}beli ${item.key} 1`
         }))
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🛒 BUKA KATALOG BELANJA TOKO",
-          sections: sections
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📈 Bursa Pasar (.market)",
-          id: `${prefix}market`
-        })
-      }];
-      const bodyText = `Hi ${userName}!\nSelamat datang di Kios Saudagar & Pasar Perlengkapan Kerajaan.\n\n` + `–  *M A R K E T P L A C E*\n\n` + `┌  ◦  *Player* : @${ctx.sender.split("@")[0]}\n` + `│  ◦  *Saldo Emas* : Rp ${(user.money || 0).toLocaleString("id-ID")}\n` + `└  ◦  *Katalog* : ${Object.keys(SHOP_ITEMS).length} Macam Barang Tersedia\n\n` + `–  *F O R M A T  P E R I N T A H*\n\n` + `┌  ◦  *Beli Barang* : ${prefix}beli <nama_item> <jumlah>\n` + `└  ◦  *Jual Barang* : ${prefix}jual <nama_item> <jumlah / all>\n\n` + `Pilih barang dari menu dropdown di bawah untuk membeli langsung 1 pcs:`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🛒 BUKA KATALOG BELANJA TOKO",
+            sections: sections
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📈 Bursa Pasar (.market)",
+            id: `${prefix}market`
+          })
+        }
+      ];
+      const bodyText =
+        `Hi ${userName}!\nSelamat datang di Kios Saudagar & Pasar Perlengkapan Kerajaan.\n\n` +
+        `–  *M A R K E T P L A C E*\n\n` +
+        `┌  ◦  *Player* : @${ctx.sender.split("@")[0]}\n` +
+        `│  ◦  *Saldo Emas* : Rp ${(user.money || 0).toLocaleString("id-ID")}\n` +
+        `└  ◦  *Katalog* : ${Object.keys(SHOP_ITEMS).length} Macam Barang Tersedia\n\n` +
+        `–  *F O R M A T  P E R I N T A H*\n\n` +
+        `┌  ◦  *Beli Barang* : ${prefix}beli <nama_item> <jumlah>\n` +
+        `└  ◦  *Jual Barang* : ${prefix}jual <nama_item> <jumlah / all>\n\n` +
+        `Pilih barang dari menu dropdown di bawah untuk membeli langsung 1 pcs:`;
       const options = {
         image: buffer,
         params: {
@@ -623,14 +666,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(bodyText, "Wudysoft • Shop System", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(bodyText, "Wudysoft • Shop System", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: bodyText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[SHOP ERROR]", err);
       ctx.reply(`❌ Terjadi kendala di toko: ${err.message}`);

@@ -16,14 +16,11 @@ function saveDB() {
 export default {
   name: "didyoumean",
   aliases: ["dym"],
-  description: "Mendeteksi salah ketik perintah satu kata dengan rekomendasi hingga 5 pilihan (Full DB)",
+  description:
+    "Mendeteksi salah ketik perintah satu kata dengan rekomendasi hingga 5 pilihan (Full DB)",
   category: "Handler",
   execute: async () => {},
-  before: async (msg, {
-    sock,
-    ctx,
-    cmd
-  }) => {
+  before: async (msg, { sock, ctx, cmd }) => {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const rawText = (ctx.text || ctx.body || "").trim();
@@ -56,7 +53,12 @@ export default {
       if (parts.length !== 1) return;
       const inputCmd = parts[0].toLowerCase().trim();
       const cleanInput = inputCmd.replace(/[^a-z0-9]/gi, "").toLowerCase();
-      if (!cleanInput || cleanInput.length < 2 || cleanInput.length > 25 || /^\d+$/.test(cleanInput)) {
+      if (
+        !cleanInput ||
+        cleanInput.length < 2 ||
+        cleanInput.length > 25 ||
+        /^\d+$/.test(cleanInput)
+      ) {
         return;
       }
       if (/^(.)\1{2,}$/.test(cleanInput)) return;
@@ -103,7 +105,7 @@ export default {
       const now = Date.now();
       const lastTime = app.db.dym[cooldownKey] || 0;
       if (now - lastTime < 3500) return;
-      const minSimilarity = hasPrefix ? .58 : .65;
+      const minSimilarity = hasPrefix ? 0.58 : 0.65;
       const matches = [];
       for (const target of allTargets) {
         const cleanTarget = target.replace(/[^a-z0-9]/gi, "").toLowerCase();
@@ -158,22 +160,27 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
       }));
       if (typeof ctx.sendCta === "function") {
         try {
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: `⚡ Jalankan ${displayPrefix}${best.target}`,
-              id: `${displayPrefix}${best.target}`
-            })
-          }, {
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-              title: "🔍 Rekomendasi Perintah",
-              sections: [{
-                title: "DAFTAR SARAN PERINTAH",
-                rows: rows
-              }]
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: `⚡ Jalankan ${displayPrefix}${best.target}`,
+                id: `${displayPrefix}${best.target}`
+              })
+            },
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: "🔍 Rekomendasi Perintah",
+                sections: [
+                  {
+                    title: "DAFTAR SARAN PERINTAH",
+                    rows: rows
+                  }
+                ]
+              })
+            }
+          ];
           await ctx.sendCta(bodyText, footerText, buttons, {
             jid: chatId,
             params: {
@@ -186,7 +193,7 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
             },
             contextInfo: {
               mentionedJid: [sender],
-              ...app.config?.utils?.contextInfo || {}
+              ...(app.config?.utils?.contextInfo || {})
             },
             quoted: msg
           });
@@ -194,11 +201,13 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
         } catch (_) {}
       }
       if (!sent) {
-        const treeLines = uniqueMatches.map((s, idx) => {
-          const isLast = idx === uniqueMatches.length - 1;
-          const branch = isLast ? "└" : "│";
-          return `${branch}  ◦  *${displayPrefix}${s.target}* (${(s.rating * 100).toFixed(0)}%)`;
-        }).join("\n");
+        const treeLines = uniqueMatches
+          .map((s, idx) => {
+            const isLast = idx === uniqueMatches.length - 1;
+            const branch = isLast ? "└" : "│";
+            return `${branch}  ◦  *${displayPrefix}${s.target}* (${(s.rating * 100).toFixed(0)}%)`;
+          })
+          .join("\n");
         const fallbackText = `Hi ${mentionTag}!
 Perintah *${formattedInput}* tidak terdaftar di sistem.
 

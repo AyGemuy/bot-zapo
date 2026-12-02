@@ -1,9 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -29,7 +26,9 @@ function saveDB() {
 
 function parseDuration(str) {
   if (!str) return 0;
-  const match = String(str).trim().match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
+  const match = String(str)
+    .trim()
+    .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
   if (!match) return 0;
   const val = parseFloat(match[1]);
   const unit = (match[2] || "m").toLowerCase();
@@ -52,9 +51,9 @@ function parseDuration(str) {
 }
 
 function formatTime(ms) {
-  const seconds = Math.floor(ms / 1e3 % 60);
-  const minutes = Math.floor(ms / (1e3 * 60) % 60);
-  const hours = Math.floor(ms / (1e3 * 60 * 60) % 24);
+  const seconds = Math.floor((ms / 1e3) % 60);
+  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
+  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
   const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
   const parts = [];
   if (days > 0) parts.push(`${days} Hari`);
@@ -134,35 +133,43 @@ async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], q
           id: b.id
         })
       }));
-      sentMsg = await sock.sendMessage(chatId, {
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: textContent
-              },
-              footer: {
-                text: footerText
-              },
-              nativeFlowMessage: {
-                buttons: nativeButtons
-              },
-              contextInfo: options.contextInfo
+      sentMsg = await sock.sendMessage(
+        chatId,
+        {
+          viewOnceMessage: {
+            message: {
+              interactiveMessage: {
+                body: {
+                  text: textContent
+                },
+                footer: {
+                  text: footerText
+                },
+                nativeFlowMessage: {
+                  buttons: nativeButtons
+                },
+                contextInfo: options.contextInfo
+              }
             }
           }
+        },
+        {
+          quoted: quotedMsg
         }
-      }, {
-        quoted: quotedMsg
-      });
+      );
     } catch (e) {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(chatId, {
-      text: `${textContent}\n\n_${footerText}_`,
-      mentions: options.contextInfo.mentionedJid
-    }, {
-      quoted: quotedMsg
-    });
+    sentMsg = await sock.sendMessage(
+      chatId,
+      {
+        text: `${textContent}\n\n_${footerText}_`,
+        mentions: options.contextInfo.mentionedJid
+      },
+      {
+        quoted: quotedMsg
+      }
+    );
   }
   return sentMsg;
 }
@@ -172,10 +179,7 @@ export default {
   description: "Menonaktifkan atau mengaktifkan bot di dalam grup secara instan atau via timer",
   category: "Group",
   example: ".banchat 1h (matikan bot di grup selama 1 jam) / .unbanchat",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -191,7 +195,12 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Perintah ini hanya dapat digunakan di dalam grup WhatsApp.");
@@ -227,7 +236,9 @@ export default {
           action = "cancel";
         }
       }
-      const isTimerPending = Boolean(groupDb.banTimer && groupDb.banTimer.active && groupDb.banTimer.targetTime > Date.now());
+      const isTimerPending = Boolean(
+        groupDb.banTimer && groupDb.banTimer.active && groupDb.banTimer.targetTime > Date.now()
+      );
       if (action === "cancel") {
         if (isTimerPending || groupDb.banTimer) {
           groupDb.banTimer = null;
@@ -250,7 +261,8 @@ Jadwal hitung mundur ban grup telah dihapus dari sistem database.`);
         let timerText = "";
         if (isTimerPending) {
           const remaining = Math.max(0, groupDb.banTimer.targetTime - Date.now());
-          const targetAction = groupDb.banTimer.action === "unban" ? "Diaktifkan Kembali" : "Dinonaktifkan";
+          const targetAction =
+            groupDb.banTimer.action === "unban" ? "Diaktifkan Kembali" : "Dinonaktifkan";
           timerText = `│  ◦  *Jadwal DB* : Akan ${targetAction} dalam ${formatTime(remaining)}\n`;
         }
         const statusText = `–  *B A N  C H A T*
@@ -269,15 +281,18 @@ ${timerText}└  ◦  *Role* : Admin & Owner Only
 └  ◦  *Batalkan Timer* : \`${prefix}banchat cancel\`
 
 Atau ubah secara langsung melalui tombol aksi cepat di bawah:`;
-        const buttons = [{
-          name: "quick_reply",
-          display_text: "🚫 Nonaktifkan Bot (Ban)",
-          id: `${prefix}banchat`
-        }, {
-          name: "quick_reply",
-          display_text: "✅ Aktifkan Bot (Unban)",
-          id: `${prefix}unbanchat`
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            display_text: "🚫 Nonaktifkan Bot (Ban)",
+            id: `${prefix}banchat`
+          },
+          {
+            name: "quick_reply",
+            display_text: "✅ Aktifkan Bot (Unban)",
+            id: `${prefix}unbanchat`
+          }
+        ];
         if (isTimerPending) {
           buttons.push({
             name: "quick_reply",
@@ -317,11 +332,13 @@ Atau ubah secara langsung melalui tombol aksi cepat di bawah:`;
 └  ◦  *Status* : Nonaktif Sementara ⏳
 
 Bot tidak akan merespon perintah di grup ini hingga batas waktu berakhir.`;
-          const buttons = [{
-            name: "quick_reply",
-            display_text: "🔓 Aktifkan Sekarang",
-            id: `${prefix}unbanchat`
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              display_text: "🔓 Aktifkan Sekarang",
+              id: `${prefix}unbanchat`
+            }
+          ];
           return await sendActionMessage(sock, ctx, chatId, noticeText, buttons, quotedMsg);
         }
         groupDb.bans = true;
@@ -334,11 +351,13 @@ Bot tidak akan merespon perintah di grup ini hingga batas waktu berakhir.`;
 └  ◦  *Eksekutor* : @${senderNum}
 
 Bot tidak akan merespon perintah apapun dari anggota grup ini sampai di-unban oleh Admin/Owner.`;
-        const buttons = [{
-          name: "quick_reply",
-          display_text: "✅ Aktifkan Bot (Unban)",
-          id: `${prefix}unbanchat`
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            display_text: "✅ Aktifkan Bot (Unban)",
+            id: `${prefix}unbanchat`
+          }
+        ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
         return await sendActionMessage(sock, ctx, chatId, banText, buttons, quotedMsg);
       } else if (action === "unban") {
@@ -352,11 +371,13 @@ Bot tidak akan merespon perintah apapun dari anggota grup ini sampai di-unban ol
 └  ◦  *Eksekutor* : @${senderNum}
 
 Semua anggota sekarang dapat menggunakan bot kembali di dalam grup ini.`;
-        const buttons = [{
-          name: "quick_reply",
-          display_text: "🚫 Nonaktifkan Bot",
-          id: `${prefix}banchat`
-        }];
+        const buttons = [
+          {
+            name: "quick_reply",
+            display_text: "🚫 Nonaktifkan Bot",
+            id: `${prefix}banchat`
+          }
+        ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
         return await sendActionMessage(sock, ctx, chatId, unbanText, buttons, quotedMsg);
       }

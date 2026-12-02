@@ -1,28 +1,19 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerbox`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_LIMIT: 50
 };
 const sboxCache = new Map();
 async function sendSmartStickerPack(sock, jid, packData, options = {}) {
-  const {
-    quoted
-  } = options;
+  const { quoted } = options;
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
@@ -31,11 +22,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      stickerPack: packData
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        stickerPack: packData
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   if (typeof stickerPack === "function") {
     try {
@@ -53,11 +48,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
-    await sock.sendMessage(jid, {
-      sticker: item.data
-    }, {
-      quoted: i === 0 ? quoted : undefined
-    });
+    await sock.sendMessage(
+      jid,
+      {
+        sticker: item.data
+      },
+      {
+        quoted: i === 0 ? quoted : undefined
+      }
+    );
     if (i < packData.stickers.length - 1) {
       await new Promise(r => setTimeout(r, 600));
     }
@@ -83,7 +82,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -147,11 +149,9 @@ export default {
       const authorName = app.config?.author?.name || "Stickerbox";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let action = "search";
       let page = Number(flags.page) || 1;
       let query = flags.search || cleanPrompt;
@@ -185,17 +185,21 @@ Silakan tentukan kata kunci pencarian stiker atau gunakan opsi flag.
           const searchTitle = String(flags.search || "").trim();
           if (!searchTitle) {
             await ctx.react("❌");
-            return ctx.reply("❌ Sticker Pack tidak ditemukan dalam cache sesi. Harap cari ulang atau sertakan judul dengan flag `-s <judul>`.");
+            return ctx.reply(
+              "❌ Sticker Pack tidak ditemukan dalam cache sesi. Harap cari ulang atau sertakan judul dengan flag `-s <judul>`."
+            );
           }
-          const {
-            data
-          } = await axios.post(CONFIG.API_URL, {
-            action: "search",
-            title: searchTitle,
-            page: 1
-          }, {
-            timeout: CONFIG.API_TIMEOUT
-          });
+          const { data } = await axios.post(
+            CONFIG.API_URL,
+            {
+              action: "search",
+              title: searchTitle,
+              page: 1
+            },
+            {
+              timeout: CONFIG.API_TIMEOUT
+            }
+          );
           const packList = Array.isArray(data) ? data : data?.result || [];
           targetPack = packList.find(p => p.stickerCode === stickerCode) || packList[0];
         }
@@ -230,14 +234,19 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengunduh berkas gambar stiker.");
         }
-        await sendSmartStickerPack(sock, ctx.id, {
-          name: targetPack.title || `${stickerCode} Pack`,
-          publisher: authorName,
-          stickers: downloadedStickers,
-          cover: downloadedStickers[0]?.data
-        }, {
-          quoted: quotedMsg
-        });
+        await sendSmartStickerPack(
+          sock,
+          ctx.id,
+          {
+            name: targetPack.title || `${stickerCode} Pack`,
+            publisher: authorName,
+            stickers: downloadedStickers,
+            cover: downloadedStickers[0]?.data
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const payload = {
@@ -249,9 +258,7 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
       } else {
         payload.lang = "id";
       }
-      const {
-        data
-      } = await axios.post(CONFIG.API_URL, payload, {
+      const { data } = await axios.post(CONFIG.API_URL, payload, {
         timeout: CONFIG.API_TIMEOUT
       });
       if (action === "categories") {
@@ -259,11 +266,13 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
           await ctx.react("❌");
           return ctx.reply("❌ Gagal memuat daftar kategori stiker.");
         }
-        const categoryLines = data.map((cat, idx) => {
-          const isLast = idx === data.length - 1;
-          const branch = isLast ? "└" : "│";
-          return `${branch}  ◦  *${cat.id}* : ${cat.description} ${cat.animated ? "(Animasi)" : ""}`;
-        }).join("\n");
+        const categoryLines = data
+          .map((cat, idx) => {
+            const isLast = idx === data.length - 1;
+            const branch = isLast ? "└" : "│";
+            return `${branch}  ◦  *${cat.id}* : ${cat.description} ${cat.animated ? "(Animasi)" : ""}`;
+          })
+          .join("\n");
         const catText = `–  *C A T E G O R I E S*
 
 ${categoryLines}`;
@@ -294,11 +303,13 @@ ${categoryLines}`;
       });
       const topPack = stickers[0];
       const previewThumb = topPack.stickerItems?.[0] || "https://files.catbox.moe/g2e6i5.jpg";
-      const actionRows = [{
-        title: "📦 Unduh Pack Teratas",
-        id: `${prefix}sbox --id ${topPack.stickerCode}`,
-        description: `Judul: ${topPack.title.slice(0, 30)} | Total: ${topPack.stickerItems?.length || 0} stiker`
-      }];
+      const actionRows = [
+        {
+          title: "📦 Unduh Pack Teratas",
+          id: `${prefix}sbox --id ${topPack.stickerCode}`,
+          description: `Judul: ${topPack.title.slice(0, 30)} | Total: ${topPack.stickerItems?.length || 0} stiker`
+        }
+      ];
       const packRows = stickers.map((item, idx) => {
         const itemNumber = (page - 1) * 10 + idx + 1;
         return {
@@ -307,13 +318,16 @@ ${categoryLines}`;
           description: `Total: ${item.stickerItems?.length || 0} Stiker | Animasi: ${item.animated ? "Ya" : "Tidak"}`
         };
       });
-      const listSections = [{
-        title: "⚡ OPSI CEPAT",
-        rows: actionRows
-      }, {
-        title: `🖼️ ${listTitle} ${action === "search" ? `(Hal ${page})` : ""}`,
-        rows: packRows
-      }];
+      const listSections = [
+        {
+          title: "⚡ OPSI CEPAT",
+          rows: actionRows
+        },
+        {
+          title: `🖼️ ${listTitle} ${action === "search" ? `(Hal ${page})` : ""}`,
+          rows: packRows
+        }
+      ];
       const bodyText = `Hi ${userName}!
 Berikut adalah hasil penelusuran paket stiker dari Stickerbox.
 
@@ -326,13 +340,15 @@ Berikut adalah hasil penelusuran paket stiker dari Stickerbox.
 └  ◦  *Total* : ${stickers.length} Packs
 
 Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📂 PILIH STICKER PACK (${stickers.length})`,
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📂 PILIH STICKER PACK (${stickers.length})`,
+            sections: listSections
+          })
+        }
+      ];
       if (action === "search") {
         if (page > 1) {
           buttons.push({
@@ -380,14 +396,18 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: previewThumb
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: previewThumb
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -396,7 +416,10 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const renderHtmlToImage = html => renderHtml(html);
 
@@ -13,17 +11,22 @@ function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRo
   const isNight = phaseText.includes("NIGHT");
   const isDay = phaseText.includes("DAY");
   const isEnd = phaseText.includes("WIN");
-  const bgGradient = isNight ? "radial-gradient(circle at 80% 20%, rgba(147, 51, 234, 0.25) 0%, rgba(8, 10, 18, 0.98) 85%)" : isDay ? "radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.22) 0%, rgba(10, 13, 20, 0.98) 85%)" : "radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.25) 0%, rgba(9, 10, 16, 0.98) 85%)";
+  const bgGradient = isNight
+    ? "radial-gradient(circle at 80% 20%, rgba(147, 51, 234, 0.25) 0%, rgba(8, 10, 18, 0.98) 85%)"
+    : isDay
+      ? "radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.22) 0%, rgba(10, 13, 20, 0.98) 85%)"
+      : "radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.25) 0%, rgba(9, 10, 16, 0.98) 85%)";
   const statusColor = isNight ? "#c084fc" : isDay ? "#f59e0b" : "#ef4444";
-  const playersHtml = players.map((p, idx) => {
-    let roleBadge = "SECRET";
-    if (showRoles && p.role) {
-      if (p.role === "werewolf") roleBadge = "🐺 WOLF";
-      else if (p.role === "seer") roleBadge = "🔮 SEER";
-      else if (p.role === "guardian") roleBadge = "🛡️ GUARD";
-      else roleBadge = "👨‍🌾 VILLAGER";
-    }
-    return `
+  const playersHtml = players
+    .map((p, idx) => {
+      let roleBadge = "SECRET";
+      if (showRoles && p.role) {
+        if (p.role === "werewolf") roleBadge = "🐺 WOLF";
+        else if (p.role === "seer") roleBadge = "🔮 SEER";
+        else if (p.role === "guardian") roleBadge = "🛡️ GUARD";
+        else roleBadge = "👨‍🌾 VILLAGER";
+      }
+      return `
       <div class="player-card ${p.isAlive ? "alive" : "dead"}">
         <div class="p-num">${idx + 1}</div>
         <div class="p-info">
@@ -33,7 +36,8 @@ function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRo
         ${showRoles ? `<div class="p-role">${roleBadge}</div>` : ""}
       </div>
     `;
-  }).join("");
+    })
+    .join("");
   return `
   <!DOCTYPE html>
   <html>
@@ -223,12 +227,30 @@ function saveDB() {
     db.write(app.db);
   }
 }
-async function sendNeoxrWw(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
+async function sendNeoxrWw(
+  sock,
+  ctx,
+  targetJid,
+  bodyText,
+  footerText,
+  buttons,
+  quoted = null,
+  mentions = [],
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Werewolf Village ✦`,
@@ -262,75 +284,101 @@ async function sendNeoxrWw(sock, ctx, targetJid, bodyText, footerText, buttons, 
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(targetJid, {
-      ...mediaPayload,
-      caption: bodyText,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      targetJid,
+      {
+        ...mediaPayload,
+        caption: bodyText,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(targetJid, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      targetJid,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${bodyText}\n\n_${footerText}_`,
+        mentions: mentions
       },
-      caption: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted
-    });
+      {
+        quoted: quoted
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "werewolf",
   aliases: ["ww", "warewolf", "desaserigala"],
-  description: "Bermain game Werewolf PvP bersama anggota grup dengan canvas realistis bertema Neoxr",
+  description:
+    "Bermain game Werewolf PvP bersama anggota grup dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us"));
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (!isGroup) {
-        const gameEntry = Object.entries(app.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
+        const gameEntry = Object.entries(app.db.werewolf).find(
+          ([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive)
+        );
         if (!gameEntry) return;
         const [groupId, game] = gameEntry;
         const player = game.players.find(p => p.jid === senderJid);
@@ -370,7 +418,10 @@ export default {
       initDB(senderJid, senderName);
       if (!isGroup) {
         if (["act", "aksi", "kill", "check", "protect"].includes(subCommand)) {
-          const gameEntry = Object.entries(app.db.werewolf).find(([_, g]) => g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive));
+          const gameEntry = Object.entries(app.db.werewolf).find(
+            ([_, g]) =>
+              g.status === "NIGHT" && g.players.some(p => p.jid === senderJid && p.isAlive)
+          );
           if (!gameEntry) {
             return ctx.reply("⚠️ Kamu sedang tidak berada dalam sesi malam game Werewolf.");
           }
@@ -383,7 +434,9 @@ export default {
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {
         if (!app.db.werewolf[groupId]) {
-          return ctx.reply(`⚠️ Belum ada lobby Werewolf yang dibuka. Ketik \`${prefix}ww create\` untuk membuka room!`);
+          return ctx.reply(
+            `⚠️ Belum ada lobby Werewolf yang dibuka. Ketik \`${prefix}ww create\` untuk membuka room!`
+          );
         }
         const game = app.db.werewolf[groupId];
         if (game.status !== "LOBBY") {
@@ -413,12 +466,16 @@ Kamu berhasil bergabung ke dalam Werewolf Village.
 └  ◦  *Total Pemain* : ${game.players.length} / 10
 
 _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
-        return await sock.sendMessage(groupId, {
-          text: joinNotif,
-          mentions: [senderJid]
-        }, {
-          quoted: quotedMsg
-        });
+        return await sock.sendMessage(
+          groupId,
+          {
+            text: joinNotif,
+            mentions: [senderJid]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (["start", "mulai"].includes(subCommand)) {
         if (!app.db.werewolf[groupId]) {
@@ -429,7 +486,9 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
           return ctx.reply("⚠️ Game Werewolf sudah berjalan!");
         }
         if (game.players.length < 4) {
-          return ctx.reply(`❌ Pemain belum mencukupi! Minimal 4 pemain untuk bermain. (Saat ini: ${game.players.length} pemain)`);
+          return ctx.reply(
+            `❌ Pemain belum mencukupi! Minimal 4 pemain untuk bermain. (Saat ini: ${game.players.length} pemain)`
+          );
         }
         return await startGameSession(sock, ctx, groupId);
       }
@@ -463,7 +522,9 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
       if (app.db.werewolf[groupId]) {
         const game = app.db.werewolf[groupId];
         if (game.status === "LOBBY") {
-          return ctx.reply(`⚠️ Lobby sudah dibuka sebelumnya! Ketik \`${prefix}ww join\` untuk ikut bergabung (${game.players.length} pemain).`);
+          return ctx.reply(
+            `⚠️ Lobby sudah dibuka sebelumnya! Ketik \`${prefix}ww join\` untuk ikut bergabung (${game.players.length} pemain).`
+          );
         }
         return ctx.reply("⚠️ Masih ada game Werewolf yang sedang berlangsung di grup ini!");
       }
@@ -474,13 +535,15 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
         status: "LOBBY",
         dayCount: 1,
         expireTime: Date.now() + 60 * 1e3,
-        players: [{
-          jid: senderJid,
-          name: senderName,
-          role: null,
-          isAlive: true,
-          votedFor: null
-        }],
+        players: [
+          {
+            jid: senderJid,
+            name: senderName,
+            role: null,
+            isAlive: true,
+            votedFor: null
+          }
+        ],
         nightActions: {
           killTarget: null,
           protectTarget: null,
@@ -488,19 +551,23 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
         }
       };
       saveDB();
-      const buttons = [{
-        name: "quick_reply",
-        display_text: "⚔️ Join Game",
-        id: `${prefix}ww join`
-      }, {
-        name: "quick_reply",
-        display_text: "🚀 Mulai Game",
-        id: `${prefix}ww start`
-      }, {
-        name: "quick_reply",
-        display_text: "🛑 Batal",
-        id: `${prefix}ww stop`
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Join Game",
+          id: `${prefix}ww join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "🚀 Mulai Game",
+          id: `${prefix}ww start`
+        },
+        {
+          name: "quick_reply",
+          display_text: "🛑 Batal",
+          id: `${prefix}ww stop`
+        }
+      ];
       const lobbyText = `Hi Survivors!
 Lobby desa misterius Werewolf Village telah dibuka!
 
@@ -516,11 +583,19 @@ Lobby desa misterius Werewolf Village telah dibuka!
 
 _Ketuk tombol Join di bawah atau ketik \`${prefix}ww join\` untuk bergabung!_`;
       const canvasHtml = buildWerewolfCanvasHtml(app.db.werewolf[groupId], "LOBBY RECRUITMENT", 1);
-      const {
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      await sendNeoxrWw(
+        sock,
+        ctx,
+        groupId,
+        lobbyText,
+        footerText,
+        buttons,
+        quotedMsg,
+        [senderJid],
         buffer,
         url
-      } = await renderHtmlToImage(canvasHtml);
-      await sendNeoxrWw(sock, ctx, groupId, lobbyText, footerText, buttons, quotedMsg, [senderJid], buffer, url);
+      );
     } catch (e) {
       console.error("[WEREWOLF ERROR]:", e);
       await ctx.react("❌");
@@ -544,7 +619,7 @@ async function startGameSession(sock, ctx, groupId) {
     roles = ["werewolf", "werewolf", "seer", "guardian"];
     while (roles.length < count) roles.push("villager");
   }
-  roles = roles.sort(() => Math.random() - .5);
+  roles = roles.sort(() => Math.random() - 0.5);
   game.players.forEach((p, idx) => {
     p.role = roles[idx];
   });
@@ -574,9 +649,11 @@ Kartu identitas rahasiamu dalam Werewolf Village telah diterbitkan.
 └  ◦  *Misi* : ${roleDesc}
 
 _Simpan rahasiamu rapat-rapat dan jangan biarkan warga lain mengetahuinya!_`;
-    await sock.sendMessage(p.jid, {
-      text: pcRoleText
-    }).catch(() => {});
+    await sock
+      .sendMessage(p.jid, {
+        text: pcRoleText
+      })
+      .catch(() => {});
   }
   const allMentions = game.players.map(p => p.jid);
   await sock.sendMessage(game.groupId, {
@@ -610,12 +687,22 @@ Malam hari ke-${game.dayCount} telah tiba. Kabut dingin menyelimuti desa... 🌙
 
 _Pemilik peran malam, buka Private Chat (PC) bot sekarang untuk memilih targetmu!_`;
   const canvasHtml = buildWerewolfCanvasHtml(game, `NIGHT ${game.dayCount}`, game.dayCount);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrWw(
+    sock,
+    ctx,
+    game.groupId,
+    nightText,
+    "Waktu Malam: 60s",
+    [],
+    null,
+    alivePlayers.map(p => p.jid),
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrWw(sock, ctx, game.groupId, nightText, "Waktu Malam: 60s", [], null, alivePlayers.map(p => p.jid), buffer, url);
-  const targetListText = alivePlayers.map((p, idx) => `┌  ◦  [${idx + 1}] @${p.jid.split("@")[0]}`).join("\n");
+  );
+  const targetListText = alivePlayers
+    .map((p, idx) => `┌  ◦  [${idx + 1}] @${p.jid.split("@")[0]}`)
+    .join("\n");
   const mentions = alivePlayers.map(p => p.jid);
   for (const p of alivePlayers) {
     if (["werewolf", "seer", "guardian"].includes(p.role)) {
@@ -634,7 +721,10 @@ _Pemilik peran malam, buka Private Chat (PC) bot sekarang untuk memilih targetmu
   }
   setTimeout(async () => {
     initDB();
-    if (app.db.werewolf[groupId]?.status === "NIGHT" && Date.now() >= app.db.werewolf[groupId].expireTime) {
+    if (
+      app.db.werewolf[groupId]?.status === "NIGHT" &&
+      Date.now() >= app.db.werewolf[groupId].expireTime
+    ) {
       await resolveNightPhase(sock, ctx, groupId);
     }
   }, 60 * 1e3);
@@ -653,22 +743,31 @@ async function handleNightAction(sock, ctx, groupId, playerJid, input) {
   if (player.role === "werewolf") {
     game.nightActions.killTarget = targetPlayer.jid;
     saveDB();
-    await ctx.reply(`🐺 Pilihanmu dikunci: Memangsa *@${targetPlayer.jid.split("@")[0]}* malam ini.`, {
-      mentions: [targetPlayer.jid]
-    });
+    await ctx.reply(
+      `🐺 Pilihanmu dikunci: Memangsa *@${targetPlayer.jid.split("@")[0]}* malam ini.`,
+      {
+        mentions: [targetPlayer.jid]
+      }
+    );
   } else if (player.role === "guardian") {
     game.nightActions.protectTarget = targetPlayer.jid;
     saveDB();
-    await ctx.reply(`🛡️ Pilihanmu dikunci: Melindungi *@${targetPlayer.jid.split("@")[0]}* malam ini.`, {
-      mentions: [targetPlayer.jid]
-    });
+    await ctx.reply(
+      `🛡️ Pilihanmu dikunci: Melindungi *@${targetPlayer.jid.split("@")[0]}* malam ini.`,
+      {
+        mentions: [targetPlayer.jid]
+      }
+    );
   } else if (player.role === "seer") {
     game.nightActions.checkTarget = targetPlayer.jid;
     saveDB();
     const isWolf = targetPlayer.role === "werewolf";
-    await ctx.reply(`🔮 Hasil penerawangan mata batin:\n@${targetPlayer.jid.split("@")[0]} adalah seorang *${isWolf ? "🐺 WEREWOLF" : "👨‍🌾 WARGA DESA (BAIK)"}*!`, {
-      mentions: [targetPlayer.jid]
-    });
+    await ctx.reply(
+      `🔮 Hasil penerawangan mata batin:\n@${targetPlayer.jid.split("@")[0]} adalah seorang *${isWolf ? "🐺 WEREWOLF" : "👨‍🌾 WARGA DESA (BAIK)"}*!`,
+      {
+        mentions: [targetPlayer.jid]
+      }
+    );
   }
   const wolves = alivePlayers.filter(p => p.role === "werewolf");
   const seers = alivePlayers.filter(p => p.role === "seer");
@@ -686,7 +785,10 @@ async function resolveNightPhase(sock, ctx, groupId) {
   if (!game) return;
   let victimJid = null;
   if (game.nightActions.killTarget) {
-    if (game.nightActions.protectTarget && game.nightActions.protectTarget === game.nightActions.killTarget) {
+    if (
+      game.nightActions.protectTarget &&
+      game.nightActions.protectTarget === game.nightActions.killTarget
+    ) {
       victimJid = null;
     } else {
       victimJid = game.nightActions.killTarget;
@@ -704,16 +806,20 @@ async function enterDayPhase(sock, ctx, groupId, victimJid) {
   if (!game) return;
   game.status = "DAY";
   game.expireTime = Date.now() + 60 * 1e3;
-  game.players.forEach(p => p.votedFor = null);
+  game.players.forEach(p => (p.votedFor = null));
   saveDB();
   const alivePlayers = game.players.filter(p => p.isAlive);
   const prefix = ctx?.prefix || ".";
   let morningNews = `Hi Survivors!
 Matahari terbit di hari ke-${game.dayCount}. Sesi voting desa dibuka! ☀️\n\n`;
   if (victimJid) {
-    morningNews += `–  *N I G H T  C A S U A L T Y*\n\n` + `🩸 Korban Terbunuh: @${victimJid.split("@")[0]} ditemukan tewas tercabik cakar serigala!\n\n`;
+    morningNews +=
+      `–  *N I G H T  C A S U A L T Y*\n\n` +
+      `🩸 Korban Terbunuh: @${victimJid.split("@")[0]} ditemukan tewas tercabik cakar serigala!\n\n`;
   } else {
-    morningNews += `–  *P E A C E F U L  N I G H T*\n\n` + `✨ Tidak ada korban semalam! Penjaga desa berhasil melindungi target.\n\n`;
+    morningNews +=
+      `–  *P E A C E F U L  N I G H T*\n\n` +
+      `✨ Tidak ada korban semalam! Penjaga desa berhasil melindungi target.\n\n`;
   }
   morningNews += `–  *D I S C U S S I O N  &  V O T E*\n\n`;
   alivePlayers.forEach((p, idx) => {
@@ -725,16 +831,29 @@ Matahari terbit di hari ke-${game.dayCount}. Sesi voting desa dibuka! ☀️\n\n
     display_text: `${idx + 1}. @${p.jid.split("@")[0]}`,
     id: `${prefix}ww vote ${idx + 1}`
   }));
-  const mentions = victimJid ? [...alivePlayers.map(p => p.jid), victimJid] : alivePlayers.map(p => p.jid);
+  const mentions = victimJid
+    ? [...alivePlayers.map(p => p.jid), victimJid]
+    : alivePlayers.map(p => p.jid);
   const canvasHtml = buildWerewolfCanvasHtml(game, `DAY ${game.dayCount}`, game.dayCount);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrWw(
+    sock,
+    ctx,
+    game.groupId,
+    morningNews,
+    "Waktu Voting: 60s",
+    buttons,
+    null,
+    mentions,
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrWw(sock, ctx, game.groupId, morningNews, "Waktu Voting: 60s", buttons, null, mentions, buffer, url);
+  );
   setTimeout(async () => {
     initDB();
-    if (app.db.werewolf[groupId]?.status === "DAY" && Date.now() >= app.db.werewolf[groupId].expireTime) {
+    if (
+      app.db.werewolf[groupId]?.status === "DAY" &&
+      Date.now() >= app.db.werewolf[groupId].expireTime
+    ) {
       await resolveDayVoting(sock, ctx, groupId);
     }
   }, 60 * 1e3);
@@ -753,9 +872,12 @@ async function processVote(sock, ctx, groupId, voterJid, targetNum) {
   voter.votedFor = target.jid;
   saveDB();
   const totalVoted = alivePlayers.filter(p => p.votedFor !== null).length;
-  await ctx.reply(`🗳️ @${voter.jid.split("@")[0]} memberikan suara untuk menggantung @${target.jid.split("@")[0]} (${totalVoted}/${alivePlayers.length} suara)`, {
-    mentions: [voter.jid, target.jid]
-  });
+  await ctx.reply(
+    `🗳️ @${voter.jid.split("@")[0]} memberikan suara untuk menggantung @${target.jid.split("@")[0]} (${totalVoted}/${alivePlayers.length} suara)`,
+    {
+      mentions: [voter.jid, target.jid]
+    }
+  );
   if (totalVoted >= alivePlayers.length) {
     await resolveDayVoting(sock, ctx, groupId);
   }
@@ -851,7 +973,9 @@ Kawanan Werewolf berhasil membantai mayoritas warga desa! 🐺
     initDB(p.jid, p.name);
     const user = app.db.user[p.jid];
     if (user) {
-      const isWinner = winnerTeam === "VILLAGERS" && p.role !== "werewolf" || winnerTeam === "WEREWOLVES" && p.role === "werewolf";
+      const isWinner =
+        (winnerTeam === "VILLAGERS" && p.role !== "werewolf") ||
+        (winnerTeam === "WEREWOLVES" && p.role === "werewolf");
       if (isWinner) {
         const rewardMoney = winnerTeam === "WEREWOLVES" ? 25e3 : 15e3;
         const rewardExp = winnerTeam === "WEREWOLVES" ? 150 : 100;
@@ -861,16 +985,26 @@ Kawanan Werewolf berhasil membantai mayoritas warga desa! 🐺
     }
   }
   saveDB();
-  const playAgainBtn = [{
-    name: "quick_reply",
-    display_text: "🐺 Buat Room Baru",
-    id: `${prefix}ww create`
-  }];
+  const playAgainBtn = [
+    {
+      name: "quick_reply",
+      display_text: "🐺 Buat Room Baru",
+      id: `${prefix}ww create`
+    }
+  ];
   const canvasHtml = buildWerewolfCanvasHtml(game, `${winnerTeam} WIN`, game.dayCount, true);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrWw(
+    sock,
+    ctx,
+    game.groupId,
+    winText,
+    "Game Over",
+    playAgainBtn,
+    null,
+    game.players.map(p => p.jid),
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrWw(sock, ctx, game.groupId, winText, "Game Over", playAgainBtn, null, game.players.map(p => p.jid), buffer, url);
+  );
   return true;
 }

@@ -1,13 +1,22 @@
 import { app } from "../../core/state.js";
-import {
-  getMessagePayload
-} from "../../core/serialize.js";
+import { getMessagePayload } from "../../core/serialize.js";
 app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
   if (!m) return "";
   const raw = m.message || m.msg || m;
-  return (m.text || m.caption || m.body || raw?.conversation || raw?.extendedTextMessage?.text || raw?.imageMessage?.caption || raw?.videoMessage?.caption || raw?.ephemeralMessage?.message?.extendedTextMessage?.text || raw?.ephemeralMessage?.message?.conversation || "").trim();
+  return (
+    m.text ||
+    m.caption ||
+    m.body ||
+    raw?.conversation ||
+    raw?.extendedTextMessage?.text ||
+    raw?.imageMessage?.caption ||
+    raw?.videoMessage?.caption ||
+    raw?.ephemeralMessage?.message?.extendedTextMessage?.text ||
+    raw?.ephemeralMessage?.message?.conversation ||
+    ""
+  ).trim();
 }
 
 function detectMedia(mtype = "", mime = "") {
@@ -18,7 +27,14 @@ function detectMedia(mtype = "", mime = "") {
   if (mtype.includes("audio") || mime.startsWith("audio/")) return "audio";
   return null;
 }
-async function sendGroupStoryWithMention(sock, targetJid, mediaType, buffer, caption, memberJids = []) {
+async function sendGroupStoryWithMention(
+  sock,
+  targetJid,
+  mediaType,
+  buffer,
+  caption,
+  memberJids = []
+) {
   const content = {};
   if (mediaType === "image") content.image = buffer;
   else if (mediaType === "video") content.video = buffer;
@@ -34,21 +50,27 @@ async function sendGroupStoryWithMention(sock, targetJid, mediaType, buffer, cap
   }
   const contextInfo = {
     isGroupStatus: true,
-    statusAttributions: [{
-      type: 10
-    }],
+    statusAttributions: [
+      {
+        type: 10
+      }
+    ],
     statusAudienceMetadata: {
       audienceType: "CLOSE_FRIENDS"
     },
     mentionedJid: memberJids,
     statusSourceType: (mediaType || "text").toUpperCase()
   };
-  return await sock.sendMessage(targetJid, {
-    ...content,
-    contextInfo: contextInfo
-  }, {
-    statusJidList: memberJids
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      ...content,
+      contextInfo: contextInfo
+    },
+    {
+      statusJidList: memberJids
+    }
+  );
 }
 async function getGroups(sock) {
   const list = new Map();
@@ -119,17 +141,38 @@ export default {
             }
           }
         } catch (_) {}
-        memberJids = [...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))];
-        await sendGroupStoryWithMention(sock, targetJid, draft.mediaType, draft.buffer, draft.caption, memberJids);
+        memberJids = [
+          ...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))
+        ];
+        await sendGroupStoryWithMention(
+          sock,
+          targetJid,
+          draft.mediaType,
+          draft.buffer,
+          draft.caption,
+          memberJids
+        );
         app.sessions.swMentionDrafts.delete(matchId[1]);
         ctx.react?.("✅");
-        return ctx.reply(`–  *S W  M E N T I O N*\n\n` + `┌  ◦  *Status* : Berhasil Terunggah ✅\n` + `│  ◦  *Target Grup* : \`${targetJid}\`\n` + `│  ◦  *Total Mention* : ${memberJids.length} Member\n` + `└  ◦  *Tipe* : ${(draft.mediaType || "TEXT").toUpperCase()}`);
+        return ctx.reply(
+          `–  *S W  M E N T I O N*\n\n` +
+            `┌  ◦  *Status* : Berhasil Terunggah ✅\n` +
+            `│  ◦  *Target Grup* : \`${targetJid}\`\n` +
+            `│  ◦  *Total Mention* : ${memberJids.length} Member\n` +
+            `└  ◦  *Tipe* : ${(draft.mediaType || "TEXT").toUpperCase()}`
+        );
       }
-      const userQuery = rawText.replace(/^[\\/\\.!#$]?(swmention|swtag|statustag|statusmention)\s*/i, "").replace(/--(id|to)=\S+/gi, "").trim();
+      const userQuery = rawText
+        .replace(/^[\\/\\.!#$]?(swmention|swtag|statustag|statusmention)\s*/i, "")
+        .replace(/--(id|to)=\S+/gi, "")
+        .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
       const meta = getMessagePayload(targetMsg) || {};
-      const mediaType = detectMedia(meta?.mtype || target.mtype || "", target.mimetype || meta?.msg?.mimetype);
+      const mediaType = detectMedia(
+        meta?.mtype || target.mtype || "",
+        target.mimetype || meta?.msg?.mimetype
+      );
       const fullCaption = userQuery || (ctx.quoted ? getFullText(ctx.quoted) : getFullText(ctx));
       let buffer = null;
       if (mediaType && typeof target.download === "function") {
@@ -166,18 +209,31 @@ export default {
           id: `${prefix}swmention --id=${draftId} --to=${g.jid}`
         });
       }
-      const previewText = fullCaption ? fullCaption.length > 50 ? fullCaption.slice(0, 50) + "..." : fullCaption : "(Tanpa Teks / Polos)";
-      const bodyText = `–  *S W  M E N T I O N*\n\n` + `┌  ◦  *Tipe* : ${(mediaType || "TEXT").toUpperCase()}\n` + `│  ◦  *Teks Salinan* : ${previewText}\n` + `└  ◦  *Total Grup* : ${rows.length} Grup\n\n` + `Pilih grup target tag mention melalui menu di bawah:`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎯 PILIH TARGET TAG MENTION`,
-          sections: [{
-            title: "DAFTAR GRUP TERSEDIA",
-            rows: rows.slice(0, 25)
-          }]
-        })
-      }];
+      const previewText = fullCaption
+        ? fullCaption.length > 50
+          ? fullCaption.slice(0, 50) + "..."
+          : fullCaption
+        : "(Tanpa Teks / Polos)";
+      const bodyText =
+        `–  *S W  M E N T I O N*\n\n` +
+        `┌  ◦  *Tipe* : ${(mediaType || "TEXT").toUpperCase()}\n` +
+        `│  ◦  *Teks Salinan* : ${previewText}\n` +
+        `└  ◦  *Total Grup* : ${rows.length} Grup\n\n` +
+        `Pilih grup target tag mention melalui menu di bawah:`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎯 PILIH TARGET TAG MENTION`,
+            sections: [
+              {
+                title: "DAFTAR GRUP TERSEDIA",
+                rows: rows.slice(0, 25)
+              }
+            ]
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, "Mention Story Dispatcher", buttons, {
           quoted: msg

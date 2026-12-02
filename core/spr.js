@@ -30,16 +30,21 @@ import { decodeJid } from "./serialize.js";
 export async function sPR(sock, groupJid, content, opts = {}) {
   const mode = opts.mode === "exclude" ? "exclude" : "include";
   const explicit = [...new Set((opts.target || []).map(decodeJid).filter(Boolean))];
-  if (!explicit.length) throw new Error("sPR butuh minimal satu target (mention atau reply pesan).");
+  if (!explicit.length)
+    throw new Error("sPR butuh minimal satu target (mention atau reply pesan).");
 
   let targets = explicit;
   if (mode === "exclude") {
-    if (!groupJid?.endsWith("@g.us")) throw new Error("Mode --exclude hanya bisa dipakai di dalam grup.");
+    if (!groupJid?.endsWith("@g.us"))
+      throw new Error("Mode --exclude hanya bisa dipakai di dalam grup.");
     const meta = await sock.groupMetadata(groupJid).catch(() => null);
     const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
     const members = (meta?.participants || []).map(p => decodeJid(p.id)).filter(Boolean);
     targets = members.filter(j => j !== botId && !explicit.includes(j));
-    if (!targets.length) throw new Error("Tidak ada anggota grup lain untuk dijadikan tujuan relay (selain target yang disembunyikan).");
+    if (!targets.length)
+      throw new Error(
+        "Tidak ada anggota grup lain untuk dijadikan tujuan relay (selain target yang disembunyikan)."
+      );
   }
 
   const sent = [];
@@ -53,11 +58,15 @@ export async function sPR(sock, groupJid, content, opts = {}) {
   }
 
   if (opts.notice !== false && groupJid?.endsWith("@g.us")) {
-    await sock.sendMessage(groupJid, {
-      text: opts.noticeText || (mode === "exclude"
-        ? "🔒 Pesan privat telah dikirim ke seluruh anggota grup, kecuali target yang disembunyikan."
-        : "🔒 Pesan privat telah dikirim ke target tertentu.")
-    }).catch(() => {});
+    await sock
+      .sendMessage(groupJid, {
+        text:
+          opts.noticeText ||
+          (mode === "exclude"
+            ? "🔒 Pesan privat telah dikirim ke seluruh anggota grup, kecuali target yang disembunyikan."
+            : "🔒 Pesan privat telah dikirim ke target tertentu.")
+      })
+      .catch(() => {});
   }
 
   return { mode, targets, sent };

@@ -1,8 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  copyNForward,
-  decodeJid
-} from "../../core/serialize.js";
+import { copyNForward, decodeJid } from "../../core/serialize.js";
 import db from "../../data/db.js";
 app.db = app.db || {};
 app.db.customMsg = app.db.customMsg || {};
@@ -21,10 +18,7 @@ export default {
   description: "Simpan semua jenis pesan/media dan panggil kembali secara otomatis via kata kunci",
   category: "Tools",
   example: "Reply pesan/media dengan .addmsg <kata_kunci> | .delmsg <kata_kunci> | .listmsg",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const customMsgDb = app.db?.customMsg || {};
@@ -36,8 +30,16 @@ export default {
       const cleanText = lowerFull.replace(/^[!./#\s]+/, "").trim();
       const firstWord = cleanText.split(/\s+/)[0];
       const matchedKey = keys.find(k => {
-        const cleanK = k.toLowerCase().replace(/^[!./#\s]+/, "").trim();
-        return cleanK === cleanText || cleanK === lowerFull || k.toLowerCase() === lowerFull || cleanK === firstWord;
+        const cleanK = k
+          .toLowerCase()
+          .replace(/^[!./#\s]+/, "")
+          .trim();
+        return (
+          cleanK === cleanText ||
+          cleanK === lowerFull ||
+          k.toLowerCase() === lowerFull ||
+          cleanK === firstWord
+        );
       });
       if (matchedKey && customMsgDb[matchedKey]) {
         const item = customMsgDb[matchedKey];
@@ -51,12 +53,16 @@ export default {
             if (typeof copyNForward === "function") {
               await copyNForward(sock, targetJid, item.message, false, {}, msg);
             } else {
-              await sock.sendMessage(targetJid, {
-                forward: item.message,
-                force: false
-              }, {
-                quoted: msg
-              });
+              await sock.sendMessage(
+                targetJid,
+                {
+                  forward: item.message,
+                  force: false
+                },
+                {
+                  quoted: msg
+                }
+              );
             }
           } catch (fwdErr) {
             try {
@@ -85,7 +91,10 @@ export default {
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       app.db.customMsg = app.db.customMsg || {};
       if (alias === "getmsg") {
-        const targetKeyword = rawQuery.toLowerCase().replace(/^[.!/#]/, "").trim();
+        const targetKeyword = rawQuery
+          .toLowerCase()
+          .replace(/^[.!/#]/, "")
+          .trim();
         if (!targetKeyword) {
           return ctx.reply(`–  *G E T  M S G*
 
@@ -96,7 +105,9 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
         }
         const item = app.db.customMsg[targetKeyword];
         if (!item || !item.message) {
-          return ctx.reply(`❌ Pesan dengan kata kunci *"${targetKeyword}"* tidak ditemukan di database.`);
+          return ctx.reply(
+            `❌ Pesan dengan kata kunci *"${targetKeyword}"* tidak ditemukan di database.`
+          );
         }
         let targetJid = ctx.chat || ctx.id;
         if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
@@ -107,12 +118,16 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
           if (typeof copyNForward === "function") {
             await copyNForward(sock, targetJid, item.message, false, {}, msg);
           } else {
-            await sock.sendMessage(targetJid, {
-              forward: item.message,
-              force: false
-            }, {
-              quoted: msg
-            });
+            await sock.sendMessage(
+              targetJid,
+              {
+                forward: item.message,
+                force: false
+              },
+              {
+                quoted: msg
+              }
+            );
           }
         } catch (_) {
           await sock.sendMessage(targetJid, {
@@ -140,16 +155,21 @@ Belum ada pesan yang tersimpan di dalam database.
         if (page > totalPages) page = totalPages;
         const startIndex = (page - 1) * perPage;
         const currentItems = list.slice(startIndex, startIndex + perPage);
-        const currentItemsText = currentItems.map((item, i) => {
-          const globalIndex = startIndex + i + 1;
-          const isLast = i === currentItems.length - 1;
-          const branch = isLast ? "└" : "│";
-          return `${branch}  ◦  *${globalIndex}.* ${item.keyword} [${(item.type || "msg").toUpperCase()}]`;
-        }).join("\n");
+        const currentItemsText = currentItems
+          .map((item, i) => {
+            const globalIndex = startIndex + i + 1;
+            const isLast = i === currentItems.length - 1;
+            const branch = isLast ? "└" : "│";
+            return `${branch}  ◦  *${globalIndex}.* ${item.keyword} [${(item.type || "msg").toUpperCase()}]`;
+          })
+          .join("\n");
         const rows = currentItems.map((item, idx) => {
           const globalIndex = startIndex + idx + 1;
-          const uNum = item.creatorNumber || item.creator?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
-          const uName = item.creatorName || (typeof ctx.getName === "function" ? ctx.getName(item.creator) : "User");
+          const uNum =
+            item.creatorNumber || item.creator?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
+          const uName =
+            item.creatorName ||
+            (typeof ctx.getName === "function" ? ctx.getName(item.creator) : "User");
           const creatorLabel = uName && uName !== uNum ? `${uName} (${uNum})` : uNum;
           const typeLabel = (item.type || "msg").toUpperCase();
           return {
@@ -159,17 +179,21 @@ Belum ada pesan yang tersimpan di dalam database.
             id: `${prefix}getmsg ${item.keyword}`
           };
         });
-        const sections = [{
-          title: `📦 DAFTAR PESAN (Hal ${page}/${totalPages})`,
-          rows: rows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📑 BUKA PESAN (Hal ${page}/${totalPages})`,
-            sections: sections
-          })
-        }];
+        const sections = [
+          {
+            title: `📦 DAFTAR PESAN (Hal ${page}/${totalPages})`,
+            rows: rows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📑 BUKA PESAN (Hal ${page}/${totalPages})`,
+              sections: sections
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -222,13 +246,18 @@ Pilih pesan melalui menu di bawah atau ketik langsung kata kuncinya di chat.`;
       }
       if (alias === "delmsg" || alias === "deletemsg" || rawQuery.startsWith("--del")) {
         let foundKey = null;
-        let targetKey = rawQuery.replace(/^--del\s*/i, "").trim().toLowerCase();
+        let targetKey = rawQuery
+          .replace(/^--del\s*/i, "")
+          .trim()
+          .toLowerCase();
         targetKey = targetKey.replace(/^[.!/#]/, "").trim();
         if (targetKey && app.db.customMsg[targetKey]) {
           foundKey = targetKey;
         }
         if (!foundKey && targetKey) {
-          const matchEntry = Object.entries(app.db.customMsg).find(([k, v]) => k.toLowerCase() === targetKey || v.keyword?.toLowerCase() === targetKey);
+          const matchEntry = Object.entries(app.db.customMsg).find(
+            ([k, v]) => k.toLowerCase() === targetKey || v.keyword?.toLowerCase() === targetKey
+          );
           if (matchEntry) foundKey = matchEntry[0];
         }
         if (!foundKey) {
@@ -251,7 +280,10 @@ Lihat daftar lengkap kata kunci di *${prefix}listmsg*.`);
 Pesan dengan kata kunci *"${deletedName}"* berhasil dihapus dari database.`);
       }
       if (alias === "addmsg" || alias === "setmsg" || rawQuery.startsWith("--add")) {
-        let keyword = rawQuery.replace(/^--add\s*/i, "").trim().toLowerCase();
+        let keyword = rawQuery
+          .replace(/^--add\s*/i, "")
+          .trim()
+          .toLowerCase();
         keyword = keyword.replace(/^[.!/#]/, "").trim();
         if (!keyword) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -264,10 +296,17 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
         }
         if (!ctx.quoted) {
           if (typeof ctx.react === "function") await ctx.react("⚠️");
-          return ctx.reply("⚠️ Silakan balas (reply) pesan, stiker, gambar, video, atau audio yang ingin disimpan.");
+          return ctx.reply(
+            "⚠️ Silakan balas (reply) pesan, stiker, gambar, video, atau audio yang ingin disimpan."
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("⏳");
-        const rawTargetMsg = ctx.quoted.fakeObj || ctx.quoted.vM || ctx.quoted.rawMessage || ctx.quoted.message || ctx.quoted;
+        const rawTargetMsg =
+          ctx.quoted.fakeObj ||
+          ctx.quoted.vM ||
+          ctx.quoted.rawMessage ||
+          ctx.quoted.message ||
+          ctx.quoted;
         let cleanMessage = JSON.parse(JSON.stringify(rawTargetMsg));
         if (cleanMessage.message?.viewOnceMessage) {
           cleanMessage.message = cleanMessage.message.viewOnceMessage.message;
@@ -278,10 +317,15 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
         if (cleanMessage.message?.viewOnceMessageV2Extension) {
           cleanMessage.message = cleanMessage.message.viewOnceMessageV2Extension.message;
         }
-        const messageType = ctx.quoted.mediaType || ctx.quoted.mtype?.replace(/Message$/i, "") || "text";
+        const messageType =
+          ctx.quoted.mediaType || ctx.quoted.mtype?.replace(/Message$/i, "") || "text";
         const isUpdate = Boolean(app.db.customMsg[keyword]);
-        const creatorNumber = ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
-        const creatorName = ctx.pushname || ctx.pushName || (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
+        const creatorNumber =
+          ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
+        const creatorName =
+          ctx.pushname ||
+          ctx.pushName ||
+          (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
         app.db.customMsg[keyword] = {
           keyword: keyword,
           type: messageType,
@@ -317,13 +361,15 @@ Sistem penyimpanan pesan kustom otomatis berbasis kata kunci.
 └  ◦  *Get* : ${prefix}getmsg <keyword>
 
 Gunakan tombol di bawah untuk melihat seluruh daftar pesan yang tersimpan.`;
-      const helperButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📑 Buka Daftar Pesan",
-          id: `${prefix}listmsg`
-        })
-      }];
+      const helperButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📑 Buka Daftar Pesan",
+            id: `${prefix}listmsg`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         return await ctx.sendCta(helperBody, botFooter, helperButtons, {
           jid: ctx.id,

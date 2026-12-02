@@ -8,16 +8,35 @@ const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
 const CONFIG = {
   TIMEOUT: 120000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 const PRESET_STYLES = [
-  { name: "Cyberpunk Anime", prompt: "cyberpunk anime style, vibrant neon glow, highly detailed, 8k render" },
-  { name: "Studio Ghibli", prompt: "ghibli aesthetic, soft pastel colors, hand-drawn anime scenery, whimsical" },
-  { name: "3D Pixar Cartoon", prompt: "3d cute cartoon character, pixar disney style, smooth lighting, octane render" },
-  { name: "Photorealistic HD", prompt: "hyperrealistic portrait, sharp details, cinematic bokeh, 35mm photograph" },
-  { name: "Fantasy Oil Painting", prompt: "epic fantasy oil painting, masterwork, dramatic rim lighting, intricate details" },
-  { name: "Retro Pixel Art", prompt: "16-bit pixel art style, retro nostalgic arcade, vibrant color palette" }
+  {
+    name: "Cyberpunk Anime",
+    prompt: "cyberpunk anime style, vibrant neon glow, highly detailed, 8k render"
+  },
+  {
+    name: "Studio Ghibli",
+    prompt: "ghibli aesthetic, soft pastel colors, hand-drawn anime scenery, whimsical"
+  },
+  {
+    name: "3D Pixar Cartoon",
+    prompt: "3d cute cartoon character, pixar disney style, smooth lighting, octane render"
+  },
+  {
+    name: "Photorealistic HD",
+    prompt: "hyperrealistic portrait, sharp details, cinematic bokeh, 35mm photograph"
+  },
+  {
+    name: "Fantasy Oil Painting",
+    prompt: "epic fantasy oil painting, masterwork, dramatic rim lighting, intricate details"
+  },
+  {
+    name: "Retro Pixel Art",
+    prompt: "16-bit pixel art style, retro nostalgic arcade, vibrant color palette"
+  }
 ];
 
 function initDB(jid = null, name = "") {
@@ -39,7 +58,8 @@ function initDB(jid = null, name = "") {
 function parseFlags(input = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(input)) !== null) {
@@ -73,7 +93,10 @@ function parseFlags(input = "") {
       }
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -136,7 +159,8 @@ async function requestCaapisAPI(payload = {}) {
 export default {
   name: "caapis",
   aliases: ["caai", "caimg"],
-  description: "Multifunctional AI Visual Engine (Logo/Image Gen, AI Filter, Background Remover & Upscaler)",
+  description:
+    "Multifunctional AI Visual Engine (Logo/Image Gen, AI Filter, Background Remover & Upscaler)",
   category: "AI",
   limit: true,
   example: "caapis futuristic sports car logo --mode gen",
@@ -193,16 +217,20 @@ export default {
           description: `Generate visual dengan gaya ${st.name}`
         }));
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎨 CONTOH GAYA VISUAL GEN",
-            sections: [{
-              title: "PILIHAN INSPIRASI PROMPT",
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🎨 CONTOH GAYA VISUAL GEN",
+              sections: [
+                {
+                  title: "PILIHAN INSPIRASI PROMPT",
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const guideText = `–  *C A A P I S  A I  S T U D I O*
 
@@ -236,25 +264,33 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (["nobg", "upscale"].includes(targetMode)) {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``);
+          return ctx.reply(
+            `❌ Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``
+          );
         }
       }
 
       if (targetMode === "filter") {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``);
+          return ctx.reply(
+            `❌ Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``
+          );
         }
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``);
+          return ctx.reply(
+            `❌ Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``
+          );
         }
       }
 
       if (targetMode === "gen") {
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``);
+          return ctx.reply(
+            `❌ Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``
+          );
         }
       }
 
@@ -275,7 +311,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       const result = await requestCaapisAPI(payload);
 
       if (!result.isBuffer) {
-        const errorMsg = result.data?.error || result.data?.message || "Gagal memproses permintaan AI.";
+        const errorMsg =
+          result.data?.error || result.data?.message || "Gagal memproses permintaan AI.";
         throw new Error(errorMsg);
       }
 
@@ -299,11 +336,15 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
       }
 
       // 5. Kirim Gambar Hasil
-      await sock.sendMessage(chatId, {
-        image: result.buffer,
-        caption: caption.trim(),
-        mimetype: result.mime
-      }, { quoted: quotedMsg });
+      await sock.sendMessage(
+        chatId,
+        {
+          image: result.buffer,
+          caption: caption.trim(),
+          mimetype: result.mime
+        },
+        { quoted: quotedMsg }
+      );
 
       await ctx.react("🎨");
     } catch (error) {

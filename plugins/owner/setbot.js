@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -118,7 +116,9 @@ function findKey(query) {
 }
 const getState = (ctx, item) => {
   const chatId = ctx.chat || ctx.id;
-  return item.scope === "group" ? Boolean(app.db?.group?.[chatId]?.[item.key]) : Boolean(app.config?.[item.key]);
+  return item.scope === "group"
+    ? Boolean(app.db?.group?.[chatId]?.[item.key])
+    : Boolean(app.config?.[item.key]);
 };
 const setState = (ctx, item, val) => {
   const chatId = ctx.chat || ctx.id;
@@ -147,7 +147,10 @@ function parseFlags(input = "") {
     if (["list", "l", "menu", "all"].includes(key)) key = "list";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -164,7 +167,58 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setbot",
-  aliases: ["enable", "disable", "on", "off", "botsetting", "botsettings", "antibot", "antibotgc", "blockbot", "antilink", "antilinkgc", "linkprotect", "antitoxic", "antibadword", "antikasik", "toxic", "mute", "mutegroup", "botmute", "silent", "antiviewonce", "antivo", "viewonce", "antisekalilihat", "vo", "antisticker", "antistik", "nosticker", "sticker", "antivideo", "antivid", "novideo", "video", "antiaudio", "antivn", "noaudio", "audio", "vn", "antiimage", "antigambar", "antifoto", "noimage", "image", "foto", "gambar", "antinsfw", "antinsfwgc", "autonsfw", "nsfwprotect", "nsfw"],
+  aliases: [
+    "enable",
+    "disable",
+    "on",
+    "off",
+    "botsetting",
+    "botsettings",
+    "antibot",
+    "antibotgc",
+    "blockbot",
+    "antilink",
+    "antilinkgc",
+    "linkprotect",
+    "antitoxic",
+    "antibadword",
+    "antikasik",
+    "toxic",
+    "mute",
+    "mutegroup",
+    "botmute",
+    "silent",
+    "antiviewonce",
+    "antivo",
+    "viewonce",
+    "antisekalilihat",
+    "vo",
+    "antisticker",
+    "antistik",
+    "nosticker",
+    "sticker",
+    "antivideo",
+    "antivid",
+    "novideo",
+    "video",
+    "antiaudio",
+    "antivn",
+    "noaudio",
+    "audio",
+    "vn",
+    "antiimage",
+    "antigambar",
+    "antifoto",
+    "noimage",
+    "image",
+    "foto",
+    "gambar",
+    "antinsfw",
+    "antinsfwgc",
+    "autonsfw",
+    "nsfwprotect",
+    "nsfw"
+  ],
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
   category: "Owner & Group",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
@@ -179,18 +233,25 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["setbot", "enable", "disable", "on", "off", "botsetting", "botsettings"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["setbot", "enable", "disable", "on", "off", "botsetting", "botsettings"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
       if (flags.help) {
-        const globalKeys = Object.entries(SETTINGS).filter(([, v]) => v.scope === "global").map(([k]) => `\`${k}\``).join(", ");
-        const groupKeys = Object.entries(SETTINGS).filter(([, v]) => v.scope === "group").map(([k]) => `\`${k}\``).join(", ");
+        const globalKeys = Object.entries(SETTINGS)
+          .filter(([, v]) => v.scope === "global")
+          .map(([k]) => `\`${k}\``)
+          .join(", ");
+        const groupKeys = Object.entries(SETTINGS)
+          .filter(([, v]) => v.scope === "group")
+          .map(([k]) => `\`${k}\``)
+          .join(", ");
         return ctx.reply(`–  *S E T  B O T*
 
 Silakan tentukan pengaturan fitur bot atau grup yang ingin diubah.
@@ -215,7 +276,11 @@ ${groupKeys}
 │  ◦  *-l, --list*  : Buka panel interaktif
 └  ◦  *-h, --help*  : Menampilkan panduan bantuan ini`);
       }
-      const isMenuCall = freeTokens.length === 0 && !flags.key && ["setbot", "botsetting", "botsettings"].includes(cmd) || flags.list;
+      const isMenuCall =
+        (freeTokens.length === 0 &&
+          !flags.key &&
+          ["setbot", "botsetting", "botsettings"].includes(cmd)) ||
+        flags.list;
       if (isMenuCall) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         let avatarUrl = app.config?.media?.avatar || "https://picsum.photos/seed/cyber/200/200";
@@ -261,15 +326,17 @@ ${groupKeys}
             file_count: "84MB",
             avatar: avatarUrl
           };
-          const {
-            data
-          } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/grup/v1`, cardPayload, {
-            responseType: "arraybuffer",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            timeout: 2e4
-          });
+          const { data } = await axios.post(
+            `${app.config?.api?.wudysoft}/api/maker/grup/v1`,
+            cardPayload,
+            {
+              responseType: "arraybuffer",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              timeout: 2e4
+            }
+          );
           if (data) {
             mediaOutput = Buffer.from(data);
           }
@@ -313,20 +380,25 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
             groupRows.push(rowData);
           }
         }
-        const sections = [{
-          title: "🌐 GLOBAL SETTINGS (OWNER)",
-          rows: globalRows
-        }, {
-          title: "🛡️ GROUP SETTINGS (ADMIN)",
-          rows: groupRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚙️ UBAH PENGATURAN FITUR",
-            sections: sections
-          })
-        }];
+        const sections = [
+          {
+            title: "🌐 GLOBAL SETTINGS (OWNER)",
+            rows: globalRows
+          },
+          {
+            title: "🛡️ GROUP SETTINGS (ADMIN)",
+            rows: groupRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚙️ UBAH PENGATURAN FITUR",
+              sections: sections
+            })
+          }
+        ];
         const options = {
           image: mediaOutput,
           params: {
@@ -380,7 +452,9 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
         else if (targetKey && targetVal === null) targetVal = !getState(ctx, SETTINGS[targetKey]);
       }
       if (!targetKey || !SETTINGS[targetKey]) {
-        const listKeys = Object.keys(SETTINGS).map(k => `\`${k}\``).join(", ");
+        const listKeys = Object.keys(SETTINGS)
+          .map(k => `\`${k}\``)
+          .join(", ");
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply(`–  *S E T  B O T*
 
@@ -414,11 +488,15 @@ Opsi fitur pengaturan tidak ditemukan.
 └  ◦  *Keterangan* : ${item.desc}
 
 Pengaturan fitur bot berhasil diperbarui.`;
-      return sock.sendMessage(ctx.id, {
-        text: successText
-      }, {
-        quoted: quotedMsg
-      });
+      return sock.sendMessage(
+        ctx.id,
+        {
+          text: successText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
     } catch (err) {
       console.error("[SetBot Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");

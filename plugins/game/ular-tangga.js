@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const processedMsgIds = new Set();
 
@@ -17,62 +15,79 @@ function isDuplicateMessage(msgId) {
   }
   return false;
 }
-const SNAKES_AND_LADDERS = [{
-  start: 29,
-  end: 7
-}, {
-  start: 24,
-  end: 12
-}, {
-  start: 15,
-  end: 37
-}, {
-  start: 23,
-  end: 41
-}, {
-  start: 72,
-  end: 36
-}, {
-  start: 49,
-  end: 86
-}, {
-  start: 90,
-  end: 56
-}, {
-  start: 75,
-  end: 64
-}, {
-  start: 74,
-  end: 95
-}, {
-  start: 91,
-  end: 72
-}, {
-  start: 97,
-  end: 78
-}];
+const SNAKES_AND_LADDERS = [
+  {
+    start: 29,
+    end: 7
+  },
+  {
+    start: 24,
+    end: 12
+  },
+  {
+    start: 15,
+    end: 37
+  },
+  {
+    start: 23,
+    end: 41
+  },
+  {
+    start: 72,
+    end: 36
+  },
+  {
+    start: 49,
+    end: 86
+  },
+  {
+    start: 90,
+    end: 56
+  },
+  {
+    start: 75,
+    end: 64
+  },
+  {
+    start: 74,
+    end: 95
+  },
+  {
+    start: 91,
+    end: 72
+  },
+  {
+    start: 97,
+    end: 78
+  }
+];
 const BG_IMAGE_URL = "https://i.pinimg.com/originals/2f/68/a7/2f68a7e1eee18556b055418f7305b3c0.jpg";
-const PLAYER_ROLES = [{
-  key: "red",
-  label: "Merah",
-  color: "#e74c3c",
-  dark: "#c0392b"
-}, {
-  key: "green",
-  label: "Hijau",
-  color: "#2ecc71",
-  dark: "#27ae60"
-}, {
-  key: "blue",
-  label: "Biru",
-  color: "#3498db",
-  dark: "#2980b9"
-}, {
-  key: "yellow",
-  label: "Kuning",
-  color: "#f1c40f",
-  dark: "#d4ac0d"
-}];
+const PLAYER_ROLES = [
+  {
+    key: "red",
+    label: "Merah",
+    color: "#e74c3c",
+    dark: "#c0392b"
+  },
+  {
+    key: "green",
+    label: "Hijau",
+    color: "#2ecc71",
+    dark: "#27ae60"
+  },
+  {
+    key: "blue",
+    label: "Biru",
+    color: "#3498db",
+    dark: "#2980b9"
+  },
+  {
+    key: "yellow",
+    label: "Kuning",
+    color: "#f1c40f",
+    dark: "#d4ac0d"
+  }
+];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -114,7 +129,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.snakes)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.snakes[cId];
       changed = true;
@@ -157,17 +172,17 @@ function checkSnakeOrLadder(pos) {
   return {
     end: portal.end,
     isLadder: isLadder,
-    note: isLadder ? `🪜 *Menaiki Tangga!* Naik dari kotak ${portal.start} ke *${portal.end}*!` : `🐍 *Digigit Ular!* Meluncur turun dari kotak ${portal.start} ke *${portal.end}*!`
+    note: isLadder
+      ? `🪜 *Menaiki Tangga!* Naik dari kotak ${portal.start} ke *${portal.end}*!`
+      : `🐍 *Digigit Ular!* Meluncur turun dari kotak ${portal.start} ke *${portal.end}*!`
   };
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Ular Tangga Arena`;
   const formattedButtons = buttons.map(b => {
@@ -206,47 +221,61 @@ async function sendCTA(sock, ctx, targetId, {
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(destJid, {
-      ...image ? {
-        image: image
-      } : {},
-      caption: text,
-      footer: finalFooter,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: text
-            },
-            footer: {
-              text: finalFooter
-            },
-            nativeFlowMessage: {
-              buttons: formattedButtons
-            },
-            contextInfo: options.contextInfo
+    return await sock.sendMessage(
+      destJid,
+      {
+        ...(image
+          ? {
+              image: image
+            }
+          : {}),
+        caption: text,
+        footer: finalFooter,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: text
+              },
+              footer: {
+                text: finalFooter
+              },
+              nativeFlowMessage: {
+                buttons: formattedButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted || undefined
       }
-    }, {
-      quoted: quoted || undefined
-    });
+    );
   } catch (e) {
     if (image) {
-      return await sock.sendMessage(destJid, {
-        image: image,
-        caption: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
-      }, {
-        quoted: quoted || undefined
-      });
+      return await sock.sendMessage(
+        destJid,
+        {
+          image: image,
+          caption: `${text}\n\n_${finalFooter}_`,
+          mentions: mentions
+        },
+        {
+          quoted: quoted || undefined
+        }
+      );
     }
-    return await sock.sendMessage(destJid, {
-      text: `${text}\n\n_${finalFooter}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted || undefined
-    });
+    return await sock.sendMessage(
+      destJid,
+      {
+        text: `${text}\n\n_${finalFooter}_`,
+        mentions: mentions
+      },
+      {
+        quoted: quoted || undefined
+      }
+    );
   }
 }
 
@@ -606,9 +635,7 @@ async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
     isTurn: p.id === session.turn
   }));
   const html = generateBoardHTML(playersData, session.lastDice, extraNote);
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(html);
+  const { buffer: imgBuffer } = await renderHtmlToImage(html);
   const currentTurnPlayer = session.players.find(p => p.id === session.turn);
   const isCurrentBot = session.turn.includes("BOT");
   const mentions = session.players.filter(p => !p.id.includes("BOT")).map(p => p.id);
@@ -652,7 +679,9 @@ async function handleRollDice(sock, ctx, chatId, sender) {
   }
   if (session.turn !== sender) {
     const turnPlayer = session.players.find(p => p.id === session.turn);
-    const turnName = turnPlayer?.id.includes("BOT") ? `🤖 ${turnPlayer.name}` : `@${session.turn.split("@")[0]}`;
+    const turnName = turnPlayer?.id.includes("BOT")
+      ? `🤖 ${turnPlayer.name}`
+      : `@${session.turn.split("@")[0]}`;
     return ctx.reply(`⏳ Bukan giliran Anda! Giliran saat ini: ${turnName}`, {
       mentions: [session.turn].filter(id => !id.includes("BOT"))
     });
@@ -680,13 +709,15 @@ async function handleRollDice(sock, ctx, chatId, sender) {
     const prizeMoney = session.players.length > 2 ? 2e4 : 1e4;
     const prizeExp = session.players.length > 2 ? 600 : 300;
     rewardWinner(sender, ctx?.pushName || "", prizeMoney, prizeExp);
-    const winButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${ctx?.prefix || "."}ulartangga`
-      })
-    }];
+    const winButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${ctx?.prefix || "."}ulartangga`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, chatId, {
       text: `🎉 *SELAMAT!* @${sender.split("@")[0]} berhasil mencapai kotak 100 dan keluar sebagai *JUARA*! 🏆\n\n🎁 *Hadiah:* +Rp ${prizeMoney.toLocaleString("id-ID")} Money & +${prizeExp} EXP!`,
       buttons: winButtons,
@@ -726,13 +757,15 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       bot.position = targetPos;
       if (bot.position === 100) {
         clearSession(chatId);
-        const retryButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Lawan Balik",
-            id: `${ctx?.prefix || "."}ulartangga bot`
-          })
-        }];
+        const retryButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Lawan Balik",
+              id: `${ctx?.prefix || "."}ulartangga bot`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: `🤖 *BOT MENANG!* ${bot.name} berhasil mencapai kotak 100 lebih dulu. Coba lagi!`,
           buttons: retryButtons
@@ -756,7 +789,9 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   playerList.forEach((item, idx) => {
     const pId = typeof item === "string" ? item : item.id;
     const isThisBot = pId.includes("BOT");
-    const pName = isThisBot ? item.name || `${botName} AI ${idx > 0 ? idx : ""}`.trim() : item.name || app.db?.user?.[pId]?.name || pId.split("@")[0];
+    const pName = isThisBot
+      ? item.name || `${botName} AI ${idx > 0 ? idx : ""}`.trim()
+      : item.name || app.db?.user?.[pId]?.name || pId.split("@")[0];
     if (!isThisBot) {
       initDB(pId);
       purgePlayerFromOtherSessions(pId);
@@ -780,7 +815,13 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
     expireTime: now + 6e5
   };
   saveDB();
-  await renderAndSendBoard(sock, ctx, chatId, app.db.snakes[chatId], "🏁 Permainan dimulai! Semua pemain siap di Kotak 1.");
+  await renderAndSendBoard(
+    sock,
+    ctx,
+    chatId,
+    app.db.snakes[chatId],
+    "🏁 Permainan dimulai! Semua pemain siap di Kotak 1."
+  );
   if (players[0].id.includes("BOT")) {
     await handleBotTurn(sock, ctx, chatId, app.db.snakes[chatId]);
   }
@@ -792,16 +833,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".ulartangga atau .ulartangga bot",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       checkAndCleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !app.db?.snakes?.[chatId]) return;
       if (/^[.#/!]?(ulartangga|snakes|ut)\s+(roll|kocok|dadu)/i.test(text)) {
@@ -825,7 +869,9 @@ export default {
       const bannerImage = BG_IMAGE_URL;
       const botName = app.config?.name || "WudysoftBot";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
-      const botJid = rawBotJid.includes(":") ? `${rawBotJid.split(":")[0]}@s.whatsapp.net` : rawBotJid;
+      const botJid = rawBotJid.includes(":")
+        ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
+        : rawBotJid;
       initDB(sender, senderName);
       checkAndCleanExpiredSessions(chatId);
       const msgId = msg?.key?.id;
@@ -836,19 +882,22 @@ export default {
       if (rawText === "stop" || rawText === "batal" || rawText === "reset") {
         if (app.db.snakes[chatId]) {
           clearSession(chatId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎮 Buat Room Baru",
-              id: `${prefix}ulartangga`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤖 Lawan Bot",
-              id: `${prefix}ulartangga bot`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎮 Buat Room Baru",
+                id: `${prefix}ulartangga`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Lawan Bot",
+                id: `${prefix}ulartangga bot`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: `🚪 Sesi Ular Tangga telah dihentikan dan dibersihkan oleh @${sender.split("@")[0]}.`,
             buttons: restartButtons,
@@ -860,15 +909,20 @@ export default {
       if (rawText === "bot" || rawText === "solo" || rawText === "ai") {
         const existing = app.db.snakes[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan masih berjalan! Ketik `.ulartangga stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Permainan masih berjalan! Ketik `.ulartangga stop` terlebih dahulu."
+          );
         }
-        const playerList = [{
-          id: sender,
-          name: senderName
-        }, {
-          id: "BOT_1",
-          name: `${botName} AI`
-        }];
+        const playerList = [
+          {
+            id: sender,
+            name: senderName
+          },
+          {
+            id: "BOT_1",
+            name: `${botName} AI`
+          }
+        ];
         return await startGame(sock, ctx, chatId, playerList, true);
       }
       if (rawText === "addbot") {
@@ -889,25 +943,29 @@ export default {
           const isBot = p.includes("BOT");
           addBotText += `${idx + 1}. [${PLAYER_ROLES[idx].label}] ${isBot ? `🤖 ${botName} AI` : `@${p.split("@")[0]}`}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}ulartangga join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}ulartangga start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}ulartangga stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}ulartangga join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}ulartangga start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}ulartangga stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: addBotText,
           buttons: lobbyButtons,
@@ -916,22 +974,40 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender);
       if (mentioned.length > 0 && mentioned.includes(botJid)) {
-        return await startGame(sock, ctx, chatId, [{
-          id: sender,
-          name: senderName
-        }, {
-          id: "BOT_1",
-          name: `${botName} AI`
-        }], true);
+        return await startGame(
+          sock,
+          ctx,
+          chatId,
+          [
+            {
+              id: sender,
+              name: senderName
+            },
+            {
+              id: "BOT_1",
+              name: `${botName} AI`
+            }
+          ],
+          true
+        );
       }
       if (!isGroup) {
-        return await startGame(sock, ctx, chatId, [{
-          id: sender,
-          name: senderName
-        }, {
-          id: "BOT_1",
-          name: `${botName} AI`
-        }], true);
+        return await startGame(
+          sock,
+          ctx,
+          chatId,
+          [
+            {
+              id: sender,
+              name: senderName
+            },
+            {
+              id: "BOT_1",
+              name: `${botName} AI`
+            }
+          ],
+          true
+        );
       }
       if (mentioned.length > 0) {
         const existing = app.db.snakes[chatId];
@@ -960,31 +1036,36 @@ export default {
           const isBot = p.includes("BOT");
           joinText += `${idx + 1}. [${PLAYER_ROLES[idx].label}] ${isBot ? `🤖 ${botName} AI` : `@${p.split("@")[0]}`}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Ikut Gabung",
-            id: `${prefix}ulartangga join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}ulartangga start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Tambah Bot",
-            id: `${prefix}ulartangga addbot`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}ulartangga stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}ulartangga join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}ulartangga start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Tambah Bot",
+              id: `${prefix}ulartangga addbot`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}ulartangga stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -996,49 +1077,67 @@ export default {
           return ctx.reply("❌ Tidak ada lobby yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya host @${activeSession.host.split("@")[0]} yang bisa memulai!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya host @${activeSession.host.split("@")[0]} yang bisa memulai!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(`❌ Minimal butuh 2 pemain untuk memulai! (Bisa ketik \`${prefix}ulartangga addbot\` untuk tambah bot).`);
+          return ctx.reply(
+            `❌ Minimal butuh 2 pemain untuk memulai! (Bisa ketik \`${prefix}ulartangga addbot\` untuk tambah bot).`
+          );
         }
-        return await startGame(sock, ctx, chatId, activeSession.players, activeSession.isBot || false);
+        return await startGame(
+          sock,
+          ctx,
+          chatId,
+          activeSession.players,
+          activeSession.isBot || false
+        );
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang aktif! Ketik `.ulartangga roll` untuk giliran atau `.ulartangga stop` untuk berhenti.");
+          return ctx.reply(
+            "⚠️ Permainan sedang aktif! Ketik `.ulartangga roll` untuk giliran atau `.ulartangga stop` untuk berhenti."
+          );
         }
         let lobbyText = `📢 *LOBBY ULAR TANGGA MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
           const isBot = p.includes("BOT");
           lobbyText += `${idx + 1}. [${PLAYER_ROLES[idx].label}] ${isBot ? `🤖 ${botName} AI` : `@${p.split("@")[0]}`}\n`;
         });
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung",
-            id: `${prefix}ulartangga join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "▶️ Mulai Game",
-            id: `${prefix}ulartangga start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Tambah Bot",
-            id: `${prefix}ulartangga addbot`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}ulartangga stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung",
+              id: `${prefix}ulartangga join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "▶️ Mulai Game",
+              id: `${prefix}ulartangga start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Tambah Bot",
+              id: `${prefix}ulartangga addbot`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}ulartangga stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -1057,32 +1156,42 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const openBody = `🎲 *LOBBY ULAR TANGGA ROYALE (100 KOTAK)* 🎲\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1/4 (2-4 Pemain atau Lawan Bot)\n` + `• 🎯 *Aturan:* Siapa cepat sampai pas di kotak 100 dialah juaranya!\n\n` + `_Silakan pilih aksi melalui tombol interaktif di bawah:_`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Ikut Gabung (Join)",
-          id: `${prefix}ulartangga join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "▶️ Mulai Permainan",
-          id: `${prefix}ulartangga start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot (Solo)",
-          id: `${prefix}ulartangga bot`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Tutup Lobi",
-          id: `${prefix}ulartangga stop`
-        })
-      }];
+      const openBody =
+        `🎲 *LOBBY ULAR TANGGA ROYALE (100 KOTAK)* 🎲\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1/4 (2-4 Pemain atau Lawan Bot)\n` +
+        `• 🎯 *Aturan:* Siapa cepat sampai pas di kotak 100 dialah juaranya!\n\n` +
+        `_Silakan pilih aksi melalui tombol interaktif di bawah:_`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Ikut Gabung (Join)",
+            id: `${prefix}ulartangga join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "▶️ Mulai Permainan",
+            id: `${prefix}ulartangga start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot (Solo)",
+            id: `${prefix}ulartangga bot`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Tutup Lobi",
+            id: `${prefix}ulartangga stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: openBody,
         buttons: lobbyButtons,

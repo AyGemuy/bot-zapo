@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/joyfun`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -46,7 +43,10 @@ function parseFlags(input) {
     if (["token_jwt", "jwt", "state"].includes(key)) key = "token";
     if (["models", "list"].includes(key) && rawVal === undefined) key = "listModels";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -63,9 +63,7 @@ function parseFlags(input) {
   };
 }
 async function requestJoyFun(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -111,10 +109,7 @@ export default {
   category: "AI",
   limit: true,
   example: "joyfun a cute car --model 'JoyFun Spicy' --ratio 16:9",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -128,10 +123,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -151,24 +156,28 @@ export default {
         prompt: userText || "make it higher quality, masterpiece, detailed",
         model: sessionData.model || "JoyFun Spicy",
         token: sessionData.token || null,
-        ...sessionData.resolution ? {
-          resolution: sessionData.resolution
-        } : {},
+        ...(sessionData.resolution
+          ? {
+              resolution: sessionData.resolution
+            }
+          : {}),
         image: uploadedImageUrl || sessionData.lastImageUrl || null
       };
       const data = await requestJoyFun(bodyPayload);
       const resultImage = data?.result || data?.output_resource || data?.image;
-      if (!data || data.status !== true && data.status !== "success" || !resultImage) {
+      if (!data || (data.status !== true && data.status !== "success") || !resultImage) {
         throw new Error(data?.message || "Gagal memproses gambar lanjutan.");
       }
       const returnedToken = data.token || bodyPayload.token || "";
       const selectedModelName = data.selected_model?.name || bodyPayload.model;
       const bodyText = (data.description || data.text || data.message || bodyPayload.prompt).trim();
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "🔑 Salin Token Sesi",
-        copy_code: returnedToken
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "🔑 Salin Token Sesi",
+          copy_code: returnedToken
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -176,14 +185,18 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: resultImage
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: resultImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -215,23 +228,30 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.joyFun[chatId]) {
           delete app.db.joyFun[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Anda dapat membuat gambar baru dari awal.");
+          return ctx.reply(
+            "🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Anda dapat membuat gambar baru dari awal."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi gambar JoyFun yang aktif di obrolan ini.");
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      if (flags.listModels || rawText.includes("--models") || rawText.includes("--list") || rawText.trim() === "models") {
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      if (
+        flags.listModels ||
+        rawText.includes("--models") ||
+        rawText.includes("--list") ||
+        rawText.trim() === "models"
+      ) {
         await ctx.react("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           headers: {
             "User-Agent": CONFIG.USER_AGENT
           },
@@ -289,21 +309,31 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
       const modelToUse = flags.model || existingSession?.model || "JoyFun Spicy";
       const tokenToUse = flags.token || existingSession?.token || null;
       const resolutionToUse = flags.resolution || existingSession?.resolution || undefined;
-      const imageToUse = uploadedImageUrl || flags.image || (existingSession?.lastImageUrl ? existingSession.lastImageUrl : null);
+      const imageToUse =
+        uploadedImageUrl ||
+        flags.image ||
+        (existingSession?.lastImageUrl ? existingSession.lastImageUrl : null);
       const bodyPayload = {
-        prompt: cleanPrompt || flags.prompt || (imageToUse ? "enhance quality, masterpiece" : "a beautiful digital artwork"),
+        prompt:
+          cleanPrompt ||
+          flags.prompt ||
+          (imageToUse ? "enhance quality, masterpiece" : "a beautiful digital artwork"),
         model: modelToUse,
         token: tokenToUse,
-        ...resolutionToUse ? {
-          resolution: resolutionToUse
-        } : {},
-        ...imageToUse ? {
-          image: imageToUse
-        } : {}
+        ...(resolutionToUse
+          ? {
+              resolution: resolutionToUse
+            }
+          : {}),
+        ...(imageToUse
+          ? {
+              image: imageToUse
+            }
+          : {})
       };
       const data = await requestJoyFun(bodyPayload);
       const resultImage = data?.result || data?.output_resource || data?.image;
-      if (!data || data.status !== true && data.status !== "success" || !resultImage) {
+      if (!data || (data.status !== true && data.status !== "success") || !resultImage) {
         throw new Error(data?.message || "API tidak mengembalikan hasil gambar yang valid.");
       }
       const returnedToken = data.token || bodyPayload.token || "";
@@ -311,11 +341,13 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
       const bodyText = (data.description || data.text || data.message || bodyPayload.prompt).trim();
       let nextCommand = `${prefix}joyfun <tulis_prompt_edit_lanjutan>`;
       if (returnedToken) nextCommand += ` --token ${returnedToken}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Lanjutan Edit",
-        copy_code: nextCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Lanjutan Edit",
+          copy_code: nextCommand
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -330,14 +362,18 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: resultImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: resultImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -352,7 +388,11 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
     } catch (error) {
       console.error("[JoyFun Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada JoyFun AI: ${errMsg}`);
     }
   }

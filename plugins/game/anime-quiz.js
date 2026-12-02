@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
@@ -18,7 +16,9 @@ function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
   const livesCount = Math.max(0, stats.lives ?? 3);
   const imageUrl = quiz?.image || "https://files.catbox.moe/g2e6i5.jpg";
   const letters = ["A", "B", "C", "D"];
-  const choicesHtml = choices.map((c, i) => `
+  const choicesHtml = choices
+    .map(
+      (c, i) => `
     <div class="opt-card">
       <div class="opt-key">${letters[i]}</div>
       <div class="opt-meta">
@@ -26,10 +26,15 @@ function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
         <div class="anime-title">${c.anime}</div>
       </div>
     </div>
-  `).join("");
-  const heartsHtml = Array.from({
-    length: 3
-  }, (_, i) => `<span class="heart-icon ${i < livesCount ? "active" : "lost"}">❤</span>`).join("");
+  `
+    )
+    .join("");
+  const heartsHtml = Array.from(
+    {
+      length: 3
+    },
+    (_, i) => `<span class="heart-icon ${i < livesCount ? "active" : "lost"}">❤</span>`
+  ).join("");
   return `
   <!DOCTYPE html>
   <html>
@@ -253,7 +258,11 @@ function saveDB() {
 }
 
 function normalizeText(str) {
-  return (str || "").toLowerCase().replace(/[^\w\s]/gi, "").replace(/\s+/g, " ").trim();
+  return (str || "")
+    .toLowerCase()
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 async function callAnimeQuizApi(params = {}) {
   const res = await axios.get(API_URL, {
@@ -273,11 +282,13 @@ function formatAnimeQuizBody(session) {
   const livesCount = Math.max(0, stats.lives ?? 3);
   const hearts = "❤️".repeat(livesCount) + "🖤".repeat(Math.max(0, 3 - livesCount));
   const letters = ["A", "B", "C", "D"];
-  const choiceText = choices.map((c, idx) => {
-    const isLast = idx === choices.length - 1;
-    const branch = isLast ? "└" : "│";
-    return `${branch}  ◦  *${letters[idx] || idx + 1}.* ${c.name} (${c.anime})`;
-  }).join("\n");
+  const choiceText = choices
+    .map((c, idx) => {
+      const isLast = idx === choices.length - 1;
+      const branch = isLast ? "└" : "│";
+      return `${branch}  ◦  *${letters[idx] || idx + 1}.* ${c.name} (${c.anime})`;
+    })
+    .join("\n");
   return `Hi Survivors!
 Tebak nama karakter anime pada gambar kuis di atas.
 
@@ -295,7 +306,16 @@ ${choiceText}
 
 _Pilih opsi dari tombol menu di bawah atau balas chat dengan huruf (A / B / C / D)!_`;
 }
-async function sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
+async function sendAnimeQuizMessage(
+  sock,
+  ctx,
+  chatId,
+  session,
+  quotedMsg,
+  prefix = ".",
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
   const botFooter = `${app.config?.footer || botName}`;
   const choices = session.data.quiz?.choices || [];
@@ -313,27 +333,36 @@ async function sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefi
     id: `${prefix}animequiz --nyerah`,
     description: "Hentikan sesi kuis anime"
   });
-  const buttons = [{
-    name: "single_select",
-    buttonParamsJson: JSON.stringify({
-      title: `🔘 PILIH KARAKTER (Soal #${qNum})`,
-      sections: [{
-        title: `${botName} • Opsi Karakter`,
-        rows: choiceRows
-      }]
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏳️ Menyerah",
-      id: `${prefix}animequiz --nyerah`
-    })
-  }];
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : {
-    url: rawImageUrl
-  });
+  const buttons = [
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: `🔘 PILIH KARAKTER (Soal #${qNum})`,
+        sections: [
+          {
+            title: `${botName} • Opsi Karakter`,
+            rows: choiceRows
+          }
+        ]
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏳️ Menyerah",
+        id: `${prefix}animequiz --nyerah`
+      })
+    }
+  ];
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : {
+          url: rawImageUrl
+        });
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Anime Quiz #${qNum} ✦`,
@@ -362,47 +391,57 @@ async function sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefi
   }
   if (!sentMsg) {
     try {
-      const mediaPayload = imageBuffer ? {
-        image: imageBuffer
-      } : {
-        image: {
-          url: imageUrl || rawImageUrl
-        }
-      };
-      sentMsg = await sock.sendMessage(chatId, {
-        ...mediaPayload,
-        caption: bodyText,
-        footer: botFooter,
-        viewOnceMessage: {
-          message: {
-            interactiveMessage: {
-              body: {
-                text: bodyText
-              },
-              footer: {
-                text: botFooter
-              },
-              nativeFlowMessage: {
-                buttons: buttons
-              },
-              contextInfo: options.contextInfo
+      const mediaPayload = imageBuffer
+        ? {
+            image: imageBuffer
+          }
+        : {
+            image: {
+              url: imageUrl || rawImageUrl
+            }
+          };
+      sentMsg = await sock.sendMessage(
+        chatId,
+        {
+          ...mediaPayload,
+          caption: bodyText,
+          footer: botFooter,
+          viewOnceMessage: {
+            message: {
+              interactiveMessage: {
+                body: {
+                  text: bodyText
+                },
+                footer: {
+                  text: botFooter
+                },
+                nativeFlowMessage: {
+                  buttons: buttons
+                },
+                contextInfo: options.contextInfo
+              }
             }
           }
+        },
+        {
+          quoted: quotedMsg
         }
-      }, {
-        quoted: quotedMsg
-      });
+      );
     } catch (e) {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(chatId, {
-      image: imageBuffer || {
-        url: imageUrl || rawImageUrl
+    sentMsg = await sock.sendMessage(
+      chatId,
+      {
+        image: imageBuffer || {
+          url: imageUrl || rawImageUrl
+        },
+        caption: `${bodyText}\n\n_${botFooter}_`
       },
-      caption: `${bodyText}\n\n_${botFooter}_`
-    }, {
-      quoted: quotedMsg
-    });
+      {
+        quoted: quotedMsg
+      }
+    );
   }
   if (sentMsg?.key?.id) {
     if (!Array.isArray(session.msgIds)) session.msgIds = [];
@@ -417,14 +456,12 @@ async function sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefi
 export default {
   name: "animequiz",
   aliases: ["tebakanime", "tebakkarakter", "animeguess", "aquiz"],
-  description: "Game tebak gambar karakter & anime interaktif dengan canvas realistis bertema Neoxr",
+  description:
+    "Game tebak gambar karakter & anime interaktif dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "animequiz atau animequiz --nyerah",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -438,10 +475,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingGame = quotedStanzaId && (quotedStanzaId === session.questionMsgId || Array.isArray(session.msgIds) && session.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingGame =
+        quotedStanzaId &&
+        (quotedStanzaId === session.questionMsgId ||
+          (Array.isArray(session.msgIds) && session.msgIds.includes(quotedStanzaId)));
       if (!isQuotingGame) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const cleanInput = normalizeText(userText);
@@ -456,7 +503,12 @@ export default {
         const idx = Number(cleanInput) - 1;
         chosenItem = choices[idx];
       } else {
-        chosenItem = choices.find(c => normalizeText(c.name) === cleanInput || normalizeText(c.anime) === cleanInput || cleanInput.length >= 4 && normalizeText(c.name).includes(cleanInput));
+        chosenItem = choices.find(
+          c =>
+            normalizeText(c.name) === cleanInput ||
+            normalizeText(c.anime) === cleanInput ||
+            (cleanInput.length >= 4 && normalizeText(c.name).includes(cleanInput))
+        );
       }
       if (!chosenItem) return;
       const senderName = ctx?.pushName || ctx?.pushname || "Pemain Cerdas";
@@ -484,12 +536,16 @@ Tebakan karakter animemu tepat sekali! (+Rp 3.000 | +150 EXP)
 └  ◦  *Tambahan Skor* : +${resultData.stats?.added_score || 100} Poin
 
 _Memuat pertanyaan level berikutnya..._`;
-        await sock.sendMessage(chatId, {
-          text: winNotif,
-          mentions: [senderJid]
-        }, {
-          quoted: msg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            text: winNotif,
+            mentions: [senderJid]
+          },
+          {
+            quoted: msg
+          }
+        );
         const timeLimit = resultData.time_limit || DEFAULT_TIMEOUT;
         session.data = resultData;
         session.apiSession = resultData.session || session.apiSession;
@@ -507,11 +563,17 @@ _Memuat pertanyaan level berikutnya..._`;
           }
         }, timeLimit * 1e3);
         const nextCanvasHtml = buildAnimeQuizCanvasHtml(session, "NEXT QUESTION");
-        const {
+        const { buffer, url } = await renderHtmlToImage(nextCanvasHtml);
+        await sendAnimeQuizMessage(
+          sock,
+          ctx,
+          chatId,
+          session,
+          msg,
+          ctx?.prefix || ".",
           buffer,
           url
-        } = await renderHtmlToImage(nextCanvasHtml);
-        await sendAnimeQuizMessage(sock, ctx, chatId, session, msg, ctx?.prefix || ".", buffer, url);
+        );
         return true;
       }
       if (resultData?.is_correct === false || resultData?.stats?.lives === 0) {
@@ -529,11 +591,15 @@ Seluruh nyawa kuis telah habis! 💀
 └  ◦  *Level Terakhir* : Level ${resultData?.stats?.level || session.data.stats?.level || 1}
 
 _Ketik \`${ctx?.prefix || "."}animequiz\` untuk mencoba tantangan baru._`;
-          await sock.sendMessage(chatId, {
-            text: gameOverText
-          }, {
-            quoted: msg
-          });
+          await sock.sendMessage(
+            chatId,
+            {
+              text: gameOverText
+            },
+            {
+              quoted: msg
+            }
+          );
           return true;
         }
         const timeLimit = resultData.time_limit || DEFAULT_TIMEOUT;
@@ -548,11 +614,15 @@ Tebakan "${chosenItem.name}" tidak tepat.
 
 ┌  ◦  *Sisa Nyawa* : ❤️ ${remainingLives}/3
 └  ◦  *Aksi* : Silakan tebak pilihan karakter lainnya!`;
-        await sock.sendMessage(chatId, {
-          text: wrongText
-        }, {
-          quoted: msg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            text: wrongText
+          },
+          {
+            quoted: msg
+          }
+        );
         setTimeout(async () => {
           initDB();
           if (app.db.animeQuiz[chatId] && Date.now() >= app.db.animeQuiz[chatId].expireTime) {
@@ -582,7 +652,12 @@ Tebakan "${chosenItem.name}" tidak tepat.
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
-      if (rawText.includes("nyerah") || rawText.includes("surrender") || rawText.includes("end") || rawText.includes("stop")) {
+      if (
+        rawText.includes("nyerah") ||
+        rawText.includes("surrender") ||
+        rawText.includes("end") ||
+        rawText.includes("stop")
+      ) {
         if (app.db.animeQuiz[chatId]) {
           delete app.db.animeQuiz[chatId];
           saveDB();
@@ -592,22 +667,32 @@ Sesi Anime Quiz telah dihentikan oleh pemain.
 –  *S U R R E N D E R*
 
 _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
-          return await sock.sendMessage(chatId, {
-            text: surrenderMsg
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: surrenderMsg
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.reply("❌ Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
       }
       if (app.db.animeQuiz[chatId]) {
         const session = app.db.animeQuiz[chatId];
         const canvasHtml = buildAnimeQuizCanvasHtml(session, "CURRENT QUIZ");
-        const {
+        const { buffer, url } = await renderHtmlToImage(canvasHtml);
+        return await sendAnimeQuizMessage(
+          sock,
+          ctx,
+          chatId,
+          session,
+          quotedMsg,
+          prefix,
           buffer,
           url
-        } = await renderHtmlToImage(canvasHtml);
-        return await sendAnimeQuizMessage(sock, ctx, chatId, session, quotedMsg, prefix, buffer, url);
+        );
       }
       await ctx.react("⏳");
       const initialData = await callAnimeQuizApi();
@@ -637,16 +722,26 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         }
       }, timeLimit * 1e3);
       const canvasHtml = buildAnimeQuizCanvasHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
-      const {
-        buffer: cardBuffer,
-        url: cardUrl
-      } = await renderHtmlToImage(canvasHtml);
-      await sendAnimeQuizMessage(sock, ctx, chatId, app.db.animeQuiz[chatId], quotedMsg, prefix, cardBuffer, cardUrl);
+      const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
+      await sendAnimeQuizMessage(
+        sock,
+        ctx,
+        chatId,
+        app.db.animeQuiz[chatId],
+        quotedMsg,
+        prefix,
+        cardBuffer,
+        cardUrl
+      );
       await ctx.react("🎌");
     } catch (error) {
       console.error("[Anime Quiz Execute Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Anime Quiz Error: ${errMsg}`);
     }
   }

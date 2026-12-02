@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const processedMsgIds = new Set();
 
@@ -58,7 +56,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.domino)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.domino[cId];
       changed = true;
@@ -107,18 +105,18 @@ function renderHalfSlotsHTML(pips) {
   const active = PIP_PATTERNS[pips] || [];
   let slots = "";
   for (let i = 0; i < 9; i++) {
-    slots += active.includes(i) ? `<div class="slot"><div class="pip"></div></div>` : `<div class="slot"></div>`;
+    slots += active.includes(i)
+      ? `<div class="slot"><div class="pip"></div></div>`
+      : `<div class="slot"></div>`;
   }
   return slots;
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Domino Arena`;
   const formattedButtons = buttons.map(b => {
@@ -175,47 +173,61 @@ async function sendCTA(sock, ctx, targetId, {
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(destJid, {
-      ...image ? {
-        image: image
-      } : {},
-      caption: text,
-      footer: finalFooter,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: text
-            },
-            footer: {
-              text: finalFooter
-            },
-            nativeFlowMessage: {
-              buttons: formattedButtons
-            },
-            contextInfo: options.contextInfo
+    return await sock.sendMessage(
+      destJid,
+      {
+        ...(image
+          ? {
+              image: image
+            }
+          : {}),
+        caption: text,
+        footer: finalFooter,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: text
+              },
+              footer: {
+                text: finalFooter
+              },
+              nativeFlowMessage: {
+                buttons: formattedButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted || undefined
       }
-    }, {
-      quoted: quoted || undefined
-    });
+    );
   } catch (e) {
     if (image) {
-      return await sock.sendMessage(destJid, {
-        image: image,
-        caption: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
-      }, {
-        quoted: quoted || undefined
-      });
+      return await sock.sendMessage(
+        destJid,
+        {
+          image: image,
+          caption: `${text}\n\n_${finalFooter}_`,
+          mentions: mentions
+        },
+        {
+          quoted: quoted || undefined
+        }
+      );
     }
-    return await sock.sendMessage(destJid, {
-      text: `${text}\n\n_${finalFooter}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted || undefined
-    });
+    return await sock.sendMessage(
+      destJid,
+      {
+        text: `${text}\n\n_${finalFooter}_`,
+        mentions: mentions
+      },
+      {
+        quoted: quoted || undefined
+      }
+    );
   }
 }
 
@@ -309,7 +321,13 @@ function generateDominoHTML(cardsArray) {
 </html>`;
 }
 
-function generateDominoBoardHTML(boardArray = [], leftEnd = null, rightEnd = null, players = [], currentTurn = null) {
+function generateDominoBoardHTML(
+  boardArray = [],
+  leftEnd = null,
+  rightEnd = null,
+  players = [],
+  currentTurn = null
+) {
   let tilesHTML = "";
   if (boardArray.length === 0) {
     tilesHTML = `
@@ -552,7 +570,7 @@ function generateFullDeck() {
       deck.push(`${i}/${j}`);
     }
   }
-  return deck.sort(() => Math.random() - .5);
+  return deck.sort(() => Math.random() - 0.5);
 }
 
 function canPlay(card, leftEnd, rightEnd) {
@@ -617,42 +635,58 @@ async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId,
     const left = session.leftEnd;
     const right = session.rightEnd;
     const botName = app.config?.name || "WudysoftBot";
-    const {
-      buffer: imgBuffer
-    } = await renderHtmlToImage(generateDominoHTML(cards));
+    const { buffer: imgBuffer } = await renderHtmlToImage(generateDominoHTML(cards));
     const choiceRows = cards.map((c, idx) => {
       const playable = canPlay(c, left, right) && isMyTurn;
       return {
         title: `[ ${c} ] - Kartu #${idx + 1}`,
         id: `${prefix}domino play ${idx + 1} ${gameChatId}`,
-        description: isMyTurn ? playable ? "✅ Cocok! Klik untuk mainkan kartu ini" : "❌ Tidak cocok dengan angka meja" : "⏳ Tunggu giliran Anda"
+        description: isMyTurn
+          ? playable
+            ? "✅ Cocok! Klik untuk mainkan kartu ini"
+            : "❌ Tidak cocok dengan angka meja"
+          : "⏳ Tunggu giliran Anda"
       };
     });
-    const buttons = [{
-      name: "single_select",
-      buttonParamsJson: JSON.stringify({
-        title: "🎴 PILIH KARTU UNTUK DIMAINKAN",
-        sections: [{
-          title: `KARTU ANDA (${cards.length} BATU)`,
-          rows: choiceRows
-        }]
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "⏩ Lewat (Pass)",
-        id: `${prefix}domino pass ${gameChatId}`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🚪 Nyerah",
-        id: `${prefix}domino stop ${gameChatId}`
-      })
-    }];
-    const boardText = session.board.length > 0 ? session.board.map(c => `[${c}]`).join("-") : "_(Meja Masih Kosong)_";
+    const buttons = [
+      {
+        name: "single_select",
+        buttonParamsJson: JSON.stringify({
+          title: "🎴 PILIH KARTU UNTUK DIMAINKAN",
+          sections: [
+            {
+              title: `KARTU ANDA (${cards.length} BATU)`,
+              rows: choiceRows
+            }
+          ]
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "⏩ Lewat (Pass)",
+          id: `${prefix}domino pass ${gameChatId}`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🚪 Nyerah",
+          id: `${prefix}domino stop ${gameChatId}`
+        })
+      }
+    ];
+    const boardText =
+      session.board.length > 0
+        ? session.board.map(c => `[${c}]`).join("-")
+        : "_(Meja Masih Kosong)_";
     const statusTurn = isMyTurn ? "🟢 *GILIRAN ANDA!*" : "⏳ *Menunggu Giliran Lawan...*";
-    const bodyText = `🎴 *KARTU DOMINO ANDA (PC RAHASIA)*\n\n` + `🪵 *Rangkaian Meja:* \n${boardText}\n\n` + `🎯 *Ujung Sambungan:* [ ${left ?? "Bebas"} ] ↔ [ ${right ?? "Bebas"} ]\n` + `📌 *Status:* ${statusTurn}\n\n` + `_Pilih kartu pada tombol pilihan di bawah:_`;
+    const bodyText =
+      `🎴 *KARTU DOMINO ANDA (PC RAHASIA)*\n\n` +
+      `🪵 *Rangkaian Meja:* \n${boardText}\n\n` +
+      `🎯 *Ujung Sambungan:* [ ${left ?? "Bebas"} ] ↔ [ ${right ?? "Bebas"} ]\n` +
+      `📌 *Status:* ${statusTurn}\n\n` +
+      `_Pilih kartu pada tombol pilihan di bawah:_`;
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
       footer: `${botName} • Sisa ${cards.length} Kartu`,
@@ -683,30 +717,40 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
   text += `💡 _Buka Private Chat (PC) Anda untuk memilih kartu via tombol interaktif!_`;
   let boardImg = null;
   try {
-    const {
-      buffer: bBuf
-    } = await renderHtmlToImage(generateDominoBoardHTML(session.board, session.leftEnd, session.rightEnd, session.players, session.turn));
+    const { buffer: bBuf } = await renderHtmlToImage(
+      generateDominoBoardHTML(
+        session.board,
+        session.leftEnd,
+        session.rightEnd,
+        session.players,
+        session.turn
+      )
+    );
     boardImg = bBuf;
   } catch (e) {}
-  const groupButtons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔄 Perbarui Meja",
-      id: `${prefix}domino board`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "⏩ Lewat (Pass)",
-      id: `${prefix}domino pass ${chatId}`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🚪 Akhiri Game",
-      id: `${prefix}domino stop ${chatId}`
-    })
-  }];
+  const groupButtons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔄 Perbarui Meja",
+        id: `${prefix}domino board`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "⏩ Lewat (Pass)",
+        id: `${prefix}domino pass ${chatId}`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🚪 Akhiri Game",
+        id: `${prefix}domino stop ${chatId}`
+      })
+    }
+  ];
   await sendCTA(sock, ctx, chatId, {
     text: text,
     buttons: groupButtons,
@@ -761,7 +805,10 @@ async function handleBotTurn(sock, ctx, chatId, session) {
           const p1Total = countTotalPips(p1.cards);
           const botTotal = countTotalPips(bot.cards);
           clearSession(chatId);
-          let buntuText = `🛑 *PERMAINAN BUNTU (GAPLE DEADLOCK)!* 🛑\n\n` + `• Titik @${p1.id.split("@")[0]}: *${p1Total} titik*\n` + `• Titik 🤖 Bot: *${botTotal} titik*\n\n`;
+          let buntuText =
+            `🛑 *PERMAINAN BUNTU (GAPLE DEADLOCK)!* 🛑\n\n` +
+            `• Titik @${p1.id.split("@")[0]}: *${p1Total} titik*\n` +
+            `• Titik 🤖 Bot: *${botTotal} titik*\n\n`;
           if (p1Total < botTotal) {
             rewardWinner(p1.id, "", 8e3, 200);
             buntuText += `🏆 *Pemenang:* @${p1.id.split("@")[0]}!\n🎁 *Hadiah:* +Rp 8.000 Money & +200 EXP!`;
@@ -770,19 +817,22 @@ async function handleBotTurn(sock, ctx, chatId, session) {
           } else {
             buntuText += `🤝 *Hasil Seri!*`;
           }
-          const overButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎮 Main Lagi",
-              id: `${prefix}domino`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤖 Lawan Bot",
-              id: `${prefix}domino bot`
-            })
-          }];
+          const overButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎮 Main Lagi",
+                id: `${prefix}domino`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Lawan Bot",
+                id: `${prefix}domino bot`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: buntuText,
             buttons: overButtons,
@@ -795,7 +845,14 @@ async function handleBotTurn(sock, ctx, chatId, session) {
         if (!nextPlayer.id.includes("BOT")) {
           await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
         }
-        await announceGameState(sock, ctx, chatId, active, "🤖 *Bot memilih PASS* karena tidak memiliki kartu cocok.", prefix);
+        await announceGameState(
+          sock,
+          ctx,
+          chatId,
+          active,
+          "🤖 *Bot memilih PASS* karena tidak memiliki kartu cocok.",
+          prefix
+        );
         if (nextPlayer.id.includes("BOT")) {
           await handleBotTurn(sock, ctx, chatId, active);
         }
@@ -827,19 +884,22 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       active.consecutivePasses = 0;
       if (bot.cards.length === 0) {
         clearSession(chatId);
-        const retryButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Main Lagi",
-            id: `${prefix}domino`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Tantang Balik",
-            id: `${prefix}domino bot`
-          })
-        }];
+        const retryButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Main Lagi",
+              id: `${prefix}domino`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Tantang Balik",
+              id: `${prefix}domino bot`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: "🤖 *Bot berhasil menghabiskan kartu dan menang!* Tetap semangat dan coba lagi.",
           buttons: retryButtons
@@ -851,7 +911,14 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       if (!nextPlayer.id.includes("BOT")) {
         await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
       }
-      await announceGameState(sock, ctx, chatId, active, `🤖 Bot memainkan kartu: *[ ${card} ]*`, prefix);
+      await announceGameState(
+        sock,
+        ctx,
+        chatId,
+        active,
+        `🤖 Bot memainkan kartu: *[ ${card} ]*`,
+        prefix
+      );
       if (nextPlayer.id.includes("BOT")) {
         await handleBotTurn(sock, ctx, chatId, active);
       }
@@ -884,19 +951,22 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
     clearSession(targetChatId);
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎮 Main Lagi",
-        id: `${prefix}domino`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🤖 Lawan Bot",
-        id: `${prefix}domino bot`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${prefix}domino`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🤖 Lawan Bot",
+          id: `${prefix}domino bot`
+        })
+      }
+    ];
     await sendCTA(sock, ctx, targetChatId, {
       text: `🏳️ Permainan Domino dihentikan oleh @${sender.split("@")[0]}. Meja telah dibersihkan!`,
       buttons: restartButtons,
@@ -916,7 +986,9 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
     const player = session.players.find(p => p.id === sender);
     const hasMove = player.cards.some(c => canPlay(c, session.leftEnd, session.rightEnd));
     if (hasMove) {
-      return ctx.reply(`❌ Anda masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`);
+      return ctx.reply(
+        `❌ Anda masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
+      );
     }
     session.consecutivePasses = (session.consecutivePasses || 0) + 1;
     if (session.consecutivePasses >= session.players.length) {
@@ -938,19 +1010,22 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       });
       buntuText += `\n🏆 *Pemenang:* ${winner.name} (Titik kartu terendah)!\n🎁 *Hadiah:* +Rp 8.000 Money & +200 EXP!`;
       const mentions = session.players.filter(p => !p.id.includes("BOT")).map(p => p.id);
-      const endButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Main Lagi",
-          id: `${prefix}domino`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot",
-          id: `${prefix}domino bot`
-        })
-      }];
+      const endButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Main Lagi",
+            id: `${prefix}domino`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot",
+            id: `${prefix}domino bot`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, targetChatId, {
         text: buntuText,
         buttons: endButtons,
@@ -1008,7 +1083,9 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       }
     }
     if (!placed) {
-      return ctx.reply(`❌ Kartu [ ${selectedCard} ] tidak cocok dengan ujung meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`);
+      return ctx.reply(
+        `❌ Kartu [ ${selectedCard} ] tidak cocok dengan ujung meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
+      );
     }
     player.cards.splice(cardIndex, 1);
     session.consecutivePasses = 0;
@@ -1017,19 +1094,22 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       const prizeMoney = session.players.length > 2 ? 15e3 : 8e3;
       const prizeExp = session.players.length > 2 ? 400 : 200;
       rewardWinner(sender, ctx?.pushName || "", prizeMoney, prizeExp);
-      const winButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Main Lagi",
-          id: `${prefix}domino`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot",
-          id: `${prefix}domino bot`
-        })
-      }];
+      const winButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Main Lagi",
+            id: `${prefix}domino`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot",
+            id: `${prefix}domino bot`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, targetChatId, {
         text: `🎉 *KARTU HABIS!* @${sender.split("@")[0]} memenangkan game Domino! 🏆\n🎁 *Hadiah:* +Rp ${prizeMoney.toLocaleString("id-ID")} Money & +${prizeExp} EXP!`,
         buttons: winButtons,
@@ -1102,15 +1182,18 @@ export default {
   category: "Game",
   limit: true,
   example: ".domino atau .domino bot",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?domino\s+(play|pass|stop|nyerah|batal)/i.test(text)) {
         const msgId = msg?.key?.id;
         if (isDuplicateMessage(msgId)) return;
@@ -1131,7 +1214,9 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
-      const botJid = rawBotJid.includes(":") ? `${rawBotJid.split(":")[0]}@s.whatsapp.net` : rawBotJid;
+      const botJid = rawBotJid.includes(":")
+        ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
+        : rawBotJid;
       initDB(sender, senderName);
       checkAndCleanExpiredSessions(chatId);
       const msgId = msg?.key?.id;
@@ -1149,19 +1234,22 @@ export default {
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         if (app.db.domino[chatId]) {
           clearSession(chatId);
-          const newButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎴 Buat Lobi Baru",
-              id: `${prefix}domino`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤖 Lawan Bot (Solo)",
-              id: `${prefix}domino bot`
-            })
-          }];
+          const newButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎴 Buat Lobi Baru",
+                id: `${prefix}domino`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Lawan Bot (Solo)",
+                id: `${prefix}domino bot`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi permainan / lobby domino telah dibersihkan secara tuntas.",
             buttons: newButtons,
@@ -1173,7 +1261,9 @@ export default {
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu."
+          );
         }
         return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
@@ -1195,25 +1285,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           addBotText += `${idx + 1}. ${p.includes("BOT") ? "🤖 Bot Gaple" : `@${p.split("@")[0]}`}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}domino join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Mulai Game",
-            id: `${prefix}domino start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}domino stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung (Join)",
+              id: `${prefix}domino join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Mulai Game",
+              id: `${prefix}domino start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}domino stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: addBotText,
           buttons: lobbyButtons,
@@ -1230,7 +1324,9 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada sesi domino aktif di grup ini. Ketik `.domino stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada sesi domino aktif di grup ini. Ketik `.domino stop` terlebih dahulu."
+          );
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         if (participants.length < 2) {
@@ -1256,31 +1352,36 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. ${p.includes("BOT") ? "🤖 Bot Gaple" : `@${p.split("@")[0]}`}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}domino join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Mulai Game",
-            id: `${prefix}domino start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Tambah Bot",
-            id: `${prefix}domino addbot`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}domino stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung (Join)",
+              id: `${prefix}domino join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Mulai Game",
+              id: `${prefix}domino start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Tambah Bot",
+              id: `${prefix}domino addbot`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}domino stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -1292,49 +1393,68 @@ export default {
           return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(`❌ Minimal butuh 2 pemain untuk mulai! Saat ini baru ada ${activeSession.players.length} orang (bisa tambah dengan \`${prefix}domino addbot\`).`);
+          return ctx.reply(
+            `❌ Minimal butuh 2 pemain untuk mulai! Saat ini baru ada ${activeSession.players.length} orang (bisa tambah dengan \`${prefix}domino addbot\`).`
+          );
         }
-        return await startMultiplayerGame(sock, ctx, chatId, activeSession.players, activeSession.isBot || false, prefix);
+        return await startMultiplayerGame(
+          sock,
+          ctx,
+          chatId,
+          activeSession.players,
+          activeSession.isBot || false,
+          prefix
+        );
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang berlangsung! Ketik `.domino stop` untuk menghentikan paksa.");
+          return ctx.reply(
+            "⚠️ Permainan sedang berlangsung! Ketik `.domino stop` untuk menghentikan paksa."
+          );
         }
         let lobbyText = `📢 *LOBBY DOMINO MASIH TERBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
           lobbyText += `${idx + 1}. ${p.includes("BOT") ? "🤖 Bot Gaple" : `@${p.split("@")[0]}`}\n`;
         });
         lobbyText += `\n_Klik tombol di bawah untuk bergabung atau mulai!_`;
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}domino join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Mulai Game",
-            id: `${prefix}domino start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤖 Tambah Bot",
-            id: `${prefix}domino addbot`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}domino stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung (Join)",
+              id: `${prefix}domino join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Mulai Game",
+              id: `${prefix}domino start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤖 Tambah Bot",
+              id: `${prefix}domino addbot`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}domino stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -1353,32 +1473,42 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const lobbyBody = `🎴 *LOBBY DOMINO GAPLE (2 - 4 PEMAIN)* 🎴\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1/4 Terkumpul\n\n` + `Silakan klik tombol di bawah untuk bergabung, bermain 1v1 lawan Bot, atau tambah Bot ke lobi!\n` + `_Batas waktu persiapan: 2 Menit._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Gabung (Join)",
-          id: `${prefix}domino join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Mulai Game",
-          id: `${prefix}domino start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤖 Lawan Bot (Solo)",
-          id: `${prefix}domino bot`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Batal Lobi",
-          id: `${prefix}domino stop`
-        })
-      }];
+      const lobbyBody =
+        `🎴 *LOBBY DOMINO GAPLE (2 - 4 PEMAIN)* 🎴\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1/4 Terkumpul\n\n` +
+        `Silakan klik tombol di bawah untuk bergabung, bermain 1v1 lawan Bot, atau tambah Bot ke lobi!\n` +
+        `_Batas waktu persiapan: 2 Menit._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung (Join)",
+            id: `${prefix}domino join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Mulai Game",
+            id: `${prefix}domino start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤖 Lawan Bot (Solo)",
+            id: `${prefix}domino bot`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Batal Lobi",
+            id: `${prefix}domino stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

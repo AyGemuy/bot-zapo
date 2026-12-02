@@ -35,9 +35,7 @@ export default {
       }
 
       const rawText = (ctx.text || ctx.body || "").trim();
-      const userQuery = rawText
-        .replace(/^[\\/\\.!#$]?(cfctes|cfc|testcfc)\s*/i, "")
-        .trim();
+      const userQuery = rawText.replace(/^[\\/\\.!#$]?(cfctes|cfc|testcfc)\s*/i, "").trim();
 
       // Parsing argumen: bisa berisi nomor/mention dan opsional timestamp unix (--ts=1792914860)
       const tokens = userQuery.split(/\s+/).filter(Boolean);
@@ -57,10 +55,7 @@ export default {
 
       // Tentukan targetJid: prioritas mention -> argumen nomor -> pengirim pesan yang di-reply
       const targetJid =
-        ctx.mentionedJid?.[0] ||
-        normalizeJid(nonFlagTokens[0]) ||
-        ctx.quoted?.sender ||
-        null;
+        ctx.mentionedJid?.[0] || normalizeJid(nonFlagTokens[0]) || ctx.quoted?.sender || null;
 
       if (!targetJid) {
         ctx.react?.("❓");

@@ -2,57 +2,63 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { renderHtml } from "../../core/render.js";
-const DUNGEON_MONSTERS = [{
-  name: "Goblin Thief",
-  icon: "👺",
-  hp: 110,
-  atk: 18,
-  def: 6,
-  exp: 45,
-  money: 1500,
-  ore: "coal",
-  crate: "common"
-}, {
-  name: "Orc Berserker",
-  icon: "👹",
-  hp: 240,
-  atk: 35,
-  def: 12,
-  exp: 90,
-  money: 3e3,
-  ore: "iron",
-  crate: "uncommon"
-}, {
-  name: "Undead Knight",
-  icon: "💀",
-  hp: 380,
-  atk: 52,
-  def: 22,
-  exp: 180,
-  money: 5500,
-  ore: "gold",
-  crate: "uncommon"
-}, {
-  name: "Lava Golem",
-  icon: "🗿",
-  hp: 600,
-  atk: 72,
-  def: 35,
-  exp: 350,
-  money: 9500,
-  ore: "diamond",
-  crate: "legendary"
-}, {
-  name: "Ancient Wyvern",
-  icon: "🐉",
-  hp: 1e3,
-  atk: 105,
-  def: 55,
-  exp: 700,
-  money: 25e3,
-  ore: "platinum",
-  crate: "mythic"
-}];
+const DUNGEON_MONSTERS = [
+  {
+    name: "Goblin Thief",
+    icon: "👺",
+    hp: 110,
+    atk: 18,
+    def: 6,
+    exp: 45,
+    money: 1500,
+    ore: "coal",
+    crate: "common"
+  },
+  {
+    name: "Orc Berserker",
+    icon: "👹",
+    hp: 240,
+    atk: 35,
+    def: 12,
+    exp: 90,
+    money: 3e3,
+    ore: "iron",
+    crate: "uncommon"
+  },
+  {
+    name: "Undead Knight",
+    icon: "💀",
+    hp: 380,
+    atk: 52,
+    def: 22,
+    exp: 180,
+    money: 5500,
+    ore: "gold",
+    crate: "uncommon"
+  },
+  {
+    name: "Lava Golem",
+    icon: "🗿",
+    hp: 600,
+    atk: 72,
+    def: 35,
+    exp: 350,
+    money: 9500,
+    ore: "diamond",
+    crate: "legendary"
+  },
+  {
+    name: "Ancient Wyvern",
+    icon: "🐉",
+    hp: 1e3,
+    atk: 105,
+    def: 55,
+    exp: 700,
+    money: 25e3,
+    ore: "platinum",
+    crate: "mythic"
+  }
+];
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -106,7 +112,8 @@ function calculateFullCombatStats(user) {
   if (user.buffs?.def && user.buffs.def.expireTime > now) foodDefBonus = user.buffs.def.val || 0;
   let petAtkBonus = 0;
   if (user.pet && user.pet.type === "wolf") petAtkBonus = 8 + user.pet.level * 2;
-  const totalAtk = (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
+  const totalAtk =
+    (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
     totalAtk: totalAtk,
@@ -131,9 +138,9 @@ function generateDungeonHTML(data) {
     monsterMaxHp,
     battleLog
   } = data;
-  const hpPct = Math.max(0, Math.min(100, Math.round(playerHp / playerHpMax * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round(playerMana / playerManaMax * 100)));
-  const monHpPct = Math.max(0, Math.min(100, Math.round(monsterHp / monsterMaxHp * 100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round((playerHp / playerHpMax) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((playerMana / playerManaMax) * 100)));
+  const monHpPct = Math.max(0, Math.min(100, Math.round((monsterHp / monsterMaxHp) * 100)));
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -336,10 +343,7 @@ const renderHtmlToImage = html => renderHtml(html);
 async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
   const prefix = ctx.prefix || ".";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
-  const {
-    totalAtk,
-    totalDef
-  } = calculateFullCombatStats(user);
+  const { totalAtk, totalDef } = calculateFullCombatStats(user);
   const html = generateDungeonHTML({
     floor: session.floor,
     playerName: userName,
@@ -354,35 +358,44 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     monsterMaxHp: session.monsterMaxHp,
     battleLog: battleLog
   });
-  const {
-    buffer
-  } = await renderHtmlToImage(html);
-  const text = `–  *D U N G E O N  B A T T L E  F L O O R  ${session.floor}*\n\n` + `• 👤 *Player:* @${ctx.sender.split("@")[0]} (Lv. ${user.level})\n` + `• 🩸 *HP:* ${user.hp}/${user.hpMax} | 🔷 *MP:* ${user.mana}/${user.manaMax}\n` + `• 👹 *Enemy:* ${session.monster.name} (${session.monsterHp}/${session.monsterMaxHp} HP)\n\n` + `${battleLog ? `📜 *Log:* ${battleLog}\n\n` : ""}` + `_Pilih tindakan tempur Anda melalui tombol di bawah:_`;
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🗡️ Serang Fisik",
-      id: `${prefix}dungeon serang`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔮 Skill Sihir (20 MP)",
-      id: `${prefix}dungeon sihir`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🧪 Minum Potion",
-      id: `${prefix}dungeon heal`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏃 Kabur",
-      id: `${prefix}dungeon kabur`
-    })
-  }];
+  const { buffer } = await renderHtmlToImage(html);
+  const text =
+    `–  *D U N G E O N  B A T T L E  F L O O R  ${session.floor}*\n\n` +
+    `• 👤 *Player:* @${ctx.sender.split("@")[0]} (Lv. ${user.level})\n` +
+    `• 🩸 *HP:* ${user.hp}/${user.hpMax} | 🔷 *MP:* ${user.mana}/${user.manaMax}\n` +
+    `• 👹 *Enemy:* ${session.monster.name} (${session.monsterHp}/${session.monsterMaxHp} HP)\n\n` +
+    `${battleLog ? `📜 *Log:* ${battleLog}\n\n` : ""}` +
+    `_Pilih tindakan tempur Anda melalui tombol di bawah:_`;
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🗡️ Serang Fisik",
+        id: `${prefix}dungeon serang`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔮 Skill Sihir (20 MP)",
+        id: `${prefix}dungeon sihir`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🧪 Minum Potion",
+        id: `${prefix}dungeon heal`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏃 Kabur",
+        id: `${prefix}dungeon kabur`
+      })
+    }
+  ];
   const options = {
     image: buffer,
     params: {
@@ -396,25 +409,28 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
       mentionedJid: [ctx.sender]
     }
   };
-  if (typeof ctx.sendCta === "function") return await ctx.sendCta(text, "Wudysoft • Dungeon Raid", buttons, options);
-  return await sock.sendMessage(ctx.id, {
-    image: buffer,
-    caption: text,
-    mentions: [ctx.sender]
-  }, {
-    quoted: ctx.msg
-  });
+  if (typeof ctx.sendCta === "function")
+    return await ctx.sendCta(text, "Wudysoft • Dungeon Raid", buttons, options);
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      image: buffer,
+      caption: text,
+      mentions: [ctx.sender]
+    },
+    {
+      quoted: ctx.msg
+    }
+  );
 }
 export default {
   name: "dungeon",
   aliases: ["adv", "adventure", "petualang"],
-  description: "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
+  description:
+    "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -428,19 +444,22 @@ export default {
       const raw = (ctx.text || ctx.body || "").toLowerCase().trim();
       const prefix = ctx.prefix || ".";
       const userName = user.name || ctx.pushname || sender.split("@")[0];
-      if (["serang", "attack", "sihir", "magic", "heal", "potion", "kabur", "run"].some(cmd => raw.endsWith(cmd))) {
+      if (
+        ["serang", "attack", "sihir", "magic", "heal", "potion", "kabur", "run"].some(cmd =>
+          raw.endsWith(cmd)
+        )
+      ) {
         const action = raw.replace(/^[.!/#]?\s*(dungeon|adv|adventure)\s*/i, "").trim();
         const session = user.dungeonSession;
-        const {
-          totalAtk,
-          totalDef
-        } = calculateFullCombatStats(user);
+        const { totalAtk, totalDef } = calculateFullCombatStats(user);
         let log = "";
         if (action === "kabur" || action === "run") {
           delete user.dungeonSession;
           db.write(app.db);
           await ctx.react("🏃");
-          return ctx.reply(`🏃 Anda berhasil mundur dan melarikan diri dari *${session.monster.name}*!`);
+          return ctx.reply(
+            `🏃 Anda berhasil mundur dan melarikan diri dari *${session.monster.name}*!`
+          );
         }
         if (action === "heal" || action === "potion") {
           const hasPotion = (user.inventory?.drink?.mana_potion || 0) > 0;
@@ -465,12 +484,18 @@ export default {
             return ctx.reply("❌ Mana tidak cukup untuk merapal mantra! (Butuh minimal 20 MP)");
           }
           user.mana -= 20;
-          const magicDmg = Math.max(25, Math.floor(totalAtk * 1.8 - session.monster.def * .2 + Math.random() * 20));
+          const magicDmg = Math.max(
+            25,
+            Math.floor(totalAtk * 1.8 - session.monster.def * 0.2 + Math.random() * 20)
+          );
           session.monsterHp -= magicDmg;
           log = `🔮 Serangan sihir kosmikmu menghantam *${magicDmg} DMG*! (-20 MP)`;
         }
         if (action === "serang" || action === "attack") {
-          const dmg = Math.max(12, Math.floor(totalAtk - session.monster.def * .35 + Math.random() * 12));
+          const dmg = Math.max(
+            12,
+            Math.floor(totalAtk - session.monster.def * 0.35 + Math.random() * 12)
+          );
           session.monsterHp -= dmg;
           log = `🗡️ Tebasan senjatamu melukai musuh sebesar *${dmg} DMG*!`;
         }
@@ -487,39 +512,57 @@ export default {
           const lvlResult = checkLevelUp(user);
           db.write(app.db);
           await ctx.react("🏆");
-          let winText = `🎉 *VICTORY! ${m.name.toUpperCase()} BERHASIL DITUMBANGKAN!* 🎉\n\n` + `–  *R E W A R D*\n\n` + `┌  ◦  *Balance* : +Rp ${m.money.toLocaleString("id-ID")}\n` + `├  ◦  *Exp* : +${m.exp} XP\n` + `├  ◦  *Mineral Drop* : +1x ${m.ore.toUpperCase()}\n` + `└  ◦  *Peti Harta* : +1x ${m.crate.toUpperCase()} Crate\n\n`;
+          let winText =
+            `🎉 *VICTORY! ${m.name.toUpperCase()} BERHASIL DITUMBANGKAN!* 🎉\n\n` +
+            `–  *R E W A R D*\n\n` +
+            `┌  ◦  *Balance* : +Rp ${m.money.toLocaleString("id-ID")}\n` +
+            `├  ◦  *Exp* : +${m.exp} XP\n` +
+            `├  ◦  *Mineral Drop* : +1x ${m.ore.toUpperCase()}\n` +
+            `└  ◦  *Peti Harta* : +1x ${m.crate.toUpperCase()} Crate\n\n`;
           if (lvlResult.isLevelUp) {
             winText += `🌟 *LEVEL UP!* Level karakter naik ke *Lv. ${lvlResult.newLevel}*! Darah & Mana pulih penuh.\n\n`;
           }
-          const winButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "⚔️ Dungeon Lagi",
-              id: `${prefix}dungeon`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎒 Cek Inventory",
-              id: `${prefix}inv`
-            })
-          }];
-          return await sock.sendMessage(ctx.id, {
-            text: winText
-          }, {
-            quoted: msg
-          });
+          const winButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "⚔️ Dungeon Lagi",
+                id: `${prefix}dungeon`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🎒 Cek Inventory",
+                id: `${prefix}inv`
+              })
+            }
+          ];
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              text: winText
+            },
+            {
+              quoted: msg
+            }
+          );
         }
-        const enemyDmg = Math.max(6, Math.floor(session.monster.atk - totalDef * .45 + Math.random() * 8));
+        const enemyDmg = Math.max(
+          6,
+          Math.floor(session.monster.atk - totalDef * 0.45 + Math.random() * 8)
+        );
         user.hp = Math.max(0, (user.hp || 100) - enemyDmg);
         log += `\n💥 ${session.monster.name} membalas dan melukaimu sebesar *-${enemyDmg} HP*!`;
         if (user.hp <= 0) {
           delete user.dungeonSession;
-          user.hp = Math.floor((user.hpMax || 100) * .25);
+          user.hp = Math.floor((user.hpMax || 100) * 0.25);
           user.exp = Math.max(0, (user.exp || 0) - 50);
           db.write(app.db);
           await ctx.react("☠️");
-          return ctx.reply(`💀 *KAMU TEWAS DI DUNGEON!* 💀\n\nTubuhmu diangkut keluar dalam kondisi kritis (-50 XP). Beristirahatlah dengan *${prefix}rest*!`);
+          return ctx.reply(
+            `💀 *KAMU TEWAS DI DUNGEON!* 💀\n\nTubuhmu diangkut keluar dalam kondisi kritis (-50 XP). Beristirahatlah dengan *${prefix}rest*!`
+          );
         }
         session.expiresAt = Date.now() + SESSION_TIMEOUT;
         db.write(app.db);
@@ -541,20 +584,31 @@ export default {
           delete user.dungeonSession;
           db.write(app.db);
         } else {
-          return await renderDungeonBattleUI(sock, ctx, user, user.dungeonSession, "Pertarunganmu masih aktif di dungeon!");
+          return await renderDungeonBattleUI(
+            sock,
+            ctx,
+            user,
+            user.dungeonSession,
+            "Pertarunganmu masih aktif di dungeon!"
+          );
         }
       }
       if ((user.hp || 100) < 30) {
-        return ctx.reply(`❌ Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`);
+        return ctx.reply(
+          `❌ Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`
+        );
       }
       const COOLDOWN = 2 * 60 * 1e3;
       if (user.cooldown?.dungeon && now - user.cooldown.dungeon < COOLDOWN) {
         const sisa = COOLDOWN - (now - user.cooldown.dungeon);
         const m = Math.floor(sisa / 6e4);
-        const s = Math.floor(sisa % 6e4 / 1e3);
+        const s = Math.floor((sisa % 6e4) / 1e3);
         return ctx.reply(`⏳ Kamu masih kelelahan sehabis menjelajah. Tunggu *${m}m ${s}s* lagi.`);
       }
-      const floorIdx = Math.min(DUNGEON_MONSTERS.length - 1, Math.floor(((user.level || 1) - 1) / 3));
+      const floorIdx = Math.min(
+        DUNGEON_MONSTERS.length - 1,
+        Math.floor(((user.level || 1) - 1) / 3)
+      );
       const monster = DUNGEON_MONSTERS[floorIdx];
       user.dungeonSession = {
         floor: floorIdx + 1,
@@ -568,7 +622,13 @@ export default {
       user.cooldown.dungeon = now;
       db.write(app.db);
       await ctx.react("⚔️");
-      await renderDungeonBattleUI(sock, ctx, user, user.dungeonSession, `Kamu memasuki lantai ${floorIdx + 1} dan berhadapan dengan *${monster.name}*!`);
+      await renderDungeonBattleUI(
+        sock,
+        ctx,
+        user,
+        user.dungeonSession,
+        `Kamu memasuki lantai ${floorIdx + 1} dan berhadapan dengan *${monster.name}*!`
+      );
     } catch (err) {
       console.error("[Dungeon Execute Error]:", err);
       ctx.reply(`❌ Terjadi kendala di dungeon: ${err.message}`);

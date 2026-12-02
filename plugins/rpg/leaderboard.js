@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const STATS_MAP = {
   cp: {
@@ -13,8 +11,8 @@ const STATS_MAP = {
     calc: u => {
       const atk = (Number(u.atk) || 10) * 3.5;
       const def = (Number(u.def) || 5) * 4;
-      const hp = (Number(u.hpMax) || 100) * .4;
-      const mp = (Number(u.manaMax) || 50) * .3;
+      const hp = (Number(u.hpMax) || 100) * 0.4;
+      const mp = (Number(u.manaMax) || 50) * 0.3;
       return Math.round(atk + def + hp + mp + (Number(u.level) || 1) * 25);
     }
   },
@@ -93,15 +91,7 @@ const ALIAS_MAP = {
 };
 
 function generateLeaderboardHTML(data) {
-  const {
-    statLabel,
-    unit,
-    topFive,
-    myRank,
-    myVal,
-    page,
-    totalPages
-  } = data;
+  const { statLabel, unit, topFive, myRank, myVal, page, totalPages } = data;
   let podiumCardsHTML = "";
   topFive.forEach((p, idx) => {
     const isFirst = idx === 0;
@@ -250,7 +240,11 @@ export default {
       const rawInput = (ctx.args?.join(" ") || ctx.text || "").trim();
       const pageMatch = rawInput.match(/(?:--page|-p)\s+(\d+)/i);
       let page = pageMatch ? parseInt(pageMatch[1], 10) : 1;
-      const cleanArgs = rawInput.replace(/(?:--page|-p)\s+\d+/gi, "").trim().split(/\s+/).filter(Boolean);
+      const cleanArgs = rawInput
+        .replace(/(?:--page|-p)\s+\d+/gi, "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
       let inputCategory = (cleanArgs[0] || "level").toLowerCase();
       if (ALIAS_MAP[inputCategory]) inputCategory = ALIAS_MAP[inputCategory];
       if (!STATS_MAP[inputCategory]) inputCategory = "level";
@@ -262,19 +256,21 @@ export default {
         await ctx.react?.("❌");
         return ctx.reply("❌ Belum ada data pemain yang tersimpan di database.");
       }
-      const sorted = allUsers.map(([jid, u]) => {
-        let val = 0;
-        if (typeof currentStat.calc === "function") {
-          val = currentStat.calc(u);
-        } else {
-          val = Number(u[targetDbKey]) || 0;
-        }
-        return {
-          jid: jid,
-          user: u,
-          val: val
-        };
-      }).sort((a, b) => b.val - a.val);
+      const sorted = allUsers
+        .map(([jid, u]) => {
+          let val = 0;
+          if (typeof currentStat.calc === "function") {
+            val = currentStat.calc(u);
+          } else {
+            val = Number(u[targetDbKey]) || 0;
+          }
+          return {
+            jid: jid,
+            user: u,
+            val: val
+          };
+        })
+        .sort((a, b) => b.val - a.val);
       const itemsPerPage = 5;
       const totalPages = Math.ceil(sorted.length / itemsPerPage) || 1;
       if (page < 1) page = 1;
@@ -304,32 +300,36 @@ export default {
         page: page,
         totalPages: totalPages
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
-      const topListText = currentPageItems.map((item, index) => {
-        const realRank = startIndex + index + 1;
-        const isLast = index === currentPageItems.length - 1;
-        const branch = isLast ? "└" : "│";
-        const phone = item.jid.split("@")[0];
-        const name = String(item.user.name || phone).slice(0, 18);
-        return `${branch}  ◦  *#${realRank}.* ${name} : ${item.val.toLocaleString("id-ID")} ${currentStat.unit}`;
-      }).join("\n");
+      const { buffer } = await renderHtmlToImage(html);
+      const topListText = currentPageItems
+        .map((item, index) => {
+          const realRank = startIndex + index + 1;
+          const isLast = index === currentPageItems.length - 1;
+          const branch = isLast ? "└" : "│";
+          const phone = item.jid.split("@")[0];
+          const name = String(item.user.name || phone).slice(0, 18);
+          return `${branch}  ◦  *#${realRank}.* ${name} : ${item.val.toLocaleString("id-ID")} ${currentStat.unit}`;
+        })
+        .join("\n");
       const categoryRows = Object.entries(STATS_MAP).map(([catKey, info]) => ({
         title: `${info.icon} Top ${info.label}`,
         id: `${prefix}lb ${catKey}`,
         description: `Lihat peringkat petualang dengan ${info.label} tertinggi`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🏆 PILIH KATEGORI STATISTIK",
-          sections: [{
-            title: "Kategori Peringkat MMORPG",
-            rows: categoryRows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🏆 PILIH KATEGORI STATISTIK",
+            sections: [
+              {
+                title: "Kategori Peringkat MMORPG",
+                rows: categoryRows
+              }
+            ]
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -348,7 +348,16 @@ export default {
           })
         });
       }
-      const bodyText = `Hi ${userName}!\nBerikut adalah daftar petualang terhormat dengan *${currentStat.label}* tertinggi.\n\n` + `–  *H A L L  O F  F A M E*\n\n` + `┌  ◦  *Statistik* : ${currentStat.label}\n` + `│  ◦  *Halaman* : ${page} / ${totalPages}\n` + `│  ◦  *Total Petualang* : ${sorted.length} Akun\n` + `└  ◦  *Peringkat Karaktermu* : #${myRank > 0 ? myRank : "-"} (${myVal} ${currentStat.unit})\n\n` + `–  *T O P  P L A Y E R S*\n\n` + `${topListText}\n\n` + `_Pilih kategori peringkat lain pada menu dropdown di bawah:_`;
+      const bodyText =
+        `Hi ${userName}!\nBerikut adalah daftar petualang terhormat dengan *${currentStat.label}* tertinggi.\n\n` +
+        `–  *H A L L  O F  F A M E*\n\n` +
+        `┌  ◦  *Statistik* : ${currentStat.label}\n` +
+        `│  ◦  *Halaman* : ${page} / ${totalPages}\n` +
+        `│  ◦  *Total Petualang* : ${sorted.length} Akun\n` +
+        `└  ◦  *Peringkat Karaktermu* : #${myRank > 0 ? myRank : "-"} (${myVal} ${currentStat.unit})\n\n` +
+        `–  *T O P  P L A Y E R S*\n\n` +
+        `${topListText}\n\n` +
+        `_Pilih kategori peringkat lain pada menu dropdown di bawah:_`;
       const options = {
         image: buffer,
         params: {
@@ -370,13 +379,17 @@ export default {
       if (typeof ctx.sendCta === "function") {
         return await ctx.sendCta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: quotedMsg
-      });
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: bodyText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
     } catch (err) {
       console.error("[LEADERBOARD ERROR]", err);
       await ctx.react?.("❌");

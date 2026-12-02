@@ -13,7 +13,10 @@ export const badge = (s, name) => chip(ESCNAME(name), s);
 // di-resize ke nilai lain, berarti panelnya memang melaporkan ukuran asli → dipakai apa adanya.
 // Override manual: env CONSOLE_WIDTH=<n>.
 const SAFE_DEFAULT_WIDTH = 46;
-const envWidth = () => { const n = parseInt(process.env.CONSOLE_WIDTH || "", 10); return Number.isFinite(n) && n > 0 ? n : null; };
+const envWidth = () => {
+  const n = parseInt(process.env.CONSOLE_WIDTH || "", 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
 export const termWidth = (min = 44, max = 110) => {
   const reported = process.stdout.columns;
   const cols = envWidth() ?? (reported && reported !== 80 ? reported : SAFE_DEFAULT_WIDTH);
@@ -22,7 +25,10 @@ export const termWidth = (min = 44, max = 110) => {
 
 const vlen = s => [...strip(s)].length; // lebar tampilan sederhana (emoji ±1)
 /** Potong teks POLOS ke `n` kolom (tanpa menjaga warna — dipakai utk tag/label yg memang tanpa ANSI). */
-export const clip = (s, n) => { const a = [...strip(s)]; return a.length > n ? a.slice(0, Math.max(0, n - 1)).join("") + "…" : a.join(""); };
+export const clip = (s, n) => {
+  const a = [...strip(s)];
+  return a.length > n ? a.slice(0, Math.max(0, n - 1)).join("") + "…" : a.join("");
+};
 
 /**
  * Potong teks yang MUNGKIN mengandung kode ANSI ke `n` kolom tampilan, sambil mempertahankan warnanya
@@ -33,43 +39,86 @@ export function clipAnsi(s, n) {
   const str = String(s);
   if (vlen(str) <= n) return str; // sudah muat, tak perlu apa-apa
   const budget = Math.max(0, n - 1); // sisakan 1 kolom utk "…" agar hasil akhir tetap ≤ n
-  let visible = 0, out = "", i = 0;
+  let visible = 0,
+    out = "",
+    i = 0;
   ANSI.lastIndex = 0;
   while (i < str.length && visible < budget) {
     ANSI.lastIndex = i;
     const m = ANSI.exec(str);
-    if (m && m.index === i) { out += m[0]; i += m[0].length; continue; }
-    out += str[i]; visible++; i++;
+    if (m && m.index === i) {
+      out += m[0];
+      i += m[0].length;
+      continue;
+    }
+    out += str[i];
+    visible++;
+    i++;
   }
   return out + "…\x1b[0m";
 }
 
 /** Bungkus teks POLOS ke beberapa baris sepanjang maks `n` kolom, pada batas spasi (tidak memotong kata). */
 export function wrapWords(text, n) {
-  const words = String(text).split(/(\s+)/).filter(w => w !== "");
-  const lines = []; let cur = "";
+  const words = String(text)
+    .split(/(\s+)/)
+    .filter(w => w !== "");
+  const lines = [];
+  let cur = "";
   for (let w of words) {
-    while (vlen(w) > n) { // kata tunggal lebih panjang dari lebar baris: terpaksa dipotong per-karakter
+    while (vlen(w) > n) {
+      // kata tunggal lebih panjang dari lebar baris: terpaksa dipotong per-karakter
       const a = [...w];
-      if (cur) { lines.push(cur); cur = ""; }
+      if (cur) {
+        lines.push(cur);
+        cur = "";
+      }
       lines.push(a.slice(0, n).join(""));
       w = a.slice(n).join("");
     }
-    if (vlen(cur) + vlen(w) > n) { lines.push(cur.replace(/\s+$/, "")); cur = w.trimStart(); }
-    else cur += w;
+    if (vlen(cur) + vlen(w) > n) {
+      lines.push(cur.replace(/\s+$/, ""));
+      cur = w.trimStart();
+    } else cur += w;
   }
   if (cur.trim() || !lines.length) lines.push(cur.replace(/\s+$/, ""));
   return lines;
 }
 
-const TAGS = { PLUGIN: "cyan", BOOT: "magenta", POLL: "magenta", GROUP: "green", CONNECTION: "yellow", WATCHDOG: "yellow", ERROR: "red", MENU: "blue", CMD: "blue", WEB: "cyan", DB: "gray", SESSION: "green", RECONNECT: "yellow", CONNECTED: "green", CALL: "magenta", TURSO: "gray" };
-export const tagColor = tag => TAGS[String(tag).split(/[\s_-]/)[0].toUpperCase()] || "cyan";
+const TAGS = {
+  PLUGIN: "cyan",
+  BOOT: "magenta",
+  POLL: "magenta",
+  GROUP: "green",
+  CONNECTION: "yellow",
+  WATCHDOG: "yellow",
+  ERROR: "red",
+  MENU: "blue",
+  CMD: "blue",
+  WEB: "cyan",
+  DB: "gray",
+  SESSION: "green",
+  RECONNECT: "yellow",
+  CONNECTED: "green",
+  CALL: "magenta",
+  TURSO: "gray"
+};
+export const tagColor = tag =>
+  TAGS[
+    String(tag)
+      .split(/[\s_-]/)[0]
+      .toUpperCase()
+  ] || "cyan";
 
 /** Pill satu baris: `14:02:11 │ TAG  pesan…` dipangkas sesuai lebar terminal. */
 export function pill({ time, tag, text, level = "info" }) {
-  const W = termWidth(40, 160), tagTxt = String(tag).toUpperCase();
+  const W = termWidth(40, 160),
+    tagTxt = String(tag).toUpperCase();
   const lead = `${time} │ ${tagTxt} `;
-  const room = Math.max(10, W - vlen(lead) - 3 - (level === "error" ? 6 : level === "warn" ? 7 : 0));
+  const room = Math.max(
+    10,
+    W - vlen(lead) - 3 - (level === "error" ? 6 : level === "warn" ? 7 : 0)
+  );
   const lv = { error: "red", warn: "yellow", ok: "green", info: "white" }[level] || "white";
   let lines = String(text).split("\n");
   // peringatan/error tidak dipotong: dibungkus ke baris berikutnya pada batas KATA (info/ok dipangkas rapi satu baris)
@@ -78,14 +127,26 @@ export function pill({ time, tag, text, level = "info" }) {
   const pad = " ".repeat(vlen(time)) + paint(" │ ", "gray") + " ".repeat(vlen(tagTxt) + 3);
   // warn/error: isi pesan diberi LATAR (tint) agar menonjol; info/ok: teks berwarna biasa
   const body = t => (level === "error" || level === "warn" ? tint(lv, t) : paint(t, lv));
-  const lvChip = level === "error" ? badge("ERR", "red") + " " : level === "warn" ? badge("WARN", "yellow") + " " : "";
-  return `${paint(time, "gray")} ${paint("│", "gray")} ${badge(tagTxt, tagColor(tag))} ${lvChip}${body(first)}` +
-    lines.slice(1, level === "error" || level === "warn" ? 12 : 8).map(l => `\n${pad}${body(clip(l, room))}`).join("");
+  const lvChip =
+    level === "error"
+      ? badge("ERR", "red") + " "
+      : level === "warn"
+        ? badge("WARN", "yellow") + " "
+        : "";
+  return (
+    `${paint(time, "gray")} ${paint("│", "gray")} ${badge(tagTxt, tagColor(tag))} ${lvChip}${body(first)}` +
+    lines
+      .slice(1, level === "error" || level === "warn" ? 12 : 8)
+      .map(l => `\n${pad}${body(clip(l, room))}`)
+      .join("")
+  );
 }
 
 /** Kartu berbingkai: judul (tag + waktu) + beberapa baris; semua dipotong (ANSI-aman) agar muat, tanpa pernah melebihi lebar. */
 export function card({ time, tag, color, rows = [] }) {
-  const W = termWidth(44, 100), inner = W - 4, [tl, tr, bl, br, h, v] = getConsoleTheme().box;
+  const W = termWidth(44, 100),
+    inner = W - 4,
+    [tl, tr, bl, br, h, v] = getConsoleTheme().box;
   const col = color || tagColor(tag);
   const head = ` ${badge(String(tag).toUpperCase(), col)} ${paint(time, "gray")} `;
   const fill = Math.max(0, W - 3 - vlen(head));

@@ -1,10 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 const formatSize = bytes => {
   if (!bytes || bytes === 0) return "-";
   const k = 1024;
@@ -31,7 +29,10 @@ function parseFlags(input = "") {
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (["limit", "l"].includes(lowerKey)) key = "limit";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -60,17 +61,25 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["soundinstants", "soundboard", "sound", "sb", "instants", "memesound", "soundeffect", "sfx"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          [
+            "soundinstants",
+            "soundboard",
+            "sound",
+            "sb",
+            "instants",
+            "memesound",
+            "soundeffect",
+            "sfx"
+          ].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let actionType = "trending";
       if (flags.popular) actionType = "popular";
       else if (flags.editor) actionType = "editor_choice";
@@ -82,18 +91,20 @@ export default {
       const limit = Number(flags.limit) || 20;
       if (soundId) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "detail",
-          id: soundId
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "detail",
+            id: soundId
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
         const sound = res?.data?.sound || res?.data || res?.result?.sound || res?.result;
         if (!sound || !sound.sound_url) {
           await ctx.react("❌");
@@ -105,43 +116,81 @@ export default {
         const size = formatSize(sound.info?.size);
         const views = formatNumber(sound.views_count);
         const likes = formatNumber(sound.likes_count);
-        const tags = Array.isArray(sound.tags) && sound.tags.length ? sound.tags.slice(0, 5).join(", ") : "-";
+        const tags =
+          Array.isArray(sound.tags) && sound.tags.length ? sound.tags.slice(0, 5).join(", ") : "-";
         const desc = sound.description || sound.article?.description || "Tidak ada deskripsi.";
         const protip = sound.article?.protip ? `\n\n💡 *Pro Tip:*\n_${sound.article.protip}_` : "";
-        const detailCaption = `🔊 *SOUNDINSTANTS DETAIL*\n\n` + `• *Judul:* ${title}\n` + `• *Kategori:* ${category}\n` + `• *Durasi:* ${duration}\n` + `• *Ukuran:* ${size}\n` + `• *Dilihat:* ${views} kali\n` + `• *Disukai:* ${likes} orang\n` + `• *Tags:* ${tags}\n\n` + `📝 *Deskripsi:*\n_${desc}_${protip}`;
-        await sock.sendMessage(ctx.id, {
-          text: detailCaption
-        }, {
-          quoted: quotedMsg
-        });
-        await sock.sendMessage(ctx.id, {
-          audio: {
-            url: sound.sound_url
+        const detailCaption =
+          `🔊 *SOUNDINSTANTS DETAIL*\n\n` +
+          `• *Judul:* ${title}\n` +
+          `• *Kategori:* ${category}\n` +
+          `• *Durasi:* ${duration}\n` +
+          `• *Ukuran:* ${size}\n` +
+          `• *Dilihat:* ${views} kali\n` +
+          `• *Disukai:* ${likes} orang\n` +
+          `• *Tags:* ${tags}\n\n` +
+          `📝 *Deskripsi:*\n_${desc}_${protip}`;
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: detailCaption
           },
-          mimetype: "audio/mpeg",
-          fileName: `${title}.mp3`,
-          ptt: false
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: {
+              url: sound.sound_url
+            },
+            mimetype: "audio/mpeg",
+            fileName: `${title}.mp3`,
+            ptt: false
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
-      if (!rawText && !soundId && !flags.trending && !flags.popular && !flags.editor && !flags.new) {
-        return ctx.reply(`🔊 *SOUNDINSTANTS MEME & EFEK SUARA*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari efek suara: \`${prefix}soundinstants bruh\`\n` + `  👉 Putar suara spesifik: \`${prefix}soundinstants --id <sound_id>\`\n\n` + `• *Kategori & Trending (CTA UI):*\n` + `  👉 \`${prefix}soundinstants --trending\`\n` + `  👉 \`${prefix}soundinstants --popular\`\n` + `  👉 \`${prefix}soundinstants --editor\`\n` + `  👉 \`${prefix}soundinstants --new\`\n\n` + `• *Opsi Flag Kustomisasi:*\n` + `  • \`--search <query>\` (Cari berdasarkan kata kunci)\n` + `  • \`--id <sound_id>\` (Detail & putar audio langsung)\n` + `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)\n` + `  • \`--limit <jumlah>\` (Batas jumlah hasil, default: \`20\`)`);
+      if (
+        !rawText &&
+        !soundId &&
+        !flags.trending &&
+        !flags.popular &&
+        !flags.editor &&
+        !flags.new
+      ) {
+        return ctx.reply(
+          `🔊 *SOUNDINSTANTS MEME & EFEK SUARA*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari efek suara: \`${prefix}soundinstants bruh\`\n` +
+            `  👉 Putar suara spesifik: \`${prefix}soundinstants --id <sound_id>\`\n\n` +
+            `• *Kategori & Trending (CTA UI):*\n` +
+            `  👉 \`${prefix}soundinstants --trending\`\n` +
+            `  👉 \`${prefix}soundinstants --popular\`\n` +
+            `  👉 \`${prefix}soundinstants --editor\`\n` +
+            `  👉 \`${prefix}soundinstants --new\`\n\n` +
+            `• *Opsi Flag Kustomisasi:*\n` +
+            `  • \`--search <query>\` (Cari berdasarkan kata kunci)\n` +
+            `  • \`--id <sound_id>\` (Detail & putar audio langsung)\n` +
+            `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)\n` +
+            `  • \`--limit <jumlah>\` (Batas jumlah hasil, default: \`20\`)`
+        );
       }
       await ctx.react("⏳");
       const postPayload = {
         action: actionType,
         page: 1,
         limit: limit,
-        ...actionType === "search" && {
+        ...(actionType === "search" && {
           query: searchQuery
-        }
+        })
       };
-      const {
-        data
-      } = await axios.post(API_URL, postPayload, {
+      const { data } = await axios.post(API_URL, postPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -170,40 +219,63 @@ export default {
           id: `${prefix}soundinstants --id ${id}`
         };
       });
-      const categoryRows = [{
-        title: "🔥 Trending Sounds",
-        description: "Sound effect yang sedang populer",
-        id: `${prefix}soundinstants --trending`
-      }, {
-        title: "⭐ Populer Sepanjang Masa",
-        description: "Paling banyak diputar user",
-        id: `${prefix}soundinstants --popular`
-      }, {
-        title: "✨ Pilihan Editor",
-        description: "Efek suara rekomendasi editor",
-        id: `${prefix}soundinstants --editor`
-      }, {
-        title: "🆕 Baru Ditambahkan",
-        description: "Sound effect rilis terbaru",
-        id: `${prefix}soundinstants --new`
-      }];
-      const sections = [{
-        title: `🔊 DAFTAR SUARA (Hal ${activePage}/${totalPages})`,
-        rows: soundRows
-      }, {
-        title: "📂 KATEGORI LAINNYA",
-        rows: categoryRows
-      }];
-      const headerTitle = actionType === "search" ? `Search: "${searchQuery}"` : `Kategori: ${actionType.toUpperCase()}`;
-      const previewThumb = app.config?.media?.banner1 || app.config?.media?.icon1 || "https://files.catbox.moe/xlwh4j.jpg";
-      const bodyText = `🔊 *SOUNDINSTANTS*\n\n` + `• *Filter:* ${headerTitle}\n` + `• *Total Ditemukan:* ${totalItems} Suara (Halaman ${activePage}/${totalPages})\n\n` + `_Pilih suara pada menu di bawah untuk memutar audio!_`;
+      const categoryRows = [
+        {
+          title: "🔥 Trending Sounds",
+          description: "Sound effect yang sedang populer",
+          id: `${prefix}soundinstants --trending`
+        },
+        {
+          title: "⭐ Populer Sepanjang Masa",
+          description: "Paling banyak diputar user",
+          id: `${prefix}soundinstants --popular`
+        },
+        {
+          title: "✨ Pilihan Editor",
+          description: "Efek suara rekomendasi editor",
+          id: `${prefix}soundinstants --editor`
+        },
+        {
+          title: "🆕 Baru Ditambahkan",
+          description: "Sound effect rilis terbaru",
+          id: `${prefix}soundinstants --new`
+        }
+      ];
+      const sections = [
+        {
+          title: `🔊 DAFTAR SUARA (Hal ${activePage}/${totalPages})`,
+          rows: soundRows
+        },
+        {
+          title: "📂 KATEGORI LAINNYA",
+          rows: categoryRows
+        }
+      ];
+      const headerTitle =
+        actionType === "search"
+          ? `Search: "${searchQuery}"`
+          : `Kategori: ${actionType.toUpperCase()}`;
+      const previewThumb =
+        app.config?.media?.banner1 ||
+        app.config?.media?.icon1 ||
+        "https://files.catbox.moe/xlwh4j.jpg";
+      const bodyText =
+        `🔊 *SOUNDINSTANTS*\n\n` +
+        `• *Filter:* ${headerTitle}\n` +
+        `• *Total Ditemukan:* ${totalItems} Suara (Halaman ${activePage}/${totalPages})\n\n` +
+        `_Pilih suara pada menu di bawah untuk memutar audio!_`;
       const footerText = `${botName} • SoundInstants Memes`;
-      const buttons = [{
-        name: "single_select",
-        title: `🔊 Pilih & Putar Suara (${currentPageItems.length})`,
-        sections: sections
-      }];
-      const baseCmd = actionType === "search" ? `${prefix}soundinstants --search "${searchQuery}"` : `${prefix}soundinstants --${actionType.replace("_choice", "").replace("just_added", "new")}`;
+      const buttons = [
+        {
+          name: "single_select",
+          title: `🔊 Pilih & Putar Suara (${currentPageItems.length})`,
+          sections: sections
+        }
+      ];
+      const baseCmd =
+        actionType === "search"
+          ? `${prefix}soundinstants --search "${searchQuery}"`
+          : `${prefix}soundinstants --${actionType.replace("_choice", "").replace("just_added", "new")}`;
       if (activePage > 1) {
         buttons.push({
           name: "quick_reply",
@@ -247,7 +319,9 @@ export default {
         await ctx.sendCta(bodyText, footerText, buttons, options);
       } else {
         let fallbackMsg = `🔊 *DAFTAR EFEK SUARA (${headerTitle})*\n\n`;
-        fallbackMsg += currentPageItems.map(s => `• *${s.title}*\n  ID: \`${s.id || s.slug}\``).join("\n\n");
+        fallbackMsg += currentPageItems
+          .map(s => `• *${s.title}*\n  ID: \`${s.id || s.slug}\``)
+          .join("\n\n");
         await ctx.reply(fallbackMsg);
       }
       await ctx.react("✅");
@@ -256,7 +330,10 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

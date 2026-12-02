@@ -5,20 +5,12 @@ import {
   generateMessageIDV2
 } from "./wa/index.js";
 import crypto from "crypto";
-import {
-  createRequire
-} from "module";
+import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
-import {
-  PassThrough,
-  Readable
-} from "stream";
+import { PassThrough, Readable } from "stream";
 import fs from "fs";
-import {
-  A2UI,
-  sendA2UIWidget
-} from "./a2ui.js";
+import { A2UI, sendA2UIWidget } from "./a2ui.js";
 import { lazyRequire } from "./lazy.js";
 const MESSAGE_BUILDER_VERSION = "4.9.1";
 const CACHE_PATH = "./temporary/latex_dimensions.json";
@@ -66,7 +58,7 @@ function createIE(type, ie) {
     const textLen = Math.max(...lines.map(l => l.trim().length)) || 1;
     const estimatedWidth = textLen * (fh / 1.8);
     if (estimatedWidth > 280) {
-      fh = Math.max(10, Math.floor(280 * 1.8 / textLen));
+      fh = Math.max(10, Math.floor((280 * 1.8) / textLen));
     }
     const meta = {
       latex_expression: ie.text,
@@ -79,7 +71,7 @@ function createIE(type, ie) {
       const h = Number(ie.height) || 50;
       meta.latex_image = {
         url: ie.url,
-        width: Math.max(10, Math.round(w / h * fh)),
+        width: Math.max(10, Math.round((w / h) * fh)),
         height: fh
       };
     } else {
@@ -92,12 +84,7 @@ function createIE(type, ie) {
   }
 }
 
-function extractIE(text, {
-  extract = true,
-  hyperlink = true,
-  citation = true,
-  latex = true
-} = {}) {
+function extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
   if (!extract) {
     return {
       text: text,
@@ -133,7 +120,9 @@ function extractIE(text, {
         if (depth) continue;
         let raw = text.slice(start + 1, i).trim(),
           url = text.slice(i + 2, end - 1).trim(),
-          key, tag, data;
+          key,
+          tag,
+          data;
         if (type == "latex") {
           if (!latex) continue;
           let txt = raw;
@@ -233,7 +222,9 @@ async function waitAllPromises(input) {
     if (isPromise(v)) return deep(await v);
     if (Array.isArray(v)) return Promise.all(v.map(deep));
     if (isObject(v)) {
-      const entries = await Promise.all(Object.entries(v).map(async ([k, val]) => [k, await deep(val)]));
+      const entries = await Promise.all(
+        Object.entries(v).map(async ([k, val]) => [k, await deep(val)])
+      );
       return Object.fromEntries(entries);
     }
     return v;
@@ -246,10 +237,12 @@ const relayRichMessage = async (sock, jid, fullMsg, options = {}) => {
     useCachedGroupMetadata: options.useCachedGroupMetadata,
     statusJidList: options.statusJidList,
     additionalNodes: options.additionalNodes,
-    ...options.relayOptions || {}
+    ...(options.relayOptions || {})
   };
   await sock.relayMessage(jid, fullMsg.message, relayOpts);
-  const hasRich = !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage || !!fullMsg.message?.interactiveMessage?.bloksWidget;
+  const hasRich =
+    !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
+    !!fullMsg.message?.interactiveMessage?.bloksWidget;
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
       const editContent = proto.Message.fromObject({
@@ -267,7 +260,10 @@ const relayRichMessage = async (sock, jid, fullMsg, options = {}) => {
           }
         }
       });
-      const editMessageId = typeof generateMessageIDV2 === "function" ? generateMessageIDV2(sock.user?.id || jid) : crypto.randomBytes(16).toString("hex").toUpperCase();
+      const editMessageId =
+        typeof generateMessageIDV2 === "function"
+          ? generateMessageIDV2(sock.user?.id || jid)
+          : crypto.randomBytes(16).toString("hex").toUpperCase();
       const editMsg = generateWAMessageFromContent(jid, editContent, {
         userJid: sock.user?.id,
         messageId: editMessageId
@@ -282,12 +278,7 @@ const relayRichMessage = async (sock, jid, fullMsg, options = {}) => {
 };
 class Toolkit {
   constructor() {}
-  static extractIE(text, {
-    extract = true,
-    hyperlink = true,
-    citation = true,
-    latex = true
-  } = {}) {
+  static extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
     return extractIE(text, {
       extract: extract,
       hyperlink: hyperlink,
@@ -313,7 +304,7 @@ class Toolkit {
         return await image.getBufferAsync(mime);
       }
       return await new Promise((resolve, reject) => {
-        image.getBuffer(mime, (err, buf) => err ? reject(err) : resolve(buf));
+        image.getBuffer(mime, (err, buf) => (err ? reject(err) : resolve(buf)));
       });
     } catch {
       return buffer;
@@ -340,7 +331,7 @@ class Toolkit {
       const h = cached.height || 50;
       return {
         url: url,
-        width: Math.max(10, Math.round(w / h * fh)),
+        width: Math.max(10, Math.round((w / h) * fh)),
         height: fh
       };
     }
@@ -363,7 +354,7 @@ class Toolkit {
             saveCache();
             return {
               url: url,
-              width: Math.max(10, Math.round(w / h * fh)),
+              width: Math.max(10, Math.round((w / h) * fh)),
               height: fh
             };
           }
@@ -378,7 +369,12 @@ class Toolkit {
       if (parsedUrl.hostname === "latex.codecogs.com") {
         const query = parsedUrl.search || "";
         formula = decodeURIComponent(query.replace(/^\?/, ""));
-        formula = formula.replace(/\\dpi\{\d+\}/g, "").replace(/\\bg\{[a-zA-Z0-9#_]+\}/g, "").replace(/\\color\{[a-zA-Z0-9#_]+\}/g, "").replace(/\\space\s+/g, "").trim();
+        formula = formula
+          .replace(/\\dpi\{\d+\}/g, "")
+          .replace(/\\bg\{[a-zA-Z0-9#_]+\}/g, "")
+          .replace(/\\color\{[a-zA-Z0-9#_]+\}/g, "")
+          .replace(/\\space\s+/g, "")
+          .trim();
       }
     } catch (e) {}
     if (!formula) {
@@ -387,68 +383,101 @@ class Toolkit {
     const cleanExpr = formula.replace(/\\[a-zA-Z]+/g, " ");
     const charCount = Math.max(5, cleanExpr.length);
     const estWidth = Math.max(30, charCount * 8.5);
-    const estHeight = formula.includes("\\frac") || formula.includes("\\sum") || formula.includes("\\int") ? 32 : 20;
+    const estHeight =
+      formula.includes("\\frac") || formula.includes("\\sum") || formula.includes("\\int")
+        ? 32
+        : 20;
     return {
       url: url,
-      width: Math.max(10, Math.round(estWidth / estHeight * fh)),
+      width: Math.max(10, Math.round((estWidth / estHeight) * fh)),
       height: fh
     };
   }
   static async toUrl(_client, path, mediaType = "document") {
     if (!path) throw new Error("Url or buffer needed");
-    const media = await prepareWAMessageMedia({
-      [mediaType]: Buffer.isBuffer(path) ? path : {
-        url: path
+    const media = await prepareWAMessageMedia(
+      {
+        [mediaType]: Buffer.isBuffer(path)
+          ? path
+          : {
+              url: path
+            }
+      },
+      {
+        upload: _client.waUploadToServer,
+        jid: "@newsletter"
       }
-    }, {
-      upload: _client.waUploadToServer,
-      jid: "@newsletter"
-    });
+    );
     return Object.values(media)[0]?.url;
   }
-  static async resolveMedia(_client, media, mediaType = "image", {
-    resolveUrl = false,
-    resolveWAUrl = false,
-    result = "url",
-    resize = false,
-    width = 300,
-    height = 300
-  } = {}) {
+  static async resolveMedia(
+    _client,
+    media,
+    mediaType = "image",
+    {
+      resolveUrl = false,
+      resolveWAUrl = false,
+      result = "url",
+      resize = false,
+      width = 300,
+      height = 300
+    } = {}
+  ) {
     const isUrl = str => /^https?:\/\/.+/i.test(str);
     const isWAUrl = str => /^https?:\/\/[^/]*\.whatsapp\.net\//i.test(str);
     if (Array.isArray(media)) {
-      return Promise.all(media.map(item => Toolkit.resolveMedia(_client, item, mediaType, {
-        resolveUrl: resolveUrl,
-        resolveWAUrl: resolveWAUrl,
-        result: result,
-        resize: resize,
-        width: width,
-        height: height
-      })));
+      return Promise.all(
+        media.map(item =>
+          Toolkit.resolveMedia(_client, item, mediaType, {
+            resolveUrl: resolveUrl,
+            resolveWAUrl: resolveWAUrl,
+            result: result,
+            resize: resize,
+            width: width,
+            height: height
+          })
+        )
+      );
     }
     const originalIsBuffer = Buffer.isBuffer(media);
     if (typeof media === "string" && isUrl(media)) {
       if (isWAUrl(media)) {
         if (resolveWAUrl) {
-          media = await Toolkit.fetchBuffer(media, {}, {
-            silent: true
-          });
+          media = await Toolkit.fetchBuffer(
+            media,
+            {},
+            {
+              silent: true
+            }
+          );
         } else if (!resolveUrl) {
           if (result === "url") return media;
-          media = await Toolkit.fetchBuffer(media, {}, {
-            silent: true
-          });
+          media = await Toolkit.fetchBuffer(
+            media,
+            {},
+            {
+              silent: true
+            }
+          );
         }
       } else {
         if (!resolveUrl) {
           if (result === "url") return media;
-          media = await Toolkit.fetchBuffer(media, {}, {
-            silent: true
-          });
+          media = await Toolkit.fetchBuffer(
+            media,
+            {},
+            {
+              silent: true
+            }
+          );
         } else {
-          media = await Toolkit.fetchBuffer(media, {}, {
-            silent: true
-          });
+          media = await Toolkit.fetchBuffer(
+            media,
+            {},
+            {
+              silent: true
+            }
+          );
         }
       }
     }
@@ -469,9 +498,7 @@ class Toolkit {
     }
     return Toolkit.toUrl(_client, media, mediaType);
   }
-  static getMp4Duration(buffer, {
-    silent = true
-  } = {}) {
+  static getMp4Duration(buffer, { silent = true } = {}) {
     try {
       if (!Buffer.isBuffer(buffer) || buffer.length < 8) {
         if (silent) return 0;
@@ -528,14 +555,10 @@ class Toolkit {
       throw err;
     }
   }
-  static getMp4Preview(videoBuffer, {
-    time,
-    result = "buffer",
-    resize = true,
-    width = 300,
-    height = 300,
-    silent = true
-  } = {}) {
+  static getMp4Preview(
+    videoBuffer,
+    { time, result = "buffer", resize = true, width = 300, height = 300, silent = true } = {}
+  ) {
     return new Promise(async (resolve, reject) => {
       const fail = err => {
         if (silent) {
@@ -574,10 +597,13 @@ class Toolkit {
           }
         });
         outputStream.on("error", fail);
-        time ??= Math.min(Toolkit.getMp4Duration(videoBuffer) * .2, 10);
-        ffmpeg(inputStream).outputOptions([`-ss ${time}`, "-vframes 1", "-vcodec png", "-f image2pipe"]).on("error", err => fail(new Error(`ffmpeg error: ${err.message}`))).pipe(outputStream, {
-          end: true
-        });
+        time ??= Math.min(Toolkit.getMp4Duration(videoBuffer) * 0.2, 10);
+        ffmpeg(inputStream)
+          .outputOptions([`-ss ${time}`, "-vframes 1", "-vcodec png", "-f image2pipe"])
+          .on("error", err => fail(new Error(`ffmpeg error: ${err.message}`)))
+          .pipe(outputStream, {
+            end: true
+          });
       } catch (err) {
         return fail(err);
       }
@@ -658,41 +684,47 @@ class Button extends BaseBuilder {
   }
   setVideo(path, options = {}) {
     if (!path) throw new Error("Url or buffer needed");
-    Buffer.isBuffer(path) ? this._data = {
-      video: path,
-      ...options
-    } : this._data = {
-      video: {
-        url: path
-      },
-      ...options
-    };
+    Buffer.isBuffer(path)
+      ? (this._data = {
+          video: path,
+          ...options
+        })
+      : (this._data = {
+          video: {
+            url: path
+          },
+          ...options
+        });
     return this;
   }
   setImage(path, options = {}) {
     if (!path) throw new Error("Url or buffer needed");
-    Buffer.isBuffer(path) ? this._data = {
-      image: path,
-      ...options
-    } : this._data = {
-      image: {
-        url: path
-      },
-      ...options
-    };
+    Buffer.isBuffer(path)
+      ? (this._data = {
+          image: path,
+          ...options
+        })
+      : (this._data = {
+          image: {
+            url: path
+          },
+          ...options
+        });
     return this;
   }
   setDocument(path, options = {}) {
     if (!path) throw new Error("Url or buffer needed");
-    Buffer.isBuffer(path) ? this._data = {
-      document: path,
-      ...options
-    } : this._data = {
-      document: {
-        url: path
-      },
-      ...options
-    };
+    Buffer.isBuffer(path)
+      ? (this._data = {
+          document: path,
+          ...options
+        })
+      : (this._data = {
+          document: {
+            url: path
+          },
+          ...options
+        });
     return this;
   }
   setMedia(obj) {
@@ -705,9 +737,15 @@ class Button extends BaseBuilder {
   async setLocation(thumbnail, name = "", address = "") {
     let jpegThumbnail = null;
     if (thumbnail) {
-      const buf = Buffer.isBuffer(thumbnail) ? thumbnail : await BaseBuilder.fetchBuffer(thumbnail, {}, {
-        silent: true
-      });
+      const buf = Buffer.isBuffer(thumbnail)
+        ? thumbnail
+        : await BaseBuilder.fetchBuffer(
+            thumbnail,
+            {},
+            {
+              silent: true
+            }
+          );
       if (buf.length > 0) {
         jpegThumbnail = await BaseBuilder.resize(buf, 300, 300);
       }
@@ -886,9 +924,11 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cta_catalog",
       buttonParamsJson: JSON.stringify({
-        ...display_text ? {
-          display_text: display_text
-        } : {},
+        ...(display_text
+          ? {
+              display_text: display_text
+            }
+          : {}),
         ...options
       })
     });
@@ -905,9 +945,11 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "call_permission_request",
       buttonParamsJson: JSON.stringify({
-        ...display_text ? {
-          display_text: display_text
-        } : {},
+        ...(display_text
+          ? {
+              display_text: display_text
+            }
+          : {}),
         ...options
       })
     });
@@ -954,7 +996,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addPaymentKeyInfo(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addPaymentKeyInfo(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addPaymentKeyInfo(payload) requires a plain object");
     this._buttons.push({
       name: "payment_key_info",
       buttonParamsJson: JSON.stringify(payload)
@@ -962,7 +1005,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addBookingConfirmation(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addBookingConfirmation(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addBookingConfirmation(payload) requires a plain object");
     this._buttons.push({
       name: "booking_confirmation",
       buttonParamsJson: JSON.stringify(payload)
@@ -970,7 +1014,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addCardMessage(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addCardMessage(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addCardMessage(payload) requires a plain object");
     this._buttons.push({
       name: "card_message",
       buttonParamsJson: JSON.stringify(payload)
@@ -978,7 +1023,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addOrderDetails(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addOrderDetails(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addOrderDetails(payload) requires a plain object");
     this._buttons.push({
       name: "order_details",
       buttonParamsJson: JSON.stringify(payload)
@@ -986,7 +1032,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addOrderStatus(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addOrderStatus(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addOrderStatus(payload) requires a plain object");
     this._buttons.push({
       name: "order_status",
       buttonParamsJson: JSON.stringify(payload)
@@ -994,7 +1041,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addPaymentStatus(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addPaymentStatus(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addPaymentStatus(payload) requires a plain object");
     this._buttons.push({
       name: "payment_status",
       buttonParamsJson: JSON.stringify(payload)
@@ -1002,7 +1050,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addPaymentMethod(payload = {}) {
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) throw new TypeError("addPaymentMethod(payload) requires a plain object");
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+      throw new TypeError("addPaymentMethod(payload) requires a plain object");
     this._buttons.push({
       name: "payment_method",
       buttonParamsJson: JSON.stringify(payload)
@@ -1061,7 +1110,8 @@ class Button extends BaseBuilder {
     return this;
   }
   addFlow(flow = {}, display_text = "") {
-    if (typeof flow !== "object" || flow === null || Array.isArray(flow) || !flow.id) throw new TypeError("addFlow(flow) requires a plain object with flow.id");
+    if (typeof flow !== "object" || flow === null || Array.isArray(flow) || !flow.id)
+      throw new TypeError("addFlow(flow) requires a plain object with flow.id");
     this._buttons.push({
       name: "flow_action",
       buttonParamsJson: JSON.stringify({
@@ -1099,12 +1149,15 @@ class Button extends BaseBuilder {
     });
     return this;
   }
-  setBloksWidget(tree, {
-    uuid = crypto.randomUUID(),
-    catalogId = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
-    surfaceId,
-    version = "v0.9"
-  } = {}) {
+  setBloksWidget(
+    tree,
+    {
+      uuid = crypto.randomUUID(),
+      catalogId = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+      surfaceId,
+      version = "v0.9"
+    } = {}
+  ) {
     const components = [];
     const ctx = {
       n: 0,
@@ -1112,15 +1165,11 @@ class Button extends BaseBuilder {
       pending: []
     };
     const flatten = (t, out, id = "root") => {
-      if (!t || typeof t !== "object") throw new TypeError('setBloksWidget: every node needs a "component" type');
-      const {
-        component,
-        children,
-        child,
-        ref,
-        ...rest
-      } = t;
-      if (typeof component !== "string" || !component) throw new TypeError('setBloksWidget: every node needs a "component" type');
+      if (!t || typeof t !== "object")
+        throw new TypeError('setBloksWidget: every node needs a "component" type');
+      const { component, children, child, ref, ...rest } = t;
+      if (typeof component !== "string" || !component)
+        throw new TypeError('setBloksWidget: every node needs a "component" type');
       const node = {
         id: id,
         component: component
@@ -1133,25 +1182,26 @@ class Button extends BaseBuilder {
             key: k,
             refName: v.$ref
           });
-        } else if (v && typeof v === "object" && !Array.isArray(v) && typeof v.component === "string") {
+        } else if (
+          v &&
+          typeof v === "object" &&
+          !Array.isArray(v) &&
+          typeof v.component === "string"
+        ) {
           node[k] = flatten(v, out, `n${ctx.n++}`);
         } else {
           node[k] = v;
         }
       }
-      if (Array.isArray(children)) node.children = children.map(c => flatten(c, out, `n${ctx.n++}`));
+      if (Array.isArray(children))
+        node.children = children.map(c => flatten(c, out, `n${ctx.n++}`));
       else if (child) node.child = flatten(child, out, `n${ctx.n++}`);
       if (ref) ctx.refs.set(ref, id);
       out.push(node);
       return id;
     };
     flatten(tree, components);
-    for (const {
-        node,
-        key,
-        refName
-      }
-      of ctx.pending) {
+    for (const { node, key, refName } of ctx.pending) {
       const resolved = ctx.refs.get(refName);
       if (!resolved) throw new Error(`setBloksWidget: ref "${refName}" not declared`);
       node[key] = resolved;
@@ -1222,12 +1272,14 @@ class Button extends BaseBuilder {
         title: this._title,
         subtitle: this._subtitle,
         hasMediaAttachment: !!this._data,
-        ...this._data ? await prepareWAMessageMedia(this._data, {
-          upload: this.#client.waUploadToServer
-        }).catch(e => {
-          if (String(e).includes("Invalid media type")) return this._data;
-          throw e;
-        }) : {}
+        ...(this._data
+          ? await prepareWAMessageMedia(this._data, {
+              upload: this.#client.waUploadToServer
+            }).catch(e => {
+              if (String(e).includes("Invalid media type")) return this._data;
+              throw e;
+            })
+          : {})
       },
       nativeFlowMessage: {
         messageParamsJson: JSON.stringify(this._params),
@@ -1235,51 +1287,58 @@ class Button extends BaseBuilder {
       }
     };
   }
-  async build(jid, {
-    mentions,
-    ...options
-  } = {}) {
+  async build(jid, { mentions, ...options } = {}) {
     const message = await this.toCard();
     const contextInfo = {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    return generateWAMessageFromContent(jid, {
-      ...this._extraPayload,
-      interactiveMessage: {
-        ...message,
-        ...this._bloksWidget ? {
-          bloksWidget: this._bloksWidget
-        } : {},
-        contextInfo: contextInfo
+    return generateWAMessageFromContent(
+      jid,
+      {
+        ...this._extraPayload,
+        interactiveMessage: {
+          ...message,
+          ...(this._bloksWidget
+            ? {
+                bloksWidget: this._bloksWidget
+              }
+            : {}),
+          contextInfo: contextInfo
+        }
+      },
+      {
+        ...options
       }
-    }, {
-      ...options
-    });
+    );
   }
-  async send(jid, {
-    ...options
-  } = {}) {
+  async send(jid, { ...options } = {}) {
     const msg = await this.build(jid, options);
     const relayOpts = {
-      additionalNodes: [{
-        tag: "biz",
-        attrs: {},
-        content: [{
-          tag: "interactive",
-          attrs: {
-            type: "native_flow",
-            v: "1"
-          },
-          content: [{
-            tag: "native_flow",
-            attrs: {
-              v: "9",
-              name: "mixed"
+      additionalNodes: [
+        {
+          tag: "biz",
+          attrs: {},
+          content: [
+            {
+              tag: "interactive",
+              attrs: {
+                type: "native_flow",
+                v: "1"
+              },
+              content: [
+                {
+                  tag: "native_flow",
+                  attrs: {
+                    v: "9",
+                    name: "mixed"
+                  }
+                }
+              ]
             }
-          }]
-        }]
-      }],
+          ]
+        }
+      ],
       ...options
     };
     return await relayRichMessage(this.#client, msg.key.remoteJid, msg, relayOpts);
@@ -1335,9 +1394,15 @@ class ButtonV2 extends BaseBuilder {
   async setLocation(thumbnail, name = "", address = "") {
     let jpegThumbnail = null;
     if (thumbnail) {
-      const buf = Buffer.isBuffer(thumbnail) ? thumbnail : await BaseBuilder.fetchBuffer(thumbnail, {}, {
-        silent: true
-      });
+      const buf = Buffer.isBuffer(thumbnail)
+        ? thumbnail
+        : await BaseBuilder.fetchBuffer(
+            thumbnail,
+            {},
+            {
+              silent: true
+            }
+          );
       if (buf.length > 0) {
         jpegThumbnail = await BaseBuilder.resize(buf, 300, 300);
       }
@@ -1347,66 +1412,85 @@ class ButtonV2 extends BaseBuilder {
     this._image = jpegThumbnail;
     return this;
   }
-  async build(jid, {
-    mentions,
-    ...options
-  } = {}) {
-    let _thumbnail = this._image ? await BaseBuilder.resize(Buffer.isBuffer(this._image) ? this._image : await BaseBuilder.fetchBuffer(this._image, {}, {
-      silent: true
-    }), 300, 300) : null;
+  async build(jid, { mentions, ...options } = {}) {
+    let _thumbnail = this._image
+      ? await BaseBuilder.resize(
+          Buffer.isBuffer(this._image)
+            ? this._image
+            : await BaseBuilder.fetchBuffer(
+                this._image,
+                {},
+                {
+                  silent: true
+                }
+              ),
+          300,
+          300
+        )
+      : null;
     const contextInfo = {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    const msg = generateWAMessageFromContent(jid, {
-      ...this._extraPayload,
-      buttonsMessage: {
-        contentText: this._body,
-        footerText: this._footer,
-        ...this._data ? this._data : {
-          headerType: 6,
-          locationMessage: {
-            degreesLatitude: 0,
-            degreesLongitude: 0,
-            name: this._title,
-            address: this._subtitle,
-            jpegThumbnail: _thumbnail
-          }
-        },
-        viewOnce: true,
-        contextInfo: contextInfo,
-        buttons: [...this._buttons]
+    const msg = generateWAMessageFromContent(
+      jid,
+      {
+        ...this._extraPayload,
+        buttonsMessage: {
+          contentText: this._body,
+          footerText: this._footer,
+          ...(this._data
+            ? this._data
+            : {
+                headerType: 6,
+                locationMessage: {
+                  degreesLatitude: 0,
+                  degreesLongitude: 0,
+                  name: this._title,
+                  address: this._subtitle,
+                  jpegThumbnail: _thumbnail
+                }
+              }),
+          viewOnce: true,
+          contextInfo: contextInfo,
+          buttons: [...this._buttons]
+        }
+      },
+      {
+        ...options
       }
-    }, {
-      ...options
-    });
+    );
     return msg;
   }
-  async send(jid, {
-    ...options
-  } = {}) {
+  async send(jid, { ...options } = {}) {
     if (this._buttons.length < 1) throw new Error("ButtonV2 requires at least one button");
     const msg = await this.build(jid, options);
     await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,
-      additionalNodes: [{
-        tag: "biz",
-        attrs: {},
-        content: [{
-          tag: "interactive",
-          attrs: {
-            type: "native_flow",
-            v: "1"
-          },
-          content: [{
-            tag: "native_flow",
-            attrs: {
-              v: "9",
-              name: "mixed"
+      additionalNodes: [
+        {
+          tag: "biz",
+          attrs: {},
+          content: [
+            {
+              tag: "interactive",
+              attrs: {
+                type: "native_flow",
+                v: "1"
+              },
+              content: [
+                {
+                  tag: "native_flow",
+                  attrs: {
+                    v: "9",
+                    name: "mixed"
+                  }
+                }
+              ]
             }
-          }]
-        }]
-      }],
+          ]
+        }
+      ],
       ...options
     });
     return msg;
@@ -1436,54 +1520,60 @@ class Carousel extends BaseBuilder {
     this._cards.push(...cards);
     return this;
   }
-  build(jid, {
-    ...options
-  } = {}) {
-    return generateWAMessageFromContent(jid, {
-      ...this._extraPayload,
-      interactiveMessage: {
-        header: {
-          hasMediaAttachment: false
-        },
-        body: {
-          text: this._body
-        },
-        footer: {
-          text: this._footer
-        },
-        contextInfo: this._contextInfo,
-        carouselMessage: {
-          cards: this._cards
+  build(jid, { ...options } = {}) {
+    return generateWAMessageFromContent(
+      jid,
+      {
+        ...this._extraPayload,
+        interactiveMessage: {
+          header: {
+            hasMediaAttachment: false
+          },
+          body: {
+            text: this._body
+          },
+          footer: {
+            text: this._footer
+          },
+          contextInfo: this._contextInfo,
+          carouselMessage: {
+            cards: this._cards
+          }
         }
+      },
+      {
+        ...options
       }
-    }, {
-      ...options
-    });
+    );
   }
-  async send(jid, {
-    ...options
-  } = {}) {
+  async send(jid, { ...options } = {}) {
     const msg = this.build(jid, options);
     await this.#client.relayMessage(msg.key.remoteJid, msg.message, {
       messageId: msg.key.id,
-      additionalNodes: [{
-        tag: "biz",
-        attrs: {},
-        content: [{
-          tag: "interactive",
-          attrs: {
-            type: "native_flow",
-            v: "1"
-          },
-          content: [{
-            tag: "native_flow",
-            attrs: {
-              v: "9",
-              name: "mixed"
+      additionalNodes: [
+        {
+          tag: "biz",
+          attrs: {},
+          content: [
+            {
+              tag: "interactive",
+              attrs: {
+                type: "native_flow",
+                v: "1"
+              },
+              content: [
+                {
+                  tag: "native_flow",
+                  attrs: {
+                    v: "9",
+                    name: "mixed"
+                  }
+                }
+              ]
             }
-          }]
-        }]
-      }],
+          ]
+        }
+      ],
       ...options
     });
     return msg;
@@ -1535,11 +1625,7 @@ class AIRich extends BaseBuilder {
     }
     return this;
   }
-  addText(text, {
-    hyperlink = true,
-    citation = true,
-    latex = true
-  } = {}) {
+  addText(text, { hyperlink = true, citation = true, latex = true } = {}) {
     if (typeof text != "string") {
       throw new TypeError("Text must be a string");
     }
@@ -1557,19 +1643,23 @@ class AIRich extends BaseBuilder {
       const lastType = last?.view_model?.primitive?.__typename;
       const lastText = last?.view_model?.primitive?.text;
       if (lastType && lastType !== "GenAIMarkdownTextUXPrimitive" && lastText !== " ") {
-        this._sections.push(AIRich.newLayout("Single", {
-          text: " ",
-          __typename: "GenAIMarkdownTextUXPrimitive"
-        }));
+        this._sections.push(
+          AIRich.newLayout("Single", {
+            text: " ",
+            __typename: "GenAIMarkdownTextUXPrimitive"
+          })
+        );
       }
     }
-    this._sections.push(AIRich.newLayout("Single", {
-      text: extractedIE.text,
-      ...extractedIE.inline_entities.length && {
-        inline_entities: extractedIE.inline_entities
-      },
-      __typename: "GenAIMarkdownTextUXPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        text: extractedIE.text,
+        ...(extractedIE.inline_entities.length && {
+          inline_entities: extractedIE.inline_entities
+        }),
+        __typename: "GenAIMarkdownTextUXPrimitive"
+      })
+    );
     return this;
   }
   addCode(language, code) {
@@ -1585,18 +1675,16 @@ class AIRich extends BaseBuilder {
         codeBlocks: meta.codeBlock
       }
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      language: language,
-      code_blocks: meta.unified_codeBlock,
-      __typename: "GenAICodeUXPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        language: language,
+        code_blocks: meta.unified_codeBlock,
+        __typename: "GenAICodeUXPrimitive"
+      })
+    );
     return this;
   }
-  addTable(table, {
-    hyperlink = true,
-    citation = true,
-    latex = true
-  } = {}) {
+  addTable(table, { hyperlink = true, citation = true, latex = true } = {}) {
     if (!Array.isArray(table)) {
       throw new TypeError("Table must be an array");
     }
@@ -1612,14 +1700,20 @@ class AIRich extends BaseBuilder {
         rows: meta.rows
       }
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      rows: meta.unified_rows,
-      __typename: "GenATableUXPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        rows: meta.unified_rows,
+        __typename: "GenATableUXPrimitive"
+      })
+    );
     return this;
   }
   addSource(sources = []) {
-    if (!(Array.isArray(sources) && (sources.every(item => typeof item === "string") || sources.every(item => Array.isArray(item) && item.every(v => typeof v === "string"))))) {
+    if (!(
+      Array.isArray(sources) &&
+      (sources.every(item => typeof item === "string") ||
+        sources.every(item => Array.isArray(item) && item.every(v => typeof v === "string")))
+    )) {
       throw new TypeError("Sources must be a string array or an array of string arrays");
     }
     if (sources.every(item => typeof item === "string")) {
@@ -1637,14 +1731,20 @@ class AIRich extends BaseBuilder {
         height: 16
       }
     }));
-    this._sections.push(AIRich.newLayout("Single", {
-      sources: source,
-      __typename: "GenAISearchResultPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        sources: source,
+        __typename: "GenAISearchResultPrimitive"
+      })
+    );
     return this;
   }
   addReels(reelsItems = []) {
-    if (!(reelsItems && typeof reelsItems === "object" && !Array.isArray(reelsItems) || Array.isArray(reelsItems) && reelsItems.every(item => item && typeof item === "object" && !Array.isArray(item)))) {
+    if (!(
+      (reelsItems && typeof reelsItems === "object" && !Array.isArray(reelsItems)) ||
+      (Array.isArray(reelsItems) &&
+        reelsItems.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
       throw new TypeError("Reels items must be an object or an array of objects");
     }
     if (!Array.isArray(reelsItems)) {
@@ -1652,8 +1752,16 @@ class AIRich extends BaseBuilder {
     }
     const reels = reelsItems.map(item => ({
       ...item,
-      _avatar: Toolkit.resolveMedia(this.#client, item.profileIconUrl ?? item.profile_url ?? item.profile ?? "", "image"),
-      _thumbnail: Toolkit.resolveMedia(this.#client, item.thumbnailUrl ?? item.thumbnail ?? "", "image")
+      _avatar: Toolkit.resolveMedia(
+        this.#client,
+        item.profileIconUrl ?? item.profile_url ?? item.profile ?? "",
+        "image"
+      ),
+      _thumbnail: Toolkit.resolveMedia(
+        this.#client,
+        item.thumbnailUrl ?? item.thumbnail ?? "",
+        "image"
+      )
     }));
     this._submessages.push({
       messageType: 9,
@@ -1680,46 +1788,57 @@ class AIRich extends BaseBuilder {
         sourceTitle: item.username ?? ""
       });
     });
-    this._sections.push(AIRich.newLayout("HScroll", reels.map(item => ({
-      reels_url: item.videoUrl ?? item.url ?? "",
-      thumbnail_url: item._thumbnail,
-      creator: item.username ?? item.title ?? "",
-      avatar_url: item._avatar,
-      reels_title: item.reels_title ?? item.title ?? "",
-      likes_count: item.likes_count ?? item.like ?? 0,
-      shares_count: item.shares_count ?? item.share ?? 0,
-      view_count: item.view_count ?? item.view ?? 0,
-      reel_source: item.reel_source ?? item.source ?? "IG",
-      is_verified: !!(item.is_verified || item.verified),
-      __typename: "GenAIReelPrimitive"
-    }))));
+    this._sections.push(
+      AIRich.newLayout(
+        "HScroll",
+        reels.map(item => ({
+          reels_url: item.videoUrl ?? item.url ?? "",
+          thumbnail_url: item._thumbnail,
+          creator: item.username ?? item.title ?? "",
+          avatar_url: item._avatar,
+          reels_title: item.reels_title ?? item.title ?? "",
+          likes_count: item.likes_count ?? item.like ?? 0,
+          shares_count: item.shares_count ?? item.share ?? 0,
+          view_count: item.view_count ?? item.view ?? 0,
+          reel_source: item.reel_source ?? item.source ?? "IG",
+          is_verified: !!(item.is_verified || item.verified),
+          __typename: "GenAIReelPrimitive"
+        }))
+      )
+    );
     return this;
   }
-  addImage(imageUrl, {
-    resolveUrl = false
-  } = {}) {
-    if (!(typeof imageUrl === "string" || Buffer.isBuffer(imageUrl) || Array.isArray(imageUrl) && imageUrl.every(v => typeof v === "string" || Buffer.isBuffer(v)))) {
+  addImage(imageUrl, { resolveUrl = false } = {}) {
+    if (!(
+      typeof imageUrl === "string" ||
+      Buffer.isBuffer(imageUrl) ||
+      (Array.isArray(imageUrl) && imageUrl.every(v => typeof v === "string" || Buffer.isBuffer(v)))
+    )) {
       throw new TypeError("imageUrl must be string | buffer | array of string/buffer");
     }
-    const list = Array.isArray(imageUrl) ? imageUrl.map(v => {
-      const url = Toolkit.resolveMedia(this.#client, v, "image", {
-        resolveUrl: resolveUrl
-      });
-      return {
-        imagePreviewUrl: url,
-        imageHighResUrl: url,
-        sourceUrl: url
-      };
-    }) : (() => {
-      const url = Toolkit.resolveMedia(this.#client, imageUrl, "image", {
-        resolveUrl: resolveUrl
-      });
-      return [{
-        imagePreviewUrl: url,
-        imageHighResUrl: url,
-        sourceUrl: url
-      }];
-    })();
+    const list = Array.isArray(imageUrl)
+      ? imageUrl.map(v => {
+          const url = Toolkit.resolveMedia(this.#client, v, "image", {
+            resolveUrl: resolveUrl
+          });
+          return {
+            imagePreviewUrl: url,
+            imageHighResUrl: url,
+            sourceUrl: url
+          };
+        })
+      : (() => {
+          const url = Toolkit.resolveMedia(this.#client, imageUrl, "image", {
+            resolveUrl: resolveUrl
+          });
+          return [
+            {
+              imagePreviewUrl: url,
+              imageHighResUrl: url,
+              sourceUrl: url
+            }
+          ];
+        })();
     this._submessages.push({
       messageType: 1,
       gridImageMetadata: {
@@ -1729,28 +1848,31 @@ class AIRich extends BaseBuilder {
         imageUrls: list
       }
     });
-    list.forEach(({
-      imagePreviewUrl
-    }) => {
-      this._sections.push(AIRich.newLayout("Single", {
-        media: {
-          url: imagePreviewUrl,
-          mime_type: "image/png"
-        },
-        imagine_type: "IMAGE",
-        status: {
-          status: "READY"
-        },
-        __typename: "GenAIImaginePrimitive"
-      }));
+    list.forEach(({ imagePreviewUrl }) => {
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          media: {
+            url: imagePreviewUrl,
+            mime_type: "image/png"
+          },
+          imagine_type: "IMAGE",
+          status: {
+            status: "READY"
+          },
+          __typename: "GenAIImaginePrimitive"
+        })
+      );
     });
     return this;
   }
-  addVideo(videoUrl, {
-    autoFill = true
-  } = {}) {
+  addVideo(videoUrl, { autoFill = true } = {}) {
     const isObjectVideo = v => v && typeof v === "object" && v.url;
-    const isValidPrimitive = typeof videoUrl === "string" || Buffer.isBuffer(videoUrl) || isObjectVideo(videoUrl) || Array.isArray(videoUrl) && videoUrl.every(v => typeof v === "string" || Buffer.isBuffer(v) || isObjectVideo(v));
+    const isValidPrimitive =
+      typeof videoUrl === "string" ||
+      Buffer.isBuffer(videoUrl) ||
+      isObjectVideo(videoUrl) ||
+      (Array.isArray(videoUrl) &&
+        videoUrl.every(v => typeof v === "string" || Buffer.isBuffer(v) || isObjectVideo(v)));
     if (!isValidPrimitive) {
       throw new TypeError("videoUrl must be string | buffer | object | array");
     }
@@ -1761,42 +1883,73 @@ class AIRich extends BaseBuilder {
     });
     items.forEach(item => {
       const isObject = isObjectVideo(item);
-      const url = isObject ? Toolkit.resolveMedia(this.#client, item.url ?? "", "video") : Toolkit.resolveMedia(this.#client, item, "video");
-      const bufferPromise = autoFill ? Promise.resolve(url).then(u => Toolkit.fetchBuffer(u)) : null;
-      const file_length = isObject && item.file_length != null ? item.file_length : autoFill ? bufferPromise.then(b => b?.length ?? 0) : 0;
-      const duration = isObject && item.duration != null ? item.duration : autoFill ? bufferPromise.then(b => Toolkit.getMp4Duration(b, {
-        silent: true
-      })) : 0;
-      const thumbnail = isObject && item.thumbnail ? Toolkit.resolveMedia(this.#client, item.thumbnail, "image", {
-        result: "base64",
-        resize: true,
-        width: 300,
-        height: 300
-      }) : autoFill ? bufferPromise ? bufferPromise.then(b => Toolkit.getMp4Preview(b, {
-        time: 0,
-        result: "base64"
-      })) : null : null;
-      this._sections.push(AIRich.newLayout("Single", {
-        media: {
-          url: url,
-          mime_type: isObject ? item.mime_type ?? "video/mp4" : "video/mp4",
-          file_length: file_length,
-          duration: duration
-        },
-        imagine_type: "ANIMATE",
-        status: {
-          status: "READY"
-        },
-        thumbnail: {
-          raw_media: thumbnail
-        },
-        __typename: "GenAIImaginePrimitive"
-      }));
+      const url = isObject
+        ? Toolkit.resolveMedia(this.#client, item.url ?? "", "video")
+        : Toolkit.resolveMedia(this.#client, item, "video");
+      const bufferPromise = autoFill
+        ? Promise.resolve(url).then(u => Toolkit.fetchBuffer(u))
+        : null;
+      const file_length =
+        isObject && item.file_length != null
+          ? item.file_length
+          : autoFill
+            ? bufferPromise.then(b => b?.length ?? 0)
+            : 0;
+      const duration =
+        isObject && item.duration != null
+          ? item.duration
+          : autoFill
+            ? bufferPromise.then(b =>
+                Toolkit.getMp4Duration(b, {
+                  silent: true
+                })
+              )
+            : 0;
+      const thumbnail =
+        isObject && item.thumbnail
+          ? Toolkit.resolveMedia(this.#client, item.thumbnail, "image", {
+              result: "base64",
+              resize: true,
+              width: 300,
+              height: 300
+            })
+          : autoFill
+            ? bufferPromise
+              ? bufferPromise.then(b =>
+                  Toolkit.getMp4Preview(b, {
+                    time: 0,
+                    result: "base64"
+                  })
+                )
+              : null
+            : null;
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          media: {
+            url: url,
+            mime_type: isObject ? (item.mime_type ?? "video/mp4") : "video/mp4",
+            file_length: file_length,
+            duration: duration
+          },
+          imagine_type: "ANIMATE",
+          status: {
+            status: "READY"
+          },
+          thumbnail: {
+            raw_media: thumbnail
+          },
+          __typename: "GenAIImaginePrimitive"
+        })
+      );
     });
     return this;
   }
   addProduct(data = {}) {
-    if (!(data && typeof data === "object" && !Array.isArray(data) || Array.isArray(data) && data.every(item => item && typeof item === "object" && !Array.isArray(item)))) {
+    if (!(
+      (data && typeof data === "object" && !Array.isArray(data)) ||
+      (Array.isArray(data) &&
+        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
       throw new TypeError("Product items must be an object or an array of objects");
     }
     this._submessages.push({
@@ -1813,22 +1966,35 @@ class AIRich extends BaseBuilder {
       image: {
         url: Toolkit.resolveMedia(this.#client, item.image_url ?? item.image, "image")
       },
-      additional_images: [{
-        url: Toolkit.resolveMedia(this.#client, item.icon_url ?? item.icon, "image")
-      }],
+      additional_images: [
+        {
+          url: Toolkit.resolveMedia(this.#client, item.icon_url ?? item.icon, "image")
+        }
+      ],
       __typename: "GenAIProductItemCardPrimitive"
     }));
     if (this._sections.length > 0) {
-      this._sections.push(AIRich.newLayout("Single", {
-        text: " ",
-        __typename: "GenAIMarkdownTextUXPrimitive"
-      }));
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          text: " ",
+          __typename: "GenAIMarkdownTextUXPrimitive"
+        })
+      );
     }
-    this._sections.push(AIRich.newLayout(Array.isArray(data) ? "HScroll" : "Single", Array.isArray(data) ? product : product[0]));
+    this._sections.push(
+      AIRich.newLayout(
+        Array.isArray(data) ? "HScroll" : "Single",
+        Array.isArray(data) ? product : product[0]
+      )
+    );
     return this;
   }
   addPost(data = {}) {
-    if (!(data && typeof data === "object" && !Array.isArray(data) || Array.isArray(data) && data.every(item => item && typeof item === "object" && !Array.isArray(item)))) {
+    if (!(
+      (data && typeof data === "object" && !Array.isArray(data)) ||
+      (Array.isArray(data) &&
+        data.every(item => item && typeof item === "object" && !Array.isArray(item)))
+    )) {
       throw new TypeError("Post items must be an object or an array of objects");
     }
     const posts = Array.isArray(data) ? data : [data];
@@ -1840,9 +2006,17 @@ class AIRich extends BaseBuilder {
       title: p.title ?? "",
       subtitle: p.subtitle ?? "",
       username: p.username ?? "",
-      profile_picture_url: Toolkit.resolveMedia(this.#client, p.profile_picture_url ?? p.profile_url ?? p.profile ?? "", "image"),
+      profile_picture_url: Toolkit.resolveMedia(
+        this.#client,
+        p.profile_picture_url ?? p.profile_url ?? p.profile ?? "",
+        "image"
+      ),
       is_verified: !!(p.is_verified || p.verified),
-      thumbnail_url: Toolkit.resolveMedia(this.#client, p.thumbnail_url ?? p.thumbnail ?? "", "image"),
+      thumbnail_url: Toolkit.resolveMedia(
+        this.#client,
+        p.thumbnail_url ?? p.thumbnail ?? "",
+        "image"
+      ),
       post_caption: p.post_caption ?? p.caption ?? "",
       likes_count: p.likes_count ?? p.like ?? 0,
       comments_count: p.comments_count ?? p.comment ?? 0,
@@ -1865,44 +2039,55 @@ class AIRich extends BaseBuilder {
       messageType: 2,
       messageText: text
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      text: text,
-      __typename: "GenAIMetadataTextPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        text: text,
+        __typename: "GenAIMetadataTextPrimitive"
+      })
+    );
     return this;
   }
-  addSuggest(suggestion, {
-    scroll = true,
-    layout
-  } = {}) {
-    if (!(typeof suggestion === "string" || Array.isArray(suggestion) && suggestion.every(v => typeof v === "string"))) {
+  addSuggest(suggestion, { scroll = true, layout } = {}) {
+    if (!(
+      typeof suggestion === "string" ||
+      (Array.isArray(suggestion) && suggestion.every(v => typeof v === "string"))
+    )) {
       throw new TypeError("Suggestion must be a string or array of strings");
     }
-    const suggest = Array.isArray(suggestion) ? suggestion.map(text => ({
-      prompt_text: text,
-      prompt_type: "SUGGESTED_PROMPT",
-      __typename: "GenAIFollowUpSuggestionPillPrimitive"
-    })) : [{
-      prompt_text: suggestion,
-      prompt_type: "SUGGESTED_PROMPT",
-      __typename: "GenAIFollowUpSuggestionPillPrimitive"
-    }];
+    const suggest = Array.isArray(suggestion)
+      ? suggestion.map(text => ({
+          prompt_text: text,
+          prompt_type: "SUGGESTED_PROMPT",
+          __typename: "GenAIFollowUpSuggestionPillPrimitive"
+        }))
+      : [
+          {
+            prompt_text: suggestion,
+            prompt_type: "SUGGESTED_PROMPT",
+            __typename: "GenAIFollowUpSuggestionPillPrimitive"
+          }
+        ];
     const type = layout ?? (suggest.length === 1 ? "Single" : scroll ? "HScroll" : "ActionRow");
-    this._sections.push(AIRich.newLayout(type, type === "Single" ? suggest[0] : suggest, {
-      __typename: "GenAIUnifiedResponseSection"
-    }));
+    this._sections.push(
+      AIRich.newLayout(type, type === "Single" ? suggest[0] : suggest, {
+        __typename: "GenAIUnifiedResponseSection"
+      })
+    );
     return this;
   }
   addHeading(text) {
-    if (typeof text !== "string" || !text) throw new TypeError("addHeading(text) requires a non-empty string");
+    if (typeof text !== "string" || !text)
+      throw new TypeError("addHeading(text) requires a non-empty string");
     this._submessages.push({
       messageType: 2,
       messageText: text
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      text: text,
-      __typename: "FOATextPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        text: text,
+        __typename: "FOATextPrimitive"
+      })
+    );
     return this;
   }
   addDivider() {
@@ -1910,38 +2095,48 @@ class AIRich extends BaseBuilder {
       messageType: 2,
       messageText: "---"
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      __typename: "GenAIDividerPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        __typename: "GenAIDividerPrimitive"
+      })
+    );
     return this;
   }
   addSpacer(spacing = 1) {
-    if (typeof spacing !== "number" || spacing < 0) throw new TypeError("addSpacer(spacing) requires a non-negative number");
+    if (typeof spacing !== "number" || spacing < 0)
+      throw new TypeError("addSpacer(spacing) requires a non-negative number");
     this._submessages.push({
       messageType: 2,
       messageText: `spasi ${spacing}`
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      spacing: spacing,
-      __typename: "GenAISpacerPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        spacing: spacing,
+        __typename: "GenAISpacerPrimitive"
+      })
+    );
     return this;
   }
   addLatex(expression) {
-    if (typeof expression !== "string" || !expression) throw new TypeError("addLatex(expression) requires a non-empty string");
+    if (typeof expression !== "string" || !expression)
+      throw new TypeError("addLatex(expression) requires a non-empty string");
     this._submessages.push({
       messageType: 8,
       latexMetadata: {
         text: expression,
-        expressions: [{
-          latexExpression: expression
-        }]
+        expressions: [
+          {
+            latexExpression: expression
+          }
+        ]
       }
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      latex_expression: expression,
-      __typename: "GenAILatexUXPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        latex_expression: expression,
+        __typename: "GenAILatexUXPrimitive"
+      })
+    );
     return this;
   }
   addTask(data = {}) {
@@ -1950,30 +2145,38 @@ class AIRich extends BaseBuilder {
       messageType: 2,
       messageText: `Tugas: ${data.title}`
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      task_id: data.task_id ?? "",
-      title: data.title,
-      subtitle: data.subtitle ?? "",
-      status: data.status ?? "IN_PROGRESS",
-      __typename: "GenAITaskPrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        task_id: data.task_id ?? "",
+        title: data.title,
+        subtitle: data.subtitle ?? "",
+        status: data.status ?? "IN_PROGRESS",
+        __typename: "GenAITaskPrimitive"
+      })
+    );
     if (data.textFallback !== false) {
       const fallbackText = data.subtitle ? `${data.title} — ${data.subtitle}` : data.title;
-      this._sections.push(AIRich.newLayout("Single", {
-        text: `Tugas: ${fallbackText}`,
-        __typename: "FOATextPrimitive"
-      }));
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          text: `Tugas: ${fallbackText}`,
+          __typename: "FOATextPrimitive"
+        })
+      );
     }
     return this;
   }
-  addThinkingStatus(title, {
-    icon = "THINKING",
-    is_in_progress = true,
-    target_secondary_screen_id,
-    target_secondary_screen_tab_id,
-    textFallback = true
-  } = {}) {
-    if (typeof title !== "string" || !title) throw new TypeError("addThinkingStatus(title) requires a non-empty string");
+  addThinkingStatus(
+    title,
+    {
+      icon = "THINKING",
+      is_in_progress = true,
+      target_secondary_screen_id,
+      target_secondary_screen_tab_id,
+      textFallback = true
+    } = {}
+  ) {
+    if (typeof title !== "string" || !title)
+      throw new TypeError("addThinkingStatus(title) requires a non-empty string");
     this._submessages.push({
       messageType: 2,
       messageText: title
@@ -1985,24 +2188,32 @@ class AIRich extends BaseBuilder {
       meta_search_apps: [],
       __typename: "GenAIBotThinkingStatusPrimitive"
     };
-    if (target_secondary_screen_id != null) primitive.target_secondary_screen_id = target_secondary_screen_id;
-    if (target_secondary_screen_tab_id != null) primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
+    if (target_secondary_screen_id != null)
+      primitive.target_secondary_screen_id = target_secondary_screen_id;
+    if (target_secondary_screen_tab_id != null)
+      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
     this._sections.push(AIRich.newLayout("Single", primitive));
     if (textFallback) {
-      this._sections.push(AIRich.newLayout("Single", {
-        text: title,
-        __typename: "FOATextPrimitive"
-      }));
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          text: title,
+          __typename: "FOATextPrimitive"
+        })
+      );
     }
     return this;
   }
-  addProgressStatus(title, {
-    icon = "SEARCH",
-    is_in_progress = true,
-    target_secondary_screen_id,
-    target_secondary_screen_tab_id
-  } = {}) {
-    if (typeof title !== "string" || !title) throw new TypeError("addProgressStatus(title) requires a non-empty string");
+  addProgressStatus(
+    title,
+    {
+      icon = "SEARCH",
+      is_in_progress = true,
+      target_secondary_screen_id,
+      target_secondary_screen_tab_id
+    } = {}
+  ) {
+    if (typeof title !== "string" || !title)
+      throw new TypeError("addProgressStatus(title) requires a non-empty string");
     this._submessages.push({
       messageType: 2,
       messageText: title
@@ -2014,37 +2225,39 @@ class AIRich extends BaseBuilder {
       meta_search_apps: [],
       __typename: "GenAIBotProgressStatusPrimitive"
     };
-    if (target_secondary_screen_id != null) primitive.target_secondary_screen_id = target_secondary_screen_id;
-    if (target_secondary_screen_tab_id != null) primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
+    if (target_secondary_screen_id != null)
+      primitive.target_secondary_screen_id = target_secondary_screen_id;
+    if (target_secondary_screen_tab_id != null)
+      primitive.target_secondary_screen_tab_id = target_secondary_screen_tab_id;
     this._sections.push(AIRich.newLayout("Single", primitive));
     return this;
   }
-  addGenerating({
-    imagine_type = "IMAGE",
-    estimated_completion_time,
-    textFallback = true
-  } = {}) {
+  addGenerating({ imagine_type = "IMAGE", estimated_completion_time, textFallback = true } = {}) {
     this._submessages.push({
       messageType: 2,
       messageText: "[ Sedang diproses... ]"
     });
-    this._sections.push(AIRich.newLayout("Single", {
-      media: {
-        url: "",
-        mime_type: imagine_type === "ANIMATE" ? "video/mp4" : "image/png"
-      },
-      imagine_type: imagine_type,
-      status: {
-        status: "GENERATING",
-        estimated_completion_time: estimated_completion_time ?? Math.floor(Date.now() / 1e3) + 30
-      },
-      __typename: "GenAIImaginePrimitive"
-    }));
+    this._sections.push(
+      AIRich.newLayout("Single", {
+        media: {
+          url: "",
+          mime_type: imagine_type === "ANIMATE" ? "video/mp4" : "image/png"
+        },
+        imagine_type: imagine_type,
+        status: {
+          status: "GENERATING",
+          estimated_completion_time: estimated_completion_time ?? Math.floor(Date.now() / 1e3) + 30
+        },
+        __typename: "GenAIImaginePrimitive"
+      })
+    );
     if (textFallback) {
-      this._sections.push(AIRich.newLayout("Single", {
-        text: "[ Sedang diproses... ]",
-        __typename: "FOATextPrimitive"
-      }));
+      this._sections.push(
+        AIRich.newLayout("Single", {
+          text: "[ Sedang diproses... ]",
+          __typename: "FOATextPrimitive"
+        })
+      );
     }
     return this;
   }
@@ -2059,12 +2272,17 @@ class AIRich extends BaseBuilder {
     this._sections.push(AIRich.newLayout("HScroll", primitives));
     return this;
   }
-  static async sendSupportPayload(client, jid, text, {
-    ticketId = crypto.randomUUID(),
-    isAiMessage = true,
-    shouldShowSystemMessage = true,
-    version = 1
-  } = {}) {
+  static async sendSupportPayload(
+    client,
+    jid,
+    text,
+    {
+      ticketId = crypto.randomUUID(),
+      isAiMessage = true,
+      shouldShowSystemMessage = true,
+      version = 1
+    } = {}
+  ) {
     if (!client) throw new Error("Socket is required");
     const msg = {
       conversation: text,
@@ -2079,64 +2297,85 @@ class AIRich extends BaseBuilder {
       }
     };
     return client.relayMessage(jid, msg, {
-      additionalNodes: [{
-        tag: "bot",
-        attrs: {
-          biz_bot: "1"
+      additionalNodes: [
+        {
+          tag: "bot",
+          attrs: {
+            biz_bot: "1"
+          }
+        },
+        {
+          tag: "biz",
+          attrs: {}
         }
-      }, {
-        tag: "biz",
-        attrs: {}
-      }]
+      ]
     });
   }
-  static async sendPairedMedia(client, jid, {
-    image,
-    video
-  } = {}) {
+  static async sendPairedMedia(client, jid, { image, video } = {}) {
     if (!client) throw new Error("Socket is required");
-    if (!image || !video) throw new TypeError('sendPairedMedia() requires both "image" and "video"');
-    const imagePrepared = await prepareWAMessageMedia({
-      image: typeof image === "string" ? {
-        url: image
-      } : image
-    }, {
-      upload: client.waUploadToServer
-    });
-    const videoPrepared = await prepareWAMessageMedia({
-      video: typeof video === "string" ? {
-        url: video
-      } : video
-    }, {
-      upload: client.waUploadToServer
-    });
-    const imageMsg = generateWAMessageFromContent(jid, {
-      imageMessage: {
-        ...imagePrepared.imageMessage,
-        contextInfo: {
-          pairedMediaType: 5,
-          statusSourceType: 0
-        }
+    if (!image || !video)
+      throw new TypeError('sendPairedMedia() requires both "image" and "video"');
+    const imagePrepared = await prepareWAMessageMedia(
+      {
+        image:
+          typeof image === "string"
+            ? {
+                url: image
+              }
+            : image
+      },
+      {
+        upload: client.waUploadToServer
       }
-    }, {});
+    );
+    const videoPrepared = await prepareWAMessageMedia(
+      {
+        video:
+          typeof video === "string"
+            ? {
+                url: video
+              }
+            : video
+      },
+      {
+        upload: client.waUploadToServer
+      }
+    );
+    const imageMsg = generateWAMessageFromContent(
+      jid,
+      {
+        imageMessage: {
+          ...imagePrepared.imageMessage,
+          contextInfo: {
+            pairedMediaType: 5,
+            statusSourceType: 0
+          }
+        }
+      },
+      {}
+    );
     await client.relayMessage(jid, imageMsg.message, {
       messageId: imageMsg.key.id
     });
-    await client.relayMessage(jid, {
-      videoMessage: {
-        ...videoPrepared.videoMessage,
-        contextInfo: {
-          pairedMediaType: 6,
-          statusSourceType: 0
+    await client.relayMessage(
+      jid,
+      {
+        videoMessage: {
+          ...videoPrepared.videoMessage,
+          contextInfo: {
+            pairedMediaType: 6,
+            statusSourceType: 0
+          }
+        },
+        messageContextInfo: {
+          messageAssociation: {
+            associationType: 12,
+            parentMessageKey: imageMsg.key
+          }
         }
       },
-      messageContextInfo: {
-        messageAssociation: {
-          associationType: 12,
-          parentMessageKey: imageMsg.key
-        }
-      }
-    }, {});
+      {}
+    );
     return imageMsg.key;
   }
   async build({
@@ -2148,31 +2387,43 @@ class AIRich extends BaseBuilder {
     quotedParticipant,
     ...options
   } = {}) {
-    const forward = forwarded ? {
-      forwardingScore: 1,
-      isForwarded: true,
-      forwardedAiBotMessageInfo: {
-        botJid: "0@bot"
-      },
-      forwardOrigin: 4
-    } : {};
-    const notif = notification ? {
-      sessionTransparencyMetadata: {
-        disclaimerText: "~ Ahmad tumbuh kembang",
-        hcaId: `hca_${Date.now()}`,
-        sessionTransparencyType: 1
-      }
-    } : {};
-    const qObj = quoted ? {
-      stanzaId: quoted?.key?.id || quoted?.id,
-      participant: quotedParticipant || quoted?.key?.participant || quoted?.key?.remoteJid,
-      quotedType: 0,
-      quotedMessage: typeof quoted === "object" && quoted !== null ? quoted.message ?? quoted : undefined
-    } : {};
-    const sections = this._footer ? [...await waitAllPromises(this._sections), AIRich.newLayout("Single", {
-      text: this._footer,
-      __typename: "GenAIMetadataTextPrimitive"
-    })] : [...await waitAllPromises(this._sections)];
+    const forward = forwarded
+      ? {
+          forwardingScore: 1,
+          isForwarded: true,
+          forwardedAiBotMessageInfo: {
+            botJid: "0@bot"
+          },
+          forwardOrigin: 4
+        }
+      : {};
+    const notif = notification
+      ? {
+          sessionTransparencyMetadata: {
+            disclaimerText: "~ Ahmad tumbuh kembang",
+            hcaId: `hca_${Date.now()}`,
+            sessionTransparencyType: 1
+          }
+        }
+      : {};
+    const qObj = quoted
+      ? {
+          stanzaId: quoted?.key?.id || quoted?.id,
+          participant: quotedParticipant || quoted?.key?.participant || quoted?.key?.remoteJid,
+          quotedType: 0,
+          quotedMessage:
+            typeof quoted === "object" && quoted !== null ? (quoted.message ?? quoted) : undefined
+        }
+      : {};
+    const sections = this._footer
+      ? [
+          ...(await waitAllPromises(this._sections)),
+          AIRich.newLayout("Single", {
+            text: this._footer,
+            __typename: "GenAIMetadataTextPrimitive"
+          })
+        ]
+      : [...(await waitAllPromises(this._sections))];
     const richResponseSources = await waitAllPromises(this._richResponseSources);
     return {
       messageContextInfo: {
@@ -2193,10 +2444,14 @@ class AIRich extends BaseBuilder {
             messageType: 1,
             submessages: includesSubmessages ? await waitAllPromises(this._submessages) : [],
             unifiedResponse: {
-              data: includesUnifiedResponse ? Buffer.from(JSON.stringify({
-                response_id: crypto.randomUUID(),
-                sections: sections
-              })).toString("base64") : ""
+              data: includesUnifiedResponse
+                ? Buffer.from(
+                    JSON.stringify({
+                      response_id: crypto.randomUUID(),
+                      sections: sections
+                    })
+                  ).toString("base64")
+                : ""
             },
             contextInfo: {
               ...forward,
@@ -2208,13 +2463,10 @@ class AIRich extends BaseBuilder {
       }
     };
   }
-  async send(jid, {
-    forwarded,
-    notification,
-    includesUnifiedResponse,
-    includesSubmessages,
-    ...options
-  } = {}) {
+  async send(
+    jid,
+    { forwarded, notification, includesUnifiedResponse, includesSubmessages, ...options } = {}
+  ) {
     const content = await this.build({
       forwarded: forwarded,
       notification: notification,
@@ -2233,29 +2485,491 @@ class AIRich extends BaseBuilder {
   }
   static tokenizer(code, lang = "javascript") {
     const keywordsMap = {
-      javascript: new Set(["break", "case", "catch", "continue", "debugger", "delete", "do", "else", "finally", "for", "function", "if", "in", "instanceof", "new", "return", "switch", "this", "throw", "try", "typeof", "var", "void", "while", "with", "true", "false", "null", "undefined", "class", "const", "let", "super", "extends", "export", "import", "yield", "static", "constructor", "async", "await", "get", "set"]),
-      typescript: new Set(["abstract", "any", "as", "asserts", "bigint", "boolean", "declare", "enum", "implements", "infer", "interface", "is", "keyof", "module", "namespace", "never", "readonly", "require", "number", "object", "override", "private", "protected", "public", "satisfies", "string", "symbol", "type", "unknown", "using", "from", "break", "case", "catch", "continue", "do", "else", "finally", "for", "function", "if", "new", "return", "switch", "this", "throw", "try", "var", "void", "while", "class", "const", "let", "extends", "import", "export", "async", "await"]),
-      python: new Set(["False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"]),
-      java: new Set(["abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements", "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient", "try", "void", "volatile", "while"]),
-      golang: new Set(["break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range", "return", "select", "struct", "switch", "type", "var"]),
-      c: new Set(["auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "float", "for", "goto", "if", "int", "long", "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "typedef", "union", "unsigned", "void", "volatile", "while"]),
-      cpp: new Set(["alignas", "alignof", "and", "auto", "bool", "break", "case", "catch", "class", "const", "constexpr", "continue", "delete", "do", "double", "else", "enum", "explicit", "export", "extern", "false", "float", "for", "friend", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "private", "protected", "public", "return", "short", "signed", "sizeof", "static", "struct", "switch", "template", "this", "throw", "true", "try", "typedef", "typename", "union", "unsigned", "using", "virtual", "void", "while"]),
-      php: new Set(["abstract", "and", "array", "as", "break", "callable", "case", "catch", "class", "clone", "const", "continue", "declare", "default", "do", "echo", "else", "elseif", "empty", "enddeclare", "endfor", "endforeach", "endif", "endswitch", "endwhile", "extends", "final", "finally", "fn", "for", "foreach", "function", "global", "goto", "if", "implements", "include", "include_once", "instanceof", "interface", "match", "namespace", "new", "null", "or", "private", "protected", "public", "require", "require_once", "return", "static", "switch", "throw", "trait", "try", "use", "var", "while", "yield"]),
-      rust: new Set(["as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where", "while"]),
-      html: new Set(["html", "head", "body", "div", "span", "p", "a", "img", "video", "audio", "script", "style", "link", "meta", "form", "input", "button", "table", "tr", "td", "th", "ul", "ol", "li", "section", "article", "header", "footer", "nav", "main"]),
-      bash: new Set(["if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "function", "in", "select", "until", "break", "continue", "return", "export", "readonly", "local", "declare"]),
+      javascript: new Set([
+        "break",
+        "case",
+        "catch",
+        "continue",
+        "debugger",
+        "delete",
+        "do",
+        "else",
+        "finally",
+        "for",
+        "function",
+        "if",
+        "in",
+        "instanceof",
+        "new",
+        "return",
+        "switch",
+        "this",
+        "throw",
+        "try",
+        "typeof",
+        "var",
+        "void",
+        "while",
+        "with",
+        "true",
+        "false",
+        "null",
+        "undefined",
+        "class",
+        "const",
+        "let",
+        "super",
+        "extends",
+        "export",
+        "import",
+        "yield",
+        "static",
+        "constructor",
+        "async",
+        "await",
+        "get",
+        "set"
+      ]),
+      typescript: new Set([
+        "abstract",
+        "any",
+        "as",
+        "asserts",
+        "bigint",
+        "boolean",
+        "declare",
+        "enum",
+        "implements",
+        "infer",
+        "interface",
+        "is",
+        "keyof",
+        "module",
+        "namespace",
+        "never",
+        "readonly",
+        "require",
+        "number",
+        "object",
+        "override",
+        "private",
+        "protected",
+        "public",
+        "satisfies",
+        "string",
+        "symbol",
+        "type",
+        "unknown",
+        "using",
+        "from",
+        "break",
+        "case",
+        "catch",
+        "continue",
+        "do",
+        "else",
+        "finally",
+        "for",
+        "function",
+        "if",
+        "new",
+        "return",
+        "switch",
+        "this",
+        "throw",
+        "try",
+        "var",
+        "void",
+        "while",
+        "class",
+        "const",
+        "let",
+        "extends",
+        "import",
+        "export",
+        "async",
+        "await"
+      ]),
+      python: new Set([
+        "False",
+        "None",
+        "True",
+        "and",
+        "as",
+        "assert",
+        "async",
+        "await",
+        "break",
+        "class",
+        "continue",
+        "def",
+        "del",
+        "elif",
+        "else",
+        "except",
+        "finally",
+        "for",
+        "from",
+        "global",
+        "if",
+        "import",
+        "in",
+        "is",
+        "lambda",
+        "nonlocal",
+        "not",
+        "or",
+        "pass",
+        "raise",
+        "return",
+        "try",
+        "while",
+        "with",
+        "yield"
+      ]),
+      java: new Set([
+        "abstract",
+        "assert",
+        "boolean",
+        "break",
+        "byte",
+        "case",
+        "catch",
+        "char",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "do",
+        "double",
+        "else",
+        "enum",
+        "extends",
+        "final",
+        "finally",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "implements",
+        "import",
+        "instanceof",
+        "int",
+        "interface",
+        "long",
+        "native",
+        "new",
+        "package",
+        "private",
+        "protected",
+        "public",
+        "return",
+        "short",
+        "static",
+        "strictfp",
+        "super",
+        "switch",
+        "synchronized",
+        "this",
+        "throw",
+        "throws",
+        "transient",
+        "try",
+        "void",
+        "volatile",
+        "while"
+      ]),
+      golang: new Set([
+        "break",
+        "case",
+        "chan",
+        "const",
+        "continue",
+        "default",
+        "defer",
+        "else",
+        "fallthrough",
+        "for",
+        "func",
+        "go",
+        "goto",
+        "if",
+        "import",
+        "interface",
+        "map",
+        "package",
+        "range",
+        "return",
+        "select",
+        "struct",
+        "switch",
+        "type",
+        "var"
+      ]),
+      c: new Set([
+        "auto",
+        "break",
+        "case",
+        "char",
+        "const",
+        "continue",
+        "default",
+        "do",
+        "double",
+        "else",
+        "enum",
+        "extern",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "int",
+        "long",
+        "register",
+        "return",
+        "short",
+        "signed",
+        "sizeof",
+        "static",
+        "struct",
+        "switch",
+        "typedef",
+        "union",
+        "unsigned",
+        "void",
+        "volatile",
+        "while"
+      ]),
+      cpp: new Set([
+        "alignas",
+        "alignof",
+        "and",
+        "auto",
+        "bool",
+        "break",
+        "case",
+        "catch",
+        "class",
+        "const",
+        "constexpr",
+        "continue",
+        "delete",
+        "do",
+        "double",
+        "else",
+        "enum",
+        "explicit",
+        "export",
+        "extern",
+        "false",
+        "float",
+        "for",
+        "friend",
+        "if",
+        "inline",
+        "int",
+        "long",
+        "mutable",
+        "namespace",
+        "new",
+        "noexcept",
+        "nullptr",
+        "operator",
+        "private",
+        "protected",
+        "public",
+        "return",
+        "short",
+        "signed",
+        "sizeof",
+        "static",
+        "struct",
+        "switch",
+        "template",
+        "this",
+        "throw",
+        "true",
+        "try",
+        "typedef",
+        "typename",
+        "union",
+        "unsigned",
+        "using",
+        "virtual",
+        "void",
+        "while"
+      ]),
+      php: new Set([
+        "abstract",
+        "and",
+        "array",
+        "as",
+        "break",
+        "callable",
+        "case",
+        "catch",
+        "class",
+        "clone",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "do",
+        "echo",
+        "else",
+        "elseif",
+        "empty",
+        "enddeclare",
+        "endfor",
+        "endforeach",
+        "endif",
+        "endswitch",
+        "endwhile",
+        "extends",
+        "final",
+        "finally",
+        "fn",
+        "for",
+        "foreach",
+        "function",
+        "global",
+        "goto",
+        "if",
+        "implements",
+        "include",
+        "include_once",
+        "instanceof",
+        "interface",
+        "match",
+        "namespace",
+        "new",
+        "null",
+        "or",
+        "private",
+        "protected",
+        "public",
+        "require",
+        "require_once",
+        "return",
+        "static",
+        "switch",
+        "throw",
+        "trait",
+        "try",
+        "use",
+        "var",
+        "while",
+        "yield"
+      ]),
+      rust: new Set([
+        "as",
+        "break",
+        "const",
+        "continue",
+        "crate",
+        "else",
+        "enum",
+        "extern",
+        "false",
+        "fn",
+        "for",
+        "if",
+        "impl",
+        "in",
+        "let",
+        "loop",
+        "match",
+        "mod",
+        "move",
+        "mut",
+        "pub",
+        "ref",
+        "return",
+        "self",
+        "Self",
+        "static",
+        "struct",
+        "super",
+        "trait",
+        "true",
+        "type",
+        "unsafe",
+        "use",
+        "where",
+        "while"
+      ]),
+      html: new Set([
+        "html",
+        "head",
+        "body",
+        "div",
+        "span",
+        "p",
+        "a",
+        "img",
+        "video",
+        "audio",
+        "script",
+        "style",
+        "link",
+        "meta",
+        "form",
+        "input",
+        "button",
+        "table",
+        "tr",
+        "td",
+        "th",
+        "ul",
+        "ol",
+        "li",
+        "section",
+        "article",
+        "header",
+        "footer",
+        "nav",
+        "main"
+      ]),
+      bash: new Set([
+        "if",
+        "then",
+        "else",
+        "elif",
+        "fi",
+        "for",
+        "while",
+        "do",
+        "done",
+        "case",
+        "esac",
+        "function",
+        "in",
+        "select",
+        "until",
+        "break",
+        "continue",
+        "return",
+        "export",
+        "readonly",
+        "local",
+        "declare"
+      ]),
       markdown: new Set(["#", "##", "###", "####", "#####", "######"])
     };
     if (!lang || lang === "txt" || lang === "text" || lang === "plaintext") {
       return {
-        codeBlock: [{
-          codeContent: code,
-          highlightType: 0
-        }],
-        unified_codeBlock: [{
-          content: code,
-          type: "DEFAULT"
-        }]
+        codeBlock: [
+          {
+            codeContent: code,
+            highlightType: 0
+          }
+        ],
+        unified_codeBlock: [
+          {
+            content: code,
+            type: "DEFAULT"
+          }
+        ]
       };
     }
     const TYPE_MAP = {
@@ -2301,7 +3015,7 @@ class AIRich extends BaseBuilder {
         push(code.slice(s, i), 0);
         continue;
       }
-      if (c === "/" && code[i + 1] === "/" || c === "#" && ["python", "bash"].includes(lang)) {
+      if ((c === "/" && code[i + 1] === "/") || (c === "#" && ["python", "bash"].includes(lang))) {
         let s = i;
         while (i < code.length && code[i] !== "\n") {
           i++;
@@ -2356,7 +3070,7 @@ class AIRich extends BaseBuilder {
           while (p >= 0 && /\s/.test(code[p])) {
             p--;
           }
-          if (code[p] === "<" || code[p] === "/" && code[p - 1] === "<") {
+          if (code[p] === "<" || (code[p] === "/" && code[p - 1] === "<")) {
             type = 1;
           }
         }
@@ -2383,24 +3097,26 @@ class AIRich extends BaseBuilder {
       }))
     };
   }
-  static toTableMetadata(arr, {
-    hyperlink = true,
-    citation = true,
-    latex = true
-  } = {}) {
-    if (!Array.isArray(arr) || !arr.every(row => Array.isArray(row) && row.every(cell => typeof cell === "string"))) {
+  static toTableMetadata(arr, { hyperlink = true, citation = true, latex = true } = {}) {
+    if (
+      !Array.isArray(arr) ||
+      !arr.every(row => Array.isArray(row) && row.every(cell => typeof cell === "string"))
+    ) {
       throw new TypeError("Table must be a nested array of strings");
     }
     const [header, ...rows] = arr;
     const maxLen = Math.max(header.length, ...rows.map(r => r.length));
     const normalize = r => [...r, ...Array(maxLen - r.length).fill("")];
-    const unified_rows = [{
-      is_header: true,
-      cells: normalize(header)
-    }, ...rows.map(r => ({
-      is_header: false,
-      cells: normalize(r)
-    }))].map(row => {
+    const unified_rows = [
+      {
+        is_header: true,
+        cells: normalize(header)
+      },
+      ...rows.map(r => ({
+        is_header: false,
+        cells: normalize(r)
+      }))
+    ].map(row => {
       const markdown_cells = row.cells.map(cell => {
         const extracted = extractIE(cell, {
           hyperlink: hyperlink,
@@ -2409,23 +3125,29 @@ class AIRich extends BaseBuilder {
         });
         return {
           text: extracted.text,
-          ...extracted.inline_entities.length ? {
-            inline_entities: extracted.inline_entities
-          } : {}
+          ...(extracted.inline_entities.length
+            ? {
+                inline_entities: extracted.inline_entities
+              }
+            : {})
         };
       });
       return {
         ...row,
-        ...markdown_cells.some(c => c.inline_entities?.length) ? {
-          markdown_cells: markdown_cells
-        } : {}
+        ...(markdown_cells.some(c => c.inline_entities?.length)
+          ? {
+              markdown_cells: markdown_cells
+            }
+          : {})
       };
     });
     const rowsMeta = unified_rows.map(r => ({
       items: r.cells,
-      ...r.is_header ? {
-        isHeading: true
-      } : {}
+      ...(r.is_header
+        ? {
+            isHeading: true
+          }
+        : {})
     }));
     return {
       title: "",
@@ -2450,22 +3172,26 @@ class Poll extends BaseBuilder {
     this._endDate = undefined;
   }
   setName(name) {
-    if (typeof name !== "string" || !name) throw new TypeError("setName(name) requires a non-empty string");
+    if (typeof name !== "string" || !name)
+      throw new TypeError("setName(name) requires a non-empty string");
     this._name = name;
     return this;
   }
   addOption(name) {
-    if (typeof name !== "string" || !name) throw new TypeError("addOption(name) requires a non-empty string");
+    if (typeof name !== "string" || !name)
+      throw new TypeError("addOption(name) requires a non-empty string");
     this._values.push(name);
     return this;
   }
   addOptions(names) {
-    if (!Array.isArray(names) || !names.length) throw new TypeError("addOptions(names) requires a non-empty array of strings");
+    if (!Array.isArray(names) || !names.length)
+      throw new TypeError("addOptions(names) requires a non-empty array of strings");
     names.forEach(name => this.addOption(name));
     return this;
   }
   setSelectable(count) {
-    if (typeof count !== "number" || count < 0) throw new TypeError("setSelectable(count) requires a non-negative number");
+    if (typeof count !== "number" || count < 0)
+      throw new TypeError("setSelectable(count) requires a non-negative number");
     this._selectableCount = count;
     return this;
   }
@@ -2498,7 +3224,8 @@ class Poll extends BaseBuilder {
   }
   build() {
     if (!this._name) throw new Error("Poll requires a name (use setName())");
-    if (this._values.length < 2) throw new Error("Poll requires at least 2 options (use addOption()/addOptions())");
+    if (this._values.length < 2)
+      throw new Error("Poll requires at least 2 options (use addOption()/addOptions())");
     if (this._correctAnswer && !this._values.includes(this._correctAnswer)) {
       throw new Error("setQuiz(correctOptionName) must match one of the added options exactly");
     }
@@ -2510,13 +3237,13 @@ class Poll extends BaseBuilder {
         toAnnouncementGroup: this._toAnnouncementGroup,
         hideVoter: this._hideVoter,
         canAddOption: this._canAddOption,
-        ...this._endDate && {
+        ...(this._endDate && {
           endDate: this._endDate
-        },
-        ...this._correctAnswer && {
+        }),
+        ...(this._correctAnswer && {
           pollType: 1,
           correctAnswer: this._correctAnswer
-        }
+        })
       }
     };
   }

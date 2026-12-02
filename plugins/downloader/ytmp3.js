@@ -1,19 +1,15 @@
 import fs from "fs";
 import path from "path";
-import {
-  exec
-} from "child_process";
-import {
-  promisify
-} from "util";
+import { exec } from "child_process";
+import { promisify } from "util";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const execAsync = promisify(exec);
 
 function extractYtId(input) {
-  const match = String(input || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
+  const match = String(input || "").match(
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/i
+  );
   return match ? `https://www.youtube.com/watch?v=${match[1]}` : input;
 }
 async function pollYtFile(apiUrl) {
@@ -21,9 +17,7 @@ async function pollYtFile(apiUrl) {
   for (let i = 0; i < 40; i++) {
     await new Promise(r => setTimeout(r, 2e3));
     try {
-      const {
-        data
-      } = await axios.get(apiUrl, {
+      const { data } = await axios.get(apiUrl, {
         timeout: 15e3,
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -47,9 +41,7 @@ async function pollYtFile(apiUrl) {
   throw new Error("Waktu proses unduhan habis (Timeout)");
 }
 async function dlBuffer(url) {
-  const {
-    data
-  } = await axios.get(url, {
+  const { data } = await axios.get(url, {
     responseType: "arraybuffer",
     timeout: 6e4,
     headers: {
@@ -80,7 +72,9 @@ Silakan masukkan tautan audio YouTube yang valid.
     const rawUrl = ctx.args[isVoice ? 1 : 0] || "";
     const ytUrl = extractYtId(rawUrl);
     if (!ytUrl || !ytUrl.startsWith("http")) {
-      return ctx.reply("❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be");
+      return ctx.reply(
+        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      );
     }
     let statusMsg = null;
     const upd = async text => {
@@ -116,28 +110,38 @@ Silakan masukkan tautan audio YouTube yang valid.
       if (isVoice) {
         await upd("🔄 Mengonversi audio ke format Voice Note...");
         const oggPath = path.join(tmpDir, `${time}.ogg`);
-        await execAsync(`ffmpeg -i "${mp3Path}" -avoid_negative_ts make_zero -ac 1 -c:a libopus "${oggPath}"`);
-        await sock.sendMessage(ctx.id, {
-          audio: fs.readFileSync(oggPath),
-          mimetype: "audio/ogg; codecs=opus",
-          ptt: true
-        }, {
-          quoted: quotedObj
-        });
+        await execAsync(
+          `ffmpeg -i "${mp3Path}" -avoid_negative_ts make_zero -ac 1 -c:a libopus "${oggPath}"`
+        );
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: fs.readFileSync(oggPath),
+            mimetype: "audio/ogg; codecs=opus",
+            ptt: true
+          },
+          {
+            quoted: quotedObj
+          }
+        );
         if (fs.existsSync(oggPath)) fs.unlinkSync(oggPath);
       } else {
         const caption = `–  *Y O U T U B E*
 
 ┌  ◦  *Title* : ${result.title || "YouTube Audio"}
 └  ◦  *Link* : ${ytUrl}`;
-        await sock.sendMessage(ctx.id, {
-          document: mp3Buf,
-          mimetype: "audio/mpeg",
-          fileName: `${(result.title || "YouTube_Audio").replace(/[\\/:*?"<>|]/g, "")}.mp3`,
-          caption: caption
-        }, {
-          quoted: quotedObj
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            document: mp3Buf,
+            mimetype: "audio/mpeg",
+            fileName: `${(result.title || "YouTube_Audio").replace(/[\\/:*?"<>|]/g, "")}.mp3`,
+            caption: caption
+          },
+          {
+            quoted: quotedObj
+          }
+        );
       }
       await upd("✅ Audio berhasil dikirimkan!");
       if (fs.existsSync(mp3Path)) fs.unlinkSync(mp3Path);

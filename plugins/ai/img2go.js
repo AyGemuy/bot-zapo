@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "img2go",
@@ -16,7 +13,8 @@ export default {
   description: "AI Image Generator & Editor via Img2Go Engine (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: img2go cute cat in the garden\n• Image-to-Image: Reply gambar dengan caption img2go turn into oil painting",
+  example:
+    "• Text-to-Image: img2go cute cat in the garden\n• Image-to-Image: Reply gambar dengan caption img2go turn into oil painting",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -55,11 +53,14 @@ Layanan rendering dan rekayasa gambar berbasis kecerdasan buatan (Text-to-Image 
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         imageUrl = uploadRes.url;
       }
-      const finalPrompt = text || (imageUrl ? "enhance details, masterpiece, high resolution" : "a cute cat");
+      const finalPrompt =
+        text || (imageUrl ? "enhance details, masterpiece, high resolution" : "a cute cat");
       const body = {
         prompt: finalPrompt
       };
@@ -80,7 +81,9 @@ Layanan rendering dan rekayasa gambar berbasis kecerdasan buatan (Text-to-Image 
           const parsed = JSON.parse(imageBuffer.toString("utf-8"));
           if (parsed && (!parsed.status || parsed.error || parsed.message)) {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`);
+            return ctx.reply(
+              `❌ Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`
+            );
           }
         } catch {}
       }
@@ -99,12 +102,16 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[Img2Go Error]:", error?.message || error);

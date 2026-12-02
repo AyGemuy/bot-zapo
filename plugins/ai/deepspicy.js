@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "deepspicy",
@@ -16,7 +13,8 @@ export default {
   description: "AI Image Generator & Editor via DeepSpicy Engine (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: deepspicy a beautiful girl in kimono --ar 16:9\n• Image-to-Image: Reply gambar dengan caption deepspicy realistic style",
+  example:
+    "• Text-to-Image: deepspicy a beautiful girl in kimono --ar 16:9\n• Image-to-Image: Reply gambar dengan caption deepspicy realistic style",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -95,12 +93,18 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         imageUrl = uploadRes.url;
       }
       const body = {
-        prompt: prompt || (imageUrl ? "enhance details, masterpiece, ultra high res" : "masterpiece, ultra detailed, 8k")
+        prompt:
+          prompt ||
+          (imageUrl
+            ? "enhance details, masterpiece, ultra high res"
+            : "masterpiece, ultra detailed, 8k")
       };
       if (imageUrl) body.image = imageUrl;
       if (token) body.token = token;
@@ -108,20 +112,21 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
       if (aspectRatio) body.aspect_ratio = aspectRatio;
       if (resolution) body.resolution = resolution;
       if (numOutputs > 1) body.num_outputs = numOutputs;
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/deepspicy`, body, {
+      const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/deepspicy`, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
         },
         timeout: CONFIG.TIMEOUT
       });
-      const isSuccess = data?.status === "succeeded" || data?.status === "success" || data?.status === true;
+      const isSuccess =
+        data?.status === "succeeded" || data?.status === "success" || data?.status === true;
       const results = Array.isArray(data?.result) ? data.result : data?.result ? [data.result] : [];
       if (!data || !isSuccess || results.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil."}`
+        );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const returnedToken = data.token || token || "";
@@ -140,15 +145,18 @@ Proses render visual berhasil diselesaikan.
       const buttons = [];
       if (returnedToken) {
         const nextCommand = `${prefix}deepspicy --token ${returnedToken}`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "📋 Salin Sesi Token",
-          copy_code: nextCommand
-        }, {
-          name: "cta_copy",
-          display_text: "🔑 Salin Token Saja",
-          copy_code: returnedToken
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "📋 Salin Sesi Token",
+            copy_code: nextCommand
+          },
+          {
+            name: "cta_copy",
+            display_text: "🔑 Salin Token Saja",
+            copy_code: returnedToken
+          }
+        );
       }
       if (buttons.length > 0 && typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -158,28 +166,40 @@ Proses render visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: results[0]
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: results[0]
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       for (let i = 1; i < results.length; i++) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: results[i]
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: results[i]
+            }
+          },
+          {
+            quoted: quotedMsg
           }
-        }, {
-          quoted: quotedMsg
-        });
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada DeepSpicy: ${errMsg}`);
     }
   }

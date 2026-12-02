@@ -1,8 +1,6 @@
 import axios from "axios";
 import { app } from "./state.js";
-import {
-  createRequire
-} from "module";
+import { createRequire } from "module";
 import { lazyRequire } from "./lazy.js";
 const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
@@ -12,29 +10,31 @@ export const getRandom = arr => {
 export const delay = ms => {
   return new Promise(resolve => setTimeout(resolve, ms));
 };
-export const Stringify = (data, {
-  space = 2,
-  sort = false,
-  filter = null
-} = {}) => {
+export const Stringify = (data, { space = 2, sort = false, filter = null } = {}) => {
   let cache = new Set();
   try {
-    return JSON.stringify(data, (key, value) => {
-      if (filter && Array.isArray(filter)) {
-        if (key && !filter.includes(key)) return undefined;
-      }
-      if (typeof value === "object" && value !== null) {
-        if (cache.has(value)) return "[Circular]";
-        cache.add(value);
-        if (sort) {
-          return Object.keys(value).sort().reduce((acc, k) => {
-            acc[k] = value[k];
-            return acc;
-          }, {});
+    return JSON.stringify(
+      data,
+      (key, value) => {
+        if (filter && Array.isArray(filter)) {
+          if (key && !filter.includes(key)) return undefined;
         }
-      }
-      return value;
-    }, space);
+        if (typeof value === "object" && value !== null) {
+          if (cache.has(value)) return "[Circular]";
+          cache.add(value);
+          if (sort) {
+            return Object.keys(value)
+              .sort()
+              .reduce((acc, k) => {
+                acc[k] = value[k];
+                return acc;
+              }, {});
+          }
+        }
+        return value;
+      },
+      space
+    );
   } catch (err) {
     return `Stringify Error: ${err.message}`;
   } finally {
@@ -61,10 +61,12 @@ export const getTime = (timezone = "Asia/Jakarta", format = {}) => {
 export const runtime = seconds => {
   seconds = Number(seconds);
   let d = Math.floor(seconds / (3600 * 24));
-  let h = Math.floor(seconds % (3600 * 24) / 3600);
-  let m = Math.floor(seconds % 3600 / 60);
+  let h = Math.floor((seconds % (3600 * 24)) / 3600);
+  let m = Math.floor((seconds % 3600) / 60);
   let s = Math.floor(seconds % 60);
-  return [d ? `${d} Hari` : "", h ? `${h} Jam` : "", m ? `${m} Menit` : "", s ? `${s} Detik` : ""].filter(Boolean).join(" ");
+  return [d ? `${d} Hari` : "", h ? `${h} Jam` : "", m ? `${m} Menit` : "", s ? `${s} Detik` : ""]
+    .filter(Boolean)
+    .join(" ");
 };
 export const getBuffer = async (url, options = {}) => {
   try {
@@ -100,64 +102,66 @@ export const imgResize = async (input, width, height) => {
 };
 export const ucword = (text = "") => {
   let fontMp = {
-    "ǫ": "q",
-    "ᴡ": "w",
-    "ᴇ": "e",
-    "ʀ": "r",
-    "ᴛ": "t",
-    "ʏ": "y",
-    "ᴜ": "u",
-    "ɪ": "i",
-    "ᴏ": "o",
-    "ᴘ": "p",
-    "ᴀ": "a",
-    "ᴅ": "d",
-    "ғ": "f",
-    "ɢ": "g",
-    "ʜ": "h",
-    "ᴊ": "j",
-    "ᴋ": "k",
-    "ʟ": "l",
-    "ᴢ": "z",
-    "ᴄ": "c",
-    "ᴠ": "v",
-    "ʙ": "b",
-    "ɴ": "n",
-    "ᴍ": "m",
-    "ϙ": "q",
-    "ɯ": "w",
-    "ҽ": "e",
-    "ɾ": "r",
-    "ƚ": "t",
-    "ყ": "y",
-    "υ": "u",
-    "ι": "i",
-    "σ": "o",
-    "π": "p",
-    "α": "a",
-    "ʂ": "s",
-    "ԃ": "d",
-    "ϝ": "f",
-    "ɠ": "g",
-    "ԋ": "h",
-    "ʝ": "j",
-    "ƙ": "k",
-    "ʅ": "l",
-    "ȥ": "z",
-    "ƈ": "c",
-    "ʋ": "v",
-    "Ⴆ": "b",
-    "ɳ": "n",
-    "ɱ": "m"
+    ǫ: "q",
+    ᴡ: "w",
+    ᴇ: "e",
+    ʀ: "r",
+    ᴛ: "t",
+    ʏ: "y",
+    ᴜ: "u",
+    ɪ: "i",
+    ᴏ: "o",
+    ᴘ: "p",
+    ᴀ: "a",
+    ᴅ: "d",
+    ғ: "f",
+    ɢ: "g",
+    ʜ: "h",
+    ᴊ: "j",
+    ᴋ: "k",
+    ʟ: "l",
+    ᴢ: "z",
+    ᴄ: "c",
+    ᴠ: "v",
+    ʙ: "b",
+    ɴ: "n",
+    ᴍ: "m",
+    ϙ: "q",
+    ɯ: "w",
+    ҽ: "e",
+    ɾ: "r",
+    ƚ: "t",
+    ყ: "y",
+    υ: "u",
+    ι: "i",
+    σ: "o",
+    π: "p",
+    α: "a",
+    ʂ: "s",
+    ԃ: "d",
+    ϝ: "f",
+    ɠ: "g",
+    ԋ: "h",
+    ʝ: "j",
+    ƙ: "k",
+    ʅ: "l",
+    ȥ: "z",
+    ƈ: "c",
+    ʋ: "v",
+    Ⴆ: "b",
+    ɳ: "n",
+    ɱ: "m"
   };
-  return [...text].map(char => {
-    let code = char.codePointAt(0);
-    if (code >= 119808 && code <= 119833) return String.fromCharCode(code - 119808 + 65);
-    if (code >= 119834 && code <= 119859) return String.fromCharCode(code - 119834 + 97);
-    if (code >= 119860 && code <= 119885) return String.fromCharCode(code - 119860 + 65);
-    if (code >= 119886 && code <= 119911) return String.fromCharCode(code - 119886 + 97);
-    return fontMp[char] || char;
-  }).join("");
+  return [...text]
+    .map(char => {
+      let code = char.codePointAt(0);
+      if (code >= 119808 && code <= 119833) return String.fromCharCode(code - 119808 + 65);
+      if (code >= 119834 && code <= 119859) return String.fromCharCode(code - 119834 + 97);
+      if (code >= 119860 && code <= 119885) return String.fromCharCode(code - 119860 + 65);
+      if (code >= 119886 && code <= 119911) return String.fromCharCode(code - 119886 + 97);
+      return fontMp[char] || char;
+    })
+    .join("");
 };
 export const font = (text = "", type = "smallcaps") => {
   const fonts = {
@@ -275,10 +279,13 @@ export const font = (text = "", type = "smallcaps") => {
     }
   };
   const map = fonts[type] || fonts.smallcaps;
-  return text.split("").map(c => {
-    const lower = c.toLowerCase();
-    return map[lower] || c;
-  }).join("");
+  return text
+    .split("")
+    .map(c => {
+      const lower = c.toLowerCase();
+      return map[lower] || c;
+    })
+    .join("");
 };
 export const newUserTemplate = name => ({
   name: name || "User",
@@ -405,18 +412,20 @@ export const ensureUser = (jid, name) => {
     app.db.user[jid] = newUserTemplate(name);
   }
   const u = app.db.user[jid];
-  if (!u.premium) u.premium = {
-    status: false,
-    expiredAt: null
-  };
+  if (!u.premium)
+    u.premium = {
+      status: false,
+      expiredAt: null
+    };
   if (u.limit === undefined) u.limit = 20;
-  if (!u.cooldown) u.cooldown = {
-    daily: 0,
-    adventure: 0,
-    mine: 0,
-    fish: 0,
-    rest: 0
-  };
+  if (!u.cooldown)
+    u.cooldown = {
+      daily: 0,
+      adventure: 0,
+      mine: 0,
+      fish: 0,
+      rest: 0
+    };
 };
 export function getExpNeeded(level) {
   return Math.floor(100 * Math.pow(1.5, level - 1));

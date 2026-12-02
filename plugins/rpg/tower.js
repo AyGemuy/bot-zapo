@@ -16,21 +16,24 @@ const ARMOR_BONUS = {
 };
 
 function getZoneInfo(floor) {
-  if (floor <= 5) return {
-    name: "Ancient Ruins",
-    color: "#48bb78",
-    bg: "#0a1f14"
-  };
-  if (floor <= 10) return {
-    name: "Magma Crypt",
-    color: "#f56565",
-    bg: "#2d0f0e"
-  };
-  if (floor <= 15) return {
-    name: "Abyssal Nether",
-    color: "#9f7aea",
-    bg: "#170f2d"
-  };
+  if (floor <= 5)
+    return {
+      name: "Ancient Ruins",
+      color: "#48bb78",
+      bg: "#0a1f14"
+    };
+  if (floor <= 10)
+    return {
+      name: "Magma Crypt",
+      color: "#f56565",
+      bg: "#2d0f0e"
+    };
+  if (floor <= 15)
+    return {
+      name: "Abyssal Nether",
+      color: "#9f7aea",
+      bg: "#170f2d"
+    };
   return {
     name: "Celestial Dragon Spire",
     color: "#ecc94b",
@@ -54,11 +57,11 @@ function generateTowerHTML(data) {
     event,
     loot
   } = data;
-  const hpPct = Math.max(0, Math.min(100, Math.round(playerHp / playerHpMax * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round(playerMana / playerManaMax * 100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round((playerHp / playerHpMax) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((playerMana / playerManaMax) * 100)));
   let eventHTML = "";
   if (event.type === "MONSTER") {
-    const monHpPct = Math.max(0, Math.min(100, Math.round(event.hp / event.hpMax * 100)));
+    const monHpPct = Math.max(0, Math.min(100, Math.round((event.hp / event.hpMax) * 100)));
     eventHTML = `
       <div class="encounter-card monster">
         <div class="card-badge">ENEMY GUARDIAN</div>
@@ -101,7 +104,11 @@ function generateTowerHTML(data) {
       </div>
     `;
   }
-  const oresDisplay = Object.entries(loot.ores || {}).filter(([_, q]) => q > 0).map(([k, q]) => `<span>💎 ${q}x ${k.toUpperCase()}</span>`).join(" ") || "<i>Kosong</i>";
+  const oresDisplay =
+    Object.entries(loot.ores || {})
+      .filter(([_, q]) => q > 0)
+      .map(([k, q]) => `<span>💎 ${q}x ${k.toUpperCase()}</span>`)
+      .join(" ") || "<i>Kosong</i>";
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -382,7 +389,7 @@ function cleanExpiredSessions(sender = null) {
 
 function generateFloorEvent(floor) {
   const roll = Math.random();
-  if (roll < .6) {
+  if (roll < 0.6) {
     const hpMon = 65 + floor * 32;
     const atkMon = 14 + floor * 6;
     return {
@@ -394,7 +401,7 @@ function generateFloorEvent(floor) {
       rewardExp: 40 + floor * 18,
       rewardGold: 2e3 + floor * 800
     };
-  } else if (roll < .85) {
+  } else if (roll < 0.85) {
     return {
       type: "CHEST",
       title: `Peti Harta Lantai ${floor}`,
@@ -411,8 +418,12 @@ function generateFloorEvent(floor) {
   }
 }
 async function renderCurrentStateHUD(user, session, userName) {
-  const weaponName = user.equipped?.weapon ? user.equipped.weapon.replace(/_/g, " ").toUpperCase() : "Tangan Kosong";
-  const armorName = user.equipped?.armor ? user.equipped.armor.replace(/_/g, " ").toUpperCase() : "Pakaian Biasa";
+  const weaponName = user.equipped?.weapon
+    ? user.equipped.weapon.replace(/_/g, " ").toUpperCase()
+    : "Tangan Kosong";
+  const armorName = user.equipped?.armor
+    ? user.equipped.armor.replace(/_/g, " ").toUpperCase()
+    : "Pakaian Biasa";
   const userWpn = WEAPON_BONUS[user.equipped?.weapon] || 0;
   const userArm = ARMOR_BONUS[user.equipped?.armor] || 0;
   const html = generateTowerHTML({
@@ -434,13 +445,12 @@ async function renderCurrentStateHUD(user, session, userName) {
   });
   return await renderHtmlToImage(html);
 }
-async function sendTowerCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendTowerCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Menara Langit`;
   const formattedButtons = buttons.map(b => {
@@ -511,13 +521,16 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
       saveDB();
       log += `🎉 *${ev.title}* tumbang berkalang tanah!\n💰 +Rp ${ev.rewardGold.toLocaleString("id-ID")} | ✨ +${ev.rewardExp} EXP aman di tas sementara.`;
       const hud = await renderCurrentStateHUD(user, session, userName);
-      const winButtons = [{
-        display_text: "⬆️ Naik ke Lantai Berikutnya",
-        id: `${prefix}tower next`
-      }, {
-        display_text: "🚪 Evakuasi (Bawa Pulang Loot)",
-        id: `${prefix}tower claim`
-      }];
+      const winButtons = [
+        {
+          display_text: "⬆️ Naik ke Lantai Berikutnya",
+          id: `${prefix}tower next`
+        },
+        {
+          display_text: "🚪 Evakuasi (Bawa Pulang Loot)",
+          id: `${prefix}tower claim`
+        }
+      ];
       return await sendTowerCTA(sock, ctx, ctx.id, {
         text: `–  *L A N T A I  ${session.floor}  C L E A R*\n\n${log}\n\nLanjut ke lantai lebih tinggi atau mundur membawa jarahan?`,
         buttons: winButtons,
@@ -525,25 +538,30 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
         mentions: [sender]
       });
     }
-    const mDmg = Math.max(6, Math.floor(ev.atk - totalDef * .4 + Math.random() * 6));
+    const mDmg = Math.max(6, Math.floor(ev.atk - totalDef * 0.4 + Math.random() * 6));
     user.hp = Math.max(0, (user.hp || 100) - mDmg);
     if (user.hp <= 0) {
       user.hp = 1;
-      const lostGold = Math.floor(session.loot.gold * .5);
+      const lostGold = Math.floor(session.loot.gold * 0.5);
       delete app.db.tower[sender];
       saveDB();
-      return ctx.reply(`💀 *KAMU TEWAS DI LANTAI ${session.floor}!* 💀\n\nTubuhmu dihempas keluar dari Menara. Kamu kehilangan 50% jarahan (-Rp ${lostGold.toLocaleString("id-ID")}).\nGunakan *${prefix}rest* untuk memulihkan diri!`);
+      return ctx.reply(
+        `💀 *KAMU TEWAS DI LANTAI ${session.floor}!* 💀\n\nTubuhmu dihempas keluar dari Menara. Kamu kehilangan 50% jarahan (-Rp ${lostGold.toLocaleString("id-ID")}).\nGunakan *${prefix}rest* untuk memulihkan diri!`
+      );
     }
     log += `💥 Monster membalas serbuan sebesar *-${mDmg} HP*!\n🩸 Kondisimu: ${user.hp}/${user.hpMax} HP.`;
     saveDB();
     const hud = await renderCurrentStateHUD(user, session, userName);
-    const combatButtons = [{
-      display_text: "⚔️ Serang Lagi",
-      id: `${prefix}tower attack`
-    }, {
-      display_text: "🏃 Mundur & Evakuasi",
-      id: `${prefix}tower claim`
-    }];
+    const combatButtons = [
+      {
+        display_text: "⚔️ Serang Lagi",
+        id: `${prefix}tower attack`
+      },
+      {
+        display_text: "🏃 Mundur & Evakuasi",
+        id: `${prefix}tower claim`
+      }
+    ];
     return await sendTowerCTA(sock, ctx, ctx.id, {
       text: `–  *T E M P U R  L A N T A I  ${session.floor}*\n\n${log}`,
       buttons: combatButtons,
@@ -561,13 +579,16 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
     };
     saveDB();
     const hud = await renderCurrentStateHUD(user, session, userName);
-    const nextButtons = [{
-      display_text: "⬆️ Lanjut Naik Lantai",
-      id: `${prefix}tower next`
-    }, {
-      display_text: "🚪 Evakuasi Bawa Loot",
-      id: `${prefix}tower claim`
-    }];
+    const nextButtons = [
+      {
+        display_text: "⬆️ Lanjut Naik Lantai",
+        id: `${prefix}tower next`
+      },
+      {
+        display_text: "🚪 Evakuasi Bawa Loot",
+        id: `${prefix}tower claim`
+      }
+    ];
     return await sendTowerCTA(sock, ctx, ctx.id, {
       text: `📦 *PETI KUNO TERBUKA!*\n\n• +Rp ${ev.rewardGold.toLocaleString("id-ID")} Gold\n• +1x ${ev.rewardOre.toUpperCase()} Ore\n\nHarta telah dimasukkan ke kantong sementara.`,
       buttons: nextButtons,
@@ -631,14 +652,28 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
     const reach = session.floor;
     delete app.db.tower[sender];
     saveDB();
-    const claimText = `🎉 *EVAKUASI MENARA BERHASIL!* 🎉\n\n` + `Petualang @${userName} mundur dengan selamat dari *Lantai ${reach}*.\n\n` + `–  *H A S I L  J A R A H A N*\n\n` + `┌  ◦  *Total Gold* : +Rp ${l.gold.toLocaleString("id-ID")}\n` + `├  ◦  *Total EXP* : +${l.exp} XP\n` + `└  ◦  *Mineral* : ${Object.entries(l.ores).map(([ k, v ]) => `${v}x ${k.toUpperCase()}`).join(", ") || "Tidak ada"}` + `${bonus}\n\nSeluruh jarahan telah diamankan ke tas inventaris Anda.`;
-    const exitButtons = [{
-      display_text: "🎒 Cek Tas (.inv)",
-      id: `${prefix}inv`
-    }, {
-      display_text: "🗼 Panjat Lagi",
-      id: `${prefix}tower`
-    }];
+    const claimText =
+      `🎉 *EVAKUASI MENARA BERHASIL!* 🎉\n\n` +
+      `Petualang @${userName} mundur dengan selamat dari *Lantai ${reach}*.\n\n` +
+      `–  *H A S I L  J A R A H A N*\n\n` +
+      `┌  ◦  *Total Gold* : +Rp ${l.gold.toLocaleString("id-ID")}\n` +
+      `├  ◦  *Total EXP* : +${l.exp} XP\n` +
+      `└  ◦  *Mineral* : ${
+        Object.entries(l.ores)
+          .map(([k, v]) => `${v}x ${k.toUpperCase()}`)
+          .join(", ") || "Tidak ada"
+      }` +
+      `${bonus}\n\nSeluruh jarahan telah diamankan ke tas inventaris Anda.`;
+    const exitButtons = [
+      {
+        display_text: "🎒 Cek Tas (.inv)",
+        id: `${prefix}inv`
+      },
+      {
+        display_text: "🗼 Panjat Lagi",
+        id: `${prefix}tower`
+      }
+    ];
     return await sendTowerCTA(sock, ctx, ctx.id, {
       text: claimText,
       buttons: exitButtons,
@@ -652,15 +687,18 @@ export default {
   description: "Mendaki Menara Langit dengan Dynamic Realistic HTML Canvas HUD",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?tower\s+(attack|serang|chest|buka|next|naik|claim|keluar)/i.test(text)) {
         return await handleTowerAction(sock, ctx, msg, sender, text);
       }
@@ -677,11 +715,15 @@ export default {
       cleanExpiredSessions(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 25) {
-        return ctx.reply(`❌ Tubuhmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Istirahatlah dengan *${prefix}rest* sebelum mendaki!`);
+        return ctx.reply(
+          `❌ Tubuhmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Istirahatlah dengan *${prefix}rest* sebelum mendaki!`
+        );
       }
       if (app.db.tower[sender]) {
         const s = app.db.tower[sender];
-        return ctx.reply(`⚠️ Kamu sedang bertualang di *Lantai ${s.floor}* Menara Langit! Ketik *${prefix}tower next* untuk melangkah atau *${prefix}tower claim* untuk evakuasi.`);
+        return ctx.reply(
+          `⚠️ Kamu sedang bertualang di *Lantai ${s.floor}* Menara Langit! Ketik *${prefix}tower next* untuk melangkah atau *${prefix}tower claim* untuk evakuasi.`
+        );
       }
       const firstEvent = generateFloorEvent(1);
       app.db.tower[sender] = {

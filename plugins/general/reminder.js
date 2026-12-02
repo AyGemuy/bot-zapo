@@ -70,18 +70,23 @@ function to24(t = "") {
 }
 async function getSchedule(city = "Makassar") {
   initDB();
-  const now = new Date(new Date().toLocaleString("en-US", {
-    timeZone: "Asia/Makassar"
-  }));
+  const now = new Date(
+    new Date().toLocaleString("en-US", {
+      timeZone: "Asia/Makassar"
+    })
+  );
   const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
   if (app.db.sholat.cache?.date === today && app.db.sholat.cache?.list) {
     return app.db.sholat.cache.list;
   }
   try {
     const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
-    const res = await axios.get(`${baseApi}/api/info/jadwal-sholat/v3?city=${encodeURIComponent(city)}`, {
-      timeout: 8e3
-    });
+    const res = await axios.get(
+      `${baseApi}/api/info/jadwal-sholat/v3?city=${encodeURIComponent(city)}`,
+      {
+        timeout: 8e3
+      }
+    );
     const pt = res.data?.prayerTimes;
     if (pt) {
       app.db.sholat.cache = {
@@ -111,10 +116,7 @@ export default {
   aliases: ["sholatime", "jadwalsholat"],
   description: "Pengingat sholat otomatis sesuai jadwal dengan sistem Full DB",
   category: "Handler",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     if (!ctx) return;
     const targetChat = ctx.chat || ctx.id;
     const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
@@ -124,19 +126,25 @@ export default {
     if (raw === "matikan_reminder" || raw === "🔕 Matikan Reminder") {
       stopActiveReminder();
       await ctx.react("🔕").catch(() => {});
-      return ctx.reply(`Pengingat sholat telah dimatikan oleh @${userNumber}. Menunggu jadwal berikutnya.`, {
-        mentions: [senderJid]
-      });
+      return ctx.reply(
+        `Pengingat sholat telah dimatikan oleh @${userNumber}. Menunggu jadwal berikutnya.`,
+        {
+          mentions: [senderJid]
+        }
+      );
     }
     if (raw === "ibadah_siap" || raw === "🤲 Siap Laksanakan") {
       stopActiveReminder();
       await ctx.react("🤲").catch(() => {});
-      return ctx.reply(`Masya Allah, terima kasih @${userNumber}!
+      return ctx.reply(
+        `Masya Allah, terima kasih @${userNumber}!
 Semoga Allah SWT menerima amal ibadahmu dan mempermudah segala urusanmu hari ini.
 
-Aamiin ya Rabbal 'Alamin 🤲✨`, {
-        mentions: [senderJid]
-      });
+Aamiin ya Rabbal 'Alamin 🤲✨`,
+        {
+          mentions: [senderJid]
+        }
+      );
     }
     const activeReminder = app.db.sholat.activeReminder;
     if (activeReminder?.status && Date.now() < activeReminder.endTime) {
@@ -148,19 +156,22 @@ Waktu sholat *${activeReminder.name}* sedang berlangsung!
 Sisa peringatan: *${sisaDetik} detik lagi*.
 
 Silakan tekan tombol di bawah untuk mematikan atau konfirmasi.`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤲 Siap Laksanakan",
-          id: "ibadah_siap"
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔕 Matikan Reminder",
-          id: "matikan_reminder"
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤲 Siap Laksanakan",
+            id: "ibadah_siap"
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔕 Matikan Reminder",
+            id: "matikan_reminder"
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(reminderNotice, app.config?.footer || "Auto Sholat", buttons, {
           quoted: msg,
@@ -174,16 +185,19 @@ Silakan tekan tombol di bawah untuk mematikan atau konfirmasi.`;
       return;
     }
     try {
-      const date = new Date(new Date().toLocaleString("en-US", {
-        timeZone: "Asia/Makassar"
-      }));
+      const date = new Date(
+        new Date().toLocaleString("en-US", {
+          timeZone: "Asia/Makassar"
+        })
+      );
       const timeNow = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
       const today = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
       if (timeNow === "00:01" && Object.keys(app.db.sholat.sentLocks || {}).length > 0) {
         app.db.sholat.sentLocks = {};
         saveDB();
       }
-      const city = app.db.sholat.chats[targetChat]?.city || app.db.sholat.settings?.city || "Makassar";
+      const city =
+        app.db.sholat.chats[targetChat]?.city || app.db.sholat.settings?.city || "Makassar";
       const schedule = await getSchedule(city);
       for (const [waktu, jam] of Object.entries(schedule)) {
         if (timeNow === jam) {
@@ -206,19 +220,22 @@ Ambillah air wudhu dan segeralah mendirikan sholat.
 └  ◦  *Wilayah* : ${city}
 
 _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
-          const buttons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤲 Siap Laksanakan",
-              id: "ibadah_siap"
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🔕 Matikan Reminder",
-              id: "matikan_reminder"
-            })
-          }];
+          const buttons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🤲 Siap Laksanakan",
+                id: "ibadah_siap"
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🔕 Matikan Reminder",
+                id: "matikan_reminder"
+              })
+            }
+          ];
           if (typeof ctx.sendCta === "function") {
             await ctx.sendCta(bodyText, app.config?.footer || "Auto Sholat", buttons, {
               quoted: msg

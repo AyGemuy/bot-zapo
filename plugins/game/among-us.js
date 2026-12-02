@@ -1,60 +1,76 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
-const ROOMS = [{
-  id: "reactor",
-  name: "⚡ Reactor"
-}, {
-  id: "electrical",
-  name: "💡 Electrical"
-}, {
-  id: "medbay",
-  name: "🧪 MedBay"
-}, {
-  id: "navigation",
-  name: "🧭 Navigation"
-}, {
-  id: "shields",
-  name: "🛡️ Shields"
-}, {
-  id: "o2",
-  name: "🌱 Oxygen"
-}];
-const SUIT_COLORS = [{
-  name: "Red",
-  hex: "#ef4444"
-}, {
-  name: "Blue",
-  hex: "#3b82f6"
-}, {
-  name: "Green",
-  hex: "#10b981"
-}, {
-  name: "Yellow",
-  hex: "#f59e0b"
-}, {
-  name: "Purple",
-  hex: "#8b5cf6"
-}, {
-  name: "Cyan",
-  hex: "#06b6d4"
-}, {
-  name: "Pink",
-  hex: "#ec4899"
-}, {
-  name: "Orange",
-  hex: "#f97316"
-}, {
-  name: "White",
-  hex: "#e2e8f0"
-}, {
-  name: "Black",
-  hex: "#334155"
-}];
+const ROOMS = [
+  {
+    id: "reactor",
+    name: "⚡ Reactor"
+  },
+  {
+    id: "electrical",
+    name: "💡 Electrical"
+  },
+  {
+    id: "medbay",
+    name: "🧪 MedBay"
+  },
+  {
+    id: "navigation",
+    name: "🧭 Navigation"
+  },
+  {
+    id: "shields",
+    name: "🛡️ Shields"
+  },
+  {
+    id: "o2",
+    name: "🌱 Oxygen"
+  }
+];
+const SUIT_COLORS = [
+  {
+    name: "Red",
+    hex: "#ef4444"
+  },
+  {
+    name: "Blue",
+    hex: "#3b82f6"
+  },
+  {
+    name: "Green",
+    hex: "#10b981"
+  },
+  {
+    name: "Yellow",
+    hex: "#f59e0b"
+  },
+  {
+    name: "Purple",
+    hex: "#8b5cf6"
+  },
+  {
+    name: "Cyan",
+    hex: "#06b6d4"
+  },
+  {
+    name: "Pink",
+    hex: "#ec4899"
+  },
+  {
+    name: "Orange",
+    hex: "#f97316"
+  },
+  {
+    name: "White",
+    hex: "#e2e8f0"
+  },
+  {
+    name: "Black",
+    hex: "#334155"
+  }
+];
 const renderHtmlToImage = html => renderHtml(html);
 
 function buildAmongUsCanvasHtml(game, statusText = "LOBBY RECRUITMENT", showRoles = false) {
@@ -62,28 +78,33 @@ function buildAmongUsCanvasHtml(game, statusText = "LOBBY RECRUITMENT", showRole
   const players = game?.players || [];
   const isEmergency = statusText.includes("EMERGENCY") || statusText.includes("BODY");
   const isTask = statusText.includes("TASK");
-  const taskProgress = Math.min(100, Math.round((game?.totalTasksDone || 0) / Math.max(1, game?.totalTasksRequired || 1) * 100));
-  const playersHtml = players.map((p, idx) => {
-    let roleBadge = "CREWMATE";
-    if (showRoles && p.role) {
-      if (p.role === "impostor") roleBadge = "🔪 IMPOSTOR";
-      else if (p.role === "sheriff") roleBadge = "🔫 SHERIFF";
-      else if (p.role === "engineer") roleBadge = "🔧 ENGINEER";
-      else roleBadge = "👨‍🚀 CREW";
-    }
-    return `
+  const taskProgress = Math.min(
+    100,
+    Math.round(((game?.totalTasksDone || 0) / Math.max(1, game?.totalTasksRequired || 1)) * 100)
+  );
+  const playersHtml = players
+    .map((p, idx) => {
+      let roleBadge = "CREWMATE";
+      if (showRoles && p.role) {
+        if (p.role === "impostor") roleBadge = "🔪 IMPOSTOR";
+        else if (p.role === "sheriff") roleBadge = "🔫 SHERIFF";
+        else if (p.role === "engineer") roleBadge = "🔧 ENGINEER";
+        else roleBadge = "👨‍🚀 CREW";
+      }
+      return `
       <div class="crew-card ${p.isAlive ? "alive" : "dead"}">
         <div class="crew-avatar" style="--suit-color: ${p.color?.hex || "#3b82f6"};">
           <div class="visor"></div>
         </div>
         <div class="crew-details">
           <div class="crew-name">${idx + 1}. ${p.name ? p.name.slice(0, 10) : "Player"}</div>
-          <div class="crew-status">${p.isAlive ? p.currentRoom ? p.currentRoom.toUpperCase() : "IN SHIP" : "DEAD 💀"}</div>
+          <div class="crew-status">${p.isAlive ? (p.currentRoom ? p.currentRoom.toUpperCase() : "IN SHIP") : "DEAD 💀"}</div>
         </div>
         ${showRoles ? `<div class="role-pill ${p.role === "impostor" ? "imp" : ""}">${roleBadge}</div>` : ""}
       </div>
     `;
-  }).join("");
+    })
+    .join("");
   return `
   <!DOCTYPE html>
   <html>
@@ -318,12 +339,30 @@ function saveDB() {
     db.write(app.db);
   }
 }
-async function sendNeoxrAmongUs(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
+async function sendNeoxrAmongUs(
+  sock,
+  ctx,
+  targetJid,
+  bodyText,
+  footerText,
+  buttons,
+  quoted = null,
+  mentions = [],
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Among Us The Skeld ✦`,
@@ -357,76 +396,102 @@ async function sendNeoxrAmongUs(sock, ctx, targetJid, bodyText, footerText, butt
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(targetJid, {
-      ...mediaPayload,
-      caption: bodyText,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      targetJid,
+      {
+        ...mediaPayload,
+        caption: bodyText,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(targetJid, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      targetJid,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${bodyText}\n\n_${footerText}_`,
+        mentions: mentions
       },
-      caption: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted
-    });
+      {
+        quoted: quoted
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "amongus",
   aliases: ["amg", "impostor", "crewmate", "skeld"],
-  description: "Game sosial deduksi panjang Among Us (Crewmate vs Impostor) dengan aksi rahasia di PC & canvas realistis bertema Neoxr",
+  description:
+    "Game sosial deduksi panjang Among Us (Crewmate vs Impostor) dengan aksi rahasia di PC & canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
   example: "amongus create (buka room) | amongus join (gabung) | amongus start (mulai)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us"));
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (!isGroup) {
-        const gameEntry = Object.entries(app.db.amongus).find(([_, g]) => g.status === "TASKS" && g.players.some(p => p.jid === senderJid && p.isAlive));
+        const gameEntry = Object.entries(app.db.amongus).find(
+          ([_, g]) => g.status === "TASKS" && g.players.some(p => p.jid === senderJid && p.isAlive)
+        );
         if (!gameEntry) return;
         const [groupId, game] = gameEntry;
         const player = game.players.find(p => p.jid === senderJid);
@@ -466,7 +531,10 @@ export default {
       initDB(senderJid, senderName);
       if (!isGroup) {
         if (["room", "pilih", "kill", "task"].includes(subCommand)) {
-          const gameEntry = Object.entries(app.db.amongus).find(([_, g]) => g.status === "TASKS" && g.players.some(p => p.jid === senderJid && p.isAlive));
+          const gameEntry = Object.entries(app.db.amongus).find(
+            ([_, g]) =>
+              g.status === "TASKS" && g.players.some(p => p.jid === senderJid && p.isAlive)
+          );
           if (!gameEntry) {
             return ctx.reply("⚠️ Kamu sedang tidak berada dalam sesi aksi kapal The Skeld.");
           }
@@ -479,7 +547,9 @@ export default {
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {
         if (!app.db.amongus[groupId]) {
-          return ctx.reply(`⚠️ Belum ada lobby The Skeld yang dibuka. Ketik \`${prefix}amongus create\` untuk membuka room!`);
+          return ctx.reply(
+            `⚠️ Belum ada lobby The Skeld yang dibuka. Ketik \`${prefix}amongus create\` untuk membuka room!`
+          );
         }
         const game = app.db.amongus[groupId];
         if (game.status !== "LOBBY") {
@@ -513,23 +583,31 @@ Kamu berhasil bergabung ke armada pesawat The Skeld.
 └  ◦  *Total Kru* : ${game.players.length} / 10
 
 _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika sudah siap!_`;
-        return await sock.sendMessage(groupId, {
-          text: joinNotif,
-          mentions: [senderJid]
-        }, {
-          quoted: quotedMsg
-        });
+        return await sock.sendMessage(
+          groupId,
+          {
+            text: joinNotif,
+            mentions: [senderJid]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (["start", "mulai"].includes(subCommand)) {
         if (!app.db.amongus[groupId]) {
-          return ctx.reply(`⚠️ Buat room terlebih dahulu dengan mengetik \`${prefix}amongus create\``);
+          return ctx.reply(
+            `⚠️ Buat room terlebih dahulu dengan mengetik \`${prefix}amongus create\``
+          );
         }
         const game = app.db.amongus[groupId];
         if (game.status !== "LOBBY") {
           return ctx.reply("⚠️ Game sudah dimulai!");
         }
         if (game.players.length < 4) {
-          return ctx.reply(`❌ Kru belum mencukupi! Minimal 4 kru untuk memulai ekspedisi. (Saat ini: ${game.players.length} kru)`);
+          return ctx.reply(
+            `❌ Kru belum mencukupi! Minimal 4 kru untuk memulai ekspedisi. (Saat ini: ${game.players.length} kru)`
+          );
         }
         return await startSpaceshipGame(sock, ctx, groupId);
       }
@@ -542,7 +620,12 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
         if (!caller || !caller.isAlive) {
           return ctx.reply("❌ Kamu bukan kru yang masih hidup!");
         }
-        return await triggerEmergencyMeeting(sock, ctx, groupId, `@${caller.jid.split("@")[0]} menekan tombol DARURAT (Emergency Meeting)!`);
+        return await triggerEmergencyMeeting(
+          sock,
+          ctx,
+          groupId,
+          `@${caller.jid.split("@")[0]} menekan tombol DARURAT (Emergency Meeting)!`
+        );
       }
       if (["vote", "pilih"].includes(subCommand)) {
         const game = app.db.amongus[groupId];
@@ -574,7 +657,9 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
       if (app.db.amongus[groupId]) {
         const game = app.db.amongus[groupId];
         if (game.status === "LOBBY") {
-          return ctx.reply(`⚠️ Lobby sudah terbuka! Ketik \`${prefix}amongus join\` untuk bergabung (${game.players.length} kru).`);
+          return ctx.reply(
+            `⚠️ Lobby sudah terbuka! Ketik \`${prefix}amongus join\` untuk bergabung (${game.players.length} kru).`
+          );
         }
         return ctx.reply("⚠️ Masih ada game Among Us yang sedang berlangsung di grup ini!");
       }
@@ -588,32 +673,38 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
         totalTasksDone: 0,
         totalTasksRequired: 12,
         expireTime: Date.now() + 60 * 1e3,
-        players: [{
-          jid: senderJid,
-          name: senderName,
-          color: assignedColor,
-          role: null,
-          isAlive: true,
-          currentRoom: null,
-          votedFor: null,
-          tasksDone: 0
-        }],
+        players: [
+          {
+            jid: senderJid,
+            name: senderName,
+            color: assignedColor,
+            role: null,
+            isAlive: true,
+            currentRoom: null,
+            votedFor: null,
+            tasksDone: 0
+          }
+        ],
         roundKills: []
       };
       saveDB();
-      const buttons = [{
-        name: "quick_reply",
-        display_text: "👨‍🚀 Join Game",
-        id: `${prefix}amongus join`
-      }, {
-        name: "quick_reply",
-        display_text: "🚀 Lepas Landas",
-        id: `${prefix}amongus start`
-      }, {
-        name: "quick_reply",
-        display_text: "🛑 Batal",
-        id: `${prefix}amongus stop`
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "👨‍🚀 Join Game",
+          id: `${prefix}amongus join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "🚀 Lepas Landas",
+          id: `${prefix}amongus start`
+        },
+        {
+          name: "quick_reply",
+          display_text: "🛑 Batal",
+          id: `${prefix}amongus stop`
+        }
+      ];
       const lobbyText = `Hi Survivors!
 Pintu palka pesawat The Skeld telah dibuka untuk ekspedisi luar angkasa!
 
@@ -629,11 +720,19 @@ Pintu palka pesawat The Skeld telah dibuka untuk ekspedisi luar angkasa!
 
 _Waspadalah! Salah satu di antara kita mungkin adalah Impostor..._`;
       const canvasHtml = buildAmongUsCanvasHtml(app.db.amongus[groupId], "LOBBY RECRUITMENT");
-      const {
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      await sendNeoxrAmongUs(
+        sock,
+        ctx,
+        groupId,
+        lobbyText,
+        footerText,
+        buttons,
+        quotedMsg,
+        [senderJid],
         buffer,
         url
-      } = await renderHtmlToImage(canvasHtml);
-      await sendNeoxrAmongUs(sock, ctx, groupId, lobbyText, footerText, buttons, quotedMsg, [senderJid], buffer, url);
+      );
     } catch (e) {
       console.error("[AMONG US ERROR]:", e);
       await ctx.react("❌");
@@ -658,7 +757,7 @@ async function startSpaceshipGame(sock, ctx, groupId) {
     roles = ["impostor", "impostor", "sheriff", "engineer", "engineer"];
     while (roles.length < count) roles.push("crewmate");
   }
-  roles = roles.sort(() => Math.random() - .5);
+  roles = roles.sort(() => Math.random() - 0.5);
   game.players.forEach((p, idx) => {
     p.role = roles[idx];
   });
@@ -672,7 +771,8 @@ async function startSpaceshipGame(sock, ctx, groupId) {
       roleDesc = "Bunuh para kru di ruangan yang sepi dan lakukan sabotase tanpa ketahuan!";
     } else if (p.role === "sheriff") {
       roleTitle = "🔫 SHERIFF (Penegak Hukum)";
-      roleDesc = "Kamu memiliki pistol! Bunuh orang yang kamu curigai sebagai Impostor (Hati-hati: menembak kru polos akan mengeliminasimu!).";
+      roleDesc =
+        "Kamu memiliki pistol! Bunuh orang yang kamu curigai sebagai Impostor (Hati-hati: menembak kru polos akan mengeliminasimu!).";
     } else if (p.role === "engineer") {
       roleTitle = "🔧 ENGINEER (Teknisi)";
       roleDesc = "Kamu dapat menggunakan ventilasi ruangan dan menyelesaikan tugas 2x lebih cepat.";
@@ -689,9 +789,11 @@ Peran rahasiamu dalam misi The Skeld telah ditentukan.
 └  ◦  *Instruksi* : ${roleDesc}
 
 _Jaga rahasiamu dan selesaikan misi pesawat sekarang!_`;
-    await sock.sendMessage(p.jid, {
-      text: pcRoleText
-    }).catch(() => {});
+    await sock
+      .sendMessage(p.jid, {
+        text: pcRoleText
+      })
+      .catch(() => {});
   }
   await sock.sendMessage(game.groupId, {
     text: `🚀 *Pesawat The Skeld lepas landas!* Peran rahasia telah dikirimkan ke Private Chat masing-masing pemain.`,
@@ -724,27 +826,43 @@ Fase Task Ronde #${game.round} dimulai! Seluruh kru kapal menyebar... 🧭
 
 _Waspadalah saat berada sendirian di ruangan sepi!_`;
   const canvasHtml = buildAmongUsCanvasHtml(game, `ROUND ${game.round} - TASK PHASE`);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrAmongUs(
+    sock,
+    ctx,
+    game.groupId,
+    taskPhaseText,
+    "Waktu Sesi: 60s",
+    [
+      {
+        name: "quick_reply",
+        display_text: "🚨 Emergency Meeting",
+        id: `${prefix}amongus emergency`
+      }
+    ],
+    null,
+    alivePlayers.map(p => p.jid),
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrAmongUs(sock, ctx, game.groupId, taskPhaseText, "Waktu Sesi: 60s", [{
-    name: "quick_reply",
-    display_text: "🚨 Emergency Meeting",
-    id: `${prefix}amongus emergency`
-  }], null, alivePlayers.map(p => p.jid), buffer, url);
+  );
   for (const p of alivePlayers) {
     const buttons = ROOMS.map(r => ({
       name: "quick_reply",
       display_text: r.name,
       id: `${prefix}amongus room ${r.id}`
     }));
-    const pcMsg = `Hi ${p.name}!\nPilih ruangan tujuan untuk menjalankan tugas atau mengintai target:\n\n` + ROOMS.map((r, i) => `┌  ◦  [${i + 1}] ${r.name}`).join("\n") + `\n\n_Ketuk tombol di bawah atau balas dengan nama/nomor ruangan!_`;
+    const pcMsg =
+      `Hi ${p.name}!\nPilih ruangan tujuan untuk menjalankan tugas atau mengintai target:\n\n` +
+      ROOMS.map((r, i) => `┌  ◦  [${i + 1}] ${r.name}`).join("\n") +
+      `\n\n_Ketuk tombol di bawah atau balas dengan nama/nomor ruangan!_`;
     await sendNeoxrAmongUs(sock, ctx, p.jid, pcMsg, "Pilih Ruangan Skeld", buttons);
   }
   setTimeout(async () => {
     initDB();
-    if (app.db.amongus[groupId]?.status === "TASKS" && Date.now() >= app.db.amongus[groupId].expireTime) {
+    if (
+      app.db.amongus[groupId]?.status === "TASKS" &&
+      Date.now() >= app.db.amongus[groupId].expireTime
+    ) {
       await resolveTaskPhase(sock, ctx, groupId);
     }
   }, 60 * 1e3);
@@ -755,9 +873,13 @@ async function handlePlayerRoomChoice(sock, ctx, groupId, playerJid, input) {
   if (!game || game.status !== "TASKS") return;
   const player = game.players.find(p => p.jid === playerJid);
   if (!player || !player.isAlive) return;
-  const matchedRoom = ROOMS.find(r => r.id === input || r.name.toLowerCase().includes(input) || input.includes(r.id));
+  const matchedRoom = ROOMS.find(
+    r => r.id === input || r.name.toLowerCase().includes(input) || input.includes(r.id)
+  );
   if (!matchedRoom) {
-    return ctx.reply("⚠️ Ruangan tidak valid! Pilih: Reactor, Electrical, MedBay, Navigation, Shields, atau Oxygen.");
+    return ctx.reply(
+      "⚠️ Ruangan tidak valid! Pilih: Reactor, Electrical, MedBay, Navigation, Shields, atau Oxygen."
+    );
   }
   player.currentRoom = matchedRoom.id;
   player.tasksDone += player.role === "engineer" ? 2 : 1;
@@ -779,7 +901,9 @@ async function resolveTaskPhase(sock, ctx, groupId) {
   let deadVictims = [];
   for (const imp of impostors) {
     if (!imp.currentRoom) continue;
-    const targetsInSameRoom = alivePlayers.filter(p => p.isAlive && p.currentRoom === imp.currentRoom && p.role !== "impostor");
+    const targetsInSameRoom = alivePlayers.filter(
+      p => p.isAlive && p.currentRoom === imp.currentRoom && p.role !== "impostor"
+    );
     if (targetsInSameRoom.length > 0) {
       const victim = targetsInSameRoom[Math.floor(Math.random() * targetsInSameRoom.length)];
       victim.isAlive = false;
@@ -792,8 +916,19 @@ async function resolveTaskPhase(sock, ctx, groupId) {
   saveDB();
   if (await checkAmongUsWin(sock, ctx, groupId)) return;
   if (deadVictims.length > 0) {
-    const reportNotice = deadVictims.map(d => `💀 *DEAD BODY FOUND!* Mayat @${d.victim.jid.split("@")[0]} ditemukan di ruangan *${d.room.toUpperCase()}*!`).join("\n");
-    return await triggerEmergencyMeeting(sock, ctx, groupId, reportNotice, deadVictims.map(d => d.victim.jid));
+    const reportNotice = deadVictims
+      .map(
+        d =>
+          `💀 *DEAD BODY FOUND!* Mayat @${d.victim.jid.split("@")[0]} ditemukan di ruangan *${d.room.toUpperCase()}*!`
+      )
+      .join("\n");
+    return await triggerEmergencyMeeting(
+      sock,
+      ctx,
+      groupId,
+      reportNotice,
+      deadVictims.map(d => d.victim.jid)
+    );
   }
   game.round++;
   saveDB();
@@ -805,7 +940,7 @@ async function triggerEmergencyMeeting(sock, ctx, groupId, reasonText, mentionsE
   if (!game) return;
   game.status = "MEETING";
   game.expireTime = Date.now() + 60 * 1e3;
-  game.players.forEach(p => p.votedFor = null);
+  game.players.forEach(p => (p.votedFor = null));
   saveDB();
   const alivePlayers = game.players.filter(p => p.isAlive);
   const prefix = ctx?.prefix || ".";
@@ -828,14 +963,25 @@ _Diskusikan siapa penyusupnya dan balas pesan ini dengan nomor kru yang ingin ka
   }));
   const allMentions = [...new Set([...alivePlayers.map(p => p.jid), ...mentionsExtra])];
   const canvasHtml = buildAmongUsCanvasHtml(game, "EMERGENCY MEETING");
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrAmongUs(
+    sock,
+    ctx,
+    game.groupId,
+    meetingText,
+    "Waktu Diskusi & Vote: 60s",
+    buttons,
+    null,
+    allMentions,
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrAmongUs(sock, ctx, game.groupId, meetingText, "Waktu Diskusi & Vote: 60s", buttons, null, allMentions, buffer, url);
+  );
   setTimeout(async () => {
     initDB();
-    if (app.db.amongus[groupId]?.status === "MEETING" && Date.now() >= app.db.amongus[groupId].expireTime) {
+    if (
+      app.db.amongus[groupId]?.status === "MEETING" &&
+      Date.now() >= app.db.amongus[groupId].expireTime
+    ) {
       await resolveMeetingVoting(sock, ctx, groupId);
     }
   }, 60 * 1e3);
@@ -854,9 +1000,12 @@ async function processMeetingVote(sock, ctx, groupId, voterJid, targetNum) {
   voter.votedFor = target.jid;
   saveDB();
   const totalVoted = alivePlayers.filter(p => p.votedFor !== null).length;
-  await ctx.reply(`🗳️ @${voter.jid.split("@")[0]} memilih untuk mengeluarkan @${target.jid.split("@")[0]} (${totalVoted}/${alivePlayers.length} suara)`, {
-    mentions: [voter.jid, target.jid]
-  });
+  await ctx.reply(
+    `🗳️ @${voter.jid.split("@")[0]} memilih untuk mengeluarkan @${target.jid.split("@")[0]} (${totalVoted}/${alivePlayers.length} suara)`,
+    {
+      mentions: [voter.jid, target.jid]
+    }
+  );
   if (totalVoted >= alivePlayers.length) {
     await resolveMeetingVoting(sock, ctx, groupId);
   }
@@ -954,7 +1103,9 @@ Penyusup berhasil menguasai pesawat The Skeld! 🔪
     initDB(p.jid, p.name);
     const user = app.db.user[p.jid];
     if (user) {
-      const isWinner = winnerTeam === "CREWMATES" && p.role !== "impostor" || winnerTeam === "IMPOSTORS" && p.role === "impostor";
+      const isWinner =
+        (winnerTeam === "CREWMATES" && p.role !== "impostor") ||
+        (winnerTeam === "IMPOSTORS" && p.role === "impostor");
       if (isWinner) {
         const rewardMoney = winnerTeam === "IMPOSTORS" ? 3e4 : 2e4;
         const rewardExp = winnerTeam === "IMPOSTORS" ? 180 : 120;
@@ -965,14 +1116,24 @@ Penyusup berhasil menguasai pesawat The Skeld! 🔪
   }
   saveDB();
   const canvasHtml = buildAmongUsCanvasHtml(game, `${winnerTeam} WIN!`, true);
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  await sendNeoxrAmongUs(
+    sock,
+    ctx,
+    game.groupId,
+    winText,
+    "Mission Concluded",
+    [
+      {
+        name: "quick_reply",
+        display_text: "🚀 Misi Baru",
+        id: `${prefix}amongus create`
+      }
+    ],
+    null,
+    game.players.map(p => p.jid),
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  await sendNeoxrAmongUs(sock, ctx, game.groupId, winText, "Mission Concluded", [{
-    name: "quick_reply",
-    display_text: "🚀 Misi Baru",
-    id: `${prefix}amongus create`
-  }], null, game.players.map(p => p.jid), buffer, url);
+  );
   return true;
 }

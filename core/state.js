@@ -15,7 +15,11 @@ import { EventEmitter } from "events";
 
 /** Map dengan batas ukuran (FIFO, entri terlama dibuang) + TTL opsional — mencegah cache tumbuh tanpa batas. */
 export class BoundedMap extends Map {
-  constructor(max = 1000, ttlMs = 0) { super(); this.max = max; this.ttlMs = ttlMs; }
+  constructor(max = 1000, ttlMs = 0) {
+    super();
+    this.max = max;
+    this.ttlMs = ttlMs;
+  }
   set(k, v) {
     if (super.has(k)) super.delete(k); // pindah ke posisi terbaru
     super.set(k, v);
@@ -26,13 +30,24 @@ export class BoundedMap extends Map {
     const v = super.get(k);
     if (v !== undefined && this.ttlMs) {
       const t = v?.timestamp ?? v?.time ?? v?.at;
-      if (typeof t === "number" && Date.now() - t > this.ttlMs) { super.delete(k); return undefined; }
+      if (typeof t === "number" && Date.now() - t > this.ttlMs) {
+        super.delete(k);
+        return undefined;
+      }
     }
     return v;
   }
   prune(ttlMs = this.ttlMs) {
-    if (!ttlMs) return 0; let n = 0; const lim = Date.now() - ttlMs;
-    for (const [k, v] of super.entries()) { const t = v?.timestamp ?? v?.time ?? v?.at; if (typeof t === "number" && t < lim) { super.delete(k); n++; } }
+    if (!ttlMs) return 0;
+    let n = 0;
+    const lim = Date.now() - ttlMs;
+    for (const [k, v] of super.entries()) {
+      const t = v?.timestamp ?? v?.time ?? v?.at;
+      if (typeof t === "number" && t < lim) {
+        super.delete(k);
+        n++;
+      }
+    }
     return n;
   }
 }
@@ -52,7 +67,15 @@ export const app = {
     presenceListenerAttached: false,
     eventLocks: new Set(),
     connection: { status: "starting", since: Date.now(), reason: null, code: null },
-    pairing: { registered: null, mode: null, qr: null, qrAt: 0, required: false, code: null, codeAt: 0 },
+    pairing: {
+      registered: null,
+      mode: null,
+      qr: null,
+      qrAt: 0,
+      required: false,
+      code: null,
+      codeAt: 0
+    },
     migration: null,
     web: null
   },
@@ -80,41 +103,78 @@ export const app = {
     album: undefined
   },
   stores: { zapo: null, zapoJadi: null, mediaProcessor: null },
-  sessions: { pollMappings: {}, pollVoters: undefined, voicechanger: undefined, swgcDrafts: undefined, swMentionDrafts: undefined, stickerFx: undefined, audioFx: undefined },
+  sessions: {
+    pollMappings: {},
+    pollVoters: undefined,
+    voicechanger: undefined,
+    swgcDrafts: undefined,
+    swMentionDrafts: undefined,
+    stickerFx: undefined,
+    audioFx: undefined
+  },
   events: new EventEmitter()
 };
 app.events.setMaxListeners(0);
 
 /** nama global lama -> jalur di `app` */
 export const LEGACY_GLOBALS = Object.freeze({
-  bot: ["config"], db: ["db"],
-  loader: ["runtime", "loader"], cmd: ["runtime", "loader"],
-  conn: ["runtime", "conn"], zapoClient: ["runtime", "client"], mainBotSock: ["runtime", "mainSock"],
-  botStartTime: ["runtime", "startTime"], _toxicLastActivity: ["runtime", "lastActivity"],
-  botJidPool: ["runtime", "jidPool"], botEventLocks: ["runtime", "eventLocks"],
-  jadiBots: ["jadibot", "bots"], reconnectTimers: ["jadibot", "reconnectTimers"], jadibotTimers: ["jadibot", "timers"],
+  bot: ["config"],
+  db: ["db"],
+  loader: ["runtime", "loader"],
+  cmd: ["runtime", "loader"],
+  conn: ["runtime", "conn"],
+  zapoClient: ["runtime", "client"],
+  mainBotSock: ["runtime", "mainSock"],
+  botStartTime: ["runtime", "startTime"],
+  _toxicLastActivity: ["runtime", "lastActivity"],
+  botJidPool: ["runtime", "jidPool"],
+  botEventLocks: ["runtime", "eventLocks"],
+  jadiBots: ["jadibot", "bots"],
+  reconnectTimers: ["jadibot", "reconnectTimers"],
+  jadibotTimers: ["jadibot", "timers"],
   jadibotGroupCache: ["jadibot", "groupCache"],
-  msgStore: ["caches", "messages"], avatarCache: ["caches", "avatar"], AVATAR_CACHE_TTL: ["caches", "avatarTtlMs"],
-  lidPhoneCache: ["caches", "lidToPhone"], phoneLidCache: ["caches", "phoneToLid"], groupCache: ["caches", "group"],
-  groupMetadataCache: ["caches", "groupMeta"], authKeysStore: ["caches", "authKeys"], blocklist: ["caches", "blocklist"],
-  _presenceMap: ["caches", "presence"], albumStore: ["caches", "album"],
-  zapoStore: ["stores", "zapo"], zapoJadiStore: ["stores", "zapoJadi"], zapoMediaProcessor: ["stores", "mediaProcessor"],
-  pollMappings: ["sessions", "pollMappings"], _pollVoterHistory: ["sessions", "pollVoters"],
-  voicechangerSession: ["sessions", "voicechanger"], swgcDrafts: ["sessions", "swgcDrafts"], swMentionDrafts: ["sessions", "swMentionDrafts"],
-  stickerFxSessions: ["sessions", "stickerFx"], audioFxSessions: ["sessions", "audioFx"],
-  copyNForward: ["runtime", "copyNForward"], _presenceListenerAttached: ["runtime", "presenceListenerAttached"],
+  msgStore: ["caches", "messages"],
+  avatarCache: ["caches", "avatar"],
+  AVATAR_CACHE_TTL: ["caches", "avatarTtlMs"],
+  lidPhoneCache: ["caches", "lidToPhone"],
+  phoneLidCache: ["caches", "phoneToLid"],
+  groupCache: ["caches", "group"],
+  groupMetadataCache: ["caches", "groupMeta"],
+  authKeysStore: ["caches", "authKeys"],
+  blocklist: ["caches", "blocklist"],
+  _presenceMap: ["caches", "presence"],
+  albumStore: ["caches", "album"],
+  zapoStore: ["stores", "zapo"],
+  zapoJadiStore: ["stores", "zapoJadi"],
+  zapoMediaProcessor: ["stores", "mediaProcessor"],
+  pollMappings: ["sessions", "pollMappings"],
+  _pollVoterHistory: ["sessions", "pollVoters"],
+  voicechangerSession: ["sessions", "voicechanger"],
+  swgcDrafts: ["sessions", "swgcDrafts"],
+  swMentionDrafts: ["sessions", "swMentionDrafts"],
+  stickerFxSessions: ["sessions", "stickerFx"],
+  audioFxSessions: ["sessions", "audioFx"],
+  copyNForward: ["runtime", "copyNForward"],
+  _presenceListenerAttached: ["runtime", "presenceListenerAttached"],
   // fallback opsional yang dibaca plugin lama: kini menunjuk ke konfigurasi
-  footer: ["config", "footer"], api: ["config", "api"], owner: ["config", "owner"]
+  footer: ["config", "footer"],
+  api: ["config", "api"],
+  owner: ["config", "owner"]
 });
 
 export function installLegacyGlobals(target = globalThis) {
   for (const [name, p] of Object.entries(LEGACY_GLOBALS)) {
-    const parents = p.slice(0, -1), leaf = p[p.length - 1];
+    const parents = p.slice(0, -1),
+      leaf = p[p.length - 1];
     const holder = () => parents.reduce((o, k) => o?.[k], app);
     Object.defineProperty(target, name, {
-      configurable: true, enumerable: false,
+      configurable: true,
+      enumerable: false,
       get: () => holder()?.[leaf],
-      set: v => { const h = holder(); if (h) h[leaf] = v; }
+      set: v => {
+        const h = holder();
+        if (h) h[leaf] = v;
+      }
     });
   }
 }

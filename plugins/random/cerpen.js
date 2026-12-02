@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/random/cerpen/v3`;
 
 function parseFlags(input) {
@@ -17,7 +15,10 @@ function parseFlags(input) {
     if (["kategori", "cat"].includes(key)) key = "category";
     if (["token_jwt"].includes(key)) key = "token";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -36,7 +37,8 @@ function parseFlags(input) {
 export default {
   name: "cerpen",
   aliases: ["ceritapendek", "story", "cerpenku"],
-  description: "Membaca dan mencari cerita pendek (Cerpen) berbagai genre secara acak atau berdasarkan judul",
+  description:
+    "Membaca dan mencari cerita pendek (Cerpen) berbagai genre secara acak atau berdasarkan judul",
   category: "Fun",
   limit: true,
   example: "cerpen atau cerpen PHP atau cerpen --category Drama",
@@ -46,7 +48,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (firstWord.endsWith("cerpen") || firstWord.endsWith("ceritapendek") || firstWord.endsWith("story")) {
+        if (
+          firstWord.endsWith("cerpen") ||
+          firstWord.endsWith("ceritapendek") ||
+          firstWord.endsWith("story")
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -54,19 +60,16 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("📖");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const bodyPayload = {
-        ...cleanPrompt ? {
-          title: cleanPrompt
-        } : {},
+        ...(cleanPrompt
+          ? {
+              title: cleanPrompt
+            }
+          : {}),
         ...flags
       };
-      const {
-        data
-      } = await axios.post(API_URL, bodyPayload, {
+      const { data } = await axios.post(API_URL, bodyPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -74,7 +77,7 @@ export default {
         timeout: 6e4
       });
       const cerpenList = data?.result || [];
-      if (!data || data.status !== "success" && data.status !== true || cerpenList.length === 0) {
+      if (!data || (data.status !== "success" && data.status !== true) || cerpenList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply(`–  *C E R P E N*
 
@@ -89,7 +92,10 @@ Cerita pendek tidak ditemukan.
       const isiCerita = (cerpen.isi || "").replace(/\r\n/g, "\n").trim();
       const likes = cerpen.likes || "0";
       const returnedToken = data.token || "";
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `–  *C E R P E N*
 
 ┌  ◦  *Judul* : ${judul}
@@ -100,17 +106,20 @@ ${isiCerita}
 
 Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen lainnya.`;
       const footerText = `${botName} • Cerpen Library`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📖 Salin Cerita Lengkap",
-        copy_code: `*${judul}*\nKategori: ${kategori}\n\n${isiCerita}`
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔄 Cerpen Acak Lain",
-          id: `${prefix}cerpen`
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📖 Salin Cerita Lengkap",
+          copy_code: `*${judul}*\nKategori: ${kategori}\n\n${isiCerita}`
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Cerpen Acak Lain",
+            id: `${prefix}cerpen`
+          })
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -151,17 +160,25 @@ Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen l
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, footerText, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[CERPEN ERROR]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Cerpen Error: ${errMsg}`);
     }
   }

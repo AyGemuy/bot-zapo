@@ -1,20 +1,19 @@
-import {
-  exec
-} from "child_process";
-import {
-  promisify,
-  format
-} from "util";
+import { exec } from "child_process";
+import { promisify, format } from "util";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const execAsync = promisify(exec);
 
 function getSafeQuoted(target, fallbackMsg) {
   if (!target || typeof target !== "object") return undefined;
   const q = target.fakeObj || target.vM || target;
-  if (q.key && typeof q.key === "object" && q.message && typeof q.message === "object" && Object.keys(q.message).length > 0) {
+  if (
+    q.key &&
+    typeof q.key === "object" &&
+    q.message &&
+    typeof q.message === "object" &&
+    Object.keys(q.message).length > 0
+  ) {
     return q;
   }
   if (q.key && typeof q.key === "object") {
@@ -44,11 +43,15 @@ export default {
     const safeQuoted = getSafeQuoted(rawQuoted, msg);
     const safeSendMessage = async (text, customQuoted = safeQuoted) => {
       try {
-        return await sock.sendMessage(chatId, {
-          text: text
-        }, {
-          quoted: customQuoted
-        });
+        return await sock.sendMessage(
+          chatId,
+          {
+            text: text
+          },
+          {
+            quoted: customQuoted
+          }
+        );
       } catch (err) {
         return await sock.sendMessage(chatId, {
           text: text
@@ -56,9 +59,27 @@ export default {
       }
     };
     try {
-      const textQuery = (ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")).trim();
-      const isQuotedDoc = Boolean(ctx.quoted && (ctx.quoted.isMedia || ctx.quoted.mediaType === "document" || ctx.quoted.msgType === "documentMessage" || /shell|bash|text|octet-stream|x-sh/i.test(ctx.quoted.mimetype || "") || /\.(sh|bash|bat|cmd|ps1|txt)$/i.test(ctx.quoted.fileName || ctx.quoted.msg?.fileName || "")));
-      const isDirectDoc = Boolean(!ctx.quoted && (ctx.isMedia || ctx.mediaType === "document" || ctx.msgType === "documentMessage" || /shell|bash|text|octet-stream|x-sh/i.test(ctx.mimetype || "") || /\.(sh|bash|bat|cmd|ps1|txt)$/i.test(ctx.fileName || ctx.msg?.fileName || "")));
+      const textQuery = (
+        ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")
+      ).trim();
+      const isQuotedDoc = Boolean(
+        ctx.quoted &&
+        (ctx.quoted.isMedia ||
+          ctx.quoted.mediaType === "document" ||
+          ctx.quoted.msgType === "documentMessage" ||
+          /shell|bash|text|octet-stream|x-sh/i.test(ctx.quoted.mimetype || "") ||
+          /\.(sh|bash|bat|cmd|ps1|txt)$/i.test(
+            ctx.quoted.fileName || ctx.quoted.msg?.fileName || ""
+          ))
+      );
+      const isDirectDoc = Boolean(
+        !ctx.quoted &&
+        (ctx.isMedia ||
+          ctx.mediaType === "document" ||
+          ctx.msgType === "documentMessage" ||
+          /shell|bash|text|octet-stream|x-sh/i.test(ctx.mimetype || "") ||
+          /\.(sh|bash|bat|cmd|ps1|txt)$/i.test(ctx.fileName || ctx.msg?.fileName || ""))
+      );
       if (textQuery) {
         rawCommand = textQuery;
       } else if (isQuotedDoc || isDirectDoc) {
@@ -88,7 +109,9 @@ export default {
         rawCommand = typeof res.data === "string" ? res.data.trim() : JSON.stringify(res.data);
       }
       if (!rawCommand) {
-        return ctx.reply("❌ Masukkan perintah terminal, reply file shell/script, atau kirim link.");
+        return ctx.reply(
+          "❌ Masukkan perintah terminal, reply file shell/script, atau kirim link."
+        );
       }
       await ctx.react?.("⏳");
       let stdout = "";
@@ -113,20 +136,27 @@ export default {
       }
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(chatId, {
-          document: fileBuffer,
-          mimetype: "text/plain",
-          fileName: "exec_output.txt",
-          caption: "⚠️ *Output terlalu panjang, dikirim sebagai dokumen txt.*"
-        }, {
-          quoted: safeQuoted
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            document: fileBuffer,
+            mimetype: "text/plain",
+            fileName: "exec_output.txt",
+            caption: "⚠️ *Output terlalu panjang, dikirim sebagai dokumen txt.*"
+          },
+          {
+            quoted: safeQuoted
+          }
+        );
       } else {
         await safeSendMessage("```\n" + output + "\n```");
       }
     } catch (errGlobal) {
       await ctx.react?.("❌");
-      await safeSendMessage(`❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
+      await safeSendMessage(
+        `❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``,
+        undefined
+      );
     }
   }
 };

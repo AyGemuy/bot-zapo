@@ -1,16 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v5`;
 const DEFAULT_PROMPT = "Ghibli art style";
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input) {
@@ -25,7 +22,10 @@ function parseFlags(input) {
     if (["image", "img", "imageurl"].includes(lowerKey)) key = "imageUrl";
     if (["prompt", "text", "caption"].includes(lowerKey)) key = "prompt";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -47,7 +47,8 @@ export default {
   description: "AI Ghibli Art Generator Direct Execution (v5 API).",
   category: "AI",
   limit: true,
-  example: "• Reply Foto: ghibliart convert to ghibli style\n• URL: ghibliart add hat --imageUrl https://...",
+  example:
+    "• Reply Foto: ghibliart convert to ghibli style\n• URL: ghibliart add hat --imageUrl https://...",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -81,10 +82,7 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
         });
       }
       await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedImageUrl = flags.imageUrl || null;
       if (isMedia && !uploadedImageUrl) {
         const buffer = await ctx.download();
@@ -94,13 +92,17 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Kirim/reply gambar atau sertakan URL gambar via flag \`--imageUrl <url>\`.`);
+        return ctx.reply(
+          `❌ Kirim/reply gambar atau sertakan URL gambar via flag \`--imageUrl <url>\`.`
+        );
       }
       const userPrompt = flags.prompt || cleanPrompt || DEFAULT_PROMPT;
       let bodyOverride = {};
@@ -152,12 +154,16 @@ Transformasi visual gaya Ghibli berhasil diselesaikan.
 –  *P R O M P T*
 
 “${userPrompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[GhibliArt Error]:", error?.message || error);
@@ -165,7 +171,10 @@ Transformasi visual gaya Ghibli berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.failMsg || errorMessage;
         } catch {}
       }

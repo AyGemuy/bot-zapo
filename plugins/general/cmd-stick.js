@@ -56,17 +56,16 @@ export default {
   description: "Pasang perintah pada stiker & kirim stiker langsung dari menu list (Full DB)",
   category: "Tools",
   example: "Reply stiker dengan .addcmd .menu | .delcmd | .listcmd",
-  before: async (msg, {
-    sock,
-    ctx,
-    cmd,
-    isOwner,
-    isROwner,
-    isPremium
-  }) => {
+  before: async (msg, { sock, ctx, cmd, isOwner, isROwner, isPremium }) => {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return false;
-      const userTypedText = (typeof ctx.text === "string" && ctx.text.trim() || typeof ctx.body === "string" && ctx.body.trim() || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userTypedText = (
+        (typeof ctx.text === "string" && ctx.text.trim()) ||
+        (typeof ctx.body === "string" && ctx.body.trim()) ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (userTypedText.length > 0) {
         return false;
       }
@@ -100,8 +99,13 @@ export default {
       } else if (typeof prefixConfig === "string" && boundCommand.startsWith(prefixConfig)) {
         matchedPrefix = prefixConfig;
       }
-      const cleanCommand = matchedPrefix ? boundCommand.slice(matchedPrefix.length).trim() : boundCommand;
-      const parts = cleanCommand.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replace(/^["']|["']$/g, "")) || [];
+      const cleanCommand = matchedPrefix
+        ? boundCommand.slice(matchedPrefix.length).trim()
+        : boundCommand;
+      const parts =
+        cleanCommand
+          .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
+          ?.map(p => p.replace(/^["']|["']$/g, "")) || [];
       const cmdName = (parts[0] || "").toLowerCase();
       const cmdArgs = parts.slice(1);
       const cmdQuery = cleanCommand.slice((parts[0] || "").length).trim();
@@ -110,7 +114,12 @@ export default {
         await ctx.reply(boundCommand);
         return true;
       }
-      const execFn = commandObj.execute || commandObj.run || commandObj.handler || commandObj.default || (typeof commandObj === "function" ? commandObj : null);
+      const execFn =
+        commandObj.execute ||
+        commandObj.run ||
+        commandObj.handler ||
+        commandObj.default ||
+        (typeof commandObj === "function" ? commandObj : null);
       if (!execFn || typeof execFn !== "function") return false;
       ctx.prefix = matchedPrefix;
       ctx.cmd = cmdName;
@@ -128,7 +137,9 @@ export default {
         const expirationTime = stickerCooldowns.get(userCdKey) + cdTime;
         if (now < expirationTime) {
           const timeLeft = ((expirationTime - now) / 1e3).toFixed(1);
-          await ctx.reply(`⏳ Harap tunggu *${timeLeft}s* sebelum memakai stiker perintah ini lagi.`);
+          await ctx.reply(
+            `⏳ Harap tunggu *${timeLeft}s* sebelum memakai stiker perintah ini lagi.`
+          );
           return true;
         }
       }
@@ -137,14 +148,21 @@ export default {
       const time = new Date().toLocaleTimeString("id-ID", {
         hour12: false
       });
-      const badge = ctx.isGroup ? chalk.bgHex("#0284C7").bold(" GRP ") : chalk.bgHex("#7C3AED").bold(" PVT ");
+      const badge = ctx.isGroup
+        ? chalk.bgHex("#0284C7").bold(" GRP ")
+        : chalk.bgHex("#7C3AED").bold(" PVT ");
       const stickerBadge = chalk.bgHex("#10B981").bold(" [STICKER-CMD] ");
       const userName = ctx.pushname || ctx.pushName || "Unknown";
-      const userTag = chalk.hex("#F59E0B")(userName) + chalk.hex("#64748B")(` (${ctx.senderNumber})`);
+      const userTag =
+        chalk.hex("#F59E0B")(userName) + chalk.hex("#64748B")(` (${ctx.senderNumber})`);
       const groupSubject = ctx.groupMetadata?.subject || "Group";
-      const locationTag = ctx.isGroup ? chalk.hex("#38BDF8")(`[${groupSubject}]`) : chalk.hex("#A855F7")("[Private Chat]");
+      const locationTag = ctx.isGroup
+        ? chalk.hex("#38BDF8")(`[${groupSubject}]`)
+        : chalk.hex("#A855F7")("[Private Chat]");
       const cmdFormatted = chalk.hex("#10B981").bold(`${matchedPrefix}${cmdName}`);
-      console.log(`${chalk.hex("#475569")(`[${time}]`)} ${badge}${stickerBadge} ${chalk.hex("#EF4444")("⚡")} ${cmdFormatted} ${chalk.hex("#64748B")("from")} ${userTag} ${chalk.hex("#64748B")("in")} ${locationTag}`);
+      console.log(
+        `${chalk.hex("#475569")(`[${time}]`)} ${badge}${stickerBadge} ${chalk.hex("#EF4444")("⚡")} ${cmdFormatted} ${chalk.hex("#64748B")("from")} ${userTag} ${chalk.hex("#64748B")("in")} ${locationTag}`
+      );
       const msgs = app.config?.msg || {};
       const userData = app.db?.user?.[userPhoneJid] || {};
       if (commandObj.owner && !isOwner) {
@@ -174,7 +192,10 @@ export default {
       if (commandObj.limit && !isOwner && !isPremium) {
         const userLimit = userData?.limit ?? 0;
         if (userLimit <= 0) {
-          await ctx.reply(msgs.limit || "❌ *Limit kamu sudah habis!*\n\n📌 Limit reset setiap hari pukul 00.00 WIB.");
+          await ctx.reply(
+            msgs.limit ||
+              "❌ *Limit kamu sudah habis!*\n\n📌 Limit reset setiap hari pukul 00.00 WIB."
+          );
           return true;
         }
         userData.limit = userLimit - 1;
@@ -206,7 +227,9 @@ export default {
       return true;
     } catch (err) {
       console.error(chalk.red("[STICKER CMD DIRECT EXEC ERROR]:"), err);
-      await ctx.reply(`⚠️ Terjadi kesalahan saat menjalankan perintah stiker:\n\`\`\`${err?.message || err}\`\`\``);
+      await ctx.reply(
+        `⚠️ Terjadi kesalahan saat menjalankan perintah stiker:\n\`\`\`${err?.message || err}\`\`\``
+      );
       return true;
     }
   },
@@ -220,18 +243,25 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Sticker Command`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (rawQuery.startsWith("--get")) {
-        const targetHash = rawQuery.replace(/^--get\s*/i, "").trim().toLowerCase();
+        const targetHash = rawQuery
+          .replace(/^--get\s*/i, "")
+          .trim()
+          .toLowerCase();
         const item = app.db.stickerCmd[targetHash];
         if (!item) {
           return ctx.reply("❌ Stiker tidak ditemukan di database.");
         }
         if (item.data) {
           const stickerBuf = Buffer.from(item.data, "base64");
-          return await sock.sendMessage(ctx.chat, {
-            sticker: stickerBuf
-          }, {
-            quoted: msg
-          });
+          return await sock.sendMessage(
+            ctx.chat,
+            {
+              sticker: stickerBuf
+            },
+            {
+              quoted: msg
+            }
+          );
         } else {
           return ctx.reply(`–  *S T I C K E R  C M D*
 
@@ -258,17 +288,22 @@ Belum ada stiker yang dipasangi perintah di dalam database.
         if (page > totalPages) page = totalPages;
         const startIndex = (page - 1) * perPage;
         const currentItems = entries.slice(startIndex, startIndex + perPage);
-        const currentItemsText = currentItems.map(([hashKey, item], i) => {
-          const globalIndex = startIndex + i + 1;
-          const isLast = i === currentItems.length - 1;
-          const branch = isLast ? "└" : "│";
-          const modeTag = item.noPrefix ? "(No-Prefix)" : "(Prefix)";
-          return `${branch}  ◦  *${globalIndex}.* ${item.command} ${modeTag}`;
-        }).join("\n");
+        const currentItemsText = currentItems
+          .map(([hashKey, item], i) => {
+            const globalIndex = startIndex + i + 1;
+            const isLast = i === currentItems.length - 1;
+            const branch = isLast ? "└" : "│";
+            const modeTag = item.noPrefix ? "(No-Prefix)" : "(Prefix)";
+            return `${branch}  ◦  *${globalIndex}.* ${item.command} ${modeTag}`;
+          })
+          .join("\n");
         const rows = currentItems.map(([hashKey, item], idx) => {
           const globalIndex = startIndex + idx + 1;
-          const uNum = item.creatorNumber || item.creator?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
-          const uName = item.creatorName || (typeof ctx.getName === "function" ? ctx.getName(item.creator) : "User");
+          const uNum =
+            item.creatorNumber || item.creator?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
+          const uName =
+            item.creatorName ||
+            (typeof ctx.getName === "function" ? ctx.getName(item.creator) : "User");
           const modeTag = item.noPrefix ? "[NO-PREFIX]" : "[PREFIX]";
           return {
             header: `Stiker #${globalIndex} ${modeTag}`,
@@ -277,17 +312,21 @@ Belum ada stiker yang dipasangi perintah di dalam database.
             id: `${prefix}stickercmd --get ${hashKey}`
           };
         });
-        const sections = [{
-          title: `📦 DAFTAR STIKER (Hal ${page}/${totalPages})`,
-          rows: rows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `🖼️ AMBIL STIKER (Hal ${page}/${totalPages})`,
-            sections: sections
-          })
-        }];
+        const sections = [
+          {
+            title: `📦 DAFTAR STIKER (Hal ${page}/${totalPages})`,
+            rows: rows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `🖼️ AMBIL STIKER (Hal ${page}/${totalPages})`,
+              sections: sections
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -341,14 +380,20 @@ Pilih stiker dari menu di bawah untuk mengirim stiker fisiknya ke chat.`;
       }
       if (alias === "delcmd" || alias === "deletecmd" || rawQuery.startsWith("--del")) {
         let foundHash = null;
-        let targetText = rawQuery.replace(/^--del\s*/i, "").trim().toLowerCase();
+        let targetText = rawQuery
+          .replace(/^--del\s*/i, "")
+          .trim()
+          .toLowerCase();
         if (ctx.quoted) {
           const qSha = ctx.quoted.msg?.fileSha256 || ctx.quoted.media?.fileSha256;
           const shaHex = getSha256Hex(qSha);
           if (shaHex && app.db.stickerCmd[shaHex]) {
             foundHash = shaHex;
           }
-          if (!foundHash && (ctx.quoted.mediaType === "sticker" || /webp/i.test(ctx.quoted.mimetype || ""))) {
+          if (
+            !foundHash &&
+            (ctx.quoted.mediaType === "sticker" || /webp/i.test(ctx.quoted.mimetype || ""))
+          ) {
             try {
               let buf = null;
               if (typeof ctx.quoted.download === "function") {
@@ -367,7 +412,11 @@ Pilih stiker dari menu di bawah untuk mengirim stiker fisiknya ke chat.`;
           const cleanTarget = targetText.replace(/^[!./#]/, "");
           const matchEntry = Object.entries(app.db.stickerCmd).find(([, v]) => {
             const cmdClean = v.command.toLowerCase().replace(/^[!./#]/, "");
-            return v.command.toLowerCase() === targetText || v.command.toLowerCase() === `${prefix}${targetText}` || cmdClean === cleanTarget;
+            return (
+              v.command.toLowerCase() === targetText ||
+              v.command.toLowerCase() === `${prefix}${targetText}` ||
+              cmdClean === cleanTarget
+            );
           });
           if (matchEntry) foundHash = matchEntry[0];
         }
@@ -407,10 +456,15 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
 │  ◦  *No Prefix* : reply stiker + ${prefix}addcmd ping
 └  ◦  *Example* : reply stiker + ${prefix}addcmd .menu`);
         }
-        const isSticker = ctx.quoted?.mediaType === "sticker" || /webp/i.test(ctx.quoted?.mimetype || "") || Boolean(ctx.quoted?.msg?.fileSha256);
+        const isSticker =
+          ctx.quoted?.mediaType === "sticker" ||
+          /webp/i.test(ctx.quoted?.mimetype || "") ||
+          Boolean(ctx.quoted?.msg?.fileSha256);
         if (!ctx.quoted || !isSticker) {
           if (typeof ctx.react === "function") await ctx.react("⚠️");
-          return ctx.reply("⚠️ Silakan balas (reply) stiker yang ingin dijadikan trigger perintah.");
+          return ctx.reply(
+            "⚠️ Silakan balas (reply) stiker yang ingin dijadikan trigger perintah."
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("⏳");
         let stickerBuffer = null;
@@ -428,15 +482,22 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
           return ctx.reply("❌ Gagal mengenali identitas stiker.");
         }
         const isUpdate = Boolean(app.db.stickerCmd[sha256Hex]);
-        const creatorNumber = ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
-        const creatorName = ctx.pushname || ctx.pushName || (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
+        const creatorNumber =
+          ctx.senderNumber || ctx.sender?.split("@")[0]?.replace(/\D/g, "") || "Unknown";
+        const creatorName =
+          ctx.pushname ||
+          ctx.pushName ||
+          (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
         const startsWithPrefix = /^[!./#]/.test(commandToBind);
         const finalNoPrefix = isForcedNoPrefix || !startsWithPrefix;
         app.db.stickerCmd[sha256Hex] = {
           command: commandToBind,
           noPrefix: finalNoPrefix,
           hash: sha256Hex,
-          data: stickerBuffer && Buffer.isBuffer(stickerBuffer) ? stickerBuffer.toString("base64") : app.db.stickerCmd[sha256Hex]?.data || null,
+          data:
+            stickerBuffer && Buffer.isBuffer(stickerBuffer)
+              ? stickerBuffer.toString("base64")
+              : app.db.stickerCmd[sha256Hex]?.data || null,
           creator: ctx.sender,
           creatorName: creatorName,
           creatorNumber: creatorNumber,
@@ -456,19 +517,22 @@ Perintah stiker ${statusText}.
 └  ◦  *Status* : Active
 
 Kirim stiker ini di chat untuk mengeksekusi perintah.`;
-        const successButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📦 Cek Daftar Stiker",
-            id: `${prefix}listcmd`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🗑️ Hapus Command Ini",
-            id: `${prefix}delcmd ${commandToBind}`
-          })
-        }];
+        const successButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📦 Cek Daftar Stiker",
+              id: `${prefix}listcmd`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🗑️ Hapus Command Ini",
+              id: `${prefix}delcmd ${commandToBind}`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(successBody, botFooter, successButtons, {
             jid: ctx.id,
@@ -490,13 +554,15 @@ Panduan integrasi stiker WhatsApp menjadi pemicu perintah bot.
 └  ◦  *List* : ${prefix}listcmd
 
 Gunakan tombol di bawah untuk melihat daftar stiker terdaftar.`;
-      const helperButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📦 Daftar Stiker Command",
-          id: `${prefix}listcmd`
-        })
-      }];
+      const helperButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📦 Daftar Stiker Command",
+            id: `${prefix}listcmd`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         return await ctx.sendCta(helperBody, botFooter, helperButtons, {
           jid: ctx.id,

@@ -1,17 +1,9 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  writeExifImg
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  webpToPNG
-} from "../../lib/media.js";
+import { upload } from "../../lib/upload.js";
+import { writeExifImg } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { webpToPNG } from "../../lib/media.js";
 const BASE_API = app.config?.api?.wudysoft || "";
 const PRIMARY_API = `${BASE_API}/api/maker/memegen/v1`;
 
@@ -32,7 +24,11 @@ function encodeMemegen(text = "") {
     ">": "~g",
     '"': "''"
   };
-  return text.trim().split("").map(c => map[c] || c).join("");
+  return text
+    .trim()
+    .split("")
+    .map(c => map[c] || c)
+    .join("");
 }
 
 function parseFlags(rawStr) {
@@ -47,7 +43,9 @@ function parseFlags(rawStr) {
     }
     rest[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     rest: rest,
     cleanText: cleanText
@@ -71,10 +69,7 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        rest,
-        cleanText
-      } = parseFlags(rawText);
+      const { rest, cleanText } = parseFlags(rawText);
       let topText = "";
       let bottomText = "";
       if (cleanText.includes("|")) {
@@ -86,8 +81,17 @@ export default {
       }
       if (rest.top) topText = String(rest.top).trim();
       if (rest.bottom) bottomText = String(rest.bottom).trim();
-      const customPack = rest.pack || rest.packname || (rest.wm ? String(rest.wm).split("|")[0] : "") || app.config?.name || "Wudysoft Bot";
-      const customAuthor = rest.author || (rest.wm ? String(rest.wm).split("|")[1] : "") || app.config?.author?.name || "Wudysoft";
+      const customPack =
+        rest.pack ||
+        rest.packname ||
+        (rest.wm ? String(rest.wm).split("|")[0] : "") ||
+        app.config?.name ||
+        "Wudysoft Bot";
+      const customAuthor =
+        rest.author ||
+        (rest.wm ? String(rest.wm).split("|")[1] : "") ||
+        app.config?.author?.name ||
+        "Wudysoft";
       let imageUrl = rest.link || rest.url || rest.image || "";
       if (!imageUrl && !isMedia && !topText && !bottomText) {
         return ctx.reply(`–  *S M E M E*
@@ -126,7 +130,11 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
           }
         }
         const uploadRes = await upload(buffer);
-        const uploadedUrl = uploadRes?.url || uploadRes?.result || uploadRes?.data?.url || (typeof uploadRes === "string" ? uploadRes : null);
+        const uploadedUrl =
+          uploadRes?.url ||
+          uploadRes?.result ||
+          uploadRes?.data?.url ||
+          (typeof uploadRes === "string" ? uploadRes : null);
         if (!uploadedUrl) {
           await ctx.react("❌");
           return ctx.reply(`❌ Gagal mengunggah media: ${uploadRes?.message || "Upload error"}`);
@@ -141,19 +149,23 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
       const safeTop = topText ? topText : " ";
       const safeBottom = bottomText ? bottomText : " ";
       try {
-        const res = await axios.post(PRIMARY_API, {
-          action: "generate",
-          link: imageUrl,
-          top: safeTop,
-          bottom: safeBottom
-        }, {
-          responseType: "arraybuffer",
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0"
+        const res = await axios.post(
+          PRIMARY_API,
+          {
+            action: "generate",
+            link: imageUrl,
+            top: safeTop,
+            bottom: safeBottom
           },
-          timeout: 3e4
-        });
+          {
+            responseType: "arraybuffer",
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0"
+            },
+            timeout: 3e4
+          }
+        );
         imageBuffer = Buffer.from(res.data);
       } catch (apiErr) {
         console.warn("[SMEME Primary API Gagal, beralih ke Fallback memegen.link]");
@@ -176,11 +188,15 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
         categories: ["🤣"]
       };
       const stickerBuffer = await writeExifImg(imageBuffer, exif, false);
-      await sock.sendMessage(ctx.id, {
-        sticker: stickerBuffer
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          sticker: stickerBuffer
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[SMEME ERROR]:", error);

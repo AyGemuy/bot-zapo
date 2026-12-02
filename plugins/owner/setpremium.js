@@ -1,11 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  makeJid,
-  ensureUser
-} from "../../core/tools.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { makeJid, ensureUser } from "../../core/tools.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 
 function parseDuration(durationStr = "") {
@@ -16,7 +11,9 @@ function parseDuration(durationStr = "") {
       label: "Permanen (Selamanya)"
     };
   }
-  const match = d.match(/^(\d+)\s*(j|jam|h|hari|d|day|days|m|minggu|w|week|weeks|b|bulan|mon|month|months)$/i);
+  const match = d.match(
+    /^(\d+)\s*(j|jam|h|hari|d|day|days|m|minggu|w|week|weeks|b|bulan|mon|month|months)$/i
+  );
   if (!match) return null;
   const num = parseInt(match[1], 10);
   const unit = match[2].toLowerCase();
@@ -52,11 +49,13 @@ function parseDuration(durationStr = "") {
 
 function formatDate(timestamp) {
   if (timestamp === Number.MAX_SAFE_INTEGER || !timestamp) return "Permanen";
-  return new Date(timestamp).toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    dateStyle: "full",
-    timeStyle: "short"
-  }) + " WIB";
+  return (
+    new Date(timestamp).toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "full",
+      timeStyle: "short"
+    }) + " WIB"
+  );
 }
 
 function parseFlags(input = "") {
@@ -73,7 +72,10 @@ function parseFlags(input = "") {
     if (["list", "l", "menu"].includes(key)) key = "list";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -104,7 +106,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["setpremium", "addprem", "delprem", "premiumset", "setprem", "prem"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["setpremium", "addprem", "delprem", "premiumset", "setprem", "prem"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -112,16 +118,18 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Premium Subscription Manager`;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
-      let targetNumber = flags.user || (freeTokens[0] && /\d{5,}/.test(freeTokens[0]) ? freeTokens[0] : null);
+      let targetNumber =
+        flags.user || (freeTokens[0] && /\d{5,}/.test(freeTokens[0]) ? freeTokens[0] : null);
       if (!targetNumber && ctx.quoted?.sender) {
         targetNumber = ctx.quoted.sender.replace(/\D/g, "");
       }
-      let durationInput = flags.duration || (freeTokens[1] && !["add", "min", "del", "remove"].includes(freeTokens[1].toLowerCase()) ? freeTokens[1] : null);
+      let durationInput =
+        flags.duration ||
+        (freeTokens[1] && !["add", "min", "del", "remove"].includes(freeTokens[1].toLowerCase())
+          ? freeTokens[1]
+          : null);
       if (!durationInput && freeTokens[0] && !/\d{5,}/.test(freeTokens[0])) {
         durationInput = freeTokens[0];
       }
@@ -155,52 +163,74 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
       }
       const cleanNum = String(targetNumber).replace(/\D/g, "");
       if (!cleanNum || cleanNum.length < 5) {
-        return ctx.reply("❌ Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx).");
+        return ctx.reply(
+          "❌ Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."
+        );
       }
-      const targetJid = typeof makeJid === "function" ? makeJid(cleanNum) : `${cleanNum}@s.whatsapp.net`;
+      const targetJid =
+        typeof makeJid === "function" ? makeJid(cleanNum) : `${cleanNum}@s.whatsapp.net`;
       if (typeof ensureUser === "function") {
         ensureUser(targetJid, cleanNum);
       }
       if (!durationInput && actionInput !== "remove") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const userDb = app.db?.user?.[targetJid] || {};
-        const isPrem = Boolean(userDb.premium?.status && (userDb.premium.expiredAt > Date.now() || userDb.premium.expiredAt === Number.MAX_SAFE_INTEGER));
+        const isPrem = Boolean(
+          userDb.premium?.status &&
+          (userDb.premium.expiredAt > Date.now() ||
+            userDb.premium.expiredAt === Number.MAX_SAFE_INTEGER)
+        );
         const currentExp = isPrem ? formatDate(userDb.premium.expiredAt) : "Tidak Aktif";
-        const listSections = [{
-          title: "⚡ PAKET DURASI CEPAT",
-          rows: [{
-            title: "⏱️ 1 Hari Trial",
-            id: `${prefix}setprem -u ${cleanNum} -d 1hari -a add`,
-            description: "Aktifkan akses premium selama 24 jam"
-          }, {
-            title: "📅 7 Hari (1 Minggu)",
-            id: `${prefix}setprem -u ${cleanNum} -d 7hari -a add`,
-            description: "Aktifkan akses premium selama 7 hari"
-          }, {
-            title: "🌟 30 Hari (1 Bulan)",
-            id: `${prefix}setprem -u ${cleanNum} -d 30hari -a add`,
-            description: "Aktifkan akses premium selama 30 hari penuh"
-          }, {
-            title: "👑 Akses Permanen",
-            id: `${prefix}setprem -u ${cleanNum} -d permanen -a add`,
-            description: "Akses premium tanpa batas waktu (Forever)"
-          }]
-        }, {
-          title: "🗑️ MANAJEMEN AKSES",
-          rows: [{
-            title: "❌ Cabut Status Premium",
-            id: `${prefix}setprem -u ${cleanNum} -a remove`,
-            description: "Nonaktifkan status premium nomor ini sekarang"
-          }]
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🌟 PILIH DURASI PREMIUM",
-            sections: listSections
-          })
-        }];
-        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const listSections = [
+          {
+            title: "⚡ PAKET DURASI CEPAT",
+            rows: [
+              {
+                title: "⏱️ 1 Hari Trial",
+                id: `${prefix}setprem -u ${cleanNum} -d 1hari -a add`,
+                description: "Aktifkan akses premium selama 24 jam"
+              },
+              {
+                title: "📅 7 Hari (1 Minggu)",
+                id: `${prefix}setprem -u ${cleanNum} -d 7hari -a add`,
+                description: "Aktifkan akses premium selama 7 hari"
+              },
+              {
+                title: "🌟 30 Hari (1 Bulan)",
+                id: `${prefix}setprem -u ${cleanNum} -d 30hari -a add`,
+                description: "Aktifkan akses premium selama 30 hari penuh"
+              },
+              {
+                title: "👑 Akses Permanen",
+                id: `${prefix}setprem -u ${cleanNum} -d permanen -a add`,
+                description: "Akses premium tanpa batas waktu (Forever)"
+              }
+            ]
+          },
+          {
+            title: "🗑️ MANAJEMEN AKSES",
+            rows: [
+              {
+                title: "❌ Cabut Status Premium",
+                id: `${prefix}setprem -u ${cleanNum} -a remove`,
+                description: "Nonaktifkan status premium nomor ini sekarang"
+              }
+            ]
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🌟 PILIH DURASI PREMIUM",
+              sections: listSections
+            })
+          }
+        ];
+        const bannerMedia =
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const bodyText = `–  *S E T  P R E M I U M*
 
 ┌  ◦  *Target* : @${cleanNum}
@@ -261,12 +291,16 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
 └  ◦  *Akses* : Premium Dicabut
 
 Akses fitur premium pada pengguna tersebut telah resmi dinonaktifkan.`;
-        await sock.sendMessage(ctx.id, {
-          text: removeText,
-          mentions: [targetJid]
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: removeText,
+            mentions: [targetJid]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
@@ -283,7 +317,8 @@ Format durasi *"${durationInput}"* tidak valid.
       if (parsed.ms === Number.MAX_SAFE_INTEGER) {
         userPremium.expiredAt = Number.MAX_SAFE_INTEGER;
       } else {
-        const baseTime = userPremium.status && userPremium.expiredAt > now ? userPremium.expiredAt : now;
+        const baseTime =
+          userPremium.status && userPremium.expiredAt > now ? userPremium.expiredAt : now;
         userPremium.expiredAt = baseTime + parsed.ms;
       }
       userPremium.status = true;
@@ -298,12 +333,16 @@ Format durasi *"${durationInput}"* tidak valid.
 └  ◦  *Expired* : ${formatDate(userPremium.expiredAt)}
 
 Pengguna di atas telah berhasil diberikan akses penuh ke seluruh fitur premium bot.`;
-      await sock.sendMessage(ctx.id, {
-        text: successText,
-        mentions: [targetJid]
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          text: successText,
+          mentions: [targetJid]
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       console.error("[SetPremium Error]:", e?.message || e);

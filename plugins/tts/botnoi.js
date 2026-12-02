@@ -10,7 +10,8 @@ const CONFIG = {
   DEFAULT_SPEAKER_NAME: "Ava V2",
   DEFAULT_LANG: "th",
   TIMEOUT: 90000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 6
 };
 
@@ -44,7 +45,8 @@ function saveDB() {
 function parseFlags(rawStr = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(rawStr)) !== null) {
@@ -61,7 +63,10 @@ function parseFlags(rawStr = "") {
       if (["set", "setvoice"].includes(key)) key = "setvoice";
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -72,7 +77,9 @@ function parseFlags(rawStr = "") {
       flags[key] = val;
     }
 
-    const cleanText = rawStr.replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "").trim();
+    const cleanText = rawStr
+      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
+      .trim();
     return { flags, cleanText };
   } catch (err) {
     console.error("[TTSv62 parseFlags Error]:", err?.message || err);
@@ -82,19 +89,25 @@ function parseFlags(rawStr = "") {
 
 async function requestBotnoiAPI(action, payload = {}) {
   try {
-    const { data } = await axios.post(CONFIG.API_URL, {
-      action: action,
-      ...payload
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const { data } = await axios.post(
+      CONFIG.API_URL,
+      {
+        action: action,
+        ...payload
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
 
     if (!data?.status) {
-      throw new Error(data?.error || data?.result?.error || "Gagal memproses permintaan suara ke Botnoi API.");
+      throw new Error(
+        data?.error || data?.result?.error || "Gagal memproses permintaan suara ke Botnoi API."
+      );
     }
     return data;
   } catch (err) {
@@ -112,11 +125,15 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
       } catch (_) {}
     }
 
-    await sock.sendMessage(targetJid, {
-      audio: { url: audioUrl },
-      mimetype: "audio/mp4",
-      ptt: true
-    }, { quoted: quotedMsg });
+    await sock.sendMessage(
+      targetJid,
+      {
+        audio: { url: audioUrl },
+        mimetype: "audio/mp4",
+        ptt: true
+      },
+      { quoted: quotedMsg }
+    );
   } catch (err) {
     console.error("[TTSv62 sendAudioResponse Error]:", err?.message || err);
     throw err;
@@ -137,7 +154,8 @@ export default {
     const botFooter = `${botName} • Botnoi Voice v62`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
 
     try {
       initDB(senderId, ctx.pushName);
@@ -154,11 +172,13 @@ export default {
           delete app.db.botnoi[senderId];
           saveDB();
         }
-        return ctx.reply(`– *B O T N O I  V O I C E  v 6 2*\n\n` +
-          `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
-          `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_SPEAKER_NAME} (ID: ${CONFIG.DEFAULT_SPEAKER_ID})\n` +
-          `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv62 --list\` untuk melihat karakter suara lain.\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *B O T N O I  V O I C E  v 6 2*\n\n` +
+            `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_SPEAKER_NAME} (ID: ${CONFIG.DEFAULT_SPEAKER_ID})\n` +
+            `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv62 --list\` untuk melihat karakter suara lain.\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 2. Info Status Suara Aktif
@@ -168,15 +188,18 @@ export default {
         const activeLang = userSession.lang || CONFIG.DEFAULT_LANG;
         const activeSpeed = userSession.speed || 1;
 
-        return ctx.reply(`– *B O T N O I  I N F O*\n\n` +
-          `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
-          `│ ◦ *Model Suara* : ${activeName}\n` +
-          `│ ◦ *Speaker ID* : \`${activeId}\`\n` +
-          `│ ◦ *Language* : ${activeLang.toUpperCase()}\n` +
-          `│ ◦ *Kecepatan* : ${activeSpeed}x\n` +
-          `└ ◦ *Poin Akun* : ${userSession.points ?? "Auto-renew"}\n\n` +
-          `_Ketik \`${prefix}ttsv62 <teks>\` untuk mulai berbicara._\n\n` +
-          `${botFooter}`, { mentions: [senderId] });
+        return ctx.reply(
+          `– *B O T N O I  I N F O*\n\n` +
+            `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Model Suara* : ${activeName}\n` +
+            `│ ◦ *Speaker ID* : \`${activeId}\`\n` +
+            `│ ◦ *Language* : ${activeLang.toUpperCase()}\n` +
+            `│ ◦ *Kecepatan* : ${activeSpeed}x\n` +
+            `└ ◦ *Poin Akun* : ${userSession.points ?? "Auto-renew"}\n\n` +
+            `_Ketik \`${prefix}ttsv62 <teks>\` untuk mulai berbicara._\n\n` +
+            `${botFooter}`,
+          { mentions: [senderId] }
+        );
       }
 
       // 3. Simpan Speaker Default Pengguna
@@ -190,18 +213,31 @@ export default {
         saveDB();
 
         await ctx.react("✅");
-        return ctx.reply(`– *B O T N O I  P R E S E T*\n\n` +
-          `┌ ◦ *Karakter* : ${speakerName}\n` +
-          `│ ◦ *Speaker ID* : \`${speakerId}\`\n` +
-          `└ ◦ *Status* : Berhasil disimpan sebagai suara aktif Anda.\n\n` +
-          `_Ketik \`${prefix}ttsv62 <teks>\` untuk berbicara dengan suara ini._\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *B O T N O I  P R E S E T*\n\n` +
+            `┌ ◦ *Karakter* : ${speakerName}\n` +
+            `│ ◦ *Speaker ID* : \`${speakerId}\`\n` +
+            `└ ◦ *Status* : Berhasil disimpan sebagai suara aktif Anda.\n\n` +
+            `_Ketik \`${prefix}ttsv62 <teks>\` untuk berbicara dengan suara ini._\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 4. Daftar & Pencarian Suara (Search & List)
-      if (flags.list || flags.search || rawText.startsWith("--list") || rawText.startsWith("--search") || flags.page) {
+      if (
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        rawText.startsWith("--search") ||
+        flags.page
+      ) {
         await ctx.react("🔍");
-        const searchQuery = typeof flags.search === "string" ? flags.search : (typeof flags.list === "string" ? flags.list : cleanText);
+        const searchQuery =
+          typeof flags.search === "string"
+            ? flags.search
+            : typeof flags.list === "string"
+              ? flags.list
+              : cleanText;
         const selectedLang = flags.lang || userSession.lang || "th";
 
         const voiceData = await requestBotnoiAPI("voice_list", {
@@ -220,18 +256,26 @@ export default {
         const speakers = voiceData?.result?.speakers || [];
         if (!speakers.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan karakter suara untuk kata kunci "${searchQuery || selectedLang}".`);
+          return ctx.reply(
+            `❌ Tidak ditemukan karakter suara untuk kata kunci "${searchQuery || selectedLang}".`
+          );
         }
 
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(speakers.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = speakers.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = speakers.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
 
         const rows = pageItems.map((sp, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
           const sName = (sp.eng_name || sp.thai_name || `Speaker ${sp.speaker_id}`).slice(0, 24);
           const gender = sp.eng_gender || sp.gender || "Voice";
-          const styles = Array.isArray(sp.eng_speech_style) && sp.eng_speech_style.length ? sp.eng_speech_style.join(", ") : (sp.eng_age_style || "Normal");
+          const styles =
+            Array.isArray(sp.eng_speech_style) && sp.eng_speech_style.length
+              ? sp.eng_speech_style.join(", ")
+              : sp.eng_age_style || "Normal";
 
           return {
             title: `${globalIdx}. ${sName}`,
@@ -240,16 +284,20 @@ export default {
           };
         });
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH KARAKTER SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH KARAKTER SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const baseCmd = `${prefix}ttsv62 ${searchQuery && searchQuery !== "true" ? `--search "${searchQuery}"` : "--list"}`;
         if (page > 1) {
@@ -271,7 +319,8 @@ export default {
           });
         }
 
-        const bodyList = `– *B O T N O I  V O I C E  L I B R A R Y*\n\n` +
+        const bodyList =
+          `– *B O T N O I  V O I C E  L I B R A R Y*\n\n` +
           `┌ ◦ *Kategori* : ${voiceData?.result?.category || "v2"}\n` +
           `│ ◦ *Total Model* : ${speakers.length} Karakter\n` +
           `│ ◦ *Halaman* : ${page} dari ${totalPages}\n` +
@@ -301,7 +350,8 @@ export default {
         const activeId = userSession.speaker_id || CONFIG.DEFAULT_SPEAKER_ID;
         const activeName = userSession.speaker_name || CONFIG.DEFAULT_SPEAKER_NAME;
 
-        const guideText = `– *B O T N O I  V O I C E  v 6 2*\n\n` +
+        const guideText =
+          `– *B O T N O I  V O I C E  v 6 2*\n\n` +
           `┌ ◦ *Suara Aktif* : ${activeName} (ID: ${activeId})\n` +
           `└ ◦ *Engine* : Botnoi Neural Audio\n\n` +
           `– *P E R I N T A H  U T A M A*\n\n` +
@@ -322,7 +372,7 @@ export default {
       await ctx.react("⏳");
 
       const speakerIdToUse = flags.speaker || userSession.speaker_id || CONFIG.DEFAULT_SPEAKER_ID;
-      const speedToUse = flags.speed ? Number(flags.speed) : (userSession.speed || 1);
+      const speedToUse = flags.speed ? Number(flags.speed) : userSession.speed || 1;
       const langToUse = flags.lang || userSession.lang || CONFIG.DEFAULT_LANG;
 
       const ttsData = await requestBotnoiAPI("create", {
@@ -348,7 +398,6 @@ export default {
 
       await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
       await ctx.react("🎙️");
-
     } catch (error) {
       console.error("[TTSv62 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");

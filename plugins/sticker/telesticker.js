@@ -1,30 +1,20 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid,
-  getWebpUrl
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid, getWebpUrl } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/telegram/v1`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 50
 };
 const teleCache = new Map();
 async function sendSmartStickerPack(sock, jid, packData, options = {}) {
-  const {
-    quoted
-  } = options;
+  const { quoted } = options;
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
@@ -33,11 +23,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      stickerPack: packData
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        stickerPack: packData
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   if (typeof stickerPack === "function") {
     try {
@@ -55,11 +49,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
-    await sock.sendMessage(jid, {
-      sticker: item.data
-    }, {
-      quoted: i === 0 ? quoted : undefined
-    });
+    await sock.sendMessage(
+      jid,
+      {
+        sticker: item.data
+      },
+      {
+        quoted: i === 0 ? quoted : undefined
+      }
+    );
     if (i < packData.stickers.length - 1) {
       await new Promise(r => setTimeout(r, 600));
     }
@@ -85,7 +83,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -97,7 +98,9 @@ function parseFlags(input = "") {
   }
   const cleanPrompt = input.replace(flagRegex, "").trim();
   if (!flags.url) {
-    const teleMatch = cleanPrompt.match(/https?:\/\/t\.me\/addstickers\/[^\s]+/i) || cleanPrompt.match(/t\.me\/addstickers\/[^\s]+/i);
+    const teleMatch =
+      cleanPrompt.match(/https?:\/\/t\.me\/addstickers\/[^\s]+/i) ||
+      cleanPrompt.match(/t\.me\/addstickers\/[^\s]+/i);
     if (teleMatch) {
       flags.url = teleMatch[0].startsWith("http") ? teleMatch[0] : `https://${teleMatch[0]}`;
     } else if (cleanPrompt.startsWith("http")) {
@@ -140,14 +143,19 @@ export default {
   description: "Download stiker Telegram langsung jadi WhatsApp Sticker Pack",
   category: "Sticker",
   limit: true,
-  example: "telesticker -u https://t.me/addstickers/MrCat atau telesticker <url> --all atau telesticker <url> -i 1",
+  example:
+    "telesticker -u https://t.me/addstickers/MrCat atau telesticker <url> --all atau telesticker <url> -i 1",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["telesticker", "telestik", "telegramsticker", "tgsticker"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["telesticker", "telestik", "telegramsticker", "tgsticker"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -157,11 +165,11 @@ export default {
       const authorName = app.config?.author?.name || "Telegram Downloader";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags
-      } = parseFlags(rawText);
-      const targetUrl = flags.url || ctx.quoted?.text?.match(/https?:\/\/t\.me\/addstickers\/[^\s]+/i)?.[0];
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags } = parseFlags(rawText);
+      const targetUrl =
+        flags.url || ctx.quoted?.text?.match(/https?:\/\/t\.me\/addstickers\/[^\s]+/i)?.[0];
       if (!targetUrl) {
         return ctx.reply(`–  *T E L E S T I C K E R*
 
@@ -189,17 +197,19 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           item = userCached.results[targetIndex];
           setName = item.set_name || userCached.setName || "Telegram Pack";
         } else {
-          const {
-            data
-          } = await axios.post(CONFIG.API_URL, {
-            query: targetUrl,
-            index: flags.index
-          }, {
-            headers: {
-              "Content-Type": "application/json"
+          const { data } = await axios.post(
+            CONFIG.API_URL,
+            {
+              query: targetUrl,
+              index: flags.index
             },
-            timeout: CONFIG.API_TIMEOUT
-          });
+            {
+              headers: {
+                "Content-Type": "application/json"
+              },
+              timeout: CONFIG.API_TIMEOUT
+            }
+          );
           const stickerResults = data?.result || [];
           if (!stickerResults.length) {
             await ctx.react("❌");
@@ -216,11 +226,15 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           categories: [item.emoji || "🤖"]
         };
         const sticker = await buildStickerBuffer(buffer, exif);
-        await sock.sendMessage(ctx.id, {
-          sticker: sticker
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: sticker
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       if (flags.all) {
@@ -234,13 +248,11 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           const bodyPayload = {
             query: targetUrl,
             all: true,
-            ...flags.limit && {
+            ...(flags.limit && {
               limit: limit
-            }
+            })
           };
-          const {
-            data
-          } = await axios.post(CONFIG.API_URL, bodyPayload, {
+          const { data } = await axios.post(CONFIG.API_URL, bodyPayload, {
             headers: {
               "Content-Type": "application/json"
             },
@@ -253,7 +265,9 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           return ctx.reply("❌ Gagal memuat stiker dari pack Telegram tersebut.");
         }
         const setName = stickerResults[0]?.set_name || "Telegram Pack";
-        const processLimit = flags.limit ? Math.min(stickerResults.length, flags.limit) : stickerResults.length;
+        const processLimit = flags.limit
+          ? Math.min(stickerResults.length, flags.limit)
+          : stickerResults.length;
         const downloadedStickers = [];
         for (let i = 0; i < processLimit; i++) {
           try {
@@ -281,14 +295,19 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
         await ctx.reply(`–  *P R O C E S S I N G*
 
 Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Sticker Pack WhatsApp...`);
-        await sendSmartStickerPack(sock, ctx.id, {
-          name: setName,
-          publisher: authorName,
-          stickers: downloadedStickers,
-          cover: downloadedStickers[0]?.data
-        }, {
-          quoted: quotedMsg
-        });
+        await sendSmartStickerPack(
+          sock,
+          ctx.id,
+          {
+            name: setName,
+            publisher: authorName,
+            stickers: downloadedStickers,
+            cover: downloadedStickers[0]?.data
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       let stickerResults = [];
@@ -298,17 +317,19 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
         stickerResults = userCached.results;
         totalStickers = userCached.total || stickerResults.length;
       } else {
-        const {
-          data
-        } = await axios.post(CONFIG.API_URL, {
-          query: targetUrl,
-          all: true
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data } = await axios.post(
+          CONFIG.API_URL,
+          {
+            query: targetUrl,
+            all: true
           },
-          timeout: CONFIG.API_TIMEOUT
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: CONFIG.API_TIMEOUT
+          }
+        );
         stickerResults = data?.result || [];
         totalStickers = data.total || stickerResults.length;
         if (teleCache.size > 50) teleCache.clear();
@@ -325,7 +346,9 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
       }
       const topItem = stickerResults[0];
       const setName = topItem.set_name || "Telegram Pack";
-      const teleUrl = targetUrl.startsWith("http") ? targetUrl : `https://t.me/addstickers/${setName}`;
+      const teleUrl = targetUrl.startsWith("http")
+        ? targetUrl
+        : `https://t.me/addstickers/${setName}`;
       const itemsPerPage = 10;
       const totalPages = Math.ceil(totalStickers / itemsPerPage) || 1;
       let page = Number(flags.page) || 1;
@@ -333,11 +356,13 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
       if (page > totalPages) page = totalPages;
       const startIndex = (page - 1) * itemsPerPage;
       const currentPageItems = stickerResults.slice(startIndex, startIndex + itemsPerPage);
-      const actionRows = [{
-        title: `📦 Unduh Full Pack (${totalStickers} Stiker)`,
-        id: `${prefix}telesticker -u "${teleUrl}" --all`,
-        description: `Kirim seluruh stiker sebagai paket WhatsApp resmi`
-      }];
+      const actionRows = [
+        {
+          title: `📦 Unduh Full Pack (${totalStickers} Stiker)`,
+          id: `${prefix}telesticker -u "${teleUrl}" --all`,
+          description: `Kirim seluruh stiker sebagai paket WhatsApp resmi`
+        }
+      ];
       const stickerRows = currentPageItems.map((stk, i) => {
         const emoji = stk.emoji || "✨";
         const realIndex = startIndex + i + 1;
@@ -347,14 +372,21 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
           description: `Resolusi: ${stk.width}x${stk.height}`
         };
       });
-      const listSections = [{
-        title: "⚡ OPSI CEPAT",
-        rows: actionRows
-      }, {
-        title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
-        rows: stickerRows
-      }];
-      const stickerType = topItem.is_animated ? "Animasi (.tgs)" : topItem.is_video ? "Video" : "Statis";
+      const listSections = [
+        {
+          title: "⚡ OPSI CEPAT",
+          rows: actionRows
+        },
+        {
+          title: `🖼️ PILIH SATUAN (Hal ${page}/${totalPages})`,
+          rows: stickerRows
+        }
+      ];
+      const stickerType = topItem.is_animated
+        ? "Animasi (.tgs)"
+        : topItem.is_video
+          ? "Video"
+          : "Statis";
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut adalah rincian paket stiker Telegram yang ditemukan.
@@ -367,13 +399,15 @@ Berikut adalah rincian paket stiker Telegram yang ditemukan.
 └  ◦  *Page* : ${page} / ${totalPages}
 
 Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 DAFTAR & PILIHAN STIKER",
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 DAFTAR & PILIHAN STIKER",
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -419,14 +453,18 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -435,7 +473,10 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

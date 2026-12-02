@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/fun/vlipsy`;
 
 function parseFlags(input = "") {
@@ -20,7 +18,10 @@ function parseFlags(input = "") {
     if (["page", "p"].includes(lowerKey)) key = "page";
     if (["limit", "l"].includes(lowerKey)) key = "limit";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -55,58 +56,85 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["vlipsy", "vlips", "memeclip", "shortmeme", "videomeme"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["vlipsy", "vlips", "memeclip", "shortmeme", "videomeme"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt,
-        urlFromPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt, urlFromPrompt } = parseFlags(rawText);
       const clipUrl = flags.url || urlFromPrompt;
       const categoryName = flags.category || null;
-      const searchKeyword = flags.search || (!clipUrl && !categoryName && cleanPrompt ? cleanPrompt : null);
+      const searchKeyword =
+        flags.search || (!clipUrl && !categoryName && cleanPrompt ? cleanPrompt : null);
       const page = Number(flags.page) || 1;
       const limit = Number(flags.limit) || 20;
       if (clipUrl) {
         await ctx.react("⏳");
-        const {
-          data
-        } = await axios.post(API_URL, {
-          action: "detail",
-          url: clipUrl
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        const { data } = await axios.post(
+          API_URL,
+          {
+            action: "detail",
+            url: clipUrl
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            timeout: 3e4
+          }
+        );
         const clipDetail = data?.result;
-        const videoUrl = clipDetail?.content_url || clipDetail?.contentUrl || clipDetail?.video_sources?.[0]?.src;
+        const videoUrl =
+          clipDetail?.content_url || clipDetail?.contentUrl || clipDetail?.video_sources?.[0]?.src;
         if (!videoUrl) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengambil file video dari tautan tersebut.");
         }
-        const captionText = `🎬 *VLIPSY MEME CLIP*\n\n` + `• *Judul:* ${clipDetail.headline || clipDetail.title || "Vlipsy Clip"}\n` + `• *Durasi:* ${clipDetail.duration || "-"} detik\n` + `• *Sumber:* ${clipDetail.about?.name || clipDetail.from || "-"}\n` + `• *Transkrip:* _"${clipDetail.transcript || "-"}"_\n\n` + `📝 *Deskripsi:*\n_${clipDetail.description || "Tidak ada deskripsi."}_`;
-        await sock.sendMessage(ctx.id, {
-          video: {
-            url: videoUrl
+        const captionText =
+          `🎬 *VLIPSY MEME CLIP*\n\n` +
+          `• *Judul:* ${clipDetail.headline || clipDetail.title || "Vlipsy Clip"}\n` +
+          `• *Durasi:* ${clipDetail.duration || "-"} detik\n` +
+          `• *Sumber:* ${clipDetail.about?.name || clipDetail.from || "-"}\n` +
+          `• *Transkrip:* _"${clipDetail.transcript || "-"}"_\n\n` +
+          `📝 *Deskripsi:*\n_${clipDetail.description || "Tidak ada deskripsi."}_`;
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: videoUrl
+            },
+            caption: captionText,
+            mimetype: "video/mp4"
           },
-          caption: captionText,
-          mimetype: "video/mp4"
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       if (!rawText && !searchKeyword && !categoryName) {
-        return ctx.reply(`🎬 *VLIPSY MEME CLIPS & SHORT VIDEOS*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari klip meme: \`${prefix}vlipsy spongebob\`\n` + `  👉 Unduh klip spesifik: \`${prefix}vlipsy --url https://vlipsy.com/clips/...\`\n\n` + `• *Jelajahi Kategori / Trending (CTA UI):*\n` + `  👉 \`${prefix}vlipsy --category memes\` atau \`${prefix}vlipsy\`\n\n` + `• *Opsi Flag Kustomisasi:*\n` + `  • \`--search <query>\` (Cari berdasarkan kata kunci)\n` + `  • \`--category <nama>\` (Cari berdasarkan tipe kategori)\n` + `  • \`--url <link>\` (Unduh langsung video dari URL Vlipsy)\n` + `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)\n` + `  • \`--limit <jumlah>\` (Batas jumlah hasil, default: \`20\`)`);
+        return ctx.reply(
+          `🎬 *VLIPSY MEME CLIPS & SHORT VIDEOS*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari klip meme: \`${prefix}vlipsy spongebob\`\n` +
+            `  👉 Unduh klip spesifik: \`${prefix}vlipsy --url https://vlipsy.com/clips/...\`\n\n` +
+            `• *Jelajahi Kategori / Trending (CTA UI):*\n` +
+            `  👉 \`${prefix}vlipsy --category memes\` atau \`${prefix}vlipsy\`\n\n` +
+            `• *Opsi Flag Kustomisasi:*\n` +
+            `  • \`--search <query>\` (Cari berdasarkan kata kunci)\n` +
+            `  • \`--category <nama>\` (Cari berdasarkan tipe kategori)\n` +
+            `  • \`--url <link>\` (Unduh langsung video dari URL Vlipsy)\n` +
+            `  • \`--page <nomor>\` (Navigasi halaman, default: \`1\`)\n` +
+            `  • \`--limit <jumlah>\` (Batas jumlah hasil, default: \`20\`)`
+        );
       }
       await ctx.react("⏳");
       const postPayload = {
@@ -121,9 +149,7 @@ export default {
       } else {
         postPayload.action = "home";
       }
-      const {
-        data
-      } = await axios.post(API_URL, postPayload, {
+      const { data } = await axios.post(API_URL, postPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -134,7 +160,9 @@ export default {
       const categoryList = data?.result?.categories || [];
       if (!clipList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan klip video untuk: *"${searchKeyword || categoryName || "Home"}"*`);
+        return ctx.reply(
+          `❌ Tidak ditemukan klip video untuk: *"${searchKeyword || categoryName || "Home"}"*`
+        );
       }
       const itemsPerPage = 10;
       const totalItems = clipList.length;
@@ -145,16 +173,26 @@ export default {
       const startIndex = (activePage - 1) * itemsPerPage;
       const currentPageItems = clipList.slice(startIndex, startIndex + itemsPerPage);
       const topClip = clipList[0];
-      const previewThumb = topClip.thumbnail || app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const previewThumb =
+        topClip.thumbnail ||
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const clipRows = currentPageItems.map(c => ({
         title: c.title.slice(0, 24),
         description: `Durasi: ${c.duration || 0}s • Klik untuk unduh`,
         id: `${prefix}vlipsy --url ${c.url}`
       }));
-      const sections = [{
-        title: categoryName ? `🎬 KATEGORI: ${categoryName.toUpperCase()} (Hal ${activePage}/${totalPages})` : searchKeyword ? `🔍 HASIL PENCARIAN (Hal ${activePage}/${totalPages})` : `🔥 TRENDING MEME CLIPS (Hal ${activePage}/${totalPages})`,
-        rows: clipRows
-      }];
+      const sections = [
+        {
+          title: categoryName
+            ? `🎬 KATEGORI: ${categoryName.toUpperCase()} (Hal ${activePage}/${totalPages})`
+            : searchKeyword
+              ? `🔍 HASIL PENCARIAN (Hal ${activePage}/${totalPages})`
+              : `🔥 TRENDING MEME CLIPS (Hal ${activePage}/${totalPages})`,
+          rows: clipRows
+        }
+      ];
       if (categoryList.length > 0) {
         const catRows = categoryList.slice(0, 5).map(cat => ({
           title: `📁 ${cat.name}`.slice(0, 24),
@@ -166,12 +204,18 @@ export default {
           rows: catRows
         });
       }
-      const buttons = [{
-        name: "single_select",
-        title: `🎬 Pilih Video Meme (${currentPageItems.length})`,
-        sections: sections
-      }];
-      const baseCmd = categoryName ? `${prefix}vlipsy --category "${categoryName}"` : searchKeyword ? `${prefix}vlipsy --search "${searchKeyword}"` : `${prefix}vlipsy`;
+      const buttons = [
+        {
+          name: "single_select",
+          title: `🎬 Pilih Video Meme (${currentPageItems.length})`,
+          sections: sections
+        }
+      ];
+      const baseCmd = categoryName
+        ? `${prefix}vlipsy --category "${categoryName}"`
+        : searchKeyword
+          ? `${prefix}vlipsy --search "${searchKeyword}"`
+          : `${prefix}vlipsy`;
       if (activePage > 1) {
         buttons.push({
           name: "quick_reply",
@@ -186,8 +230,16 @@ export default {
           id: `${baseCmd} --page ${activePage + 1}`
         });
       }
-      const headerTitle = categoryName ? `Kategori: ${categoryName.toUpperCase()}` : searchKeyword ? `Search: ${searchKeyword}` : "Trending Clips";
-      const bodyText = `🎬 *VLIPSY MEME CLIPS LIST*\n\n` + `• *Filter:* ${headerTitle}\n` + `• *Total Ditemukan:* ${totalItems} Klip (Halaman ${activePage}/${totalPages})\n\n` + `_Klik tombol di bawah untuk memilih dan mengunduh video meme!_`;
+      const headerTitle = categoryName
+        ? `Kategori: ${categoryName.toUpperCase()}`
+        : searchKeyword
+          ? `Search: ${searchKeyword}`
+          : "Trending Clips";
+      const bodyText =
+        `🎬 *VLIPSY MEME CLIPS LIST*\n\n` +
+        `• *Filter:* ${headerTitle}\n` +
+        `• *Total Ditemukan:* ${totalItems} Klip (Halaman ${activePage}/${totalPages})\n\n` +
+        `_Klik tombol di bawah untuk memilih dan mengunduh video meme!_`;
       const footerText = `${botName} • Vlipsy Meme Clips`;
       const options = {
         image: previewThumb,
@@ -227,7 +279,10 @@ export default {
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

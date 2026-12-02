@@ -1,18 +1,15 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v53`,
   DEFAULT_VOICE: "ja-JP-NanamiNeural",
   DEFAULT_LANG: "ja-JP",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -47,7 +44,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -65,7 +64,12 @@ async function requestToolversal(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -76,10 +80,12 @@ async function requestToolversal(payload, senderId) {
 export default {
   name: "toolversal",
   aliases: ["ttsv53", "tts53", "animetts", "tooltts"],
-  description: "Text-to-Speech AI Toolversal (Anime & Multi-Language TTS v53) dengan Sesi & Full DB.",
+  description:
+    "Text-to-Speech AI Toolversal (Anime & Multi-Language TTS v53) dengan Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "toolversal --list\ntoolversal Konnichiwa minna-san\ntoolversal --lang ja-JP --voice ja-JP-NanamiNeural\ntoolversal --reset",
+  example:
+    "toolversal --list\ntoolversal Konnichiwa minna-san\ntoolversal --lang ja-JP --voice ja-JP-NanamiNeural\ntoolversal --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -87,30 +93,46 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.toolversal[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.toolversal[senderId]) {
           delete app.db.toolversal[senderId];
           saveDB();
         }
-        return ctx.reply(`– *T O O L V E R S A L  T T S*\n\n` + `┌ ◦ *Status* : Sesi model suara anime berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` + `└ ◦ *Action* : Ketik ${prefix}toolversal --list untuk memilih karakter baru.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *T O O L V E R S A L  T T S*\n\n` +
+            `┌ ◦ *Status* : Sesi model suara anime berhasil direset\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE}\n` +
+            `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}toolversal --list untuk memilih karakter baru.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentVoice = userSession?.voice || CONFIG.DEFAULT_VOICE;
         const currentLang = userSession?.lang || CONFIG.DEFAULT_LANG;
         const currentRate = userSession?.rate || 1;
         const currentPitch = userSession?.pitch || 1;
-        return ctx.reply(`– *S T A T U S  T O O L V E R S A L*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Model Voice* : ${currentVoice}\n` + `│ ◦ *Display Name* : ${userSession?.name || currentVoice}\n` + `│ ◦ *Language* : ${currentLang}\n` + `│ ◦ *Speed Rate* : ${currentRate}x\n` + `└ ◦ *Pitch* : ${currentPitch}x\n\n` + `_Ketik ${prefix}toolversal <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S  T O O L V E R S A L*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Model Voice* : ${currentVoice}\n` +
+            `│ ◦ *Display Name* : ${userSession?.name || currentVoice}\n` +
+            `│ ◦ *Language* : ${currentLang}\n` +
+            `│ ◦ *Speed Rate* : ${currentRate}x\n` +
+            `└ ◦ *Pitch* : ${currentPitch}x\n\n` +
+            `_Ketik ${prefix}toolversal <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const voiceName = String(flags.setvoice).trim();
@@ -127,21 +149,45 @@ export default {
         app.db.toolversal[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *T O O L V E R S A L  T T S*\n\n` + `┌ ◦ *Model Voice* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `│ ◦ *Speed Rate* : ${newSession.rate}x\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}toolversal <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *T O O L V E R S A L  T T S*\n\n` +
+            `┌ ◦ *Model Voice* : ${newSession.name}\n` +
+            `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` +
+            `│ ◦ *Language* : ${newSession.lang}\n` +
+            `│ ◦ *Speed Rate* : ${newSession.rate}x\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}toolversal <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         const targetLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
-        const data = await requestToolversal({
-          action: "voice_list",
-          lang: targetLang
-        }, senderId);
+        const data = await requestToolversal(
+          {
+            action: "voice_list",
+            lang: targetLang
+          },
+          senderId
+        );
         const result = data?.result || {};
         const allVoices = Array.isArray(result?.voices) ? result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat daftar speaker\n` + `└ ◦ *Language* : "${targetLang}" tidak memiliki model suara aktif.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat daftar speaker\n` +
+              `└ ◦ *Language* : "${targetLang}" tidak memiliki model suara aktif.\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -155,11 +201,19 @@ export default {
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Model suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}" untuk bahasa [${targetLang}]\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Model suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}" untuk bahasa [${targetLang}]\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const voiceRows = pageItems.map(v => {
           const vName = v.display_name || v.local_name || v.name;
           const genderType = v.gender ? `${v.gender} • ` : "";
@@ -173,16 +227,20 @@ export default {
         let baseCmd = `${prefix}toolversal --lang "${targetLang}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL: ${targetLang} (Hal ${page}/${totalPages})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL: ${targetLang} (Hal ${page}/${totalPages})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -201,7 +259,13 @@ export default {
             })
           });
         }
-        const bodyText = `– *T O O L V E R S A L  -  V O I C E S*\n\n` + `┌ ◦ *Language* : ${targetLang}\n` + `│ ◦ *Total Model* : ${matchedVoices.length}\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : Toolversal Anime TTS (v53)\n\n` + `_Pilih karakter suara dari menu di bawah atau gunakan navigasi halaman:_`;
+        const bodyText =
+          `– *T O O L V E R S A L  -  V O I C E S*\n\n` +
+          `┌ ◦ *Language* : ${targetLang}\n` +
+          `│ ◦ *Total Model* : ${matchedVoices.length}\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : Toolversal Anime TTS (v53)\n\n` +
+          `_Pilih karakter suara dari menu di bawah atau gunakan navigasi halaman:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -232,11 +296,29 @@ export default {
       const pitchVal = flags.pitch ? parseFloat(flags.pitch) : userSession?.pitch || 1;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *T O O L V E R S A L  T T S*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` + `│ ◦ *Active Lang* : ${selectedLang}\n` + `└ ◦ *Engine* : Anime Text-to-Speech (v53)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Speak* : ${prefix}toolversal <teks>\n` + `│ ◦ *List Suara* : ${prefix}toolversal --list\n` + `│ ◦ *Pilih Bahasa* : ${prefix}toolversal --lang ja-JP --list\n` + `│ ◦ *Search* : ${prefix}toolversal --search <nama>\n` + `└ ◦ *Custom* : ${prefix}toolversal <teks> --voice ${selectedVoice} --rate 1.1\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}toolversal Konnichiwa, watashi wa anime character desu!\n\n` + `${footer}`;
+        const helpText =
+          `– *T O O L V E R S A L  T T S*\n\n` +
+          `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice}\n` +
+          `│ ◦ *Active Lang* : ${selectedLang}\n` +
+          `└ ◦ *Engine* : Anime Text-to-Speech (v53)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Speak* : ${prefix}toolversal <teks>\n` +
+          `│ ◦ *List Suara* : ${prefix}toolversal --list\n` +
+          `│ ◦ *Pilih Bahasa* : ${prefix}toolversal --lang ja-JP --list\n` +
+          `│ ◦ *Search* : ${prefix}toolversal --search <nama>\n` +
+          `└ ◦ *Custom* : ${prefix}toolversal <teks> --voice ${selectedVoice} --rate 1.1\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}toolversal Konnichiwa, watashi wa anime character desu!\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 800) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas (800 karakter).\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas (800 karakter).\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -272,14 +354,24 @@ export default {
         app.db.toolversal[senderId].updatedAt = Date.now();
       }
       saveDB();
-      const audioSource = audioUrl && audioUrl.startsWith("http") ? audioUrl : Buffer.from(audioBase64, "base64");
+      const audioSource =
+        audioUrl && audioUrl.startsWith("http") ? audioUrl : Buffer.from(audioBase64, "base64");
       await sendPTT(sock, targetJid, audioSource, quotedMsg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[Toolversal TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan internal saat memproses suara.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "toolversal"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan internal saat memproses suara.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "toolversal"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

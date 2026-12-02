@@ -1,11 +1,6 @@
 import * as Wa from "../../core/wa/index.js";
-import {
-  decodeJid
-} from "../../core/serialize.js";
-const {
-  proto,
-  generateWAMessageFromContent
-} = Wa;
+import { decodeJid } from "../../core/serialize.js";
+const { proto, generateWAMessageFromContent } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
   name: "toviewonce",
@@ -34,7 +29,9 @@ export default {
         };
       }
       if (!innerMessage) {
-        return ctx.reply("❌ Reply pesan yang ingin dijadikan View Once, atau ketik: `.tovo <teks>`!");
+        return ctx.reply(
+          "❌ Reply pesan yang ingin dijadikan View Once, atau ketik: `.tovo <teks>`!"
+        );
       }
       await ctx.react("⏳");
       const viewOnceContent = proto.Message.fromObject({

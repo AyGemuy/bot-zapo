@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "imagetoimageai",
@@ -16,7 +13,8 @@ export default {
   description: "Generate / Transformasi Gambar AI via ImageToImageAI.",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: imagetoimageai a cute cat in the garden --ratio 16:9\n• Image-to-Image: Reply gambar dengan caption imagetoimageai add sunglasses",
+  example:
+    "• Text-to-Image: imagetoimageai a cute cat in the garden --ratio 16:9\n• Image-to-Image: Reply gambar dengan caption imagetoimageai add sunglasses",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -87,7 +85,9 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
             imageUrlInput = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
@@ -105,24 +105,32 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
         payload.image = imageUrlInput;
         payload.image_input = imageUrlInput;
       }
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/imagetoimageai`, payload, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
-        },
-        timeout: CONFIG.TIMEOUT
-      });
+      const { data } = await axios.post(
+        `${app.config?.api?.wudysoft}/api/ai/imagetoimageai`,
+        payload,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal me-render gambar dari server AI.");
       }
       const resObj = data.result;
-      const imageUrl = resObj.imageUrl || resObj.images?.[0] || resObj.taskResult?.resultJson?.resultUrls?.[0] || (typeof resObj === "string" ? resObj : null);
+      const imageUrl =
+        resObj.imageUrl ||
+        resObj.images?.[0] ||
+        resObj.taskResult?.resultJson?.resultUrls?.[0] ||
+        (typeof resObj === "string" ? resObj : null);
       if (!imageUrl) {
         throw new Error("Gambar tidak ditemukan pada respon API.");
       }
-      const sceneType = String(resObj.scene || (imageUrlInput ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)"));
+      const sceneType = String(
+        resObj.scene || (imageUrlInput ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)")
+      );
       const costTime = resObj.taskResult?.costTime ? `${resObj.taskResult.costTime}s` : "-";
       const returnedState = String(resObj.state || data.state || "");
       const usedModel = String(resObj.model || model || "Default");
@@ -142,15 +150,18 @@ Proses olah visual berhasil diselesaikan.
       const buttons = [];
       if (returnedState && returnedState !== "-") {
         const nextCommand = `${prefix}imagetoimageai <tulis_prompt_edit_lanjutan> --state ${returnedState}`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "📋 Salin Lanjutan Edit",
-          copy_code: nextCommand
-        }, {
-          name: "cta_copy",
-          display_text: "🔑 Salin State Token",
-          copy_code: returnedState
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "📋 Salin Lanjutan Edit",
+            copy_code: nextCommand
+          },
+          {
+            name: "cta_copy",
+            display_text: "🔑 Salin State Token",
+            copy_code: returnedState
+          }
+        );
       }
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -160,20 +171,28 @@ Proses olah visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: imageUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: imageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[ImageToImageAI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada ImageToImageAI: ${errMsg}`);
     }
   }

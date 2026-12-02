@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
@@ -15,7 +13,8 @@ const CONFIG = {
   },
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 const fontCache = new Map();
 
@@ -37,7 +36,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -74,13 +76,7 @@ async function fetchBuffer(url) {
   });
   return Buffer.from(res.data);
 }
-async function callFontApi({
-  version = "v2",
-  action = "search",
-  query = "",
-  url = "",
-  page = 1
-}) {
+async function callFontApi({ version = "v2", action = "search", query = "", url = "", page = 1 }) {
   const endpoint = CONFIG.ENDPOINTS[version] || CONFIG.ENDPOINTS.v2;
   const headers = {
     "Content-Type": "application/json",
@@ -101,14 +97,17 @@ async function callFontApi({
       };
       break;
     case "v4":
-      payload = action === "detail" ? {
-        action: "detail",
-        url: url
-      } : {
-        action: "search",
-        q: query,
-        page: page
-      };
+      payload =
+        action === "detail"
+          ? {
+              action: "detail",
+              url: url
+            }
+          : {
+              action: "search",
+              q: query,
+              page: page
+            };
       break;
     case "v6":
       payload = {
@@ -150,15 +149,19 @@ async function callFontApi({
     title: item.title || item.name || item.font_name || "No Title",
     author: item.author || item.designer || "-",
     link: item.link || item.detailUrl || item.authorLink || null,
-    download_url: item.download || item.downloadUrl || item.downloadLink || item.download_url || null,
+    download_url:
+      item.download || item.downloadUrl || item.downloadLink || item.download_url || null,
     preview_image: item.previewImage || item.preview_image || item.image || item.imageUrl || null,
-    categories: Array.isArray(item.categories) ? item.categories.join(", ") : item.categories || item.theme || "-"
+    categories: Array.isArray(item.categories)
+      ? item.categories.join(", ")
+      : item.categories || item.theme || "-"
   }));
   return {
     raw: resData,
     version: version,
     items: items,
-    detail: !Array.isArray(resData) && typeof resData === "object" ? resData?.result || resData : null
+    detail:
+      !Array.isArray(resData) && typeof resData === "object" ? resData?.result || resData : null
   };
 }
 export default {
@@ -167,71 +170,105 @@ export default {
   description: "Cari & download font gratis (.zip/.ttf) dengan pilihan engine versi interaktif",
   category: "Search",
   limit: true,
-  example: "font arial\nfont bebas -v v1\nfont vintage -v v3\nfont -u https://www.dafont.com/bebas-neue.font",
+  example:
+    "font arial\nfont bebas -v v1\nfont vintage -v v3\nfont -u https://www.dafont.com/bebas-neue.font",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["font", "fontsearch", "dafont", "freefonts", "8font", "downloadfont", "fontdl"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["font", "fontsearch", "dafont", "freefonts", "8font", "downloadfont", "fontdl"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const targetQuery = cleanPrompt || flags.url;
       if (!targetQuery && flags.index === undefined) {
-        const helpText = `– *F O N T*\n\n` + `┌ ◦ *Usage* : ${prefix}font <query / url>\n` + `│ ◦ *Version* : ${prefix}font <query> -v <v1-v7>\n` + `└ ◦ *Function* : Mencari & mengunduh font gratis (.zip/.ttf)\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}font arial\n` + `│ ◦ *By Engine* : ${prefix}font bebas -v v1\n` + `│ ◦ *By Index* : ${prefix}font arial -v v2 -i 1\n` + `└ ◦ *By URL* : ${prefix}font -u https://www.dafont.com/bebas-neue.font\n\n` + `${footer}`;
+        const helpText =
+          `– *F O N T*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}font <query / url>\n` +
+          `│ ◦ *Version* : ${prefix}font <query> -v <v1-v7>\n` +
+          `└ ◦ *Function* : Mencari & mengunduh font gratis (.zip/.ttf)\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Search* : ${prefix}font arial\n` +
+          `│ ◦ *By Engine* : ${prefix}font bebas -v v1\n` +
+          `│ ◦ *By Index* : ${prefix}font arial -v v2 -i 1\n` +
+          `└ ◦ *By URL* : ${prefix}font -u https://www.dafont.com/bebas-neue.font\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       const selectedVer = resolveVersion(flags.version);
-      if (!selectedVer && !flags.url && !targetQuery.startsWith("http") && flags.index === undefined) {
-        const versionRows = [{
-          title: "Dafont Original (v1)",
-          id: `${prefix}font "${targetQuery}" -v v1`,
-          description: "Engine resmi Dafont.com (Original Engine)"
-        }, {
-          title: "Dafont Unified (v2) [Rekomendasi]",
-          id: `${prefix}font "${targetQuery}" -v v2`,
-          description: "Engine Dafont.com v2 terintegrasi & stabil"
-        }, {
-          title: "1001Fonts Engine (v3)",
-          id: `${prefix}font "${targetQuery}" -v v3`,
-          description: "Database lengkap dari 1001Fonts.com"
-        }, {
-          title: "8Font Engine (v4)",
-          id: `${prefix}font "${targetQuery}" -v v4`,
-          description: "Pencarian font dari 8Font.com"
-        }, {
-          title: "Font.download Engine (v6)",
-          id: `${prefix}font "${targetQuery}" -v v6`,
-          description: "Pencarian font modern dari Font.download"
-        }, {
-          title: "1001FreeFonts Engine (v7)",
-          id: `${prefix}font "${targetQuery}" -v v7`,
-          description: "Pencarian font gratis dari 1001FreeFonts.com"
-        }];
-        const listSections = [{
-          title: "PILIH ENGINE / VERSI API",
-          rows: versionRows
-        }];
+      if (
+        !selectedVer &&
+        !flags.url &&
+        !targetQuery.startsWith("http") &&
+        flags.index === undefined
+      ) {
+        const versionRows = [
+          {
+            title: "Dafont Original (v1)",
+            id: `${prefix}font "${targetQuery}" -v v1`,
+            description: "Engine resmi Dafont.com (Original Engine)"
+          },
+          {
+            title: "Dafont Unified (v2) [Rekomendasi]",
+            id: `${prefix}font "${targetQuery}" -v v2`,
+            description: "Engine Dafont.com v2 terintegrasi & stabil"
+          },
+          {
+            title: "1001Fonts Engine (v3)",
+            id: `${prefix}font "${targetQuery}" -v v3`,
+            description: "Database lengkap dari 1001Fonts.com"
+          },
+          {
+            title: "8Font Engine (v4)",
+            id: `${prefix}font "${targetQuery}" -v v4`,
+            description: "Pencarian font dari 8Font.com"
+          },
+          {
+            title: "Font.download Engine (v6)",
+            id: `${prefix}font "${targetQuery}" -v v6`,
+            description: "Pencarian font modern dari Font.download"
+          },
+          {
+            title: "1001FreeFonts Engine (v7)",
+            id: `${prefix}font "${targetQuery}" -v v7`,
+            description: "Pencarian font gratis dari 1001FreeFonts.com"
+          }
+        ];
+        const listSections = [
+          {
+            title: "PILIH ENGINE / VERSI API",
+            rows: versionRows
+          }
+        ];
         const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
-        const bodyText = `– *F O N T  -  E N G I N E*\n\n` + `┌ ◦ *Query* : ${targetQuery}\n` + `│ ◦ *Engines* : 6 Provider (v1 - v7)\n` + `└ ◦ *Action* : Pilih engine provider pada tombol di bawah\n\n` + `${footer}`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH ENGINE",
-            sections: listSections
-          })
-        }];
+        const bodyText =
+          `– *F O N T  -  E N G I N E*\n\n` +
+          `┌ ◦ *Query* : ${targetQuery}\n` +
+          `│ ◦ *Engines* : 6 Provider (v1 - v7)\n` +
+          `└ ◦ *Action* : Pilih engine provider pada tombol di bawah\n\n` +
+          `${footer}`;
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH ENGINE",
+              sections: listSections
+            })
+          }
+        ];
         const options = {
           image: bannerImage,
           params: {
@@ -251,14 +288,18 @@ export default {
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, `${botName} • Font Suite`, buttons, options);
         } else {
-          return await sock.sendMessage(ctx.id, {
-            image: {
-              url: bannerImage
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: bannerImage
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("⏳");
@@ -276,38 +317,65 @@ export default {
         const previewImg = fontInfo.preview_image || fontInfo.image;
         if (!downloadUrl && !fontInfo.title) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat data\n` + `└ ◦ *Info* : Tautan font tidak valid atau unduhan tidak tersedia.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat data\n` +
+              `└ ◦ *Info* : Tautan font tidak valid atau unduhan tidak tersedia.\n\n` +
+              `${footer}`
+          );
         }
-        const caption = `– *F O N T  -  D E T A I L*\n\n` + `┌ ◦ *Title* : ${fontTitle}\n` + `│ ◦ *Author* : ${fontInfo.author || fontInfo.designer || "-"}\n` + `│ ◦ *Theme* : ${fontInfo.theme || fontInfo.categories || "-"}\n` + `│ ◦ *Downloads* : ${fontInfo.total_downloads_formatted || fontInfo.total_downloads || fontInfo.dl_count || "-"}\n` + `│ ◦ *License* : ${fontInfo.license_note || fontInfo.note || "Free"}\n` + `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` + `${footer}`;
+        const caption =
+          `– *F O N T  -  D E T A I L*\n\n` +
+          `┌ ◦ *Title* : ${fontTitle}\n` +
+          `│ ◦ *Author* : ${fontInfo.author || fontInfo.designer || "-"}\n` +
+          `│ ◦ *Theme* : ${fontInfo.theme || fontInfo.categories || "-"}\n` +
+          `│ ◦ *Downloads* : ${fontInfo.total_downloads_formatted || fontInfo.total_downloads || fontInfo.dl_count || "-"}\n` +
+          `│ ◦ *License* : ${fontInfo.license_note || fontInfo.note || "Free"}\n` +
+          `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
+          `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: previewImg
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: previewImg
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption);
         }
         if (downloadUrl) {
           const zipBuffer = await fetchBuffer(downloadUrl);
           const fileName = `${fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
-          await sock.sendMessage(ctx.id, {
-            document: zipBuffer,
-            fileName: fileName,
-            mimetype: "application/zip",
-            caption: `– *F O N T* : *${fontTitle}* (.zip)`
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              document: zipBuffer,
+              fileName: fileName,
+              mimetype: "application/zip",
+              caption: `– *F O N T* : *${fontTitle}* (.zip)`
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return ctx.react("✅");
       }
       let searchData = null;
       const userCached = fontCache.get(senderId);
-      if (userCached && userCached.query === targetQuery && userCached.version === activeVer && userCached.page === (flags.page || 1) && userCached.items?.length) {
+      if (
+        userCached &&
+        userCached.query === targetQuery &&
+        userCached.version === activeVer &&
+        userCached.page === (flags.page || 1) &&
+        userCached.items?.length
+      ) {
         searchData = userCached;
       } else {
         const apiRes = await callFontApi({
@@ -318,7 +386,12 @@ export default {
         });
         if (!apiRes?.items?.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Font tidak ditemukan\n` + `└ ◦ *Query* : "${targetQuery}" [${activeVer.toUpperCase()}]\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Font tidak ditemukan\n` +
+              `└ ◦ *Query* : "${targetQuery}" [${activeVer.toUpperCase()}]\n\n` +
+              `${footer}`
+          );
         }
         searchData = {
           query: targetQuery,
@@ -335,7 +408,12 @@ export default {
         const selectedFont = fontList[targetIdx];
         if (!selectedFont) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Indeks font salah\n` + `└ ◦ *Index* : #${flags.index}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Indeks font salah\n` +
+              `└ ◦ *Index* : #${flags.index}\n\n` +
+              `${footer}`
+          );
         }
         let downloadUrl = selectedFont.download_url;
         let fontTitle = selectedFont.title;
@@ -353,31 +431,50 @@ export default {
         }
         if (!downloadUrl) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Unduhan tidak tersedia\n` + `└ ◦ *Font* : ${fontTitle}\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Unduhan tidak tersedia\n` +
+              `└ ◦ *Font* : ${fontTitle}\n\n` +
+              `${footer}`
+          );
         }
-        const infoText = `– *F O N T  -  D O W N L O A D*\n\n` + `┌ ◦ *Title* : ${fontTitle}\n` + `│ ◦ *Author* : ${selectedFont.author || "-"}\n` + `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` + `_Sedang mengirim berkas font (.zip)..._\n\n` + `${footer}`;
+        const infoText =
+          `– *F O N T  -  D O W N L O A D*\n\n` +
+          `┌ ◦ *Title* : ${fontTitle}\n` +
+          `│ ◦ *Author* : ${selectedFont.author || "-"}\n` +
+          `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
+          `_Sedang mengirim berkas font (.zip)..._\n\n` +
+          `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: previewImg
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: previewImg
+              },
+              caption: infoText
             },
-            caption: infoText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(infoText);
         }
         const fileBuffer = await fetchBuffer(downloadUrl);
         const cleanName = fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_");
-        await sock.sendMessage(ctx.id, {
-          document: fileBuffer,
-          fileName: `${cleanName}.zip`,
-          mimetype: "application/zip",
-          caption: `– *F O N T* : *${fontTitle}* (.zip)`
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            document: fileBuffer,
+            fileName: `${cleanName}.zip`,
+            mimetype: "application/zip",
+            caption: `– *F O N T* : *${fontTitle}* (.zip)`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const totalFonts = fontList.length;
@@ -387,19 +484,30 @@ export default {
         id: `${prefix}font "${targetQuery}" -v ${activeVer} -i ${i + 1}`,
         description: `By: ${f.author} • Kat: ${f.categories}`.slice(0, 60)
       }));
-      const listSections = [{
-        title: `HASIL PENCARIAN (${totalFonts} Font | Engine: ${activeVer.toUpperCase()})`,
-        rows: fontRows
-      }];
+      const listSections = [
+        {
+          title: `HASIL PENCARIAN (${totalFonts} Font | Engine: ${activeVer.toUpperCase()})`,
+          rows: fontRows
+        }
+      ];
       const bannerImage = fontList[0]?.preview_image || "https://files.catbox.moe/g2e6i5.jpg";
-      const bodyText = `– *F O N T  -  S E A R C H*\n\n` + `┌ ◦ *Query* : "${targetQuery}"\n` + `│ ◦ *Engine* : ${activeVer.toUpperCase()}\n` + `│ ◦ *Page* : ${currentPage}\n` + `└ ◦ *Total* : ${totalFonts} Font\n\n` + `_Pilih font pada menu di bawah untuk mengunduh berkas (.zip):_\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "PILIH & UNDUH FONT",
-          sections: listSections
-        })
-      }];
+      const bodyText =
+        `– *F O N T  -  S E A R C H*\n\n` +
+        `┌ ◦ *Query* : "${targetQuery}"\n` +
+        `│ ◦ *Engine* : ${activeVer.toUpperCase()}\n` +
+        `│ ◦ *Page* : ${currentPage}\n` +
+        `└ ◦ *Total* : ${totalFonts} Font\n\n` +
+        `_Pilih font pada menu di bawah untuk mengunduh berkas (.zip):_\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "PILIH & UNDUH FONT",
+            sections: listSections
+          })
+        }
+      ];
       if (currentPage > 1) {
         buttons.push({
           name: "quick_reply",
@@ -435,14 +543,18 @@ export default {
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, `${botName} • Font Downloader`, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -451,11 +563,19 @@ export default {
       let errorMessage = error?.message || "Terjadi kesalahan";
       if (error?.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errorMessage}\n` + `└ ◦ *Command* : ${ctx.command || "font"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errorMessage}\n` +
+          `└ ◦ *Command* : ${ctx.command || "font"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

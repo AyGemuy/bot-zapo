@@ -13,7 +13,7 @@ export default {
       const quoted = ctx.quoted;
       const deleteKey = {
         remoteJid: quoted.key?.remoteJid || ctx.id || ctx.from,
-        fromMe: quoted.key?.fromMe ?? (quoted.isMe ?? quoted.fromMe ?? false),
+        fromMe: quoted.key?.fromMe ?? quoted.isMe ?? quoted.fromMe ?? false,
         id: quoted.key?.id || quoted.id,
         participant: quoted.key?.participant || quoted.sender || quoted.participant
       };
@@ -21,9 +21,11 @@ export default {
         delete: deleteKey
       });
       if (msg?.key) {
-        await sock.sendMessage(ctx.id, {
-          delete: msg.key
-        }).catch(() => {});
+        await sock
+          .sendMessage(ctx.id, {
+            delete: msg.key
+          })
+          .catch(() => {});
       }
       await ctx.react("🗑️");
     } catch (error) {

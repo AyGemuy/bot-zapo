@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/xvideos`;
 
 function parseFlags(input = "") {
@@ -18,7 +16,10 @@ function parseFlags(input = "") {
     if (["search", "q", "find", "s", "query"].includes(lowerKey)) key = "search";
     if (["quality", "res", "qual"].includes(lowerKey)) key = "quality";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -47,17 +48,16 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["xvideos", "xv", "xvideodl", "xvideosearch"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["xvideos", "xv", "xvideodl", "xvideosearch"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const sendVideoResult = async detail => {
         const qualityPref = (flags.quality || "").toLowerCase();
         let videoUrl = detail.high || detail.low || detail.hls;
@@ -70,33 +70,52 @@ export default {
         const title = detail.title || "Xvideos Video";
         const duration = detail.duration || "N/A";
         const uploader = detail.uploader?.name || "Unknown";
-        const tags = Array.isArray(detail.tags) && detail.tags.length ? detail.tags.slice(0, 5).map(t => `#${t}`).join(" ") : "-";
+        const tags =
+          Array.isArray(detail.tags) && detail.tags.length
+            ? detail.tags
+                .slice(0, 5)
+                .map(t => `#${t}`)
+                .join(" ")
+            : "-";
         const image = detail.thumb || null;
-        const caption = `🔞 *XVIDEOS DOWNLOADER*\n\n` + `• *Judul:* ${title}\n` + `• *Uploader:* ${uploader}\n` + `• *Durasi:* ${duration}\n` + `• *Tags:* ${tags}\n\n` + `🔗 *Tautan:* ${flags.url || cleanPrompt}\n\n` + `_Mengirim video..._`;
+        const caption =
+          `🔞 *XVIDEOS DOWNLOADER*\n\n` +
+          `• *Judul:* ${title}\n` +
+          `• *Uploader:* ${uploader}\n` +
+          `• *Durasi:* ${duration}\n` +
+          `• *Tags:* ${tags}\n\n` +
+          `🔗 *Tautan:* ${flags.url || cleanPrompt}\n\n` +
+          `_Mengirim video..._`;
         try {
-          const {
-            data: videoBuffer
-          } = await axios.get(videoUrl, {
+          const { data: videoBuffer } = await axios.get(videoUrl, {
             responseType: "arraybuffer",
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(ctx.id, {
-            video: Buffer.from(videoBuffer),
-            caption: caption,
-            mimetype: "video/mp4"
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              video: Buffer.from(videoBuffer),
+              caption: caption,
+              mimetype: "video/mp4"
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           await ctx.react("✅");
           return;
         } catch (mediaErr) {
-          const fallbackText = caption + `\n⚠️ _Peringatan: Ruang penyimpanan disk server bot sedang penuh (ENOSPC). Video dapat diputar/diunduh langsung melalui tombol di bawah._`;
-          const buttons = [{
-            name: "cta_url",
-            display_text: "▶️ Tonton / Download Video",
-            url: videoUrl
-          }];
+          const fallbackText =
+            caption +
+            `\n⚠️ _Peringatan: Ruang penyimpanan disk server bot sedang penuh (ENOSPC). Video dapat diputar/diunduh langsung melalui tombol di bawah._`;
+          const buttons = [
+            {
+              name: "cta_url",
+              display_text: "▶️ Tonton / Download Video",
+              url: videoUrl
+            }
+          ];
           if (detail.high && detail.low) {
             buttons.push({
               name: "cta_url",
@@ -129,18 +148,20 @@ export default {
       const targetUrl = flags.url || (cleanPrompt.startsWith("http") ? cleanPrompt : null);
       if (targetUrl) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "detail",
-          url: targetUrl
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "detail",
+            url: targetUrl
           },
-          timeout: 4e4
-        });
-        if (!res || res.error || !res.high && !res.low && !res.hls) {
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: 4e4
+          }
+        );
+        if (!res || res.error || (!res.high && !res.low && !res.hls)) {
           await ctx.react("❌");
           return ctx.reply("❌ Gagal memuat data video XVideos. Pastikan tautan video valid.");
         }
@@ -148,20 +169,29 @@ export default {
       }
       const searchQuery = flags.search || cleanPrompt;
       if (!searchQuery) {
-        return ctx.reply(`🔞 *XVIDEOS SEARCH & DOWNLOADER*\n\n` + `• *Cara Penggunaan:*\n` + `  👉 Cari video: \`${prefix}xvideos cosplay\`\n` + `  👉 Unduh via URL: \`${prefix}xvideos --url https://www.xvideos.com/video...\`\n\n` + `• *Opsi Flags:*\n` + `  • \`--quality <high/low>\` (Pilihan resolusi unduh)`);
+        return ctx.reply(
+          `🔞 *XVIDEOS SEARCH & DOWNLOADER*\n\n` +
+            `• *Cara Penggunaan:*\n` +
+            `  👉 Cari video: \`${prefix}xvideos cosplay\`\n` +
+            `  👉 Unduh via URL: \`${prefix}xvideos --url https://www.xvideos.com/video...\`\n\n` +
+            `• *Opsi Flags:*\n` +
+            `  • \`--quality <high/low>\` (Pilihan resolusi unduh)`
+        );
       }
       await ctx.react("⏳");
-      const {
-        data: searchResults
-      } = await axios.post(API_URL, {
-        action: "search",
-        query: searchQuery
-      }, {
-        headers: {
-          "Content-Type": "application/json"
+      const { data: searchResults } = await axios.post(
+        API_URL,
+        {
+          action: "search",
+          query: searchQuery
         },
-        timeout: 4e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json"
+          },
+          timeout: 4e4
+        }
+      );
       const videoList = searchResults?.data || (Array.isArray(searchResults) ? searchResults : []);
       if (!videoList.length || videoList[0]?.error) {
         await ctx.react("❌");
@@ -176,19 +206,27 @@ export default {
           id: `${prefix}xvideos --url ${v.url}`
         };
       });
-      const sections = [{
-        title: `🔞 HASIL PENCARIAN XVIDEOS`,
-        rows: videoRows
-      }];
-      const bodyText = `🔞 *XVIDEOS SEARCH EXPLORER*\n\n` + `• *Kata Kunci:* "${searchQuery}"\n` + `• *Ditemukan:* ${videoList.length} Video\n\n` + `_Pilih video di bawah untuk langsung memutar atau mengunduh video!_`;
+      const sections = [
+        {
+          title: `🔞 HASIL PENCARIAN XVIDEOS`,
+          rows: videoRows
+        }
+      ];
+      const bodyText =
+        `🔞 *XVIDEOS SEARCH EXPLORER*\n\n` +
+        `• *Kata Kunci:* "${searchQuery}"\n` +
+        `• *Ditemukan:* ${videoList.length} Video\n\n` +
+        `_Pilih video di bawah untuk langsung memutar atau mengunduh video!_`;
       const footerText = `${botName} • XVideos Downloader`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🔞 Pilih Video (${videoRows.length})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🔞 Pilih Video (${videoRows.length})`,
+            sections: sections
+          })
+        }
+      ];
       const options = {
         image: firstThumbnail || undefined,
         params: {

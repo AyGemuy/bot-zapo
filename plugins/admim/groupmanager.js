@@ -1,32 +1,39 @@
 import { app } from "../../core/state.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "groupmanage",
   aliases: ["setgrup", "gset", "gadmin", "groupsecurity", "grup"],
   description: "Manajemen lanjutan grup WhatsApp & Meta AI Group berbasis zapo-js",
   category: "Group",
-  example: ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
+  example:
+    ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
       const replyWithContext = async (text, options = {}) => {
-        return await sock.sendMessage(ctx.id, {
-          text: text,
-          contextInfo: {
-            ...botContext,
-            ...options.contextInfo
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: text,
+            contextInfo: {
+              ...botContext,
+              ...options.contextInfo
+            },
+            ...options
           },
-          ...options
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       };
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
@@ -126,7 +133,9 @@ Grup Meta AI resmi berhasil dibuat!
           return replyWithContext("✅ Bot Meta AI resmi berhasil dimasukkan ke dalam grup ini!");
         } catch (err) {
           ctx.react?.("❌");
-          return replyWithContext(`❌ Gagal menambahkan Meta AI Bot: ${err?.message || "Fitur ini hanya didukung pada tipe grup AI"}`);
+          return replyWithContext(
+            `❌ Gagal menambahkan Meta AI Bot: ${err?.message || "Fitur ini hanya didukung pada tipe grup AI"}`
+          );
         }
       }
       if (["chat", "pesan"].includes(action)) {
@@ -184,7 +193,11 @@ Hak: *${isLock ? "Hanya Admin 🔒" : "Seluruh Anggota 👥"}*`);
         ctx.react?.("⏳");
         await sock.groupUpdateDescription(chatId, newDesc || "");
         ctx.react?.("✅");
-        return replyWithContext(newDesc ? `✅ Deskripsi grup berhasil diperbarui!` : `✅ Deskripsi grup telah dikosongkan.`);
+        return replyWithContext(
+          newDesc
+            ? `✅ Deskripsi grup berhasil diperbarui!`
+            : `✅ Deskripsi grup telah dikosongkan.`
+        );
       }
       if (["add", "tambah"].includes(action)) {
         const targets = getTargetUsers();
@@ -201,7 +214,8 @@ Hak: *${isLock ? "Hanya Admin 🔒" : "Seluruh Anggota 👥"}*`);
       }
       if (["kick", "remove", "tendang"].includes(action)) {
         const targets = getTargetUsers();
-        if (!targets.length) return replyWithContext(`Format: \`${prefix}gset kick <@user / reply / nomor>\``);
+        if (!targets.length)
+          return replyWithContext(`Format: \`${prefix}gset kick <@user / reply / nomor>\``);
         ctx.react?.("⏳");
         try {
           await sock.groupParticipantsUpdate(chatId, targets, "remove");
@@ -213,7 +227,8 @@ Hak: *${isLock ? "Hanya Admin 🔒" : "Seluruh Anggota 👥"}*`);
       }
       if (["promote", "admin"].includes(action)) {
         const targets = getTargetUsers();
-        if (!targets.length) return replyWithContext(`Format: \`${prefix}gset promote <@user / reply>\``);
+        if (!targets.length)
+          return replyWithContext(`Format: \`${prefix}gset promote <@user / reply>\``);
         ctx.react?.("⏳");
         try {
           await sock.groupParticipantsUpdate(chatId, targets, "promote");
@@ -225,7 +240,8 @@ Hak: *${isLock ? "Hanya Admin 🔒" : "Seluruh Anggota 👥"}*`);
       }
       if (["demote", "unadmin"].includes(action)) {
         const targets = getTargetUsers();
-        if (!targets.length) return replyWithContext(`Format: \`${prefix}gset demote <@user / reply>\``);
+        if (!targets.length)
+          return replyWithContext(`Format: \`${prefix}gset demote <@user / reply>\``);
         ctx.react?.("⏳");
         try {
           await sock.groupParticipantsUpdate(chatId, targets, "demote");
@@ -270,7 +286,9 @@ Target: *${adminOnly ? "Hanya Admin Grup 🔒" : "Seluruh Anggota Grup 👥"}*`)
         else if (value === "90d") seconds = 7776e3;
         else if (value === "off" || value === "0") seconds = 0;
         else {
-          return replyWithContext(`Pilih durasi pesan sementara:\n\`${prefix}gset timer 24h / 7d / 90d / off\``);
+          return replyWithContext(
+            `Pilih durasi pesan sementara:\n\`${prefix}gset timer 24h / 7d / 90d / off\``
+          );
         }
         ctx.react?.("⏳");
         try {
@@ -299,7 +317,9 @@ Durasi: *${seconds === 0 ? "Nonaktif" : value.toUpperCase()}*`);
           code = await sock.aiGroupInviteCode?.(chatId);
         }
         ctx.react?.("✅");
-        return replyWithContext(`–  *I N V I T E  L I N K*\n\nTautan undangan grup:\nhttps://chat.whatsapp.com/${code}`);
+        return replyWithContext(
+          `–  *I N V I T E  L I N K*\n\nTautan undangan grup:\nhttps://chat.whatsapp.com/${code}`
+        );
       }
       if (action === "revoke" || action === "resetlink") {
         ctx.react?.("⏳");
@@ -313,24 +333,30 @@ Durasi: *${seconds === 0 ? "Nonaktif" : value.toUpperCase()}*`);
         return replyWithContext(`–  *I N V I T E  R E V O K E D*
 
 Tautan undangan lama telah ditarik.
-Tautan Baru: https://chat.whatsapp.com/${newCode || await sock.groupInviteCode(chatId)}`);
+Tautan Baru: https://chat.whatsapp.com/${newCode || (await sock.groupInviteCode(chatId))}`);
       }
       if (action === "revokev4" || action === "cancelinvite") {
-        let target = ctx.quoted?.sender || ctx.mentionedJid && ctx.mentionedJid[0];
+        let target = ctx.quoted?.sender || (ctx.mentionedJid && ctx.mentionedJid[0]);
         if (!target && args[1]) {
           target = args[1].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
         }
-        if (!target) return replyWithContext(`Tag atau reply user yang ingin ditarik undangan khususnya:\n\`${prefix}gset revokev4 @user\``);
+        if (!target)
+          return replyWithContext(
+            `Tag atau reply user yang ingin ditarik undangan khususnya:\n\`${prefix}gset revokev4 @user\``
+          );
         ctx.react?.("⏳");
         if (typeof sock.groupRevokeInviteV4 === "function") {
           await sock.groupRevokeInviteV4(chatId, target);
         }
         ctx.react?.("✅");
-        return replyWithContext(`✅ Berhasil membatalkan undangan tertunda untuk @${target.split("@")[0]}.`, {
-          contextInfo: {
-            mentionedJid: [target]
+        return replyWithContext(
+          `✅ Berhasil membatalkan undangan tertunda untuk @${target.split("@")[0]}.`,
+          {
+            contextInfo: {
+              mentionedJid: [target]
+            }
           }
-        });
+        );
       }
       if (["info", "metadata", "detail"].includes(action)) {
         ctx.react?.("⏳");

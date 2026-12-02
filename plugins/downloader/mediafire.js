@@ -1,11 +1,9 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 const formatBytes = bytes => {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
@@ -61,7 +59,10 @@ function parseFlags(input = "") {
     if (["url", "link", "u", "l"].includes(lowerKey)) key = "url";
     if (["page", "pg", "p"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -99,11 +100,11 @@ export default {
       const botFooter = app.config?.footer || `${botName} • MediaFire Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      const targetUrl = flags.url || cleanPrompt.match(/https?:\/\/(www\.)?mediafire\.com\/[^\s]+/i)?.[0] || cleanPrompt;
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      const targetUrl =
+        flags.url ||
+        cleanPrompt.match(/https?:\/\/(www\.)?mediafire\.com\/[^\s]+/i)?.[0] ||
+        cleanPrompt;
       if (!targetUrl || !targetUrl.includes("mediafire.com")) {
         return ctx.reply(`–  *M E D I A F I R E*
 
@@ -118,11 +119,19 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
       const data = await fetchMediafire(targetUrl);
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik.");
+        return ctx.reply(
+          "❌ Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik."
+        );
       }
-      if (data.type === "file" || data.download || data.filename || !data.files && !data.folders) {
+      if (
+        data.type === "file" ||
+        data.download ||
+        data.filename ||
+        (!data.files && !data.folders)
+      ) {
         const fileName = data.name || data.filename || "mediafire_file";
-        const fileSize = data.size || (data.raw_size ? formatBytes(data.raw_size) : "Tidak diketahui");
+        const fileSize =
+          data.size || (data.raw_size ? formatBytes(data.raw_size) : "Tidak diketahui");
         const downloadUrl = data.download || data.links?.normal_download || targetUrl;
         const mime = data.mimetype || "application/octet-stream";
         const uploaded = data.uploaded || data.created || "-";
@@ -136,25 +145,31 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
 └  ◦  *Mime* : ${mime}
 
 _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
-        await sock.sendMessage(ctx.id, {
-          text: infoCaption
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: infoCaption
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         try {
-          const {
-            data: fileBuffer
-          } = await axios.get(downloadUrl, {
+          const { data: fileBuffer } = await axios.get(downloadUrl, {
             responseType: "arraybuffer",
             timeout: 12e4
           });
-          await sock.sendMessage(ctx.id, {
-            document: Buffer.from(fileBuffer),
-            fileName: fileName,
-            mimetype: mime
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              document: Buffer.from(fileBuffer),
+              fileName: fileName,
+              mimetype: mime
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
           await ctx.react("✅");
           return;
         } catch (mediaErr) {
@@ -162,14 +177,16 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
 
 Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melalui tautan di bawah ini:`;
           if (typeof ctx.sendCta === "function") {
-            const fallbackButtons = [{
-              name: "cta_url",
-              buttonParamsJson: JSON.stringify({
-                display_text: "📥 Unduh File Sekarang",
-                url: downloadUrl,
-                merchant_url: downloadUrl
-              })
-            }];
+            const fallbackButtons = [
+              {
+                name: "cta_url",
+                buttonParamsJson: JSON.stringify({
+                  display_text: "📥 Unduh File Sekarang",
+                  url: downloadUrl,
+                  merchant_url: downloadUrl
+                })
+              }
+            ];
             await ctx.sendCta(fallbackText, botFooter, fallbackButtons, {
               title: `✦ MediaFire • Direct Link ✦`,
               subtitle: fileName,
@@ -208,7 +225,9 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
         const folderRows = subFolders.map(folder => {
           const name = folder.name || "Subfolder";
           const count = folder.file_count !== undefined ? `${folder.file_count} files` : "";
-          const folderUrl = folder.url || (folder.folderkey ? `https://www.mediafire.com/folder/${folder.folderkey}` : "");
+          const folderUrl =
+            folder.url ||
+            (folder.folderkey ? `https://www.mediafire.com/folder/${folder.folderkey}` : "");
           return {
             title: `📁 ${name}`.slice(0, 24),
             description: `Buka folder ini ${count ? `(${count})` : ""}`.slice(0, 50),
@@ -218,7 +237,8 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
         const fileRows = paginatedFiles.map((file, idx) => {
           const name = file.name || file.filename || `File #${startIndex + idx + 1}`;
           const size = file.size || (file.raw_size ? formatBytes(file.raw_size) : "");
-          const fileUrl = file.url || (file.quickkey ? `https://www.mediafire.com/file/${file.quickkey}` : "");
+          const fileUrl =
+            file.url || (file.quickkey ? `https://www.mediafire.com/file/${file.quickkey}` : "");
           return {
             title: `📄 ${name}`.slice(0, 24),
             description: `${size ? `[${size}] ` : ""}${file.path || ""}`.slice(0, 50),
@@ -249,13 +269,15 @@ Berikut adalah direktori folder MediaFire yang ditemukan.
 └  ◦  *Page* : ${page} / ${totalPages}
 
 Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 PILIH FOLDER / FILE",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 PILIH FOLDER / FILE",
+              sections: sections
+            })
+          }
+        ];
         const baseCmd = `${prefix}mediafire ${targetUrl}`;
         if (page > 1) {
           buttons.push({
@@ -289,12 +311,25 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          let fallback = `–  *M E D I A F I R E*\n\n` + `┌  ◦  *Folder* : ${folderName}\n` + `└  ◦  *Total Files* : ${totalFiles}\n\n`;
+          let fallback =
+            `–  *M E D I A F I R E*\n\n` +
+            `┌  ◦  *Folder* : ${folderName}\n` +
+            `└  ◦  *Total Files* : ${totalFiles}\n\n`;
           if (folderRows.length > 0) {
-            fallback += `*SUB-FOLDER:*\n` + folderRows.map(f => `• ${f.title} (\`${f.id}\`)`).join("\n") + "\n\n";
+            fallback +=
+              `*SUB-FOLDER:*\n` +
+              folderRows.map(f => `• ${f.title} (\`${f.id}\`)`).join("\n") +
+              "\n\n";
           }
           if (fileRows.length > 0) {
-            fallback += `*DAFTAR FILE:*\n` + paginatedFiles.map((f, i) => `${startIndex + i + 1}. *${f.name || f.filename}* (${f.size || "-"})\n   ${f.url}`).join("\n\n");
+            fallback +=
+              `*DAFTAR FILE:*\n` +
+              paginatedFiles
+                .map(
+                  (f, i) =>
+                    `${startIndex + i + 1}. *${f.name || f.filename}* (${f.size || "-"})\n   ${f.url}`
+                )
+                .join("\n\n");
           }
           await ctx.reply(fallback);
         }

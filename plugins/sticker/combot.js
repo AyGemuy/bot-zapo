@@ -1,28 +1,19 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  writeExif,
-  writeExifImg,
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  stickerPack
-} from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { stickerPack } from "../../lib/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/combot`,
   TIMEOUT: 3e4,
   API_TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   MAX_LIMIT: 50
 };
 const combotCache = new Map();
 async function sendSmartStickerPack(sock, jid, packData, options = {}) {
-  const {
-    quoted
-  } = options;
+  const { quoted } = options;
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
@@ -31,11 +22,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      stickerPack: packData
-    }, {
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        stickerPack: packData
+      },
+      {
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   if (typeof stickerPack === "function") {
     try {
@@ -53,11 +48,15 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
-    await sock.sendMessage(jid, {
-      sticker: item.data
-    }, {
-      quoted: i === 0 ? quoted : undefined
-    });
+    await sock.sendMessage(
+      jid,
+      {
+        sticker: item.data
+      },
+      {
+        quoted: i === 0 ? quoted : undefined
+      }
+    );
     if (i < packData.stickers.length - 1) {
       await new Promise(r => setTimeout(r, 600));
     }
@@ -85,7 +84,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -139,7 +141,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["combot", "combotsticker", "cstick", "combots"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["combot", "combotsticker", "cstick", "combots"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -149,11 +153,9 @@ export default {
       const authorName = app.config?.author?.name || "Combot Stickers";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let action = "search";
       let page = Number(flags.page) || 1;
       let query = flags.search || cleanPrompt;
@@ -182,23 +184,28 @@ Silakan tentukan kata kunci pencarian stiker atau gunakan opsi flag.
       }
       await ctx.react("⏳");
       if (flags.id) {
-        const packId = String(flags.id).replace(/^https?:\/\/t\.me\/addstickers\//i, "").trim();
+        const packId = String(flags.id)
+          .replace(/^https?:\/\/t\.me\/addstickers\//i, "")
+          .trim();
         let targetPack = null;
         if (combotCache.has(senderId)) {
           targetPack = combotCache.get(senderId).get(packId);
         }
         if (!targetPack) {
-          const {
-            data
-          } = await axios.post(CONFIG.API_URL, {
-            action: "search",
-            query: packId,
-            page: 1
-          }, {
-            timeout: CONFIG.API_TIMEOUT
-          });
+          const { data } = await axios.post(
+            CONFIG.API_URL,
+            {
+              action: "search",
+              query: packId,
+              page: 1
+            },
+            {
+              timeout: CONFIG.API_TIMEOUT
+            }
+          );
           const packList = data?.result?.stickers || [];
-          targetPack = packList.find(p => p.id.toLowerCase() === packId.toLowerCase()) || packList[0];
+          targetPack =
+            packList.find(p => p.id.toLowerCase() === packId.toLowerCase()) || packList[0];
         }
         if (!targetPack || !targetPack.url?.length) {
           await ctx.react("❌");
@@ -232,14 +239,19 @@ Sedang mengunduh ${processLimit} stiker Combot ke dalam format Sticker Pack What
           await ctx.react("❌");
           return ctx.reply("❌ Gagal mengunduh berkas stiker dari pack tersebut.");
         }
-        await sendSmartStickerPack(sock, ctx.id, {
-          name: targetPack.title || `${packId} Pack`,
-          publisher: authorName,
-          stickers: downloadedStickers,
-          cover: downloadedStickers[0]?.data
-        }, {
-          quoted: quotedMsg
-        });
+        await sendSmartStickerPack(
+          sock,
+          ctx.id,
+          {
+            name: targetPack.title || `${packId} Pack`,
+            publisher: authorName,
+            stickers: downloadedStickers,
+            cover: downloadedStickers[0]?.data
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         return ctx.react("✅");
       }
       const payload = {
@@ -247,9 +259,7 @@ Sedang mengunduh ${processLimit} stiker Combot ke dalam format Sticker Pack What
         page: page
       };
       if (action === "search") payload.query = query;
-      const {
-        data
-      } = await axios.post(CONFIG.API_URL, payload, {
+      const { data } = await axios.post(CONFIG.API_URL, payload, {
         timeout: CONFIG.API_TIMEOUT
       });
       const stickers = data?.result?.stickers || [];
@@ -268,11 +278,13 @@ Sedang mengunduh ${processLimit} stiker Combot ke dalam format Sticker Pack What
       const topPack = stickers[0];
       const totalResults = data.result?.total_results || stickers.length;
       const totalPages = data.result?.total_pages || 1;
-      const actionRows = [{
-        title: "📦 Unduh Pack Teratas",
-        id: `${prefix}combot --id ${topPack.id}`,
-        description: `Unduh total ${topPack.total_stickers} stiker jadi WhatsApp Pack`
-      }];
+      const actionRows = [
+        {
+          title: "📦 Unduh Pack Teratas",
+          id: `${prefix}combot --id ${topPack.id}`,
+          description: `Unduh total ${topPack.total_stickers} stiker jadi WhatsApp Pack`
+        }
+      ];
       const packRows = stickers.map((item, idx) => {
         const itemNumber = (page - 1) * 10 + idx + 1;
         return {
@@ -281,13 +293,16 @@ Sedang mengunduh ${processLimit} stiker Combot ke dalam format Sticker Pack What
           description: `Stiker: ${item.total_stickers} | Dipakai: ${item.uses || 0}x`
         };
       });
-      const listSections = [{
-        title: "⚡ OPSI CEPAT",
-        rows: actionRows
-      }, {
-        title: `🖼️ DAFTAR STICKER PACK (Hal ${page}/${totalPages})`,
-        rows: packRows
-      }];
+      const listSections = [
+        {
+          title: "⚡ OPSI CEPAT",
+          rows: actionRows
+        },
+        {
+          title: `🖼️ DAFTAR STICKER PACK (Hal ${page}/${totalPages})`,
+          rows: packRows
+        }
+      ];
       const previewThumb = topPack.url?.[0] || "https://files.catbox.moe/g2e6i5.jpg";
       const bodyText = `Hi ${userName}!
 Berikut adalah hasil penelusuran stiker Combot Telegram.
@@ -301,13 +316,15 @@ Berikut adalah hasil penelusuran stiker Combot Telegram.
 └  ◦  *Page* : ${page} / ${totalPages}
 
 Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📂 PILIH STICKER PACK (${stickers.length})`,
-          sections: listSections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📂 PILIH STICKER PACK (${stickers.length})`,
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -353,14 +370,18 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: previewThumb
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: previewThumb
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -369,7 +390,10 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "nanobanana",
@@ -16,14 +13,19 @@ export default {
   description: "AI Image Generator & Editor menggunakan Nano Banana Engine v65 (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: nanobanana a cute cat in the sky moon\n• Image-to-Image: Reply gambar dengan caption nanobanana transform into anime style\n• Override Payload: nanobanana a futuristic city --aspect_ratio 16:9 --style cyberpunk",
+  example:
+    "• Text-to-Image: nanobanana a cute cat in the sky moon\n• Image-to-Image: Reply gambar dengan caption nanobanana transform into anime style\n• Override Payload: nanobanana a futuristic city --aspect_ratio 16:9 --style cyberpunk",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["nanobanana", "bananaai", "nanobananaai", "nbai"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["nanobanana", "bananaai", "nanobananaai", "nbai"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           text = raw.slice(firstWord.length).trim();
         }
       }
@@ -72,24 +74,34 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
       }
       const body = {
         prompt: prompt || "masterpiece, ultra detailed, 8k resolution",
-        ...imageUrl ? {
-          image: imageUrl
-        } : {},
+        ...(imageUrl
+          ? {
+              image: imageUrl
+            }
+          : {}),
         ...restPayload
       };
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/nano-banana/v65`, body, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
-        },
-        timeout: CONFIG.TIMEOUT
-      });
-      const outputImageUrl = data?.output || data?.result?.output || (Array.isArray(data?.result) ? data.result[0] : data?.result) || data?.url;
+      const { data } = await axios.post(
+        `${app.config?.api?.wudysoft}/api/ai/nano-banana/v65`,
+        body,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
+      const outputImageUrl =
+        data?.output ||
+        data?.result?.output ||
+        (Array.isArray(data?.result) ? data.result[0] : data?.result) ||
+        data?.url;
       if (!outputImageUrl || typeof outputImageUrl !== "string") {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`);
+        return ctx.reply(
+          `❌ Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`
+        );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const caption = `–  *N A N O  B A N A N A  A I*
@@ -103,19 +115,27 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt || "-"}”`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: outputImageUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: outputImageUrl
+          },
+          caption: caption.trim()
         },
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[Nano Banana Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Nano Banana: ${errMsg}`);
     }
   }

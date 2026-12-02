@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
 const CONFIG = {
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -32,7 +31,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -58,7 +60,8 @@ export default {
   description: "Streaming, unduh, dan cari anime subtitle Indonesia dari AnimeKuIndo",
   category: "Anime",
   limit: true,
-  example: "• Cari: .animeku Solo Leveling\n• Detail & Episode: .animeku -u <url_anime>\n• Stream/Download: .animeku -d <url_episode>\n• Jadwal Rilis: .animeku --schedule\n• Sedang Tayang: .animeku --ongoing",
+  example:
+    "• Cari: .animeku Solo Leveling\n• Detail & Episode: .animeku -u <url_anime>\n• Stream/Download: .animeku -d <url_episode>\n• Jadwal Rilis: .animeku --schedule\n• Sedang Tayang: .animeku --ongoing",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -74,18 +77,13 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const query = flags.search || cleanPrompt;
       const page = Number(flags.page) || 1;
       if (flags.download) {
         const epUrl = String(flags.download).trim();
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "download",
             url: epUrl
@@ -102,8 +100,15 @@ export default {
         }
         const streams = res.video_streams || [];
         const dlLinks = res.download_links || [];
-        const streamListText = streams.length ? streams.map((s, i) => `├  ◦  *Stream #${i + 1}* : ${s.quality}`).join("\n") : "├  ◦  *Stream* : Direct player only";
-        const dlListText = dlLinks.length ? dlLinks.slice(0, 5).map(dl => `├  ◦  *Download* : ${dl.quality || "Mirror"}`).join("\n") : "└  ◦  *Download* : Tidak tersedia";
+        const streamListText = streams.length
+          ? streams.map((s, i) => `├  ◦  *Stream #${i + 1}* : ${s.quality}`).join("\n")
+          : "├  ◦  *Stream* : Direct player only";
+        const dlListText = dlLinks.length
+          ? dlLinks
+              .slice(0, 5)
+              .map(dl => `├  ◦  *Download* : ${dl.quality || "Mirror"}`)
+              .join("\n")
+          : "└  ◦  *Download* : Tidak tersedia";
         const bodyText = `–  *A N I M E K U  S T R E A M*
 
 ┌  ◦  *Judul* : ${res.title}
@@ -158,17 +163,18 @@ ${dlListText}
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await ctx.reply(`${bodyText}\n\n🔗 *URL:* ${streams[0]?.url || dlLinks[0]?.link || epUrl}`, {
-            quoted: quotedMsg
-          });
+          return await ctx.reply(
+            `${bodyText}\n\n🔗 *URL:* ${streams[0]?.url || dlLinks[0]?.link || epUrl}`,
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (flags.url) {
         const animeUrl = String(flags.url).trim();
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "detail",
             url: animeUrl
@@ -203,17 +209,21 @@ ${dlListText}
 “${cleanSynopsis}...”
 
 Pilih episode pada menu di bawah untuk menonton video.`;
-        const listSections = [{
-          title: `DAFTAR EPISODE (${epList.length} Rilis)`,
-          rows: episodeRows
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📺 PILIH EPISODE",
-            sections: listSections
-          })
-        }];
+        const listSections = [
+          {
+            title: `DAFTAR EPISODE (${epList.length} Rilis)`,
+            rows: episodeRows
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📺 PILIH EPISODE",
+              sections: listSections
+            })
+          }
+        ];
         if (epList[0]?.url) {
           buttons.push({
             name: "quick_reply",
@@ -244,21 +254,23 @@ Pilih episode pada menu di bawah untuk menonton video.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: res.thumbnail
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: res.thumbnail
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (flags.schedule) {
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "schedule"
           },
@@ -286,13 +298,15 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
 
 ┌  ◦  *Total Hari* : 7 Hari
 └  ◦  *Pilihan* : Buka menu interaktif di bawah untuk melihat judul anime per hari`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📅 JADWAL TAYANG",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📅 JADWAL TAYANG",
+              sections: sections
+            })
+          }
+        ];
         const options = {
           contextInfo: {
             mentionedJid: [ctx.sender],
@@ -314,9 +328,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
         const actionType = flags.ongoing ? "ongoing" : flags.top ? "top_rating" : "movie";
         const label = flags.ongoing ? "ONGOING" : flags.top ? "TOP RATING" : "MOVIE";
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: actionType,
             page: page
@@ -342,16 +354,20 @@ Daftar anime kategori ${label} (Halaman ${page}):
 
 ┌  ◦  *Total Ditemukan* : ${items.length} Anime
 └  ◦  *Pilihan* : Pilih judul pada menu di bawah untuk rincian`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📺 DAFTAR ${label}`,
-            sections: [{
-              title: `Koleksi ${label}`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📺 DAFTAR ${label}`,
+              sections: [
+                {
+                  title: `Koleksi ${label}`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -390,9 +406,7 @@ Daftar anime kategori ${label} (Halaman ${page}):
       }
       if (flags.popular) {
         await ctx.react?.("⏳");
-        const {
-          data
-        } = await axios.get(API_URL, {
+        const { data } = await axios.get(API_URL, {
           params: {
             action: "home"
           },
@@ -404,7 +418,7 @@ Daftar anime kategori ${label} (Halaman ${page}):
         const res = data?.data;
         const popList = res?.popular || [];
         const latestList = res?.latest || [];
-        if (!data?.status || !popList.length && !latestList.length) {
+        if (!data?.status || (!popList.length && !latestList.length)) {
           await ctx.react?.("❌");
           return ctx.reply("❌ Gagal memuat data beranda anime.");
         }
@@ -424,19 +438,24 @@ Update anime terbaru dan paling populer saat ini di AnimeKuIndo:
 
 ┌  ◦  *Populer* : ${popList.length} Judul
 └  ◦  *Terbaru* : ${latestList.length} Episode Baru`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🔥 PILIH DARI BERANDA",
-            sections: [{
-              title: "Anime Terpopuler",
-              rows: popRows
-            }, {
-              title: "Episode Baru Rilis",
-              rows: latestRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🔥 PILIH DARI BERANDA",
+              sections: [
+                {
+                  title: "Anime Terpopuler",
+                  rows: popRows
+                },
+                {
+                  title: "Episode Baru Rilis",
+                  rows: latestRows
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           image: popList[0]?.thumb || latestList[0]?.thumb,
           contextInfo: {
@@ -478,9 +497,7 @@ Pusat streaming dan unduh anime Subtitle Indonesia terlengkap.
 └  ◦  *--movie* : Anime format film layar lebar`);
       }
       await ctx.react?.("⏳");
-      const {
-        data
-      } = await axios.get(API_URL, {
+      const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
           query: query,
@@ -512,22 +529,27 @@ Ditemukan ${results.length} anime untuk kata kunci: *"${query}"*.
 └  ◦  *Tipe* : ${topResult.type || "Series"}
 
 Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎬 HASIL PENCARIAN (${results.length})`,
-          sections: [{
-            title: "Daftar Judul",
-            rows: searchRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "ℹ️ Rincian Teratas",
-          id: `${prefix}animeku -u ${topResult.url}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎬 HASIL PENCARIAN (${results.length})`,
+            sections: [
+              {
+                title: "Daftar Judul",
+                rows: searchRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "ℹ️ Rincian Teratas",
+            id: `${prefix}animeku -u ${topResult.url}`
+          })
+        }
+      ];
       const options = {
         image: topResult.thumb || "https://files.catbox.moe/g2e6i5.jpg",
         params: {
@@ -549,14 +571,18 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(targetChat, {
-          image: {
-            url: topResult.thumb
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: {
+              url: topResult.thumb
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (error) {
       console.error("[AnimeKuIndo Error]:", error);

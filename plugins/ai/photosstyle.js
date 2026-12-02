@@ -1,21 +1,29 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
-const VALID_TEMPLATES = ["photo-to-ghibli-anime", "photo-to-cubism", "photo-to-rick-and-morty", "photo-to-gta", "photo-to-sims", "photo-to-south-park-character", "photo-to-claymation"];
+const VALID_TEMPLATES = [
+  "photo-to-ghibli-anime",
+  "photo-to-cubism",
+  "photo-to-rick-and-morty",
+  "photo-to-gta",
+  "photo-to-sims",
+  "photo-to-south-park-character",
+  "photo-to-claymation"
+];
 const DEFAULT_TEMPLATE = "photo-to-ghibli-anime";
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function formatTemplateTitle(str = "") {
-  return str.replace(/^photo-to-/, "").replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+  return str
+    .replace(/^photo-to-/, "")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, l => l.toUpperCase());
 }
 
 function parseFlags(input = "") {
@@ -33,7 +41,10 @@ function parseFlags(input = "") {
     if (["list", "l", "styles", "menu"].includes(lowerKey)) key = "list";
     if (["help", "h"].includes(lowerKey)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -67,14 +78,19 @@ export default {
   description: "AI Image-to-Image Styles (PhotosStyle v17) via Interactive CTA UI.",
   category: "AI",
   limit: true,
-  example: "• Pilih Style: photosstyle --template gta\n• Apply Foto: Reply gambar dengan caption photosstyle --template rick-and-morty",
+  example:
+    "• Pilih Style: photosstyle --template gta\n• Apply Foto: Reply gambar dengan caption photosstyle --template rick-and-morty",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["photosstyle", "photostyle", "ghibliv17", "photosstylelist"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["photosstyle", "photostyle", "ghibliv17", "photosstylelist"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -83,35 +99,40 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • PhotosStyle AI`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      const isListReq = flags.list || ["list", "templates", "template", "styles"].includes(cleanPrompt.toLowerCase()) || ctx.command?.toLowerCase() === "photosstylelist";
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      const isListReq =
+        flags.list ||
+        ["list", "templates", "template", "styles"].includes(cleanPrompt.toLowerCase()) ||
+        ctx.command?.toLowerCase() === "photosstylelist";
       if (isListReq) {
         await ctx.react("⏳");
-        const sections = [{
-          title: `${botName} • PhotosStyle Templates`,
-          rows: VALID_TEMPLATES.map(t => ({
-            title: `🎨 ${formatTemplateTitle(t)}`,
-            description: `ID: ${t} • Ketuk untuk memilih`,
-            id: `${prefix}photosstyle --template ${t}`
-          }))
-        }];
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `🎨 PILIH STYLE (${VALID_TEMPLATES.length})`,
-            sections: sections
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📌 Salin Default Style ID",
-            id: "copy_default_style",
-            copy_code: DEFAULT_TEMPLATE
-          })
-        }];
+        const sections = [
+          {
+            title: `${botName} • PhotosStyle Templates`,
+            rows: VALID_TEMPLATES.map(t => ({
+              title: `🎨 ${formatTemplateTitle(t)}`,
+              description: `ID: ${t} • Ketuk untuk memilih`,
+              id: `${prefix}photosstyle --template ${t}`
+            }))
+          }
+        ];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `🎨 PILIH STYLE (${VALID_TEMPLATES.length})`,
+              sections: sections
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📌 Salin Default Style ID",
+              id: "copy_default_style",
+              copy_code: DEFAULT_TEMPLATE
+            })
+          }
+        ];
         const bodyText = `–  *P H O T O S  S T Y L E*
 
 Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto Anda.
@@ -120,7 +141,10 @@ Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto Anda.
 └  ◦  *Default Ratio* : \`2:3\`
 
 Silakan tentukan style melalui menu pilihan tombol di bawah ini:`;
-        const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const bannerMedia =
+          app.config?.media?.banner1 ||
+          app.config?.media?.banner2 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const options = {
           image: bannerMedia,
           params: {
@@ -147,7 +171,9 @@ Silakan tentukan style melalui menu pilihan tombol di bawah ini:`;
           await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE PHOTOSSTYLE*\n\n`;
-          fallbackMsg += VALID_TEMPLATES.map(t => `• *${formatTemplateTitle(t)}*\n  ID: \`${t}\``).join("\n\n");
+          fallbackMsg += VALID_TEMPLATES.map(
+            t => `• *${formatTemplateTitle(t)}*\n  ID: \`${t}\``
+          ).join("\n\n");
           await ctx.reply(fallbackMsg);
         }
         await ctx.react("✅");
@@ -189,20 +215,23 @@ Style berhasil dipilih dan siap diterapkan.
 
 Silakan kirim atau balas (reply) foto Anda dengan perintah:
 \`${prefix}photosstyle --template ${selectedTemplate}\``;
-        const infoButtons = [{
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: `📋 Salin Style ID (${selectedTitle.slice(0, 15)})`,
-            id: "copy_selected_style_id",
-            copy_code: selectedTemplate
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎨 Pilih Style Lain",
-            id: `${prefix}photosstyle --list`
-          })
-        }];
+        const infoButtons = [
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: `📋 Salin Style ID (${selectedTitle.slice(0, 15)})`,
+              id: "copy_selected_style_id",
+              copy_code: selectedTemplate
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎨 Pilih Style Lain",
+              id: `${prefix}photosstyle --list`
+            })
+          }
+        ];
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(infoBody, botFooter, infoButtons, {
             quoted: quotedMsg
@@ -221,13 +250,17 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`.");
+        return ctx.reply(
+          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        );
       }
       let bodyOverride = {};
       if (flags.body) {
@@ -257,7 +290,9 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
       const resData = response.data;
       const resultUrl = resData?.imgUrl || resData?.result || resData?.data?.url;
       if (!resultUrl) {
-        throw new Error(resData?.message || "Gagal mendapatkan URL hasil gambar dari PhotosStyle server.");
+        throw new Error(
+          resData?.message || "Gagal mendapatkan URL hasil gambar dari PhotosStyle server."
+        );
       }
       const imgRes = await axios.get(resultUrl, {
         responseType: "arraybuffer",
@@ -276,32 +311,39 @@ Transformasi visual foto berhasil diselesaikan.
 │  ◦  *Style ID* : \`${selectedTemplate}\`
 │  ◦  *Aspect Ratio* : \`${payload.aspectRatio}\`
 └  ◦  *Task ID* : \`${resData?.id || "-"}\``;
-      const resultButtons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: `📋 Salin Style ID (${selectedTitle.slice(0, 15)})`,
-          id: "copy_style_id",
-          copy_code: selectedTemplate
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎨 Ganti Style Lain",
-          id: `${prefix}photosstyle --list`
-        })
-      }];
+      const resultButtons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: `📋 Salin Style ID (${selectedTitle.slice(0, 15)})`,
+            id: "copy_style_id",
+            copy_code: selectedTemplate
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎨 Ganti Style Lain",
+            id: `${prefix}photosstyle --list`
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: imageBuffer,
-          caption: resultCaption.trim()
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: imageBuffer,
+            caption: resultCaption.trim()
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
@@ -310,7 +352,10 @@ Transformasi visual foto berhasil diselesaikan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

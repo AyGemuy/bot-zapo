@@ -1,34 +1,46 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 
 function serializePureRawToJs(obj, indent = 2) {
   if (!obj || typeof obj !== "object") return String(obj);
   const bufferTokens = [];
-  const json = JSON.stringify(obj, (key, value) => {
-    if (typeof value === "bigint") return Number(value);
-    if (value && typeof value === "object" && value.constructor?.name === "Long") {
-      return value.toNumber?.() ?? value.low ?? 0;
-    }
-    if (Buffer.isBuffer(value) || value instanceof Uint8Array || value && value.type === "Buffer" && Array.isArray(value.data)) {
-      const buf = Buffer.isBuffer(value) ? value : Buffer.from(value.data || value);
-      const b64 = buf.toString("base64");
-      const token = `__PURE_BUF_${bufferTokens.length}__`;
-      bufferTokens.push(`Buffer.from("${b64}", "base64")`);
-      return token;
-    }
-    if (typeof value === "string" && value.length > 50 && (key.toLowerCase().includes("thumb") || key.toLowerCase().includes("media") || key === "jpegThumbnail")) {
-      const cleanB64 = value.replace(/^data:image\/[a-z]+;base64,/, "").trim();
-      if (/^[A-Za-z0-9+/=]+$/.test(cleanB64)) {
+  const json = JSON.stringify(
+    obj,
+    (key, value) => {
+      if (typeof value === "bigint") return Number(value);
+      if (value && typeof value === "object" && value.constructor?.name === "Long") {
+        return value.toNumber?.() ?? value.low ?? 0;
+      }
+      if (
+        Buffer.isBuffer(value) ||
+        value instanceof Uint8Array ||
+        (value && value.type === "Buffer" && Array.isArray(value.data))
+      ) {
+        const buf = Buffer.isBuffer(value) ? value : Buffer.from(value.data || value);
+        const b64 = buf.toString("base64");
         const token = `__PURE_BUF_${bufferTokens.length}__`;
-        bufferTokens.push(`Buffer.from("${cleanB64}", "base64")`);
+        bufferTokens.push(`Buffer.from("${b64}", "base64")`);
         return token;
       }
-    }
-    if (typeof value === "undefined") return undefined;
-    return value;
-  }, indent);
+      if (
+        typeof value === "string" &&
+        value.length > 50 &&
+        (key.toLowerCase().includes("thumb") ||
+          key.toLowerCase().includes("media") ||
+          key === "jpegThumbnail")
+      ) {
+        const cleanB64 = value.replace(/^data:image\/[a-z]+;base64,/, "").trim();
+        if (/^[A-Za-z0-9+/=]+$/.test(cleanB64)) {
+          const token = `__PURE_BUF_${bufferTokens.length}__`;
+          bufferTokens.push(`Buffer.from("${cleanB64}", "base64")`);
+          return token;
+        }
+      }
+      if (typeof value === "undefined") return undefined;
+      return value;
+    },
+    indent
+  );
   let outputJs = json;
   bufferTokens.forEach((code, idx) => {
     outputJs = outputJs.replace(`"__PURE_BUF_${idx}__"`, code);
@@ -58,34 +70,43 @@ Mengekstrak struktur murni pesan WhatsApp untuk sock.relayMessage().
 └  ◦  *Copy* : ${prefix}crm --copy
 
 Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
-        const helpButtons = [{
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Format .crm",
-            copy_code: `${prefix}crm`
-          })
-        }, {
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚡ PILIHAN EKSTRAKSI",
-            sections: [{
-              title: `${botName} • Opsi Ekstraksi`,
-              rows: [{
-                title: "📄 Ekstrak Berkas .js",
-                description: "Struktur asli murni tanpa modifikasi",
-                id: `${prefix}crm`
-              }, {
-                title: "💻 Ekstrak Code Snippet",
-                description: "Tampilkan cuplikan kode langsung di chat",
-                id: `${prefix}crm --snippet`
-              }, {
-                title: "📋 Ekstrak Button Copy",
-                description: "Salin kode relay langsung ke clipboard",
-                id: `${prefix}crm --copy`
-              }]
-            }]
-          })
-        }];
+        const helpButtons = [
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Format .crm",
+              copy_code: `${prefix}crm`
+            })
+          },
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚡ PILIHAN EKSTRAKSI",
+              sections: [
+                {
+                  title: `${botName} • Opsi Ekstraksi`,
+                  rows: [
+                    {
+                      title: "📄 Ekstrak Berkas .js",
+                      description: "Struktur asli murni tanpa modifikasi",
+                      id: `${prefix}crm`
+                    },
+                    {
+                      title: "💻 Ekstrak Code Snippet",
+                      description: "Tampilkan cuplikan kode langsung di chat",
+                      id: `${prefix}crm --snippet`
+                    },
+                    {
+                      title: "📋 Ekstrak Button Copy",
+                      description: "Salin kode relay langsung ke clipboard",
+                      id: `${prefix}crm --copy`
+                    }
+                  ]
+                }
+              ]
+            })
+          }
+        ];
         return await ctx.sendCta(helpBody, botFooter, helpButtons, {
           params: {
             bottom_sheet: {
@@ -99,8 +120,13 @@ Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
         });
       }
       await ctx.react?.("⏳");
-      const q = await ctx.getQuotedObj?.() || ctx.quoted;
-      const rawTargetMessage = q?.rawMessage || q?.message || q?.fakeObj?.message || ctx.quoted?.rawMessage || ctx.quoted?.message;
+      const q = (await ctx.getQuotedObj?.()) || ctx.quoted;
+      const rawTargetMessage =
+        q?.rawMessage ||
+        q?.message ||
+        q?.fakeObj?.message ||
+        ctx.quoted?.rawMessage ||
+        ctx.quoted?.message;
       if (!rawTargetMessage) {
         await ctx.react?.("❌");
         return ctx.reply("❌ Gagal membaca struktur pesan yang dibalas.");
@@ -140,13 +166,15 @@ Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
 └  ◦  *Length* : ${relayCode.length.toLocaleString()} Karakter
 
 Klik tombol di bawah untuk menyalin kode relay ke clipboard.`;
-        const ctaButtons = [{
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Kode Relay",
-            copy_code: relayCode
-          })
-        }];
+        const ctaButtons = [
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Kode Relay",
+              copy_code: relayCode
+            })
+          }
+        ];
         await ctx.sendCta(copyBody, botFooter, ctaButtons, {
           title: `✦ Relay Code • ${q?.mtype || "Message"} ✦`,
           quoted: quotedMsg
@@ -163,14 +191,18 @@ Klik tombol di bawah untuk menyalin kode relay ke clipboard.`;
 └  ◦  *Size* : ${(fileBuffer.length / 1024).toFixed(2)} KB
 
 Struktur asli murni sesuai payload relayMessage zapo.`;
-      await sock.sendMessage(chatId, {
-        document: fileBuffer,
-        mimetype: "application/javascript",
-        fileName: fileName,
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        chatId,
+        {
+          document: fileBuffer,
+          mimetype: "application/javascript",
+          fileName: fileName,
+          caption: captionText
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       return await ctx.react?.("✅");
     } catch (e) {
       console.error("[CRM Error]:", e);

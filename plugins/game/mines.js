@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 
 function initDB(jid = null, name = "") {
@@ -46,7 +44,7 @@ function cleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.mines)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.mines[cId];
       changed = true;
@@ -476,14 +474,12 @@ function generateMinesHTML(session) {
 </body>
 </html>`;
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Bomberman Mines`;
   const formattedButtons = buttons.map(b => {
@@ -537,29 +533,31 @@ async function sendCTA(sock, ctx, targetId, {
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
 async function announceMinesBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(generateMinesHTML(session));
+  const { buffer: imgBuffer } = await renderHtmlToImage(generateMinesHTML(session));
   const unrevealedTiles = [];
   for (let i = 0; i < 25; i++) {
     if (!session.revealed.includes(i)) {
       unrevealedTiles.push({
         title: `📦 Ledakkan Peti #${i + 1}`,
         id: `${prefix}mines open ${i + 1} ${chatId}`,
-        description: `Baris ${Math.floor(i / 5) + 1}, Kolom ${i % 5 + 1}`
+        description: `Baris ${Math.floor(i / 5) + 1}, Kolom ${(i % 5) + 1}`
       });
     }
   }
-  const buttons = [{
-    name: "single_select",
-    buttonParamsJson: JSON.stringify({
-      title: "🎯 PILIH PETI UNTUK DILEDAKKAN",
-      sections: [{
-        title: `SISA PETI KAYU (${unrevealedTiles.length})`,
-        rows: unrevealedTiles
-      }]
-    })
-  }];
+  const buttons = [
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: "🎯 PILIH PETI UNTUK DILEDAKKAN",
+        sections: [
+          {
+            title: `SISA PETI KAYU (${unrevealedTiles.length})`,
+            rows: unrevealedTiles
+          }
+        ]
+      })
+    }
+  ];
   if (session.mode === "SOLO") {
     const mult = MULTIPLIERS[session.safeCount] || 1;
     const currentPrize = Math.floor(session.baseBet * mult);
@@ -614,19 +612,22 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
     clearSession(targetChatId);
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "💣 Main Solo Mines",
-        id: `${prefix}mines solo`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "👥 Buka Lobby Grup",
-        id: `${prefix}mines`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "💣 Main Solo Mines",
+          id: `${prefix}mines solo`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "👥 Buka Lobby Grup",
+          id: `${prefix}mines`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
       text: `🚪 Permainan Mines dihentikan atas permintaan @${sender.split("@")[0]}. Ruangan telah dibersihkan!`,
       buttons: restartButtons,
@@ -646,21 +647,29 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     const finalExp = Math.floor(120 * mult);
     rewardPlayer(sender, ctx?.pushName || "", finalPrize, finalExp);
     clearSession(targetChatId);
-    const winButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "💣 Main Lagi (Solo)",
-        id: `${prefix}mines solo`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "👥 Tantang Teman Grup",
-        id: `${prefix}mines`
-      })
-    }];
+    const winButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "💣 Main Lagi (Solo)",
+          id: `${prefix}mines solo`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "👥 Tantang Teman Grup",
+          id: `${prefix}mines`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
-      text: `💰 *CASHOUT BERHASIL! (MENANG BESAR)* 💰\n\n` + `👤 *Pemenang:* @${sender.split("@")[0]}\n` + `💎 *Peti Aman Terbuka:* ${session.safeCount}\n` + `🔥 *Multiplier Akhir:* ${mult}x\n\n` + `🎁 *Hadiah Masuk Saldo:* +Rp ${finalPrize.toLocaleString("id-ID")} Money & +${finalExp} EXP!`,
+      text:
+        `💰 *CASHOUT BERHASIL! (MENANG BESAR)* 💰\n\n` +
+        `👤 *Pemenang:* @${sender.split("@")[0]}\n` +
+        `💎 *Peti Aman Terbuka:* ${session.safeCount}\n` +
+        `🔥 *Multiplier Akhir:* ${mult}x\n\n` +
+        `🎁 *Hadiah Masuk Saldo:* +Rp ${finalPrize.toLocaleString("id-ID")} Money & +${finalExp} EXP!`,
       buttons: winButtons,
       mentions: [sender]
     });
@@ -684,16 +693,16 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     if (session.mode === "SOLO") {
       if (tileContent === "BOMB") {
         clearSession(targetChatId);
-        const {
-          buffer: imgBuffer
-        } = await renderHtmlToImage(generateMinesHTML(session));
-        const retryButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💣 Coba Lagi",
-            id: `${prefix}mines solo`
-          })
-        }];
+        const { buffer: imgBuffer } = await renderHtmlToImage(generateMinesHTML(session));
+        const retryButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💣 Coba Lagi",
+              id: `${prefix}mines solo`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, targetChatId, {
           text: `💥 *BOOOOM! PETI BERISI BOM MESIU!* 💥\n\n@${sender.split("@")[0]} terkena ledakan bom pada Peti #${tileParam}. Seluruh potensi hadiah hangus terbakar!`,
           buttons: retryButtons,
@@ -738,13 +747,15 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
         endText += `${idx + 1}. @${p.id.split("@")[0]}: *${p.score} Poin*\n`;
       });
       endText += `\n🏆 *Juara 1:* @${winner.id.split("@")[0]}!\n🎁 *Hadiah:* +Rp 15.000 Money & +400 EXP!`;
-      const endButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "💣 Main Lagi",
-          id: `${prefix}mines`
-        })
-      }];
+      const endButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "💣 Main Lagi",
+            id: `${prefix}mines`
+          })
+        }
+      ];
       return await sendCTA(sock, ctx, targetChatId, {
         text: endText,
         buttons: endButtons,
@@ -765,13 +776,13 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
   while (bombPositions.size < 3) {
     bombPositions.add(Math.floor(Math.random() * 25));
   }
-  bombPositions.forEach(pos => grid[pos] = "BOMB");
+  bombPositions.forEach(pos => (grid[pos] = "BOMB"));
   const crownPositions = new Set();
   while (crownPositions.size < 3) {
     const pos = Math.floor(Math.random() * 25);
     if (!bombPositions.has(pos)) crownPositions.add(pos);
   }
-  crownPositions.forEach(pos => grid[pos] = "CROWN");
+  crownPositions.forEach(pos => (grid[pos] = "CROWN"));
   const now = Date.now();
   if (isSolo) {
     initDB(playerIds[0]);
@@ -809,7 +820,14 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
     };
   }
   saveDB();
-  await announceMinesBoard(sock, ctx, chatId, app.db.mines[chatId], "Arena Bomberman siap dimulai!", prefix);
+  await announceMinesBoard(
+    sock,
+    ctx,
+    chatId,
+    app.db.mines[chatId],
+    "Arena Bomberman siap dimulai!",
+    prefix
+  );
 }
 export default {
   name: "mines",
@@ -818,16 +836,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".mines | .mines solo | .mines @user",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       cleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?mines\s+(open|cashout|stop|nyerah|batal)/i.test(text)) {
         return await handleMinesAction(sock, ctx, msg, sender, text);
       }
@@ -856,19 +877,22 @@ export default {
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         if (app.db.mines[chatId]) {
           clearSession(chatId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "💣 Main Solo Mines",
-              id: `${prefix}mines solo`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "👥 Buka Lobby Baru",
-              id: `${prefix}mines`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "💣 Main Solo Mines",
+                id: `${prefix}mines solo`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "👥 Buka Lobby Baru",
+                id: `${prefix}mines`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi Bomberman Mines telah dibersihkan secara tuntas.",
             buttons: restartButtons,
@@ -881,7 +905,9 @@ export default {
       if (rawText.toLowerCase() === "solo") {
         const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada permainan yang berjalan. Tekan tombol Akhiri Game terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada permainan yang berjalan. Tekan tombol Akhiri Game terlebih dahulu."
+          );
         }
         return await startMinesGame(sock, ctx, chatId, [sender], true, prefix);
       }
@@ -889,7 +915,9 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Sedang ada permainan aktif di room ini. Ketik `.mines stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Sedang ada permainan aktif di room ini. Ketik `.mines stop` terlebih dahulu."
+          );
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startMinesGame(sock, ctx, chatId, participants, false, prefix);
@@ -897,7 +925,9 @@ export default {
       const activeSession = app.db.mines[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada lobby Mines yang terbuka. Buka baru dengan \`${prefix}mines\``);
+          return ctx.reply(
+            `❌ Tidak ada lobby Mines yang terbuka. Buka baru dengan \`${prefix}mines\``
+          );
         }
         if (activeSession.players.includes(sender)) {
           return ctx.reply("⚠️ Anda sudah terdaftar di lobi ini!");
@@ -912,25 +942,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}mines join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Mulai Game",
-            id: `${prefix}mines start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}mines stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung (Join)",
+              id: `${prefix}mines join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Mulai Game",
+              id: `${prefix}mines start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}mines stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -942,9 +976,12 @@ export default {
           return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Host lobi (@${activeSession.host.split("@")[0]}) yang berhak memulai game!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         return await startMinesGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
@@ -957,25 +994,29 @@ export default {
           lobbyText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
         lobbyText += `\n_Klik tombol di bawah untuk bergabung atau mulai!_`;
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}mines join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Mulai Game",
-            id: `${prefix}mines start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}mines stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung (Join)",
+              id: `${prefix}mines join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎮 Mulai Game",
+              id: `${prefix}mines start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}mines stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -993,32 +1034,42 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const lobbyBody = `💣 *LOBBY BOMBERMAN MINES BATTLE (5x5 GRID)* 💣\n\n` + `• 👑 *Host:* @${sender.split("@")[0]}\n` + `• 👥 *Pemain:* 1/4 Terkumpul\n\n` + `Ledakkan peti kayu dan kumpulkan permata tanpa memicu ranjau bom mesiu!\n` + `_Batas waktu persiapan: 2 Menit._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Gabung Lobi",
-          id: `${prefix}mines join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Mulai Multiplayer",
-          id: `${prefix}mines start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "💣 Main Solo Cashout",
-          id: `${prefix}mines solo`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Batal Lobi",
-          id: `${prefix}mines stop`
-        })
-      }];
+      const lobbyBody =
+        `💣 *LOBBY BOMBERMAN MINES BATTLE (5x5 GRID)* 💣\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1/4 Terkumpul\n\n` +
+        `Ledakkan peti kayu dan kumpulkan permata tanpa memicu ranjau bom mesiu!\n` +
+        `_Batas waktu persiapan: 2 Menit._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung Lobi",
+            id: `${prefix}mines join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Mulai Multiplayer",
+            id: `${prefix}mines start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "💣 Main Solo Cashout",
+            id: `${prefix}mines solo`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Batal Lobi",
+            id: `${prefix}mines stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

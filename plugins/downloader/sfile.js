@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "sfiledl",
   aliases: ["sfile", "sfilemobi", "sfiled"],
@@ -65,20 +63,23 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           })
         });
       }
-      buttons.push({
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📥 Direct Download Link",
-          url: downloadUrl,
-          merchant_url: downloadUrl
-        })
-      }, {
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Link Unduhan",
-          copy_code: downloadUrl
-        })
-      });
+      buttons.push(
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📥 Direct Download Link",
+            url: downloadUrl,
+            merchant_url: downloadUrl
+          })
+        },
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Link Unduhan",
+            copy_code: downloadUrl
+          })
+        }
+      );
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
           title: `✦ Sfile Downloader • ${data.name} ✦`,
@@ -94,16 +95,20 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
 
 ┌  ◦  *File* : ${data.name}
 └  ◦  *Size* : ${data.size || "-"}`;
-      await sock.sendMessage(ctx.id, {
-        document: {
-          url: downloadUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          document: {
+            url: downloadUrl
+          },
+          fileName: data.name || "download_file",
+          mimetype: data.mime || "application/octet-stream",
+          caption: docCaption
         },
-        fileName: data.name || "download_file",
-        mimetype: data.mime || "application/octet-stream",
-        caption: docCaption
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");

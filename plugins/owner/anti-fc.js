@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function getParticipatingGroups(sock) {
@@ -42,7 +40,8 @@ async function getParticipatingGroups(sock) {
 export default {
   name: "fixbug",
   aliases: ["antibug", "fixfc", "clearchatbug", "fixcrash"],
-  description: "Mengatasi lag/pesan tertimbun di grup WhatsApp dengan penimbunan pesan dan pembersihan store",
+  description:
+    "Mengatasi lag/pesan tertimbun di grup WhatsApp dengan penimbunan pesan dan pembersihan store",
   category: "Group",
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
   execute: async (sock, ctx, msg) => {
@@ -56,7 +55,10 @@ export default {
       const countMatch = rawQuery.match(/--count=(\d+)/i);
       const targetJid = targetMatch ? targetMatch[1] : null;
       const count = countMatch ? parseInt(countMatch[1]) : null;
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       if (!targetJid) {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const participatingGroups = await getParticipatingGroups(sock);
@@ -65,7 +67,8 @@ export default {
         const isCurrentGroup = ctx.isGroup || ctx.id?.endsWith("@g.us");
         if (isCurrentGroup && ctx.id) {
           seenGroupJids.add(ctx.id);
-          const currentMeta = participatingGroups.get(ctx.id) || app.caches.group?.get(ctx.id)?.data;
+          const currentMeta =
+            participatingGroups.get(ctx.id) || app.caches.group?.get(ctx.id)?.data;
           const currentName = currentMeta?.subject || "Grup Saat Ini";
           groupRows.push({
             title: `📍 ${currentName.slice(0, 40)}`,
@@ -86,20 +89,26 @@ export default {
         }
         if (groupRows.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n┌ ◦ *Status* : Bot tidak terdaftar di grup aktif manapun\n└ ◦ *Info* : Pastikan bot telah bergabung ke grup.\n\n${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n┌ ◦ *Status* : Bot tidak terdaftar di grup aktif manapun\n└ ◦ *Info* : Pastikan bot telah bergabung ke grup.\n\n${footer}`
+          );
         }
         const limitedRows = groupRows.slice(0, 25);
         const bodyText = `– *F I X  B U G*\n\n┌ ◦ *Mode* : Anti Lag & Clearchat\n│ ◦ *Action* : Timbun obrolan & hapus store\n└ ◦ *Target* : Pilih salah satu dari ${groupRows.length} grup di bawah\n\n${footer}`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TARGET GRUP (${limitedRows.length})`,
-            sections: [{
-              title: `${botName} • Daftar Grup Aktif`,
-              rows: limitedRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TARGET GRUP (${limitedRows.length})`,
+              sections: [
+                {
+                  title: `${botName} • Daftar Grup Aktif`,
+                  rows: limitedRows
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           image: bannerMedia,
           params: {
@@ -136,14 +145,19 @@ export default {
       if (ctx.id === targetJid) {
         isBotAdmin = Boolean(ctx.isBotAdmin);
       } else {
-        const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net";
-        const botData = groupMeta?.participants?.find(p => (p.id || p.jid || "").includes(botNumber.split("@")[0]));
+        const botNumber =
+          (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "") +
+          "@s.whatsapp.net";
+        const botData = groupMeta?.participants?.find(p =>
+          (p.id || p.jid || "").includes(botNumber.split("@")[0])
+        );
         isBotAdmin = botData?.admin === "admin" || botData?.admin === "superadmin";
       }
       const store = app.caches.messages || sock.msgStore || ctx.msgStore;
       const groupSavedMessages = [];
       if (store) {
-        const allStoredMsgs = store instanceof Map ? Array.from(store.values()) : Object.values(store);
+        const allStoredMsgs =
+          store instanceof Map ? Array.from(store.values()) : Object.values(store);
         for (const item of allStoredMsgs) {
           const chatJid = item.chat || item.from || item.id || item.key?.remoteJid;
           if (chatJid === targetJid && item.key) {
@@ -153,25 +167,33 @@ export default {
       }
       if (!count || isNaN(count) || count <= 0) {
         const groupName = groupMeta?.subject || "WhatsApp Group";
-        const memberCount = groupMeta?.participants ? groupMeta.participants.length : groupMeta?.size || 0;
+        const memberCount = groupMeta?.participants
+          ? groupMeta.participants.length
+          : groupMeta?.size || 0;
         const totalStoreMsgs = groupSavedMessages.length;
         const bodyText = `– *F I X  B U G*\n\n┌ ◦ *Group* : ${groupName}\n│ ◦ *ID* : ${targetJid}\n│ ◦ *Members* : ${memberCount} Anggota\n│ ◦ *Bot Status* : ${isBotAdmin ? "Admin (Hapus & Timbun)" : "Member (Hanya Timbun)"}\n│ ◦ *Stored Messages* : ${totalStoreMsgs} Pesan\n└ ◦ *Action* : Pilih dosis pembersihan pada tombol di bawah\n\n${footer}`;
         const counts = [5, 10, 15, 20, 30];
         const doseRows = counts.map(num => ({
           title: `Dosis ${num} Pesan`,
-          description: isBotAdmin ? `Hapus ${Math.min(num, totalStoreMsgs)} pesan store & kirim ${num} blank` : `Kirim ${num} pesan kosong penimbun`,
+          description: isBotAdmin
+            ? `Hapus ${Math.min(num, totalStoreMsgs)} pesan store & kirim ${num} blank`
+            : `Kirim ${num} pesan kosong penimbun`,
           id: `${prefix}fixbug --to=${targetJid} --count=${num}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH DOSIS PEMBERSIHAN",
-            sections: [{
-              title: `${botName} • Dosis Fix FC`,
-              rows: doseRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH DOSIS PEMBERSIHAN",
+              sections: [
+                {
+                  title: `${botName} • Dosis Fix FC`,
+                  rows: doseRows
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           image: bannerMedia,
           params: {
@@ -191,14 +213,19 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, `${botName} • Fix FC`, buttons, options);
         } else {
-          await ctx.reply(`${bodyText}\n\nKetik: \`${prefix}fixbug --to=${targetJid} --count=10\``, {
-            quoted: quotedMsg
-          });
+          await ctx.reply(
+            `${bodyText}\n\nKetik: \`${prefix}fixbug --to=${targetJid} --count=10\``,
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return typeof ctx.react === "function" ? await ctx.react("✅") : null;
       }
       if (typeof ctx.react === "function") await ctx.react("🚀");
-      await ctx.reply(`– *P R O C E S S*\n\n┌ ◦ *Target* : ${groupMeta?.subject || targetJid}\n│ ◦ *Role* : ${isBotAdmin ? "Admin (Hapus Aktif)" : "Member (Timbun Saja)"}\n└ ◦ *Dose* : ${count} Pesan\n\n${footer}`);
+      await ctx.reply(
+        `– *P R O C E S S*\n\n┌ ◦ *Target* : ${groupMeta?.subject || targetJid}\n│ ◦ *Role* : ${isBotAdmin ? "Admin (Hapus Aktif)" : "Member (Timbun Saja)"}\n└ ◦ *Dose* : ${count} Pesan\n\n${footer}`
+      );
       let deletedCount = 0;
       if (isBotAdmin && groupSavedMessages.length > 0) {
         const targetKeysToDelete = groupSavedMessages.slice(-count);
@@ -234,7 +261,9 @@ export default {
     } catch (error) {
       console.error("[FIXBUG Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n┌ ◦ *Info* : ${error?.message || error}\n└ ◦ *Command* : ${ctx.command || "fixbug"}\n\n${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n┌ ◦ *Info* : ${error?.message || error}\n└ ◦ *Command* : ${ctx.command || "fixbug"}\n\n${footer}`
+      );
     }
   }
 };

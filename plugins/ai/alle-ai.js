@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/alle-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 12e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -41,12 +38,16 @@ function parseFlags(input) {
     let key = match[1].toLowerCase();
     let rawVal = match[2];
     let val = true;
-    if (["session", "session_id", "conversation_session", "conv"].includes(key)) key = "conversation";
+    if (["session", "session_id", "conversation_session", "conv"].includes(key))
+      key = "conversation";
     if (["web", "websearch"].includes(key)) key = "web_search";
     if (["token_jwt"].includes(key)) key = "token";
     if (["models"].includes(key)) key = "model";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -63,9 +64,7 @@ function parseFlags(input) {
   };
 }
 async function requestAlleAi(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -111,14 +110,12 @@ function recordSessionMessage(chatId, messageId, sessionData) {
 export default {
   name: "alleai",
   aliases: ["alle", "alle-ai"],
-  description: "Multimodel AI Ensemble with Web Search, Combine, Compare & Media Support (Full DB Session).",
+  description:
+    "Multimodel AI Ensemble with Web Search, Combine, Compare & Media Support (Full DB Session).",
   category: "AI",
   limit: true,
   example: "alleai Jelaskan gambar ini --web_search --compare",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -132,10 +129,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -158,19 +165,24 @@ export default {
         compare: Boolean(sessionData.compare ?? false),
         conversation: sessionData.conversation || null,
         token: sessionData.token || null,
-        ...sessionData.model ? {
-          model: sessionData.model
-        } : {},
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : {}
+        ...(sessionData.model
+          ? {
+              model: sessionData.model
+            }
+          : {}),
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : {})
       };
       const data = await requestAlleAi(bodyPayload);
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal mendapatkan respon dari Alle AI.");
       }
       const resObj = data.result;
-      const returnedSession = resObj.conversation_session || resObj.conversation || bodyPayload.conversation || "";
+      const returnedSession =
+        resObj.conversation_session || resObj.conversation || bodyPayload.conversation || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const primaryResponse = resObj.response || "Tidak ada respon.";
       const outputs = resObj.outputs || {};
@@ -185,11 +197,13 @@ export default {
         outputDetails = primaryResponse;
       }
       const bodyText = outputDetails.trim();
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: primaryResponse
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: primaryResponse
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -197,20 +211,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -243,11 +265,18 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.alleAi[chatId]) {
           delete app.db.alleAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi Alle AI berhasil direset!* Riwayat obrolan dan preferensi telah dibersihkan.");
+          return ctx.reply(
+            "🧹 *Sesi Alle AI berhasil direset!* Riwayat obrolan dan preferensi telah dibersihkan."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Alle AI yang aktif di obrolan ini.");
       }
@@ -282,10 +311,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -300,27 +326,44 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
       const conversationToUse = flags.conversation || existingSession?.conversation || null;
       const tokenToUse = flags.token || existingSession?.token || null;
       const modelToUse = flags.model || existingSession?.model || undefined;
-      const webSearchToUse = flags.web_search !== undefined ? Boolean(flags.web_search) : Boolean(existingSession?.web_search);
-      const combineToUse = flags.combine !== undefined ? Boolean(flags.combine) : Boolean(existingSession?.combine);
-      const compareToUse = flags.compare !== undefined ? Boolean(flags.compare) : Boolean(existingSession?.compare);
+      const webSearchToUse =
+        flags.web_search !== undefined
+          ? Boolean(flags.web_search)
+          : Boolean(existingSession?.web_search);
+      const combineToUse =
+        flags.combine !== undefined ? Boolean(flags.combine) : Boolean(existingSession?.combine);
+      const compareToUse =
+        flags.compare !== undefined ? Boolean(flags.compare) : Boolean(existingSession?.compare);
       const bodyPayload = {
-        prompt: flags.prompt || cleanPrompt || (uploadedMediaUrl ? "Jelaskan media/gambar ini secara detail" : "Halo"),
+        prompt:
+          flags.prompt ||
+          cleanPrompt ||
+          (uploadedMediaUrl ? "Jelaskan media/gambar ini secara detail" : "Halo"),
         web_search: webSearchToUse,
         combine: combineToUse,
         compare: compareToUse,
         conversation: conversationToUse,
         token: tokenToUse,
-        ...modelToUse ? {
-          model: modelToUse
-        } : {},
-        ...flags.messages ? {
-          messages: typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
-        } : {},
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : flags.media ? {
-          media: flags.media
-        } : {},
+        ...(modelToUse
+          ? {
+              model: modelToUse
+            }
+          : {}),
+        ...(flags.messages
+          ? {
+              messages:
+                typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
+            }
+          : {}),
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : flags.media
+            ? {
+                media: flags.media
+              }
+            : {}),
         ...flags
       };
       const data = await requestAlleAi(bodyPayload);
@@ -328,7 +371,8 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
         throw new Error(data?.message || "Gagal mendapatkan respon dari Alle AI.");
       }
       const resObj = data.result;
-      const returnedSession = resObj.conversation_session || resObj.conversation || bodyPayload.conversation || "";
+      const returnedSession =
+        resObj.conversation_session || resObj.conversation || bodyPayload.conversation || "";
       const returnedToken = data.token || bodyPayload.token || "";
       const primaryResponse = resObj.response || "Tidak ada respon.";
       const outputs = resObj.outputs || {};
@@ -349,11 +393,13 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
       if (bodyPayload.web_search) nextCommand += ` --web_search`;
       if (bodyPayload.combine) nextCommand += ` --combine`;
       if (bodyPayload.compare) nextCommand += ` --compare`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Lanjutan Sesi",
-        copy_code: nextCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Lanjutan Sesi",
+          copy_code: nextCommand
+        }
+      ];
       if (returnedToken) {
         buttons.push({
           name: "cta_copy",
@@ -373,20 +419,28 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
           quoted: quotedMsg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -403,7 +457,11 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
     } catch (error) {
       console.error("[Alle AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Alle AI: ${errMsg}`);
     }
   }

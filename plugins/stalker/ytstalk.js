@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/youtube",
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "ytstalk",
@@ -24,17 +23,23 @@ export default {
       const botFooter = app.config?.footer || `${botName} • YouTube Stalker`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
-        return ctx.reply(`–  *Y O U T U B E  S T A L K*\n\n` + `Silakan masukkan username atau handle channel YouTube yang ingin Anda periksa.\n\n` + `┌  ◦  *Format* : ${prefix}ytstalk <handle/username>\n` + `└  ◦  *Contoh* : ${prefix}ytstalk wonaaay`);
+        return ctx.reply(
+          `–  *Y O U T U B E  S T A L K*\n\n` +
+            `Silakan masukkan username atau handle channel YouTube yang ingin Anda periksa.\n\n` +
+            `┌  ◦  *Format* : ${prefix}ytstalk <handle/username>\n` +
+            `└  ◦  *Contoh* : ${prefix}ytstalk wonaaay`
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        data
-      } = await axios.get(`${CONFIG.BASE_URL}?username=${encodeURIComponent(username)}`, {
-        headers: {
-          "User-Agent": CONFIG.USER_AGENT
-        },
-        timeout: CONFIG.TIMEOUT
-      });
+      const { data } = await axios.get(
+        `${CONFIG.BASE_URL}?username=${encodeURIComponent(username)}`,
+        {
+          headers: {
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply(`❌ Channel YouTube dengan handle *"${username}"* tidak ditemukan.`);
@@ -46,15 +51,20 @@ export default {
       const latestVideos = Array.isArray(d.latest_videos) ? d.latest_videos.slice(0, 3) : [];
       let latestSection = "Belum ada video yang diunggah.";
       if (latestVideos.length > 0) {
-        latestSection = latestVideos.map((v, i) => {
-          const title = v.title || "Untitled Video";
-          const duration = v.duration || "-";
-          const views = v.viewCount || "0 tayangan";
-          const date = v.publishedTime || "-";
-          return `┌  ◦  *Video #${i + 1}* : ${title}\n│  ◦  *Durasi* : ${duration}\n│  ◦  *Ditonton* : ${views}\n└  ◦  *Rilis* : ${date}`;
-        }).join("\n\n");
+        latestSection = latestVideos
+          .map((v, i) => {
+            const title = v.title || "Untitled Video";
+            const duration = v.duration || "-";
+            const views = v.viewCount || "0 tayangan";
+            const date = v.publishedTime || "-";
+            return `┌  ◦  *Video #${i + 1}* : ${title}\n│  ◦  *Durasi* : ${duration}\n│  ◦  *Ditonton* : ${views}\n└  ◦  *Rilis* : ${date}`;
+          })
+          .join("\n\n");
       }
-      const cleanDesc = (ch.description || "Tidak ada deskripsi channel.").replace(/\r?\n|\r/g, " ").slice(0, 200).trim();
+      const cleanDesc = (ch.description || "Tidak ada deskripsi channel.")
+        .replace(/\r?\n|\r/g, " ")
+        .slice(0, 200)
+        .trim();
       const caption = `–  *Y O U T U B E  S T A L K*
 
 Informasi profil channel YouTube untuk *@${ch.username || username}*.
@@ -71,19 +81,22 @@ Informasi profil channel YouTube untuk *@${ch.username || username}*.
 –  *V I D E O  T E R B A R U*
 
 ${latestSection}`;
-      const buttons = [{
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📺 Kunjungi Channel",
-          url: channelUrl
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔄 Segarkan Channel",
-          id: `${prefix}ytstalk ${ch.username || username}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📺 Kunjungi Channel",
+            url: channelUrl
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Segarkan Channel",
+            id: `${prefix}ytstalk ${ch.username || username}`
+          })
+        }
+      ];
       const options = {
         params: {
           bottom_sheet: {
@@ -105,27 +118,37 @@ ${latestSection}`;
         await ctx.sendCta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: avatarUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: avatarUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: caption
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              text: caption
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[YouTube Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`);
+      ctx.reply(
+        `❌ Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`
+      );
     }
   }
 };

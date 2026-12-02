@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/otakudesu/v1`,
   TIMEOUT: 45e3,
@@ -27,7 +25,10 @@ function parseFlags(input = "") {
     if (["schedule", "jadwal"].includes(key)) key = "schedule";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -75,10 +76,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Otakudesu`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *O T A K U D E S U*
 
@@ -106,16 +104,16 @@ Layanan streaming & unduh anime Subtitle Indonesia (Single Episode & Batch).
       if (flags.episode) {
         const target = String(flags.episode).trim();
         const isUrl = target.startsWith("http");
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
-          params: isUrl ? {
-            action: "episode",
-            url: target
-          } : {
-            action: "episode",
-            slug: target
-          },
+        const { data } = await axios.get(CONFIG.API_URL, {
+          params: isUrl
+            ? {
+                action: "episode",
+                url: target
+              }
+            : {
+                action: "episode",
+                slug: target
+              },
           timeout: CONFIG.TIMEOUT
         });
         if (!data?.success) {
@@ -167,10 +165,12 @@ Layanan streaming & unduh anime Subtitle Indonesia (Single Episode & Batch).
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📥 DOWNLOAD EPISODE INI",
-              sections: [{
-                title: "PILIH SERVER & RESOLUSI",
-                rows: downloadRows
-              }]
+              sections: [
+                {
+                  title: "PILIH SERVER & RESOLUSI",
+                  rows: downloadRows
+                }
+              ]
             })
           });
         }
@@ -208,16 +208,16 @@ Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
       if (flags.batch) {
         const target = String(flags.batch).trim();
         const isUrl = target.startsWith("http");
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
-          params: isUrl ? {
-            action: "batch",
-            url: target
-          } : {
-            action: "batch",
-            slug: target
-          },
+        const { data } = await axios.get(CONFIG.API_URL, {
+          params: isUrl
+            ? {
+                action: "batch",
+                url: target
+              }
+            : {
+                action: "batch",
+                slug: target
+              },
           timeout: CONFIG.TIMEOUT
         });
         if (!data?.success) {
@@ -242,10 +242,12 @@ Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📥 PILIH SERVER BATCH",
-              sections: [{
-                title: "DOWNLOAD BATCH SATU MUSIM",
-                rows: downloadRows
-              }]
+              sections: [
+                {
+                  title: "DOWNLOAD BATCH SATU MUSIM",
+                  rows: downloadRows
+                }
+              ]
             })
           });
         }
@@ -256,7 +258,7 @@ Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
 └  ◦  *Credit* : ${data.credit || "Otakudesu"}
 
 –  *S I N O P S I S*
-${data.synopsis ? data.synopsis.length > 300 ? data.synopsis.slice(0, 300) + "..." : data.synopsis : "Tidak ada sinopsis."}
+${data.synopsis ? (data.synopsis.length > 300 ? data.synopsis.slice(0, 300) + "..." : data.synopsis) : "Tidak ada sinopsis."}
 
 Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
         const posterImage = data.image || null;
@@ -266,14 +268,20 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -286,16 +294,16 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
         if (cached) {
           anime = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
-            params: isUrl ? {
-              action: "detail",
-              url: target
-            } : {
-              action: "detail",
-              slug: target
-            },
+          const { data } = await axios.get(CONFIG.API_URL, {
+            params: isUrl
+              ? {
+                  action: "detail",
+                  url: target
+                }
+              : {
+                  action: "detail",
+                  slug: target
+                },
             timeout: CONFIG.TIMEOUT
           });
           if (!data?.success) {
@@ -323,10 +331,12 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "▶️ PILIH EPISODE NONTON",
-              sections: [{
-                title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
-                rows: epRows
-              }]
+              sections: [
+                {
+                  title: `DAFTAR EPISODE (Hal ${page}/${totalPages} • Total: ${totalEp})`,
+                  rows: epRows
+                }
+              ]
             })
           });
         }
@@ -360,7 +370,7 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
 └  ◦  *Genre* : ${anime.genre || "-"}
 
 –  *S I N O P S I S*
-${anime.synopsis ? anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) + "..." : anime.synopsis : "Tidak ada ringkasan sinopsis."}
+${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) + "..." : anime.synopsis) : "Tidak ada ringkasan sinopsis."}
 
 Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
         const posterImage = anime.image || anime.thumb || null;
@@ -370,22 +380,26 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.schedule) {
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "schedule"
           },
@@ -410,13 +424,15 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
             });
           }
         });
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📅 LIHAT JADWAL HARI INI",
-            sections: sections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📅 LIHAT JADWAL HARI INI",
+              sections: sections
+            })
+          }
+        ];
         const bodyText = `–  *O T A K U D E S U  J A D W A L*
 
 Jadwal rilis episode anime mingguan di Otakudesu.
@@ -437,9 +453,7 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
         const action = flags.complete ? "complete" : "ongoing";
         const label = flags.complete ? "TAMAT (COMPLETE)" : "SEDANG TAYANG (ONGOING)";
         const page = Number(flags.page) || 1;
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: action,
             page: page
@@ -456,16 +470,20 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
           id: `${prefix}otakudesu -d ${item.url}`,
           description: `Episode: ${item.episode || item.episodes || "-"} | ${item.day || item.rating || ""}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `📂 DAFTAR ANIME ${label}`,
-            sections: [{
-              title: `🔥 OTAKUDESU (${label} - Hal ${page})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `📂 DAFTAR ANIME ${label}`,
+              sections: [
+                {
+                  title: `🔥 OTAKUDESU (${label} - Hal ${page})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const flagKey = flags.complete ? "--complete" : "--ongoing";
         if (data.pagination?.hasPrev) {
           buttons.push({
@@ -498,14 +516,20 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topThumbnail ? {
-              url: topThumbnail
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topThumbnail
+                ? {
+                    url: topThumbnail
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -513,12 +537,12 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}otakudesu naruto\``);
+        return ctx.reply(
+          `❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}otakudesu naruto\``
+        );
       }
       const page = Number(flags.page) || 1;
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           q: querySearch,
@@ -536,16 +560,20 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
         id: `${prefix}otakudesu -d ${item.url}`,
         description: `Skor: ⭐ ${item.rating || "-"} | Status: ${item.status || "-"}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       if (data.pagination?.hasPrev) {
         buttons.push({
           name: "quick_reply",
@@ -577,14 +605,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topThumb ? {
-            url: topThumb
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topThumb
+              ? {
+                  url: topThumb
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -593,7 +627,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

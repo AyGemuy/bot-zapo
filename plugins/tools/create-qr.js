@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/qr/v2`;
 const themes = {
   1: {
@@ -74,7 +72,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -96,7 +97,8 @@ export default {
   description: "Buat custom QR Code dengan pilihan tema, warna, dan pola (Flags Supported)",
   category: "Tools",
   limit: true,
-  example: "• Standar: .qr https://google.com\n• Custom: .qr Halo Dunia --theme 3 --eye frame13 --size 1000",
+  example:
+    "• Standar: .qr https://google.com\n• Custom: .qr Halo Dunia --theme 3 --eye frame13 --size 1000",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -111,10 +113,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • QR Engine`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
       const targetData = flags.data || cleanPrompt || quotedText;
       if (!targetData) {
@@ -172,7 +171,8 @@ Hasilkan custom QR Code interaktif dengan desain dan warna khusus.
           responseType: "arraybuffer",
           headers: {
             "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
           },
           timeout: 45e3
         });
@@ -183,13 +183,19 @@ Hasilkan custom QR Code interaktif dengan desain dan warna khusus.
           try {
             const parsed = JSON.parse(rawBuf.toString("utf-8"));
             if (parsed.imageUrl) {
-              const fetchImg = await axios.get(parsed.imageUrl.startsWith("http") ? parsed.imageUrl : `https:${parsed.imageUrl}`, {
-                responseType: "arraybuffer",
-                timeout: 2e4
-              });
+              const fetchImg = await axios.get(
+                parsed.imageUrl.startsWith("http") ? parsed.imageUrl : `https:${parsed.imageUrl}`,
+                {
+                  responseType: "arraybuffer",
+                  timeout: 2e4
+                }
+              );
               imageBuffer = Buffer.from(fetchImg.data);
             } else if (parsed.base64) {
-              imageBuffer = Buffer.from(parsed.base64.replace(/^data:image\/\w+;base64,/, ""), "base64");
+              imageBuffer = Buffer.from(
+                parsed.base64.replace(/^data:image\/\w+;base64,/, ""),
+                "base64"
+              );
             }
           } catch (_) {
             imageBuffer = rawBuf;
@@ -220,13 +226,15 @@ Pembuatan barcode QR berhasil diproses.
 │  ◦  *Body Shape* : \`${customPayload.config.body}\`
 │  ◦  *Frame Style* : \`${customPayload.config.eye}\`
 └  ◦  *Resolution* : ${customPayload.size}x${customPayload.size} px`;
-      const buttons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Teks QR",
-          copy_code: targetData
-        })
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Teks QR",
+            copy_code: targetData
+          })
+        }
+      ];
       if (/^https?:\/\//i.test(targetData)) {
         buttons.push({
           name: "cta_url",
@@ -249,12 +257,16 @@ Pembuatan barcode QR berhasil diproses.
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(captionText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: imageBuffer,
-          caption: captionText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: imageBuffer,
+            caption: captionText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react?.("✅");
     } catch (error) {

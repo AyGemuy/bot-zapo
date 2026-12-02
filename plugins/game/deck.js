@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
@@ -92,14 +90,12 @@ function cleanExpiredSessions() {
   }
   if (changed) saveDB();
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Blackjack 21 Casino`;
   const formattedButtons = buttons.map(b => {
@@ -146,12 +142,13 @@ async function sendCTA(sock, ctx, targetId, {
 const renderHtmlToImage = html => renderHtml(html);
 
 function parseCard(apiCard) {
-  if (!apiCard) return {
-    val: "?",
-    suit: "♠",
-    color: "black",
-    isHidden: true
-  };
+  if (!apiCard)
+    return {
+      val: "?",
+      suit: "♠",
+      color: "black",
+      isHidden: true
+    };
   const rawSuit = String(apiCard.suit || "").toUpperCase();
   const suitInfo = SUIT_SYMBOLS[rawSuit] || {
     symbol: "♠",
@@ -208,7 +205,9 @@ function generateBlackjackTableHTML(session, gameData) {
   (gameData.playerHand || []).forEach(c => {
     playerCardsHTML += renderCardHTML(parseCard(c), false);
   });
-  const dealerScoreText = isPlaying ? `${gameData.dealerVisibleCardValue || "?"} + ?` : `${gameData.dealerScore || "?"}`;
+  const dealerScoreText = isPlaying
+    ? `${gameData.dealerVisibleCardValue || "?"} + ?`
+    : `${gameData.dealerScore || "?"}`;
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -404,32 +403,44 @@ function generateBlackjackTableHTML(session, gameData) {
 </body>
 </html>`;
 }
-async function announceBlackjackTable(sock, ctx, chatId, session, gameData, extraNote = "", prefix = ".") {
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(generateBlackjackTableHTML(session, gameData));
+async function announceBlackjackTable(
+  sock,
+  ctx,
+  chatId,
+  session,
+  gameData,
+  extraNote = "",
+  prefix = "."
+) {
+  const { buffer: imgBuffer } = await renderHtmlToImage(
+    generateBlackjackTableHTML(session, gameData)
+  );
   const isGameOver = gameData.status !== "active" && session.state !== "PLAYING";
   const buttons = [];
   if (!isGameOver) {
-    buttons.push({
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🃏 Tambah Kartu (Hit)",
-        id: `${prefix}deck hit`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🛑 Tahan (Stand)",
-        id: `${prefix}deck stand`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🚪 Nyerah (Surrender)",
-        id: `${prefix}deck stop`
-      })
-    });
+    buttons.push(
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🃏 Tambah Kartu (Hit)",
+          id: `${prefix}deck hit`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🛑 Tahan (Stand)",
+          id: `${prefix}deck stand`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🚪 Nyerah (Surrender)",
+          id: `${prefix}deck stop`
+        })
+      }
+    );
   } else {
     buttons.push({
       name: "quick_reply",
@@ -444,7 +455,9 @@ async function announceBlackjackTable(sock, ctx, chatId, session, gameData, extr
   text += `• 👤 *Pemain:* @${session.playerJid.split("@")[0]}\n`;
   text += `• 📊 *Skor Kamu:* *${gameData.playerScore || 0}* / 21\n`;
   text += `• 💰 *Taruhan:* Rp ${session.bet.toLocaleString("id-ID")}\n\n`;
-  text += isGameOver ? `_Permainan selesai. Klik tombol di bawah untuk membuka putaran baru!_` : `_Klik tombol **Hit** untuk menambah kartu atau **Stand** untuk mengunci skor!_`;
+  text += isGameOver
+    ? `_Permainan selesai. Klik tombol di bawah untuk membuka putaran baru!_`
+    : `_Klik tombol **Hit** untuk menambah kartu atau **Stand** untuk mengunci skor!_`;
   await sendCTA(sock, ctx, chatId, {
     text: text,
     buttons: buttons,
@@ -477,13 +490,15 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
       action: "delete",
       gameId: session.gameId
     });
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "♠️ Main Lagi",
-        id: `${prefix}deck`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "♠️ Main Lagi",
+          id: `${prefix}deck`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
       text: `🏳️ Permainan Blackjack dibatalkan atas permintaan @${sender.split("@")[0]}. Taruhan hangus!`,
       buttons: restartButtons,
@@ -549,16 +564,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".deck | .deck hit | .deck stand",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       cleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(deck|blackjack|bj21)\s+(hit|stand|tarik|tahan|pas|stop|nyerah)/i.test(text)) {
         return await handleBlackjackAction(sock, ctx, msg, sender, text);
       }
@@ -580,7 +598,15 @@ export default {
       }
       const sessionKey = `${chatId}_${sender}`;
       if (app.db.deck[sessionKey]) {
-        return await announceBlackjackTable(sock, ctx, chatId, app.db.deck[sessionKey], app.db.deck[sessionKey].lastData, "⚠️ Selesaikan terlebih dahulu meja aktif Anda!", prefix);
+        return await announceBlackjackTable(
+          sock,
+          ctx,
+          chatId,
+          app.db.deck[sessionKey],
+          app.db.deck[sessionKey].lastData,
+          "⚠️ Selesaikan terlebih dahulu meja aktif Anda!",
+          prefix
+        );
       }
       await ctx.react("⏳");
       const data = await requestDeck({
@@ -610,12 +636,28 @@ export default {
         const prize = Math.floor(newSession.bet * 2.5);
         rewardPlayer(sender, senderName, prize, 450);
         await ctx.react("🎉");
-        return await announceBlackjackTable(sock, ctx, chatId, newSession, standData, `🔥 *NATURAL BLACKJACK (SKOR 21)!* 🔥\n🎁 Payout 3:2 (+Rp ${prize.toLocaleString("id-ID")} & +450 EXP)!`, prefix);
+        return await announceBlackjackTable(
+          sock,
+          ctx,
+          chatId,
+          newSession,
+          standData,
+          `🔥 *NATURAL BLACKJACK (SKOR 21)!* 🔥\n🎁 Payout 3:2 (+Rp ${prize.toLocaleString("id-ID")} & +450 EXP)!`,
+          prefix
+        );
       }
       app.db.deck[sessionKey] = newSession;
       saveDB();
       await ctx.react("🃏");
-      await announceBlackjackTable(sock, ctx, chatId, newSession, data, "🎲 Kartu dibagikan! Ambil keputusanmu via tombol di bawah.", prefix);
+      await announceBlackjackTable(
+        sock,
+        ctx,
+        chatId,
+        newSession,
+        data,
+        "🎲 Kartu dibagikan! Ambil keputusanmu via tombol di bawah.",
+        prefix
+      );
     } catch (err) {
       console.error("[BLACKJACK EXECUTE ERROR]:", err);
       ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);

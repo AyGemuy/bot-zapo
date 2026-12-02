@@ -4,21 +4,15 @@ import db from "../../data/db.js";
 import { renderHtml } from "../../core/render.js";
 
 function generateCampHTML(data) {
-  const {
-    playerName,
-    oldHp,
-    hpMax,
-    oldMana,
-    manaMax,
-    foragedItems,
-    petRestText,
-    cooldownMin
-  } = data;
+  const { playerName, oldHp, hpMax, oldMana, manaMax, foragedItems, petRestText, cooldownMin } =
+    data;
   let foragedHTML = "";
   if (foragedItems.length === 0) {
     foragedHTML = `<span>Tidur lelap tanpa mencari bahan di semak.</span>`;
   } else {
-    foragedHTML = foragedItems.map(item => `<span>${item.icon} +${item.qty} ${item.name}</span>`).join(" • ");
+    foragedHTML = foragedItems
+      .map(item => `<span>${item.icon} +${item.qty} ${item.name}</span>`)
+      .join(" • ");
   }
   return `<!DOCTYPE html>
 <html lang="id">
@@ -216,19 +210,24 @@ const renderHtmlToImage = html => renderHtml(html);
 export default {
   name: "rest",
   aliases: ["tidur", "istirahat", "camp", "kemah"],
-  description: "Mendirikan tenda perkemahan dan memulihkan seluruh HP & Mana dengan Dynamic HTML Canvas",
+  description:
+    "Mendirikan tenda perkemahan dan memulihkan seluruh HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
-      if (/^[.#/!]?(rest|tidur|istirahat|kemah)\b/i.test(text)) {}
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
+      if (/^[.#/!]?(rest|tidur|istirahat|kemah)\b/i.test(text)) {
+      }
     } catch (e) {
       console.error("[REST BEFORE ERROR]:", e);
     }
@@ -247,27 +246,36 @@ export default {
       if (user.cooldown?.rest && now - user.cooldown.rest < COOLDOWN) {
         const sisa = COOLDOWN - (now - user.cooldown.rest);
         const m = Math.floor(sisa / 6e4);
-        const s = Math.floor(sisa % 6e4 / 1e3);
-        const cdText = `Hi ${userName}!\nKamu baru saja beristirahat di perkemahan.\n\n` + `–  *C O O L D O W N*\n\n` + `┌  ◦  *Remaining* : ${m}m ${s}s\n` + `└  ◦  *Status* : Rested & Energized\n\n` + `Tubuhmu masih terasa sangat bugar untuk menjelajah!`;
-        const cdButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🗼 Panjat Menara",
-            id: `${prefix}tower`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Masuk Dungeon",
-            id: `${prefix}dungeon`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎒 Buka Inventory",
-            id: `${prefix}inv`
-          })
-        }];
+        const s = Math.floor((sisa % 6e4) / 1e3);
+        const cdText =
+          `Hi ${userName}!\nKamu baru saja beristirahat di perkemahan.\n\n` +
+          `–  *C O O L D O W N*\n\n` +
+          `┌  ◦  *Remaining* : ${m}m ${s}s\n` +
+          `└  ◦  *Status* : Rested & Energized\n\n` +
+          `Tubuhmu masih terasa sangat bugar untuk menjelajah!`;
+        const cdButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🗼 Panjat Menara",
+              id: `${prefix}tower`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Masuk Dungeon",
+              id: `${prefix}dungeon`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎒 Buka Inventory",
+              id: `${prefix}inv`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -280,16 +288,23 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function") return await ctx.sendCta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(ctx.id, {
-          text: cdText,
-          mentions: [ctx.sender]
-        }, {
-          quoted: msg
-        });
+        if (typeof ctx.sendCta === "function")
+          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: cdText,
+            mentions: [ctx.sender]
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       if ((user.hp || 0) >= (user.hpMax || 100) && (user.mana || 0) >= (user.manaMax || 50)) {
-        return ctx.reply(`–  *F U L L  E N E R G Y*\n\nKondisi HP dan Mana karaktermu sudah penuh (${user.hp}/${user.hpMax} HP | ${user.mana}/${user.manaMax} MP).\nKaraktermu siap bertarung di *${prefix}tower* atau *${prefix}dungeon*!`);
+        return ctx.reply(
+          `–  *F U L L  E N E R G Y*\n\nKondisi HP dan Mana karaktermu sudah penuh (${user.hp}/${user.hpMax} HP | ${user.mana}/${user.manaMax} MP).\nKaraktermu siap bertarung di *${prefix}tower* atau *${prefix}dungeon*!`
+        );
       }
       const oldHp = user.hp || 0;
       const oldMana = user.mana || 0;
@@ -303,7 +318,7 @@ export default {
       user.inventory.drink = user.inventory.drink || {};
       const foragedItems = [];
       const roll = Math.random();
-      if (roll < .45) {
+      if (roll < 0.45) {
         user.inventory.fruit.apple = (user.inventory.fruit.apple || 0) + 2;
         foragedItems.push({
           name: "Apel Segar",
@@ -311,7 +326,7 @@ export default {
           qty: 2
         });
       }
-      if (roll < .35) {
+      if (roll < 0.35) {
         user.inventory.material.wood = (user.inventory.material.wood || 0) + 3;
         foragedItems.push({
           name: "Kayu Bakar (Craft)",
@@ -319,7 +334,7 @@ export default {
           qty: 3
         });
       }
-      if (roll < .25) {
+      if (roll < 0.25) {
         user.inventory.drink.water = (user.inventory.drink.water || 0) + 1;
         foragedItems.push({
           name: "Mata Air Jernih (Cook)",
@@ -344,36 +359,50 @@ export default {
         petRestText: petRestText,
         cooldownMin: 10
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
-      const foragedText = foragedItems.length ? foragedItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ") : "Tidak menemukan bahan di sekitar.";
-      let restText = `Hi ${userName}!\nKamu beristirahat dengan tenang di samping hangatnya api unggun perkemahan.\n\n` + `–  *P E M U L I H A N  K A R A K T E R*\n\n` + `┌  ◦  *Player* : @${senderNum}\n` + `│  ◦  *Health* : ${oldHp} ➔ ${user.hpMax}/${user.hpMax} HP (100% Penuh)\n` + `│  ◦  *Mana* : ${oldMana} ➔ ${user.manaMax}/${user.manaMax} MP (100% Penuh)\n` + `└  ◦  *Mitra Pet* : ${petRestText}\n\n` + `–  *H A S I L  M E R A M B A H*\n\n` + `└  ◦  ${foragedText}\n\n` + `Kondisi fisikmu telah pulih sempurna. Ayo lanjutkan petualangan!`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗼 Panjat Menara (.tower)",
-          id: `${prefix}tower`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Masuk Dungeon (.dungeon)",
-          id: `${prefix}dungeon`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⛏️ Gali Gua (.cavern)",
-          id: `${prefix}cavern`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      }];
+      const { buffer } = await renderHtmlToImage(html);
+      const foragedText = foragedItems.length
+        ? foragedItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ")
+        : "Tidak menemukan bahan di sekitar.";
+      let restText =
+        `Hi ${userName}!\nKamu beristirahat dengan tenang di samping hangatnya api unggun perkemahan.\n\n` +
+        `–  *P E M U L I H A N  K A R A K T E R*\n\n` +
+        `┌  ◦  *Player* : @${senderNum}\n` +
+        `│  ◦  *Health* : ${oldHp} ➔ ${user.hpMax}/${user.hpMax} HP (100% Penuh)\n` +
+        `│  ◦  *Mana* : ${oldMana} ➔ ${user.manaMax}/${user.manaMax} MP (100% Penuh)\n` +
+        `└  ◦  *Mitra Pet* : ${petRestText}\n\n` +
+        `–  *H A S I L  M E R A M B A H*\n\n` +
+        `└  ◦  ${foragedText}\n\n` +
+        `Kondisi fisikmu telah pulih sempurna. Ayo lanjutkan petualangan!`;
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗼 Panjat Menara (.tower)",
+            id: `${prefix}tower`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Masuk Dungeon (.dungeon)",
+            id: `${prefix}dungeon`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⛏️ Gali Gua (.cavern)",
+            id: `${prefix}cavern`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      ];
       const options = {
         image: buffer,
         params: {
@@ -389,14 +418,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(restText, botFooter, buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: restText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(restText, botFooter, buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: restText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[REST ERROR]", err);
       ctx.reply(`❌ Terjadi kendala saat berkemah: ${err.message}`);

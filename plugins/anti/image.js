@@ -1,17 +1,13 @@
 import { app } from "../../core/state.js";
-import {
-  areJidsSameUser
-} from "../../core/wa/index.js";
+import { areJidsSameUser } from "../../core/wa/index.js";
 import chalk from "chalk";
 export default {
   name: "antiimage",
-  description: "Mendeteksi dan menghapus foto/gambar yang dikirim di dalam grup jika fitur diaktifkan",
+  description:
+    "Mendeteksi dan menghapus foto/gambar yang dikirim di dalam grup jika fitur diaktifkan",
   category: "Handler",
   execute: async () => {},
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
@@ -19,14 +15,29 @@ export default {
       const isAntiImage = groupData?.antiimage === true || app.config?.antiimage === true;
       if (!isAntiImage) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
-      const innerMessage = rawMsgObj?.ephemeralMessage?.message || rawMsgObj?.viewOnceMessage?.message || rawMsgObj?.viewOnceMessageV2?.message || rawMsgObj?.documentWithCaptionMessage?.message || rawMsgObj;
-      const isImage = Boolean(innerMessage?.imageMessage || rawMsgObj?.imageMessage || ctx.mtype === "imageMessage" || ctx.msgType === "imageMessage" || ctx.isImage === true);
+      const innerMessage =
+        rawMsgObj?.ephemeralMessage?.message ||
+        rawMsgObj?.viewOnceMessage?.message ||
+        rawMsgObj?.viewOnceMessageV2?.message ||
+        rawMsgObj?.documentWithCaptionMessage?.message ||
+        rawMsgObj;
+      const isImage = Boolean(
+        innerMessage?.imageMessage ||
+        rawMsgObj?.imageMessage ||
+        ctx.mtype === "imageMessage" ||
+        ctx.msgType === "imageMessage" ||
+        ctx.isImage === true
+      );
       if (!isImage) return;
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx.isFromMe || senderJid && myId && areJidsSameUser(senderJid, myId));
+      const isFromMe = Boolean(
+        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+      );
       if (isFromMe) return;
-      console.log(chalk.yellow(`[ ANTI IMAGE ] Mendeteksi gambar/foto dari ${senderJid} di grup ${ctx.chat}`));
+      console.log(
+        chalk.yellow(`[ ANTI IMAGE ] Mendeteksi gambar/foto dari ${senderJid} di grup ${ctx.chat}`)
+      );
       if (ctx.isBotAdmin) {
         await ctx.delete().catch(() => {});
       }
@@ -43,13 +54,15 @@ Dilarang mengirim foto / gambar di grup ini!
 └  ◦  *Tindakan*    : Pesan telah dihapus oleh bot.
 
 _Admin dapat menentukan tindakan selanjutnya melalui tombol di bawah:_`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚨 Kick Pelanggar",
-          id: `${prefix}kick @${senderNum}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚨 Kick Pelanggar",
+            id: `${prefix}kick @${senderNum}`
+          })
+        }
+      ];
       const ctaOptions = {
         contextInfo: {
           mentionedJid: [senderJid]

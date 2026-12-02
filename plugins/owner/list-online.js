@@ -1,8 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import {
   resolveLidToJid,
   resolveLidProactively,
@@ -30,7 +27,8 @@ function ensureUserDb(jid, name = "Member") {
 export default {
   name: "listonline",
   aliases: ["onlinelist", "whosonline", "online", "here"],
-  description: "Melihat daftar member grup yang sedang online via real-time presence & activity log",
+  description:
+    "Melihat daftar member grup yang sedang online via real-time presence & activity log",
   category: "Group",
   group: true,
   admin: false,
@@ -42,18 +40,21 @@ export default {
       }
       ctx.react?.("⏳");
       const groupId = ctx.id;
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const botContext = app.config?.utils?.contextInfo || {};
-      const senderJid = (ctx.sender || ctx.from || "").split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
+      const senderJid =
+        (ctx.sender || ctx.from || "").split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
       const selfUser = ensureUserDb(senderJid, ctx.name);
       selfUser.lastSeen = Date.now();
       selfUser.presence = "available";
       if (!app.runtime.presenceListenerAttached && sock.ev) {
         app.runtime.presenceListenerAttached = true;
-        sock.ev.on("presence.update", async ({
-          id,
-          presences
-        }) => {
+        sock.ev.on("presence.update", async ({ id, presences }) => {
           if (!presences) return;
           for (const [jid, data] of Object.entries(presences)) {
             let cleanJid = decodeJid(jid);
@@ -144,8 +145,14 @@ export default {
       const presenceMap = app.caches.presence || new Map();
       for (const m of memberList) {
         const cleanNumber = extractNum(m.userJid);
-        const userData = usersDb[m.userJid] || (cleanNumber ? usersDb[`${cleanNumber}@s.whatsapp.net`] : null) || usersDb[m.rawJid];
-        const realPresence = presenceMap.get(m.rawJid) || presenceMap.get(m.userJid) || (cleanNumber ? presenceMap.get(cleanNumber) : null);
+        const userData =
+          usersDb[m.userJid] ||
+          (cleanNumber ? usersDb[`${cleanNumber}@s.whatsapp.net`] : null) ||
+          usersDb[m.rawJid];
+        const realPresence =
+          presenceMap.get(m.rawJid) ||
+          presenceMap.get(m.userJid) ||
+          (cleanNumber ? presenceMap.get(cleanNumber) : null);
         let isOnline = false;
         let lastStatus = "available";
         if (realPresence) {
@@ -184,23 +191,32 @@ export default {
           const uData = usersDb[jid] || (num ? usersDb[`${num}@s.whatsapp.net`] : null);
           const pMap = presenceMap.get(jid) || (num ? presenceMap.get(num) : null);
           const rawStatus = pMap?.lastKnownPresence || pMap?.presence || uData?.presence;
-          const statusTag = rawStatus === "composing" ? "mengetik..." : rawStatus === "recording" ? "merekam suara..." : "online";
+          const statusTag =
+            rawStatus === "composing"
+              ? "mengetik..."
+              : rawStatus === "recording"
+                ? "merekam suara..."
+                : "online";
           responseText += `┌  ◦  *${index + 1}.* @${num || jid.split("@")[0]} _(${statusTag})_\n`;
         });
         responseText += `└  ◦  _Data terverifikasi via presence & activity log_\n`;
       } else {
         responseText += `_Tidak ada anggota yang terdeteksi aktif/online saat ini._\n> WhatsApp hanya menyiarkan status presence untuk kontak tersimpan atau yang sedang aktif bertukar pesan.`;
       }
-      return await sock.sendMessage(ctx.id, {
-        text: responseText,
-        mentions: onlineList,
-        contextInfo: {
-          ...botContext,
-          mentionedJid: onlineList
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          text: responseText,
+          mentions: onlineList,
+          contextInfo: {
+            ...botContext,
+            mentionedJid: onlineList
+          }
+        },
+        {
+          quoted: quotedMsg
         }
-      }, {
-        quoted: quotedMsg
-      });
+      );
     } catch (error) {
       console.error("[ListOnline DB Error]:", error);
       ctx.react?.("❌");

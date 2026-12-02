@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 import { wrongFeedback } from "../../core/game-feedback.js";
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
@@ -281,14 +279,12 @@ function generateLocalQuestion(level) {
     result: res
   };
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • Math Adventure`;
   const formattedButtons = buttons.map(b => {
@@ -530,7 +526,14 @@ function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveTe
 </html>`;
 }
 const renderHtmlToImage = html => renderHtml(html);
-async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote = "", mentions = []) {
+async function generateAndSendNextQuestion(
+  sock,
+  ctx,
+  chatId,
+  session,
+  extraNote = "",
+  mentions = []
+) {
   const currentTile = session.position || 1;
   const cat = getTileCategory(currentTile);
   const prefix = ctx?.prefix || ".";
@@ -539,9 +542,7 @@ async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote
   try {
     const apiLevel = cat.level === "hard" ? "hard" : cat.level === "easy" ? "easy" : "medium";
     const requestUrl = `${app.config?.api?.wudysoft}/api/game/math?level=${encodeURIComponent(apiLevel)}`;
-    const {
-      data
-    } = await axios.get(requestUrl, {
+    const { data } = await axios.get(requestUrl, {
       timeout: 1e4
     });
     if (data?.str !== undefined && data?.result !== undefined) {
@@ -560,9 +561,7 @@ async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote
   session.expireTime = Date.now() + 6e4;
   saveDB();
   const html = generateAdventureBoardHTML(currentTile, session.lastSolver || "", extraNote);
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(html);
+  const { buffer: imgBuffer } = await renderHtmlToImage(html);
   let text = `🗺️ *PETUALANGAN MATEMATIKA BAJAK LAUT*\n\n`;
   if (extraNote) text += `📢 ${extraNote}\n\n`;
   text += `📍 *Posisi:* Kotak *${currentTile} / 46*\n`;
@@ -572,19 +571,22 @@ async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote
   text += `🎁 *Hadiah Soal:* +Rp ${cat.bonus.toLocaleString("id-ID")} & +${cat.exp} EXP\n`;
   text += `🏆 *Hadiah Tamat (Kotak 46):* Paket Lengkap Emas (+Rp 100.000 & +2.500 EXP)!\n\n`;
   text += `👉 *Reply (balas) pesan ini langsung dengan jawabanmu!*`;
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔄 Perbarui Peta",
-      id: `${prefix}mathgame board`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏳️ Nyerah / Reset",
-      id: `${prefix}mathgame reset`
-    })
-  }];
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔄 Perbarui Peta",
+        id: `${prefix}mathgame board`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏳️ Nyerah / Reset",
+        id: `${prefix}mathgame reset`
+      })
+    }
+  ];
   const sentMsg = await sendCTA(sock, ctx, chatId, {
     text: text,
     buttons: buttons,
@@ -599,14 +601,12 @@ async function generateAndSendNextQuestion(sock, ctx, chatId, session, extraNote
 export default {
   name: "mathgame",
   aliases: ["gamemath", "kuismath", "mathadventure", "math"],
-  description: "Petualangan Matematika Peta Bajak Laut 46 Kotak dengan Visual Dinamis & Hadiah Tamat",
+  description:
+    "Petualangan Matematika Peta Bajak Laut 46 Kotak dengan Visual Dinamis & Hadiah Tamat",
   category: "Game",
   limit: true,
   example: ".mathgame",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -614,17 +614,24 @@ export default {
       if (!chatId || !app.db?.mathAdventure?.[chatId]) return;
       const session = app.db.mathAdventure[chatId];
       if (Date.now() > session.expireTime) return;
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
       if (session.questionMsgId && quotedStanzaId !== session.questionMsgId) {
         return;
       }
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const cleanInput = userText.replace(/,/g, ".").trim();
       const userNumber = Number(cleanInput);
       if (isNaN(userNumber)) return;
-      const isCorrect = Math.abs(userNumber - Number(session.result)) < .01;
+      const isCorrect = Math.abs(userNumber - Number(session.result)) < 0.01;
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Petualang";
       if (isCorrect) {
@@ -642,13 +649,15 @@ export default {
           app.db.user[senderJid].money += grandMoney;
           app.db.user[senderJid].exp += grandExp;
           saveDB();
-          const winButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏴‍☠️ Mulai Ekspedisi Baru",
-              id: `${ctx?.prefix || "."}mathgame`
-            })
-          }];
+          const winButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏴‍☠️ Mulai Ekspedisi Baru",
+                id: `${ctx?.prefix || "."}mathgame`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: `👑 *EKSPEDISI TAMAT! HARTA KARUN DITEMUKAN!* 👑\n\nSelamat kepada @${senderJid.split("@")[0]} yang telah membawa kapal ke kotak 46 (Peti Emas)!\n\n🎁 *PAKET LENGKAP JUARA:*\n• +Rp ${grandMoney.toLocaleString("id-ID")} Money\n• +${grandExp} EXP\n\n_Peta telah direset untuk ekspedisi selanjutnya!_`,
             buttons: winButtons,
@@ -660,14 +669,25 @@ export default {
         await generateAndSendNextQuestion(sock, ctx, chatId, session, note, [senderJid]);
         return true;
       } else {
-        const fb = wrongFeedback({ chatId, sender: senderJid, guess: userText, answer: session.result, kind: "number", name: ctx?.pushName || "Pemain" });
-        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(chatId, {
-          text: fb.text,
-          mentions: [senderJid]
-        }, {
-          quoted: msg
+        const fb = wrongFeedback({
+          chatId,
+          sender: senderJid,
+          guess: userText,
+          answer: session.result,
+          kind: "number",
+          name: ctx?.pushName || "Pemain"
         });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
+        await sock.sendMessage(
+          chatId,
+          {
+            text: fb.text,
+            mentions: [senderJid]
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       }
     } catch (e) {
@@ -690,13 +710,15 @@ export default {
       if (rawText === "reset" || rawText === "nyerah" || rawText === "stop") {
         if (app.db.mathAdventure?.[chatId]) {
           clearSession(chatId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏴‍☠️ Mulai Lagi",
-              id: `${prefix}mathgame`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏴‍☠️ Mulai Lagi",
+                id: `${prefix}mathgame`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: `🏳️ Ekspedisi matematika dihentikan karena @${sender.split("@")[0]} menyerah / mereset permainan. Peta telah dibersihkan!`,
             buttons: restartButtons,
@@ -708,12 +730,29 @@ export default {
       }
       if (rawText === "board" || rawText === "peta") {
         const session = app.db.mathAdventure?.[chatId];
-        if (!session) return ctx.reply(`❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`);
-        return await generateAndSendNextQuestion(sock, ctx, chatId, session, "Peta perjalanan diperbarui.", [sender]);
+        if (!session)
+          return ctx.reply(
+            `❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`
+          );
+        return await generateAndSendNextQuestion(
+          sock,
+          ctx,
+          chatId,
+          session,
+          "Peta perjalanan diperbarui.",
+          [sender]
+        );
       }
       if (app.db.mathAdventure?.[chatId]) {
         const session = app.db.mathAdventure[chatId];
-        return await generateAndSendNextQuestion(sock, ctx, chatId, session, `Ekspedisi sedang berada di kotak ${session.position}/46. Jawab soal aktif berikut!`, [sender]);
+        return await generateAndSendNextQuestion(
+          sock,
+          ctx,
+          chatId,
+          session,
+          `Ekspedisi sedang berada di kotak ${session.position}/46. Jawab soal aktif berikut!`,
+          [sender]
+        );
       }
       app.db.mathAdventure[chatId] = {
         position: 1,
@@ -726,7 +765,14 @@ export default {
         expireTime: Date.now() + 6e4
       };
       saveDB();
-      await generateAndSendNextQuestion(sock, ctx, chatId, app.db.mathAdventure[chatId], `🏁 Ekspedisi Baru Dimulai oleh @${sender.split("@")[0]}! Kapal berlayar dari Kotak 1.`, [sender]);
+      await generateAndSendNextQuestion(
+        sock,
+        ctx,
+        chatId,
+        app.db.mathAdventure[chatId],
+        `🏁 Ekspedisi Baru Dimulai oleh @${sender.split("@")[0]}! Kapal berlayar dari Kotak 1.`,
+        [sender]
+      );
     } catch (err) {
       console.error("[MATHGAME ERROR]:", err);
       ctx.reply(`❌ Terjadi kendala: ${err.message}`);

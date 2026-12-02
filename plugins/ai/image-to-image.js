@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "imagetoimage",
@@ -16,7 +13,8 @@ export default {
   description: "AI Image Generator & Editor (T2I / I2I) via Image-to-Image API.",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: imagetoimage cute cyberpunk cat\n• Image-to-Image: Reply gambar dengan caption imagetoimage add hat\n• Lanjut Edit: imagetoimage change background --state <token_state>",
+  example:
+    "• Text-to-Image: imagetoimage cute cyberpunk cat\n• Image-to-Image: Reply gambar dengan caption imagetoimage add hat\n• Lanjut Edit: imagetoimage change background --state <token_state>",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -70,27 +68,36 @@ Layanan manipulasi dan transformasi visual kecerdasan buatan berbasis multi-turn
             body.image = imageUrl;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
       if (state) {
         body.state = state;
       }
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/image-to-image`, body, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
-        },
-        timeout: CONFIG.TIMEOUT
-      });
+      const { data } = await axios.post(
+        `${app.config?.api?.wudysoft}/api/ai/image-to-image`,
+        body,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || "Respon server tidak valid."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || "Respon server tidak valid."}`
+        );
       }
-      const resultImageUrl = data.result?.generate_url || data.result?.url || (typeof data.result === "string" ? data.result : null);
+      const resultImageUrl =
+        data.result?.generate_url ||
+        data.result?.url ||
+        (typeof data.result === "string" ? data.result : null);
       const returnedState = data.result?.state || data.state || "";
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       if (!resultImageUrl || typeof resultImageUrl !== "string") {
@@ -110,15 +117,18 @@ Proses olah visual berhasil diselesaikan.
       const buttons = [];
       if (returnedState) {
         const nextCommand = `${prefix}imagetoimage <tulis_prompt_edit_lanjutan> --state ${returnedState}`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "📋 Salin Lanjutan Edit",
-          copy_code: nextCommand
-        }, {
-          name: "cta_copy",
-          display_text: "🔑 Salin State Token",
-          copy_code: returnedState
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "📋 Salin Lanjutan Edit",
+            copy_code: nextCommand
+          },
+          {
+            name: "cta_copy",
+            display_text: "🔑 Salin State Token",
+            copy_code: returnedState
+          }
+        );
       }
       if (buttons.length > 0 && typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
@@ -128,20 +138,28 @@ Proses olah visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: resultImageUrl
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: resultImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[ImageToImage Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kesalahan pada Image-to-Image AI: ${errMsg}`);
     }
   }

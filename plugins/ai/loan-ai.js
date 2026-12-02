@@ -1,14 +1,13 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -39,7 +38,10 @@ function parseFlags(input = "") {
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,9 +58,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestLoanAI(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -100,10 +100,7 @@ export default {
   category: "AI",
   limit: true,
   example: "loanai jelaskan apa itu black hole\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -117,10 +114,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       if (!userText) return;
@@ -139,24 +146,34 @@ export default {
         throw new Error(data?.message || "Gagal mendapatkan respon dari server.");
       }
       const resObj = data.result;
-      const answerText = (resObj.content || resObj.messages?.[resObj.messages.length - 1]?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        resObj.content ||
+        resObj.messages?.[resObj.messages.length - 1]?.content ||
+        "Tidak ada respon."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -186,11 +203,18 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.loanAi[chatId]) {
           delete app.db.loanAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Loan AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Loan AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Loan AI yang aktif di room chat ini.");
       }
@@ -212,12 +236,11 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const existingSession = app.db.loanAi[chatId];
-      const currentMessages = Array.isArray(existingSession?.messages) ? [...existingSession.messages] : [];
+      const currentMessages = Array.isArray(existingSession?.messages)
+        ? [...existingSession.messages]
+        : [];
       const prompt = flags.prompt || cleanPrompt;
       currentMessages.push({
         role: "user",
@@ -233,24 +256,34 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         throw new Error(data?.message || "Gagal mendapatkan respon dari server.");
       }
       const resObj = data.result;
-      const answerText = (resObj.content || resObj.messages?.[resObj.messages.length - 1]?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        resObj.content ||
+        resObj.messages?.[resObj.messages.length - 1]?.content ||
+        "Tidak ada respon."
+      ).trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -264,7 +297,11 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
     } catch (error) {
       console.error("[LoanAI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Loan AI: ${errMsg}`);
     }
   }

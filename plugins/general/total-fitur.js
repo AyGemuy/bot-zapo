@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -15,7 +13,10 @@ function parseFlags(input = "") {
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
@@ -28,7 +29,7 @@ function parseFlags(input = "") {
       top: ["popular", "hits"]
     };
     if (key === "p") {
-      if (typeof val === "number" || !isNaN(val) && val !== true) {
+      if (typeof val === "number" || (!isNaN(val) && val !== true)) {
         key = "page";
         val = Number(val);
       }
@@ -49,7 +50,8 @@ export default {
   aliases: ["fitur", "statsfitur", "cmdstats", "totalcmd", "hitstats"],
   description: "Melihat total fitur bot serta statistik sukses & error masing-masing command",
   category: "Info",
-  example: "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
+  example:
+    "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -58,10 +60,7 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const loaderCmd = app.runtime.loader || app.runtime.loader;
       const cmdMap = new Map();
       if (loaderCmd?.commands instanceof Map) {
@@ -109,7 +108,7 @@ export default {
         grandTotalHits += totalCmdHits;
         grandSuccessHits += sCount;
         grandErrorHits += eCount;
-        const rate = totalCmdHits > 0 ? (sCount / totalCmdHits * 100).toFixed(1) : "100.0";
+        const rate = totalCmdHits > 0 ? ((sCount / totalCmdHits) * 100).toFixed(1) : "100.0";
         statsList.push({
           name: cmdName,
           success: sCount,
@@ -132,7 +131,8 @@ export default {
       } else {
         filtered.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
       }
-      const totalRate = grandTotalHits > 0 ? (grandSuccessHits / grandTotalHits * 100).toFixed(1) : "100.0";
+      const totalRate =
+        grandTotalHits > 0 ? ((grandSuccessHits / grandTotalHits) * 100).toFixed(1) : "100.0";
       const perPage = CONFIG.PER_PAGE;
       const totalPages = Math.ceil(filtered.length / perPage) || 1;
       let page = Number(flags.page) || 1;
@@ -148,10 +148,12 @@ export default {
           description: `Total: ${item.total} | 🟢 ${item.success} | 🔴 ${item.error} | ${item.rate}%`
         };
       });
-      const sections = [{
-        title: `STATISTIK COMMAND (Hal ${page}/${totalPages})`,
-        rows: rows
-      }];
+      const sections = [
+        {
+          title: `STATISTIK COMMAND (Hal ${page}/${totalPages})`,
+          rows: rows
+        }
+      ];
       const bodyText = `Hi ${userName}!
 Berikut ringkasan performa dan pemakaian fitur bot.
 
@@ -165,13 +167,15 @@ Berikut ringkasan performa dan pemakaian fitur bot.
 └  ◦  *Halaman* : ${page} / ${totalPages}
 ${searchQuery ? `│  ◦  *Filter Search* : "${searchQuery}"\n` : ""}${flags.error ? `│  ◦  *Filter* : Mode Error Priority\n` : ""}${flags.top ? `│  ◦  *Filter* : Mode Top Hits\n` : ""}
 _Pilih salah satu command dari tombol di bawah untuk menjalankannya:_`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📊 Pilih Command (${pageItems.length})`,
-          sections: sections
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📊 Pilih Command (${pageItems.length})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}totalfitur`;
       if (flags.error) baseCmd += ` --error`;
       if (flags.top) baseCmd += ` --top`;
@@ -213,7 +217,13 @@ _Pilih salah satu command dari tombol di bawah untuk menjalankannya:_`;
         return await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
         let fallback = `${bodyText}\n\n`;
-        fallback += pageItems.map((r, i) => `*${startIndex + i + 1}. ${prefix}${r.name}*\n` + `   └ Total: ${r.total} | 🟢 Sukses: ${r.success} | 🔴 Error: ${r.error} (${r.rate}%)`).join("\n\n");
+        fallback += pageItems
+          .map(
+            (r, i) =>
+              `*${startIndex + i + 1}. ${prefix}${r.name}*\n` +
+              `   └ Total: ${r.total} | 🟢 Sukses: ${r.success} | 🔴 Error: ${r.error} (${r.rate}%)`
+          )
+          .join("\n\n");
         return ctx.reply(fallback);
       }
     } catch (err) {

@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/anime/waifu`;
 
 function parseFlags(input) {
@@ -20,7 +18,10 @@ function parseFlags(input) {
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -42,14 +43,19 @@ export default {
   aliases: ["animegirl", "waifupic", "waifus"],
   description: "Anime Waifu Image Generator & Explorer (Mendukung V1 - V7 via POST Body Override)",
   category: "Anime",
-  example: "waifu atau waifu --v1 --pageSize 10 atau waifu --v6 --mode sfw --type hug atau waifu --v7",
+  example:
+    "waifu atau waifu --v1 --pageSize 10 atau waifu --v6 --mode sfw --type hug atau waifu --v7",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (firstWord.endsWith("waifu") || firstWord.endsWith("waifupic") || firstWord.endsWith("waifus")) {
+        if (
+          firstWord.endsWith("waifu") ||
+          firstWord.endsWith("waifupic") ||
+          firstWord.endsWith("waifus")
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -57,11 +63,7 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        version,
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { version, flags, cleanPrompt } = parseFlags(rawText);
       let bodyPayload = {};
       const endpointUrl = `${BASE_API}/${version}`;
       if (version === "v1") {
@@ -80,22 +82,22 @@ export default {
         };
       } else {
         bodyPayload = {
-          ...cleanPrompt ? {
-            query: cleanPrompt
-          } : {},
+          ...(cleanPrompt
+            ? {
+                query: cleanPrompt
+              }
+            : {}),
           ...flags
         };
       }
-      const {
-        data
-      } = await axios.post(endpointUrl, bodyPayload, {
+      const { data } = await axios.post(endpointUrl, bodyPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
         timeout: 6e4
       });
-      if (!data || data.status === false && !Array.isArray(data.result)) {
+      if (!data || (data.status === false && !Array.isArray(data.result))) {
         throw new Error(data?.message || "Gagal memuat data waifu dari server.");
       }
       let bannerImage = null;
@@ -135,10 +137,12 @@ Silakan pilih gambar lainnya melalui menu dropdown di bawah.`;
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `📜 DAFTAR KOLEKSI WAIFU (${items.length})`,
-            sections: [{
-              title: `${botName} • KOLEKSI GAMBAR WAIFU`,
-              rows: downloadRows
-            }]
+            sections: [
+              {
+                title: `${botName} • KOLEKSI GAMBAR WAIFU`,
+                rows: downloadRows
+              }
+            ]
           })
         });
         if (firstItem.source) {
@@ -184,17 +188,20 @@ ${modeList}
 └  ◦  *Tipe* : \`${data.type || bodyPayload.type}\`
 
 Gambar waifu berhasil dibuat.`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "🔗 Salin URL Gambar",
-          copy_code: bannerImage
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔄 Lagi (Tipe Sama)",
-            id: `${prefix}waifu --v6 --mode ${data.mode || "sfw"} --type ${data.type || "waifu"}`
-          })
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "🔗 Salin URL Gambar",
+            copy_code: bannerImage
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔄 Lagi (Tipe Sama)",
+              id: `${prefix}waifu --v6 --mode ${data.mode || "sfw"} --type ${data.type || "waifu"}`
+            })
+          }
+        );
       } else if (version === "v7") {
         const char = data.result || {};
         bannerImage = char.image_url;
@@ -217,36 +224,43 @@ Informasi karakter waifu dari basis data MyAnimeList.`;
             url: char.anime.url
           });
         }
-        buttons.push({
-          name: "cta_copy",
-          display_text: "📋 Salin Nama Karakter",
-          copy_code: char.title || ""
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔄 Random Karakter Lain",
-            id: `${prefix}waifu --v7`
-          })
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "📋 Salin Nama Karakter",
+            copy_code: char.title || ""
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔄 Random Karakter Lain",
+              id: `${prefix}waifu --v7`
+            })
+          }
+        );
       } else {
-        bannerImage = data.result || data.url || data.image || (typeof data === "string" ? data : null);
+        bannerImage =
+          data.result || data.url || data.image || (typeof data === "string" ? data : null);
         bodyText = `–  *W A I F U*
 
 ┌  ◦  *Versi* : ${version.toUpperCase()}
 └  ◦  *Status* : Sukses
 
 Gambar waifu acak berhasil dimuat.`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "🔗 Salin Link Gambar",
-          copy_code: bannerImage || ""
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔄 Random Lagi",
-            id: `${prefix}waifu --${version}`
-          })
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "🔗 Salin Link Gambar",
+            copy_code: bannerImage || ""
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔄 Random Lagi",
+              id: `${prefix}waifu --${version}`
+            })
+          }
+        );
       }
       const footerText = `${botName} • Waifu Collection ✦ ${version.toUpperCase()}`;
       const options = {
@@ -275,26 +289,38 @@ Gambar waifu acak berhasil dimuat.`;
       if (typeof ctx.sendCta === "function" && bannerImage) {
         await ctx.sendCta(bodyText, footerText, buttons, options);
       } else if (bannerImage) {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[WAIFU ERROR]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Waifu Error: ${errMsg}`);
     }
   }

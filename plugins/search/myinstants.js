@@ -1,10 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/myinstants`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 
 function parseFlags(input = "") {
   const flags = {};
@@ -24,7 +22,10 @@ function parseFlags(input = "") {
     if (["country", "code"].includes(lowerKey)) key = "country";
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -57,20 +58,17 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["myinstants", "instants", "myinstant", "mi"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["myinstants", "instants", "myinstant", "mi"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const soundId = flags.id || null;
       if (soundId) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.get(API_URL, {
+        const { data: res } = await axios.get(API_URL, {
           params: {
             action: "detail",
             url: soundId
@@ -85,39 +83,61 @@ export default {
         const soundAudio = sound.sound_url;
         if (!sound || !soundAudio) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Audio tidak ditemukan\n` + `└ ◦ *Info* : Berkas suara tidak tersedia di server MyInstants.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Audio tidak ditemukan\n` +
+              `└ ◦ *Info* : Berkas suara tidak tersedia di server MyInstants.\n\n` +
+              `${footer}`
+          );
         }
         const title = sound.title || "Sound Effect";
         const category = sound.category || "General";
         const views = formatNumber(sound.views);
         const likes = formatNumber(sound.likes);
-        const tags = Array.isArray(sound.tags) && sound.tags.length ? sound.tags.slice(0, 5).join(", ") : "-";
+        const tags =
+          Array.isArray(sound.tags) && sound.tags.length ? sound.tags.slice(0, 5).join(", ") : "-";
         const uploader = sound.uploader?.name || "Anonymous";
         const desc = sound.description || "Tidak ada deskripsi.";
-        const caption = `– *M Y  I N S T A N T S  -  D E T A I L*\n\n` + `┌ ◦ *Title* : ${title}\n` + `│ ◦ *Category* : ${category}\n` + `│ ◦ *Uploader* : ${uploader}\n` + `│ ◦ *Views* : ${views}\n` + `│ ◦ *Likes* : ${likes}\n` + `│ ◦ *Tags* : ${tags}\n` + `└ ◦ *ID* : ${sound.slug || sound.id}\n\n` + `_Deskripsi: ${desc}_\n\n` + `${footer}`;
-        await sock.sendMessage(ctx.id, {
-          text: caption
-        }, {
-          quoted: quotedMsg
-        });
-        await sock.sendMessage(ctx.id, {
-          audio: {
-            url: soundAudio
+        const caption =
+          `– *M Y  I N S T A N T S  -  D E T A I L*\n\n` +
+          `┌ ◦ *Title* : ${title}\n` +
+          `│ ◦ *Category* : ${category}\n` +
+          `│ ◦ *Uploader* : ${uploader}\n` +
+          `│ ◦ *Views* : ${views}\n` +
+          `│ ◦ *Likes* : ${likes}\n` +
+          `│ ◦ *Tags* : ${tags}\n` +
+          `└ ◦ *ID* : ${sound.slug || sound.id}\n\n` +
+          `_Deskripsi: ${desc}_\n\n` +
+          `${footer}`;
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: caption
           },
-          mimetype: "audio/mpeg",
-          fileName: `${title}.mp3`,
-          ptt: false
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: {
+              url: soundAudio
+            },
+            mimetype: "audio/mpeg",
+            fileName: `${title}.mp3`,
+            ptt: false
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
         await ctx.react("✅");
         return;
       }
       if (flags.categories) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.get(API_URL, {
+        const { data: res } = await axios.get(API_URL, {
           params: {
             action: "categories"
           },
@@ -126,24 +146,37 @@ export default {
         const catList = res?.categories || res?.result?.categories || [];
         if (!catList.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat kategori\n` + `└ ◦ *Info* : Daftar kategori MyInstants tidak tersedia.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat kategori\n` +
+              `└ ◦ *Info* : Daftar kategori MyInstants tidak tersedia.\n\n` +
+              `${footer}`
+          );
         }
         const catRows = catList.map(c => ({
           title: c.name.slice(0, 24),
           description: `Kategori ${c.name} (${c.slug})`,
           id: `${prefix}myinstants --category ${c.slug}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "PILIH KATEGORI",
-            sections: [{
-              title: "KATEGORI MYINSTANTS",
-              rows: catRows
-            }]
-          })
-        }];
-        const catBody = `– *M Y  I N S T A N T S  -  C A T E G O R Y*\n\n` + `┌ ◦ *Total* : ${catList.length} Kategori\n` + `└ ◦ *Action* : Pilih kategori efek suara pada menu di bawah\n\n` + `${footer}`;
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "PILIH KATEGORI",
+              sections: [
+                {
+                  title: "KATEGORI MYINSTANTS",
+                  rows: catRows
+                }
+              ]
+            })
+          }
+        ];
+        const catBody =
+          `– *M Y  I N S T A N T S  -  C A T E G O R Y*\n\n` +
+          `┌ ◦ *Total* : ${catList.length} Kategori\n` +
+          `└ ◦ *Action* : Pilih kategori efek suara pada menu di bawah\n\n` +
+          `${footer}`;
         await ctx.sendCta(catBody, `${botName} • Categories`, buttons, {
           quoted: quotedMsg
         });
@@ -151,7 +184,18 @@ export default {
         return;
       }
       if (!rawText && !flags.trending && !flags.recent && !flags.category) {
-        const helpText = `– *M Y  I N S T A N T S*\n\n` + `┌ ◦ *Usage* : ${prefix}myinstants <query>\n` + `│ ◦ *Play* : ${prefix}myinstants --id <slug>\n` + `│ ◦ *Trending* : ${prefix}myinstants --trending\n` + `│ ◦ *Recent* : ${prefix}myinstants --recent\n` + `└ ◦ *Function* : Mencari dan memutar sound meme MyInstants\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}myinstants bruh\n` + `│ ◦ *Category* : ${prefix}myinstants --category games\n` + `└ ◦ *Direct Play* : ${prefix}myinstants --id tuturu_1\n\n` + `${footer}`;
+        const helpText =
+          `– *M Y  I N S T A N T S*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}myinstants <query>\n` +
+          `│ ◦ *Play* : ${prefix}myinstants --id <slug>\n` +
+          `│ ◦ *Trending* : ${prefix}myinstants --trending\n` +
+          `│ ◦ *Recent* : ${prefix}myinstants --recent\n` +
+          `└ ◦ *Function* : Mencari dan memutar sound meme MyInstants\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Search* : ${prefix}myinstants bruh\n` +
+          `│ ◦ *Category* : ${prefix}myinstants --category games\n` +
+          `└ ◦ *Direct Play* : ${prefix}myinstants --id tuturu_1\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -171,9 +215,7 @@ export default {
         actionType = "trending";
         queryParam.country = country;
       }
-      const {
-        data: res
-      } = await axios.get(API_URL, {
+      const { data: res } = await axios.get(API_URL, {
         params: {
           action: actionType,
           page: page,
@@ -188,7 +230,12 @@ export default {
       const soundList = res?.sounds || res?.result?.sounds || [];
       if (!soundList.length) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Suara tidak ditemukan\n` + `└ ◦ *Query* : "${queryParam.query || queryParam.category || actionType}"\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Suara tidak ditemukan\n` +
+            `└ ◦ *Query* : "${queryParam.query || queryParam.category || actionType}"\n\n` +
+            `${footer}`
+        );
       }
       const totalResults = res?.total_results || res?.result?.total_results || soundList.length;
       const soundRows = soundList.slice(0, 15).map(s => {
@@ -199,35 +246,54 @@ export default {
           id: `${prefix}myinstants --id ${s.slug || s.id}`
         };
       });
-      const navRows = [{
-        title: "Trending ID",
-        description: "Sound paling hits di Indonesia",
-        id: `${prefix}myinstants --trending --country id`
-      }, {
-        title: "Baru Ditambahkan",
-        description: "Sound effect MyInstants rilis terbaru",
-        id: `${prefix}myinstants --recent`
-      }, {
-        title: "Daftar Kategori",
-        description: "Jelajahi seluruh kategori MyInstants",
-        id: `${prefix}myinstants --categories`
-      }];
-      const sections = [{
-        title: `DAFTAR SUARA (Hal ${page})`,
-        rows: soundRows
-      }, {
-        title: "MENU KATEGORI",
-        rows: navRows
-      }];
-      const filterTitle = queryParam.query ? `Cari: "${queryParam.query}"` : queryParam.category ? `Kategori: "${queryParam.category}"` : `Trending (${country.toUpperCase()})`;
-      const bodyText = `– *M Y  I N S T A N T S*\n\n` + `┌ ◦ *Filter* : ${filterTitle}\n` + `│ ◦ *Page* : ${page}\n` + `└ ◦ *Total* : ${totalResults} Suara\n\n` + `_Pilih suara pada menu di bawah untuk memutar audio:_\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `PILIH & PUTAR (${soundRows.length})`,
-          sections: sections
-        })
-      }];
+      const navRows = [
+        {
+          title: "Trending ID",
+          description: "Sound paling hits di Indonesia",
+          id: `${prefix}myinstants --trending --country id`
+        },
+        {
+          title: "Baru Ditambahkan",
+          description: "Sound effect MyInstants rilis terbaru",
+          id: `${prefix}myinstants --recent`
+        },
+        {
+          title: "Daftar Kategori",
+          description: "Jelajahi seluruh kategori MyInstants",
+          id: `${prefix}myinstants --categories`
+        }
+      ];
+      const sections = [
+        {
+          title: `DAFTAR SUARA (Hal ${page})`,
+          rows: soundRows
+        },
+        {
+          title: "MENU KATEGORI",
+          rows: navRows
+        }
+      ];
+      const filterTitle = queryParam.query
+        ? `Cari: "${queryParam.query}"`
+        : queryParam.category
+          ? `Kategori: "${queryParam.category}"`
+          : `Trending (${country.toUpperCase()})`;
+      const bodyText =
+        `– *M Y  I N S T A N T S*\n\n` +
+        `┌ ◦ *Filter* : ${filterTitle}\n` +
+        `│ ◦ *Page* : ${page}\n` +
+        `└ ◦ *Total* : ${totalResults} Suara\n\n` +
+        `_Pilih suara pada menu di bawah untuk memutar audio:_\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `PILIH & PUTAR (${soundRows.length})`,
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}myinstants`;
       if (actionType === "search") baseCmd += ` --search "${queryParam.query}"`;
       else if (actionType === "category") baseCmd += ` --category ${queryParam.category}`;
@@ -269,7 +335,12 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "myinstants"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "myinstants"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

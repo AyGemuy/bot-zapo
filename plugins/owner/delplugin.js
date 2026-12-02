@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -23,9 +21,11 @@ function getAllPluginFiles(dir, baseDir = dir) {
       results.push(relPath);
     }
   }
-  return results.sort((a, b) => a.localeCompare(b, "id", {
-    sensitivity: "base"
-  }));
+  return results.sort((a, b) =>
+    a.localeCompare(b, "id", {
+      sensitivity: "base"
+    })
+  );
 }
 
 function groupFilesByFolder(fileList = []) {
@@ -52,14 +52,18 @@ function normalizeInputPath(rawInput = "") {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
+  const flagRegex =
+    /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
@@ -71,7 +75,7 @@ function parseFlags(input = "") {
       list: ["l", "all"]
     };
     if (key === "p") {
-      if (typeof val === "number" || !isNaN(val) && val !== true) {
+      if (typeof val === "number" || (!isNaN(val) && val !== true)) {
         key = "page";
         val = Number(val);
       } else {
@@ -108,14 +112,15 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["deleteplugin", "delplugin", "dfp", "dp", "rmplugin", "removeplugin"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["deleteplugin", "delplugin", "dfp", "dp", "rmplugin", "removeplugin"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const allFiles = getAllPluginFiles(pluginsDir);
       let targetPathInput = flags.path || cleanPrompt || "";
       if (!targetPathInput || flags.list) {
@@ -159,13 +164,15 @@ Silakan pilih file plugin yang ingin Anda hapus (Hal ${page}/${totalPages}).
 └  ◦  *Halaman* : ${page} / ${totalPages}
 
 _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara permanen._`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 Buka Daftar File",
-            sections: multiSections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 Buka Daftar File",
+              sections: multiSections
+            })
+          }
+        ];
         let baseCmd = `${prefix}deleteplugin`;
         if (page > 1) {
           buttons.push({
@@ -218,7 +225,15 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
           }
         } catch {}
         await ctx.react("🗑️");
-        return ctx.reply(`–  *D E L E T E  P L U G I N*\n\n` + `┌  ◦  *Status* : Berhasil Dihapus Permanen 🗑️\n` + `│  ◦  *File* : \`${path.basename(exactMatch)}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(exactMatch)}\`\n` + `│  ◦  *Path* : \`plugins/${exactMatch}\`\n` + `└  ◦  *Ukuran Sebelumnya* : ${fileSize} KB\n\n` + `${botFooter}`);
+        return ctx.reply(
+          `–  *D E L E T E  P L U G I N*\n\n` +
+            `┌  ◦  *Status* : Berhasil Dihapus Permanen 🗑️\n` +
+            `│  ◦  *File* : \`${path.basename(exactMatch)}\`\n` +
+            `│  ◦  *Folder* : \`plugins/${path.dirname(exactMatch)}\`\n` +
+            `│  ◦  *Path* : \`plugins/${exactMatch}\`\n` +
+            `└  ◦  *Ukuran Sebelumnya* : ${fileSize} KB\n\n` +
+            `${botFooter}`
+        );
       }
       await ctx.react("❌");
       return ctx.reply(`❌ Plugin *"${targetPathInput}"* tidak ditemukan.`);

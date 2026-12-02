@@ -15,7 +15,13 @@ export default {
       const q = setQuote({ ...cur, mode: a });
       return ctx.reply(`✅ Mode reply: *${q.mode}* — ${QUOTE_MODES[q.mode]}`);
     }
-    const act = cur.fakes.filter(f => f.enabled).map(f => `${f.name} (${f.kind})`).join(", ") || "—";
-    return ctx.reply(`– *S E T Q U O T E*\n\n┌ ◦ *Mode* : ${cur.mode}\n│ ◦ *Fake aktif* : ${act}\n└ ◦ *Ubah* : .setquote normal | fake | random\n\n_Tambah/edit fake quote di dashboard › Tampilan._`);
+    const act =
+      cur.fakes
+        .filter(f => f.enabled)
+        .map(f => `${f.name} (${f.kind})`)
+        .join(", ") || "—";
+    return ctx.reply(
+      `– *S E T Q U O T E*\n\n┌ ◦ *Mode* : ${cur.mode}\n│ ◦ *Fake aktif* : ${act}\n└ ◦ *Ubah* : .setquote normal | fake | random\n\n_Tambah/edit fake quote di dashboard › Tampilan._`
+    );
   }
 };

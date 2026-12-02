@@ -10,35 +10,40 @@ const CRATE_REWARDS = {
     glow: "#718096",
     money: [1e3, 3e3],
     exp: [50, 100],
-    bonus: [{
-      key: "ores.coal",
-      name: "Batu Bara",
-      icon: "⬛",
-      min: 2,
-      max: 5,
-      chance: .6
-    }, {
-      key: "ores.iron",
-      name: "Bijih Besi",
-      icon: "⛓️",
-      min: 1,
-      max: 3,
-      chance: .4
-    }, {
-      key: "nature.bait",
-      name: "Umpan Cacing",
-      icon: "🪱",
-      min: 2,
-      max: 5,
-      chance: .5
-    }, {
-      key: "drink.mana_potion",
-      name: "Mana Potion",
-      icon: "🧪",
-      min: 1,
-      max: 2,
-      chance: .2
-    }]
+    bonus: [
+      {
+        key: "ores.coal",
+        name: "Batu Bara",
+        icon: "⬛",
+        min: 2,
+        max: 5,
+        chance: 0.6
+      },
+      {
+        key: "ores.iron",
+        name: "Bijih Besi",
+        icon: "⛓️",
+        min: 1,
+        max: 3,
+        chance: 0.4
+      },
+      {
+        key: "nature.bait",
+        name: "Umpan Cacing",
+        icon: "🪱",
+        min: 2,
+        max: 5,
+        chance: 0.5
+      },
+      {
+        key: "drink.mana_potion",
+        name: "Mana Potion",
+        icon: "🧪",
+        min: 1,
+        max: 2,
+        chance: 0.2
+      }
+    ]
   },
   uncommon: {
     name: "Uncommon Forest Crate",
@@ -47,35 +52,40 @@ const CRATE_REWARDS = {
     glow: "#38a169",
     money: [4e3, 1e4],
     exp: [150, 300],
-    bonus: [{
-      key: "ores.gold",
-      name: "Bijih Emas",
-      icon: "🪙",
-      min: 1,
-      max: 3,
-      chance: .5
-    }, {
-      key: "ores.diamond",
-      name: "Diamond",
-      icon: "💎",
-      min: 1,
-      max: 2,
-      chance: .25
-    }, {
-      key: "material.leather",
-      name: "Kulit Monster",
-      icon: "🥋",
-      min: 2,
-      max: 4,
-      chance: .4
-    }, {
-      key: "drink.mana_potion",
-      name: "Elixir Suci",
-      icon: "✨",
-      min: 1,
-      max: 2,
-      chance: .2
-    }]
+    bonus: [
+      {
+        key: "ores.gold",
+        name: "Bijih Emas",
+        icon: "🪙",
+        min: 1,
+        max: 3,
+        chance: 0.5
+      },
+      {
+        key: "ores.diamond",
+        name: "Diamond",
+        icon: "💎",
+        min: 1,
+        max: 2,
+        chance: 0.25
+      },
+      {
+        key: "material.leather",
+        name: "Kulit Monster",
+        icon: "🥋",
+        min: 2,
+        max: 4,
+        chance: 0.4
+      },
+      {
+        key: "drink.mana_potion",
+        name: "Elixir Suci",
+        icon: "✨",
+        min: 1,
+        max: 2,
+        chance: 0.2
+      }
+    ]
   },
   legendary: {
     name: "Legendary Golden Crate",
@@ -85,35 +95,40 @@ const CRATE_REWARDS = {
     money: [2e4, 6e4],
     exp: [500, 1200],
     mcoin: [1, 5],
-    bonus: [{
-      key: "ores.diamond",
-      name: "Diamond",
-      icon: "💎",
-      min: 3,
-      max: 6,
-      chance: .8
-    }, {
-      key: "ores.platinum",
-      name: "Platinum",
-      icon: "💠",
-      min: 1,
-      max: 3,
-      chance: .4
-    }, {
-      key: "weapon.sword_diamond",
-      name: "Diamond Sword (+35 ATK)",
-      icon: "⚔️",
-      min: 1,
-      max: 1,
-      chance: .15
-    }, {
-      key: "armor.armor_iron",
-      name: "Iron Plate (+15 DEF)",
-      icon: "🛡️",
-      min: 1,
-      max: 1,
-      chance: .2
-    }]
+    bonus: [
+      {
+        key: "ores.diamond",
+        name: "Diamond",
+        icon: "💎",
+        min: 3,
+        max: 6,
+        chance: 0.8
+      },
+      {
+        key: "ores.platinum",
+        name: "Platinum",
+        icon: "💠",
+        min: 1,
+        max: 3,
+        chance: 0.4
+      },
+      {
+        key: "weapon.sword_diamond",
+        name: "Diamond Sword (+35 ATK)",
+        icon: "⚔️",
+        min: 1,
+        max: 1,
+        chance: 0.15
+      },
+      {
+        key: "armor.armor_iron",
+        name: "Iron Plate (+15 DEF)",
+        icon: "🛡️",
+        min: 1,
+        max: 1,
+        chance: 0.2
+      }
+    ]
   },
   mythic: {
     name: "Mythic Royal Crate",
@@ -123,35 +138,40 @@ const CRATE_REWARDS = {
     money: [8e4, 2e5],
     exp: [2e3, 5e3],
     mcoin: [10, 30],
-    bonus: [{
-      key: "ores.platinum",
-      name: "Platinum",
-      icon: "💠",
-      min: 5,
-      max: 10,
-      chance: .9
-    }, {
-      key: "weapon.sword_dark",
-      name: "Dark Sword (+85 ATK)",
-      icon: "🌑🗡️",
-      min: 1,
-      max: 1,
-      chance: .25
-    }, {
-      key: "weapon.sword_light",
-      name: "Light Sword (+60 ATK)",
-      icon: "☀️🗡️",
-      min: 1,
-      max: 1,
-      chance: .25
-    }, {
-      key: "armor.armor_crystal",
-      name: "Crystal Aegis (+32 DEF)",
-      icon: "🔮🛡️",
-      min: 1,
-      max: 1,
-      chance: .25
-    }]
+    bonus: [
+      {
+        key: "ores.platinum",
+        name: "Platinum",
+        icon: "💠",
+        min: 5,
+        max: 10,
+        chance: 0.9
+      },
+      {
+        key: "weapon.sword_dark",
+        name: "Dark Sword (+85 ATK)",
+        icon: "🌑🗡️",
+        min: 1,
+        max: 1,
+        chance: 0.25
+      },
+      {
+        key: "weapon.sword_light",
+        name: "Light Sword (+60 ATK)",
+        icon: "☀️🗡️",
+        min: 1,
+        max: 1,
+        chance: 0.25
+      },
+      {
+        key: "armor.armor_crystal",
+        name: "Crystal Aegis (+32 DEF)",
+        icon: "🔮🛡️",
+        min: 1,
+        max: 1,
+        chance: 0.25
+      }
+    ]
   },
   secret: {
     name: "Secret Ancient Crate",
@@ -161,28 +181,32 @@ const CRATE_REWARDS = {
     money: [25e4, 6e5],
     exp: [8e3, 15e3],
     mcoin: [50, 150],
-    bonus: [{
-      key: "ores.platinum",
-      name: "Platinum",
-      icon: "💠",
-      min: 15,
-      max: 25,
-      chance: 1
-    }, {
-      key: "weapon.sword_dark",
-      name: "Dark Sword (+85 ATK)",
-      icon: "🌑🗡️",
-      min: 1,
-      max: 1,
-      chance: .5
-    }, {
-      key: "armor.armor_crystal",
-      name: "Crystal Aegis (+32 DEF)",
-      icon: "🔮🛡️",
-      min: 1,
-      max: 1,
-      chance: .5
-    }]
+    bonus: [
+      {
+        key: "ores.platinum",
+        name: "Platinum",
+        icon: "💠",
+        min: 15,
+        max: 25,
+        chance: 1
+      },
+      {
+        key: "weapon.sword_dark",
+        name: "Dark Sword (+85 ATK)",
+        icon: "🌑🗡️",
+        min: 1,
+        max: 1,
+        chance: 0.5
+      },
+      {
+        key: "armor.armor_crystal",
+        name: "Crystal Aegis (+32 DEF)",
+        icon: "🔮🛡️",
+        min: 1,
+        max: 1,
+        chance: 0.5
+      }
+    ]
   }
 };
 
@@ -412,11 +436,15 @@ function generateUnboxHTML(data) {
             <span class="cur-lbl">EXPERIENCE</span>
             <span class="cur-val" style="color: #63b3ed;">+${expGained} XP</span>
           </div>
-          ${mcoinGained > 0 ? `
+          ${
+            mcoinGained > 0
+              ? `
           <div class="cur-col" style="text-align: right;">
             <span class="cur-lbl">MCOIN</span>
             <span class="cur-val" style="color: #f6ad55;">+${mcoinGained} MC</span>
-          </div>` : ""}
+          </div>`
+              : ""
+          }
         </div>
       </div>
 
@@ -449,10 +477,13 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
   const conf = CRATE_REWARDS[crateType];
   const userCrates = user.inventory?.crate?.[crateType] || 0;
   if (userCrates < 1) {
-    return ctx.reply(`❌ Kamu tidak memiliki *${conf.name}* di dalam tas.\nDapatkan peti ini dari bertualang di *${prefix}dungeon*, menambang di *${prefix}mine*, atau memanjat *${prefix}tower*!`);
+    return ctx.reply(
+      `❌ Kamu tidak memiliki *${conf.name}* di dalam tas.\nDapatkan peti ini dari bertualang di *${prefix}dungeon*, menambang di *${prefix}mine*, atau memanjat *${prefix}tower*!`
+    );
   }
   user.inventory.crate[crateType] -= 1;
-  const moneyGained = Math.floor(Math.random() * (conf.money[1] - conf.money[0] + 1)) + conf.money[0];
+  const moneyGained =
+    Math.floor(Math.random() * (conf.money[1] - conf.money[0] + 1)) + conf.money[0];
   const expGained = Math.floor(Math.random() * (conf.exp[1] - conf.exp[0] + 1)) + conf.exp[0];
   user.money = (Number(user.money) || 0) + moneyGained;
   user.exp = (Number(user.exp) || 0) + expGained;
@@ -487,11 +518,25 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
     bonusLoot: bonusLootList,
     remainingCrates: user.inventory.crate[crateType]
   });
-  const {
-    buffer
-  } = await renderHtmlToImage(html);
-  const bonusLines = bonusLootList.length ? bonusLootList.map((b, i) => `${i === bonusLootList.length - 1 ? "└" : "│"}  ◦  ${b.icon} ${b.name} *(x${b.qty})*`).join("\n") : "└  ◦  Hanya koin emas dan exp...";
-  let resultText = `Hi ${userName}!\nPeti harta karun *${conf.name}* berhasil dibuka!\n\n` + `–  *P E R O L E H A N  H A R T A*\n\n` + `┌  ◦  *Balance* : +Rp ${moneyGained.toLocaleString("id-ID")}\n` + `│  ◦  *Exp* : +${expGained} XP\n` + `${mcoinGained > 0 ? `│  ◦  *MCoin* : +${mcoinGained} MCoin\n` : ""}` + `│  ◦  *Sisa Peti Ini* : ${user.inventory.crate[crateType]} Box\n` + `└  ◦  *Level Karakter* : Lv. ${user.level} (${user.exp} / ${user.level * 100} XP)\n\n` + `–  *B O N U S  I T E M*\n\n` + `${bonusLines}\n\n`;
+  const { buffer } = await renderHtmlToImage(html);
+  const bonusLines = bonusLootList.length
+    ? bonusLootList
+        .map(
+          (b, i) =>
+            `${i === bonusLootList.length - 1 ? "└" : "│"}  ◦  ${b.icon} ${b.name} *(x${b.qty})*`
+        )
+        .join("\n")
+    : "└  ◦  Hanya koin emas dan exp...";
+  let resultText =
+    `Hi ${userName}!\nPeti harta karun *${conf.name}* berhasil dibuka!\n\n` +
+    `–  *P E R O L E H A N  H A R T A*\n\n` +
+    `┌  ◦  *Balance* : +Rp ${moneyGained.toLocaleString("id-ID")}\n` +
+    `│  ◦  *Exp* : +${expGained} XP\n` +
+    `${mcoinGained > 0 ? `│  ◦  *MCoin* : +${mcoinGained} MCoin\n` : ""}` +
+    `│  ◦  *Sisa Peti Ini* : ${user.inventory.crate[crateType]} Box\n` +
+    `└  ◦  *Level Karakter* : Lv. ${user.level} (${user.exp} / ${user.level * 100} XP)\n\n` +
+    `–  *B O N U S  I T E M*\n\n` +
+    `${bonusLines}\n\n`;
   if (lvlResult.isLevelUp) {
     resultText += `🌟 *LEVEL UP!* Level karakter naik ke *Lv. ${lvlResult.newLevel}*! Darah & Mana pulih penuh.\n\n`;
   }
@@ -505,19 +550,22 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
       })
     });
   }
-  buttons.push({
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🎒 Cek Inventory",
-      id: `${prefix}inv`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🛡️ Pasang Gear (.equip)",
-      id: `${prefix}equip`
-    })
-  });
+  buttons.push(
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🎒 Cek Inventory",
+        id: `${prefix}inv`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🛡️ Pasang Gear (.equip)",
+        id: `${prefix}equip`
+      })
+    }
+  );
   const options = {
     image: buffer,
     params: {
@@ -531,14 +579,19 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function") return await ctx.sendCta(resultText, "Wudysoft • Crate Center", buttons, options);
-  return await sock.sendMessage(ctx.id, {
-    image: buffer,
-    caption: resultText,
-    mentions: [sender]
-  }, {
-    quoted: msg
-  });
+  if (typeof ctx.sendCta === "function")
+    return await ctx.sendCta(resultText, "Wudysoft • Crate Center", buttons, options);
+  return await sock.sendMessage(
+    ctx.id,
+    {
+      image: buffer,
+      caption: resultText,
+      mentions: [sender]
+    },
+    {
+      quoted: msg
+    }
+  );
 }
 export default {
   name: "open",
@@ -546,15 +599,18 @@ export default {
   description: "Membuka kotak harta karun (Common s/d Secret) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?(open|gacha|bukabox|opencrate|crate)\s+[a-zA-Z0-9_]+/i.test(text)) {
         return await handleOpenAction(sock, ctx, msg, sender, text);
       }
@@ -589,33 +645,47 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🎁 PILIH CRATE UNTUK DIBUKA",
-            sections: [{
-              title: `Peti Milikmu (${ownedRows.length} Jenis)`,
-              rows: ownedRows
-            }]
+            sections: [
+              {
+                title: `Peti Milikmu (${ownedRows.length} Jenis)`,
+                rows: ownedRows
+              }
+            ]
           })
         });
       }
-      buttons.push({
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗼 Cari di Menara",
-          id: `${prefix}tower`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Cari di Dungeon",
-          id: `${prefix}dungeon`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      });
-      const menuText = `Hi ${userName}!\nBerikut adalah persediaan peti harta karun (Crate) di dalam tas Anda.\n\n` + `–  *P E R S E D I A A N  C R A T E*\n\n` + `┌  ◦  *Common* : ${user.inventory?.crate?.common || 0} Box\n` + `│  ◦  *Uncommon* : ${user.inventory?.crate?.uncommon || 0} Box\n` + `│  ◦  *Legendary* : ${user.inventory?.crate?.legendary || 0} Box\n` + `│  ◦  *Mythic* : ${user.inventory?.crate?.mythic || 0} Box\n` + `└  ◦  *Secret* : ${user.inventory?.crate?.secret || 0} Box\n\n` + `Pilih peti dari menu dropdown di bawah untuk membukanya:`;
+      buttons.push(
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗼 Cari di Menara",
+            id: `${prefix}tower`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Cari di Dungeon",
+            id: `${prefix}dungeon`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      );
+      const menuText =
+        `Hi ${userName}!\nBerikut adalah persediaan peti harta karun (Crate) di dalam tas Anda.\n\n` +
+        `–  *P E R S E D I A A N  C R A T E*\n\n` +
+        `┌  ◦  *Common* : ${user.inventory?.crate?.common || 0} Box\n` +
+        `│  ◦  *Uncommon* : ${user.inventory?.crate?.uncommon || 0} Box\n` +
+        `│  ◦  *Legendary* : ${user.inventory?.crate?.legendary || 0} Box\n` +
+        `│  ◦  *Mythic* : ${user.inventory?.crate?.mythic || 0} Box\n` +
+        `└  ◦  *Secret* : ${user.inventory?.crate?.secret || 0} Box\n\n` +
+        `Pilih peti dari menu dropdown di bawah untuk membukanya:`;
       const options = {
         params: {
           bottom_sheet: {
@@ -628,13 +698,18 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(menuText, "Wudysoft • Crate Center", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        text: menuText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(menuText, "Wudysoft • Crate Center", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          text: menuText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[CRATE ERROR]", err);
       ctx.reply(`❌ Terjadi kendala saat membuka peti: ${err.message}`);

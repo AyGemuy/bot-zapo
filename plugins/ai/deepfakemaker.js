@@ -1,15 +1,12 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deepfakemaker/gen`;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -22,7 +19,10 @@ function parseFlags(input = "") {
     let val = true;
     if (["image", "img", "imageurl"].includes(key.toLowerCase())) key = "imageUrl";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -44,7 +44,8 @@ export default {
   description: "AI Image Generator & Stylizer via DeepfakeMaker (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: deepfakemaker cybernetic samurai portrait\n• Image-to-Image: Reply gambar dengan caption: deepfakemaker add hat and sunglasses",
+  example:
+    "• Text-to-Image: deepfakemaker cybernetic samurai portrait\n• Image-to-Image: Reply gambar dengan caption: deepfakemaker add hat and sunglasses",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -78,10 +79,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const prompt = cleanPrompt || "enhance details, masterpiece, high resolution";
       let uploadedImageUrl = flags.imageUrl || null;
       let isI2I = Boolean(uploadedImageUrl);
@@ -94,7 +92,9 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
@@ -109,9 +109,11 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
       }
       const payload = {
         prompt: prompt,
-        ...uploadedImageUrl ? {
-          imageUrl: uploadedImageUrl
-        } : {},
+        ...(uploadedImageUrl
+          ? {
+              imageUrl: uploadedImageUrl
+            }
+          : {}),
         ...flags,
         ...bodyOverride
       };
@@ -146,12 +148,16 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       console.error("[DeepfakeMaker Error]:", error?.message || error);
@@ -159,7 +165,10 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

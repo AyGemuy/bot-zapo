@@ -3,13 +3,9 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import {
-  fileURLToPath
-} from "url";
+import { fileURLToPath } from "url";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/qhtml-html");
@@ -36,13 +32,21 @@ function saveDB() {
 }
 
 function escapeHtml(text) {
-  return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function emojiToImgHtml(escapedText) {
   let regex;
   try {
-    regex = new RegExp(String.raw`(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?(?:\u200D(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?)*`, "gu");
+    regex = new RegExp(
+      String.raw`(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?(?:\u200D(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?)*`,
+      "gu"
+    );
   } catch {
     try {
       regex = /[\u{1F000}-\u{1FAFF}]|[\u{2600}-\u{27BF}]/gu;
@@ -51,18 +55,23 @@ function emojiToImgHtml(escapedText) {
     }
   }
   return escapedText.replace(regex, emoji => {
-    const cp = [...emoji].map(c => {
-      const n = c.codePointAt(0);
-      const h = n.toString(16);
-      return n <= 65535 ? h.padStart(4, "0") : h;
-    }).join("-");
+    const cp = [...emoji]
+      .map(c => {
+        const n = c.codePointAt(0);
+        const h = n.toString(16);
+        return n <= 65535 ? h.padStart(4, "0") : h;
+      })
+      .join("-");
     return `<img class="emoji inline" alt="${emoji}" src="${EMOJI_CDN}${cp}.png">`;
   });
 }
 
 function listTemplates() {
   try {
-    return fs.readdirSync(TEMPLATE_DIR).filter(f => f.endsWith(".html")).map(f => f.replace(/\.html$/i, ""));
+    return fs
+      .readdirSync(TEMPLATE_DIR)
+      .filter(f => f.endsWith(".html"))
+      .map(f => f.replace(/\.html$/i, ""));
   } catch {
     return [];
   }
@@ -78,7 +87,8 @@ function loadTemplate(name) {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
+  const flagRegex =
+    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
@@ -91,7 +101,10 @@ function parseFlags(input = "") {
     if (["p", "page", "halaman", "hal"].includes(key)) key = "page";
     if (["h", "help", "bantuan"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -118,7 +131,16 @@ function extractText(cleanText, ctx) {
   if (cleanText) return cleanText;
   const q = ctx.quoted;
   if (!q) return "";
-  const candidates = [q.text, q.body, q.caption, q.conversation, q.message?.conversation, q.message?.extendedTextMessage?.text, q.message?.imageMessage?.caption, q.message?.videoMessage?.caption];
+  const candidates = [
+    q.text,
+    q.body,
+    q.caption,
+    q.conversation,
+    q.message?.conversation,
+    q.message?.extendedTextMessage?.text,
+    q.message?.imageMessage?.caption,
+    q.message?.videoMessage?.caption
+  ];
   for (const c of candidates) {
     if (typeof c === "string" && c.trim()) return c.trim();
   }
@@ -131,16 +153,20 @@ async function extractMediaBase64(ctx, msg) {
     if (typeof ctx.download === "function" && (ctx.isMedia || /image/.test(ctx.mime))) {
       buffer = await ctx.download();
       mime = ctx.mime || mime;
-    } else if (ctx.quoted && typeof ctx.quoted.download === "function" && (ctx.quoted.isMedia || /image/.test(ctx.quoted.mime))) {
+    } else if (
+      ctx.quoted &&
+      typeof ctx.quoted.download === "function" &&
+      (ctx.quoted.isMedia || /image/.test(ctx.quoted.mime))
+    ) {
       buffer = await ctx.quoted.download();
       mime = ctx.quoted.mime || mime;
     } else {
       const target = ctx.quoted ? ctx.quoted.message || ctx.quoted : msg?.message || ctx.message;
-      const imgMsg = target?.imageMessage || target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
+      const imgMsg =
+        target?.imageMessage ||
+        target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
       if (imgMsg) {
-        const {
-          downloadContentFromMessage
-        } = await import("../../core/wa/index.js");
+        const { downloadContentFromMessage } = await import("../../core/wa/index.js");
         const stream = await downloadContentFromMessage(imgMsg, "image");
         let chunks = [];
         for await (const chunk of stream) chunks.push(chunk);
@@ -164,7 +190,9 @@ function buildAutoValues(flags, cleanText, ctx, mediaBase64 = null) {
   const mm = String(now.getMinutes()).padStart(2, "0");
   const clock = `${hh}:${mm}`;
   const text = extractText(cleanText, ctx);
-  const mediaHtml = mediaBase64 ? `<div class="message-media"><img src="${mediaBase64}" alt="Media"/></div>` : "";
+  const mediaHtml = mediaBase64
+    ? `<div class="message-media"><img src="${mediaBase64}" alt="Media"/></div>`
+    : "";
   const defaults = {
     carrier: "Telkomsel... LTE",
     clock: clock,
@@ -229,7 +257,9 @@ function buildAutoValues(flags, cleanText, ctx, mediaBase64 = null) {
 function applyPlaceholders(template, values) {
   const lookup = {};
   for (const [k, v] of Object.entries(values)) lookup[k.toLowerCase()] = v;
-  return template.replace(/\{\{(\w+)\}\}/g, (m, k) => k.toLowerCase() in lookup ? lookup[k.toLowerCase()] : m);
+  return template.replace(/\{\{(\w+)\}\}/g, (m, k) =>
+    k.toLowerCase() in lookup ? lookup[k.toLowerCase()] : m
+  );
 }
 export default {
   name: "qhtml",
@@ -243,7 +273,8 @@ export default {
     const imgFile = path.join(tmpDir, `qhtml_${stamp}.png`);
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!rawText && ctx.text) {
@@ -263,22 +294,23 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada pengaturan tema kustom di obrolan ini.");
       }
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.settheme) {
         const chosen = String(flags.settheme).toLowerCase().trim();
         const available = listTemplates();
         if (!available.includes(chosen)) {
-          return ctx.reply(`❌ Tema *"${chosen}"* tidak ditemukan!\n\n_Ketik \`${prefix}qhtml --list\` untuk daftar tema._`);
+          return ctx.reply(
+            `❌ Tema *"${chosen}"* tidak ditemukan!\n\n_Ketik \`${prefix}qhtml --list\` untuk daftar tema._`
+          );
         }
         if (!app.db.qhtml[chatId]) app.db.qhtml[chatId] = {};
         app.db.qhtml[chatId].theme = chosen;
         app.db.qhtml[chatId].updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *Q H T M L*\n\n┌ ◦ *Tema Aktif* : ${chosen.toUpperCase()}\n└ ◦ *File* : \`${chosen}.html\`\n\n_Tema tersimpan! Ketik \`${prefix}qhtml <teks>\` untuk render._`);
+        return ctx.reply(
+          `– *Q H T M L*\n\n┌ ◦ *Tema Aktif* : ${chosen.toUpperCase()}\n└ ◦ *File* : \`${chosen}.html\`\n\n_Tema tersimpan! Ketik \`${prefix}qhtml <teks>\` untuk render._`
+        );
       }
       if (flags.list || flags.page) {
         await ctx.react("⏳");
@@ -314,16 +346,20 @@ export default {
         let baseCmd = `${prefix}qhtml`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TEMA QHTML (${pageItems.length})`,
-            sections: [{
-              title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TEMA QHTML (${pageItems.length})`,
+              sections: [
+                {
+                  title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -358,8 +394,10 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
-          if (totalPages > 1) fallback += `\n\n_Pindah: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
+          let fallback =
+            `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
+          if (totalPages > 1)
+            fallback += `\n\n_Pindah: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           await ctx.reply(fallback);
         }
         await ctx.react("✅");
@@ -367,27 +405,42 @@ export default {
       }
       const mediaBase64 = await extractMediaBase64(ctx, msg);
       const text = extractText(cleanText, ctx);
-      if (!text && !mediaBase64 && !flags.help || flags.help) {
+      if ((!text && !mediaBase64 && !flags.help) || flags.help) {
         const sessionTheme = app.db.qhtml[chatId]?.theme;
-        const activeDisplay = sessionTheme ? `${sessionTheme.toUpperCase()} (Kustom)` : `${DEFAULT_TPL.toUpperCase()} (Default)`;
-        const guideText = `– *Q H T M L*\n\n` + `Render template HTML menjadi gambar (Mendukung Teks & Gambar).\n\n` + `┌ ◦ *Tema Aktif* : ${activeDisplay}\n` + `├ ◦ *Render teks* : \`${prefix}qhtml Halo Dunia\`\n` + `├ ◦ *Render gambar* : Balas/Kirim gambar dengan caption \`${prefix}qhtml [opsional teks]\`\n` + `├ ◦ *Pilih tema* : \`${prefix}qhtml --list\`\n` + `├ ◦ *Set default* : \`${prefix}qhtml --settheme <tema>\`\n` + `└ ◦ *Sekali pakai* : \`${prefix}qhtml --t <tema> [teks]\`\n\n` + `*Placeholder bawaan:*\n` + `\`{{media}}\` \`{{message}}\` \`{{clock}}\` \`{{time}}\` \`{{date}}\` \`{{battery}}\` \`{{carrier}}\` \`{{messageTime}}\``;
+        const activeDisplay = sessionTheme
+          ? `${sessionTheme.toUpperCase()} (Kustom)`
+          : `${DEFAULT_TPL.toUpperCase()} (Default)`;
+        const guideText =
+          `– *Q H T M L*\n\n` +
+          `Render template HTML menjadi gambar (Mendukung Teks & Gambar).\n\n` +
+          `┌ ◦ *Tema Aktif* : ${activeDisplay}\n` +
+          `├ ◦ *Render teks* : \`${prefix}qhtml Halo Dunia\`\n` +
+          `├ ◦ *Render gambar* : Balas/Kirim gambar dengan caption \`${prefix}qhtml [opsional teks]\`\n` +
+          `├ ◦ *Pilih tema* : \`${prefix}qhtml --list\`\n` +
+          `├ ◦ *Set default* : \`${prefix}qhtml --settheme <tema>\`\n` +
+          `└ ◦ *Sekali pakai* : \`${prefix}qhtml --t <tema> [teks]\`\n\n` +
+          `*Placeholder bawaan:*\n` +
+          `\`{{media}}\` \`{{message}}\` \`{{clock}}\` \`{{time}}\` \`{{date}}\` \`{{battery}}\` \`{{carrier}}\` \`{{messageTime}}\``;
         return ctx.reply(guideText, {
           quoted: quotedMsg
         });
       }
       if (text.length > MAX_TEXT_LEN) {
-        return ctx.reply(`❌ Teks terlalu panjang (max ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`);
+        return ctx.reply(
+          `❌ Teks terlalu panjang (max ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
+        );
       }
       await ctx.react("⏳");
       const sessionTheme = app.db.qhtml[chatId]?.theme;
-      const tplName = (typeof flags.template === "string" ? flags.template : sessionTheme || DEFAULT_TPL).toLowerCase().trim();
+      const tplName = (
+        typeof flags.template === "string" ? flags.template : sessionTheme || DEFAULT_TPL
+      )
+        .toLowerCase()
+        .trim();
       const template = loadTemplate(tplName);
       const values = buildAutoValues(flags, cleanText, ctx, mediaBase64);
       const html = applyPlaceholders(template, values);
-      const {
-        url: imgUrl,
-        buffer: imgBuffer
-      } = await renderHtmlToImage(html);
+      const { url: imgUrl, buffer: imgBuffer } = await renderHtmlToImage(html);
       if (!imgBuffer && !imgUrl) {
         throw new Error("Semua endpoint html2img gagal merender. Coba lagi nanti.");
       }
@@ -405,13 +458,17 @@ export default {
         throw new Error("Hasil render kosong atau data rusak.");
       }
       fs.writeFileSync(imgFile, finalBuffer);
-      await sock.sendMessage(ctx.id, {
-        image: finalBuffer,
-        mimetype: "image/png",
-        caption: `🖼️ *${tplName.toUpperCase()}*`
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: finalBuffer,
+          mimetype: "image/png",
+          caption: `🖼️ *${tplName.toUpperCase()}*`
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✨");
     } catch (error) {
       console.error("[qhtml Error]:", error?.message || error);

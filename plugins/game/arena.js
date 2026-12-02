@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 
 function initDB(jid = null, name = "") {
@@ -46,7 +44,7 @@ function cleanExpiredArena(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.arena)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.heroes;
+    const isCorrupt = !session || !session.state || (!session.players && !session.heroes);
     if (isExpired || isCorrupt) {
       delete app.db.arena[cId];
       changed = true;
@@ -81,79 +79,89 @@ function purgePlayerFromOtherParties(playerJid) {
   }
   if (changed) saveDB();
 }
-const MONSTER_POOL = [{
-  name: "Infernal Dragon",
-  avatar: "🐉",
-  hp: 1200,
-  maxHp: 1200,
-  atk: 110,
-  def: 20,
-  rewardMoney: 18e3,
-  rewardExp: 500
-}, {
-  name: "Abyssal Demon King",
-  avatar: "👹",
-  hp: 950,
-  maxHp: 950,
-  atk: 125,
-  def: 15,
-  rewardMoney: 15e3,
-  rewardExp: 420
-}, {
-  name: "Ancient Golem",
-  avatar: "🗿",
-  hp: 1500,
-  maxHp: 1500,
-  atk: 75,
-  def: 35,
-  rewardMoney: 2e4,
-  rewardExp: 600
-}, {
-  name: "Shadow Assassin",
-  avatar: "🥷",
-  hp: 800,
-  maxHp: 800,
-  atk: 140,
-  def: 10,
-  rewardMoney: 14e3,
-  rewardExp: 380
-}];
-const HERO_SKILLS = [{
-  id: "strike",
-  name: "🗡️ Heavy Slash",
-  desc: "Serangan fisik berdaya rusak 140%",
-  mpCost: 15,
-  multiplier: 1.4
-}, {
-  id: "fireball",
-  name: "🔥 Meteor Burst",
-  desc: "Sihir api penghancur (180% DMG)",
-  mpCost: 30,
-  multiplier: 1.8
-}, {
-  id: "heal",
-  name: "✨ Holy Light",
-  desc: "Memulihkan 250 HP instan",
-  mpCost: 25,
-  heal: 250
-}, {
-  id: "shield",
-  name: "🛡️ Aegis Guard",
-  desc: "Kebal 50% damage selama 1 putaran",
-  mpCost: 20,
-  shield: true
-}];
+const MONSTER_POOL = [
+  {
+    name: "Infernal Dragon",
+    avatar: "🐉",
+    hp: 1200,
+    maxHp: 1200,
+    atk: 110,
+    def: 20,
+    rewardMoney: 18e3,
+    rewardExp: 500
+  },
+  {
+    name: "Abyssal Demon King",
+    avatar: "👹",
+    hp: 950,
+    maxHp: 950,
+    atk: 125,
+    def: 15,
+    rewardMoney: 15e3,
+    rewardExp: 420
+  },
+  {
+    name: "Ancient Golem",
+    avatar: "🗿",
+    hp: 1500,
+    maxHp: 1500,
+    atk: 75,
+    def: 35,
+    rewardMoney: 2e4,
+    rewardExp: 600
+  },
+  {
+    name: "Shadow Assassin",
+    avatar: "🥷",
+    hp: 800,
+    maxHp: 800,
+    atk: 140,
+    def: 10,
+    rewardMoney: 14e3,
+    rewardExp: 380
+  }
+];
+const HERO_SKILLS = [
+  {
+    id: "strike",
+    name: "🗡️ Heavy Slash",
+    desc: "Serangan fisik berdaya rusak 140%",
+    mpCost: 15,
+    multiplier: 1.4
+  },
+  {
+    id: "fireball",
+    name: "🔥 Meteor Burst",
+    desc: "Sihir api penghancur (180% DMG)",
+    mpCost: 30,
+    multiplier: 1.8
+  },
+  {
+    id: "heal",
+    name: "✨ Holy Light",
+    desc: "Memulihkan 250 HP instan",
+    mpCost: 25,
+    heal: 250
+  },
+  {
+    id: "shield",
+    name: "🛡️ Aegis Guard",
+    desc: "Kebal 50% damage selama 1 putaran",
+    mpCost: 20,
+    shield: true
+  }
+];
 const renderHtmlToImage = html => renderHtml(html);
 
 function generateBattleHTML(session) {
   const enemy = session.enemy;
-  const enemyHpPct = Math.max(0, Math.min(100, Math.round(enemy.hp / enemy.maxHp * 100)));
+  const enemyHpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
   const isEnemyTurn = session.turn === "ENEMY";
   let heroesHTML = "";
   session.heroes.forEach(h => {
     const isTurn = h.id === session.turn;
-    const hpPct = Math.max(0, Math.min(100, Math.round(h.hp / h.maxHp * 100)));
-    const mpPct = Math.max(0, Math.min(100, Math.round(h.mp / h.maxMp * 100)));
+    const hpPct = Math.max(0, Math.min(100, Math.round((h.hp / h.maxHp) * 100)));
+    const mpPct = Math.max(0, Math.min(100, Math.round((h.mp / h.maxMp) * 100)));
     const rawName = h.name || h.id.split("@")[0];
     const cleanName = rawName.length > 12 ? rawName.slice(0, 10) + ".." : rawName;
     heroesHTML += `
@@ -354,14 +362,12 @@ function generateBattleHTML(session) {
 </body>
 </html>`;
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  image = null,
-  quoted = null,
-  mentions = []
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], image = null, quoted = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • RPG Gladiator`;
   const formattedButtons = buttons.map(b => {
@@ -433,11 +439,17 @@ async function sendCTA(sock, ctx, targetId, {
       if (Buffer.isBuffer(image)) {
         interactiveMessage.header = {
           hasMediaAttachment: true,
-          imageMessage: (await sock.sendMessage(targetId, {
-            image: image
-          }, {
-            quoted: null
-          })).message.imageMessage
+          imageMessage: (
+            await sock.sendMessage(
+              targetId,
+              {
+                image: image
+              },
+              {
+                quoted: null
+              }
+            )
+          ).message.imageMessage
         };
       } else if (typeof image === "string" && /^https?:\/\//i.test(image)) {
         interactiveMessage.header = {
@@ -448,44 +460,56 @@ async function sendCTA(sock, ctx, targetId, {
         };
       }
     }
-    return await sock.sendMessage(targetId, {
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: interactiveMessage
+    return await sock.sendMessage(
+      targetId,
+      {
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: interactiveMessage
+          }
         }
+      },
+      {
+        quoted: options.quoted
       }
-    }, {
-      quoted: options.quoted
-    });
+    );
   } catch (err) {
     if (image) {
-      const mediaPayload = Buffer.isBuffer(image) ? {
-        image: image
-      } : {
-        image: {
-          url: image
+      const mediaPayload = Buffer.isBuffer(image)
+        ? {
+            image: image
+          }
+        : {
+            image: {
+              url: image
+            }
+          };
+      return await sock.sendMessage(
+        targetId,
+        {
+          ...mediaPayload,
+          caption: `${text}\n\n_${finalFooter}_`,
+          mentions: mentions
+        },
+        {
+          quoted: options.quoted
         }
-      };
-      return await sock.sendMessage(targetId, {
-        ...mediaPayload,
-        caption: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
-      }, {
-        quoted: options.quoted
-      });
+      );
     }
-    return await sock.sendMessage(targetId, {
-      text: `${text}\n\n_${finalFooter}_`,
-      mentions: mentions
-    }, {
-      quoted: options.quoted
-    });
+    return await sock.sendMessage(
+      targetId,
+      {
+        text: `${text}\n\n_${finalFooter}_`,
+        mentions: mentions
+      },
+      {
+        quoted: options.quoted
+      }
+    );
   }
 }
 async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
-  const {
-    buffer: imgBuffer
-  } = await renderHtmlToImage(generateBattleHTML(session));
+  const { buffer: imgBuffer } = await renderHtmlToImage(generateBattleHTML(session));
   const isEnemyTurn = session.turn === "ENEMY";
   const currentHero = session.heroes.find(h => h.id === session.turn);
   const isTurnSender = currentHero ? `@${currentHero.id.split("@")[0]}` : "👹 Monster Boss";
@@ -494,35 +518,46 @@ async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
     id: `${prefix}arena skill ${s.id} ${chatId}`,
     description: `MP: ${s.mpCost} | ${s.desc}`
   }));
-  const buttons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "⚔️ Serang Fisik",
-      id: `${prefix}arena atk ${chatId}`
-    })
-  }, {
-    name: "single_select",
-    buttonParamsJson: JSON.stringify({
-      title: "🔮 PILIH SKILL / MANTRA",
-      sections: [{
-        title: "DAFTAR ILMU KESAKTIAN",
-        rows: skillRows
-      }]
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🛡️ Bertahan (Defend)",
-      id: `${prefix}arena def ${chatId}`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏳️ Menyerah",
-      id: `${prefix}arena surrender ${chatId}`
-    })
-  }];
-  const captionText = `🔥 *MEDAN PERTEMPURAN BERGELORA!* 🔥\n\n` + `👹 *Boss:* ${session.enemy.name} (HP: ${session.enemy.hp}/${session.enemy.maxHp})\n` + `🎯 *Giliran Beraksi:* ${isTurnSender}\n\n` + `_Klik tombol interaktif di bawah untuk menyerang atau merapal sihir!_`;
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "⚔️ Serang Fisik",
+        id: `${prefix}arena atk ${chatId}`
+      })
+    },
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: "🔮 PILIH SKILL / MANTRA",
+        sections: [
+          {
+            title: "DAFTAR ILMU KESAKTIAN",
+            rows: skillRows
+          }
+        ]
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🛡️ Bertahan (Defend)",
+        id: `${prefix}arena def ${chatId}`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏳️ Menyerah",
+        id: `${prefix}arena surrender ${chatId}`
+      })
+    }
+  ];
+  const captionText =
+    `🔥 *MEDAN PERTEMPURAN BERGELORA!* 🔥\n\n` +
+    `👹 *Boss:* ${session.enemy.name} (HP: ${session.enemy.hp}/${session.enemy.maxHp})\n` +
+    `🎯 *Giliran Beraksi:* ${isTurnSender}\n\n` +
+    `_Klik tombol interaktif di bawah untuk menyerang atau merapal sihir!_`;
   await sendCTA(sock, ctx, chatId, {
     text: captionText,
     buttons: buttons,
@@ -541,9 +576,9 @@ async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
       const aliveHeroes = active.heroes.filter(h => h.hp > 0);
       if (aliveHeroes.length === 0) return;
       const targetHero = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
-      let enemyDmg = Math.floor(active.enemy.atk * (.85 + Math.random() * .3));
+      let enemyDmg = Math.floor(active.enemy.atk * (0.85 + Math.random() * 0.3));
       if (targetHero.isShielded) {
-        enemyDmg = Math.floor(enemyDmg * .5);
+        enemyDmg = Math.floor(enemyDmg * 0.5);
         targetHero.isShielded = false;
       }
       targetHero.hp = Math.max(0, targetHero.hp - enemyDmg);
@@ -551,19 +586,22 @@ async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
       const remainingHeroes = active.heroes.filter(h => h.hp > 0);
       if (remainingHeroes.length === 0) {
         clearSession(chatId);
-        const retryButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Mulai Pertarungan Baru",
-            id: `${prefix}arena`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "👹 Solo Boss Hunt",
-            id: `${prefix}arena solo`
-          })
-        }];
+        const retryButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Mulai Pertarungan Baru",
+              id: `${prefix}arena`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "👹 Solo Boss Hunt",
+              id: `${prefix}arena solo`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: `💀 *DEFEAT! SEMUA PAHLAWAN GUGUR!* 💀\n\n${active.enemy.name} tertawa terbahak-bahak melihat kehancuran party kalian. Tingkatkan kekuatan dan coba lagi nanti!`,
           buttons: retryButtons
@@ -601,13 +639,15 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx?.prefix || ".";
   if (action === "surrender" || action === "nyerah" || action === "stop") {
     clearSession(targetChatId);
-    const restartButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "⚔️ Mulai Ulang Arena",
-        id: `${prefix}arena`
-      })
-    }];
+    const restartButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "⚔️ Mulai Ulang Arena",
+          id: `${prefix}arena`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
       text: `🏳️ Pertarungan dihentikan karena @${sender.split("@")[0]} memutuskan untuk kabur dari medan tempur. Ruangan telah dibersihkan!`,
       buttons: restartButtons,
@@ -628,8 +668,8 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   const currentHero = session.heroes.find(h => h.id === sender);
   if (!currentHero || currentHero.hp <= 0) return;
   if (action === "atk") {
-    const isCrit = Math.random() < .25;
-    let dmg = Math.floor(currentHero.atk * (.9 + Math.random() * .25));
+    const isCrit = Math.random() < 0.25;
+    let dmg = Math.floor(currentHero.atk * (0.9 + Math.random() * 0.25));
     if (isCrit) dmg = Math.floor(dmg * 1.6);
     session.enemy.hp = Math.max(0, session.enemy.hp - dmg);
     currentHero.mp = Math.min(currentHero.maxMp, currentHero.mp + 10);
@@ -671,21 +711,27 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
       rewardPlayer(h.id, h.name, moneyWin, expWin);
     });
     clearSession(targetChatId);
-    const victoryButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "⚔️ Berburu Boss Lagi",
-        id: `${prefix}arena solo`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "👥 Buka Raid Party",
-        id: `${prefix}arena`
-      })
-    }];
+    const victoryButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "⚔️ Berburu Boss Lagi",
+          id: `${prefix}arena solo`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "👥 Buka Raid Party",
+          id: `${prefix}arena`
+        })
+      }
+    ];
     return await sendCTA(sock, ctx, targetChatId, {
-      text: `🏆 *VICTORY! MONSTER BERHASIL DITUMBANGKAN!* 🏆\n\n` + `Pahlawan telah membersihkan dungeon dari amukan *${session.enemy.name}*!\n\n` + `🎁 *Hadiah Tiap Anggota:* +Rp ${moneyWin.toLocaleString("id-ID")} Money & +${expWin} EXP!`,
+      text:
+        `🏆 *VICTORY! MONSTER BERHASIL DITUMBANGKAN!* 🏆\n\n` +
+        `Pahlawan telah membersihkan dungeon dari amukan *${session.enemy.name}*!\n\n` +
+        `🎁 *Hadiah Tiap Anggota:* +Rp ${moneyWin.toLocaleString("id-ID")} Money & +${expWin} EXP!`,
       buttons: victoryButtons,
       mentions: session.heroes.map(h => h.id)
     });
@@ -705,9 +751,11 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
 }
 async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   clearSession(chatId);
-  const chosenMonster = JSON.parse(JSON.stringify(MONSTER_POOL[Math.floor(Math.random() * MONSTER_POOL.length)]));
+  const chosenMonster = JSON.parse(
+    JSON.stringify(MONSTER_POOL[Math.floor(Math.random() * MONSTER_POOL.length)])
+  );
   if (playerIds.length > 1) {
-    chosenMonster.maxHp = Math.round(chosenMonster.maxHp * playerIds.length * .85);
+    chosenMonster.maxHp = Math.round(chosenMonster.maxHp * playerIds.length * 0.85);
     chosenMonster.hp = chosenMonster.maxHp;
   }
   const heroes = playerIds.map(pId => {
@@ -745,16 +793,19 @@ export default {
   category: "Game",
   limit: true,
   example: ".arena | .arena solo | .arena @user",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       cleanExpiredArena();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?arena\s+(atk|skill|def|surrender|stop)/i.test(text)) {
         return await handleArenaAction(sock, ctx, msg, sender, text);
       }
@@ -783,19 +834,22 @@ export default {
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         if (app.db.arena[chatId]) {
           clearSession(chatId);
-          const restartButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "⚔️ Mulai Arena Baru",
-              id: `${prefix}arena`
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "👹 Solo Boss Hunt",
-              id: `${prefix}arena solo`
-            })
-          }];
+          const restartButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "⚔️ Mulai Arena Baru",
+                id: `${prefix}arena`
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "👹 Solo Boss Hunt",
+                id: `${prefix}arena solo`
+              })
+            }
+          ];
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi arena pertempuran telah dibersihkan secara tuntas.",
             buttons: restartButtons,
@@ -807,7 +861,9 @@ export default {
       if (rawText.toLowerCase() === "solo" || rawText.toLowerCase() === "hunt") {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu."
+          );
         }
         return await startDungeonBattle(sock, ctx, chatId, [sender], prefix);
       }
@@ -815,7 +871,9 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu.");
+          return ctx.reply(
+            "⚠️ Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu."
+          );
         }
         const party = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startDungeonBattle(sock, ctx, chatId, party, prefix);
@@ -823,7 +881,9 @@ export default {
       const activeSession = app.db.arena[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``);
+          return ctx.reply(
+            `❌ Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``
+          );
         }
         if (activeSession.players.includes(sender)) {
           return ctx.reply("⚠️ Kamu sudah bergabung di dalam party ini!");
@@ -838,25 +898,29 @@ export default {
         activeSession.players.forEach((p, idx) => {
           joinText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung Party",
-            id: `${prefix}arena join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Serbu Dungeon!",
-            id: `${prefix}arena start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}arena stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung Party",
+              id: `${prefix}arena join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Serbu Dungeon!",
+              id: `${prefix}arena start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}arena stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: joinText,
           buttons: lobbyButtons,
@@ -868,40 +932,49 @@ export default {
           return ctx.reply("❌ Tidak ada Party yang siap menyerang.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Pemimpin Party (@${activeSession.host.split("@")[0]}) yang berhak memulai serangan!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Pemimpin Party (@${activeSession.host.split("@")[0]}) yang berhak memulai serangan!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         return await startDungeonBattle(sock, ctx, chatId, activeSession.players, prefix);
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa.");
+          return ctx.reply(
+            "⚠️ Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa."
+          );
         }
         let lobbyText = `📢 *PARTY RAID ARENA MASIH TERBUKA!*\n👑 Pemimpin: @${activeSession.host.split("@")[0]}\n\n*Daftar Pasukan (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
           lobbyText += `${idx + 1}. @${p.split("@")[0]}\n`;
         });
         lobbyText += `\n_Klik tombol di bawah untuk bergabung atau mulai!_`;
-        const existingButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung Party",
-            id: `${prefix}arena join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Serbu Dungeon!",
-            id: `${prefix}arena start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}arena stop`
-          })
-        }];
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung Party",
+              id: `${prefix}arena join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Serbu Dungeon!",
+              id: `${prefix}arena start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}arena stop`
+            })
+          }
+        ];
         return await sendCTA(sock, ctx, chatId, {
           text: lobbyText,
           buttons: existingButtons,
@@ -919,32 +992,42 @@ export default {
         expireTime: Date.now() + 12e4
       };
       saveDB();
-      const lobbyBody = `⚔️ *LOBBY WORLD BOSS RAID (GLADIATOR ARENA)* ⚔️\n\n` + `• 👑 *Pemimpin Party:* @${sender.split("@")[0]}\n` + `• 👥 *Anggota Terkumpul:* 1/4 Pasukan\n\n` + `Ajak kawan-kawan grupmu bergabung untuk menaklukkan monster bawah tanah raksasa atau berburu solo!\n` + `_Waktu persiapan: 2 Menit._`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Gabung Party (Join)",
-          id: `${prefix}arena join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Mulai Serbu Boss",
-          id: `${prefix}arena start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "👹 Berburu Solo (1v1)",
-          id: `${prefix}arena solo`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Bubarkan Party",
-          id: `${prefix}arena stop`
-        })
-      }];
+      const lobbyBody =
+        `⚔️ *LOBBY WORLD BOSS RAID (GLADIATOR ARENA)* ⚔️\n\n` +
+        `• 👑 *Pemimpin Party:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Anggota Terkumpul:* 1/4 Pasukan\n\n` +
+        `Ajak kawan-kawan grupmu bergabung untuk menaklukkan monster bawah tanah raksasa atau berburu solo!\n` +
+        `_Waktu persiapan: 2 Menit._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung Party (Join)",
+            id: `${prefix}arena join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Mulai Serbu Boss",
+            id: `${prefix}arena start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "👹 Berburu Solo (1v1)",
+            id: `${prefix}arena solo`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Bubarkan Party",
+            id: `${prefix}arena stop`
+          })
+        }
+      ];
       await sendCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

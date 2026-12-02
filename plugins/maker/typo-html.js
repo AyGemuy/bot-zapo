@@ -3,13 +3,9 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import {
-  fileURLToPath
-} from "url";
+import { fileURLToPath } from "url";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/typo-html");
@@ -24,7 +20,8 @@ const DEFAULTS = {
   ACCENT: "cailin",
   BOTTOM: "dreams",
   SIDE_TEXT: "夏は一年で一番暑い季節です。",
-  FOOTER: "夏は一年で一番暑い季節です。太陽が明るく輝き、空は青く澄んでいます。セミの声が木々に響きわたります。"
+  FOOTER:
+    "夏は一年で一番暑い季節です。太陽が明るく輝き、空は青く澄んでいます。セミの声が木々に響きわたります。"
 };
 
 function initDB(jid, name) {
@@ -45,15 +42,24 @@ function saveDB() {
 }
 
 function escapeHtml(text) {
-  return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function listTemplates() {
   try {
-    if (!fs.existsSync(TEMPLATE_DIR)) fs.mkdirSync(TEMPLATE_DIR, {
-      recursive: true
-    });
-    return fs.readdirSync(TEMPLATE_DIR).filter(f => f.endsWith(".html")).map(f => f.replace(/\.html$/i, ""));
+    if (!fs.existsSync(TEMPLATE_DIR))
+      fs.mkdirSync(TEMPLATE_DIR, {
+        recursive: true
+      });
+    return fs
+      .readdirSync(TEMPLATE_DIR)
+      .filter(f => f.endsWith(".html"))
+      .map(f => f.replace(/\.html$/i, ""));
   } catch {
     return [];
   }
@@ -69,7 +75,8 @@ function loadTemplate(name = DEFAULT_TPL) {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
+  const flagRegex =
+    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
@@ -88,7 +95,10 @@ function parseFlags(input = "") {
     if (["accent", "tag", "nama"].includes(key)) key = "accent";
     if (["side", "samping"].includes(key)) key = "side";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -134,16 +144,19 @@ const renderHtmlToImage = html => renderHtml(html);
 export default {
   name: "typography",
   aliases: ["typo", "typohtml", "canvas"],
-  description: "Generate tipografi artistik dari lib/typo-html dengan fitur Set Tema, List Tema, dan Auto Generate Multi-Image.",
+  description:
+    "Generate tipografi artistik dari lib/typo-html dengan fitur Set Tema, List Tema, dan Auto Generate Multi-Image.",
   category: "Tools",
-  example: ".typo --settheme summer-dream\n.typo --list\n.typo --top Tokyo --bottom Vibe (Reply Gambar)",
+  example:
+    ".typo --settheme summer-dream\n.typo --list\n.typo --top Tokyo --bottom Vibe (Reply Gambar)",
   execute: async (sock, ctx, msg) => {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `typo_${stamp}.png`);
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!rawText && ctx.text) {
@@ -163,22 +176,23 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada tema kustom yang tersimpan di chat ini.");
       }
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.settheme) {
         const chosen = String(flags.settheme).toLowerCase().trim();
         const available = listTemplates();
         if (!available.includes(chosen)) {
-          return ctx.reply(`❌ Tema *"${chosen}"* tidak ditemukan di \`lib/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`);
+          return ctx.reply(
+            `❌ Tema *"${chosen}"* tidak ditemukan di \`lib/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`
+          );
         }
         if (!app.db.typo[chatId]) app.db.typo[chatId] = {};
         app.db.typo[chatId].theme = chosen;
         app.db.typo[chatId].updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *T Y P O G R A P H Y*\n\n┌ ◦ *Tema Aktif* : ${chosen.toUpperCase()}\n└ ◦ *File* : \`${chosen}.html\`\n\n_Tema berhasil disimpan! Ketik \`${prefix}typo\` untuk mulai render._`);
+        return ctx.reply(
+          `– *T Y P O G R A P H Y*\n\n┌ ◦ *Tema Aktif* : ${chosen.toUpperCase()}\n└ ◦ *File* : \`${chosen}.html\`\n\n_Tema berhasil disimpan! Ketik \`${prefix}typo\` untuk mulai render._`
+        );
       }
       if (flags.list || flags.page) {
         await ctx.react("⏳");
@@ -214,16 +228,20 @@ export default {
         let baseCmd = `${prefix}typo`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TEMA TYPOGRAPHY (${pageItems.length})`,
-            sections: [{
-              title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TEMA TYPOGRAPHY (${pageItems.length})`,
+              sections: [
+                {
+                  title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -258,8 +276,10 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
-          if (totalPages > 1) fallback += `\n\n_Halaman lain: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
+          let fallback =
+            `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
+          if (totalPages > 1)
+            fallback += `\n\n_Halaman lain: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           await ctx.reply(fallback);
         }
         await ctx.react("✅");
@@ -267,11 +287,17 @@ export default {
       }
       await ctx.react("⏳");
       const sessionTheme = app.db.typo[chatId]?.theme;
-      const tplName = (typeof flags.template === "string" ? flags.template : sessionTheme || DEFAULT_TPL).toLowerCase().trim();
+      const tplName = (
+        typeof flags.template === "string" ? flags.template : sessionTheme || DEFAULT_TPL
+      )
+        .toLowerCase()
+        .trim();
       const mediaList = await extractMediaBuffers(ctx);
       let imageHtml = "";
       if (mediaList.length > 0) {
-        imageHtml = mediaList.map(buf => `<img src="data:image/jpeg;base64,${buf.toString("base64")}" alt="Artwork"/>`).join("\n");
+        imageHtml = mediaList
+          .map(buf => `<img src="data:image/jpeg;base64,${buf.toString("base64")}" alt="Artwork"/>`)
+          .join("\n");
       } else if (flags.image && typeof flags.image === "string") {
         imageHtml = `<img src="${flags.image}" alt="Artwork"/>`;
       } else {
@@ -279,7 +305,10 @@ export default {
       }
       const bottomTitle = flags.bottom || cleanText || DEFAULTS.BOTTOM;
       const verticalText = flags.vertical || DEFAULTS.VERTICAL;
-      const verticalHtml = String(verticalText).split("").map(c => `<span>${escapeHtml(c)}</span>`).join("");
+      const verticalHtml = String(verticalText)
+        .split("")
+        .map(c => `<span>${escapeHtml(c)}</span>`)
+        .join("");
       const placeholders = {
         IMAGE: imageHtml,
         TOP: escapeHtml(flags.top || DEFAULTS.TOP),
@@ -296,10 +325,7 @@ export default {
         const upper = key.toUpperCase();
         return upper in placeholders ? placeholders[upper] : match;
       });
-      const {
-        url: imgUrl,
-        buffer: imgBuffer
-      } = await renderHtmlToImage(template);
+      const { url: imgUrl, buffer: imgBuffer } = await renderHtmlToImage(template);
       let finalBuffer = imgBuffer;
       if (!finalBuffer && imgUrl) {
         const r = await axios.get(imgUrl, {
@@ -312,13 +338,17 @@ export default {
         throw new Error("Gagal merender gambar atau API html2img bermasalah.");
       }
       fs.writeFileSync(imgFile, finalBuffer);
-      await sock.sendMessage(ctx.id, {
-        image: finalBuffer,
-        mimetype: "image/png",
-        caption: `🖼️ *${tplName.toUpperCase()}*\n• Title: *${bottomTitle}*`
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: finalBuffer,
+          mimetype: "image/png",
+          caption: `🖼️ *${tplName.toUpperCase()}*\n• Title: *${bottomTitle}*`
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✨");
     } catch (err) {
       console.error("[typography Error]:", err);

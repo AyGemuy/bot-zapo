@@ -1,12 +1,9 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-const PRESET_PROMPT = "ubah warna objek dan karakter menjadi hitam pekat, monokrom gelap, realistis, detail tinggi 4k, pencahayaan dramatis";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+const PRESET_PROMPT =
+  "ubah warna objek dan karakter menjadi hitam pekat, monokrom gelap, realistis, detail tinggi 4k, pencahayaan dramatis";
 export default {
   name: "hitamkan",
   aliases: ["makeblack", "blackpreset", "blacktheme"],
@@ -35,7 +32,9 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hitam pekat.
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+        return ctx.reply(
+          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+        );
       }
       const imageUrlInput = uploadRes.url;
       const payload = {
@@ -43,20 +42,26 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hitam pekat.
         image: imageUrlInput,
         image_input: imageUrlInput
       };
-      const {
-        data
-      } = await axios.post(`${app.config?.api?.wudysoft}/api/ai/imagetoimageai`, payload, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        timeout: 6e4
-      });
+      const { data } = await axios.post(
+        `${app.config?.api?.wudysoft}/api/ai/imagetoimageai`,
+        payload,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+          },
+          timeout: 6e4
+        }
+      );
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal memproses gambar dari server AI.");
       }
       const resObj = data.result;
-      const resultImageUrl = resObj.imageUrl || resObj.images?.[0] || resObj.taskResult?.resultJson?.resultUrls?.[0] || (typeof resObj === "string" ? resObj : null);
+      const resultImageUrl =
+        resObj.imageUrl ||
+        resObj.images?.[0] ||
+        resObj.taskResult?.resultJson?.resultUrls?.[0] ||
+        (typeof resObj === "string" ? resObj : null);
       if (!resultImageUrl) {
         throw new Error("Gambar hasil tidak ditemukan pada respon API.");
       }
@@ -66,18 +71,26 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hitam pekat.
 ┌  ◦  *Status* : Sukses
 │  ◦  *Render Time* : ${costTime}
 └  ◦  *Preset* : Hitam Pekat Realistis`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: resultImageUrl
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: resultImageUrl
+          },
+          caption: captionText
         },
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Hitamkan Error: ${errMsg}`);
     }
   }

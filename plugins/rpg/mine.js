@@ -1,69 +1,79 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-const ORE_TABLE = [{
-  key: "ores.stone",
-  name: "Batu Alam",
-  emoji: "🪨",
-  chance: .85,
-  qty: [2, 5],
-  exp: 4
-}, {
-  key: "ores.coal",
-  name: "Batu Bara",
-  emoji: "⬛",
-  chance: .65,
-  qty: [1, 3],
-  exp: 8
-}, {
-  key: "ores.iron",
-  name: "Bijih Besi",
-  emoji: "⛓️",
-  chance: .45,
-  qty: [1, 3],
-  exp: 16
-}, {
-  key: "ores.gold",
-  name: "Bijih Emas",
-  emoji: "🪙",
-  chance: .22,
-  qty: [1, 2],
-  exp: 32
-}, {
-  key: "ores.diamond",
-  name: "Diamond",
-  emoji: "💎",
-  chance: .08,
-  qty: [1, 1],
-  exp: 75
-}, {
-  key: "ores.platinum",
-  name: "Platinum",
-  emoji: "💠",
-  chance: .03,
-  qty: [1, 1],
-  exp: 150
-}, {
-  key: "crate.common",
-  name: "Common Crate",
-  emoji: "📦",
-  chance: .25,
-  qty: [1, 1],
-  exp: 10
-}, {
-  key: "crate.uncommon",
-  name: "Uncommon Crate",
-  emoji: "🎁",
-  chance: .1,
-  qty: [1, 1],
-  exp: 25
-}, {
-  key: "crate.legendary",
-  name: "Legendary Crate",
-  emoji: "🏆",
-  chance: .02,
-  qty: [1, 1],
-  exp: 60
-}];
+const ORE_TABLE = [
+  {
+    key: "ores.stone",
+    name: "Batu Alam",
+    emoji: "🪨",
+    chance: 0.85,
+    qty: [2, 5],
+    exp: 4
+  },
+  {
+    key: "ores.coal",
+    name: "Batu Bara",
+    emoji: "⬛",
+    chance: 0.65,
+    qty: [1, 3],
+    exp: 8
+  },
+  {
+    key: "ores.iron",
+    name: "Bijih Besi",
+    emoji: "⛓️",
+    chance: 0.45,
+    qty: [1, 3],
+    exp: 16
+  },
+  {
+    key: "ores.gold",
+    name: "Bijih Emas",
+    emoji: "🪙",
+    chance: 0.22,
+    qty: [1, 2],
+    exp: 32
+  },
+  {
+    key: "ores.diamond",
+    name: "Diamond",
+    emoji: "💎",
+    chance: 0.08,
+    qty: [1, 1],
+    exp: 75
+  },
+  {
+    key: "ores.platinum",
+    name: "Platinum",
+    emoji: "💠",
+    chance: 0.03,
+    qty: [1, 1],
+    exp: 150
+  },
+  {
+    key: "crate.common",
+    name: "Common Crate",
+    emoji: "📦",
+    chance: 0.25,
+    qty: [1, 1],
+    exp: 10
+  },
+  {
+    key: "crate.uncommon",
+    name: "Uncommon Crate",
+    emoji: "🎁",
+    chance: 0.1,
+    qty: [1, 1],
+    exp: 25
+  },
+  {
+    key: "crate.legendary",
+    name: "Legendary Crate",
+    emoji: "🏆",
+    chance: 0.02,
+    qty: [1, 1],
+    exp: 60
+  }
+];
 
 function addInventoryNested(inv, dotKey, qty) {
   const [cat, item] = dotKey.split(".");
@@ -115,7 +125,7 @@ export default {
       if (user.cooldown?.mine && now - user.cooldown.mine < COOLDOWN_TIME) {
         const sisa = COOLDOWN_TIME - (now - user.cooldown.mine);
         const m = Math.floor(sisa / 6e4);
-        const s = Math.floor(sisa % 6e4 / 1e3);
+        const s = Math.floor((sisa % 6e4) / 1e3);
         const cdText = `Hi ${userName}!
 Kamu masih kelelahan sehabis menambang di dalam gua.
 
@@ -126,19 +136,22 @@ Kamu masih kelelahan sehabis menambang di dalam gua.
 └  ◦  *Status* : Exhausted
 
 Silakan istirahat sejenak sebelum menambang kembali.`;
-        const cdButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Masuk Dungeon",
-            id: `${prefix}adv`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎒 Cek Inventory",
-            id: `${prefix}inv`
-          })
-        }];
+        const cdButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Masuk Dungeon",
+              id: `${prefix}adv`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎒 Cek Inventory",
+              id: `${prefix}inv`
+            })
+          }
+        ];
         const options = {
           image: bannerImage,
           title: `✦ Mining Cooldown ✦`,
@@ -160,20 +173,28 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(cdText, botFooter, cdButtons, options);
         }
-        return await sock.sendMessage(ctx.id, {
-          image: {
-            url: bannerImage
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: bannerImage
+            },
+            caption: cdText,
+            mentions: [ctx.sender]
           },
-          caption: cdText,
-          mentions: [ctx.sender]
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       }
       const hasDiaPickaxe = (user.inventory?.tools?.pickaxe_diamond || 0) > 0;
       const hasIronPickaxe = (user.inventory?.tools?.pickaxe_iron || 0) > 0;
       const toolMultiplier = hasDiaPickaxe ? 2.2 : hasIronPickaxe ? 1.5 : 1;
-      const toolLabel = hasDiaPickaxe ? "Diamond Pickaxe (+120%)" : hasIronPickaxe ? "Iron Pickaxe (+50%)" : "Tangan Kosong";
+      const toolLabel = hasDiaPickaxe
+        ? "Diamond Pickaxe (+120%)"
+        : hasIronPickaxe
+          ? "Iron Pickaxe (+50%)"
+          : "Tangan Kosong";
       await ctx.react("⛏️");
       const minedLoot = [];
       let totalExp = 0;
@@ -190,11 +211,15 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
       user.cooldown.mine = now;
       const lvlResult = checkLevelUp(user);
       db.write(app.db);
-      const lootLines = minedLoot.length ? minedLoot.map((item, idx) => {
-        const isLast = idx === minedLoot.length - 1;
-        const branch = isLast ? "└" : "│";
-        return `${branch}  ◦  ${item}`;
-      }).join("\n") : "└  ◦  Hanya menemukan debu gua...";
+      const lootLines = minedLoot.length
+        ? minedLoot
+            .map((item, idx) => {
+              const isLast = idx === minedLoot.length - 1;
+              const branch = isLast ? "└" : "│";
+              return `${branch}  ◦  ${item}`;
+            })
+            .join("\n")
+        : "└  ◦  Hanya menemukan debu gua...";
       let bodyText = `Hi ${userName}!
 Berikut adalah hasil eksplorasi tambang mineral gua.
 
@@ -215,25 +240,29 @@ Selamat, level karakter kamu naik ke *Lv. ${lvlResult.newLevel}*!
 HP dan Mana telah dipulihkan penuh.\n\n`;
       }
       bodyText += `Gunakan tombol di bawah untuk menempa hasil tambang atau memeriksa tas.`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔨 Tempa (Craft)",
-          id: `${prefix}craft`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Masuk Dungeon",
-          id: `${prefix}adv`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎒 Buka Inventory",
-          id: `${prefix}inv`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔨 Tempa (Craft)",
+            id: `${prefix}craft`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Masuk Dungeon",
+            id: `${prefix}adv`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎒 Buka Inventory",
+            id: `${prefix}inv`
+          })
+        }
+      ];
       const options = {
         image: bannerImage,
         title: `✦ Mining Expedition ✦`,
@@ -256,15 +285,19 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
       if (typeof ctx.sendCta === "function") {
         return await ctx.sendCta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(ctx.id, {
-        image: {
-          url: bannerImage
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: bannerImage
+          },
+          caption: bodyText,
+          mentions: [ctx.sender]
         },
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[MINE ERROR]", err);
       ctx.reply(`❌ Terjadi kesalahan saat menambang: ${err.message}`);

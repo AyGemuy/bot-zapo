@@ -2,9 +2,7 @@ import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -35,9 +33,11 @@ function getAllPluginFiles(dir, baseDir = dir) {
       results.push(relPath);
     }
   }
-  return results.sort((a, b) => a.localeCompare(b, "id", {
-    sensitivity: "base"
-  }));
+  return results.sort((a, b) =>
+    a.localeCompare(b, "id", {
+      sensitivity: "base"
+    })
+  );
 }
 
 function groupFilesByFolder(fileList = []) {
@@ -64,14 +64,18 @@ function normalizeInputPath(rawInput = "") {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
+  const flagRegex =
+    /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
@@ -84,7 +88,7 @@ function parseFlags(input = "") {
       list: ["l", "all"]
     };
     if (key === "p") {
-      if (typeof val === "number" || !isNaN(val) && val !== true) {
+      if (typeof val === "number" || (!isNaN(val) && val !== true)) {
         key = "page";
         val = Number(val);
       } else {
@@ -107,10 +111,22 @@ async function extractCodeAndFilename(sock, ctx, msg) {
   let detectedFilename = "";
   const quoted = ctx.quoted;
   if (quoted) {
-    const isDoc = quoted.type === "documentMessage" || quoted.mimetype?.includes("javascript") || quoted.mimetype?.includes("text") || quoted.fileName?.endsWith(".js") || quoted.filename?.endsWith(".js");
+    const isDoc =
+      quoted.type === "documentMessage" ||
+      quoted.mimetype?.includes("javascript") ||
+      quoted.mimetype?.includes("text") ||
+      quoted.fileName?.endsWith(".js") ||
+      quoted.filename?.endsWith(".js");
     if (isDoc || typeof quoted.download === "function") {
       try {
-        const buffer = typeof quoted.download === "function" ? await quoted.download() : typeof ctx.download === "function" ? await ctx.download(quoted) : typeof sock.downloadMediaMessage === "function" ? await sock.downloadMediaMessage(msg) : null;
+        const buffer =
+          typeof quoted.download === "function"
+            ? await quoted.download()
+            : typeof ctx.download === "function"
+              ? await ctx.download(quoted)
+              : typeof sock.downloadMediaMessage === "function"
+                ? await sock.downloadMediaMessage(msg)
+                : null;
         if (buffer && Buffer.isBuffer(buffer)) {
           code = buffer.toString("utf8");
           detectedFilename = quoted.fileName || quoted.filename || "";
@@ -120,7 +136,12 @@ async function extractCodeAndFilename(sock, ctx, msg) {
       }
     }
   }
-  if (!code && (ctx.type === "documentMessage" || ctx.mimetype?.includes("javascript") || ctx.mimetype?.includes("text"))) {
+  if (
+    !code &&
+    (ctx.type === "documentMessage" ||
+      ctx.mimetype?.includes("javascript") ||
+      ctx.mimetype?.includes("text"))
+  ) {
     try {
       const buffer = typeof ctx.download === "function" ? await ctx.download() : null;
       if (buffer && Buffer.isBuffer(buffer)) {
@@ -150,7 +171,8 @@ export default {
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     const pluginsDir = path.join(process.cwd(), "plugins");
     initDB(senderId);
     try {
@@ -158,18 +180,16 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["saveplugin", "sfp", "savecommand", "sp", "updateplugin", "saveplug"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["saveplugin", "sfp", "savecommand", "sp", "updateplugin", "saveplug"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
-      let {
-        code,
-        detectedFilename
-      } = await extractCodeAndFilename(sock, ctx, msg);
+      const { flags, cleanPrompt } = parseFlags(rawText);
+      let { code, detectedFilename } = await extractCodeAndFilename(sock, ctx, msg);
       if (!code && app.db.sfpPending[senderId]) {
         const cached = app.db.sfpPending[senderId];
         if (Date.now() - cached.timestamp < 5 * 60 * 1e3) {
@@ -226,13 +246,15 @@ Berikut daftar folder dan file plugin yang tersedia (Hal ${page}/${totalPages}).
 └  ◦  *Draft Kode* : ${code ? "🟢 Ada (Siap Disimpan)" : "⚪ Mode Jelajah"}
 
 ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "Pilih file di bawah untuk melihat path:"}`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 Buka Daftar File",
-            sections: multiSections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 Buka Daftar File",
+              sections: multiSections
+            })
+          }
+        ];
         let baseCmd = `${prefix}saveplugin`;
         if (page > 1) {
           buttons.push({
@@ -279,7 +301,15 @@ ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "
         delete app.db.sfpPending[senderId];
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`–  *S A V E  P L U G I N*\n\n` + `┌  ◦  *Status* : Berhasil Diperbarui (Exact Match) 🟢\n` + `│  ◦  *File* : \`${path.basename(exactMatch)}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(exactMatch)}\`\n` + `│  ◦  *Path* : \`plugins/${exactMatch}\`\n` + `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` + `${botFooter}`);
+        return ctx.reply(
+          `–  *S A V E  P L U G I N*\n\n` +
+            `┌  ◦  *Status* : Berhasil Diperbarui (Exact Match) 🟢\n` +
+            `│  ◦  *File* : \`${path.basename(exactMatch)}\`\n` +
+            `│  ◦  *Folder* : \`plugins/${path.dirname(exactMatch)}\`\n` +
+            `│  ◦  *Path* : \`plugins/${exactMatch}\`\n` +
+            `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` +
+            `${botFooter}`
+        );
       }
       if (code) {
         const newFilePath = path.join(pluginsDir, normalizedInput);
@@ -293,7 +323,15 @@ ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "
         delete app.db.sfpPending[senderId];
         saveDB();
         await ctx.react("✨");
-        return ctx.reply(`–  *S A V E  P L U G I N*\n\n` + `┌  ◦  *Status* : Plugin Baru Berhasil Dibuat (Auto-Add) ✨\n` + `│  ◦  *File* : \`${path.basename(normalizedInput)}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(normalizedInput)}\`\n` + `│  ◦  *Path* : \`plugins/${normalizedInput}\`\n` + `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` + `${botFooter}`);
+        return ctx.reply(
+          `–  *S A V E  P L U G I N*\n\n` +
+            `┌  ◦  *Status* : Plugin Baru Berhasil Dibuat (Auto-Add) ✨\n` +
+            `│  ◦  *File* : \`${path.basename(normalizedInput)}\`\n` +
+            `│  ◦  *Folder* : \`plugins/${path.dirname(normalizedInput)}\`\n` +
+            `│  ◦  *Path* : \`plugins/${normalizedInput}\`\n` +
+            `└  ◦  *Ukuran* : ${(Buffer.byteLength(code, "utf8") / 1024).toFixed(2)} KB\n\n` +
+            `${botFooter}`
+        );
       }
       await ctx.react("❌");
       return ctx.reply(`❌ Balas *(reply)* kode teks atau dokumen \`.js\` terlebih dahulu.`);

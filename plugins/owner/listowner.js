@@ -1,11 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  AIRich,
-  decodeJid
-} from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { AIRich, decodeJid } from "../../core/serialize.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -19,7 +14,10 @@ function parseFlags(input = "") {
     if (["contact", "c", "vcard", "v", "kontak"].includes(key)) key = "contact";
     if (["help", "h"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -51,46 +49,73 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["listowner", "ownerlist", "owners", "daftarowner", "owner"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["listowner", "ownerlist", "owners", "daftarowner", "owner"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (flags.help) {
-        const helpText = `–  *O W N E R  D I R E C T O R Y*\n\n` + `┌  ◦  *Usage* : \`${prefix}owner [options]\`\n` + `│  ◦  *vCard* : \`${prefix}owner -c\` (Kirim kontak WA)\n` + `│  ◦  *Search* : \`${prefix}owner -s 628xxx\`\n` + `└  ◦  *Function* : Direktori resmi pengembang bot\n\n` + `_${footer}_`;
+        const helpText =
+          `–  *O W N E R  D I R E C T O R Y*\n\n` +
+          `┌  ◦  *Usage* : \`${prefix}owner [options]\`\n` +
+          `│  ◦  *vCard* : \`${prefix}owner -c\` (Kirim kontak WA)\n` +
+          `│  ◦  *Search* : \`${prefix}owner -s 628xxx\`\n` +
+          `└  ◦  *Function* : Direktori resmi pengembang bot\n\n` +
+          `_${footer}_`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const mainAuthorNum = String(app.config?.author?.number || app.config?.owner?.[0] || "").replace(/\D/g, "");
+      const mainAuthorNum = String(
+        app.config?.author?.number || app.config?.owner?.[0] || ""
+      ).replace(/\D/g, "");
       const mainAuthorName = app.config?.author?.name || app.config?.ownerName || "Main Developer";
-      const rawOwners = Array.isArray(app.config?.owner) ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
+      const rawOwners = Array.isArray(app.config?.owner)
+        ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean)
+        : [];
       let uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
       if (flags.contact) {
         const contacts = uniqueOwners.map(num => ({
           displayName: num === mainAuthorNum ? mainAuthorName : "Co-Owner Bot",
-          vcard: `BEGIN:VCARD\n` + `VERSION:3.0\n` + `FN:${num === mainAuthorNum ? mainAuthorName : "Co-Owner Bot"}\n` + `ORG:${botName};\n` + `TEL;type=CELL;type=VOICE;waid=${num}:+${num}\n` + `END:VCARD`
+          vcard:
+            `BEGIN:VCARD\n` +
+            `VERSION:3.0\n` +
+            `FN:${num === mainAuthorNum ? mainAuthorName : "Co-Owner Bot"}\n` +
+            `ORG:${botName};\n` +
+            `TEL;type=CELL;type=VOICE;waid=${num}:+${num}\n` +
+            `END:VCARD`
         }));
-        await sock.sendMessage(targetChat, {
-          contacts: {
-            displayName: `${botName} Owners`,
-            contacts: contacts
+        await sock.sendMessage(
+          targetChat,
+          {
+            contacts: {
+              displayName: `${botName} Owners`,
+              contacts: contacts
+            }
+          },
+          {
+            quoted: quotedMsg
           }
-        }, {
-          quoted: quotedMsg
-        });
+        );
         await ctx.react("✅");
         return;
       }
-      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(/\D/g, "");
+      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(
+        /\D/g,
+        ""
+      );
       if (searchQuery) {
         uniqueOwners = uniqueOwners.filter(num => num.includes(searchQuery));
       }
       if (uniqueOwners.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`–  *N O T  F O U N D*\n\n` + `Nomor owner tidak ditemukan untuk query: *"${searchQuery}"*`);
+        return ctx.reply(
+          `–  *N O T  F O U N D*\n\n` +
+            `Nomor owner tidak ditemukan untuk query: *"${searchQuery}"*`
+        );
       }
       let devAvatar = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       if (mainAuthorNum) {
@@ -99,7 +124,12 @@ export default {
           if (pp) devAvatar = pp;
         } catch (_) {}
       }
-      const rich = typeof sock?.airich === "function" ? sock.airich() : typeof ctx.aiRich === "function" ? ctx.aiRich() : new AIRich(sock);
+      const rich =
+        typeof sock?.airich === "function"
+          ? sock.airich()
+          : typeof ctx.aiRich === "function"
+            ? ctx.aiRich()
+            : new AIRich(sock);
       rich.setTitle(`✦ ${botName} • Owner & Dev Directory ✦`);
       rich.addPost({
         title: `${mainAuthorName} 👑`,
@@ -114,12 +144,15 @@ export default {
         shares_count: 555,
         is_verified: true
       });
-      const tableRows = [
-        ["No", "Nama / Alias", "Role", "Kontak WhatsApp"]
-      ];
+      const tableRows = [["No", "Nama / Alias", "Role", "Kontak WhatsApp"]];
       uniqueOwners.forEach((num, idx) => {
         const isMain = num === mainAuthorNum;
-        tableRows.push([String(idx + 1), isMain ? mainAuthorName : `Co-Owner #${idx}`, isMain ? "Lead Owner 👑" : "Administrator 🛡️", `+${num}`]);
+        tableRows.push([
+          String(idx + 1),
+          isMain ? mainAuthorName : `Co-Owner #${idx}`,
+          isMain ? "Lead Owner 👑" : "Administrator 🛡️",
+          `+${num}`
+        ]);
       });
       rich.addTable(tableRows, `📋 Direktori Owner (${uniqueOwners.length} Kontak)`);
       if (mainAuthorNum) {
@@ -138,12 +171,21 @@ export default {
       await ctx.react("❌");
       const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
       const mainAuthorName = app.config?.author?.name || "Main Developer";
-      const rawOwners = Array.isArray(app.config?.owner) ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean) : [];
+      const rawOwners = Array.isArray(app.config?.owner)
+        ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean)
+        : [];
       const uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
-      let fallbackText = `–  *O W N E R  D I R E C T O R Y*\n\n` + `┌  ◦  *Developer* : ${mainAuthorName} (+${mainAuthorNum})\n`;
+      let fallbackText =
+        `–  *O W N E R  D I R E C T O R Y*\n\n` +
+        `┌  ◦  *Developer* : ${mainAuthorName} (+${mainAuthorNum})\n`;
       const coOwners = uniqueOwners.filter(num => num !== mainAuthorNum);
       if (coOwners.length > 0) {
-        fallbackText += coOwners.map((num, i) => `${i === coOwners.length - 1 ? "└" : "│"}  ◦  *Co-Owner #${i + 1}* : +${num}`).join("\n");
+        fallbackText += coOwners
+          .map(
+            (num, i) =>
+              `${i === coOwners.length - 1 ? "└" : "│"}  ◦  *Co-Owner #${i + 1}* : +${num}`
+          )
+          .join("\n");
       } else {
         fallbackText += `└  ◦  *Status* : Verified Owner\n`;
       }

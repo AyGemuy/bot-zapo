@@ -24,7 +24,10 @@ function parseFlags(input = "") {
     if (["url", "u", "link", "audio"].includes(key)) key = "url";
 
     if (rawVal !== undefined) {
-      if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -39,7 +42,8 @@ function parseFlags(input = "") {
 export default {
   name: "wisprflow",
   aliases: ["transcribe", "stt", "voicetotext", "audiototext", "wispr"],
-  description: "Transkripsi rekaman suara, voice note, atau file audio menjadi teks dengan WisprFlow AI",
+  description:
+    "Transkripsi rekaman suara, voice note, atau file audio menjadi teks dengan WisprFlow AI",
   category: "Tools",
   execute: async (sock, ctx, msg) => {
     try {
@@ -47,7 +51,11 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["wisprflow", "transcribe", "stt", "voicetotext", "audiototext", "wispr"].some((a) => firstWord.endsWith(a))) {
+        if (
+          ["wisprflow", "transcribe", "stt", "voicetotext", "audiototext", "wispr"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -60,7 +68,11 @@ export default {
       let audioPayload = null;
 
       // 1. Cek jika ada input URL dari flag atau teks
-      const targetUrl = flags.url || (cleanPrompt.startsWith("http://") || cleanPrompt.startsWith("https://") ? cleanPrompt : null);
+      const targetUrl =
+        flags.url ||
+        (cleanPrompt.startsWith("http://") || cleanPrompt.startsWith("https://")
+          ? cleanPrompt
+          : null);
       if (targetUrl) {
         audioPayload = targetUrl;
       }
@@ -73,7 +85,13 @@ export default {
         if (ctx.quoted) {
           const qType = ctx.quoted.type || "";
           const qMime = ctx.quoted.mime || "";
-          if (qType.includes("audio") || qType.includes("voice") || qType.includes("video") || qMime.includes("audio") || qMime.includes("video")) {
+          if (
+            qType.includes("audio") ||
+            qType.includes("voice") ||
+            qType.includes("video") ||
+            qMime.includes("audio") ||
+            qMime.includes("video")
+          ) {
             mediaTarget = ctx.quoted;
           }
         }
@@ -82,7 +100,13 @@ export default {
         if (!mediaTarget) {
           const mType = ctx.type || "";
           const mMime = ctx.mime || "";
-          if (mType.includes("audio") || mType.includes("voice") || mType.includes("video") || mMime.includes("audio") || mMime.includes("video")) {
+          if (
+            mType.includes("audio") ||
+            mType.includes("voice") ||
+            mType.includes("video") ||
+            mMime.includes("audio") ||
+            mMime.includes("video")
+          ) {
             mediaTarget = ctx;
           }
         }
@@ -147,11 +171,15 @@ _Contoh:_
 
       if (!data?.status || !transcriptionText) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Gagal mentranskripsi audio: ${data?.error || "Suara tidak terdengar jelas atau format audio tidak didukung."}`);
+        return ctx.reply(
+          `❌ Gagal mentranskripsi audio: ${data?.error || "Suara tidak terdengar jelas atau format audio tidak didukung."}`
+        );
       }
 
       const durationSec = res?.total_time ? `${res.total_time.toFixed(2)} detik` : "-";
-      const detectedLang = res?.detected_language ? String(res.detected_language).toUpperCase() : "-";
+      const detectedLang = res?.detected_language
+        ? String(res.detected_language).toUpperCase()
+        : "-";
       const tokens = res?.generated_tokens || "-";
 
       const replyText = `–  *W I S P R F L O W  T R A N S C R I B E*
@@ -174,7 +202,10 @@ _Contoh:_
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

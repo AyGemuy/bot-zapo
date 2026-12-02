@@ -1,9 +1,6 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  metaQuoted,
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -45,13 +42,20 @@ async function getUserRole(sock, chatId, userJid, ctx = {}) {
   const cleanJid = cleanUserJid(userJid);
   const phone = cleanJid.replace(/[^0-9]/g, "");
   const owners = app.config.owner || app.config?.owner || [];
-  const isOwner = ctx?.isOwner || ctx?.isROwner || owners.some(o => {
-    const oNum = typeof o === "string" ? o.replace(/[^0-9]/g, "") : String(o?.[0] || o?.id || "").replace(/[^0-9]/g, "");
-    return oNum && oNum === phone;
-  });
+  const isOwner =
+    ctx?.isOwner ||
+    ctx?.isROwner ||
+    owners.some(o => {
+      const oNum =
+        typeof o === "string"
+          ? o.replace(/[^0-9]/g, "")
+          : String(o?.[0] || o?.id || "").replace(/[^0-9]/g, "");
+      return oNum && oNum === phone;
+    });
   if (isOwner) return "Owner";
   try {
-    let participants = ctx?.groupData?.participants || ctx?.groupMetadata?.participants || ctx?.participants;
+    let participants =
+      ctx?.groupData?.participants || ctx?.groupMetadata?.participants || ctx?.participants;
     if (!participants || participants.length === 0) {
       if (typeof sock.groupMetadata === "function") {
         const meta = await sock.groupMetadata(chatId).catch(() => null);
@@ -68,7 +72,9 @@ async function getUserRole(sock, chatId, userJid, ctx = {}) {
 
 function parseDuration(str) {
   if (!str) return 0;
-  const match = String(str).trim().match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
+  const match = String(str)
+    .trim()
+    .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
   if (!match) return 0;
   const val = parseFloat(match[1]);
   const unit = (match[2] || "m").toLowerCase();
@@ -91,9 +97,9 @@ function parseDuration(str) {
 }
 
 function formatTime(ms) {
-  const seconds = Math.floor(ms / 1e3 % 60);
-  const minutes = Math.floor(ms / (1e3 * 60) % 60);
-  const hours = Math.floor(ms / (1e3 * 60 * 60) % 24);
+  const seconds = Math.floor((ms / 1e3) % 60);
+  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
+  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
   const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
   const parts = [];
   if (days > 0) parts.push(`${days} Hari`);
@@ -104,19 +110,23 @@ function formatTime(ms) {
 }
 
 function formatClock(timestamp) {
-  return new Date(timestamp).toLocaleTimeString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit"
-  }) + " WIB";
+  return (
+    new Date(timestamp).toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit"
+    }) + " WIB"
+  );
 }
 
 function formatWIB(timestamp) {
-  return new Date(timestamp).toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    dateStyle: "full",
-    timeStyle: "short"
-  }) + " WIB";
+  return (
+    new Date(timestamp).toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "full",
+      timeStyle: "short"
+    }) + " WIB"
+  );
 }
 
 function renderAbsenBoard(absenData, groupName) {
@@ -133,39 +143,67 @@ function renderAbsenBoard(absenData, groupName) {
       remainingText = `│  ◦  *Status* : Sesi Berakhir\n`;
     }
   }
-  const hadirLines = hadirList.length ? hadirList.map((item, index) => {
-    const isLast = index === hadirList.length - 1;
-    const branch = isLast ? "└" : "│";
-    const tagNumber = item.jid.replace(/[^0-9]/g, "");
-    const role = item.role ? ` [${item.role}]` : "";
-    const jam = item.jam ? ` — ${item.jam}` : "";
-    return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
-  }).join("\n") : "└  ◦  Belum ada anggota yang hadir";
-  const tidakHadirLines = tidakHadirList.length ? tidakHadirList.map((item, index) => {
-    const isLast = index === tidakHadirList.length - 1;
-    const branch = isLast ? "└" : "│";
-    const tagNumber = item.jid.replace(/[^0-9]/g, "");
-    const role = item.role ? ` [${item.role}]` : "";
-    const jam = item.jam ? ` — ${item.jam}` : "";
-    return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
-  }).join("\n") : "";
-  const izinLines = izinList.length ? izinList.map((item, index) => {
-    const isLast = index === izinList.length - 1;
-    const branch = isLast ? "└" : "│";
-    const tagNumber = item.jid.replace(/[^0-9]/g, "");
-    const role = item.role ? ` [${item.role}]` : "";
-    const jam = item.jam ? ` — ${item.jam}` : "";
-    return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
-  }).join("\n") : "";
-  const sakitLines = sakitList.length ? sakitList.map((item, index) => {
-    const isLast = index === sakitList.length - 1;
-    const branch = isLast ? "└" : "│";
-    const tagNumber = item.jid.replace(/[^0-9]/g, "");
-    const role = item.role ? ` [${item.role}]` : "";
-    const jam = item.jam ? ` — ${item.jam}` : "";
-    return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
-  }).join("\n") : "";
-  let text = `–  *A B S E N S I*\n\n` + `┌  ◦  *Group* : ${groupName}\n` + `│  ◦  *Agenda* : ${absenData.title}\n` + `│  ◦  *Started* : ${formatWIB(absenData.createdAt)}\n` + `${remainingText}` + `└  ◦  *Total* : ${absenData.list.length} Anggota Terdata\n\n` + `–  *S U M M A R Y*\n\n` + `┌  ◦  *Hadir* : ${hadirList.length} Orang\n` + `│  ◦  *Tidak Hadir* : ${tidakHadirList.length} Orang\n` + `│  ◦  *Izin* : ${izinList.length} Orang\n` + `└  ◦  *Sakit* : ${sakitList.length} Orang\n\n` + `–  *H A D I R*\n\n${hadirLines}\n\n`;
+  const hadirLines = hadirList.length
+    ? hadirList
+        .map((item, index) => {
+          const isLast = index === hadirList.length - 1;
+          const branch = isLast ? "└" : "│";
+          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const role = item.role ? ` [${item.role}]` : "";
+          const jam = item.jam ? ` — ${item.jam}` : "";
+          return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
+        })
+        .join("\n")
+    : "└  ◦  Belum ada anggota yang hadir";
+  const tidakHadirLines = tidakHadirList.length
+    ? tidakHadirList
+        .map((item, index) => {
+          const isLast = index === tidakHadirList.length - 1;
+          const branch = isLast ? "└" : "│";
+          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const role = item.role ? ` [${item.role}]` : "";
+          const jam = item.jam ? ` — ${item.jam}` : "";
+          return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
+        })
+        .join("\n")
+    : "";
+  const izinLines = izinList.length
+    ? izinList
+        .map((item, index) => {
+          const isLast = index === izinList.length - 1;
+          const branch = isLast ? "└" : "│";
+          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const role = item.role ? ` [${item.role}]` : "";
+          const jam = item.jam ? ` — ${item.jam}` : "";
+          return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
+        })
+        .join("\n")
+    : "";
+  const sakitLines = sakitList.length
+    ? sakitList
+        .map((item, index) => {
+          const isLast = index === sakitList.length - 1;
+          const branch = isLast ? "└" : "│";
+          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const role = item.role ? ` [${item.role}]` : "";
+          const jam = item.jam ? ` — ${item.jam}` : "";
+          return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
+        })
+        .join("\n")
+    : "";
+  let text =
+    `–  *A B S E N S I*\n\n` +
+    `┌  ◦  *Group* : ${groupName}\n` +
+    `│  ◦  *Agenda* : ${absenData.title}\n` +
+    `│  ◦  *Started* : ${formatWIB(absenData.createdAt)}\n` +
+    `${remainingText}` +
+    `└  ◦  *Total* : ${absenData.list.length} Anggota Terdata\n\n` +
+    `–  *S U M M A R Y*\n\n` +
+    `┌  ◦  *Hadir* : ${hadirList.length} Orang\n` +
+    `│  ◦  *Tidak Hadir* : ${tidakHadirList.length} Orang\n` +
+    `│  ◦  *Izin* : ${izinList.length} Orang\n` +
+    `└  ◦  *Sakit* : ${sakitList.length} Orang\n\n` +
+    `–  *H A D I R*\n\n${hadirLines}\n\n`;
   if (tidakHadirList.length > 0) {
     text += `–  *T I D A K  H A D I R*\n\n${tidakHadirLines}\n\n`;
   }
@@ -177,16 +215,26 @@ function renderAbsenBoard(absenData, groupName) {
   }
   return text.trim();
 }
-async function sendAbsenCtaHelper(sock, ctx, chatId, textContent, sections = [], buttonTitle = "Menu Presensi", quotedMsg = null) {
+async function sendAbsenCtaHelper(
+  sock,
+  ctx,
+  chatId,
+  textContent,
+  sections = [],
+  buttonTitle = "Menu Presensi",
+  quotedMsg = null
+) {
   const botName = app.config?.name || "Wudysoft";
   const footerText = app.config?.footer || `${botName} • Attendance System`;
-  const buttons = [{
-    name: "single_select",
-    buttonParamsJson: JSON.stringify({
-      title: buttonTitle,
-      sections: sections
-    })
-  }];
+  const buttons = [
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: buttonTitle,
+        sections: sections
+      })
+    }
+  ];
   if (typeof ctx?.sendCta === "function") {
     try {
       return await ctx.sendCta(textContent, footerText, buttons, {
@@ -203,31 +251,39 @@ async function sendAbsenCtaHelper(sock, ctx, chatId, textContent, sections = [],
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(chatId, {
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: textContent
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: buttons
+    return await sock.sendMessage(
+      chatId,
+      {
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: textContent
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: buttons
+              }
             }
           }
         }
+      },
+      {
+        quoted: quotedMsg
       }
-    }, {
-      quoted: quotedMsg
-    });
+    );
   } catch (e) {
-    return await sock.sendMessage(chatId, {
-      text: textContent
-    }, {
-      quoted: quotedMsg
-    });
+    return await sock.sendMessage(
+      chatId,
+      {
+        text: textContent
+      },
+      {
+        quoted: quotedMsg
+      }
+    );
   }
 }
 async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, groupName, ctx = {}) {
@@ -267,9 +323,11 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
       mentionedJid: mentions
     }
   };
-  const pollQuotedMsg = absen.pollKey ? {
-    key: absen.pollKey
-  } : undefined;
+  const pollQuotedMsg = absen.pollKey
+    ? {
+        key: absen.pollKey
+      }
+    : undefined;
   if (absen.boardKey) {
     try {
       await sock.sendMessage(chatId, {
@@ -294,13 +352,11 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
 export default {
   name: "absen",
   aliases: ["absensi", "presensi"],
-  description: "Presensi grup berbasis polling WhatsApp (Single Select) lengkap dengan Tidak Hadir, Izin, dan Sakit",
+  description:
+    "Presensi grup berbasis polling WhatsApp (Single Select) lengkap dengan Tidak Hadir, Izin, dan Sakit",
   category: "Group",
   example: ".absen (helper) / .absen --start Rapat / .absen --stop",
-  before: async (m, {
-    sock,
-    ctx
-  }) => {
+  before: async (m, { sock, ctx }) => {
     try {
       const chatId = ctx?.chat || ctx?.id || m?.key?.remoteJid;
       if (chatId && chatId.endsWith("@g.us")) {
@@ -337,7 +393,14 @@ export default {
         else if (text.includes("sakit")) voteType = "sakit";
         await handleVoteUpdate(sock, chatId, userJid, userName, voteType, groupName, ctx);
         if (typeof ctx.react === "function") {
-          const emoji = voteType === "hadir" ? "✅" : voteType === "tidak_hadir" ? "❌" : voteType === "izin" ? "📝" : "🤒";
+          const emoji =
+            voteType === "hadir"
+              ? "✅"
+              : voteType === "tidak_hadir"
+                ? "❌"
+                : voteType === "izin"
+                  ? "📝"
+                  : "🤒";
           await ctx.react(emoji);
         }
       }
@@ -348,7 +411,12 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Fitur absensi ini hanya dapat digunakan di dalam grup.");
@@ -367,25 +435,53 @@ export default {
       const firstArg = (args[0] || "").toLowerCase().trim();
       const action = firstArg.replace(/^--/, "");
       if (!firstArg || args.length === 0) {
-        const helpText = `–  *A B S E N S I*\n\n` + `Kelola presensi grup via Polling WhatsApp.\n\n` + `┌  ◦  *Mulai* : \`${prefix}absen --start [agenda]\`\n` + `│  ◦  *Rekap* : \`${prefix}absen --cek\`\n` + `└  ◦  *Tutup* : \`${prefix}absen --stop\`\n\n` + `Atau tekan tombol di bawah untuk langsung membuka sesi:`;
-        const sections = [{
-          title: "PILIHAN AKSI",
-          rows: [{
-            title: "🚀 Mulai Presensi Sekarang",
-            description: "Buka polling presensi kehadiran rutin",
-            id: `${prefix}absen --start Presensi Kehadiran`
-          }, ...absen && absen.active ? [{
-            title: "📋 Cek Status Rekap",
-            description: "Tampilkan rekap presensi saat ini",
-            id: `${prefix}absen --cek`
-          }, ...isUserAdmin ? [{
-            title: "🔒 Tutup Sesi Presensi",
-            description: "Akhiri absensi grup",
-            id: `${prefix}absen --stop`
-          }] : []] : []]
-        }];
+        const helpText =
+          `–  *A B S E N S I*\n\n` +
+          `Kelola presensi grup via Polling WhatsApp.\n\n` +
+          `┌  ◦  *Mulai* : \`${prefix}absen --start [agenda]\`\n` +
+          `│  ◦  *Rekap* : \`${prefix}absen --cek\`\n` +
+          `└  ◦  *Tutup* : \`${prefix}absen --stop\`\n\n` +
+          `Atau tekan tombol di bawah untuk langsung membuka sesi:`;
+        const sections = [
+          {
+            title: "PILIHAN AKSI",
+            rows: [
+              {
+                title: "🚀 Mulai Presensi Sekarang",
+                description: "Buka polling presensi kehadiran rutin",
+                id: `${prefix}absen --start Presensi Kehadiran`
+              },
+              ...(absen && absen.active
+                ? [
+                    {
+                      title: "📋 Cek Status Rekap",
+                      description: "Tampilkan rekap presensi saat ini",
+                      id: `${prefix}absen --cek`
+                    },
+                    ...(isUserAdmin
+                      ? [
+                          {
+                            title: "🔒 Tutup Sesi Presensi",
+                            description: "Akhiri absensi grup",
+                            id: `${prefix}absen --stop`
+                          }
+                        ]
+                      : [])
+                  ]
+                : [])
+            ]
+          }
+        ];
         if (typeof ctx?.react === "function") await ctx.react("📋");
-        return await sendAbsenCtaHelper(sock, ctx, chatId, helpText, sections, "🚀 MULAI PRESENSI", quotedMsg);
+        return await sendAbsenCtaHelper(
+          sock,
+          ctx,
+          chatId,
+          helpText,
+          sections,
+          "🚀 MULAI PRESENSI",
+          quotedMsg
+        );
       }
       if (action === "vote") {
         const voteType = (args[1] || "").toLowerCase();
@@ -408,30 +504,41 @@ export default {
         saveDB();
         const allMentions = getMentionsList(absen.list);
         if (userJid && !allMentions.includes(userJid)) allMentions.push(userJid);
-        const finalBoard = `–  *A B S E N S I  D I T U T U P*\n\n` + `Sesi presensi resmi ditutup oleh Admin (@${tagNumber}).\n\n` + renderAbsenBoard(absen, groupName);
+        const finalBoard =
+          `–  *A B S E N S I  D I T U T U P*\n\n` +
+          `Sesi presensi resmi ditutup oleh Admin (@${tagNumber}).\n\n` +
+          renderAbsenBoard(absen, groupName);
         if (absen.boardKey) {
-          await sock.sendMessage(chatId, {
-            text: renderAbsenBoard(absen, groupName),
-            edit: absen.boardKey,
+          await sock
+            .sendMessage(chatId, {
+              text: renderAbsenBoard(absen, groupName),
+              edit: absen.boardKey,
+              mentions: allMentions,
+              contextInfo: {
+                mentionedJid: allMentions
+              }
+            })
+            .catch(() => null);
+        }
+        const pollQuotedMsg = absen.pollKey
+          ? {
+              key: absen.pollKey
+            }
+          : quotedMsg;
+        if (typeof ctx?.react === "function") await ctx.react("🔒");
+        return sock.sendMessage(
+          chatId,
+          {
+            text: finalBoard,
             mentions: allMentions,
             contextInfo: {
               mentionedJid: allMentions
             }
-          }).catch(() => null);
-        }
-        const pollQuotedMsg = absen.pollKey ? {
-          key: absen.pollKey
-        } : quotedMsg;
-        if (typeof ctx?.react === "function") await ctx.react("🔒");
-        return sock.sendMessage(chatId, {
-          text: finalBoard,
-          mentions: allMentions,
-          contextInfo: {
-            mentionedJid: allMentions
+          },
+          {
+            quoted: pollQuotedMsg
           }
-        }, {
-          quoted: pollQuotedMsg
-        });
+        );
       }
       if (["reset", "clear", "hapus"].includes(action)) {
         if (!isUserAdmin) {
@@ -453,19 +560,25 @@ export default {
         }
         const boardText = renderAbsenBoard(absen, groupName);
         const mentions = getMentionsList(absen.list);
-        const pollQuotedMsg = absen.pollKey ? {
-          key: absen.pollKey
-        } : quotedMsg;
+        const pollQuotedMsg = absen.pollKey
+          ? {
+              key: absen.pollKey
+            }
+          : quotedMsg;
         if (typeof ctx?.react === "function") await ctx.react("📋");
-        return sock.sendMessage(chatId, {
-          text: boardText,
-          mentions: mentions,
-          contextInfo: {
-            mentionedJid: mentions
+        return sock.sendMessage(
+          chatId,
+          {
+            text: boardText,
+            mentions: mentions,
+            contextInfo: {
+              mentionedJid: mentions
+            }
+          },
+          {
+            quoted: pollQuotedMsg
           }
-        }, {
-          quoted: pollQuotedMsg
-        });
+        );
       }
       if (["start", "mulai", "buka"].includes(action)) {
         if (!isUserAdmin) {
@@ -474,7 +587,9 @@ export default {
         }
         if (absen && absen.active) {
           if (typeof ctx?.react === "function") await ctx.react("⚠️");
-          return ctx.reply(`⚠️ Masih ada sesi absensi yang aktif (*${absen.title}*).\nKetik *${prefix}absen --stop* terlebih dahulu.`);
+          return ctx.reply(
+            `⚠️ Masih ada sesi absensi yang aktif (*${absen.title}*).\nKetik *${prefix}absen --stop* terlebih dahulu.`
+          );
         }
         let words = args.slice(1);
         let durationMs = parseDuration(words[0]);
@@ -505,38 +620,48 @@ export default {
           }
         }
         if (!sentPoll || !sentPoll.key?.id) {
-          sentPoll = await sock.sendMessage(chatId, {
-            poll: {
-              name: pollQuestion,
-              values: pollOptions,
-              selectableCount: 1,
-              selectableOptionsCount: 1,
-              toAnnouncementGroup: false
+          sentPoll = await sock.sendMessage(
+            chatId,
+            {
+              poll: {
+                name: pollQuestion,
+                values: pollOptions,
+                selectableCount: 1,
+                selectableOptionsCount: 1,
+                toAnnouncementGroup: false
+              }
+            },
+            {
+              quoted: quotedMsg
             }
-          }, {
-            quoted: quotedMsg
-          });
+          );
         }
         const pollId = sentPoll?.key?.id || sentPoll?.id;
         app.sessions.pollMappings = app.sessions.pollMappings || {};
         app.sessions.pollMappings[pollId] = {
           chatId: chatId,
-          options: [{
-            name: "Hadir",
-            cmd: `${prefix}absen --vote hadir`
-          }, {
-            name: "Tidak Hadir",
-            cmd: `${prefix}absen --vote tidak_hadir`
-          }, {
-            name: "Izin",
-            cmd: `${prefix}absen --vote izin`
-          }, {
-            name: "Sakit",
-            cmd: `${prefix}absen --vote sakit`
-          }, {
-            name: "Tutup Presensi",
-            cmd: `${prefix}absen --stop`
-          }]
+          options: [
+            {
+              name: "Hadir",
+              cmd: `${prefix}absen --vote hadir`
+            },
+            {
+              name: "Tidak Hadir",
+              cmd: `${prefix}absen --vote tidak_hadir`
+            },
+            {
+              name: "Izin",
+              cmd: `${prefix}absen --vote izin`
+            },
+            {
+              name: "Sakit",
+              cmd: `${prefix}absen --vote sakit`
+            },
+            {
+              name: "Tutup Presensi",
+              cmd: `${prefix}absen --stop`
+            }
+          ]
         };
         groupDb.absen = {
           active: true,

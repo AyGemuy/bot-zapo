@@ -1,20 +1,17 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
-  const {
-    caption = "",
-      quoted,
-      albumDelay = 1500
-  } = options;
+  const { caption = "", quoted, albumDelay = 1500 } = options;
   const formattedList = items.map((item, idx) => {
     const itemCaption = idx === 0 ? caption : item.caption || "";
-    const mediaTarget = typeof item.url === "string" ? {
-      url: item.url
-    } : item.url || item.data;
+    const mediaTarget =
+      typeof item.url === "string"
+        ? {
+            url: item.url
+          }
+        : item.url || item.data;
     if (item.type === "video") {
       return {
         video: mediaTarget,
@@ -55,12 +52,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(jid, {
-      albumMessage: formattedList
-    }, {
-      albumDelay: albumDelay,
-      quoted: quoted
-    });
+    return await sock.sendMessage(
+      jid,
+      {
+        albumMessage: formattedList
+      },
+      {
+        albumDelay: albumDelay,
+        quoted: quoted
+      }
+    );
   } catch (_) {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
@@ -102,15 +103,22 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
         timeout: 45e3
       });
       const data = res.data?.data || res.data?.result || res.data;
-      if (!data || !data.downloads && !data.image) {
+      if (!data || (!data.downloads && !data.image)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengambil data media Facebook. Pastikan postingan bersifat publik.");
+        return ctx.reply(
+          "❌ Gagal mengambil data media Facebook. Pastikan postingan bersifat publik."
+        );
       }
       const desc = data.text && data.text.trim() !== "..." ? data.text.trim() : "-";
       const downloads = Array.isArray(data.downloads) ? data.downloads : [];
-      const isVideo = downloads.some(item => /(video|hd|sd|mp4|\d+p)/i.test(item.downloadText || item.quality || ""));
+      const isVideo = downloads.some(item =>
+        /(video|hd|sd|mp4|\d+p)/i.test(item.downloadText || item.quality || "")
+      );
       if (isVideo) {
-        const bestVideo = downloads.find(item => /hd/i.test(item.quality || item.downloadText || "")) || downloads.find(item => /sd/i.test(item.quality || item.downloadText || "")) || downloads[0];
+        const bestVideo =
+          downloads.find(item => /hd/i.test(item.quality || item.downloadText || "")) ||
+          downloads.find(item => /sd/i.test(item.quality || item.downloadText || "")) ||
+          downloads[0];
         const videoUrl = bestVideo?.link;
         if (!videoUrl) {
           await ctx.react("❌");
@@ -125,14 +133,18 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
 –  *D E S C R I P T I O N*
 
 ${desc}`;
-        await sock.sendMessage(targetChat, {
-          video: {
-            url: videoUrl
+        await sock.sendMessage(
+          targetChat,
+          {
+            video: {
+              url: videoUrl
+            },
+            caption: caption
           },
-          caption: caption
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         const photoLinks = downloads.filter(item => item.link).map(item => item.link);
         if (photoLinks.length === 0 && data.image) {
@@ -151,14 +163,18 @@ ${desc}`;
 
 ${desc}`;
         if (photoLinks.length === 1) {
-          await sock.sendMessage(targetChat, {
-            image: {
-              url: photoLinks[0]
+          await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: photoLinks[0]
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           const medias = photoLinks.map(imgUrl => ({
             type: "image",

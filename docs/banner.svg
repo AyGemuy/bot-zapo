@@ -1,0 +1,39 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wudysoft">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e16"/>
+      <stop offset="100%" stop-color="#141224"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff3dd8"/>
+      <stop offset="55%" stop-color="#b86bff"/>
+      <stop offset="100%" stop-color="#2fe7ff"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff3dd8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ff3dd8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2fe7ff" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#2fe7ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.4" cy="1.4" r="1.4" fill="#ffffff" fill-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="28" fill="url(#dots)"/>
+  <circle cx="150" cy="60" r="180" fill="url(#glow1)"/>
+  <circle cx="1060" cy="250" r="200" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="298" rx="27" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+
+  <!-- ikon diamond -->
+  <g transform="translate(90,150)">
+    <path d="M0 -46 L46 0 L0 46 L-46 0 Z" fill="none" stroke="url(#word)" stroke-width="5"/>
+    <path d="M0 -24 L24 0 L0 24 L-24 0 Z" fill="url(#word)" fill-opacity="0.9"/>
+  </g>
+
+  <text x="175" y="168" font-family="Segoe UI, Arial, sans-serif" font-size="92" font-weight="800" fill="url(#word)" letter-spacing="2">WUDYSOFT</text>
+  <text x="177" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="25" fill="#b9c0d4" letter-spacing="1">WhatsApp Bot · zapo-js native · 405 Plugin · Dashboard modern</text>
+</svg>

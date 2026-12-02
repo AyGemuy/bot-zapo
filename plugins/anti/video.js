@@ -1,17 +1,12 @@
 import { app } from "../../core/state.js";
-import {
-  areJidsSameUser
-} from "../../core/wa/index.js";
+import { areJidsSameUser } from "../../core/wa/index.js";
 import chalk from "chalk";
 export default {
   name: "antivideo",
   description: "Mendeteksi dan menghapus video yang dikirim di dalam grup",
   category: "Handler",
   execute: async () => {},
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
@@ -19,13 +14,32 @@ export default {
       const isAntiVideo = groupData?.antivideo === true || app.config?.antivideo === true;
       if (!isAntiVideo) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
-      const innerMessage = rawMsgObj?.ephemeralMessage?.message || rawMsgObj?.viewOnceMessage?.message || rawMsgObj?.viewOnceMessageV2?.message || rawMsgObj?.documentWithCaptionMessage?.message || rawMsgObj;
-      const isVideo = Boolean(innerMessage?.videoMessage || innerMessage?.ptvMessage || rawMsgObj?.videoMessage || rawMsgObj?.ptvMessage || ctx.mtype === "videoMessage" || ctx.mtype === "ptvMessage" || ctx.msgType === "videoMessage" || ctx.msgType === "ptvMessage" || ctx.isVideo === true);
+      const innerMessage =
+        rawMsgObj?.ephemeralMessage?.message ||
+        rawMsgObj?.viewOnceMessage?.message ||
+        rawMsgObj?.viewOnceMessageV2?.message ||
+        rawMsgObj?.documentWithCaptionMessage?.message ||
+        rawMsgObj;
+      const isVideo = Boolean(
+        innerMessage?.videoMessage ||
+        innerMessage?.ptvMessage ||
+        rawMsgObj?.videoMessage ||
+        rawMsgObj?.ptvMessage ||
+        ctx.mtype === "videoMessage" ||
+        ctx.mtype === "ptvMessage" ||
+        ctx.msgType === "videoMessage" ||
+        ctx.msgType === "ptvMessage" ||
+        ctx.isVideo === true
+      );
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx.isFromMe || senderJid && myId && areJidsSameUser(senderJid, myId));
+      const isFromMe = Boolean(
+        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+      );
       if (!isVideo || isFromMe) return;
-      console.log(chalk.yellow(`[ ANTI VIDEO ] Mendeteksi video dari ${senderJid} di grup ${ctx.chat}`));
+      console.log(
+        chalk.yellow(`[ ANTI VIDEO ] Mendeteksi video dari ${senderJid} di grup ${ctx.chat}`)
+      );
       if (ctx.isBotAdmin) {
         await ctx.delete().catch(() => {});
       }
@@ -42,13 +56,15 @@ Dilarang mengirim video di grup ini!
 └  ◦  *Tindakan*    : Pesan telah dihapus oleh bot.
 
 _Admin dapat menentukan tindakan selanjutnya melalui tombol di bawah:_`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚨 Kick Pelanggar",
-          id: `${prefix}kick @${senderNum}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚨 Kick Pelanggar",
+            id: `${prefix}kick @${senderNum}`
+          })
+        }
+      ];
       const ctaOptions = {
         contextInfo: {
           mentionedJid: [senderJid]

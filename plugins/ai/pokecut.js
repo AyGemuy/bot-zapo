@@ -1,14 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "pokecut",
@@ -16,7 +13,8 @@ export default {
   description: "AI Image Generator & Editor menggunakan Pokecut AI (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: pokecut cute pikachu cyberpunk style\n• Image-to-Image: Reply gambar dengan caption pokecut add sunglasses and hat",
+  example:
+    "• Text-to-Image: pokecut cute pikachu cyberpunk style\n• Image-to-Image: Reply gambar dengan caption pokecut add sunglasses and hat",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -59,7 +57,9 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+            return ctx.reply(
+              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            );
           }
         }
       }
@@ -87,12 +87,16 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(ctx.id, {
-        image: imageBuffer,
-        caption: caption.trim()
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: imageBuffer,
+          caption: caption.trim()
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       await ctx.react("✅");
     } catch (error) {
       console.error("[Pokecut Error]:", error?.message || error);

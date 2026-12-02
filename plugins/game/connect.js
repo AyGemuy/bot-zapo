@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const ROWS = 6;
 const COLS = 7;
@@ -265,7 +263,12 @@ function dropCoin(board, col, player) {
 function checkWin(board, player) {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c <= COLS - 4; c++) {
-      if (board[r][c] === player && board[r][c + 1] === player && board[r][c + 2] === player && board[r][c + 3] === player) {
+      if (
+        board[r][c] === player &&
+        board[r][c + 1] === player &&
+        board[r][c + 2] === player &&
+        board[r][c + 3] === player
+      ) {
         return [
           [r, c],
           [r, c + 1],
@@ -277,7 +280,12 @@ function checkWin(board, player) {
   }
   for (let r = 0; r <= ROWS - 4; r++) {
     for (let c = 0; c < COLS; c++) {
-      if (board[r][c] === player && board[r + 1][c] === player && board[r + 2][c] === player && board[r + 3][c] === player) {
+      if (
+        board[r][c] === player &&
+        board[r + 1][c] === player &&
+        board[r + 2][c] === player &&
+        board[r + 3][c] === player
+      ) {
         return [
           [r, c],
           [r + 1, c],
@@ -289,7 +297,12 @@ function checkWin(board, player) {
   }
   for (let r = 0; r <= ROWS - 4; r++) {
     for (let c = 0; c <= COLS - 4; c++) {
-      if (board[r][c] === player && board[r + 1][c + 1] === player && board[r + 2][c + 2] === player && board[r + 3][c + 3] === player) {
+      if (
+        board[r][c] === player &&
+        board[r + 1][c + 1] === player &&
+        board[r + 2][c + 2] === player &&
+        board[r + 3][c + 3] === player
+      ) {
         return [
           [r, c],
           [r + 1, c + 1],
@@ -301,7 +314,12 @@ function checkWin(board, player) {
   }
   for (let r = 3; r < ROWS; r++) {
     for (let c = 0; c <= COLS - 4; c++) {
-      if (board[r][c] === player && board[r - 1][c + 1] === player && board[r - 2][c + 2] === player && board[r - 3][c + 3] === player) {
+      if (
+        board[r][c] === player &&
+        board[r - 1][c + 1] === player &&
+        board[r - 2][c + 2] === player &&
+        board[r - 3][c + 3] === player
+      ) {
         return [
           [r, c],
           [r - 1, c + 1],
@@ -340,12 +358,30 @@ function getBestAiMove(board) {
   }
   return validCols[Math.floor(Math.random() * validCols.length)];
 }
-async function sendNeoxrConnect4(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
+async function sendNeoxrConnect4(
+  sock,
+  ctx,
+  targetJid,
+  bodyText,
+  footerText,
+  buttons,
+  quoted = null,
+  mentions = [],
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Connect 4 Arena ✦`,
@@ -379,83 +415,113 @@ async function sendNeoxrConnect4(sock, ctx, targetJid, bodyText, footerText, but
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(targetJid, {
-      ...mediaPayload,
-      caption: bodyText,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      targetJid,
+      {
+        ...mediaPayload,
+        caption: bodyText,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(targetJid, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      targetJid,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${bodyText}\n\n_${footerText}_`,
+        mentions: mentions
       },
-      caption: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted
-    });
+      {
+        quoted: quoted
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 export default {
   name: "connect4",
   aliases: ["c4", "fourinrow", "empatsebaris", "connectfour"],
-  description: "Game taktis Connect 4 (Susun 4 Koin) PvP antar user atau lawan AI Bot dengan canvas realistis bertema Neoxr",
+  description:
+    "Game taktis Connect 4 (Susun 4 Koin) PvP antar user atau lawan AI Bot dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
   example: "connect4 bot (lawan AI) atau connect4 @user 10000 (tantang user)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us"));
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       const prefix = ctx?.prefix || ".";
-      if (userText.startsWith(prefix) && !userText.startsWith(`${prefix}c4`) && !userText.startsWith(`${prefix}connect4`)) return;
+      if (
+        userText.startsWith(prefix) &&
+        !userText.startsWith(`${prefix}c4`) &&
+        !userText.startsWith(`${prefix}connect4`)
+      )
+        return;
       const cleanText = userText.replace(`${prefix}c4`, "").replace(`${prefix}connect4`, "").trim();
       const colNumber = parseInt(cleanText);
       if (isNaN(colNumber) || colNumber < 1 || colNumber > 7) return;
       const chatId = ctx.id;
       const game = app.db.connect4[chatId];
       if (!game || game.status !== "PLAYING") return;
-      const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
+      const currentTurnJid =
+        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
       if (senderJid !== currentTurnJid) return;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       await handleMakeMove(sock, ctx, chatId, colNumber - 1, senderJid, quotedMsg);
@@ -493,15 +559,21 @@ Permainan Connect 4 telah dihentikan.
 –  *S U R R E N D E R*
 
 _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
-        return await sock.sendMessage(chatId, {
-          text: surrenderText
-        }, {
-          quoted: quotedMsg
-        });
+        return await sock.sendMessage(
+          chatId,
+          {
+            text: surrenderText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.connect4[chatId]) {
-          return ctx.reply(`⚠️ Tidak ada tantangan Connect 4 aktif. Ketik \`${prefix}connect4\` untuk membuat room!`);
+          return ctx.reply(
+            `⚠️ Tidak ada tantangan Connect 4 aktif. Ketik \`${prefix}connect4\` untuk membuat room!`
+          );
         }
         const game = app.db.connect4[chatId];
         if (game.status !== "WAITING") {
@@ -518,7 +590,9 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(`❌ Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`);
+            return ctx.reply(
+              `❌ Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
           }
         }
         game.player2 = {
@@ -530,16 +604,28 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         game.expireTime = Date.now() + 60 * 1e3;
         saveDB();
         await ctx.react("🔴");
-        return await sendCurrentBoard(sock, ctx, chatId, game, `Duel dimulai! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`, quotedMsg);
+        return await sendCurrentBoard(
+          sock,
+          ctx,
+          chatId,
+          game,
+          `Duel dimulai! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
+          quotedMsg
+        );
       }
       if (app.db.connect4[chatId]) {
-        return ctx.reply(`⚠️ Masih ada sesi Connect 4 yang sedang berlangsung di chat ini!\nKetik \`${prefix}connect4 cancel\` untuk menghentikannya.`);
+        return ctx.reply(
+          `⚠️ Masih ada sesi Connect 4 yang sedang berlangsung di chat ini!\nKetik \`${prefix}connect4 cancel\` untuk menghentikannya.`
+        );
       }
       if (subCommand === "bot" || subCommand === "ai") {
         await ctx.react("🤖");
-        const emptyBoard = Array.from({
-          length: ROWS
-        }, () => Array(COLS).fill(0));
+        const emptyBoard = Array.from(
+          {
+            length: ROWS
+          },
+          () => Array(COLS).fill(0)
+        );
         app.db.connect4[chatId] = {
           chatId: chatId,
           isBot: true,
@@ -558,12 +644,21 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
           }
         };
         saveDB();
-        return await sendCurrentBoard(sock, ctx, chatId, app.db.connect4[chatId], `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`, quotedMsg);
+        return await sendCurrentBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.connect4[chatId],
+          `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`,
+          quotedMsg
+        );
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.connect4 bot`");
+        return ctx.reply(
+          "❌ Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.connect4 bot`"
+        );
       }
       let betAmount = 0;
       for (const arg of args) {
@@ -576,13 +671,18 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(`❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`);
+          return ctx.reply(
+            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          );
         }
       }
       await ctx.react("🎮");
-      const emptyBoard = Array.from({
-        length: ROWS
-      }, () => Array(COLS).fill(0));
+      const emptyBoard = Array.from(
+        {
+          length: ROWS
+        },
+        () => Array(COLS).fill(0)
+      );
       app.db.connect4[chatId] = {
         chatId: chatId,
         isBot: false,
@@ -610,15 +710,18 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
           });
         }
       }, 60 * 1e3);
-      const buttons = [{
-        name: "quick_reply",
-        display_text: "⚔️ Terima Tantangan",
-        id: `${prefix}connect4 join`
-      }, {
-        name: "quick_reply",
-        display_text: "❌ Batal",
-        id: `${prefix}connect4 cancel`
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Terima Tantangan",
+          id: `${prefix}connect4 join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Batal",
+          id: `${prefix}connect4 cancel`
+        }
+      ];
       const inviteText = `Hi Survivors!
 Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
 
@@ -631,12 +734,20 @@ Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
 
 _Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
       const canvasHtml = buildConnect4CanvasHtml(app.db.connect4[chatId], "WAITING OPPONENT");
-      const {
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      await sendNeoxrConnect4(
+        sock,
+        ctx,
+        chatId,
+        inviteText,
+        footerText,
+        buttons,
+        quotedMsg,
+        mentions,
         buffer,
         url
-      } = await renderHtmlToImage(canvasHtml);
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sendNeoxrConnect4(sock, ctx, chatId, inviteText, footerText, buttons, quotedMsg, mentions, buffer, url);
+      );
     } catch (e) {
       console.error("[CONNECT4 ERROR]:", e);
       await ctx.react("❌");
@@ -652,7 +763,9 @@ async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg)
   const currentPlayerObj = currentPlayerNum === 1 ? game.player1 : game.player2;
   const rowDropped = dropCoin(game.board, colIndex, currentPlayerNum);
   if (rowDropped === -1) {
-    return ctx.reply(`⚠️ Kolom nomor ${colIndex + 1} sudah penuh! Pilih kolom lain yang masih memiliki ruang.`);
+    return ctx.reply(
+      `⚠️ Kolom nomor ${colIndex + 1} sudah penuh! Pilih kolom lain yang masih memiliki ruang.`
+    );
   }
   const winLine = checkWin(game.board, currentPlayerNum);
   if (winLine) {
@@ -675,10 +788,7 @@ async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg)
     }
     saveDB();
     const canvasHtml = buildConnect4CanvasHtml(game, `${winnerName.toUpperCase()} WINS!`, winLine);
-    const {
-      buffer,
-      url
-    } = await renderHtmlToImage(canvasHtml);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const winText = `Hi Survivors!
 Permainan Connect 4 selesai dengan kemenangan gemilang! 🎉
 
@@ -689,32 +799,55 @@ Permainan Connect 4 selesai dengan kemenangan gemilang! 🎉
 └  ◦  *Reward* : ${rewardText || "Kehormatan Taktik"}
 
 _Gunakan perintah \`.connect4\` untuk bermain lagi!_`;
-    const playAgainBtn = [{
-      name: "quick_reply",
-      display_text: "🎮 Main Lagi",
-      id: `${ctx?.prefix || "."}connect4`
-    }];
-    return await sendNeoxrConnect4(sock, ctx, chatId, winText, "Connect 4 Game Over", playAgainBtn, quotedMsg, winnerJid !== "BOT" ? [winnerJid] : [], buffer, url);
+    const playAgainBtn = [
+      {
+        name: "quick_reply",
+        display_text: "🎮 Main Lagi",
+        id: `${ctx?.prefix || "."}connect4`
+      }
+    ];
+    return await sendNeoxrConnect4(
+      sock,
+      ctx,
+      chatId,
+      winText,
+      "Connect 4 Game Over",
+      playAgainBtn,
+      quotedMsg,
+      winnerJid !== "BOT" ? [winnerJid] : [],
+      buffer,
+      url
+    );
   }
   if (isBoardFull(game.board)) {
     delete app.db.connect4[chatId];
     saveDB();
     const canvasHtml = buildConnect4CanvasHtml(game, "BOARD FULL • DRAW MATCH");
-    const {
-      buffer,
-      url
-    } = await renderHtmlToImage(canvasHtml);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const drawText = `Hi Survivors!
 Papan sudah penuh dan tidak ada yang berhasil menyusun 4 koin berjajar!
 
 –  *D R A W  M A T C H*
 
 _Permainan berakhir imbang tanpa pemenang._`;
-    return await sendNeoxrConnect4(sock, ctx, chatId, drawText, "Connect 4 Draw", [{
-      name: "quick_reply",
-      display_text: "🎮 Main Lagi",
-      id: `${ctx?.prefix || "."}connect4`
-    }], quotedMsg, [], buffer, url);
+    return await sendNeoxrConnect4(
+      sock,
+      ctx,
+      chatId,
+      drawText,
+      "Connect 4 Draw",
+      [
+        {
+          name: "quick_reply",
+          display_text: "🎮 Main Lagi",
+          id: `${ctx?.prefix || "."}connect4`
+        }
+      ],
+      quotedMsg,
+      [],
+      buffer,
+      url
+    );
   }
   game.turn = game.turn === 1 ? 2 : 1;
   game.expireTime = Date.now() + 60 * 1e3;
@@ -727,10 +860,7 @@ _Permainan berakhir imbang tanpa pemenang._`;
       delete app.db.connect4[chatId];
       saveDB();
       const canvasHtml = buildConnect4CanvasHtml(game, "AI BOT WINS!", botWinLine);
-      const {
-        buffer,
-        url
-      } = await renderHtmlToImage(canvasHtml);
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const botWinText = `Hi Survivors!
 🤖 Bot AI berhasil menyusun 4 koin berjajar dan mengalahkanmu!
 
@@ -740,19 +870,46 @@ _Permainan berakhir imbang tanpa pemenang._`;
 └  ◦  *Koin* : 🟡 Kuning (Kolom ${aiCol + 1})
 
 _Jangan menyerah! Coba lagi dengan mengetik \`.connect4 bot\`_`;
-      return await sendNeoxrConnect4(sock, ctx, chatId, botWinText, "Connect 4 Defeat", [{
-        name: "quick_reply",
-        display_text: "🔁 Balas Dendam",
-        id: `${ctx?.prefix || "."}connect4 bot`
-      }], quotedMsg, [], buffer, url);
+      return await sendNeoxrConnect4(
+        sock,
+        ctx,
+        chatId,
+        botWinText,
+        "Connect 4 Defeat",
+        [
+          {
+            name: "quick_reply",
+            display_text: "🔁 Balas Dendam",
+            id: `${ctx?.prefix || "."}connect4 bot`
+          }
+        ],
+        quotedMsg,
+        [],
+        buffer,
+        url
+      );
     }
     game.turn = 1;
     game.expireTime = Date.now() + 60 * 1e3;
     saveDB();
-    return await sendCurrentBoard(sock, ctx, chatId, game, `🤖 Bot menjatuhkan koin kuning di kolom ${aiCol + 1}. Sekarang giliranmu!`, quotedMsg);
+    return await sendCurrentBoard(
+      sock,
+      ctx,
+      chatId,
+      game,
+      `🤖 Bot menjatuhkan koin kuning di kolom ${aiCol + 1}. Sekarang giliranmu!`,
+      quotedMsg
+    );
   }
   const nextJid = game.turn === 1 ? game.player1.jid : game.player2.jid;
-  return await sendCurrentBoard(sock, ctx, chatId, game, `Koin berhasil dijatuhkan di kolom ${colIndex + 1}. Sekarang giliran @${nextJid.split("@")[0]}!`, quotedMsg);
+  return await sendCurrentBoard(
+    sock,
+    ctx,
+    chatId,
+    game,
+    `Koin berhasil dijatuhkan di kolom ${colIndex + 1}. Sekarang giliran @${nextJid.split("@")[0]}!`,
+    quotedMsg
+  );
 }
 async function sendCurrentBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
@@ -776,10 +933,18 @@ ${noticeText}
 
 _Klik tombol kolom (Col 1 - 7) di bawah atau balas chat dengan nomor 1-7 untuk menjatuhkan koin!_`;
   const canvasHtml = buildConnect4CanvasHtml(game, "GAME IN PROGRESS");
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
+  return await sendNeoxrConnect4(
+    sock,
+    ctx,
+    chatId,
+    boardStatusText,
+    footerText,
+    buttons,
+    quotedMsg,
+    mentions,
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
-  return await sendNeoxrConnect4(sock, ctx, chatId, boardStatusText, footerText, buttons, quotedMsg, mentions, buffer, url);
+  );
 }

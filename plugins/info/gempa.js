@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
 export default {
@@ -10,7 +8,8 @@ export default {
   aliases: ["infogempa", "bmkg", "gempabmkg"],
   description: "Menampilkan informasi gempa bumi terkini dari BMKG (Auto, Terkini, & Dirasakan).",
   category: "Info",
-  example: "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
+  example:
+    "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
   execute: async (sock, ctx, msg) => {
     try {
       await ctx.react("⏳");
@@ -18,9 +17,17 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.text || "").toLowerCase().trim();
       let type = "auto";
-      if (rawQuery.includes("--terkini") || rawQuery.includes("terkini") || rawQuery.includes("-t")) {
+      if (
+        rawQuery.includes("--terkini") ||
+        rawQuery.includes("terkini") ||
+        rawQuery.includes("-t")
+      ) {
         type = "terkini";
-      } else if (rawQuery.includes("--dirasakan") || rawQuery.includes("dirasakan") || rawQuery.includes("-d")) {
+      } else if (
+        rawQuery.includes("--dirasakan") ||
+        rawQuery.includes("dirasakan") ||
+        rawQuery.includes("-d")
+      ) {
         type = "dirasakan";
       }
       const endpoint = `${app.config?.api?.wudysoft}/api/info/gempa?type=${type}`;
@@ -56,18 +63,23 @@ Informasi parameter gempa bumi realtime terbaru di wilayah Indonesia.
 └  ◦  *Skala Dirasakan* : ${item.dirasakan || "Tidak ada data"}
 
 Peta guncangan (shakemap) ditampilkan pada media lampiran di atas.`;
-        listSections = [{
-          title: "🌐 KATEGORI GEMPA LAINNYA",
-          rows: [{
-            title: "📊 15 Gempa Terkini (M >= 5.0)",
-            id: `${prefix}gempa --terkini`,
-            description: "Daftar 15 gempa terbaru berkekuatan di atas 5.0 SR"
-          }, {
-            title: "🌊 15 Gempa Dirasakan",
-            id: `${prefix}gempa --dirasakan`,
-            description: "Daftar 15 gempa terbaru yang dirasakan masyarakat"
-          }]
-        }];
+        listSections = [
+          {
+            title: "🌐 KATEGORI GEMPA LAINNYA",
+            rows: [
+              {
+                title: "📊 15 Gempa Terkini (M >= 5.0)",
+                id: `${prefix}gempa --terkini`,
+                description: "Daftar 15 gempa terbaru berkekuatan di atas 5.0 SR"
+              },
+              {
+                title: "🌊 15 Gempa Dirasakan",
+                id: `${prefix}gempa --dirasakan`,
+                description: "Daftar 15 gempa terbaru yang dirasakan masyarakat"
+              }
+            ]
+          }
+        ];
       } else if (type === "terkini") {
         const list = Array.isArray(resData) ? resData : [resData];
         const top = list[0] || {};
@@ -91,21 +103,27 @@ Silakan pilih opsi dropdown di bawah untuk melihat daftar gempa lainnya:`;
           id: `${prefix}gempa`,
           description: `${g.jam} | ${g.kedalaman} | ${g.wilayah}`.slice(0, 60)
         }));
-        listSections = [{
-          title: "📋 14 GEMPA TERKINI LAINNYA",
-          rows: otherRows
-        }, {
-          title: "🔄 GANTI KATEGORI GEMPA",
-          rows: [{
-            title: "🚨 Gempa Realtime (Auto)",
-            id: `${prefix}gempa`,
-            description: "Lihat gempa terbaru + Shakemap"
-          }, {
-            title: "🌊 Gempa Dirasakan",
-            id: `${prefix}gempa --dirasakan`,
-            description: "Daftar gempa dirasakan masyarakat"
-          }]
-        }];
+        listSections = [
+          {
+            title: "📋 14 GEMPA TERKINI LAINNYA",
+            rows: otherRows
+          },
+          {
+            title: "🔄 GANTI KATEGORI GEMPA",
+            rows: [
+              {
+                title: "🚨 Gempa Realtime (Auto)",
+                id: `${prefix}gempa`,
+                description: "Lihat gempa terbaru + Shakemap"
+              },
+              {
+                title: "🌊 Gempa Dirasakan",
+                id: `${prefix}gempa --dirasakan`,
+                description: "Daftar gempa dirasakan masyarakat"
+              }
+            ]
+          }
+        ];
       } else if (type === "dirasakan") {
         const list = Array.isArray(resData) ? resData : [resData];
         const top = list[0] || {};
@@ -129,48 +147,59 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           id: `${prefix}gempa`,
           description: `${g.wilayah} | ${g.dirasakan || "-"}`.slice(0, 60)
         }));
-        listSections = [{
-          title: "📋 14 GEMPA DIRASAKAN LAINNYA",
-          rows: otherRows
-        }, {
-          title: "🔄 GANTI KATEGORI GEMPA",
-          rows: [{
-            title: "🚨 Gempa Realtime (Auto)",
-            id: `${prefix}gempa`,
-            description: "Lihat gempa terbaru + Shakemap"
-          }, {
-            title: "📊 Gempa Terkini (M >= 5.0)",
-            id: `${prefix}gempa --terkini`,
-            description: "Daftar gempa berkekuatan besar"
-          }]
-        }];
+        listSections = [
+          {
+            title: "📋 14 GEMPA DIRASAKAN LAINNYA",
+            rows: otherRows
+          },
+          {
+            title: "🔄 GANTI KATEGORI GEMPA",
+            rows: [
+              {
+                title: "🚨 Gempa Realtime (Auto)",
+                id: `${prefix}gempa`,
+                description: "Lihat gempa terbaru + Shakemap"
+              },
+              {
+                title: "📊 Gempa Terkini (M >= 5.0)",
+                id: `${prefix}gempa --terkini`,
+                description: "Daftar gempa berkekuatan besar"
+              }
+            ]
+          }
+        ];
       }
       const footerText = `${app.config?.name || "WudysoftBot"} • BMKG Indonesia`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📑 PILIH KATEGORI / DAFTAR GEMPA",
-          sections: listSections
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔄 Refresh Data",
-          id: `${prefix}gempa ${type !== "auto" ? `--${type}` : ""}`.trim()
-        })
-      }, {
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📍 Lokasi di Google Maps",
-          url: mapsUrl
-        })
-      }, {
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Info Gempa",
-          copy_code: `Gempa BMKG: ${bodyText.replace(/\*/g, "").slice(0, 200)}...`
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📑 PILIH KATEGORI / DAFTAR GEMPA",
+            sections: listSections
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Refresh Data",
+            id: `${prefix}gempa ${type !== "auto" ? `--${type}` : ""}`.trim()
+          })
+        },
+        {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📍 Lokasi di Google Maps",
+            url: mapsUrl
+          })
+        },
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Info Gempa",
+            copy_code: `Gempa BMKG: ${bodyText.replace(/\*/g, "").slice(0, 200)}...`
+          })
+        }
+      ];
       await ctx.sendCta(bodyText, footerText, buttons, {
         title: titleHeader,
         subtitle: subtitleHeader,

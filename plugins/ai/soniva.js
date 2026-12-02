@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 export default {
   name: "soniva",
@@ -14,7 +13,8 @@ export default {
   description: "Buat musik & lagu AI via Soniva API.",
   category: "AI",
   limit: true,
-  example: "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
+  example:
+    "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
   execute: async (sock, ctx, msg) => {
     try {
       let text = (ctx.query || ctx.text || "").trim();
@@ -46,22 +46,26 @@ Layanan komposisi lagu dan musik vokal berbasis kecerdasan buatan.
         const targetUserId = libraryMatch[1] || text.replace(/--library/i, "").trim();
         if (!targetUserId) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``);
+          return ctx.reply(
+            `❌ Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``
+          );
         }
-        const {
-          data: libRes
-        } = await axios.post(API_BASE, {
-          action: "library",
-          user_id: targetUserId,
-          page: 1,
-          limit: 10
-        }, {
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": CONFIG.USER_AGENT
+        const { data: libRes } = await axios.post(
+          API_BASE,
+          {
+            action: "library",
+            user_id: targetUserId,
+            page: 1,
+            limit: 10
           },
-          timeout: 3e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "User-Agent": CONFIG.USER_AGENT
+            },
+            timeout: 3e4
+          }
+        );
         const songs = libRes?.data?.songs || [];
         if (!songs.length) {
           await ctx.react("❌");
@@ -81,32 +85,43 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
           caption += `\n\n–  *T A U T A N*\n\n${topSong.share_url}`;
         }
         if (songLyrics && songLyrics !== "[null]") {
-          const truncated = songLyrics.length > 300 ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)" : songLyrics;
+          const truncated =
+            songLyrics.length > 300
+              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncated}\n\`\`\``;
         }
         if (topSong.image_url) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: topSong.image_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: topSong.image_url
+              },
+              caption: caption.trim()
             },
-            caption: caption.trim()
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption.trim());
         }
         if (topSong.audio_url) {
-          await sock.sendMessage(ctx.id, {
-            audio: {
-              url: topSong.audio_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              audio: {
+                url: topSong.audio_url
+              },
+              mimetype: "audio/mp4",
+              fileName: `${songTitle}.mp3`,
+              ptt: false
             },
-            mimetype: "audio/mp4",
-            fileName: `${songTitle}.mp3`,
-            ptt: false
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         await ctx.react("✅");
         return;
@@ -139,16 +154,18 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
         has_vocal: true,
         vocal_gender: "random",
         is_dual: true,
-        ...lyrics ? {
-          lyrics: lyrics
-        } : {},
-        ...title ? {
-          title: title
-        } : {}
+        ...(lyrics
+          ? {
+              lyrics: lyrics
+            }
+          : {}),
+        ...(title
+          ? {
+              title: title
+            }
+          : {})
       };
-      const {
-        data: genRes
-      } = await axios.post(API_BASE, genPayload, {
+      const { data: genRes } = await axios.post(API_BASE, genPayload, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -160,20 +177,22 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
         return ctx.reply(`❌ Gagal generate musik: ${genRes?.message || "Server error"}`);
       }
       const returnedUserId = genRes.user_id || genRes.data?.user_id;
-      const {
-        data: libRes
-      } = await axios.post(API_BASE, {
-        action: "library",
-        user_id: returnedUserId,
-        page: 1,
-        limit: 10
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
+      const { data: libRes } = await axios.post(
+        API_BASE,
+        {
+          action: "library",
+          user_id: returnedUserId,
+          page: 1,
+          limit: 10
         },
-        timeout: 3e4
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: 3e4
+        }
+      );
       const songs = libRes?.data?.songs || [];
       const song = songs[0];
       if (song && song.audio_url) {
@@ -192,31 +211,42 @@ Komposisi audio berhasil dibuat.
           caption += `\n\n–  *T A U T A N*\n\n${song.share_url}`;
         }
         if (songLyrics && songLyrics !== "[null]") {
-          const truncatedLyrics = songLyrics.length > 300 ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)" : songLyrics;
+          const truncatedLyrics =
+            songLyrics.length > 300
+              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncatedLyrics}\n\`\`\``;
         }
         if (song.image_url) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: song.image_url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: song.image_url
+              },
+              caption: caption.trim()
             },
-            caption: caption.trim()
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption.trim());
         }
-        await sock.sendMessage(ctx.id, {
-          audio: {
-            url: song.audio_url
+        await sock.sendMessage(
+          ctx.id,
+          {
+            audio: {
+              url: song.audio_url
+            },
+            mimetype: "audio/mp4",
+            fileName: `${songTitle}.mp3`,
+            ptt: false
           },
-          mimetype: "audio/mp4",
-          fileName: `${songTitle}.mp3`,
-          ptt: false
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         const info = `–  *S O N I V A  M U S I C*
 
@@ -228,11 +258,15 @@ Tugas pembuatan lagu berhasil didaftarkan ke sistem antrean.
 
 Gunakan perintah di bawah ini untuk mengambil hasil musik:
 \`${prefix}soniva --library ${returnedUserId}\``;
-        await sock.sendMessage(ctx.id, {
-          text: info.trim()
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            text: info.trim()
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {

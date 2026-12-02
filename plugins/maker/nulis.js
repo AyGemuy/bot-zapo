@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -18,7 +16,9 @@ function parseBodyFlags(rawStr) {
     }
     rest[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     rest: rest,
     cleanText: cleanText
@@ -67,10 +67,7 @@ export default {
       const quotedText = ctx.quoted?.text || "";
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        rest,
-        cleanText
-      } = parseBodyFlags(rawText);
+      const { rest, cleanText } = parseBodyFlags(rawText);
       let fullText = cleanText || (quotedText ? quotedText.trim() : "");
       if (rest.text) fullText = String(rest.text);
       if (!fullText) {
@@ -124,12 +121,16 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
 │  ◦  *Model* : ${pageLabel}
 │  ◦  *Tipe* : ${selectedType}
 └  ◦  *Karakter* : ${pageText.length} Huruf`;
-        await sock.sendMessage(ctx.id, {
-          image: imageBuffer,
-          caption: captionText
-        }, {
-          quoted: pageIndex === 1 ? quotedMsg : undefined
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: imageBuffer,
+            caption: captionText
+          },
+          {
+            quoted: pageIndex === 1 ? quotedMsg : undefined
+          }
+        );
         if (pages.length > 1) {
           await sleep(1e3);
         }
@@ -137,7 +138,11 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
       ctx.react?.("✅");
     } catch (error) {
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Gagal memproses tulisan: ${errMsg}`);
     }
   }

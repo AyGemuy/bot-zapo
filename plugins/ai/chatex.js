@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chatex`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,10 @@ function parseFlags(input) {
     if (["media", "img"].includes(key)) key = "image";
     if (["token", "token_state"].includes(key)) key = "state";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -61,9 +61,7 @@ function parseFlags(input) {
   };
 }
 async function requestChatEx(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -103,10 +101,7 @@ export default {
   category: "AI",
   limit: true,
   example: "chatex Jelaskan teori kuantum secara sederhana atau reply gambar dengan chatex",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -120,10 +115,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -142,22 +147,28 @@ export default {
       const bodyPayload = {
         prompt: userText || "Jelaskan gambar ini secara detail",
         state: sessionData.state || null,
-        ...uploadedImageUrl ? {
-          image: uploadedImageUrl
-        } : {}
+        ...(uploadedImageUrl
+          ? {
+              image: uploadedImageUrl
+            }
+          : {})
       };
       const data = await requestChatEx(bodyPayload);
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal mendapatkan balasan dari ChatEx AI.");
       }
-      const answerText = (typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon."
+      ).trim();
       const returnedState = data.state || bodyPayload.state || "";
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (returnedState) {
         buttons.push({
           name: "cta_copy",
@@ -172,20 +183,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedImageUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -212,11 +231,18 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.chatEx[chatId]) {
           delete app.db.chatEx[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan ChatEx AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan ChatEx AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi ChatEx yang aktif di room chat ini.");
       }
@@ -243,10 +269,7 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedImageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -259,34 +282,48 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
       }
       const existingSession = app.db.chatEx[chatId];
       const stateToUse = flags.state || existingSession?.state || null;
-      const promptText = cleanPrompt || flags.prompt || (uploadedImageUrl ? "Jelaskan gambar ini secara detail" : "Halo");
+      const promptText =
+        cleanPrompt ||
+        flags.prompt ||
+        (uploadedImageUrl ? "Jelaskan gambar ini secara detail" : "Halo");
       const bodyPayload = {
         prompt: promptText,
         state: stateToUse,
-        ...uploadedImageUrl ? {
-          image: uploadedImageUrl
-        } : flags.image ? {
-          image: flags.image
-        } : {},
-        ...flags.messages ? {
-          messages: typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
-        } : {},
+        ...(uploadedImageUrl
+          ? {
+              image: uploadedImageUrl
+            }
+          : flags.image
+            ? {
+                image: flags.image
+              }
+            : {}),
+        ...(flags.messages
+          ? {
+              messages:
+                typeof flags.messages === "string" ? JSON.parse(flags.messages) : flags.messages
+            }
+          : {}),
         ...flags
       };
       const data = await requestChatEx(bodyPayload);
       if (!data || !data.status || !data.result) {
         throw new Error(data?.message || "Gagal mendapatkan balasan dari ChatEx AI.");
       }
-      const answerText = (typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon.").trim();
+      const answerText = (
+        typeof data.result === "string" ? data.result : data.result?.content || "Tidak ada respon."
+      ).trim();
       const returnedState = data.state || bodyPayload.state || "";
       const bodyText = answerText;
       let nextCommand = `${prefix}chatex <tulis_prompt_lanjutan>`;
       if (returnedState) nextCommand += ` --state ${returnedState}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Lanjutan Sesi",
-        copy_code: nextCommand
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Lanjutan Sesi",
+          copy_code: nextCommand
+        }
+      ];
       if (returnedState) {
         buttons.push({
           name: "cta_copy",
@@ -306,20 +343,28 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
           quoted: quotedMsg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedImageUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -329,7 +374,11 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
     } catch (error) {
       console.error("[ChatEx AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ ChatEx AI Error: ${errMsg}`);
     }
   }

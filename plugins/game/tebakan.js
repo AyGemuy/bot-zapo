@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 import { wrongFeedback } from "../../core/game-feedback.js";
 const GAME_TYPES = {
@@ -40,7 +38,14 @@ const GAME_TYPES = {
 };
 const renderHtmlToImage = html => renderHtml(html);
 
-function buildTebakShowcaseCanvasHtml(gameName, rawImage, clue, question, status = "QUESTION", answer = "") {
+function buildTebakShowcaseCanvasHtml(
+  gameName,
+  rawImage,
+  clue,
+  question,
+  status = "QUESTION",
+  answer = ""
+) {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -241,7 +246,11 @@ function saveDB() {
 }
 
 function normalizeText(str) {
-  return (str || "").toLowerCase().replace(/[^\w\s]/gi, "").replace(/\s+/g, " ").trim();
+  return (str || "")
+    .toLowerCase()
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
@@ -249,7 +258,8 @@ async function fetchMediaBuffer(url) {
     const res = await axios.get(url, {
       responseType: "arraybuffer",
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       },
       timeout: 15e3
     });
@@ -259,13 +269,30 @@ async function fetchMediaBuffer(url) {
   }
   return null;
 }
-async function sendNeoxrTebak(sock, ctx, chatId, textContent, buttons, quotedMsg, prefix = ".", imageBuffer = null, imageUrl = null) {
+async function sendNeoxrTebak(
+  sock,
+  ctx,
+  chatId,
+  textContent,
+  buttons,
+  quotedMsg,
+  prefix = ".",
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Mini Games ✦`,
@@ -299,64 +326,78 @@ async function sendNeoxrTebak(sock, ctx, chatId, textContent, buttons, quotedMsg
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(chatId, {
-      ...mediaPayload,
-      caption: textContent,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: textContent
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      chatId,
+      {
+        ...mediaPayload,
+        caption: textContent,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: textContent
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quotedMsg
       }
-    }, {
-      quoted: quotedMsg
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(chatId, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      chatId,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${textContent}\n\n_${footerText}_`
       },
-      caption: `${textContent}\n\n_${footerText}_`
-    }, {
-      quoted: quotedMsg
-    });
+      {
+        quoted: quotedMsg
+      }
+    );
   }
-  return await sock.sendMessage(chatId, {
-    text: `${textContent}\n\n_${footerText}_`
-  }, {
-    quoted: quotedMsg
-  });
+  return await sock.sendMessage(
+    chatId,
+    {
+      text: `${textContent}\n\n_${footerText}_`
+    },
+    {
+      quoted: quotedMsg
+    }
+  );
 }
 export default {
   name: "tebak",
   aliases: ["tebak-game", "kuis", "game-tebak"],
-  description: "Game kuis tebak visual serbaguna (Gambar, Hewan, Kabupaten, Logo, Hero MLBB, Genshin) dengan canvas realistis bertema Neoxr",
+  description:
+    "Game kuis tebak visual serbaguna (Gambar, Hewan, Kabupaten, Logo, Hero MLBB, Genshin) dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "tebak --gambar atau tebak --hewan atau tebak --heroml",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -370,16 +411,26 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
       if (!quotedStanzaId || quotedStanzaId !== session.questionMsgId) {
         return;
       }
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const cleanUser = normalizeText(userText);
       const cleanAns = normalizeText(session.answer);
-      const isCorrect = cleanUser === cleanAns || cleanUser.includes(cleanAns) || cleanAns.includes(cleanUser) && cleanUser.length >= 4;
+      const isCorrect =
+        cleanUser === cleanAns ||
+        cleanUser.includes(cleanAns) ||
+        (cleanAns.includes(cleanUser) && cleanUser.length >= 4);
       if (isCorrect) {
         const duration = ((Date.now() - session.startTime) / 1e3).toFixed(1);
         const senderName = ctx?.pushname || ctx?.pushName || "Pemain Cerdas";
@@ -391,11 +442,15 @@ export default {
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
-        const winCanvasHtml = buildTebakShowcaseCanvasHtml(session.gameName, session.rawImageUrl, session.clue, session.question, "CORRECT", session.answer);
-        const {
-          buffer,
-          url
-        } = await renderHtmlToImage(winCanvasHtml);
+        const winCanvasHtml = buildTebakShowcaseCanvasHtml(
+          session.gameName,
+          session.rawImageUrl,
+          session.clue,
+          session.question,
+          "CORRECT",
+          session.answer
+        );
+        const { buffer, url } = await renderHtmlToImage(winCanvasHtml);
         const winMessage = `Hi ${senderName}!
 Tebakan visual kamu benar sekali!
 
@@ -409,32 +464,51 @@ Tebakan visual kamu benar sekali!
 
 ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.prefix || "."}tebak\` untuk mencoba kategori lainnya._`;
         if (buffer || url) {
-          await sock.sendMessage(chatId, {
-            image: buffer || {
-              url: url
+          await sock.sendMessage(
+            chatId,
+            {
+              image: buffer || {
+                url: url
+              },
+              caption: winMessage.trim(),
+              mentions: senderJid ? [senderJid] : []
             },
-            caption: winMessage.trim(),
-            mentions: senderJid ? [senderJid] : []
-          }, {
-            quoted: msg
-          });
+            {
+              quoted: msg
+            }
+          );
         } else {
-          await sock.sendMessage(chatId, {
-            text: winMessage.trim(),
-            mentions: senderJid ? [senderJid] : []
-          }, {
-            quoted: msg
-          });
+          await sock.sendMessage(
+            chatId,
+            {
+              text: winMessage.trim(),
+              mentions: senderJid ? [senderJid] : []
+            },
+            {
+              quoted: msg
+            }
+          );
         }
         return true;
       } else {
-        const fb = wrongFeedback({ chatId, sender: ctx?.sender || msg?.key?.participant, guess: userText, answer: session.answer, kind: "text", name: ctx?.pushName || ctx?.pushname || "Pemain" });
-        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(chatId, {
-          text: fb.text
-        }, {
-          quoted: msg
+        const fb = wrongFeedback({
+          chatId,
+          sender: ctx?.sender || msg?.key?.participant,
+          guess: userText,
+          answer: session.answer,
+          kind: "text",
+          name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
+        if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
+        await sock.sendMessage(
+          chatId,
+          {
+            text: fb.text
+          },
+          {
+            quoted: msg
+          }
+        );
         return true;
       }
     } catch (e) {
@@ -454,13 +528,15 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       if (app.db.tebak[chatId]) {
         const session = app.db.tebak[chatId];
         if (rawText.includes("--clue") || rawText.includes("--hint") || rawText.includes("hint")) {
-          const hintButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🏳️ Menyerah",
-              id: `${prefix}tebak --nyerah`
-            })
-          }];
+          const hintButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🏳️ Menyerah",
+                id: `${prefix}tebak --nyerah`
+              })
+            }
+          ];
           const hintBody = `Hi ${userName}!
 Berikut petunjuk untuk ${session.gameName}.
 
@@ -476,18 +552,26 @@ _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
             quoted: quotedMsg
           });
         }
-        if (rawText.includes("--nyerah") || rawText.includes("--surrender") || rawText.includes("nyerah")) {
+        if (
+          rawText.includes("--nyerah") ||
+          rawText.includes("--surrender") ||
+          rawText.includes("nyerah")
+        ) {
           const gameName = session.gameName;
           const answer = session.answer;
           const hintMessage = session.hintMessage;
           const rawImageUrl = session.rawImageUrl;
           delete app.db.tebak[chatId];
           saveDB();
-          const revealCanvasHtml = buildTebakShowcaseCanvasHtml(gameName, rawImageUrl, session.clue, session.question, "REVEALED", answer);
-          const {
-            buffer,
-            url
-          } = await renderHtmlToImage(revealCanvasHtml);
+          const revealCanvasHtml = buildTebakShowcaseCanvasHtml(
+            gameName,
+            rawImageUrl,
+            session.clue,
+            session.question,
+            "REVEALED",
+            answer
+          );
+          const { buffer, url } = await renderHtmlToImage(revealCanvasHtml);
           const surrenderText = `Hi ${userName}!
 Permainan ${gameName} telah dihentikan.
 
@@ -499,20 +583,28 @@ Permainan ${gameName} telah dihentikan.
 
 _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            return await sock.sendMessage(
+              chatId,
+              {
+                image: buffer || {
+                  url: url
+                },
+                caption: surrenderText
               },
-              caption: surrenderText
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
           }
-          return await sock.sendMessage(chatId, {
-            text: surrenderText
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: surrenderText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         const activeWarningBody = `Hi ${userName}!
 Masih ada kuis ${session.gameName} yang sedang berlangsung.
@@ -523,31 +615,51 @@ Masih ada kuis ${session.gameName} yang sedang berlangsung.
 └  ◦  *Cara Jawab* : Balas (reply) pesan soal dengan jawabanmu
 
 _Gunakan tombol di bawah jika kamu memerlukan petunjuk atau ingin menyerah._`;
-        const activeButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "💡 Minta Petunjuk",
-            id: `${prefix}tebak --hint`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏳️ Menyerah",
-            id: `${prefix}tebak --nyerah`
-          })
-        }];
+        const activeButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "💡 Minta Petunjuk",
+              id: `${prefix}tebak --hint`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏳️ Menyerah",
+              id: `${prefix}tebak --nyerah`
+            })
+          }
+        ];
         return await ctx.sendCta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${session.gameName} ✦`,
           quoted: quotedMsg
         });
       }
       let selectedKey = null;
-      if (rawText.includes("--gambar") || rawText.includes("gambar") || rawText.includes("--tebakgambar")) selectedKey = "gambar";
+      if (
+        rawText.includes("--gambar") ||
+        rawText.includes("gambar") ||
+        rawText.includes("--tebakgambar")
+      )
+        selectedKey = "gambar";
       else if (rawText.includes("--hewan") || rawText.includes("hewan")) selectedKey = "hewan";
-      else if (rawText.includes("--kabupaten") || rawText.includes("kabupaten") || rawText.includes("--daerah")) selectedKey = "kabupaten";
-      else if (rawText.includes("--logo") || rawText.includes("logo") || rawText.includes("--app")) selectedKey = "logo";
-      else if (rawText.includes("--heroml") || rawText.includes("--ml") || rawText.includes("mlbb")) selectedKey = "heroml";
-      else if (rawText.includes("--genshin") || rawText.includes("--gi") || rawText.includes("genshin")) selectedKey = "genshin";
+      else if (
+        rawText.includes("--kabupaten") ||
+        rawText.includes("kabupaten") ||
+        rawText.includes("--daerah")
+      )
+        selectedKey = "kabupaten";
+      else if (rawText.includes("--logo") || rawText.includes("logo") || rawText.includes("--app"))
+        selectedKey = "logo";
+      else if (rawText.includes("--heroml") || rawText.includes("--ml") || rawText.includes("mlbb"))
+        selectedKey = "heroml";
+      else if (
+        rawText.includes("--genshin") ||
+        rawText.includes("--gi") ||
+        rawText.includes("genshin")
+      )
+        selectedKey = "genshin";
       if (!selectedKey) {
         const categoryRows = Object.keys(GAME_TYPES).map(key => {
           const item = GAME_TYPES[key];
@@ -570,16 +682,20 @@ Uji wawasan dan kecepatan analisismu dalam berbagai mode kuis visual berikut.
 └  ◦  *${prefix}tebak --genshin* : Tebak Karakter Genshin
 
 _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎯 PILIH KATEGORI GAME",
-            sections: [{
-              title: `${botName} • MINI GAMES ARENA`,
-              rows: categoryRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🎯 PILIH KATEGORI GAME",
+              sections: [
+                {
+                  title: `${botName} • MINI GAMES ARENA`,
+                  rows: categoryRows
+                }
+              ]
+            })
+          }
+        ];
         return await ctx.sendCta(bodyText, botFooter, buttons, {
           title: `✦ ${botName} • Mini Games ✦`,
           subtitle: "Pilihan Kategori Kuis Visual",
@@ -588,9 +704,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       }
       await ctx.react("⏳");
       const gameConfig = GAME_TYPES[selectedKey];
-      const {
-        data
-      } = await axios.get(gameConfig.url, {
+      const { data } = await axios.get(gameConfig.url, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
@@ -625,7 +739,8 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
         answer = data.answer || "";
         clue = data.hint?.underline || data.clue || "";
         hintMessage = data.hint?.message || data.description || "";
-        rawImageUrl = data.image || data.logo || data.portrait_images?.[0] || data.img || data.gambar || "";
+        rawImageUrl =
+          data.image || data.logo || data.portrait_images?.[0] || data.img || data.gambar || "";
         rawAudioUrl = data.quiz?.audio_url || data.hint?.audio || data.audio || "";
       }
       if (!answer) {
@@ -633,11 +748,14 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       }
       const TIMEOUT_SECONDS = 120;
       const gameTitleNeoxr = gameConfig.name.toUpperCase().split("").join(" ");
-      const canvasHtml = buildTebakShowcaseCanvasHtml(gameConfig.name, rawImageUrl, clue || answer.replace(/[a-zA-Z0-9]/g, "_ "), question, "QUESTION");
-      const {
-        buffer: cardBuffer,
-        url: cardUrl
-      } = await renderHtmlToImage(canvasHtml);
+      const canvasHtml = buildTebakShowcaseCanvasHtml(
+        gameConfig.name,
+        rawImageUrl,
+        clue || answer.replace(/[a-zA-Z0-9]/g, "_ "),
+        question,
+        "QUESTION"
+      );
+      const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
       const bodyText = `Hi Survivors!
 Perhatikan visual yang ditampilkan dan tebak jawabannya!
 
@@ -649,20 +767,33 @@ Perhatikan visual yang ditampilkan dan tebak jawabannya!
 └  ◦  *Reward* : +250 EXP
 
 _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "💡 Minta Petunjuk",
-          id: `${prefix}tebak --hint`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🏳️ Menyerah",
-          id: `${prefix}tebak --nyerah`
-        })
-      }];
-      const sentMsg = await sendNeoxrTebak(sock, ctx, chatId, bodyText, buttons, quotedMsg, prefix, cardBuffer, cardUrl);
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "💡 Minta Petunjuk",
+            id: `${prefix}tebak --hint`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🏳️ Menyerah",
+            id: `${prefix}tebak --nyerah`
+          })
+        }
+      ];
+      const sentMsg = await sendNeoxrTebak(
+        sock,
+        ctx,
+        chatId,
+        bodyText,
+        buttons,
+        quotedMsg,
+        prefix,
+        cardBuffer,
+        cardUrl
+      );
       const questionMsgId = sentMsg?.key?.id;
       app.db.tebak[chatId] = {
         questionMsgId: questionMsgId,
@@ -683,11 +814,15 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
           const current = app.db.tebak[chatId];
           delete app.db.tebak[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildTebakShowcaseCanvasHtml(current.gameName, current.rawImageUrl, current.clue, current.question, "TIMEOUT", current.answer);
-          const {
-            buffer,
-            url
-          } = await renderHtmlToImage(timeoutCanvasHtml);
+          const timeoutCanvasHtml = buildTebakShowcaseCanvasHtml(
+            current.gameName,
+            current.rawImageUrl,
+            current.clue,
+            current.question,
+            "TIMEOUT",
+            current.answer
+          );
+          const { buffer, url } = await renderHtmlToImage(timeoutCanvasHtml);
           const timeoutMsg = `Hi All!
 Waktu menjawab kuis telah habis! ⌛
 
@@ -715,20 +850,28 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
       if (rawAudioUrl) {
         const audioBuffer = await fetchMediaBuffer(rawAudioUrl);
         if (audioBuffer) {
-          await sock.sendMessage(chatId, {
-            audio: audioBuffer,
-            mimetype: "audio/mp4",
-            ptt: true
-          }, {
-            quoted: sentMsg || quotedMsg
-          });
+          await sock.sendMessage(
+            chatId,
+            {
+              audio: audioBuffer,
+              mimetype: "audio/mp4",
+              ptt: true
+            },
+            {
+              quoted: sentMsg || quotedMsg
+            }
+          );
         }
       }
       await ctx.react("🎯");
     } catch (error) {
       console.error("[Tebak Execute Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Tebak Game Error: ${errMsg}`);
     }
   }

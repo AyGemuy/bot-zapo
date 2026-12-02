@@ -1,10 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
-const formatNumber = num => typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
 
 function parseFlags(input = "") {
   const flags = {};
@@ -21,7 +19,10 @@ function parseFlags(input = "") {
     if (["category", "cat", "genre", "c"].includes(lowerKey)) key = "category";
     if (["page", "pg"].includes(lowerKey)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -59,27 +60,31 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const contentId = flags.id || null;
       if (contentId) {
         await ctx.react("⏳");
-        const {
-          data: res
-        } = await axios.post(API_URL, {
-          action: "detail",
-          id: contentId
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data: res } = await axios.post(
+          API_URL,
+          {
+            action: "detail",
+            id: contentId
           },
-          timeout: 4e4
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: 4e4
+          }
+        );
         if (!res || !res.title || res.title === "Error") {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Konten tidak ditemukan\n` + `└ ◦ *Info* : Detail anime tidak tersedia atau tautan kedaluwarsa.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Konten tidak ditemukan\n` +
+              `└ ◦ *Info* : Detail anime tidak tersedia atau tautan kedaluwarsa.\n\n` +
+              `${footer}`
+          );
         }
         const title = res.title || "Untitled";
         const cover = res.coverImage || null;
@@ -89,7 +94,16 @@ export default {
         const producers = info.producers || "-";
         const duration = info.duration || "-";
         const genres = info.genre || (Array.isArray(info.genres) ? info.genres.join(", ") : "-");
-        const caption = `– *N E K O P O I  -  D E T A I L*\n\n` + `┌ ◦ *Title* : ${title}\n` + `│ ◦ *Producers* : ${producers}\n` + `│ ◦ *Duration* : ${duration}\n` + `│ ◦ *Genre* : ${genres}\n` + `│ ◦ *Release* : ${date}\n` + `│ ◦ *Views* : ${views}\n` + `└ ◦ *ID* : ${res.id}\n\n` + `${footer}`;
+        const caption =
+          `– *N E K O P O I  -  D E T A I L*\n\n` +
+          `┌ ◦ *Title* : ${title}\n` +
+          `│ ◦ *Producers* : ${producers}\n` +
+          `│ ◦ *Duration* : ${duration}\n` +
+          `│ ◦ *Genre* : ${genres}\n` +
+          `│ ◦ *Release* : ${date}\n` +
+          `│ ◦ *Views* : ${views}\n` +
+          `└ ◦ *ID* : ${res.id}\n\n` +
+          `${footer}`;
         const buttons = [];
         const firstStream = res.streams?.[0]?.url;
         if (firstStream) {
@@ -122,10 +136,12 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "PILIH EPISODE TERKAIT",
-              sections: [{
-                title: "DAFTAR EPISODE TERKAIT",
-                rows: relatedRows
-              }]
+              sections: [
+                {
+                  title: "DAFTAR EPISODE TERKAIT",
+                  rows: relatedRows
+                }
+              ]
             })
           });
         }
@@ -144,14 +160,18 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(caption, `${botName} • NekoPoi`, buttons, options);
         } else if (cover) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: cover
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: cover
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(caption, {
             quoted: quotedMsg
@@ -161,7 +181,17 @@ export default {
         return;
       }
       if (!rawText && !flags.home && !flags.category) {
-        const helpText = `– *N E K O P O I*\n\n` + `┌ ◦ *Usage* : ${prefix}nekopoi <query>\n` + `│ ◦ *Detail* : ${prefix}nekopoi --id <slug_id>\n` + `│ ◦ *Home* : ${prefix}nekopoi --home\n` + `└ ◦ *Category* : ${prefix}nekopoi --category <kategori>\n\n` + `– *E X A M P L E*\n\n` + `┌ ◦ *Search* : ${prefix}nekopoi overflow\n` + `│ ◦ *Category* : ${prefix}nekopoi --category hentai\n` + `└ ◦ *Play* : ${prefix}nekopoi --id overflow-episode-1\n\n` + `${footer}`;
+        const helpText =
+          `– *N E K O P O I*\n\n` +
+          `┌ ◦ *Usage* : ${prefix}nekopoi <query>\n` +
+          `│ ◦ *Detail* : ${prefix}nekopoi --id <slug_id>\n` +
+          `│ ◦ *Home* : ${prefix}nekopoi --home\n` +
+          `└ ◦ *Category* : ${prefix}nekopoi --category <kategori>\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `┌ ◦ *Search* : ${prefix}nekopoi overflow\n` +
+          `│ ◦ *Category* : ${prefix}nekopoi --category hentai\n` +
+          `└ ◦ *Play* : ${prefix}nekopoi --id overflow-episode-1\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
@@ -192,9 +222,7 @@ export default {
           page: page
         };
       }
-      const {
-        data: res
-      } = await axios.post(API_URL, postPayload, {
+      const { data: res } = await axios.post(API_URL, postPayload, {
         headers: {
           "Content-Type": "application/json"
         },
@@ -208,7 +236,12 @@ export default {
         totalFound = items.length;
         if (!items.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Anime tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery || flags.category}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Anime tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery || flags.category}"\n\n` +
+              `${footer}`
+          );
         }
         headerCover = items[0]?.coverImage || null;
         const resultRows = items.slice(0, 15).map(item => ({
@@ -258,15 +291,27 @@ export default {
           });
         }
       }
-      const filterTitle = searchQuery ? `Cari: "${searchQuery}"` : flags.category ? `Kategori: "${flags.category.toUpperCase()}"` : "BERANDA NEKOPOI";
-      const bodyText = `– *N E K O P O I*\n\n` + `┌ ◦ *Filter* : ${filterTitle}\n` + `│ ◦ *Total* : ${totalFound} Konten\n` + `└ ◦ *Page* : ${page}\n\n` + `_Pilih anime pada tombol di bawah untuk melihat detail atau streaming:_\n\n` + `${footer}`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "PILIH ANIME",
-          sections: sections
-        })
-      }];
+      const filterTitle = searchQuery
+        ? `Cari: "${searchQuery}"`
+        : flags.category
+          ? `Kategori: "${flags.category.toUpperCase()}"`
+          : "BERANDA NEKOPOI";
+      const bodyText =
+        `– *N E K O P O I*\n\n` +
+        `┌ ◦ *Filter* : ${filterTitle}\n` +
+        `│ ◦ *Total* : ${totalFound} Konten\n` +
+        `└ ◦ *Page* : ${page}\n\n` +
+        `_Pilih anime pada tombol di bawah untuk melihat detail atau streaming:_\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "PILIH ANIME",
+            sections: sections
+          })
+        }
+      ];
       let baseCmd = `${prefix}nekopoi`;
       if (searchQuery) baseCmd += ` --search "${searchQuery}"`;
       else if (flags.category) baseCmd += ` --category ${flags.category}`;
@@ -323,7 +368,12 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "nekopoi"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "nekopoi"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

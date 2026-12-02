@@ -1,32 +1,34 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-const UPSCALE_VERSIONS = [{
-  version: "v38",
-  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v38`,
-  paramKey: "image",
-  extractUrl: data => data?.result?.file_url || (typeof data?.result === "string" ? data.result : null)
-}, {
-  version: "v37",
-  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v37`,
-  paramKey: "image",
-  extractUrl: data => data?.result || data?.images?.[0]?.url
-}, {
-  version: "v35",
-  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v35`,
-  paramKey: "imageUrl",
-  extractUrl: data => data?.result || data?.info?.raw_response?.res?.image?.url
-}, {
-  version: "v33",
-  url: `${app.config?.api?.wudysoft}/api/tools/upscale/v33`,
-  paramKey: "imageUrl",
-  extractUrl: data => typeof data?.result === "string" ? data.result : null
-}];
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+const UPSCALE_VERSIONS = [
+  {
+    version: "v38",
+    url: `${app.config?.api?.wudysoft}/api/tools/upscale/v38`,
+    paramKey: "image",
+    extractUrl: data =>
+      data?.result?.file_url || (typeof data?.result === "string" ? data.result : null)
+  },
+  {
+    version: "v37",
+    url: `${app.config?.api?.wudysoft}/api/tools/upscale/v37`,
+    paramKey: "image",
+    extractUrl: data => data?.result || data?.images?.[0]?.url
+  },
+  {
+    version: "v35",
+    url: `${app.config?.api?.wudysoft}/api/tools/upscale/v35`,
+    paramKey: "imageUrl",
+    extractUrl: data => data?.result || data?.info?.raw_response?.res?.image?.url
+  },
+  {
+    version: "v33",
+    url: `${app.config?.api?.wudysoft}/api/tools/upscale/v33`,
+    paramKey: "imageUrl",
+    extractUrl: data => (typeof data?.result === "string" ? data.result : null)
+  }
+];
 async function processUpscale(imageUrl, targetVersion = null) {
   let versionsToTry = [...UPSCALE_VERSIONS];
   if (targetVersion) {
@@ -59,12 +61,17 @@ async function processUpscale(imageUrl, targetVersion = null) {
       lastError = err;
     }
   }
-  throw new Error(lastError?.response?.data?.message || lastError?.message || "Semua server upscale gagal memproses gambar.");
+  throw new Error(
+    lastError?.response?.data?.message ||
+      lastError?.message ||
+      "Semua server upscale gagal memproses gambar."
+  );
 }
 export default {
   name: "upscale",
   aliases: ["hd", "enhance", "remini", "jernih"],
-  description: "Tingkatkan kualitas & resolusi foto menjadi Ultra HD via AI (Khusus Gambar & Dokumen Foto).",
+  description:
+    "Tingkatkan kualitas & resolusi foto menjadi Ultra HD via AI (Khusus Gambar & Dokumen Foto).",
   category: "Tools",
   limit: true,
   example: "reply gambar dengan .upscale atau .upscale --v 38",
@@ -76,9 +83,12 @@ export default {
       const mediaType = ctx.mediaType || ctx.quoted?.mediaType || "";
       const mimetype = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
-      const isImage = mediaType === "image" || mediaType === "sticker" || mimetype.startsWith("image/");
+      const isImage =
+        mediaType === "image" || mediaType === "sticker" || mimetype.startsWith("image/");
       if (isMedia && !isImage) {
-        return ctx.reply("❌ Fitur ini hanya menerima file *Gambar/Foto* atau *Dokumen Gambar* (JPG, PNG, WEBP).");
+        return ctx.reply(
+          "❌ Fitur ini hanya menerima file *Gambar/Foto* atau *Dokumen Gambar* (JPG, PNG, WEBP)."
+        );
       }
       if (!fullText && !isImage && !ctx.mentionedJid?.length) {
         return ctx.reply(`–  *U P S C A L E  H D*
@@ -120,26 +130,36 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
       }
       if (!primaryImage) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gambar tidak ditemukan. Silakan kirim atau balas file gambar/dokumen foto!");
+        return ctx.reply(
+          "❌ Gambar tidak ditemukan. Silakan kirim atau balas file gambar/dokumen foto!"
+        );
       }
       const result = await processUpscale(primaryImage, targetVersion);
       const captionText = `–  *U P S C A L E  H D*
 
 ┌  ◦  *Engine* : \`${result.version.toUpperCase()}\`
 └  ◦  *Kualitas* : Enhanced / Ultra HD`;
-      await sock.sendMessage(ctx.id, {
-        image: {
-          url: result.url
+      await sock.sendMessage(
+        ctx.id,
+        {
+          image: {
+            url: result.url
+          },
+          caption: captionText
         },
-        caption: captionText
-      }, {
-        quoted: quotedMsg
-      });
+        {
+          quoted: quotedMsg
+        }
+      );
       ctx.react?.("✅");
     } catch (error) {
       console.error("[Upscale Error]:", error);
       ctx.react?.("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Upscale Error: ${errMsg}`);
     }
   }

@@ -1,21 +1,11 @@
 import syntaxerror from "syntax-error";
-import {
-  format
-} from "util";
+import { format } from "util";
 import axios from "axios";
-import {
-  fileURLToPath
-} from "url";
-import {
-  dirname
-} from "path";
-import {
-  createRequire
-} from "module";
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { createRequire } from "module";
 import * as Wa from "../../core/wa/index.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 class CustomArray extends Array {
@@ -59,11 +49,15 @@ export default {
     const safeQuoted = getSafeQuoted(rawQuoted, msg);
     const safeSendMessage = async (text, customQuoted = safeQuoted) => {
       try {
-        return await sock.sendMessage(chatId, {
-          text: text
-        }, {
-          quoted: customQuoted
-        });
+        return await sock.sendMessage(
+          chatId,
+          {
+            text: text
+          },
+          {
+            quoted: customQuoted
+          }
+        );
       } catch (err) {
         return await sock.sendMessage(chatId, {
           text: text
@@ -71,9 +65,25 @@ export default {
       }
     };
     try {
-      const textQuery = (ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")).trim();
-      const isQuotedDoc = Boolean(ctx.quoted && (ctx.quoted.isMedia || ctx.quoted.mediaType === "document" || ctx.quoted.msgType === "documentMessage" || /javascript|text|json|octet-stream/i.test(ctx.quoted.mimetype || "") || /\.(js|json|txt|cjs|mjs)$/i.test(ctx.quoted.fileName || ctx.quoted.msg?.fileName || "")));
-      const isDirectDoc = Boolean(!ctx.quoted && (ctx.isMedia || ctx.mediaType === "document" || ctx.msgType === "documentMessage" || /javascript|text|json|octet-stream/i.test(ctx.mimetype || "") || /\.(js|json|txt|cjs|mjs)$/i.test(ctx.fileName || ctx.msg?.fileName || "")));
+      const textQuery = (
+        ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")
+      ).trim();
+      const isQuotedDoc = Boolean(
+        ctx.quoted &&
+        (ctx.quoted.isMedia ||
+          ctx.quoted.mediaType === "document" ||
+          ctx.quoted.msgType === "documentMessage" ||
+          /javascript|text|json|octet-stream/i.test(ctx.quoted.mimetype || "") ||
+          /\.(js|json|txt|cjs|mjs)$/i.test(ctx.quoted.fileName || ctx.quoted.msg?.fileName || ""))
+      );
+      const isDirectDoc = Boolean(
+        !ctx.quoted &&
+        (ctx.isMedia ||
+          ctx.mediaType === "document" ||
+          ctx.msgType === "documentMessage" ||
+          /javascript|text|json|octet-stream/i.test(ctx.mimetype || "") ||
+          /\.(js|json|txt|cjs|mjs)$/i.test(ctx.fileName || ctx.msg?.fileName || ""))
+      );
       if (textQuery) {
         rawCode = textQuery;
       } else if (isQuotedDoc || isDirectDoc) {
@@ -110,12 +120,30 @@ export default {
       let _syntax = "";
       let _text = rawCode;
       let exec;
-      const evalArgs = ["print", "sock", "conn", "ctx", "m", "msg", "require", "Wa", "zapo", "proto", "generateWAMessageFromContent", "prepareWAMessageMedia", "Array", "process", "module", "exports", "argument"];
+      const evalArgs = [
+        "print",
+        "sock",
+        "conn",
+        "ctx",
+        "m",
+        "msg",
+        "require",
+        "Wa",
+        "zapo",
+        "proto",
+        "generateWAMessageFromContent",
+        "prepareWAMessageMedia",
+        "Array",
+        "process",
+        "module",
+        "exports",
+        "argument"
+      ];
       try {
-        exec = new(async () => {}).constructor(...evalArgs, "return " + rawCode);
+        exec = new (async () => {}).constructor(...evalArgs, "return " + rawCode);
         _text = "return " + rawCode;
       } catch {
-        exec = new(async () => {}).constructor(...evalArgs, rawCode);
+        exec = new (async () => {}).constructor(...evalArgs, rawCode);
         _text = rawCode;
       }
       try {
@@ -123,11 +151,30 @@ export default {
         let f = {
           exports: {}
         };
-        _return = await exec.call(sock, async (...args) => {
-          if (--i < 1) return;
-          console.log(...args);
-          return await safeSendMessage(format(...args));
-        }, sock, sock, ctx, ctx, msg, require, Wa, Wa, Wa.proto, Wa.generateWAMessageFromContent, Wa.prepareWAMessageMedia, CustomArray, process, f, f.exports, [sock, ctx, msg]);
+        _return = await exec.call(
+          sock,
+          async (...args) => {
+            if (--i < 1) return;
+            console.log(...args);
+            return await safeSendMessage(format(...args));
+          },
+          sock,
+          sock,
+          ctx,
+          ctx,
+          msg,
+          require,
+          Wa,
+          Wa,
+          Wa.proto,
+          Wa.generateWAMessageFromContent,
+          Wa.prepareWAMessageMedia,
+          CustomArray,
+          process,
+          f,
+          f.exports,
+          [sock, ctx, msg]
+        );
         await ctx.react?.("✅");
       } catch (e) {
         await ctx.react?.("❌");
@@ -142,14 +189,18 @@ export default {
       let output = _syntax + format(_return);
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(chatId, {
-          document: fileBuffer,
-          mimetype: "text/plain",
-          fileName: "eval_output.txt",
-          caption: "⚠️ *Output terlalu panjang, dikirim sebagai dokumen txt.*"
-        }, {
-          quoted: safeQuoted
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            document: fileBuffer,
+            mimetype: "text/plain",
+            fileName: "eval_output.txt",
+            caption: "⚠️ *Output terlalu panjang, dikirim sebagai dokumen txt.*"
+          },
+          {
+            quoted: safeQuoted
+          }
+        );
       } else {
         await safeSendMessage(output);
       }

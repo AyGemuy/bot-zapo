@@ -1,19 +1,16 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v55`,
   DEFAULT_SLUG: "anime-girl",
   DEFAULT_VOICE: 0,
   DEFAULT_LANG: "id",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -48,7 +45,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -66,7 +65,12 @@ async function requestAnyVoiceLab(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -80,7 +84,8 @@ export default {
   description: "Text-to-Speech AnyVoiceLab (Worker Token Gateway TTS v55) dengan Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "anyvoicelab --list\nanyvoicelab Halo selamat pagi\nanyvoicelab --slug anime-girl --voice 0 --lang id\nanyvoicelab --reset",
+  example:
+    "anyvoicelab --list\nanyvoicelab Halo selamat pagi\nanyvoicelab --slug anime-girl --voice 0 --lang id\nanyvoicelab --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -88,29 +93,44 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.anyVoiceLab[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.anyVoiceLab[senderId]) {
           delete app.db.anyVoiceLab[senderId];
           saveDB();
         }
-        return ctx.reply(`– *A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Slug* : ${CONFIG.DEFAULT_SLUG}\n` + `│ ◦ *Default Voice* : Voice #${CONFIG.DEFAULT_VOICE + 1}\n` + `└ ◦ *Action* : Ketik ${prefix}anyvoicelab --list untuk melihat daftar suara.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A N Y  V O I C E  L A B*\n\n` +
+            `┌ ◦ *Status* : Sesi model suara berhasil direset\n` +
+            `│ ◦ *Default Slug* : ${CONFIG.DEFAULT_SLUG}\n` +
+            `│ ◦ *Default Voice* : Voice #${CONFIG.DEFAULT_VOICE + 1}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}anyvoicelab --list untuk melihat daftar suara.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentSlug = userSession?.slug || CONFIG.DEFAULT_SLUG;
-        const currentVoice = userSession?.voice !== undefined ? userSession.voice : CONFIG.DEFAULT_VOICE;
+        const currentVoice =
+          userSession?.voice !== undefined ? userSession.voice : CONFIG.DEFAULT_VOICE;
         const currentLang = userSession?.lang || CONFIG.DEFAULT_LANG;
-        return ctx.reply(`– *S T A T U S  A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Slug Model* : ${currentSlug}\n` + `│ ◦ *Voice Index* : ${currentVoice} (${userSession?.name || `Voice ${Number(currentVoice) + 1}`})\n` + `└ ◦ *Language* : ${currentLang.toUpperCase()}\n\n` + `_Ketik ${prefix}anyvoicelab <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S  A N Y  V O I C E  L A B*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Slug Model* : ${currentSlug}\n` +
+            `│ ◦ *Voice Index* : ${currentVoice} (${userSession?.name || `Voice ${Number(currentVoice) + 1}`})\n` +
+            `└ ◦ *Language* : ${currentLang.toUpperCase()}\n\n` +
+            `_Ketik ${prefix}anyvoicelab <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const targetSlug = flags.slug || userSession?.slug || CONFIG.DEFAULT_SLUG;
@@ -126,23 +146,46 @@ export default {
         app.db.anyVoiceLab[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *Slug* : \`${newSession.slug}\`\n` + `│ ◦ *Voice Index* : ${newSession.voice} (${newSession.name})\n` + `│ ◦ *Language* : ${newSession.lang.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}anyvoicelab <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *A N Y  V O I C E  L A B*\n\n` +
+            `┌ ◦ *Slug* : \`${newSession.slug}\`\n` +
+            `│ ◦ *Voice Index* : ${newSession.voice} (${newSession.name})\n` +
+            `│ ◦ *Language* : ${newSession.lang.toUpperCase()}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}anyvoicelab <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         const targetSlug = flags.slug || userSession?.slug || CONFIG.DEFAULT_SLUG;
         const targetLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
-        const data = await requestAnyVoiceLab({
-          action: "voice_list",
-          slug: targetSlug,
-          lang: targetLang
-        }, senderId);
+        const data = await requestAnyVoiceLab(
+          {
+            action: "voice_list",
+            slug: targetSlug,
+            lang: targetLang
+          },
+          senderId
+        );
         const result = data?.result || {};
         const allVoices = Array.isArray(result?.voices) ? result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat varian suara\n` + `└ ◦ *Slug* : "${targetSlug}" tidak ditemukan atau tidak tersedia.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat varian suara\n` +
+              `└ ◦ *Slug* : "${targetSlug}" tidak ditemukan atau tidak tersedia.\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -154,11 +197,19 @@ export default {
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Varian suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}" pada slug "${targetSlug}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Varian suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}" pada slug "${targetSlug}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const voiceRows = pageItems.map(v => {
           const vIdx = v.index;
           const vName = v.display_name || `Voice ${vIdx + 1}`;
@@ -171,16 +222,20 @@ export default {
         let baseCmd = `${prefix}anyvoicelab --slug "${targetSlug}" --lang "${targetLang}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH VARIAN SUARA (${pageItems.length})`,
-            sections: [{
-              title: `VARIAN: ${targetSlug.toUpperCase()} (Hal ${page}/${totalPages})`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH VARIAN SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `VARIAN: ${targetSlug.toUpperCase()} (Hal ${page}/${totalPages})`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -199,7 +254,14 @@ export default {
             })
           });
         }
-        const bodyText = `– *A N Y  V O I C E  L A B  -  L I S T*\n\n` + `┌ ◦ *Character Slug* : \`${targetSlug}\`\n` + `│ ◦ *Language* : ${targetLang.toUpperCase()}\n` + `│ ◦ *Total Varian* : ${matchedVoices.length}\n` + `│ ◦ *Page* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : AnyVoiceLab (v55)\n\n` + `_Pilih varian suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
+        const bodyText =
+          `– *A N Y  V O I C E  L A B  -  L I S T*\n\n` +
+          `┌ ◦ *Character Slug* : \`${targetSlug}\`\n` +
+          `│ ◦ *Language* : ${targetLang.toUpperCase()}\n` +
+          `│ ◦ *Total Varian* : ${matchedVoices.length}\n` +
+          `│ ◦ *Page* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : AnyVoiceLab (v55)\n\n` +
+          `_Pilih varian suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -225,15 +287,38 @@ export default {
         return;
       }
       const selectedSlug = flags.slug || userSession?.slug || CONFIG.DEFAULT_SLUG;
-      const selectedVoice = flags.voice !== undefined ? Number(flags.voice) : userSession?.voice !== undefined ? userSession.voice : CONFIG.DEFAULT_VOICE;
+      const selectedVoice =
+        flags.voice !== undefined
+          ? Number(flags.voice)
+          : userSession?.voice !== undefined
+            ? userSession.voice
+            : CONFIG.DEFAULT_VOICE;
       const selectedLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *A N Y  V O I C E  L A B*\n\n` + `┌ ◦ *Active Slug* : ${selectedSlug}\n` + `│ ◦ *Active Voice* : Index ${selectedVoice} (${userSession?.name || `Voice ${selectedVoice + 1}`})\n` + `│ ◦ *Active Lang* : ${selectedLang.toUpperCase()}\n` + `└ ◦ *Engine* : AnyVoiceLab (v55)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Speak* : ${prefix}anyvoicelab <teks>\n` + `│ ◦ *List Suara* : ${prefix}anyvoicelab --list\n` + `│ ◦ *Ubah Karakter* : ${prefix}anyvoicelab --slug <nama_slug> --list\n` + `└ ◦ *Custom* : ${prefix}anyvoicelab <teks> --slug ${selectedSlug} --voice 0 --lang id\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}anyvoicelab Halo semuanya, apa kabar hari ini?\n\n` + `${footer}`;
+        const helpText =
+          `– *A N Y  V O I C E  L A B*\n\n` +
+          `┌ ◦ *Active Slug* : ${selectedSlug}\n` +
+          `│ ◦ *Active Voice* : Index ${selectedVoice} (${userSession?.name || `Voice ${selectedVoice + 1}`})\n` +
+          `│ ◦ *Active Lang* : ${selectedLang.toUpperCase()}\n` +
+          `└ ◦ *Engine* : AnyVoiceLab (v55)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Speak* : ${prefix}anyvoicelab <teks>\n` +
+          `│ ◦ *List Suara* : ${prefix}anyvoicelab --list\n` +
+          `│ ◦ *Ubah Karakter* : ${prefix}anyvoicelab --slug <nama_slug> --list\n` +
+          `└ ◦ *Custom* : ${prefix}anyvoicelab <teks> --slug ${selectedSlug} --voice 0 --lang id\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}anyvoicelab Halo semuanya, apa kabar hari ini?\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 400) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas (400 karakter).\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas (400 karakter).\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -247,7 +332,9 @@ export default {
       const result = data?.result || {};
       const audioBase64 = result.audio_base64;
       if (!audioBase64) {
-        throw new Error(data?.error || result.message || "Gagal mendapatkan audio base64 dari server.");
+        throw new Error(
+          data?.error || result.message || "Gagal mendapatkan audio base64 dari server."
+        );
       }
       if (!app.db.anyVoiceLab[senderId]) {
         app.db.anyVoiceLab[senderId] = {
@@ -270,8 +357,17 @@ export default {
     } catch (error) {
       console.error("[AnyVoiceLab TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan internal saat memproses suara.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "anyvoicelab"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan internal saat memproses suara.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "anyvoicelab"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

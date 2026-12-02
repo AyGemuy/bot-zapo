@@ -51,7 +51,7 @@ function getDailyMarket() {
   if (!app.db.market || Date.now() - (app.db.market.lastUpdate || 0) > 864e5) {
     const prices = {};
     for (const [key, item] of Object.entries(COMMODITIES)) {
-      const multiplier = .6 + Math.random() * 1.2;
+      const multiplier = 0.6 + Math.random() * 1.2;
       prices[key] = {
         price: Math.round(item.base * multiplier),
         trend: multiplier >= 1 ? "UP" : "DOWN",
@@ -122,15 +122,18 @@ export default {
   description: "Pasar komoditas fluktuatif untuk menjual mineral dan ikan hasil panen",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?market\s+(sell|jual)/i.test(text)) {
         const parts = text.split(/\s+/);
         const itemKey = (parts[2] || "").toLowerCase();
@@ -145,13 +148,17 @@ export default {
         const owned = user.inventory?.[itemInfo.cat]?.[itemKey] || 0;
         const sellQty = qty === "all" ? owned : qty;
         if (sellQty <= 0 || owned < sellQty) {
-          return ctx.reply(`❌ Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`);
+          return ctx.reply(
+            `❌ Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`
+          );
         }
         const totalPrice = prices[itemKey].price * sellQty;
         user.inventory[itemInfo.cat][itemKey] -= sellQty;
         user.money = (Number(user.money) || 0) + totalPrice;
         db.write(app.db);
-        return ctx.reply(`💰 *TRANSAKSI BURSA SELESAI!*\n\nBerhasil melepas *${sellQty}x ${itemInfo.name}* seharga *Rp ${totalPrice.toLocaleString("id-ID")}*!\nSaldo telah ditambahkan.`);
+        return ctx.reply(
+          `💰 *TRANSAKSI BURSA SELESAI!*\n\nBerhasil melepas *${sellQty}x ${itemInfo.name}* seharga *Rp ${totalPrice.toLocaleString("id-ID")}*!\nSaldo telah ditambahkan.`
+        );
       }
     } catch (e) {
       console.error("[MARKET BEFORE ERROR]:", e);
@@ -164,28 +171,30 @@ export default {
       const prefix = ctx.prefix || ".";
       const prices = getDailyMarket();
       const html = generateMarketHTML(prices, user.inventory || {});
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🪙 Jual Semua Besi",
-          id: `${prefix}market sell iron all`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🪙 Jual Semua Emas",
-          id: `${prefix}market sell gold all`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🪙 Jual Semua Batu Bara",
-          id: `${prefix}market sell coal all`
-        })
-      }];
+      const { buffer } = await renderHtmlToImage(html);
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🪙 Jual Semua Besi",
+            id: `${prefix}market sell iron all`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🪙 Jual Semua Emas",
+            id: `${prefix}market sell gold all`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🪙 Jual Semua Batu Bara",
+            id: `${prefix}market sell coal all`
+          })
+        }
+      ];
       const text = `📈 *PAPAN BURSA KOMODITAS REALTIME* 📉\n\nJual hasil panen tambang dan pancinganmu saat tren pasar sedang *HIJAU/NAIK* untuk melipatgandakan keuntungan!`;
       const options = {
         image: buffer,
@@ -200,13 +209,18 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(text, "Wudysoft • Commodity Exchange", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: text
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(text, "Wudysoft • Commodity Exchange", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: text
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       ctx.reply(`❌ Error: ${err.message}`);
     }

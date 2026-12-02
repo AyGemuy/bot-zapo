@@ -3,19 +3,11 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import {
-  spawn
-} from "child_process";
-import {
-  fileURLToPath
-} from "url";
+import { spawn } from "child_process";
+import { fileURLToPath } from "url";
 import db from "../../data/db.js";
-import {
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/dadu");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -51,22 +43,31 @@ function run(cmd, args, opts = {}) {
     });
     let stdout = "";
     let stderr = "";
-    p.stdout.on("data", d => stdout += d);
-    p.stderr.on("data", d => stderr += d);
+    p.stdout.on("data", d => (stdout += d));
+    p.stderr.on("data", d => (stderr += d));
     p.on("error", err => reject(new Error(`Gagal menjalankan ${cmd}: ${err.message}`)));
     p.on("close", code => {
-      if (code === 0) resolve({
-        stdout: stdout,
-        stderr: stderr
-      });
+      if (code === 0)
+        resolve({
+          stdout: stdout,
+          stderr: stderr
+        });
       else reject(new Error(`${cmd} exit ${code}\n${stderr.slice(-800)}`));
     });
   });
 }
 async function probeSize(file) {
-  const {
-    stdout
-  } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", file]);
+  const { stdout } = await run("ffprobe", [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=width,height",
+    "-of",
+    "json",
+    file
+  ]);
   const s = JSON.parse(stdout).streams?.[0];
   if (!s) throw new Error("Stream video tidak ditemukan");
   return {
@@ -75,17 +76,32 @@ async function probeSize(file) {
   };
 }
 async function cropTo512(input, output) {
-  const {
-    width,
-    height
-  } = await probeSize(input);
+  const { width, height } = await probeSize(input);
   let vf;
   if (width >= OUT_SIZE && height >= OUT_SIZE) {
     vf = `crop=${OUT_SIZE}:${OUT_SIZE}`;
   } else {
     vf = `scale=${OUT_SIZE}:${OUT_SIZE}:force_original_aspect_ratio=increase,crop=${OUT_SIZE}:${OUT_SIZE}`;
   }
-  await run("ffmpeg", ["-y", "-i", input, "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", output]);
+  await run("ffmpeg", [
+    "-y",
+    "-i",
+    input,
+    "-vf",
+    vf,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "18",
+    "-pix_fmt",
+    "yuv420p",
+    "-an",
+    "-movflags",
+    "+faststart",
+    output
+  ]);
 }
 
 function unlinkSafe(p) {
@@ -96,7 +112,10 @@ function unlinkSafe(p) {
 
 function listThemes() {
   try {
-    return fs.readdirSync(TEMPLATE_DIR).filter(f => f.endsWith(".html")).map(f => f.replace(/\.html$/i, ""));
+    return fs
+      .readdirSync(TEMPLATE_DIR)
+      .filter(f => f.endsWith(".html"))
+      .map(f => f.replace(/\.html$/i, ""));
   } catch {
     return [DEFAULT_THEME];
   }
@@ -117,17 +136,21 @@ function loadAndInjectTemplate(themeName, number) {
   return html;
 }
 async function renderHtml(html) {
-  const res = await axios.post(API_URL, {
-    html: html
-  }, {
-    headers: {
-      "Content-Type": "application/json"
+  const res = await axios.post(
+    API_URL,
+    {
+      html: html
     },
-    responseType: "arraybuffer",
-    timeout: 18e4,
-    maxContentLength: 100 * 1024 * 1024,
-    maxBodyLength: 100 * 1024 * 1024
-  });
+    {
+      headers: {
+        "Content-Type": "application/json"
+      },
+      responseType: "arraybuffer",
+      timeout: 18e4,
+      maxContentLength: 100 * 1024 * 1024,
+      maxBodyLength: 100 * 1024 * 1024
+    }
+  );
   return Buffer.from(res.data);
 }
 async function createDiceStickerBuffer(htmlContent, themeName) {
@@ -158,13 +181,12 @@ async function createDiceStickerBuffer(htmlContent, themeName) {
     unlinkSafe(cropFile);
   }
 }
-async function sendCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  mentions = [],
-  quoted = null
-}) {
+async function sendCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], mentions = [], quoted = null }
+) {
   const botName = app.config?.name || "Neoxr Bot";
   const finalFooter = footer || `${botName} • 3D Dice Game`;
   const formattedButtons = buttons.map(b => {
@@ -225,7 +247,9 @@ export default {
       }
       app.db.user[sender].diceTheme = chosen;
       saveDB();
-      return ctx.reply(`– *D I C E  -  T E M A*\n\n┌ ◦ *Status* : Sukses\n└ ◦ *Tema Aktif* : \`${chosen}.html\`\n\n_Tema berhasil disimpan!_`);
+      return ctx.reply(
+        `– *D I C E  -  T E M A*\n\n┌ ◦ *Status* : Sukses\n└ ◦ *Tema Aktif* : \`${chosen}.html\`\n\n_Tema berhasil disimpan!_`
+      );
     }
     if (rawText === "--listtheme" || rawText === "--list") {
       const themes = listThemes();
@@ -253,7 +277,12 @@ export default {
     }
     const userMoney = Number(app.db.user[sender].money) || 0;
     if (userMoney < bet) {
-      return ctx.reply(`– *D I C E  -  E R R O R*\n\n` + `┌ ◦ *Status* : Saldo Tidak Cukup\n` + `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n` + `└ ◦ *Saldo Anda* : Rp ${userMoney.toLocaleString("id-ID")}`);
+      return ctx.reply(
+        `– *D I C E  -  E R R O R*\n\n` +
+          `┌ ◦ *Status* : Saldo Tidak Cukup\n` +
+          `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n` +
+          `└ ◦ *Saldo Anda* : Rp ${userMoney.toLocaleString("id-ID")}`
+      );
     }
     const currentTheme = app.db.user[sender].diceTheme || DEFAULT_THEME;
     if (isSolo || !ctx.isGroup) {
@@ -261,23 +290,28 @@ export default {
       const playerDice = Math.floor(Math.random() * 6) + 1;
       const botDice = Math.floor(Math.random() * 6) + 1;
       const htmlContent = loadAndInjectTemplate(currentTheme, playerDice);
-      const {
-        stickerBuf,
-        videoBuf
-      } = await createDiceStickerBuffer(htmlContent, currentTheme);
+      const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, currentTheme);
       if (asVideo) {
-        await sock.sendMessage(chatId, {
-          video: videoBuf,
-          gifPlayback: true
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            video: videoBuf,
+            gifPlayback: true
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(chatId, {
-          sticker: stickerBuf
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            sticker: stickerBuf
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const isWin = playerDice > botDice;
       const isDraw = playerDice === botDice;
@@ -287,7 +321,7 @@ export default {
       resultText += `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n`;
       resultText += `└ ◦ *Tema* : \`${currentTheme}.html\`\n\n`;
       if (isWin) {
-        const prizeExp = Math.floor(bet * .5);
+        const prizeExp = Math.floor(bet * 0.5);
         app.db.user[sender].money += bet;
         app.db.user[sender].exp += prizeExp;
         resultText += `*HASIL : MENANG*\n`;
@@ -301,13 +335,16 @@ export default {
         resultText += `Anda kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
       }
       saveDB();
-      const replayButtons = [{
-        display_text: "🎲 Main Lagi",
-        id: `${prefix}dice solo ${bet}`
-      }, {
-        display_text: "📂 Daftar Tema",
-        id: `${prefix}dice --list`
-      }];
+      const replayButtons = [
+        {
+          display_text: "🎲 Main Lagi",
+          id: `${prefix}dice solo ${bet}`
+        },
+        {
+          display_text: "📂 Daftar Tema",
+          id: `${prefix}dice --list`
+        }
+      ];
       return await sendCTA(sock, ctx, chatId, {
         text: resultText,
         buttons: replayButtons,
@@ -324,7 +361,9 @@ export default {
         return ctx.reply(`– *D I C E*\n\n⚠️ Anda sudah bergabung di dalam room ini.`);
       }
       if (userMoney < activeLobby.bet) {
-        return ctx.reply(`– *D I C E*\n\n❌ Saldo Anda tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`);
+        return ctx.reply(
+          `– *D I C E*\n\n❌ Saldo Anda tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`
+        );
       }
       const generatedScore = Math.floor(Math.random() * 6) + 1;
       activeLobby.players.push({
@@ -343,16 +382,20 @@ export default {
         joinText += `${isLast ? "└" : "├"} ◦ @${p.id.split("@")[0]} (\`${p.theme}\`)\n`;
       });
       joinText += `\n_Klik tombol di bawah untuk berinteraksi:_`;
-      const buttons = [{
-        display_text: "🤝 Ikut Gabung",
-        id: `${prefix}dice join`
-      }, {
-        display_text: "▶️ Mulai Kocok",
-        id: `${prefix}dice roll`
-      }, {
-        display_text: "🚪 Batal",
-        id: `${prefix}dice batal`
-      }];
+      const buttons = [
+        {
+          display_text: "🤝 Ikut Gabung",
+          id: `${prefix}dice join`
+        },
+        {
+          display_text: "▶️ Mulai Kocok",
+          id: `${prefix}dice roll`
+        },
+        {
+          display_text: "🚪 Batal",
+          id: `${prefix}dice batal`
+        }
+      ];
       return await sendCTA(sock, ctx, chatId, {
         text: joinText,
         buttons: buttons,
@@ -365,9 +408,12 @@ export default {
         return ctx.reply(`– *D I C E*\n\n❌ Tidak ada room yang siap untuk dikocok.`);
       }
       if (activeLobby.host !== sender) {
-        return ctx.reply(`– *D I C E*\n\n❌ Hanya Host (@${activeLobby.host.split("@")[0]}) yang dapat memulai kocokan!`, {
-          mentions: [activeLobby.host]
-        });
+        return ctx.reply(
+          `– *D I C E*\n\n❌ Hanya Host (@${activeLobby.host.split("@")[0]}) yang dapat memulai kocokan!`,
+          {
+            mentions: [activeLobby.host]
+          }
+        );
       }
       if (activeLobby.players.length < 2) {
         return ctx.reply(`– *D I C E*\n\n❌ Minimal 2 pemain untuk memulai pertarungan grup.`);
@@ -388,25 +434,30 @@ export default {
       const winnerDice = winners[0].score;
       const winnerTheme = winners[0].theme;
       const htmlContent = loadAndInjectTemplate(winnerTheme, winnerDice);
-      const {
-        stickerBuf,
-        videoBuf
-      } = await createDiceStickerBuffer(htmlContent, winnerTheme);
+      const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, winnerTheme);
       delete app.db.dice[chatId];
       saveDB();
       if (asVideo) {
-        await sock.sendMessage(chatId, {
-          video: videoBuf,
-          gifPlayback: true
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            video: videoBuf,
+            gifPlayback: true
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        await sock.sendMessage(chatId, {
-          sticker: stickerBuf
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          chatId,
+          {
+            sticker: stickerBuf
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       let boardText = `– *D I C E  -  B A T T L E*\n\n`;
       boardText += `┌ ◦ *Taruhan* : Rp ${activeLobby.bet.toLocaleString("id-ID")}\n`;
@@ -417,13 +468,16 @@ export default {
       });
       boardText += `└ ◦ *Pemenang* : ${winners.map(w => `@${w.id.split("@")[0]}`).join(", ")}\n\n`;
       boardText += `*Selamat kepada pemenang!*\nMasing-masing memperoleh *+Rp ${prizePerWinner.toLocaleString("id-ID")} Money* & *+500 EXP*.`;
-      const endButtons = [{
-        display_text: "🎲 Main Lagi",
-        id: `${prefix}dice ${activeLobby.bet}`
-      }, {
-        display_text: "🤖 Mode Solo",
-        id: `${prefix}dice solo ${activeLobby.bet}`
-      }];
+      const endButtons = [
+        {
+          display_text: "🎲 Main Lagi",
+          id: `${prefix}dice ${activeLobby.bet}`
+        },
+        {
+          display_text: "🤖 Mode Solo",
+          id: `${prefix}dice solo ${activeLobby.bet}`
+        }
+      ];
       return await sendCTA(sock, ctx, chatId, {
         text: boardText,
         buttons: endButtons,
@@ -440,19 +494,23 @@ export default {
       return ctx.reply(`– *D I C E*\n\n❌ Tidak ada room aktif yang dapat dibatalkan.`);
     }
     if (activeLobby && activeLobby.state === "LOBBY") {
-      return ctx.reply(`– *D I C E*\n\n⚠️ Lobi sudah ada dengan taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.\nKetik \`${prefix}dice join\` untuk bergabung.`);
+      return ctx.reply(
+        `– *D I C E*\n\n⚠️ Lobi sudah ada dengan taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.\nKetik \`${prefix}dice join\` untuk bergabung.`
+      );
     }
     const hostGeneratedScore = Math.floor(Math.random() * 6) + 1;
     app.db.dice[chatId] = {
       state: "LOBBY",
       host: sender,
       bet: bet,
-      players: [{
-        id: sender,
-        name: senderName,
-        theme: currentTheme,
-        score: hostGeneratedScore
-      }],
+      players: [
+        {
+          id: sender,
+          name: senderName,
+          theme: currentTheme,
+          score: hostGeneratedScore
+        }
+      ],
       createdAt: Date.now()
     };
     saveDB();
@@ -463,16 +521,20 @@ export default {
     lobbyText += `├ ◦ *Tema Anda* : \`${currentTheme}.html\`\n`;
     lobbyText += `└ ◦ *Pemain* : 1 / 4 Terdaftar\n\n`;
     lobbyText += `_Klik tombol di bawah untuk ikut bertaruh:_`;
-    const lobbyButtons = [{
-      display_text: "🤝 Ikut Gabung",
-      id: `${prefix}dice join`
-    }, {
-      display_text: "▶️ Mulai Kocok",
-      id: `${prefix}dice roll`
-    }, {
-      display_text: "🚪 Batal",
-      id: `${prefix}dice batal`
-    }];
+    const lobbyButtons = [
+      {
+        display_text: "🤝 Ikut Gabung",
+        id: `${prefix}dice join`
+      },
+      {
+        display_text: "▶️ Mulai Kocok",
+        id: `${prefix}dice roll`
+      },
+      {
+        display_text: "🚪 Batal",
+        id: `${prefix}dice batal`
+      }
+    ];
     await sendCTA(sock, ctx, chatId, {
       text: lobbyText,
       buttons: lobbyButtons,

@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/nolo-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,10 @@ function parseFlags(input) {
     if (["token", "state_token"].includes(key)) key = "state";
     if (["img", "image"].includes(key)) key = "media";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -61,9 +61,7 @@ function parseFlags(input) {
   };
 }
 async function requestNoloAI(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -102,11 +100,9 @@ export default {
   description: "Chat dengan Nolo AI (Custom State & Direct Image Support) via DB Session.",
   category: "AI",
   limit: true,
-  example: "• Obrolan: noloai siapa presiden pertama indonesia?\n• Sesi Lanjutan: Reply pesan bot untuk melanjutkan obrolan\n• Analisis Foto: Reply gambar dengan caption nolo analisis",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "• Obrolan: noloai siapa presiden pertama indonesia?\n• Sesi Lanjutan: Reply pesan bot untuk melanjutkan obrolan\n• Analisis Foto: Reply gambar dengan caption nolo analisis",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -120,10 +116,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -144,22 +150,30 @@ export default {
       const payload = {
         prompt: userText || "Jelaskan gambar ini secara detail",
         state: sessionData.state || null,
-        ...uploadedImageUrl ? {
-          image: uploadedImageUrl
-        } : {}
+        ...(uploadedImageUrl
+          ? {
+              image: uploadedImageUrl
+            }
+          : {})
       };
       const data = await requestNoloAI(payload);
       if (!data || !data.status) {
         throw new Error(data?.message || "Gagal mendapatkan balasan dari Nolo AI.");
       }
-      const answerText = (data.result?.text || data.result?.job_result?.cleaned_text || "Tidak ada balasan.").trim();
+      const answerText = (
+        data.result?.text ||
+        data.result?.job_result?.cleaned_text ||
+        "Tidak ada balasan."
+      ).trim();
       const returnedState = data.state || "";
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (returnedState && returnedState !== "-") {
         buttons.push({
           name: "cta_copy",
@@ -174,20 +188,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedImageUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -214,11 +236,18 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.noloAi[chatId]) {
           delete app.db.noloAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Nolo AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Nolo AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Nolo AI yang aktif di room chat ini.");
       }
@@ -244,10 +273,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedImageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -263,37 +289,53 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
       const existingSession = app.db.noloAi[chatId];
       const stateToUse = flags.state || existingSession?.state || null;
       const payload = {
-        prompt: cleanPrompt || flags.prompt || (uploadedImageUrl ? "Jelaskan gambar ini secara detail" : "Halo!"),
-        ...stateToUse ? {
-          state: stateToUse
-        } : {},
-        ...uploadedImageUrl ? {
-          image: uploadedImageUrl
-        } : {}
+        prompt:
+          cleanPrompt ||
+          flags.prompt ||
+          (uploadedImageUrl ? "Jelaskan gambar ini secara detail" : "Halo!"),
+        ...(stateToUse
+          ? {
+              state: stateToUse
+            }
+          : {}),
+        ...(uploadedImageUrl
+          ? {
+              image: uploadedImageUrl
+            }
+          : {})
       };
       const data = await requestNoloAI(payload);
       if (!data || !data.status) {
         throw new Error(data?.message || "Gagal mendapatkan balasan dari Nolo AI.");
       }
-      const answerText = (data.result?.text || data.result?.job_result?.cleaned_text || "Tidak ada balasan.").trim();
+      const answerText = (
+        data.result?.text ||
+        data.result?.job_result?.cleaned_text ||
+        "Tidak ada balasan."
+      ).trim();
       const returnedState = data.state || "";
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (returnedState && returnedState !== "-") {
         const nextCommand = `${prefix}nolo <tulis_pertanyaan_lanjutan> --state ${returnedState}`;
-        buttons.push({
-          name: "cta_copy",
-          display_text: "Salin Lanjutan Sesi",
-          copy_code: nextCommand
-        }, {
-          name: "cta_copy",
-          display_text: "Salin State Token",
-          copy_code: returnedState
-        });
+        buttons.push(
+          {
+            name: "cta_copy",
+            display_text: "Salin Lanjutan Sesi",
+            copy_code: nextCommand
+          },
+          {
+            name: "cta_copy",
+            display_text: "Salin State Token",
+            copy_code: returnedState
+          }
+        );
       }
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
@@ -302,20 +344,28 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
           quoted: quotedMsg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedImageUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedImageUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -325,7 +375,11 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
     } catch (error) {
       console.error("[Nolo AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Nolo AI: ${errMsg}`);
     }
   }

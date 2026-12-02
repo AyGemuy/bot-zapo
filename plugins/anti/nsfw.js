@@ -1,57 +1,64 @@
 import { app } from "../../core/state.js";
-import {
-  areJidsSameUser
-} from "../../core/wa/index.js";
+import { areJidsSameUser } from "../../core/wa/index.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
+import { upload } from "../../lib/upload.js";
 const CONFIG = {
   V4_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v4`,
   V1_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v1`,
   TIMEOUT: 45e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 async function checkNsfw(imageUrl) {
   try {
     if (!imageUrl) return null;
     try {
-      const resV4 = await axios.post(CONFIG.V4_URL, {
-        image: imageUrl
-      }, {
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": CONFIG.USER_AGENT
+      const resV4 = await axios.post(
+        CONFIG.V4_URL,
+        {
+          image: imageUrl
         },
-        timeout: CONFIG.TIMEOUT
-      });
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": CONFIG.USER_AGENT
+          },
+          timeout: CONFIG.TIMEOUT
+        }
+      );
       const dataV4 = resV4?.data;
       if (dataV4 && (dataV4.success || dataV4.status) && dataV4.result) {
         return {
           isNsfw: Boolean(dataV4.result.isNsfw),
           labelName: dataV4.result.labelName || "NSFW",
-          confidence: dataV4.result.percentage || `${Math.round((dataV4.result.confidence || 0) * 100)}%`,
+          confidence:
+            dataV4.result.percentage || `${Math.round((dataV4.result.confidence || 0) * 100)}%`,
           version: "v4"
         };
       }
     } catch (errV4) {
       console.warn(`[ANTI NSFW] API v4 gagal (${errV4?.message}), beralih ke fallback v1...`);
     }
-    const resV1 = await axios.post(CONFIG.V1_URL, {
-      image: imageUrl
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const resV1 = await axios.post(
+      CONFIG.V1_URL,
+      {
+        image: imageUrl
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
     const dataV1 = resV1?.data;
     if (dataV1 && (dataV1.success || dataV1.status) && dataV1.result) {
       return {
         isNsfw: Boolean(dataV1.result.isNsfw),
         labelName: dataV1.result.labelName || "NSFW",
-        confidence: dataV1.result.percentage || `${Math.round((dataV1.result.confidence || 0) * 100)}%`,
+        confidence:
+          dataV1.result.percentage || `${Math.round((dataV1.result.confidence || 0) * 100)}%`,
         version: "v1"
       };
     }
@@ -66,10 +73,7 @@ export default {
   description: "Mendeteksi dan menghapus stiker, gambar, dan video NSFW yang dikirim di dalam grup",
   category: "Handler",
   execute: async () => {},
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
@@ -78,13 +82,38 @@ export default {
       if (!isAntiNsfw) return;
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe || senderJid && myId && areJidsSameUser(senderJid, myId));
+      const isFromMe = Boolean(
+        msg?.key?.fromMe || ctx?.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+      );
       if (isFromMe) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
-      const innerMessage = rawMsgObj?.ephemeralMessage?.message || rawMsgObj?.viewOnceMessage?.message || rawMsgObj?.viewOnceMessageV2?.message || rawMsgObj?.documentWithCaptionMessage?.message || rawMsgObj;
-      const isImage = Boolean(innerMessage?.imageMessage || rawMsgObj?.imageMessage || ctx.mtype === "imageMessage" || ctx.isImage);
-      const isSticker = Boolean(innerMessage?.stickerMessage || rawMsgObj?.stickerMessage || ctx.mtype === "stickerMessage" || ctx.isSticker);
-      const isVideo = Boolean(innerMessage?.videoMessage || innerMessage?.ptvMessage || rawMsgObj?.videoMessage || rawMsgObj?.ptvMessage || ctx.mtype === "videoMessage" || ctx.mtype === "ptvMessage" || ctx.isVideo);
+      const innerMessage =
+        rawMsgObj?.ephemeralMessage?.message ||
+        rawMsgObj?.viewOnceMessage?.message ||
+        rawMsgObj?.viewOnceMessageV2?.message ||
+        rawMsgObj?.documentWithCaptionMessage?.message ||
+        rawMsgObj;
+      const isImage = Boolean(
+        innerMessage?.imageMessage ||
+        rawMsgObj?.imageMessage ||
+        ctx.mtype === "imageMessage" ||
+        ctx.isImage
+      );
+      const isSticker = Boolean(
+        innerMessage?.stickerMessage ||
+        rawMsgObj?.stickerMessage ||
+        ctx.mtype === "stickerMessage" ||
+        ctx.isSticker
+      );
+      const isVideo = Boolean(
+        innerMessage?.videoMessage ||
+        innerMessage?.ptvMessage ||
+        rawMsgObj?.videoMessage ||
+        rawMsgObj?.ptvMessage ||
+        ctx.mtype === "videoMessage" ||
+        ctx.mtype === "ptvMessage" ||
+        ctx.isVideo
+      );
       if (!isImage && !isSticker && !isVideo) return;
       let mediaBuffer = null;
       if (isVideo && innerMessage?.videoMessage?.jpegThumbnail) {
@@ -95,13 +124,15 @@ export default {
       }
       if (!mediaBuffer || !Buffer.isBuffer(mediaBuffer)) return;
       const uploadRes = await upload(mediaBuffer).catch(() => null);
-      const targetUrl = uploadRes?.url || uploadRes?.status && uploadRes?.data?.url;
+      const targetUrl = uploadRes?.url || (uploadRes?.status && uploadRes?.data?.url);
       if (!targetUrl) return;
       const mediaType = isVideo ? "video" : isSticker ? "stiker" : "gambar";
       console.log(`[ ANTI NSFW ] Memeriksa ${mediaType} dari ${senderJid} di grup ${ctx.chat}...`);
       const scanResult = await checkNsfw(targetUrl);
       if (!scanResult || !scanResult.isNsfw) return;
-      console.log(`[ ANTI NSFW DETECTED ] Terdeteksi konten NSFW (${scanResult.labelName} - ${scanResult.confidence}) via ${scanResult.version} dari ${senderJid}`);
+      console.log(
+        `[ ANTI NSFW DETECTED ] Terdeteksi konten NSFW (${scanResult.labelName} - ${scanResult.confidence}) via ${scanResult.version} dari ${senderJid}`
+      );
       if (ctx.isBotAdmin) {
         await ctx.delete().catch(() => {});
       }
@@ -120,13 +151,15 @@ Dilarang mengirim ${mediaType} yang mengandung unsur NSFW/18+ di grup ini.
 └  ◦  *Tindakan*    : Pesan telah dihapus oleh bot.
 
 _Admin dapat menentukan tindakan selanjutnya melalui tombol di bawah:_`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚨 Kick Pelanggar",
-          id: `${prefix}kick @${senderNum}`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚨 Kick Pelanggar",
+            id: `${prefix}kick @${senderNum}`
+          })
+        }
+      ];
       const ctaOptions = {
         contextInfo: {
           mentionedJid: [senderJid]

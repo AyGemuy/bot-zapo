@@ -12,12 +12,17 @@ const toExpr = p => "app." + p.join(".");
 const names = Object.keys(LEGACY_GLOBALS).sort((a, b) => b.length - a.length);
 const re = new RegExp(`\\bglobal(?:This)?\\.(${names.join("|")})\\b`, "g");
 const roots = ["core", "plugins", "lib", "server", "index.js"];
-let files = 0, refs = 0;
+let files = 0,
+  refs = 0;
 
 function walk(p, out = []) {
   if (!fs.existsSync(p)) return out;
-  if (fs.statSync(p).isFile()) { if (p.endsWith(".js")) out.push(p); return out; }
-  for (const f of fs.readdirSync(p)) if (f !== "node_modules" && !f.startsWith(".")) walk(path.join(p, f), out);
+  if (fs.statSync(p).isFile()) {
+    if (p.endsWith(".js")) out.push(p);
+    return out;
+  }
+  for (const f of fs.readdirSync(p))
+    if (f !== "node_modules" && !f.startsWith(".")) walk(path.join(p, f), out);
   return out;
 }
 for (const file of roots.flatMap(r => walk(r))) {
@@ -26,8 +31,12 @@ for (const file of roots.flatMap(r => walk(r))) {
   let n = 0;
   const out = src.replace(re, (_, name) => (n++, toExpr(LEGACY_GLOBALS[name])));
   if (!n) continue;
-  files++; refs += n;
-  if (!write) { console.log(`${file}: ${n}`); continue; }
+  files++;
+  refs += n;
+  if (!write) {
+    console.log(`${file}: ${n}`);
+    continue;
+  }
   const hasImport = /import\s*\{[^}]*\bapp\b[^}]*\}\s*from\s*["'][^"']*state\.js["']/.test(out);
   let rel = path.relative(path.dirname(file), "core/state.js").split(path.sep).join("/");
   if (!rel.startsWith(".")) rel = "./" + rel;

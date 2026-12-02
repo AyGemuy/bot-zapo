@@ -1,30 +1,35 @@
 import { app } from "../../core/state.js";
 import crypto from "crypto";
 import axios from "axios";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
 async function generateSecurityCard(avatarUrl) {
-  const defaultBg = app.config?.media?.banner1 || app.config?.media?.banner2 || app.config?.media?.thumb || "https://files.catbox.moe/8ugr9a.jpg";
+  const defaultBg =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    app.config?.media?.thumb ||
+    "https://files.catbox.moe/8ugr9a.jpg";
   try {
     const payload = {
       avatar: avatarUrl,
       background: defaultBg,
       borderColor: "f0f0f0",
       locale: "en",
-      overlayOpacity: .9,
+      overlayOpacity: 0.9,
       userTime: 6048e5,
       suspectTime: 6048e5
     };
-    const response = await axios.post(`${app.config?.api?.wudysoft}/api/canvas/canvafy/security?t=${Date.now()}`, payload, {
-      responseType: "arraybuffer",
-      timeout: 15e3,
-      headers: {
-        "Content-Type": "application/json"
+    const response = await axios.post(
+      `${app.config?.api?.wudysoft}/api/canvas/canvafy/security?t=${Date.now()}`,
+      payload,
+      {
+        responseType: "arraybuffer",
+        timeout: 15e3,
+        headers: {
+          "Content-Type": "application/json"
+        }
       }
-    });
+    );
     return Buffer.from(response.data);
   } catch (err) {
     console.warn("[CANVAFY SECURITY ERROR, using Fallback]:", err.message);
@@ -94,7 +99,8 @@ export default {
   aliases: ["daftar", "reg", "unregister", "unreg", "regulang", "daftaran"],
   description: "Daftar pengguna bot interaktif dengan pilihan Gender, Umur, dan Card Canvas",
   category: "General",
-  example: "register\nregister Davi\nregister Davi.20.cowok\nregister Davi.muda.cewek\nunregister [sn]",
+  example:
+    "register\nregister Davi\nregister Davi.20.cowok\nregister Davi.muda.cewek\nunregister [sn]",
   execute: async (sock, ctx, msg) => {
     try {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
@@ -102,26 +108,35 @@ export default {
       const user = app.db?.user?.[ctx.sender];
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Multi-Device`;
-      const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
+      const channelUrl =
+        app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const senderNum = ctx.sender.split("@")[0];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       let profilePic = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {
         profilePic = await sock.profilePictureUrl(ctx.sender, "image");
       } catch {}
       const baseContextInfo = {
         mentionedJid: [ctx.sender],
-        ...app.config?.utils?.contextInfo || {
+        ...(app.config?.utils?.contextInfo || {
           forwardingScore: 999,
           isForwarded: true
-        }
+        })
       };
       const isRegistered = Boolean(user?.registered && user?.name && user.name !== senderNum);
-      const isUnregCommand = ["unregister", "unreg"].includes(cmd) || ctx.args?.[0]?.toLowerCase() === "unreg";
+      const isUnregCommand =
+        ["unregister", "unreg"].includes(cmd) || ctx.args?.[0]?.toLowerCase() === "unreg";
       if (isUnregCommand) {
         if (!isRegistered) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Akun Anda belum terdaftar di sistem bot. Ketik \`${prefix}register\` untuk memulai pendaftaran.`);
+          return ctx.reply(
+            `❌ Akun Anda belum terdaftar di sistem bot. Ketik \`${prefix}register\` untuk memulai pendaftaran.`
+          );
         }
         let inputSn = ctx.args?.[0]?.toLowerCase() === "unreg" ? ctx.args[1] : ctx.args[0];
         inputSn = inputSn ? inputSn.trim().toUpperCase() : "";
@@ -137,19 +152,22 @@ Apakah Anda yakin ingin membatalkan pendaftaran (Unregister) dari database?
 └  ◦  *Akibat* : Status member akan di-reset dan Anda harus mendaftar ulang.
 
 Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
-          const buttonsUnreg = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🗑️ Konfirmasi Unregister",
-              id: `${prefix}unreg ${user.sn || senderNum}`
-            })
-          }, {
-            name: "cta_copy",
-            buttonParamsJson: JSON.stringify({
-              display_text: "📋 Salin Serial Key (SN)",
-              copy_code: user.sn || senderNum
-            })
-          }];
+          const buttonsUnreg = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "🗑️ Konfirmasi Unregister",
+                id: `${prefix}unreg ${user.sn || senderNum}`
+              })
+            },
+            {
+              name: "cta_copy",
+              buttonParamsJson: JSON.stringify({
+                display_text: "📋 Salin Serial Key (SN)",
+                copy_code: user.sn || senderNum
+              })
+            }
+          ];
           const optionsUnreg = {
             title: `⚠️ ${botName} • Konfirmasi Unregister`,
             params: {
@@ -166,12 +184,16 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
           if (typeof ctx.sendCta === "function") {
             return await ctx.sendCta(bodyUnregConfirm, botFooter, buttonsUnreg, optionsUnreg);
           } else {
-            return await ctx.reply(`${bodyUnregConfirm}\n\n_Ketik \`${prefix}unreg ${user.sn}\` untuk mengonfirmasi._`);
+            return await ctx.reply(
+              `${bodyUnregConfirm}\n\n_Ketik \`${prefix}unreg ${user.sn}\` untuk mengonfirmasi._`
+            );
           }
         }
         if (inputSn !== String(user.sn || "").toUpperCase() && inputSn !== senderNum) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Serial Key (SN) yang Anda masukkan salah!\nKetik \`${prefix}register\` untuk melihat SN akun Anda.`);
+          return ctx.reply(
+            `❌ Serial Key (SN) yang Anda masukkan salah!\nKetik \`${prefix}register\` untuk melihat SN akun Anda.`
+          );
         }
         user.registered = false;
         user.name = senderNum;
@@ -182,21 +204,37 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
           await db.write(app.db).catch(() => {});
         }
         await ctx.react("🗑️");
-        return ctx.reply(`–  *U N R E G I S T E R  S U K S E S*\n\n` + `┌  ◦  *Status* : Berhasil Direset 🗑️\n` + `│  ◦  *User* : @${senderNum}\n` + `└  ◦  *Info* : Data registrasi Anda telah dihapus dari sistem.\n\n` + `_Ketik \`${prefix}register\` kapan saja jika Anda ingin mendaftar kembali._`, {
-          mentions: [ctx.sender],
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          `–  *U N R E G I S T E R  S U K S E S*\n\n` +
+            `┌  ◦  *Status* : Berhasil Direset 🗑️\n` +
+            `│  ◦  *User* : @${senderNum}\n` +
+            `└  ◦  *Info* : Data registrasi Anda telah dihapus dari sistem.\n\n` +
+            `_Ketik \`${prefix}register\` kapan saja jika Anda ingin mendaftar kembali._`,
+          {
+            mentions: [ctx.sender],
+            quoted: quotedMsg
+          }
+        );
       }
       if (isRegistered) {
         await ctx.react("⏳");
         const mediaCard = await generateSecurityCard(profilePic);
-        const userStatus = user.ownerAcces ? "Owner" : user.premium?.status ? "Premium" : "Free User";
-        const userLimit = user.ownerAcces || user.premium?.status ? "Unlimited" : user.limit ?? app.config?.defaultLimit ?? 20;
-        const regDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString("id-ID", {
-          day: "numeric",
-          month: "short",
-          year: "numeric"
-        }) : "Member Lama";
+        const userStatus = user.ownerAcces
+          ? "Owner"
+          : user.premium?.status
+            ? "Premium"
+            : "Free User";
+        const userLimit =
+          user.ownerAcces || user.premium?.status
+            ? "Unlimited"
+            : (user.limit ?? app.config?.defaultLimit ?? 20);
+        const regDate = user.createdAt
+          ? new Date(user.createdAt).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "short",
+              year: "numeric"
+            })
+          : "Member Lama";
         const bodyAlready = `Hi ${user.name}!
 Akun Anda sudah terverifikasi dan aktif di dalam database sistem.
 
@@ -212,44 +250,55 @@ Akun Anda sudah terverifikasi dan aktif di dalam database sistem.
 └  ◦  *Bergabung* : ${regDate}
 
 Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
-        const buttonsAlready = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚡ NAVIGASI AKUN",
-            sections: [{
-              title: `${botName} • SHORTCUT MENU`,
-              rows: [{
-                title: "🏠 Menu Utama",
-                description: "Buka menu dan daftar semua kategori bot",
-                id: `${prefix}menu`
-              }, {
-                title: "📜 Semua Fitur",
-                description: "Buka seluruh katalog perintah bot",
-                id: `${prefix}allmenu`
-              }, {
-                title: "👤 Cek Profil RPG",
-                description: "Lihat level, exp, dan status petualangan",
-                id: `${prefix}profile`
-              }, {
-                title: "🔄 Daftar Ulang (Unreg)",
-                description: "Reset akun jika ingin mengubah nama/gender/umur",
-                id: `${prefix}unreg ${user.sn || senderNum}`
-              }]
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔄 Daftar Ulang",
-            id: `${prefix}unreg ${user.sn || senderNum}`
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Salin Serial Key (SN)",
-            copy_code: user.sn || senderNum
-          })
-        }];
+        const buttonsAlready = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚡ NAVIGASI AKUN",
+              sections: [
+                {
+                  title: `${botName} • SHORTCUT MENU`,
+                  rows: [
+                    {
+                      title: "🏠 Menu Utama",
+                      description: "Buka menu dan daftar semua kategori bot",
+                      id: `${prefix}menu`
+                    },
+                    {
+                      title: "📜 Semua Fitur",
+                      description: "Buka seluruh katalog perintah bot",
+                      id: `${prefix}allmenu`
+                    },
+                    {
+                      title: "👤 Cek Profil RPG",
+                      description: "Lihat level, exp, dan status petualangan",
+                      id: `${prefix}profile`
+                    },
+                    {
+                      title: "🔄 Daftar Ulang (Unreg)",
+                      description: "Reset akun jika ingin mengubah nama/gender/umur",
+                      id: `${prefix}unreg ${user.sn || senderNum}`
+                    }
+                  ]
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔄 Daftar Ulang",
+              id: `${prefix}unreg ${user.sn || senderNum}`
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📋 Salin Serial Key (SN)",
+              copy_code: user.sn || senderNum
+            })
+          }
+        ];
         const optionsAlready = {
           image: mediaCard,
           title: `✦ ${botName} • Membership Card ✦`,
@@ -273,14 +322,21 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyAlready, botFooter, buttonsAlready, optionsAlready);
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: typeof mediaCard === "string" ? {
-              url: mediaCard
-            } : mediaCard,
-            caption: bodyAlready
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image:
+                typeof mediaCard === "string"
+                  ? {
+                      url: mediaCard
+                    }
+                  : mediaCard,
+              caption: bodyAlready
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         return await ctx.react("✅");
       }
@@ -289,10 +345,7 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
       if (["register", "daftar", "reg"].some(a => firstWord.endsWith(a))) {
         rawQuery = rawQuery.slice(firstWord.length).trim();
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawQuery);
+      const { flags, cleanPrompt } = parseFlags(rawQuery);
       if (!cleanPrompt && !flags.name) {
         await ctx.react("📑");
         const helpText = `Hi @${senderNum}!
@@ -333,7 +386,13 @@ _Silakan ketik perintah di atas untuk mendaftarkan akun Anda._`;
       let finalName = "";
       let finalAge = "";
       let finalGender = "";
-      const splitParts = cleanPrompt.includes(".") ? cleanPrompt.split(".") : cleanPrompt.includes(",") ? cleanPrompt.split(",") : cleanPrompt.includes("/") ? cleanPrompt.split("/") : [];
+      const splitParts = cleanPrompt.includes(".")
+        ? cleanPrompt.split(".")
+        : cleanPrompt.includes(",")
+          ? cleanPrompt.split(",")
+          : cleanPrompt.includes("/")
+            ? cleanPrompt.split("/")
+            : [];
       if (splitParts.length >= 2) {
         finalName = splitParts[0].trim();
         finalAge = parseAge(splitParts[1].trim());
@@ -349,78 +408,100 @@ _Silakan ketik perintah di atas untuk mendaftarkan akun Anda._`;
         });
       }
       if (!/^[a-zA-Z0-9_ ]+$/.test(finalName)) {
-        return ctx.reply("❌ Nama hanya boleh mengandung huruf, angka, spasi, dan garis bawah (_).", {
-          quoted: quotedMsg
-        });
+        return ctx.reply(
+          "❌ Nama hanya boleh mengandung huruf, angka, spasi, dan garis bawah (_).",
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (!finalAge || !finalGender) {
         await ctx.react("📝");
-        const maleRows = [{
-          title: "👦 Anak-anak (< 17 th)",
-          id: `${prefix}register ${finalName}.anak.laki`,
-          description: "Gender: Laki-laki • Kategori: Anak-anak"
-        }, {
-          title: "🧑 Muda (17 - 25 th)",
-          id: `${prefix}register ${finalName}.muda.laki`,
-          description: "Gender: Laki-laki • Kategori: Dewasa Muda"
-        }, {
-          title: "👨 Dewasa / Tua (26+ th)",
-          id: `${prefix}register ${finalName}.tua.laki`,
-          description: "Gender: Laki-laki • Kategori: Senior / Dewasa"
-        }];
-        const femaleRows = [{
-          title: "👧 Anak-anak (< 17 th)",
-          id: `${prefix}register ${finalName}.anak.cewek`,
-          description: "Gender: Perempuan • Kategori: Anak-anak"
-        }, {
-          title: "👩 Muda (17 - 25 th)",
-          id: `${prefix}register ${finalName}.muda.cewek`,
-          description: "Gender: Perempuan • Kategori: Dewasa Muda"
-        }, {
-          title: "👵 Dewasa / Tua (26+ th)",
-          id: `${prefix}register ${finalName}.tua.cewek`,
-          description: "Gender: Perempuan • Kategori: Senior / Dewasa"
-        }];
-        const secretRows = [{
-          title: "🔒 Umur Muda (Rahasia)",
-          id: `${prefix}register ${finalName}.muda.rahasia`,
-          description: "Gender: Tidak Disebutkan • Kategori: Muda"
-        }, {
-          title: "🔒 Umur Dewasa (Rahasia)",
-          id: `${prefix}register ${finalName}.tua.rahasia`,
-          description: "Gender: Tidak Disebutkan • Kategori: Dewasa"
-        }, {
-          title: "🕶️ Skip Semua (Anonim)",
-          id: `${prefix}register ${finalName}.20.rahasia`,
-          description: "Gunakan setelan profil default/privat"
-        }];
-        const sections = [{
-          title: "🚹 PROFIL: LAKI-LAKI",
-          rows: maleRows
-        }, {
-          title: "🚺 PROFIL: PEREMPUAN",
-          rows: femaleRows
-        }, {
-          title: "🔒 PRIVAT (TIDAK MAU MENYEBUTKAN)",
-          rows: secretRows
-        }];
+        const maleRows = [
+          {
+            title: "👦 Anak-anak (< 17 th)",
+            id: `${prefix}register ${finalName}.anak.laki`,
+            description: "Gender: Laki-laki • Kategori: Anak-anak"
+          },
+          {
+            title: "🧑 Muda (17 - 25 th)",
+            id: `${prefix}register ${finalName}.muda.laki`,
+            description: "Gender: Laki-laki • Kategori: Dewasa Muda"
+          },
+          {
+            title: "👨 Dewasa / Tua (26+ th)",
+            id: `${prefix}register ${finalName}.tua.laki`,
+            description: "Gender: Laki-laki • Kategori: Senior / Dewasa"
+          }
+        ];
+        const femaleRows = [
+          {
+            title: "👧 Anak-anak (< 17 th)",
+            id: `${prefix}register ${finalName}.anak.cewek`,
+            description: "Gender: Perempuan • Kategori: Anak-anak"
+          },
+          {
+            title: "👩 Muda (17 - 25 th)",
+            id: `${prefix}register ${finalName}.muda.cewek`,
+            description: "Gender: Perempuan • Kategori: Dewasa Muda"
+          },
+          {
+            title: "👵 Dewasa / Tua (26+ th)",
+            id: `${prefix}register ${finalName}.tua.cewek`,
+            description: "Gender: Perempuan • Kategori: Senior / Dewasa"
+          }
+        ];
+        const secretRows = [
+          {
+            title: "🔒 Umur Muda (Rahasia)",
+            id: `${prefix}register ${finalName}.muda.rahasia`,
+            description: "Gender: Tidak Disebutkan • Kategori: Muda"
+          },
+          {
+            title: "🔒 Umur Dewasa (Rahasia)",
+            id: `${prefix}register ${finalName}.tua.rahasia`,
+            description: "Gender: Tidak Disebutkan • Kategori: Dewasa"
+          },
+          {
+            title: "🕶️ Skip Semua (Anonim)",
+            id: `${prefix}register ${finalName}.20.rahasia`,
+            description: "Gunakan setelan profil default/privat"
+          }
+        ];
+        const sections = [
+          {
+            title: "🚹 PROFIL: LAKI-LAKI",
+            rows: maleRows
+          },
+          {
+            title: "🚺 PROFIL: PEREMPUAN",
+            rows: femaleRows
+          },
+          {
+            title: "🔒 PRIVAT (TIDAK MAU MENYEBUTKAN)",
+            rows: secretRows
+          }
+        ];
         const promptText = `Hi @${senderNum}!
 Nama akun Anda: *${finalName}*
 
 Silakan tentukan *Gender* dan *Kategori Umur* Anda dari menu pilihan di bawah untuk menyelesaikan registrasi.`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🚻 PILIH GENDER & UMUR",
-            sections: sections
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚡ Default (Muda & Rahasia)",
-            id: `${prefix}register ${finalName}.muda.rahasia`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🚻 PILIH GENDER & UMUR",
+              sections: sections
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚡ Default (Muda & Rahasia)",
+              id: `${prefix}register ${finalName}.muda.rahasia`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -436,14 +517,26 @@ Silakan tentukan *Gender* dan *Kategori Umur* Anda dari menu pilihan di bawah un
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(promptText, botFooter, buttons, options);
         } else {
-          return ctx.reply(`${promptText}\n\n` + `Ketik salah satu format di bawah untuk menyelesaikan:\n` + `• \`${prefix}register ${finalName}.muda.cowok\`\n` + `• \`${prefix}register ${finalName}.muda.cewek\`\n` + `• \`${prefix}register ${finalName}.20.rahasia\``, {
-            mentions: [ctx.sender],
-            quoted: quotedMsg
-          });
+          return ctx.reply(
+            `${promptText}\n\n` +
+              `Ketik salah satu format di bawah untuk menyelesaikan:\n` +
+              `• \`${prefix}register ${finalName}.muda.cowok\`\n` +
+              `• \`${prefix}register ${finalName}.muda.cewek\`\n` +
+              `• \`${prefix}register ${finalName}.20.rahasia\``,
+            {
+              mentions: [ctx.sender],
+              quoted: quotedMsg
+            }
+          );
         }
       }
       await ctx.react("⏳");
-      const sn = crypto.createHash("md5").update(ctx.sender + Date.now()).digest("hex").slice(0, 16).toUpperCase();
+      const sn = crypto
+        .createHash("md5")
+        .update(ctx.sender + Date.now())
+        .digest("hex")
+        .slice(0, 16)
+        .toUpperCase();
       if (typeof db?.ensureUser === "function") {
         db.ensureUser(ctx.sender, finalName);
       }
@@ -483,45 +576,56 @@ Selamat bergabung, pendaftaran akun Anda berhasil diverifikasi.
 └  ◦  *Health* : 100 / 100 HP
 
 Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
-      const starterActions = [{
-        title: "📜 MENU LENGKAP",
-        id: `${prefix}menu`,
-        description: "Jelajahi semua kategori dan menu perintah bot"
-      }, {
-        title: "👤 PROFIL SAYA",
-        id: `${prefix}profile`,
-        description: "Lihat status RPG, saldo, dan limit akun kamu"
-      }, {
-        title: "🎁 REWARD HARIAN",
-        id: `${prefix}daily`,
-        description: "Ambil hadiah limit dan bonus harian"
-      }, {
-        title: "🔄 DAFTAR ULANG (UNREG)",
-        id: `${prefix}unreg ${sn}`,
-        description: "Reset registrasi jika ingin mengubah profil"
-      }];
-      const buttonsSuccess = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🚀 LANGKAH AWAL",
-          sections: [{
-            title: `${botName} • MULAI PETUALANGAN`,
-            rows: starterActions
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🏠 Menu Utama",
-          id: `${prefix}menu`
-        })
-      }, {
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "📋 Salin Serial Key (SN)",
-          copy_code: sn
-        })
-      }];
+      const starterActions = [
+        {
+          title: "📜 MENU LENGKAP",
+          id: `${prefix}menu`,
+          description: "Jelajahi semua kategori dan menu perintah bot"
+        },
+        {
+          title: "👤 PROFIL SAYA",
+          id: `${prefix}profile`,
+          description: "Lihat status RPG, saldo, dan limit akun kamu"
+        },
+        {
+          title: "🎁 REWARD HARIAN",
+          id: `${prefix}daily`,
+          description: "Ambil hadiah limit dan bonus harian"
+        },
+        {
+          title: "🔄 DAFTAR ULANG (UNREG)",
+          id: `${prefix}unreg ${sn}`,
+          description: "Reset registrasi jika ingin mengubah profil"
+        }
+      ];
+      const buttonsSuccess = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🚀 LANGKAH AWAL",
+            sections: [
+              {
+                title: `${botName} • MULAI PETUALANGAN`,
+                rows: starterActions
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🏠 Menu Utama",
+            id: `${prefix}menu`
+          })
+        },
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "📋 Salin Serial Key (SN)",
+            copy_code: sn
+          })
+        }
+      ];
       const optionsSuccess = {
         image: mediaCard,
         title: `✦ ${botName} • Registration Pass ✦`,
@@ -545,14 +649,21 @@ Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodySuccess, botFooter, buttonsSuccess, optionsSuccess);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: typeof mediaCard === "string" ? {
-            url: mediaCard
-          } : mediaCard,
-          caption: bodySuccess
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image:
+              typeof mediaCard === "string"
+                ? {
+                    url: mediaCard
+                  }
+                : mediaCard,
+            caption: bodySuccess
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (e) {

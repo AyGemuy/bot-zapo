@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/ucweb`,
   API_TIMEOUT: 6e4,
@@ -27,7 +25,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -39,7 +40,10 @@ function parseFlags(input = "") {
   }
   const cleanPrompt = input.replace(flagRegex, "").trim();
   if (!flags.url) {
-    const linkMatch = cleanPrompt.match(/https?:\/\/[^\s]*uc-share[^\s]+/i) || cleanPrompt.match(/https?:\/\/[^\s]*ucweb[^\s]+/i) || cleanPrompt.match(/https?:\/\/[^\s]*drive\.uc\.cn[^\s]+/i);
+    const linkMatch =
+      cleanPrompt.match(/https?:\/\/[^\s]*uc-share[^\s]+/i) ||
+      cleanPrompt.match(/https?:\/\/[^\s]*ucweb[^\s]+/i) ||
+      cleanPrompt.match(/https?:\/\/[^\s]*drive\.uc\.cn[^\s]+/i);
     if (linkMatch) {
       flags.url = linkMatch[0];
     } else if (cleanPrompt.startsWith("http")) {
@@ -112,7 +116,8 @@ function getMimeType(ext = "", formatType = "") {
 
 function getFileIcon(ext = "", formatType = "") {
   const clean = ext.replace(".", "").toLowerCase();
-  if (["mp4", "mov", "mkv", "avi", "webm"].includes(clean) || formatType.includes("video")) return "🎬";
+  if (["mp4", "mov", "mkv", "avi", "webm"].includes(clean) || formatType.includes("video"))
+    return "🎬";
   if (["jpg", "jpeg", "png", "webp"].includes(clean) || formatType.includes("image")) return "🖼️";
   if (["mp3", "m4a", "wav"].includes(clean) || formatType.includes("audio")) return "🎵";
   if (["zip", "rar", "7z"].includes(clean)) return "📦";
@@ -129,7 +134,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["ucwebdl", "ucweb", "ucshare", "ucdl", "uc"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["ucwebdl", "ucweb", "ucshare", "ucdl", "uc"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -138,10 +145,9 @@ export default {
       const botFooter = app.config?.footer || `${botName} • UCWeb Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const {
-        flags
-      } = parseFlags(rawText);
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const { flags } = parseFlags(rawText);
       const targetUrl = flags.url || ctx.quoted?.text?.match(/https?:\/\/[^\s]+/i)?.[0];
       if (!targetUrl) {
         return ctx.reply(`–  *U C W E B  D O W N L O A D E R*
@@ -163,20 +169,24 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
       if (userCached && userCached.url === targetUrl && userCached.files?.length > 0) {
         files = userCached.files;
       } else {
-        const {
-          data
-        } = await axios.post(CONFIG.API_URL, {
-          url: targetUrl
-        }, {
-          headers: {
-            "Content-Type": "application/json"
+        const { data } = await axios.post(
+          CONFIG.API_URL,
+          {
+            url: targetUrl
           },
-          timeout: CONFIG.API_TIMEOUT
-        });
+          {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            timeout: CONFIG.API_TIMEOUT
+          }
+        );
         const listFiles = data.files || data.response || [];
-        if (data.status !== "success" && !data.status || listFiles.length === 0) {
+        if ((data.status !== "success" && !data.status) || listFiles.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal: ${data.message || "File tidak ditemukan atau link sudah kedaluwarsa."}`);
+          return ctx.reply(
+            `❌ Gagal: ${data.message || "File tidak ditemukan atau link sudah kedaluwarsa."}`
+          );
         }
         files = listFiles;
         if (ucCache.size > 50) ucCache.clear();
@@ -194,12 +204,11 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
           return ctx.reply(`❌ Nomor index tidak valid. Pilih antara 1 hingga ${totalFiles}.`);
         }
         const targetItem = files[selectedIdx - 1];
-        const {
-          fullName,
-          ext
-        } = getFileInfo(targetItem);
+        const { fullName, ext } = getFileInfo(targetItem);
         const mime = getMimeType(ext, targetItem.format_type);
-        const isImage = ["image/jpeg", "image/png", "image/webp"].includes(mime) || [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
+        const isImage =
+          ["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+          [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
         const downloadUrl = targetItem.download?.url || targetItem.video_info?.url;
         if (!downloadUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -211,62 +220,77 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
 │  ◦  *Index* : #${selectedIdx} dari ${totalFiles}
 └  ◦  *Size* : ${formatSize(targetItem.size, targetItem.sizeMB)}`;
         if (isImage) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: downloadUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            document: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              document: {
+                url: downloadUrl
+              },
+              fileName: fullName,
+              mimetype: mime,
+              caption: caption
             },
-            fileName: fullName,
-            mimetype: mime,
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (totalFiles === 1) {
         const singleItem = files[0];
-        const {
-          fullName,
-          ext
-        } = getFileInfo(singleItem);
+        const { fullName, ext } = getFileInfo(singleItem);
         const mime = getMimeType(ext, singleItem.format_type);
-        const isImage = ["image/jpeg", "image/png", "image/webp"].includes(mime) || [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
+        const isImage =
+          ["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+          [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
         const downloadUrl = singleItem.download?.url || singleItem.video_info?.url;
         const caption = `–  *U C W E B  D O W N L O A D*
 
 ┌  ◦  *File* : ${fullName}
 └  ◦  *Size* : ${formatSize(singleItem.size, singleItem.sizeMB)}`;
         if (isImage) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: downloadUrl
+              },
+              caption: caption
             },
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
-          await sock.sendMessage(ctx.id, {
-            document: {
-              url: downloadUrl
+          await sock.sendMessage(
+            ctx.id,
+            {
+              document: {
+                url: downloadUrl
+              },
+              fileName: fullName,
+              mimetype: mime,
+              caption: caption
             },
-            fileName: fullName,
-            mimetype: mime,
-            caption: caption
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -281,10 +305,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
       const topItemOnPage = currentPageFiles[0] || files[0];
       const fileRows = currentPageFiles.map((f, i) => {
         const realIndex = startIndex + i + 1;
-        const {
-          fullName,
-          ext
-        } = getFileInfo(f);
+        const { fullName, ext } = getFileInfo(f);
         const icon = getFileIcon(ext, f.format_type || "");
         return {
           title: `${icon} [#${realIndex}] ${fullName.slice(0, 20)}`,
@@ -292,17 +313,21 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
           description: `Size: ${formatSize(f.size, f.sizeMB)} | Resolusi: ${f.video_max_resolution || "-"}`
         };
       });
-      const listSections = [{
-        title: `📁 DAFTAR FILE (Hal ${page}/${totalPages} • Total: ${totalFiles})`,
-        rows: fileRows
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH DAFTAR BERKAS",
-          sections: listSections
-        })
-      }];
+      const listSections = [
+        {
+          title: `📁 DAFTAR FILE (Hal ${page}/${totalPages} • Total: ${totalFiles})`,
+          rows: fileRows
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH DAFTAR BERKAS",
+            sections: listSections
+          })
+        }
+      ];
       if (page > 1) {
         buttons.push({
           name: "quick_reply",
@@ -374,14 +399,20 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: bannerMedia ? {
-            url: bannerMedia
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: bannerMedia
+              ? {
+                  url: bannerMedia
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -390,7 +421,10 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/orion-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -48,7 +45,10 @@ function parseFlags(input) {
     if (["img", "image", "draw", "generate"].includes(key)) key = "gen";
     if (["list", "model"].includes(key) && rawVal === undefined) key = "models";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -108,11 +108,9 @@ export default {
   description: "Advanced Multi-Model AI Assistant & Image Generator via Orion AI.",
   category: "AI",
   limit: true,
-  example: "• Chat: orionai apa kabar bang\n• Gambar: orionai buatkan gambar kucing --gen\n• Daftar Model: orionai --models",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "• Chat: orionai apa kabar bang\n• Gambar: orionai buatkan gambar kucing --gen\n• Daftar Model: orionai --models",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -126,10 +124,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -147,13 +155,16 @@ export default {
       }
       const bodyPayload = {
         mode: "chat",
-        content: userText || (uploadedMediaUrl ? "Jelaskan media/gambar ini secara detail" : "Lanjutkan"),
+        content:
+          userText || (uploadedMediaUrl ? "Jelaskan media/gambar ini secara detail" : "Lanjutkan"),
         chatId: sessionData.chatId || null,
         chatModel: sessionData.chatModel || null,
         imageModel: sessionData.imageModel || null,
-        ...uploadedMediaUrl ? {
-          attachments: [uploadedMediaUrl]
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              attachments: [uploadedMediaUrl]
+            }
+          : {})
       };
       const res = await requestOrion(bodyPayload);
       if (!res || !res.ok || !res.data) {
@@ -162,43 +173,59 @@ export default {
       const resultData = res.data;
       const answerText = (resultData.text || "Tidak ada respon teks.").trim();
       const newChatId = resultData.chatId || sessionData.chatId || null;
-      const attImages = (resultData.att || []).filter(a => a.mimeType && a.mimeType.startsWith("image/"));
+      const attImages = (resultData.att || []).filter(
+        a => a.mimeType && a.mimeType.startsWith("image/")
+      );
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (attImages.length > 0) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: attImages[0].url
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: attImages[0].url
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
@@ -229,15 +256,26 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.orionAi[chatId]) {
           delete app.db.orionAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Orion AI berhasil direset!* Silakan mulai topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Orion AI berhasil direset!* Silakan mulai topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Orion AI yang aktif di room chat ini.");
       }
-      if (rawText.includes("--models") || rawText.includes("--list") || rawText.trim() === "models") {
+      if (
+        rawText.includes("--models") ||
+        rawText.includes("--list") ||
+        rawText.trim() === "models"
+      ) {
         await ctx.react("⏳");
         const resModels = await axios.get(`${API_URL}?mode=models`, {
           headers: {
@@ -291,10 +329,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -311,29 +346,39 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
           mode: "gen",
           prompt: cleanPrompt || flags.prompt || "a beautiful digital art",
           imageModel: flags.imageModel || flags.model || "flux-2-dev",
-          ...flags.aspectRatio ? {
-            aspectRatio: flags.aspectRatio
-          } : {},
-          ...uploadedMediaUrl ? {
-            media: uploadedMediaUrl
-          } : {}
+          ...(flags.aspectRatio
+            ? {
+                aspectRatio: flags.aspectRatio
+              }
+            : {}),
+          ...(uploadedMediaUrl
+            ? {
+                media: uploadedMediaUrl
+              }
+            : {})
         };
         const res = await requestOrion(genPayload);
         if (!res || !res.ok || !res.data) {
-          throw new Error(res?.message || res?.error || "Gagal meng-generate gambar dari Orion AI.");
+          throw new Error(
+            res?.message || res?.error || "Gagal meng-generate gambar dari Orion AI."
+          );
         }
         const dataGen = res.data;
         const images = dataGen.images || [];
         const captionText = (dataGen.text || genPayload.prompt).trim();
         if (images.length > 0 && images[0].url) {
-          await sock.sendMessage(ctx.id, {
-            image: {
-              url: images[0].url
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: images[0].url
+              },
+              caption: captionText
             },
-            caption: captionText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         } else {
           await ctx.reply(captionText);
         }
@@ -345,16 +390,23 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
       const chatIdToUse = flags.chatId || existingSession?.chatId || null;
       const bodyPayload = {
         mode: "chat",
-        content: cleanPrompt || flags.content || (uploadedMediaUrl ? "Jelaskan gambar ini secara detail" : "Halo"),
+        content:
+          cleanPrompt ||
+          flags.content ||
+          (uploadedMediaUrl ? "Jelaskan gambar ini secara detail" : "Halo"),
         chatId: chatIdToUse,
         chatModel: chatModelToUse,
         imageModel: flags.imageModel || existingSession?.imageModel || null,
-        ...flags.thinking !== undefined ? {
-          thinking: Boolean(flags.thinking)
-        } : {},
-        ...uploadedMediaUrl ? {
-          attachments: [uploadedMediaUrl]
-        } : {}
+        ...(flags.thinking !== undefined
+          ? {
+              thinking: Boolean(flags.thinking)
+            }
+          : {}),
+        ...(uploadedMediaUrl
+          ? {
+              attachments: [uploadedMediaUrl]
+            }
+          : {})
       };
       const res = await requestOrion(bodyPayload);
       if (!res || !res.ok || !res.data) {
@@ -363,50 +415,67 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
       const resultData = res.data;
       const answerText = (resultData.text || "Tidak ada respon teks.").trim();
       const returnedChatId = resultData.chatId || bodyPayload.chatId || null;
-      const attImages = (resultData.att || []).filter(a => a.mimeType && a.mimeType.startsWith("image/"));
+      const attImages = (resultData.att || []).filter(
+        a => a.mimeType && a.mimeType.startsWith("image/")
+      );
       const bodyText = answerText;
       let nextCommand = `${prefix}orionai <tulis_prompt_lanjutan>`;
       if (returnedChatId) nextCommand += ` --chatId ${returnedChatId}`;
       if (bodyPayload.chatModel) nextCommand += ` --model ${bodyPayload.chatModel}`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Lanjutan Sesi",
-        copy_code: nextCommand
-      }, {
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Lanjutan Sesi",
+          copy_code: nextCommand
+        },
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       let sentMsg;
       if (attImages.length > 0) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: attImages[0].url
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: attImages[0].url
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
@@ -420,7 +489,11 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
     } catch (error) {
       console.error("[Orion AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kendala pada Orion AI: ${errMsg}`);
     }
   }

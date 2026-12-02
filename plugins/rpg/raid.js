@@ -14,34 +14,38 @@ const ARMOR_BONUS = {
   armor_iron: 15,
   armor_crystal: 32
 };
-const RAID_BOSSES = [{
-  name: "Infernal Dragon",
-  icon: "🐉",
-  hpMax: 2e3,
-  atk: 45,
-  def: 15,
-  expReward: 1e3,
-  goldReward: 6e4,
-  crate: "legendary"
-}, {
-  name: "Abyssal Behemoth",
-  icon: "👹",
-  hpMax: 3500,
-  atk: 65,
-  def: 25,
-  expReward: 2e3,
-  goldReward: 12e4,
-  crate: "mythic"
-}, {
-  name: "Demon King Malgor",
-  icon: "👿",
-  hpMax: 6e3,
-  atk: 90,
-  def: 35,
-  expReward: 4e3,
-  goldReward: 3e5,
-  crate: "secret"
-}];
+const RAID_BOSSES = [
+  {
+    name: "Infernal Dragon",
+    icon: "🐉",
+    hpMax: 2e3,
+    atk: 45,
+    def: 15,
+    expReward: 1e3,
+    goldReward: 6e4,
+    crate: "legendary"
+  },
+  {
+    name: "Abyssal Behemoth",
+    icon: "👹",
+    hpMax: 3500,
+    atk: 65,
+    def: 25,
+    expReward: 2e3,
+    goldReward: 12e4,
+    crate: "mythic"
+  },
+  {
+    name: "Demon King Malgor",
+    icon: "👿",
+    hpMax: 6e3,
+    atk: 90,
+    def: 35,
+    expReward: 4e3,
+    goldReward: 3e5,
+    crate: "secret"
+  }
+];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -69,7 +73,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.raid)) {
     const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || !session.players && !session.host;
+    const isCorrupt = !session || !session.state || (!session.players && !session.host);
     if (isExpired || isCorrupt) {
       delete app.db.raid[cId];
       changed = true;
@@ -101,7 +105,8 @@ function calculateRaidCombatStats(user) {
   if (user.buffs?.def && user.buffs.def.expireTime > now) foodDefBonus = user.buffs.def.val || 0;
   let petAtkBonus = 0;
   if (user.pet && user.pet.type === "wolf") petAtkBonus = 8 + user.pet.level * 2;
-  const totalAtk = (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
+  const totalAtk =
+    (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
     totalAtk: totalAtk,
@@ -110,19 +115,13 @@ function calculateRaidCombatStats(user) {
 }
 
 function generateRaidBattleHTML(data) {
-  const {
-    boss,
-    bossHp,
-    bossMaxHp,
-    players,
-    battleLog
-  } = data;
-  const bossHpPct = Math.max(0, Math.min(100, Math.round(bossHp / bossMaxHp * 100)));
+  const { boss, bossHp, bossMaxHp, players, battleLog } = data;
+  const bossHpPct = Math.max(0, Math.min(100, Math.round((bossHp / bossMaxHp) * 100)));
   let playersListHTML = "";
   players.forEach((p, idx) => {
     const u = app.db?.user?.[p.id] || {};
     const pName = u.name || p.id.split("@")[0];
-    const dmgPct = Math.min(100, Math.round((p.damageDealt || 0) / bossMaxHp * 100));
+    const dmgPct = Math.min(100, Math.round(((p.damageDealt || 0) / bossMaxHp) * 100));
     playersListHTML += `
       <div class="player-row">
         <div class="p-meta">
@@ -320,13 +319,12 @@ function generateRaidBattleHTML(data) {
 </html>`;
 }
 const renderHtmlToImage = html => renderHtml(html);
-async function sendRaidCTA(sock, ctx, targetId, {
-  text,
-  footer,
-  buttons = [],
-  imageBuffer = null,
-  mentions = []
-}) {
+async function sendRaidCTA(
+  sock,
+  ctx,
+  targetId,
+  { text, footer, buttons = [], imageBuffer = null, mentions = [] }
+) {
   const botName = app.config?.name || "WudysoftBot";
   const finalFooter = footer || `${botName} • World Boss Raid`;
   const formattedButtons = buttons.map(b => {
@@ -358,7 +356,8 @@ async function sendRaidCTA(sock, ctx, targetId, {
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.sendCta === "function")
+    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
     caption: text,
@@ -378,18 +377,18 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx.prefix || ".";
   const user = app.db.user[sender];
   session.expireTime = Date.now() + 3e5;
-  const {
-    totalAtk,
-    totalDef
-  } = calculateRaidCombatStats(user);
+  const { totalAtk, totalDef } = calculateRaidCombatStats(user);
   if (action === "serang" || action === "attack") {
-    const dmg = Math.max(18, Math.floor(totalAtk - session.boss.def * .3 + Math.random() * 14));
+    const dmg = Math.max(18, Math.floor(totalAtk - session.boss.def * 0.3 + Math.random() * 14));
     session.boss.hp = Math.max(0, session.boss.hp - dmg);
     playerObj.damageDealt = (playerObj.damageDealt || 0) + dmg;
     user.mana = Math.min(user.manaMax || 50, (user.mana || 0) + 5);
     let battleLog = `⚔️ *@${sender.split("@")[0]}* melancarkan tebasan fisik sebesar *${dmg} DMG*!`;
     if (session.boss.hp > 0) {
-      const bossDmg = Math.max(8, Math.floor(session.boss.atk - totalDef * .4 + Math.random() * 8));
+      const bossDmg = Math.max(
+        8,
+        Math.floor(session.boss.atk - totalDef * 0.4 + Math.random() * 8)
+      );
       user.hp = Math.max(0, (user.hp || 100) - bossDmg);
       battleLog += ` | 💥 ${session.boss.name} membalas -${bossDmg} HP!`;
     }
@@ -397,15 +396,23 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   }
   if (action === "skill" || action === "magic") {
     if ((user.mana || 0) < 20) {
-      return ctx.reply(`❌ Mana tidak mencukupi untuk Ultimate Skill! (Sisa MP: ${user.mana || 0}/${user.manaMax || 50}).`);
+      return ctx.reply(
+        `❌ Mana tidak mencukupi untuk Ultimate Skill! (Sisa MP: ${user.mana || 0}/${user.manaMax || 50}).`
+      );
     }
     user.mana -= 20;
-    const dmg = Math.max(35, Math.floor(totalAtk * 2.2 - session.boss.def * .2 + Math.random() * 22));
+    const dmg = Math.max(
+      35,
+      Math.floor(totalAtk * 2.2 - session.boss.def * 0.2 + Math.random() * 22)
+    );
     session.boss.hp = Math.max(0, session.boss.hp - dmg);
     playerObj.damageDealt = (playerObj.damageDealt || 0) + dmg;
     let battleLog = `🔮 *@${sender.split("@")[0]}* meledakkan *Ultimate Skill* sebesar *${dmg} DMG*! (-20 MP)`;
     if (session.boss.hp > 0) {
-      const bossDmg = Math.max(8, Math.floor(session.boss.atk - totalDef * .4 + Math.random() * 8));
+      const bossDmg = Math.max(
+        8,
+        Math.floor(session.boss.atk - totalDef * 0.4 + Math.random() * 8)
+      );
       user.hp = Math.max(0, (user.hp || 100) - bossDmg);
       battleLog += ` | 💥 ${session.boss.name} menyerang balik -${bossDmg} HP!`;
     }
@@ -416,12 +423,15 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
       return ctx.reply(`❌ Mana tidak cukup untuk menyembuhkan diri! Butuh minimal 15 MP.`);
     }
     user.mana -= 15;
-    const healVal = Math.floor((user.hpMax || 100) * .35);
+    const healVal = Math.floor((user.hpMax || 100) * 0.35);
     user.hp = Math.min(user.hpMax || 100, (user.hp || 0) + healVal);
     saveDB();
-    return ctx.reply(`✨ *@${sender.split("@")[0]}* melafalkan mantra suci dan memulihkan *+${healVal} HP*! (Sisa: ${user.hp}/${user.hpMax} HP).`, {
-      mentions: [sender]
-    });
+    return ctx.reply(
+      `✨ *@${sender.split("@")[0]}* melafalkan mantra suci dan memulihkan *+${healVal} HP*! (Sisa: ${user.hp}/${user.hpMax} HP).`,
+      {
+        mentions: [sender]
+      }
+    );
   }
   if (action === "run" || action === "kabur") {
     session.players = session.players.filter(p => p.id !== sender);
@@ -440,7 +450,10 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     const b = session.boss;
     const mentions = session.players.map(p => p.id);
     session.players.sort((a, b) => (b.damageDealt || 0) - (a.damageDealt || 0));
-    let winText = `🎊 *WORLD BOSS BERHASIL DITUMBANGKAN!* 🎊\n\n` + `👹 *Target:* ${b.name} berhasil dimusnahkan oleh pasukan party!\n\n` + `🏆 *KONTRIBUSI DAMAGE PARTY:*\n`;
+    let winText =
+      `🎊 *WORLD BOSS BERHASIL DITUMBANGKAN!* 🎊\n\n` +
+      `👹 *Target:* ${b.name} berhasil dimusnahkan oleh pasukan party!\n\n` +
+      `🏆 *KONTRIBUSI DAMAGE PARTY:*\n`;
     session.players.forEach((p, idx) => {
       const u = app.db.user[p.id];
       if (u) {
@@ -452,22 +465,29 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
       }
       winText += `${idx + 1}. @${p.id.split("@")[0]} ➔ ${(p.damageDealt || 0).toLocaleString()} DMG\n`;
     });
-    winText += `\n🎁 *REWARD MASING-MASING ANGGOTA:*\n` + `• +Rp ${b.goldReward.toLocaleString("id-ID")} Balance\n` + `• +${b.expReward} EXP Tempur\n` + `• +1x ${b.crate.toUpperCase()} CRATE 📦\n`;
+    winText +=
+      `\n🎁 *REWARD MASING-MASING ANGGOTA:*\n` +
+      `• +Rp ${b.goldReward.toLocaleString("id-ID")} Balance\n` +
+      `• +${b.expReward} EXP Tempur\n` +
+      `• +1x ${b.crate.toUpperCase()} CRATE 📦\n`;
     clearSession(chatId);
     saveDB();
-    const endButtons = [{
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🎒 Buka Peti Hadiah (.open)",
-        id: `${prefix}open ${b.crate}`
-      })
-    }, {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "⚔️ Buka Raid Baru",
-        id: `${prefix}raid`
-      })
-    }];
+    const endButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎒 Buka Peti Hadiah (.open)",
+          id: `${prefix}open ${b.crate}`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "⚔️ Buka Raid Baru",
+          id: `${prefix}raid`
+        })
+      }
+    ];
     return await sendRaidCTA(sock, ctx, chatId, {
       text: winText,
       buttons: endButtons,
@@ -482,35 +502,43 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     players: session.players,
     battleLog: battleLog
   });
-  const {
-    buffer
-  } = await renderHtmlToImage(html);
-  const statusText = `–  *W O R L D  B O S S  R A I D*\n\n` + `• 👹 *Boss:* ${session.boss.name}\n` + `• 🩸 *Darah Boss:* ${session.boss.hp.toLocaleString()} / ${session.boss.hpMax.toLocaleString()} HP\n\n` + `📜 *Log:* ${battleLog}\n\n` + `_Lanjutkan serangan serempak party melalui tombol di bawah:_`;
-  const combatButtons = [{
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "⚔️ Serang (Normal)",
-      id: `${prefix}raid serang`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🔮 Skill (20 MP)",
-      id: `${prefix}raid skill`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "✨ Heal (15 MP)",
-      id: `${prefix}raid heal`
-    })
-  }, {
-    name: "quick_reply",
-    buttonParamsJson: JSON.stringify({
-      display_text: "🏃 Kabur",
-      id: `${prefix}raid run`
-    })
-  }];
+  const { buffer } = await renderHtmlToImage(html);
+  const statusText =
+    `–  *W O R L D  B O S S  R A I D*\n\n` +
+    `• 👹 *Boss:* ${session.boss.name}\n` +
+    `• 🩸 *Darah Boss:* ${session.boss.hp.toLocaleString()} / ${session.boss.hpMax.toLocaleString()} HP\n\n` +
+    `📜 *Log:* ${battleLog}\n\n` +
+    `_Lanjutkan serangan serempak party melalui tombol di bawah:_`;
+  const combatButtons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "⚔️ Serang (Normal)",
+        id: `${prefix}raid serang`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🔮 Skill (20 MP)",
+        id: `${prefix}raid skill`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "✨ Heal (15 MP)",
+        id: `${prefix}raid heal`
+      })
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏃 Kabur",
+        id: `${prefix}raid run`
+      })
+    }
+  ];
   const mentions = session.players.map(p => p.id);
   return await sendRaidCTA(sock, ctx, chatId, {
     text: statusText,
@@ -526,16 +554,19 @@ export default {
   category: "RPG",
   group: true,
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       checkAndCleanExpiredSessions();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       if (/^[.#/!]?raid\s+(serang|attack|skill|magic|heal|rest|run|kabur)/i.test(text)) {
         return await handleRaidAction(sock, ctx, msg, sender, text);
       }
@@ -555,9 +586,12 @@ export default {
       if (rawText === "stop" || rawText === "batal") {
         if (!activeSession) return ctx.reply("❌ Tidak ada sesi Raid yang aktif di grup ini.");
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Party Leader (@${activeSession.host.split("@")[0]}) yang bisa membatalkan!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Party Leader (@${activeSession.host.split("@")[0]}) yang bisa membatalkan!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         clearSession(chatId);
         return ctx.reply("🚪 Sesi Boss Raid telah dibubarkan oleh Host.");
@@ -582,25 +616,29 @@ export default {
         activeSession.players.forEach((p, i) => {
           joinMsg += `${i + 1}. @${p.id.split("@")[0]}\n`;
         });
-        const lobbyButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung Party",
-            id: `${prefix}raid join`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Mulai Serbu",
-            id: `${prefix}raid start`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Batal",
-            id: `${prefix}raid stop`
-          })
-        }];
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Gabung Party",
+              id: `${prefix}raid join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Mulai Serbu",
+              id: `${prefix}raid start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal",
+              id: `${prefix}raid stop`
+            })
+          }
+        ];
         return await sendRaidCTA(sock, ctx, chatId, {
           text: joinMsg,
           buttons: lobbyButtons,
@@ -612,9 +650,12 @@ export default {
           return ctx.reply("❌ Lobi belum dibuka atau pertempuran sedang berlangsung.");
         }
         if (activeSession.host !== sender) {
-          return ctx.reply(`❌ Hanya Party Leader (@${activeSession.host.split("@")[0]}) yang berhak memulai penyerbuan!`, {
-            mentions: [activeSession.host]
-          });
+          return ctx.reply(
+            `❌ Hanya Party Leader (@${activeSession.host.split("@")[0]}) yang berhak memulai penyerbuan!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
         }
         const chosenBoss = {
           ...RAID_BOSSES[Math.floor(Math.random() * RAID_BOSSES.length)]
@@ -640,35 +681,44 @@ export default {
           players: activeSession.players,
           battleLog: "Gerbang dimensi terbuka! World Boss telah muncul di arena!"
         });
-        const {
-          buffer
-        } = await renderHtmlToImage(html);
-        const battleStartText = `🚨 *WORLD BOSS TELAH BANGKIT DARI GERBANG DIMENSI!* 🚨\n\n` + `• 👹 *Boss:* ${chosenBoss.name}\n` + `• 🩸 *Darah Boss:* ${chosenBoss.hpMax.toLocaleString()} HP\n` + `• ⚔️ *Kekuatan Serangan:* ${chosenBoss.atk} ATK | 🛡️ ${chosenBoss.def} DEF\n` + `• 👥 *Pasukan Party:* ${activeSession.players.length} Petualang\n\n` + `_Lancarkan serangan serentak melalui tombol tindakan di bawah:_`;
-        const combatButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "⚔️ Serang (Normal)",
-            id: `${prefix}raid serang`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🔮 Skill (20 MP)",
-            id: `${prefix}raid skill`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "✨ Heal (15 MP)",
-            id: `${prefix}raid heal`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🏃 Kabur",
-            id: `${prefix}raid run`
-          })
-        }];
+        const { buffer } = await renderHtmlToImage(html);
+        const battleStartText =
+          `🚨 *WORLD BOSS TELAH BANGKIT DARI GERBANG DIMENSI!* 🚨\n\n` +
+          `• 👹 *Boss:* ${chosenBoss.name}\n` +
+          `• 🩸 *Darah Boss:* ${chosenBoss.hpMax.toLocaleString()} HP\n` +
+          `• ⚔️ *Kekuatan Serangan:* ${chosenBoss.atk} ATK | 🛡️ ${chosenBoss.def} DEF\n` +
+          `• 👥 *Pasukan Party:* ${activeSession.players.length} Petualang\n\n` +
+          `_Lancarkan serangan serentak melalui tombol tindakan di bawah:_`;
+        const combatButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "⚔️ Serang (Normal)",
+              id: `${prefix}raid serang`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🔮 Skill (20 MP)",
+              id: `${prefix}raid skill`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "✨ Heal (15 MP)",
+              id: `${prefix}raid heal`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🏃 Kabur",
+              id: `${prefix}raid run`
+            })
+          }
+        ];
         return await sendRaidCTA(sock, ctx, chatId, {
           text: battleStartText,
           buttons: combatButtons,
@@ -677,41 +727,54 @@ export default {
         });
       }
       if (activeSession) {
-        return ctx.reply(`⚠️ Sedang ada ekspedisi Raid aktif di grup ini (${activeSession.state}). Ketik *${prefix}raid join* untuk bergabung!`);
+        return ctx.reply(
+          `⚠️ Sedang ada ekspedisi Raid aktif di grup ini (${activeSession.state}). Ketik *${prefix}raid join* untuk bergabung!`
+        );
       }
       clearSession(chatId);
       app.db.raid[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
         host: sender,
-        players: [{
-          id: sender,
-          damageDealt: 0
-        }],
+        players: [
+          {
+            id: sender,
+            damageDealt: 0
+          }
+        ],
         createdAt: Date.now(),
         expireTime: Date.now() + 18e4
       };
       saveDB();
-      const lobbyBody = `🏰 *LOBBY DUNGEON WORLD BOSS RAID* 🏰\n\n` + `• 👑 *Party Leader:* @${sender.split("@")[0]}\n` + `• 👥 *Anggota Party:* 1/5 Terdaftar\n` + `• ⏳ *Waktu Persiapan:* 3 Menit\n\n` + `Ajak petualang lain di grup untuk bergabung mengalahkan Monster Legendaris dan membawa pulang peti harta karun langka!`;
-      const lobbyButtons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🤝 Gabung Party",
-          id: `${prefix}raid join`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⚔️ Mulai Serbu",
-          id: `${prefix}raid start`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🚪 Batalkan",
-          id: `${prefix}raid stop`
-        })
-      }];
+      const lobbyBody =
+        `🏰 *LOBBY DUNGEON WORLD BOSS RAID* 🏰\n\n` +
+        `• 👑 *Party Leader:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Anggota Party:* 1/5 Terdaftar\n` +
+        `• ⏳ *Waktu Persiapan:* 3 Menit\n\n` +
+        `Ajak petualang lain di grup untuk bergabung mengalahkan Monster Legendaris dan membawa pulang peti harta karun langka!`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung Party",
+            id: `${prefix}raid join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⚔️ Mulai Serbu",
+            id: `${prefix}raid start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Batalkan",
+            id: `${prefix}raid stop`
+          })
+        }
+      ];
       await sendRaidCTA(sock, ctx, chatId, {
         text: lobbyBody,
         buttons: lobbyButtons,

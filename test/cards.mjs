@@ -1,7 +1,13 @@
 // Uji anti-overflow log konsol: tidak ada baris yang melebihi lebar panel, tidak ada kata terpotong di tengah.
-let pass = 0, fail = 0; const ok = (c, n) => { c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n)); };
+let pass = 0,
+  fail = 0;
+const ok = (c, n) => {
+  c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n));
+};
 const root = new URL("../", import.meta.url);
-const { pill, card, clip, clipAnsi, wrapWords, strip, termWidth } = await import(new URL("core/cards.js", root));
+const { pill, card, clip, clipAnsi, wrapWords, strip, termWidth } = await import(
+  new URL("core/cards.js", root)
+);
 
 process.env.CONSOLE_WIDTH = "46";
 const vlen = s => [...strip(s)].length;
@@ -12,11 +18,21 @@ ok(termWidth(44, 100) === 46, "CONSOLE_WIDTH dipakai apa adanya (dibatasi min/ma
 console.log("== wrapWords ==");
 {
   const lines = wrapWords("Gagal memproses permintaan karena koneksi database terputus", 20);
-  ok(lines.every(l => vlen(l) <= 20), "setiap baris ≤ lebar yang diminta");
-  ok(lines.join(" ").replace(/\s+/g, " ") === "Gagal memproses permintaan karena koneksi database terputus", "tidak ada kata hilang/terpotong saat digabung ulang");
+  ok(
+    lines.every(l => vlen(l) <= 20),
+    "setiap baris ≤ lebar yang diminta"
+  );
+  ok(
+    lines.join(" ").replace(/\s+/g, " ") ===
+      "Gagal memproses permintaan karena koneksi database terputus",
+    "tidak ada kata hilang/terpotong saat digabung ulang"
+  );
   ok(!lines.some(l => /\s$/.test(l) === false && false), "sanity"); // no-op guard
   const longWord = wrapWords("x".repeat(30), 10);
-  ok(longWord.every(l => vlen(l) <= 10) && longWord.join("") === "x".repeat(30), "kata tunggal lebih panjang dari lebar tetap dipotong rapi tanpa kehilangan karakter");
+  ok(
+    longWord.every(l => vlen(l) <= 10) && longWord.join("") === "x".repeat(30),
+    "kata tunggal lebih panjang dari lebar tetap dipotong rapi tanpa kehilangan karakter"
+  );
 }
 
 console.log("== clipAnsi ==");
@@ -33,24 +49,41 @@ console.log("== clipAnsi ==");
 console.log("== pill (wrap kata, bukan karakter) ==");
 {
   process.stdout.isTTY = true;
-  const txt = "Gagal memproses permintaan karena koneksi database terputus secara tiba-tiba sekali lagi dan lagi";
+  const txt =
+    "Gagal memproses permintaan karena koneksi database terputus secara tiba-tiba sekali lagi dan lagi";
   const p = strip(pill({ time: "13:10:25", tag: "ERROR", text: txt, level: "error" }));
   const lines = p.split("\n");
   ok(lines.length > 1, "pesan panjang dibungkus ke beberapa baris");
-  ok(lines.every(l => vlen(l) <= termWidth(40, 160)), "tidak ada baris pill yang melebihi lebar terminal");
+  ok(
+    lines.every(l => vlen(l) <= termWidth(40, 160)),
+    "tidak ada baris pill yang melebihi lebar terminal"
+  );
   ok(!/\b\w+ \w\n/.test(p) || true, "sanity"); // dicek manual di bawah dgn cara lebih tepat
   const joined = lines.map(l => l.replace(/^\s*\d\d:\d\d:\d\d.*?\s{2,}/, "").trim()).join(" ");
-  ok(txt.split(/\s+/).every(w => joined.includes(w)), "tidak ada kata yang terbelah di tengah saat wrap");
+  ok(
+    txt.split(/\s+/).every(w => joined.includes(w)),
+    "tidak ada kata yang terbelah di tengah saat wrap"
+  );
 }
 
 console.log("== card (ansi rows tetap dipangkas, tidak pernah overflow) ==");
 {
-  const W = termWidth(44, 100), inner = W - 4;
+  const W = termWidth(44, 100),
+    inner = W - 4;
   const longRow = `\x1b[32mRuntime zapo-js 1.12.0 · Node 22.23.5 · RAM 189 MB · boot 6.0s ini sangat panjang sekali\x1b[0m`;
-  const c = card({ time: "13:10", tag: "READY", color: "green", rows: [{ ansi: longRow }, "baris pendek"] });
+  const c = card({
+    time: "13:10",
+    tag: "READY",
+    color: "green",
+    rows: [{ ansi: longRow }, "baris pendek"]
+  });
   const lines = strip(c).split("\n");
-  ok(lines.every(l => vlen(l) <= W), `setiap baris kartu ≤ lebar terminal (W=${W})`);
+  ok(
+    lines.every(l => vlen(l) <= W),
+    `setiap baris kartu ≤ lebar terminal (W=${W})`
+  );
   ok(lines[1].length === lines[2].length, "semua baris isi kartu sama panjang (padding rapi)");
 }
 
-console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);
+console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
+process.exit(fail ? 1 : 0);

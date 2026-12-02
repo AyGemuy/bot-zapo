@@ -3,19 +3,11 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import {
-  spawn
-} from "child_process";
-import {
-  fileURLToPath
-} from "url";
+import { spawn } from "child_process";
+import { fileURLToPath } from "url";
 import db from "../../data/db.js";
-import {
-  writeExifVid
-} from "../../lib/exif.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/brat-html");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -53,22 +45,31 @@ function run(cmd, args, opts = {}) {
     });
     let stdout = "";
     let stderr = "";
-    p.stdout.on("data", d => stdout += d);
-    p.stderr.on("data", d => stderr += d);
+    p.stdout.on("data", d => (stdout += d));
+    p.stderr.on("data", d => (stderr += d));
     p.on("error", err => reject(new Error(`Gagal menjalankan ${cmd}: ${err.message}`)));
     p.on("close", code => {
-      if (code === 0) resolve({
-        stdout: stdout,
-        stderr: stderr
-      });
+      if (code === 0)
+        resolve({
+          stdout: stdout,
+          stderr: stderr
+        });
       else reject(new Error(`${cmd} exit ${code}\n${stderr.slice(-800)}`));
     });
   });
 }
 async function probeSize(file) {
-  const {
-    stdout
-  } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", file]);
+  const { stdout } = await run("ffprobe", [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=width,height",
+    "-of",
+    "json",
+    file
+  ]);
   const s = JSON.parse(stdout).streams?.[0];
   if (!s) throw new Error("Tidak ada video stream di file hasil render");
   return {
@@ -77,17 +78,32 @@ async function probeSize(file) {
   };
 }
 async function cropTo512(input, output) {
-  const {
-    width,
-    height
-  } = await probeSize(input);
+  const { width, height } = await probeSize(input);
   let vf;
   if (width >= OUT_SIZE && height >= OUT_SIZE) {
     vf = `crop=${OUT_SIZE}:${OUT_SIZE}`;
   } else {
     vf = `scale=${OUT_SIZE}:${OUT_SIZE}:force_original_aspect_ratio=increase,crop=${OUT_SIZE}:${OUT_SIZE}`;
   }
-  await run("ffmpeg", ["-y", "-i", input, "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", output]);
+  await run("ffmpeg", [
+    "-y",
+    "-i",
+    input,
+    "-vf",
+    vf,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "18",
+    "-pix_fmt",
+    "yuv420p",
+    "-an",
+    "-movflags",
+    "+faststart",
+    output
+  ]);
   const out = await probeSize(output);
   if (out.width !== OUT_SIZE || out.height !== OUT_SIZE) {
     throw new Error(`Output bukan ${OUT_SIZE}x${OUT_SIZE}: ${out.width}x${out.height}`);
@@ -95,13 +111,21 @@ async function cropTo512(input, output) {
 }
 
 function escapeHtml(text) {
-  return String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function emojiToImgHtml(escapedText) {
   let regex;
   try {
-    regex = new RegExp(String.raw`(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?(?:\u200D(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?)*`, "gu");
+    regex = new RegExp(
+      String.raw`(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?(?:\u200D(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u20E3)?)*`,
+      "gu"
+    );
   } catch {
     try {
       regex = /[\u{1F000}-\u{1FAFF}]|[\u{2600}-\u{27BF}]/gu;
@@ -110,18 +134,23 @@ function emojiToImgHtml(escapedText) {
     }
   }
   return escapedText.replace(regex, emoji => {
-    const cp = [...emoji].map(c => {
-      const n = c.codePointAt(0);
-      const h = n.toString(16);
-      return n <= 65535 ? h.padStart(4, "0") : h;
-    }).join("-");
+    const cp = [...emoji]
+      .map(c => {
+        const n = c.codePointAt(0);
+        const h = n.toString(16);
+        return n <= 65535 ? h.padStart(4, "0") : h;
+      })
+      .join("-");
     return `<img class="emoji inline" alt="${emoji}" style="height: 1.1em; width: 1.1em; vertical-align: -0.2em; display: inline-block; object-fit: contain;" src="${EMOJI_CDN}${cp}.png">`;
   });
 }
 
 function listTemplates() {
   try {
-    return fs.readdirSync(TEMPLATE_DIR).filter(f => f.endsWith(".html")).map(f => f.replace(/\.html$/i, ""));
+    return fs
+      .readdirSync(TEMPLATE_DIR)
+      .filter(f => f.endsWith(".html"))
+      .map(f => f.replace(/\.html$/i, ""));
   } catch {
     return [];
   }
@@ -139,7 +168,8 @@ function loadTemplate(name) {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
+  const flagRegex =
+    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
@@ -154,7 +184,10 @@ function parseFlags(input = "") {
     if (["p", "page", "halaman", "hal"].includes(key)) key = "page";
     if (["h", "help", "bantuan"].includes(key)) key = "help";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -177,17 +210,21 @@ function parseFlags(input = "") {
   };
 }
 async function renderHtml(html) {
-  const res = await axios.post(API_URL, {
-    html: html
-  }, {
-    headers: {
-      "Content-Type": "application/json"
+  const res = await axios.post(
+    API_URL,
+    {
+      html: html
     },
-    responseType: "arraybuffer",
-    timeout: 18e4,
-    maxContentLength: 100 * 1024 * 1024,
-    maxBodyLength: 100 * 1024 * 1024
-  });
+    {
+      headers: {
+        "Content-Type": "application/json"
+      },
+      responseType: "arraybuffer",
+      timeout: 18e4,
+      maxContentLength: 100 * 1024 * 1024,
+      maxBodyLength: 100 * 1024 * 1024
+    }
+  );
   return Buffer.from(res.data);
 }
 
@@ -195,7 +232,16 @@ function extractText(cleanText, ctx) {
   if (cleanText) return cleanText;
   const q = ctx.quoted;
   if (!q) return "";
-  const candidates = [q.text, q.body, q.caption, q.conversation, q.message?.conversation, q.message?.extendedTextMessage?.text, q.message?.imageMessage?.caption, q.message?.videoMessage?.caption];
+  const candidates = [
+    q.text,
+    q.body,
+    q.caption,
+    q.conversation,
+    q.message?.conversation,
+    q.message?.extendedTextMessage?.text,
+    q.message?.imageMessage?.caption,
+    q.message?.videoMessage?.caption
+  ];
   for (const c of candidates) {
     if (typeof c === "string" && c.trim()) {
       return c.trim();
@@ -212,9 +258,11 @@ function unlinkSafe(p) {
 export default {
   name: "brathtml",
   aliases: ["bhtml", "bratweb", "htmlstiker", "htmstiker"],
-  description: "Render template HTML animasi brat menjadi stiker/video dengan tema tersimpan di DB.",
+  description:
+    "Render template HTML animasi brat menjadi stiker/video dengan tema tersimpan di DB.",
   category: "Tools",
-  example: ".brathtml Hello World 🍎\n.brathtml --settheme fire\n.brathtml --list\n.brathtml --t neon Halo Dunia 🔥",
+  example:
+    ".brathtml Hello World 🍎\n.brathtml --settheme fire\n.brathtml --list\n.brathtml --t neon Halo Dunia 🔥",
   execute: async (sock, ctx, msg) => {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
@@ -222,19 +270,29 @@ export default {
     const cropFile = path.join(tmpDir, `brat_crop_${stamp}.mp4`);
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["brathtml", "bhtml", "bratweb", "htmlstiker", "htmstiker"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["brathtml", "bhtml", "bratweb", "htmlstiker", "htmstiker"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.bratHtml[chatId]) {
           delete app.db.bratHtml[chatId];
           saveDB();
@@ -242,22 +300,26 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada pengaturan tema kustom pada obrolan ini.");
       }
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.settheme) {
         const chosenTheme = String(flags.settheme).toLowerCase().trim();
         const availableTemplates = listTemplates();
         if (!availableTemplates.includes(chosenTheme)) {
-          return ctx.reply(`❌ Tema *"${chosenTheme}"* tidak ditemukan!\n\n_Ketik \`${prefix}brathtml --list\` untuk melihat daftar tema._`);
+          return ctx.reply(
+            `❌ Tema *"${chosenTheme}"* tidak ditemukan!\n\n_Ketik \`${prefix}brathtml --list\` untuk melihat daftar tema._`
+          );
         }
         if (!app.db.bratHtml[chatId]) app.db.bratHtml[chatId] = {};
         app.db.bratHtml[chatId].theme = chosenTheme;
         app.db.bratHtml[chatId].updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`–  *B R A T   H T M L*\n\n` + `┌  ◦  *Tema Aktif* : ${chosenTheme.toUpperCase()}\n` + `└  ◦  *File Template* : \`${chosenTheme}.html\`\n\n` + `_Tema berhasil disimpan! Ketik \`${prefix}brathtml <teks>\` untuk langsung membuat brat dengan tema ini._`);
+        return ctx.reply(
+          `–  *B R A T   H T M L*\n\n` +
+            `┌  ◦  *Tema Aktif* : ${chosenTheme.toUpperCase()}\n` +
+            `└  ◦  *File Template* : \`${chosenTheme}.html\`\n\n` +
+            `_Tema berhasil disimpan! Ketik \`${prefix}brathtml <teks>\` untuk langsung membuat brat dengan tema ini._`
+        );
       }
       if (flags.list || flags.daftartema || rawText.startsWith("--list") || flags.page) {
         await ctx.react("⏳");
@@ -281,7 +343,10 @@ export default {
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedTemplates.length / ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedTemplates.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+        const pageItems = matchedTemplates.slice(
+          (page - 1) * ITEMS_PER_PAGE,
+          page * ITEMS_PER_PAGE
+        );
         const rows = pageItems.map((tpl, idx) => {
           const globalIdx = (page - 1) * ITEMS_PER_PAGE + idx + 1;
           return {
@@ -293,16 +358,20 @@ export default {
         let baseCmd = `${prefix}brathtml`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TEMA BRAT (${pageItems.length})`,
-            sections: [{
-              title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TEMA BRAT (${pageItems.length})`,
+              sections: [
+                {
+                  title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -322,7 +391,12 @@ export default {
           });
         }
         const activeTheme = app.db.bratHtml[chatId]?.theme || DEFAULT_TPL;
-        const bodyText = `–  *B R A T   H T M L  -  T E M A*\n\n` + `┌  ◦  *Tema Aktif Saat Ini* : ${activeTheme.toUpperCase()}\n` + `├  ◦  *Total Tema* : ${matchedTemplates.length}\n` + `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` + `_Pilih tema dari menu tombol di bawah untuk menyetel tema brat default:_`;
+        const bodyText =
+          `–  *B R A T   H T M L  -  T E M A*\n\n` +
+          `┌  ◦  *Tema Aktif Saat Ini* : ${activeTheme.toUpperCase()}\n` +
+          `├  ◦  *Total Tema* : ${matchedTemplates.length}\n` +
+          `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` +
+          `_Pilih tema dari menu tombol di bawah untuk menyetel tema brat default:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -337,7 +411,8 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
+          let fallback =
+            `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Set: \`${r.id}\``).join("\n\n");
           if (totalPages > 1) {
             fallback += `\n\n_Pindah Halaman: \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           }
@@ -350,7 +425,9 @@ export default {
       const sessionTheme = app.db.bratHtml[chatId]?.theme;
       const activeTheme = sessionTheme || DEFAULT_TPL;
       if (!text || flags.help) {
-        const activeDisplay = sessionTheme ? `${sessionTheme.toUpperCase()} (Kustom)` : `${DEFAULT_TPL.toUpperCase()} (Default)`;
+        const activeDisplay = sessionTheme
+          ? `${sessionTheme.toUpperCase()} (Kustom)`
+          : `${DEFAULT_TPL.toUpperCase()} (Default)`;
         const guideText = `–  *B R A T   H T M L*
 
 Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
@@ -381,10 +458,14 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         });
       }
       if (text.length > MAX_TEXT_LEN) {
-        return ctx.reply(`❌ Teks terlalu panjang (maksimum ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`);
+        return ctx.reply(
+          `❌ Teks terlalu panjang (maksimum ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
+        );
       }
       await ctx.react("⏳");
-      const tplName = (typeof flags.template === "string" ? flags.template : activeTheme).toLowerCase().trim();
+      const tplName = (typeof flags.template === "string" ? flags.template : activeTheme)
+        .toLowerCase()
+        .trim();
       const template = loadTemplate(tplName);
       if (!template.includes(TEXT_PLACEHOLDER)) {
         throw new Error(`Template "${tplName}" tidak memiliki placeholder ${TEXT_PLACEHOLDER}`);
@@ -399,13 +480,17 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
       await cropTo512(rawFile, cropFile);
       const finalBuf = fs.readFileSync(cropFile);
       if (flags.video) {
-        await sock.sendMessage(ctx.id, {
-          video: finalBuf,
-          mimetype: "video/mp4",
-          gifPlayback: true
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            video: finalBuf,
+            mimetype: "video/mp4",
+            gifPlayback: true
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
         const exif = {
           packname: app.config?.name || "Brat HTML",
@@ -414,11 +499,15 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         };
         const stickerBuf = await writeExifVid(finalBuf, exif, {});
         if (!stickerBuf) throw new Error("Gagal konversi video ke stiker.");
-        await sock.sendMessage(ctx.id, {
-          sticker: stickerBuf
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            sticker: stickerBuf
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✨");
     } catch (error) {

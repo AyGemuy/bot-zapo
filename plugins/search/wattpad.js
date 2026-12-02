@@ -1,12 +1,11 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wattpad`,
   TIMEOUT: 3e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   DEFAULT_LIMIT: 20,
   DEFAULT_LANG: "20"
 };
@@ -35,7 +34,10 @@ function parseFlags(input = "") {
       if (aliases.includes(key)) key = realKey;
     }
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -63,10 +65,12 @@ function parseFlags(input = "") {
 export default {
   name: "wattpad",
   aliases: ["wattpad", "wp", "wpad"],
-  description: "Cari, lihat info rincian cerita, daftar bab, dan baca novel Wattpad lengkap dengan media cover",
+  description:
+    "Cari, lihat info rincian cerita, daftar bab, dan baca novel Wattpad lengkap dengan media cover",
   category: "Internet",
   limit: true,
-  example: "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
+  example:
+    "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
   execute: async (sock, ctx, msg) => {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -83,48 +87,62 @@ export default {
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const targetId = flags.id || flags.detail || flags.read || flags.parts;
       const query = flags.search || cleanPrompt;
       const limit = Number(flags.limit) || CONFIG.DEFAULT_LIMIT;
       const offset = Number(flags.offset) || 0;
       const pageNum = Number(flags.page) || 1;
-      const mature = flags.mature !== undefined ? String(flags.mature) === "true" || flags.mature === true : true;
+      const mature =
+        flags.mature !== undefined
+          ? String(flags.mature) === "true" || flags.mature === true
+          : true;
       const language = flags.language ? String(flags.language) : CONFIG.DEFAULT_LANG;
       if (flags.read) {
         const partId = String(flags.read).trim();
         await ctx.react?.("⏳");
-        const [partRes, storyTextRes] = await Promise.all([axios.get(CONFIG.API_URL, {
-          params: {
-            action: "viewParts",
-            id: partId
-          },
-          headers: {
-            "User-Agent": CONFIG.USER_AGENT
-          },
-          timeout: CONFIG.TIMEOUT
-        }).then(res => res.data).catch(() => null), axios.get(CONFIG.API_URL, {
-          params: {
-            action: "read",
-            id: partId
-          },
-          headers: {
-            "User-Agent": CONFIG.USER_AGENT
-          },
-          timeout: CONFIG.TIMEOUT
-        }).then(res => res.data).catch(() => null)]);
+        const [partRes, storyTextRes] = await Promise.all([
+          axios
+            .get(CONFIG.API_URL, {
+              params: {
+                action: "viewParts",
+                id: partId
+              },
+              headers: {
+                "User-Agent": CONFIG.USER_AGENT
+              },
+              timeout: CONFIG.TIMEOUT
+            })
+            .then(res => res.data)
+            .catch(() => null),
+          axios
+            .get(CONFIG.API_URL, {
+              params: {
+                action: "read",
+                id: partId
+              },
+              headers: {
+                "User-Agent": CONFIG.USER_AGENT
+              },
+              timeout: CONFIG.TIMEOUT
+            })
+            .then(res => res.data)
+            .catch(() => null)
+        ]);
         const fullText = storyTextRes?.text;
         if (!fullText) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat teks bab. Bab mungkin tidak ditemukan atau dikunci (paywalled).");
+          return ctx.reply(
+            "❌ Gagal memuat teks bab. Bab mungkin tidak ditemukan atau dikunci (paywalled)."
+          );
         }
         const title = partRes?.title || "Bab Wattpad";
         const storyTitle = partRes?.group?.title || "Cerita Wattpad";
         const author = partRes?.group?.user?.name || "-";
-        const coverImg = partRes?.group?.cover || app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
+        const coverImg =
+          partRes?.group?.cover ||
+          app.config?.media?.banner1 ||
+          "https://files.catbox.moe/g2e6i5.jpg";
         const chunkSize = 3500;
         const totalTextPages = Math.ceil(fullText.length / chunkSize) || 1;
         const currentTextPage = Math.min(Math.max(pageNum, 1), totalTextPages);
@@ -184,22 +202,24 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: coverImg
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: coverImg
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (flags.parts) {
         const partId = String(flags.parts).trim();
         await ctx.react?.("⏳");
-        const {
-          data: res
-        } = await axios.get(CONFIG.API_URL, {
+        const { data: res } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "viewParts",
             id: partId
@@ -229,29 +249,35 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
 │  ◦  *Dibaca* : 👀 ${res.readCount?.toLocaleString() || 0}
 │  ◦  *Di-Vote* : ⭐ ${res.voteCount?.toLocaleString() || 0}
 └  ◦  *Total Parts* : ${groupParts.length} Bab`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📖 DAFTAR SEMUA BAB",
-            sections: [{
-              title: "Daftar Parts",
-              rows: partRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📖 Baca Part Ini",
-            id: `${prefix}wattpad -r ${res.id}`
-          })
-        }, {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🌐 Tonton di Web",
-            url: res.url || `https://www.wattpad.com/${res.id}`,
-            merchant_url: res.url || `https://www.wattpad.com/${res.id}`
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📖 DAFTAR SEMUA BAB",
+              sections: [
+                {
+                  title: "Daftar Parts",
+                  rows: partRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "📖 Baca Part Ini",
+              id: `${prefix}wattpad -r ${res.id}`
+            })
+          },
+          {
+            name: "cta_url",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🌐 Tonton di Web",
+              url: res.url || `https://www.wattpad.com/${res.id}`,
+              merchant_url: res.url || `https://www.wattpad.com/${res.id}`
+            })
+          }
+        ];
         const options = {
           image: coverImg,
           contextInfo: {
@@ -264,22 +290,24 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: coverImg
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: coverImg
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
-      if (flags.detail || flags.id && !query) {
+      if (flags.detail || (flags.id && !query)) {
         const storyId = String(targetId).trim();
         await ctx.react?.("⏳");
-        const {
-          data: res
-        } = await axios.get(CONFIG.API_URL, {
+        const { data: res } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "detail",
             id: storyId
@@ -296,7 +324,12 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
         const cleanDesc = (res.description || "Tidak ada deskripsi.").slice(0, 300);
         const parts = res.parts || [];
         const coverImg = res.cover || "https://files.catbox.moe/g2e6i5.jpg";
-        const tags = res.tags ? res.tags.slice(0, 8).map(t => `#${t}`).join(" ") : "-";
+        const tags = res.tags
+          ? res.tags
+              .slice(0, 8)
+              .map(t => `#${t}`)
+              .join(" ")
+          : "-";
         const episodeRows = parts.slice(0, 50).map((p, idx) => ({
           title: `[#${idx + 1}] ${p.title || "Bab"}`.slice(0, 24),
           id: `${prefix}wattpad -r ${p.id}`,
@@ -320,16 +353,20 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
 “${cleanDesc}...”
 
 Pilih bab pada menu di bawah untuk mulai membaca.`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📖 PILIH BAB / PART",
-            sections: [{
-              title: `DAFTAR BAB (${parts.length} Bab)`,
-              rows: episodeRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📖 PILIH BAB / PART",
+              sections: [
+                {
+                  title: `DAFTAR BAB (${parts.length} Bab)`,
+                  rows: episodeRows
+                }
+              ]
+            })
+          }
+        ];
         if (parts[0]?.id) {
           buttons.push({
             name: "quick_reply",
@@ -367,14 +404,18 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(targetChat, {
-            image: {
-              url: coverImg
+          return await sock.sendMessage(
+            targetChat,
+            {
+              image: {
+                url: coverImg
+              },
+              caption: bodyText
             },
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       }
       if (!query) {
@@ -400,9 +441,7 @@ Pusat pencarian, rincian cerita lengkap, dan pembaca novel Wattpad.
 └  ◦  *-lang, --language* : Kode Bahasa (default: 20 ID)`);
       }
       await ctx.react?.("⏳");
-      const {
-        data: searchResult
-      } = await axios.get(CONFIG.API_URL, {
+      const { data: searchResult } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: query,
@@ -441,16 +480,20 @@ Pusat pencarian, rincian cerita lengkap, dan pembaca novel Wattpad.
 └  ◦  *Offset / Limit* : ${offset} / ${limit}
 
 Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `📚 HASIL PENCARIAN (${stories.length})`,
-          sections: [{
-            title: `Daftar Cerita (Offset ${offset})`,
-            rows: searchRows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `📚 HASIL PENCARIAN (${stories.length})`,
+            sections: [
+              {
+                title: `Daftar Cerita (Offset ${offset})`,
+                rows: searchRows
+              }
+            ]
+          })
+        }
+      ];
       if (searchResult.nextUrl || stories.length >= limit) {
         buttons.push({
           name: "quick_reply",
@@ -480,14 +523,18 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(targetChat, {
-          image: {
-            url: coverImg
+        await sock.sendMessage(
+          targetChat,
+          {
+            image: {
+              url: coverImg
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (error) {
       console.error("[Wattpad Error]:", error?.message || error);
@@ -495,7 +542,10 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
       let errorMessage = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }

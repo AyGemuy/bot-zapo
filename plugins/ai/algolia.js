@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/algolia`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 65e3,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function initDB(jid = null, name = "") {
@@ -44,7 +41,10 @@ function parseFlags(input = "") {
     if (["agent", "ag"].includes(key)) key = "agent_id";
     if (["img", "image"].includes(key)) key = "media";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -61,9 +61,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestAlgoliaAi(payload) {
-  const {
-    data
-  } = await axios.post(API_URL, payload, {
+  const { data } = await axios.post(API_URL, payload, {
     headers: {
       "Content-Type": "application/json",
       "User-Agent": CONFIG.USER_AGENT
@@ -71,7 +69,12 @@ async function requestAlgoliaAi(payload) {
     timeout: CONFIG.TIMEOUT
   });
   if (!data?.status) {
-    throw new Error(data?.result?.error_message || data?.error || data?.message || "Gagal memproses permintaan ke Algolia.");
+    throw new Error(
+      data?.result?.error_message ||
+        data?.error ||
+        data?.message ||
+        "Gagal memproses permintaan ke Algolia."
+    );
   }
   return data;
 }
@@ -106,14 +109,13 @@ function recordSession(chatId, messageId, returnedChatId, updatedMessages) {
 export default {
   name: "algolia",
   aliases: ["algoliadoc", "algoliaai", "algdoc"],
-  description: "AI Doc Search & Assistant berbasis Algolia Agent Studio (Full DB Session & Vision).",
+  description:
+    "AI Doc Search & Assistant berbasis Algolia Agent Studio (Full DB Session & Vision).",
   category: "AI",
   limit: true,
-  example: "algolia Apa itu Algolia DocSearch?\nalgolia How to configure crawler? --agent <agent_id>\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "algolia Apa itu Algolia DocSearch?\nalgolia How to configure crawler? --agent <agent_id>\nBalas/reply pesan bot untuk melanjutkan obrolan.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -127,10 +129,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -150,19 +162,23 @@ export default {
         prompt: userText || (uploadedMediaUrl ? "Jelaskan isi gambar ini" : "Lanjutkan"),
         id: sessionData.chat_id || undefined,
         messages: Array.isArray(sessionData.messages) ? sessionData.messages : [],
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : {})
       };
       const data = await requestAlgoliaAi(payload);
       const res = data?.result || {};
       const answerText = (res.response || "Tidak ada respon teks.").trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (Array.isArray(res.suggestions) && res.suggestions.length > 0) {
         buttons.push({
           name: "quick_reply",
@@ -179,20 +195,28 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: msg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
       recordSession(chatId, newMsgId, res.chat_id || sessionData.chat_id, res.messages);
@@ -205,23 +229,33 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["algolia", "algoliadoc", "algoliaai", "algdoc"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["algolia", "algoliadoc", "algoliaai", "algdoc"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.algoliaAi[chatId]) {
           delete app.db.algoliaAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi percakapan Algolia AI berhasil direset!* Silakan ajukan topik baru.");
+          return ctx.reply(
+            "🧹 *Sesi percakapan Algolia AI berhasil direset!* Silakan ajukan topik baru."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi Algolia AI yang aktif di percakapan ini.");
       }
@@ -249,10 +283,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
         });
       }
       await ctx.react("💭");
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -264,27 +295,34 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
         }
       }
       const existingSession = app.db.algoliaAi[chatId];
-      const promptText = cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan gambar ini" : "Halo");
+      const promptText =
+        cleanPrompt || flags.prompt || (uploadedMediaUrl ? "Jelaskan gambar ini" : "Halo");
       const payload = {
         prompt: promptText,
         id: existingSession?.chat_id || undefined,
         messages: Array.isArray(existingSession?.messages) ? existingSession.messages : [],
         agent_id: flags.agent_id || undefined,
-        ...uploadedMediaUrl ? {
-          media: uploadedMediaUrl
-        } : flags.media ? {
-          media: flags.media
-        } : {}
+        ...(uploadedMediaUrl
+          ? {
+              media: uploadedMediaUrl
+            }
+          : flags.media
+            ? {
+                media: flags.media
+              }
+            : {})
       };
       const data = await requestAlgoliaAi(payload);
       const res = data?.result || {};
       const answerText = (res.response || "Tidak ada respon teks yang dihasilkan.").trim();
       const bodyText = answerText;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Jawaban",
-        copy_code: answerText
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Jawaban",
+          copy_code: answerText
+        }
+      ];
       if (Array.isArray(res.suggestions) && res.suggestions.length > 0) {
         buttons.push({
           name: "quick_reply",
@@ -301,20 +339,28 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
           quoted: quotedMsg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: uploadedMediaUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: uploadedMediaUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          text: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
       recordSession(chatId, sentMsgId, res.chat_id, res.messages);
@@ -322,7 +368,11 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
     } catch (error) {
       console.error("[Algolia AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.result?.error_message || error.response?.data?.error || error.message || "Gagal memproses permintaan ke Algolia Agent.";
+      const errMsg =
+        error.response?.data?.result?.error_message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Gagal memproses permintaan ke Algolia Agent.";
       ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
     }
   }

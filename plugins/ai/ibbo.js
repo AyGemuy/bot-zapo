@@ -1,18 +1,40 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ibbo`;
-const AVAILABLE_MODELS = ["nano-banana-lite", "nano-banana", "nano-banana-2", "nano-banana-pro", "gptimage2", "gptimage25-flare", "gptimage25-sunburst"];
-const AVAILABLE_ASPECT_RATIOS = ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "2:1", "1:2", "3:1", "1:3", "21:9", "9:21", "5:4", "4:5"];
+const AVAILABLE_MODELS = [
+  "nano-banana-lite",
+  "nano-banana",
+  "nano-banana-2",
+  "nano-banana-pro",
+  "gptimage2",
+  "gptimage25-flare",
+  "gptimage25-sunburst"
+];
+const AVAILABLE_ASPECT_RATIOS = [
+  "auto",
+  "1:1",
+  "3:2",
+  "2:3",
+  "4:3",
+  "3:4",
+  "16:9",
+  "9:16",
+  "2:1",
+  "1:2",
+  "3:1",
+  "1:3",
+  "21:9",
+  "9:21",
+  "5:4",
+  "4:5"
+];
 const AVAILABLE_RESOLUTIONS = ["1K", "2K", "4K"];
 const CONFIG = {
   TIMEOUT: 9e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
 function parseFlags(input = "") {
@@ -30,7 +52,10 @@ function parseFlags(input = "") {
     if (["bg", "background"].includes(key)) key = "background";
     if (["variant", "var", "v"].includes(key)) key = "variant";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       val = rawVal;
@@ -49,7 +74,8 @@ export default {
   description: "AI Image Generator & Editor menggunakan Ibbo AI (T2I & I2I).",
   category: "AI",
   limit: true,
-  example: "• Text-to-Image: ibbo futuristic cyberpunk car --model gptimage2 --ar 16:9 --res 2K\n• Image-to-Image: Reply gambar dengan caption ibbo turn into cyberpunk style",
+  example:
+    "• Text-to-Image: ibbo futuristic cyberpunk car --model gptimage2 --ar 16:9 --res 2K\n• Image-to-Image: Reply gambar dengan caption ibbo turn into cyberpunk style",
   execute: async (sock, ctx, msg) => {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
@@ -65,10 +91,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Ibbo AI Studio`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(text);
+      const { flags, cleanPrompt } = parseFlags(text);
       if (!cleanPrompt && !isMedia) {
         const guideText = `–  *I B B O  A I  S T U D I O*
 
@@ -82,7 +105,9 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
 │
 └  ◦  *Parameter Flag Tersedia* :
    ├ \`--model\` : ${AVAILABLE_MODELS.map(m => `\`${m}\``).join(", ")}
-   ├ \`--ar\` : ${AVAILABLE_ASPECT_RATIOS.slice(0, 8).map(r => `\`${r}\``).join(", ")}...
+   ├ \`--ar\` : ${AVAILABLE_ASPECT_RATIOS.slice(0, 8)
+     .map(r => `\`${r}\``)
+     .join(", ")}...
    ├ \`--res\` : ${AVAILABLE_RESOLUTIONS.map(res => `\`${res}\``).join(", ")}
    ├ \`--format\` : png / jpeg / webp
    └ \`--variant\` : flare / sunburst`;
@@ -93,17 +118,23 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
       await ctx.react("⏳");
       let selectedModel = "nano-banana-2";
       if (flags.model) {
-        const foundModel = AVAILABLE_MODELS.find(m => m.toLowerCase() === String(flags.model).toLowerCase());
+        const foundModel = AVAILABLE_MODELS.find(
+          m => m.toLowerCase() === String(flags.model).toLowerCase()
+        );
         if (foundModel) selectedModel = foundModel;
       }
       let selectedAR = "auto";
       if (flags.aspect_ratio) {
-        const foundAR = AVAILABLE_ASPECT_RATIOS.find(r => r.toLowerCase() === String(flags.aspect_ratio).toLowerCase());
+        const foundAR = AVAILABLE_ASPECT_RATIOS.find(
+          r => r.toLowerCase() === String(flags.aspect_ratio).toLowerCase()
+        );
         if (foundAR) selectedAR = foundAR;
       }
       let selectedRes = "1K";
       if (flags.resolution) {
-        const foundRes = AVAILABLE_RESOLUTIONS.find(res => res.toUpperCase() === String(flags.resolution).toUpperCase());
+        const foundRes = AVAILABLE_RESOLUTIONS.find(
+          res => res.toUpperCase() === String(flags.resolution).toUpperCase()
+        );
         if (foundRes) selectedRes = foundRes;
       }
       const body = {
@@ -125,13 +156,13 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
+          return ctx.reply(
+            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          );
         }
         body.image = uploadRes.url;
       }
-      const {
-        data
-      } = await axios.post(API_URL, body, {
+      const { data } = await axios.post(API_URL, body, {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": CONFIG.USER_AGENT
@@ -139,10 +170,13 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
         timeout: CONFIG.TIMEOUT
       });
       const resultData = data?.result;
-      const resultImage = resultData?.image_url || resultData?.r2_url || resultData?.image || resultData;
+      const resultImage =
+        resultData?.image_url || resultData?.r2_url || resultData?.image || resultData;
       if (!data?.status || !resultImage || typeof resultImage !== "string") {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil gambar."}`);
+        return ctx.reply(
+          `❌ Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil gambar."}`
+        );
       }
       const mode = body.image ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const taskId = resultData?.task_id || "-";
@@ -161,15 +195,18 @@ Proses render visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${body.prompt}”`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📋 Salin Prompt",
-        copy_code: body.prompt
-      }, {
-        name: "cta_copy",
-        display_text: "🔑 Salin Task ID",
-        copy_code: taskId
-      }];
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📋 Salin Prompt",
+          copy_code: body.prompt
+        },
+        {
+          name: "cta_copy",
+          display_text: "🔑 Salin Task ID",
+          copy_code: taskId
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, botFooter, buttons, {
           title: "– IBBO AI STUDIO –",
@@ -178,20 +215,28 @@ Proses render visual berhasil diselesaikan.
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: {
-            url: resultImage
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: resultImage
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[Ibbo Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.message || error.response?.data?.error || (typeof error.response?.data === "string" ? error.response.data : null) || error.message;
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
       ctx.reply(`❌ Terjadi kesalahan pada Ibbo AI: ${errMsg}`);
     }
   }

@@ -1,7 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "calllink",
   aliases: ["buattelpon", "callroom", "videocalllink", "voicelink"],
@@ -15,7 +13,12 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       if (typeof sock.createCallLink !== "function") {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Tidak didukung\n` + `└ ◦ *Info* : Instance socket bot belum mendukung fitur createCallLink.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Tidak didukung\n` +
+            `└ ◦ *Info* : Instance socket bot belum mendukung fitur createCallLink.\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const rawType = (ctx.args?.[0] || "").toLowerCase();
@@ -27,17 +30,29 @@ export default {
       }
       const callPath = isVideo ? "video" : "voice";
       const callUrl = `https://call.whatsapp.com/${callPath}/${token}`;
-      const bodyText = `– *C A L L  L I N K*\n\n` + `┌ ◦ *Type* : ${isVideo ? "Video Call" : "Voice Call"}\n` + `│ ◦ *Token* : ${token}\n` + `│ ◦ *Capacity* : Hingga 32 Peserta\n` + `└ ◦ *Link* : ${callUrl}\n\n` + `${footer}`;
-      const buttons = [{
-        name: "cta_url",
-        display_text: isVideo ? "Gabung Video Call" : "Gabung Panggilan Suara",
-        url: callUrl
-      }, {
-        name: "cta_copy",
-        display_text: "Salin Link Room",
-        copy_code: callUrl
-      }];
-      const bannerMedia = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+      const bodyText =
+        `– *C A L L  L I N K*\n\n` +
+        `┌ ◦ *Type* : ${isVideo ? "Video Call" : "Voice Call"}\n` +
+        `│ ◦ *Token* : ${token}\n` +
+        `│ ◦ *Capacity* : Hingga 32 Peserta\n` +
+        `└ ◦ *Link* : ${callUrl}\n\n` +
+        `${footer}`;
+      const buttons = [
+        {
+          name: "cta_url",
+          display_text: isVideo ? "Gabung Video Call" : "Gabung Panggilan Suara",
+          url: callUrl
+        },
+        {
+          name: "cta_copy",
+          display_text: "Salin Link Room",
+          copy_code: callUrl
+        }
+      ];
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
       const options = {
         image: bannerMedia,
         params: {
@@ -68,7 +83,12 @@ export default {
     } catch (e) {
       console.error("[CALLLINK ERROR]", e);
       await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${e.message}\n` + `└ ◦ *Command* : ${ctx.command || "calllink"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${e.message}\n` +
+          `└ ◦ *Command* : ${ctx.command || "calllink"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

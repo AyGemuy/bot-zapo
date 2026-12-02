@@ -1,8 +1,6 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/movieku`,
   TIMEOUT: 45e3,
@@ -23,7 +21,10 @@ function parseFlags(input = "") {
     if (["home", "h", "latest", "l", "hot"].includes(key)) key = "home";
     if (["page", "p", "pg"].includes(key)) key = "page";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -56,7 +57,9 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["movieku", "mku", "moviekufit", "nontonmovieku"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["movieku", "mku", "moviekufit", "nontonmovieku"].some(alias => firstWord.endsWith(alias))
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -65,10 +68,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Movieku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *M O V I E K U*
 
@@ -93,9 +93,7 @@ Layanan streaming & unduh film serta serial TV Subtitle Indonesia.
         if (cached) {
           item = cached;
         } else {
-          const {
-            data
-          } = await axios.get(CONFIG.API_URL, {
+          const { data } = await axios.get(CONFIG.API_URL, {
             params: {
               action: "detail",
               url: targetUrl
@@ -140,10 +138,12 @@ Layanan streaming & unduh film serta serial TV Subtitle Indonesia.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📥 PILIH SERVER UNDUHAN",
-              sections: [{
-                title: "⚡ LINK DOWNLOAD BATCH / EPISODE",
-                rows: downloadRows
-              }]
+              sections: [
+                {
+                  title: "⚡ LINK DOWNLOAD BATCH / EPISODE",
+                  rows: downloadRows
+                }
+              ]
             })
           });
         }
@@ -159,7 +159,7 @@ Layanan streaming & unduh film serta serial TV Subtitle Indonesia.
 └  ◦  *Pemeran* : ${stars}
 
 –  *S I N O P S I S*
-${item.synopsis ? item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + "..." : item.synopsis : "Tidak ada ringkasan sinopsis."}
+${item.synopsis ? (item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + "..." : item.synopsis) : "Tidak ada ringkasan sinopsis."}
 
 ${item.stream_embed ? "Gunakan tombol *Putar Video Player* untuk menonton streaming!" : ""}
 ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUHAN* untuk download." : ""}`;
@@ -170,22 +170,26 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: posterImage ? {
-              url: posterImage
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: posterImage
+                ? {
+                    url: posterImage
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (flags.home) {
-        const {
-          data
-        } = await axios.get(CONFIG.API_URL, {
+        const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "home"
           },
@@ -208,16 +212,20 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
           id: `${prefix}movieku -d ${item.url}`,
           description: `Tipe: ${item.type} | Kualitas: ${item.quality} | Tahun: ${item.year || "-"}`
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "🎬 DAFTAR FILM HANGAT",
-            sections: [{
-              title: "🔥 HOT & LATEST MOVIES",
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "🎬 DAFTAR FILM HANGAT",
+              sections: [
+                {
+                  title: "🔥 HOT & LATEST MOVIES",
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         const bodyText = `–  *M O V I E K U  H O T  U P D A T E S*
 
 Berikut daftar film dan serial terhangat yang baru dirilis di Movieku.
@@ -229,14 +237,20 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
             quoted: quotedMsg
           });
         } else {
-          await sock.sendMessage(ctx.id, {
-            image: topThumb ? {
-              url: topThumb
-            } : undefined,
-            caption: bodyText
-          }, {
-            quoted: quotedMsg
-          });
+          await sock.sendMessage(
+            ctx.id,
+            {
+              image: topThumb
+                ? {
+                    url: topThumb
+                  }
+                : undefined,
+              caption: bodyText
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
@@ -244,12 +258,12 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}movieku spiderman\``);
+        return ctx.reply(
+          `❌ Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}movieku spiderman\``
+        );
       }
       const page = Number(flags.page) || 1;
-      const {
-        data
-      } = await axios.get(CONFIG.API_URL, {
+      const { data } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
           query: querySearch,
@@ -267,16 +281,20 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
         id: `${prefix}movieku -d ${item.url}`,
         description: `Tipe: ${item.type} | Kualitas: ${item.quality} | Tahun: ${item.year || "-"}`
       }));
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "📂 PILIH HASIL PENCARIAN",
-          sections: [{
-            title: `🔎 Hasil: "${querySearch}" (Hal ${data.page || page}/${data.total_pages || 1})`,
-            rows: rows
-          }]
-        })
-      }];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "📂 PILIH HASIL PENCARIAN",
+            sections: [
+              {
+                title: `🔎 Hasil: "${querySearch}" (Hal ${data.page || page}/${data.total_pages || 1})`,
+                rows: rows
+              }
+            ]
+          })
+        }
+      ];
       if (data.has_prev) {
         buttons.push({
           name: "quick_reply",
@@ -311,14 +329,20 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: quotedMsg
         });
       } else {
-        await sock.sendMessage(ctx.id, {
-          image: topThumb ? {
-            url: topThumb
-          } : undefined,
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+        await sock.sendMessage(
+          ctx.id,
+          {
+            image: topThumb
+              ? {
+                  url: topThumb
+                }
+              : undefined,
+            caption: bodyText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
@@ -327,7 +351,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

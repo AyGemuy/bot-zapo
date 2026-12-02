@@ -1,35 +1,39 @@
 import { app } from "../../core/state.js";
 import db from "../../data/db.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 const activeTrials = new Map();
-const DEFAULT_CRIMES = [{
-  id: "read_doang",
-  title: "Sombong Akut (Read Doang)",
-  desc: "Cuma membaca tanpa membalas chat di grup"
-}, {
-  id: "wibu_akut",
-  title: "Wibu Meresahkan",
-  desc: "Spam waifu dan bahasa jepang berlebihan"
-}, {
-  id: "simp_parah",
-  title: "Simp Berlebihan",
-  desc: "Terlalu bucin dan memuja member lain secara agresif"
-}, {
-  id: "stiker_garing",
-  title: "Teror Stiker Garing",
-  desc: "Spam stiker basi saat jam diskusi serius"
-}, {
-  id: "ghosting_kas",
-  title: "Buron Uang Kas",
-  desc: "Pura-pura offline saat giliran bayar kas atau patungan"
-}, {
-  id: "curhat_malam",
-  title: "Curhat Tengah Malam",
-  desc: "Sering curhat galau jam 2 pagi merusak suasana"
-}];
+const DEFAULT_CRIMES = [
+  {
+    id: "read_doang",
+    title: "Sombong Akut (Read Doang)",
+    desc: "Cuma membaca tanpa membalas chat di grup"
+  },
+  {
+    id: "wibu_akut",
+    title: "Wibu Meresahkan",
+    desc: "Spam waifu dan bahasa jepang berlebihan"
+  },
+  {
+    id: "simp_parah",
+    title: "Simp Berlebihan",
+    desc: "Terlalu bucin dan memuja member lain secara agresif"
+  },
+  {
+    id: "stiker_garing",
+    title: "Teror Stiker Garing",
+    desc: "Spam stiker basi saat jam diskusi serius"
+  },
+  {
+    id: "ghosting_kas",
+    title: "Buron Uang Kas",
+    desc: "Pura-pura offline saat giliran bayar kas atau patungan"
+  },
+  {
+    id: "curhat_malam",
+    title: "Curhat Tengah Malam",
+    desc: "Sering curhat galau jam 2 pagi merusak suasana"
+  }
+];
 
 function initDB(jid = null) {
   if (!app.db) app.db = {};
@@ -57,13 +61,11 @@ function addExp(jid, amount) {
 export default {
   name: "sidang",
   aliases: ["adili", "tuntut", "mahkamah", "vonis", "batalinsidang"],
-  description: "Sidang Pengadilan Rakyat: Seret teman ke meja hijau & seluruh grup jadi jurinya! (Full DB & Interactive CTA)",
+  description:
+    "Sidang Pengadilan Rakyat: Seret teman ke meja hijau & seluruh grup jadi jurinya! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -71,16 +73,26 @@ export default {
       if (!chatId?.endsWith("@g.us") || !senderJid || isFromMe) return;
       if (!activeTrials.has(chatId)) return;
       const sidang = activeTrials.get(chatId);
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toLowerCase();
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
       if (!text) return;
       if (senderJid === sidang.defendant) {
-        if (Math.random() < .25 && typeof ctx?.react === "function") {
+        if (Math.random() < 0.25 && typeof ctx?.react === "function") {
           await ctx.react("🤐");
         }
       }
       if (text === "#bersalah" || text === "#bebas") {
         if (senderJid === sidang.defendant) {
-          return ctx.reply("❌ Terdakwa tidak memiliki hak suara dalam menentukan vonis perkaranya sendiri.");
+          return ctx.reply(
+            "❌ Terdakwa tidak memiliki hak suara dalam menentukan vonis perkaranya sendiri."
+          );
         }
         if (sidang.voters.has(senderJid)) {
           return ctx.reply("⚠️ Anda sudah menggunakan hak suara sebagai Dewan Juri.");
@@ -122,15 +134,20 @@ Kotak suara sementara dewan juri:
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       initDB(senderJid);
       const sendInteractive = async (body, footer, buttons, extra = {}) => {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
-          ...app.config?.utils?.contextInfo || {
+          ...(app.config?.utils?.contextInfo || {
             forwardingScore: 999,
             isForwarded: true
-          }
+          })
         };
         const options = {
           title: extra.title || `✦ ${botName} • Courtroom ✦`,
@@ -149,12 +166,16 @@ Kotak suara sementara dewan juri:
         if (typeof ctx.sendCta === "function") {
           return await ctx.sendCta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(chatId, {
-            text: `${body}\n\n_${footer}_`,
-            mentions: extra.mentions || []
-          }, {
-            quoted: quotedMsg
-          });
+          return await sock.sendMessage(
+            chatId,
+            {
+              text: `${body}\n\n_${footer}_`,
+              mentions: extra.mentions || []
+            },
+            {
+              quoted: quotedMsg
+            }
+          );
         }
       };
       if (command === "batalinsidang") {
@@ -163,9 +184,12 @@ Kotak suara sementara dewan juri:
         }
         const s = activeTrials.get(chatId);
         if (s.accuser !== senderJid) {
-          return ctx.reply(`❌ Hanya Jaksa Penuntut (@${s.accuser.split("@")[0]}) yang berhak mencabut tuntutan perkara.`, {
-            mentions: [s.accuser]
-          });
+          return ctx.reply(
+            `❌ Hanya Jaksa Penuntut (@${s.accuser.split("@")[0]}) yang berhak mencabut tuntutan perkara.`,
+            {
+              mentions: [s.accuser]
+            }
+          );
         }
         clearTimeout(s.timer);
         activeTrials.delete(chatId);
@@ -185,7 +209,9 @@ Tidak ada sidang yang sedang berlangsung saat ini.
         const sidang = activeTrials.get(chatId);
         const choice = (ctx.args?.[0] || "").toLowerCase();
         if (senderJid === sidang.defendant) {
-          return ctx.reply("❌ Terdakwa tidak memiliki hak suara dalam menentukan nasib perkaranya sendiri.");
+          return ctx.reply(
+            "❌ Terdakwa tidak memiliki hak suara dalam menentukan nasib perkaranya sendiri."
+          );
         }
         if (sidang.voters.has(senderJid)) {
           return ctx.reply("⚠️ Anda sudah menggunakan hak suara sebagai Dewan Juri.");
@@ -202,26 +228,35 @@ Format pemberian vonis:
         if (choice === "bersalah" || choice === "guilty") {
           sidang.guiltyVotes.push(senderJid);
           if (typeof ctx?.react === "function") await ctx.react("🔨");
-          return ctx.reply(`–  *V E R D I C T*
+          return ctx.reply(
+            `–  *V E R D I C T*
 
-@${senderNum} menetapkan vonis: *BERSALAH*.`, {
-            mentions: [senderJid]
-          });
+@${senderNum} menetapkan vonis: *BERSALAH*.`,
+            {
+              mentions: [senderJid]
+            }
+          );
         } else {
           sidang.innocentVotes.push(senderJid);
           if (typeof ctx?.react === "function") await ctx.react("🕊️");
-          return ctx.reply(`–  *V E R D I C T*
+          return ctx.reply(
+            `–  *V E R D I C T*
 
-@${senderNum} menetapkan vonis: *BEBAS TIDAK BERSALAH*.`, {
-            mentions: [senderJid]
-          });
+@${senderNum} menetapkan vonis: *BEBAS TIDAK BERSALAH*.`,
+            {
+              mentions: [senderJid]
+            }
+          );
         }
       }
       if (activeTrials.has(chatId)) {
         const active = activeTrials.get(chatId);
-        return ctx.reply(`⚠️ Masih ada sidang aktif terhadap @${active.defendant.split("@")[0]}.\nGunakan tombol voting yang tersedia.`, {
-          mentions: [active.defendant]
-        });
+        return ctx.reply(
+          `⚠️ Masih ada sidang aktif terhadap @${active.defendant.split("@")[0]}.\nGunakan tombol voting yang tersedia.`,
+          {
+            mentions: [active.defendant]
+          }
+        );
       }
       const target = mentioned[0];
       if (!target) {
@@ -234,21 +269,25 @@ Sidang pengadilan rakyat untuk mengadili perkara antar anggota grup secara demok
 └  ◦  *Example* : ${prefix}sidang @user Read doang sombong
 
 Pelajari pasal pelanggaran perkara melalui menu di bawah.`;
-        const crimeSections = [{
-          title: "📋 PASAL PELANGGARAN PERKARA",
-          rows: DEFAULT_CRIMES.map(c => ({
-            title: c.title,
-            id: `${prefix}sidang`,
-            description: c.desc.slice(0, 60)
-          }))
-        }];
-        const helpButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📜 LIHAT PASAL PELANGGARAN",
-            sections: crimeSections
-          })
-        }];
+        const crimeSections = [
+          {
+            title: "📋 PASAL PELANGGARAN PERKARA",
+            rows: DEFAULT_CRIMES.map(c => ({
+              title: c.title,
+              id: `${prefix}sidang`,
+              description: c.desc.slice(0, 60)
+            }))
+          }
+        ];
+        const helpButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📜 LIHAT PASAL PELANGGARAN",
+              sections: crimeSections
+            })
+          }
+        ];
         return await sendInteractive(helpBody, botFooter, helpButtons, {
           title: `✦ Panduan Pengadilan Rakyat ✦`,
           buttonTitle: "Lihat Pasal"
@@ -273,16 +312,20 @@ Pilih dakwaan melalui menu di bawah untuk membuka sidang.`;
           id: `${prefix}sidang @${targetNum} ${c.desc}`,
           description: c.desc.slice(0, 60)
         }));
-        const pickButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `⚖️ DAKWAAN UNTUK @${targetNum}`,
-            sections: [{
-              title: "PILIHAN DAKWAAN WARGA",
-              rows: crimeRows
-            }]
-          })
-        }];
+        const pickButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `⚖️ DAKWAAN UNTUK @${targetNum}`,
+              sections: [
+                {
+                  title: "PILIHAN DAKWAAN WARGA",
+                  rows: crimeRows
+                }
+              ]
+            })
+          }
+        ];
         return await sendInteractive(pickCrimeBody, botFooter, pickButtons, {
           mentions: [senderJid, target],
           title: `✦ Pilih Pasal Dakwaan ✦`,
@@ -367,25 +410,29 @@ Sidang pengadilan terbuka warga resmi dibuka.
 └  ◦  *Bebas* : Klik tombol / ketik #bebas
 
 Seluruh anggota grup berhak memberikan suara sebagai Dewan Juri.`;
-      const buttons = [{
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔨 Bersalah",
-          id: `${prefix}vonis bersalah`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🕊️ Tidak Bersalah",
-          id: `${prefix}vonis bebas`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🏳️ Cabut Perkara",
-          id: `${prefix}batalinsidang`
-        })
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔨 Bersalah",
+            id: `${prefix}vonis bersalah`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🕊️ Tidak Bersalah",
+            id: `${prefix}vonis bebas`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🏳️ Cabut Perkara",
+            id: `${prefix}batalinsidang`
+          })
+        }
+      ];
       return await sendInteractive(body, botFooter, buttons, {
         mentions: [senderJid, target],
         title: `✦ Sidang Pengadilan Terbuka ✦`

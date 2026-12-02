@@ -1,11 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  makeJid,
-  ensureUser
-} from "../../core/tools.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { makeJid, ensureUser } from "../../core/tools.js";
 import db from "../../data/db.js";
 export default {
   name: "addowner",
@@ -46,12 +41,16 @@ Silakan tentukan nomor target atau reply pesan pengguna yang ingin dijadikan own
 └  ◦  *Akses* : Owner Level Granted
 
 Nomor tersebut telah berhasil diberikan hak akses penuh sebagai owner bot.`;
-      await sock.sendMessage(ctx.id, {
-        text: successText,
-        mentions: [jid]
-      }, {
-        quoted: quotedMsg
-      });
+      await sock.sendMessage(
+        ctx.id,
+        {
+          text: successText,
+          mentions: [jid]
+        },
+        {
+          quoted: quotedMsg
+        }
+      );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");

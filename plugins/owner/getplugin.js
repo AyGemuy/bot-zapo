@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import fs from "fs";
 import path from "path";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -23,9 +21,11 @@ function getAllPluginFiles(dir, baseDir = dir) {
       results.push(relPath);
     }
   }
-  return results.sort((a, b) => a.localeCompare(b, "id", {
-    sensitivity: "base"
-  }));
+  return results.sort((a, b) =>
+    a.localeCompare(b, "id", {
+      sensitivity: "base"
+    })
+  );
 }
 
 function groupFilesByFolder(fileList = []) {
@@ -52,14 +52,18 @@ function normalizeInputPath(rawInput = "") {
 
 function parseFlags(input = "") {
   const flags = {};
-  const flagRegex = /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
+  const flagRegex =
+    /(?:^|\s)(?:--|-)([a-zA-Z0-9_]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?(?=\s|$)/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
     let key = match[1].toLowerCase();
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
@@ -72,7 +76,7 @@ function parseFlags(input = "") {
       textonly: ["t", "text"]
     };
     if (key === "p") {
-      if (typeof val === "number" || !isNaN(val) && val !== true) {
+      if (typeof val === "number" || (!isNaN(val) && val !== true)) {
         key = "page";
         val = Number(val);
       } else {
@@ -90,26 +94,48 @@ function parseFlags(input = "") {
     cleanPrompt: cleanPrompt
   };
 }
-async function sendPluginFile(sock, targetJid, fullPath, relPath, quotedMsg, botFooter, textOnly = false) {
+async function sendPluginFile(
+  sock,
+  targetJid,
+  fullPath,
+  relPath,
+  quotedMsg,
+  botFooter,
+  textOnly = false
+) {
   const fileContent = fs.readFileSync(fullPath, "utf8");
   const fileName = path.basename(fullPath);
   const fileSize = (Buffer.byteLength(fileContent, "utf8") / 1024).toFixed(2);
-  const captionText = `–  *G E T  P L U G I N*\n\n` + `┌  ◦  *File* : \`${fileName}\`\n` + `│  ◦  *Folder* : \`plugins/${path.dirname(relPath)}\`\n` + `│  ◦  *Path* : \`plugins/${relPath}\`\n` + `└  ◦  *Ukuran* : ${fileSize} KB\n\n` + `_${botFooter}_`;
+  const captionText =
+    `–  *G E T  P L U G I N*\n\n` +
+    `┌  ◦  *File* : \`${fileName}\`\n` +
+    `│  ◦  *Folder* : \`plugins/${path.dirname(relPath)}\`\n` +
+    `│  ◦  *Path* : \`plugins/${relPath}\`\n` +
+    `└  ◦  *Ukuran* : ${fileSize} KB\n\n` +
+    `_${botFooter}_`;
   if (textOnly) {
-    return await sock.sendMessage(targetJid, {
-      text: `${captionText}\n\n\`\`\`javascript\n${fileContent}\n\`\`\``
-    }, {
-      quoted: quotedMsg
-    });
+    return await sock.sendMessage(
+      targetJid,
+      {
+        text: `${captionText}\n\n\`\`\`javascript\n${fileContent}\n\`\`\``
+      },
+      {
+        quoted: quotedMsg
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    document: fs.readFileSync(fullPath),
-    mimetype: "application/javascript",
-    fileName: fileName,
-    caption: captionText
-  }, {
-    quoted: quotedMsg
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      document: fs.readFileSync(fullPath),
+      mimetype: "application/javascript",
+      fileName: fileName,
+      caption: captionText
+    },
+    {
+      quoted: quotedMsg
+    }
+  );
 }
 export default {
   name: "getplugin",
@@ -131,14 +157,15 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["getplugin", "gfp", "gp", "catplugin", "viewplugin", "readplugin"].some(a => firstWord.endsWith(a))) {
+        if (
+          ["getplugin", "gfp", "gp", "catplugin", "viewplugin", "readplugin"].some(a =>
+            firstWord.endsWith(a)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const allFiles = getAllPluginFiles(pluginsDir);
       let targetPathInput = flags.path || cleanPrompt || "";
       if (!targetPathInput || flags.list) {
@@ -182,13 +209,15 @@ Silakan pilih file plugin yang ingin diunduh (Hal ${page}/${totalPages}).
 └  ◦  *Halaman* : ${page} / ${totalPages}
 
 Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📂 Buka Daftar File",
-            sections: multiSections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📂 Buka Daftar File",
+              sections: multiSections
+            })
+          }
+        ];
         let baseCmd = `${prefix}getplugin`;
         if (page > 1) {
           buttons.push({
@@ -232,7 +261,15 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
       if (exactMatch) {
         const fullTargetPath = path.join(pluginsDir, exactMatch);
         await ctx.react("📥");
-        return await sendPluginFile(sock, targetJid, fullTargetPath, exactMatch, quotedMsg, botFooter, Boolean(flags.textonly));
+        return await sendPluginFile(
+          sock,
+          targetJid,
+          fullTargetPath,
+          exactMatch,
+          quotedMsg,
+          botFooter,
+          Boolean(flags.textonly)
+        );
       }
       const isSpecificPath = normalizedInput.includes("/");
       let matchedFiles = [];
@@ -240,7 +277,9 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
         const inputFilename = path.basename(normalizedInput).toLowerCase();
         matchedFiles = allFiles.filter(f => {
           const base = path.basename(f).toLowerCase();
-          return base === inputFilename || f.toLowerCase().includes(inputFilename.replace(".js", ""));
+          return (
+            base === inputFilename || f.toLowerCase().includes(inputFilename.replace(".js", ""))
+          );
         });
       }
       if (matchedFiles.length > 1) {
@@ -258,13 +297,15 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
 Ditemukan *${matchedFiles.length}* file yang cocok dengan kata kunci *"${targetPathInput}"*.
 
 Pilih file yang ingin Anda unduh di bawah ini:`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "📥 PILIH FILE TARGET",
-            sections: searchSections
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "📥 PILIH FILE TARGET",
+              sections: searchSections
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -288,7 +329,15 @@ Pilih file yang ingin Anda unduh di bawah ini:`;
         const targetFile = matchedFiles[0];
         const fullTargetPath = path.join(pluginsDir, targetFile);
         await ctx.react("📥");
-        return await sendPluginFile(sock, targetJid, fullTargetPath, targetFile, quotedMsg, botFooter, Boolean(flags.textonly));
+        return await sendPluginFile(
+          sock,
+          targetJid,
+          fullTargetPath,
+          targetFile,
+          quotedMsg,
+          botFooter,
+          Boolean(flags.textonly)
+        );
       }
       await ctx.react("❌");
       return ctx.reply(`❌ Plugin *"${targetPathInput}"* tidak ditemukan.`);

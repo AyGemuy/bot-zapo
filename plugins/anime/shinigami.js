@@ -34,7 +34,10 @@ function parseFlags(input = "") {
     if (["filter", "f"].includes(key)) key = "filter";
 
     if (rawVal !== undefined) {
-      if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -49,9 +52,15 @@ function parseFlags(input = "") {
 
   // Deteksi otomatis URL atau UUID Shinigami
   if (!flags.detail && !flags.read && !flags.pdf) {
-    const chUrlMatch = cleanPrompt.match(/https?:\/\/[^\s]*shinigami[^\s]*\/chapter\/([a-zA-Z0-9-]+)/i);
-    const mangaUrlMatch = cleanPrompt.match(/https?:\/\/[^\s]*shinigami[^\s]*\/series\/([a-zA-Z0-9-]+)/i);
-    const uuidMatch = cleanPrompt.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    const chUrlMatch = cleanPrompt.match(
+      /https?:\/\/[^\s]*shinigami[^\s]*\/chapter\/([a-zA-Z0-9-]+)/i
+    );
+    const mangaUrlMatch = cleanPrompt.match(
+      /https?:\/\/[^\s]*shinigami[^\s]*\/series\/([a-zA-Z0-9-]+)/i
+    );
+    const uuidMatch = cleanPrompt.match(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
 
     if (chUrlMatch) {
       flags.read = chUrlMatch[1];
@@ -79,7 +88,7 @@ export default {
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["shinigami", "shngm", "shini"].some((alias) => firstWord.endsWith(alias))) {
+        if (["shinigami", "shngm", "shini"].some(alias => firstWord.endsWith(alias))) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
@@ -124,17 +133,26 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
       // ACTION: DOWNLOAD PDF (--pdf) (POST BODY)
       // ==========================================
       if (flags.pdf || (flags.read && flags.pdf)) {
-        let chapterId = typeof flags.pdf === "string" ? flags.pdf.trim() : flags.read ? String(flags.read).trim() : cleanPrompt;
+        let chapterId =
+          typeof flags.pdf === "string"
+            ? flags.pdf.trim()
+            : flags.read
+              ? String(flags.read).trim()
+              : cleanPrompt;
 
         const urlMatch = chapterId.match(/chapter\/([a-zA-Z0-9-]+)/i);
         if (urlMatch) chapterId = urlMatch[1];
 
         if (!chapterId) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Masukkan Chapter ID atau link chapter yang ingin diunduh ke PDF!\nContoh: \`${prefix}shinigami --pdf <chapter_id>\``);
+          return ctx.reply(
+            `❌ Masukkan Chapter ID atau link chapter yang ingin diunduh ke PDF!\nContoh: \`${prefix}shinigami --pdf <chapter_id>\``
+          );
         }
 
-        await ctx.reply("📄 *Sedang memproses gambar & mengonversi chapter ke PDF...*\nProses ini membutuhkan waktu beberapa saat tergantung jumlah halaman.");
+        await ctx.reply(
+          "📄 *Sedang memproses gambar & mengonversi chapter ke PDF...*\nProses ini membutuhkan waktu beberapa saat tergantung jumlah halaman."
+        );
 
         // 1. Ambil daftar gambar chapter via POST
         const { data: readData } = await axios.post(
@@ -181,7 +199,10 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
           return ctx.reply("❌ Gagal membuat berkas PDF dari server converter.");
         }
 
-        const cleanTitle = mangaTitle.replace(/[^a-zA-Z0-9_\-\s]/g, "").trim().replace(/\s+/g, "_");
+        const cleanTitle = mangaTitle
+          .replace(/[^a-zA-Z0-9_\-\s]/g, "")
+          .trim()
+          .replace(/\s+/g, "_");
         const fileName = `${cleanTitle}_Ch_${chapterNumber}.pdf`;
 
         // 3. Kirim berkas PDF sebagai Document
@@ -227,7 +248,9 @@ _Chapter berhasil dikonversi ke format PDF._`
         const res = data?.result?.data || data?.result;
         if (!data?.status || !res || typeof res === "string") {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat chapter komik. Chapter ID tidak ditemukan atau invalid.");
+          return ctx.reply(
+            "❌ Gagal memuat chapter komik. Chapter ID tidak ditemukan atau invalid."
+          );
         }
 
         const chapterData = res.chapter || {};
@@ -345,14 +368,19 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
           }
         );
 
-        const chapterList = Array.isArray(chData?.result?.data) ? chData.result.data : Array.isArray(chData?.result) ? chData.result : [];
-        const totalChapters = chData?.result?.meta?.total || mangaDetail.total_chapters || chapterList.length;
+        const chapterList = Array.isArray(chData?.result?.data)
+          ? chData.result.data
+          : Array.isArray(chData?.result)
+            ? chData.result
+            : [];
+        const totalChapters =
+          chData?.result?.meta?.total || mangaDetail.total_chapters || chapterList.length;
         const totalPages = Math.ceil(totalChapters / CONFIG.CHAPTERS_PER_PAGE) || 1;
 
         const buttons = [];
 
         if (chapterList.length > 0) {
-          const rows = chapterList.map((ch) => {
+          const rows = chapterList.map(ch => {
             const chNum = ch.chapter_number || ch.number || "-";
             const chId = ch.chapter_id || ch.id;
             return {
@@ -407,10 +435,11 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
         }
 
         const genres = Array.isArray(mangaDetail.genres)
-          ? mangaDetail.genres.map((g) => (typeof g === "object" ? g.name || g.title : g)).join(", ")
+          ? mangaDetail.genres.map(g => (typeof g === "object" ? g.name || g.title : g)).join(", ")
           : "-";
 
-        const synopsis = mangaDetail.synopsis || mangaDetail.description || "Tidak ada deskripsi cerita.";
+        const synopsis =
+          mangaDetail.synopsis || mangaDetail.description || "Tidak ada deskripsi cerita.";
         const cleanSynopsis = synopsis.length > 350 ? synopsis.slice(0, 350) + "..." : synopsis;
 
         const bodyText = `–  *S H I N I G A M I  D E T A I L*
@@ -429,7 +458,8 @@ ${cleanSynopsis}
 
 Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengunduh PDF!`;
 
-        const posterImage = mangaDetail.cover || mangaDetail.cover_image || mangaDetail.poster || null;
+        const posterImage =
+          mangaDetail.cover || mangaDetail.cover_image || mangaDetail.poster || null;
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, botFooter, buttons, {
             image: posterImage,
@@ -471,7 +501,11 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
           }
         );
 
-        const list = Array.isArray(data?.result?.data) ? data.result.data : Array.isArray(data?.result) ? data.result : [];
+        const list = Array.isArray(data?.result?.data)
+          ? data.result.data
+          : Array.isArray(data?.result)
+            ? data.result
+            : [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Tidak ada data komik populer saat ini.");
@@ -561,7 +595,11 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
           }
         );
 
-        const list = Array.isArray(data?.result?.data) ? data.result.data : Array.isArray(data?.result) ? data.result : [];
+        const list = Array.isArray(data?.result?.data)
+          ? data.result.data
+          : Array.isArray(data?.result)
+            ? data.result
+            : [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.reply("❌ Tidak ada update komik terbaru.");
@@ -636,7 +674,9 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}shinigami solo leveling\``);
+        return ctx.reply(
+          `❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}shinigami solo leveling\``
+        );
       }
 
       const page = Number(flags.page) || 1;
@@ -654,7 +694,11 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
         }
       );
 
-      const searchList = Array.isArray(data?.result?.data) ? data.result.data : Array.isArray(data?.result) ? data.result : [];
+      const searchList = Array.isArray(data?.result?.data)
+        ? data.result.data
+        : Array.isArray(data?.result)
+          ? data.result
+          : [];
 
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
@@ -733,7 +777,10 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & daf
       let errMsg = error.message;
       if (error.response?.data) {
         try {
-          const parsed = typeof error.response.data === "string" ? JSON.parse(error.response.data) : error.response.data;
+          const parsed =
+            typeof error.response.data === "string"
+              ? JSON.parse(error.response.data)
+              : error.response.data;
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }

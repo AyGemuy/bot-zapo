@@ -10,7 +10,8 @@ const CONFIG = {
   DEFAULT_SPEAKER: "Adam",
   DEFAULT_TTS_TYPE: "kokoro",
   TIMEOUT: 120000,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 6
 };
 
@@ -44,7 +45,8 @@ function saveDB() {
 function parseFlags(rawStr = "") {
   try {
     const flags = {};
-    const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
+    const flagRegex =
+      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
     let match;
 
     while ((match = flagRegex.exec(rawStr)) !== null) {
@@ -62,7 +64,10 @@ function parseFlags(rawStr = "") {
       if (["set", "setvoice"].includes(key)) key = "setvoice";
 
       if (rawVal !== undefined) {
-        if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
+        if (
+          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+          (rawVal.startsWith("'") && rawVal.endsWith("'"))
+        ) {
           rawVal = rawVal.slice(1, -1);
         }
         if (rawVal === "true") val = true;
@@ -73,7 +78,9 @@ function parseFlags(rawStr = "") {
       flags[key] = val;
     }
 
-    const cleanText = rawStr.replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "").trim();
+    const cleanText = rawStr
+      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
+      .trim();
     return { flags, cleanText };
   } catch (err) {
     console.error("[TTSv64 parseFlags Error]:", err?.message || err);
@@ -83,19 +90,25 @@ function parseFlags(rawStr = "") {
 
 async function requestNaturalVoiceAPI(action, payload = {}) {
   try {
-    const { data } = await axios.post(CONFIG.API_URL, {
-      action: action,
-      ...payload
-    }, {
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": CONFIG.USER_AGENT
+    const { data } = await axios.post(
+      CONFIG.API_URL,
+      {
+        action: action,
+        ...payload
       },
-      timeout: CONFIG.TIMEOUT
-    });
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": CONFIG.USER_AGENT
+        },
+        timeout: CONFIG.TIMEOUT
+      }
+    );
 
     if (!data?.status) {
-      throw new Error(data?.error || data?.result?.error || "Gagal memproses suara dari server Natural Voice.");
+      throw new Error(
+        data?.error || data?.result?.error || "Gagal memproses suara dari server Natural Voice."
+      );
     }
     return data;
   } catch (err) {
@@ -113,11 +126,15 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
       } catch (_) {}
     }
 
-    await sock.sendMessage(targetJid, {
-      audio: { url: audioUrl },
-      mimetype: "audio/mp4",
-      ptt: true
-    }, { quoted: quotedMsg });
+    await sock.sendMessage(
+      targetJid,
+      {
+        audio: { url: audioUrl },
+        mimetype: "audio/mp4",
+        ptt: true
+      },
+      { quoted: quotedMsg }
+    );
   } catch (err) {
     console.error("[TTSv64 sendAudioResponse Error]:", err?.message || err);
     throw err;
@@ -127,10 +144,12 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
 export default {
   name: "ttsv64",
   aliases: ["naturalvoice", "voxlab", "voice64", "tts64"],
-  description: "AI Text-to-Speech Natural Voice v64 (Famous Celebs, English, Bahasa Jawa & Multilingual)",
+  description:
+    "AI Text-to-Speech Natural Voice v64 (Famous Celebs, English, Bahasa Jawa & Multilingual)",
   category: "AI",
   limit: true,
-  example: "ttsv64 Hello I am Elon Musk --speaker \"Elon Musk\" atau ttsv64 Sugeng enjang --speaker \"Agus\"",
+  example:
+    'ttsv64 Hello I am Elon Musk --speaker "Elon Musk" atau ttsv64 Sugeng enjang --speaker "Agus"',
 
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
@@ -138,7 +157,8 @@ export default {
     const botFooter = `${botName} • VoxLab Engine v64`;
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
-    const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+    const senderId =
+      ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
 
     try {
       initDB(senderId, ctx.pushName);
@@ -155,11 +175,13 @@ export default {
           delete app.db.naturalvoice[senderId];
           saveDB();
         }
-        return ctx.reply(`– *N A T U R A L  V O I C E  v 6 4*\n\n` +
-          `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
-          `│ ◦ *Default Speaker* : ${CONFIG.DEFAULT_SPEAKER}\n` +
-          `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv64 --list\` untuk melihat ratusan tokoh suara.\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *N A T U R A L  V O I C E  v 6 4*\n\n` +
+            `┌ ◦ *Status* : Sesi pengguna berhasil direset.\n` +
+            `│ ◦ *Default Speaker* : ${CONFIG.DEFAULT_SPEAKER}\n` +
+            `└ ◦ *Pencarian* : Ketik \`${prefix}ttsv64 --list\` untuk melihat ratusan tokoh suara.\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 2. Info Status Suara Aktif
@@ -167,19 +189,26 @@ export default {
         const activeSpeaker = userSession.speaker || CONFIG.DEFAULT_SPEAKER;
         const activeType = userSession.tts_type || CONFIG.DEFAULT_TTS_TYPE;
 
-        return ctx.reply(`– *N A T U R A L  V O I C E  I N F O*\n\n` +
-          `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
-          `│ ◦ *Speaker Aktif* : ${activeSpeaker}\n` +
-          `│ ◦ *Engine Type* : ${activeType.toUpperCase()}\n` +
-          `└ ◦ *Sesi Auth* : ${userSession.state ? "Tersimpan ✅" : "Otomatis"}\n\n` +
-          `_Ketik \`${prefix}ttsv64 <teks>\` untuk mulai berbicara._\n\n` +
-          `${botFooter}`, { mentions: [senderId] });
+        return ctx.reply(
+          `– *N A T U R A L  V O I C E  I N F O*\n\n` +
+            `┌ ◦ *Pengguna* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Speaker Aktif* : ${activeSpeaker}\n` +
+            `│ ◦ *Engine Type* : ${activeType.toUpperCase()}\n` +
+            `└ ◦ *Sesi Auth* : ${userSession.state ? "Tersimpan ✅" : "Otomatis"}\n\n` +
+            `_Ketik \`${prefix}ttsv64 <teks>\` untuk mulai berbicara._\n\n` +
+            `${botFooter}`,
+          { mentions: [senderId] }
+        );
       }
 
       // 3. Simpan Speaker Default Pengguna
       if (flags.setvoice) {
         const speakerName = String(flags.setvoice).trim();
-        const ttsType = flags.type || (speakerName.toLowerCase().includes("agus") || speakerName.toLowerCase().includes("budi") ? "mimic" : "kokoro");
+        const ttsType =
+          flags.type ||
+          (speakerName.toLowerCase().includes("agus") || speakerName.toLowerCase().includes("budi")
+            ? "mimic"
+            : "kokoro");
         const mimicId = flags.mimic || "";
 
         userSession.speaker = speakerName;
@@ -190,18 +219,31 @@ export default {
         saveDB();
 
         await ctx.react("✅");
-        return ctx.reply(`– *P R E S E T  S U A R A*\n\n` +
-          `┌ ◦ *Karakter* : ${speakerName}\n` +
-          `│ ◦ *Engine* : ${ttsType.toUpperCase()}\n` +
-          `└ ◦ *Status* : Tersimpan sebagai suara aktif Anda.\n\n` +
-          `_Ketik \`${prefix}ttsv64 <teks>\` untuk berbicara dengan suara ini._\n\n` +
-          `${botFooter}`);
+        return ctx.reply(
+          `– *P R E S E T  S U A R A*\n\n` +
+            `┌ ◦ *Karakter* : ${speakerName}\n` +
+            `│ ◦ *Engine* : ${ttsType.toUpperCase()}\n` +
+            `└ ◦ *Status* : Tersimpan sebagai suara aktif Anda.\n\n` +
+            `_Ketik \`${prefix}ttsv64 <teks>\` untuk berbicara dengan suara ini._\n\n` +
+            `${botFooter}`
+        );
       }
 
       // 4. Daftar & Pencarian Suara (Search & List)
-      if (flags.list || flags.search || rawText.startsWith("--list") || rawText.startsWith("--search") || flags.page) {
+      if (
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        rawText.startsWith("--search") ||
+        flags.page
+      ) {
         await ctx.react("🔍");
-        const searchQuery = typeof flags.search === "string" ? flags.search : (typeof flags.list === "string" ? flags.list : cleanText);
+        const searchQuery =
+          typeof flags.search === "string"
+            ? flags.search
+            : typeof flags.list === "string"
+              ? flags.list
+              : cleanText;
 
         const voiceData = await requestNaturalVoiceAPI("voice_list", {
           state: userSession.state || undefined,
@@ -220,12 +262,17 @@ export default {
         const voices = voiceData?.result?.voices || [];
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "semua"}".`);
+          return ctx.reply(
+            `❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "semua"}".`
+          );
         }
 
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(voices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = voices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = voices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
 
         const rows = pageItems.map((v, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
@@ -241,16 +288,20 @@ export default {
           };
         });
 
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH KARAKTER SUARA (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR MODEL TOKOH (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH KARAKTER SUARA (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR MODEL TOKOH (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
 
         const baseCmd = `${prefix}ttsv64 ${searchQuery && searchQuery !== "true" ? `--search "${searchQuery}"` : "--list"}`;
         if (page > 1) {
@@ -272,7 +323,8 @@ export default {
           });
         }
 
-        const bodyList = `– *N A T U R A L  V O I C E  L I B R A R Y*\n\n` +
+        const bodyList =
+          `– *N A T U R A L  V O I C E  L I B R A R Y*\n\n` +
           `┌ ◦ *Total Model* : ${voices.length} Tokoh Suara\n` +
           `│ ◦ *Halaman* : ${page} dari ${totalPages}\n` +
           (searchQuery && searchQuery !== "true" ? `│ ◦ *Pencarian* : "${searchQuery}"\n` : "") +
@@ -308,7 +360,9 @@ export default {
       if (flags.clone || (audioBuffer && cleanText)) {
         const textToClone = cleanText || flags.text;
         if (!textToClone) {
-          return ctx.reply(`❌ Masukkan teks yang ingin diucapkan!\nContoh: Balas VN/Audio dengan \`${prefix}ttsv64 Halo dunia --clone\``);
+          return ctx.reply(
+            `❌ Masukkan teks yang ingin diucapkan!\nContoh: Balas VN/Audio dengan \`${prefix}ttsv64 Halo dunia --clone\``
+          );
         }
 
         let audioUrl = flags.audio || null;
@@ -318,7 +372,9 @@ export default {
         }
 
         if (!audioUrl) {
-          return ctx.reply(`❌ Harap lampirkan atau balas pesan suara (VN) sebagai sampel kloning suara.`);
+          return ctx.reply(
+            `❌ Harap lampirkan atau balas pesan suara (VN) sebagai sampel kloning suara.`
+          );
         }
 
         await ctx.react("🎙️");
@@ -351,7 +407,8 @@ export default {
       if (!textToSpeak) {
         const activeSpeaker = userSession.speaker || CONFIG.DEFAULT_SPEAKER;
 
-        const guideText = `– *N A T U R A L  V O I C E  v 6 4*\n\n` +
+        const guideText =
+          `– *N A T U R A L  V O I C E  v 6 4*\n\n` +
           `┌ ◦ *Suara Aktif* : ${activeSpeaker}\n` +
           `└ ◦ *Engine* : Multi-Engine (Kokoro & Mimic)\n\n` +
           `– *P E R I N T A H  U T A M A*\n\n` +
@@ -375,12 +432,15 @@ export default {
       await ctx.react("⏳");
 
       const speakerToUse = flags.speaker || userSession.speaker || CONFIG.DEFAULT_SPEAKER;
-      const typeToUse = flags.type || userSession.tts_type || (
-        speakerToUse.toLowerCase().includes("agus") ||
+      const typeToUse =
+        flags.type ||
+        userSession.tts_type ||
+        (speakerToUse.toLowerCase().includes("agus") ||
         speakerToUse.toLowerCase().includes("budi") ||
         speakerToUse.toLowerCase().includes("joko") ||
-        speakerToUse.toLowerCase().includes("mentari") ? "mimic" : CONFIG.DEFAULT_TTS_TYPE
-      );
+        speakerToUse.toLowerCase().includes("mentari")
+          ? "mimic"
+          : CONFIG.DEFAULT_TTS_TYPE);
       const mimicToUse = flags.mimic || userSession.mimic_speaker || "";
 
       const ttsData = await requestNaturalVoiceAPI("create", {
@@ -402,7 +462,6 @@ export default {
 
       await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
       await ctx.react("🎙️");
-
     } catch (error) {
       console.error("[TTSv64 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");

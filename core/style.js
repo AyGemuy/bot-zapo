@@ -5,7 +5,8 @@ const als = new AsyncLocalStorage();
 /** Jalankan fn dengan konteks gaya (kategori perintah) agar tema/font per-kategori bisa dipilih saat teks keluar. */
 export const runWithStyle = (store, fn) => als.run(store, fn);
 export const currentStyle = () => als.getStore() || {};
-const range = (start, n = 26) => Array.from({ length: n }, (_, i) => String.fromCodePoint(start + i));
+const range = (start, n = 26) =>
+  Array.from({ length: n }, (_, i) => String.fromCodePoint(start + i));
 const mapFrom = (up, lo, dg) => {
   const m = new Map();
   [...up].forEach((c, i) => m.set(String.fromCharCode(65 + i), c));
@@ -17,33 +18,79 @@ const fromBase = (U, L, D) => mapFrom(range(U), range(L), D ? range(D, 10) : nul
 const SMALLCAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 export const FONTS = {
   normal: { name: "Normal", map: null },
-  bold: { name: "𝐁𝐨𝐥𝐝 Serif", map: fromBase(0x1D400, 0x1D41A, 0x1D7CE) },
-  italic: { name: "𝐼𝑡𝑎𝑙𝑖𝑐 Serif", map: (() => { const m = fromBase(0x1D434, 0x1D44E); m.set("h", "ℎ"); return m; })() },
-  bolditalic: { name: "𝑩𝒐𝒍𝒅 𝑰𝒕𝒂𝒍𝒊𝒄", map: fromBase(0x1D468, 0x1D482) },
-  sans: { name: "𝖲𝖺𝗇𝗌", map: fromBase(0x1D5A0, 0x1D5BA, 0x1D7E2) },
-  sansbold: { name: "𝗦𝗮𝗻𝘀 𝗕𝗼𝗹𝗱", map: fromBase(0x1D5D4, 0x1D5EE, 0x1D7EC) },
-  sansitalic: { name: "𝘚𝘢𝘯𝘴 𝘐𝘵𝘢𝘭𝘪𝘤", map: fromBase(0x1D608, 0x1D622) },
-  mono: { name: "𝙼𝚘𝚗𝚘", map: fromBase(0x1D670, 0x1D68A, 0x1D7F6) },
-  script: { name: "𝓢𝓬𝓻𝓲𝓹𝓽", map: fromBase(0x1D4D0, 0x1D4EA) },
-  gothic: { name: "𝕲𝖔𝖙𝖍𝖎𝖈", map: fromBase(0x1D56C, 0x1D586) },
-  double: { name: "𝕕𝕠𝕦𝕓𝕝𝕖", map: fromBase(0x1D538, 0x1D552, 0x1D7D8) },
-  smallcaps: { name: "ꜱᴍᴀʟʟ ᴄᴀᴘꜱ", map: (() => { const m = new Map(); [...SMALLCAPS].forEach((c, i) => { m.set(String.fromCharCode(97 + i), c); m.set(String.fromCharCode(65 + i), c); }); return m; })() },
-  fullwidth: { name: "ＦｕｌｌＷｉｄｔｈ", map: (() => { const m = new Map(); for (let i = 33; i < 127; i++) m.set(String.fromCharCode(i), String.fromCharCode(i + 0xFEE0)); return m; })() },
-  bubble: { name: "ⓑⓤⓑⓑⓛⓔ", map: (() => { const m = new Map(); for (let i = 0; i < 26; i++) { m.set(String.fromCharCode(65 + i), String.fromCodePoint(0x24B6 + i)); m.set(String.fromCharCode(97 + i), String.fromCodePoint(0x24D0 + i)); } return m; })() }
+  bold: { name: "𝐁𝐨𝐥𝐝 Serif", map: fromBase(0x1d400, 0x1d41a, 0x1d7ce) },
+  italic: {
+    name: "𝐼𝑡𝑎𝑙𝑖𝑐 Serif",
+    map: (() => {
+      const m = fromBase(0x1d434, 0x1d44e);
+      m.set("h", "ℎ");
+      return m;
+    })()
+  },
+  bolditalic: { name: "𝑩𝒐𝒍𝒅 𝑰𝒕𝒂𝒍𝒊𝒄", map: fromBase(0x1d468, 0x1d482) },
+  sans: { name: "𝖲𝖺𝗇𝗌", map: fromBase(0x1d5a0, 0x1d5ba, 0x1d7e2) },
+  sansbold: { name: "𝗦𝗮𝗻𝘀 𝗕𝗼𝗹𝗱", map: fromBase(0x1d5d4, 0x1d5ee, 0x1d7ec) },
+  sansitalic: { name: "𝘚𝘢𝘯𝘴 𝘐𝘵𝘢𝘭𝘪𝘤", map: fromBase(0x1d608, 0x1d622) },
+  mono: { name: "𝙼𝚘𝚗𝚘", map: fromBase(0x1d670, 0x1d68a, 0x1d7f6) },
+  script: { name: "𝓢𝓬𝓻𝓲𝓹𝓽", map: fromBase(0x1d4d0, 0x1d4ea) },
+  gothic: { name: "𝕲𝖔𝖙𝖍𝖎𝖈", map: fromBase(0x1d56c, 0x1d586) },
+  double: { name: "𝕕𝕠𝕦𝕓𝕝𝕖", map: fromBase(0x1d538, 0x1d552, 0x1d7d8) },
+  smallcaps: {
+    name: "ꜱᴍᴀʟʟ ᴄᴀᴘꜱ",
+    map: (() => {
+      const m = new Map();
+      [...SMALLCAPS].forEach((c, i) => {
+        m.set(String.fromCharCode(97 + i), c);
+        m.set(String.fromCharCode(65 + i), c);
+      });
+      return m;
+    })()
+  },
+  fullwidth: {
+    name: "ＦｕｌｌＷｉｄｔｈ",
+    map: (() => {
+      const m = new Map();
+      for (let i = 33; i < 127; i++) m.set(String.fromCharCode(i), String.fromCharCode(i + 0xfee0));
+      return m;
+    })()
+  },
+  bubble: {
+    name: "ⓑⓤⓑⓑⓛⓔ",
+    map: (() => {
+      const m = new Map();
+      for (let i = 0; i < 26; i++) {
+        m.set(String.fromCharCode(65 + i), String.fromCodePoint(0x24b6 + i));
+        m.set(String.fromCharCode(97 + i), String.fromCodePoint(0x24d0 + i));
+      }
+      return m;
+    })()
+  }
 };
 export const FONT_IDS = Object.keys(FONTS);
 // Teks yang TIDAK boleh diubah: blok kode, URL, mention, perintah (.menu), placeholder, nomor/ID panjang, format JID.
-const PROTECT = /```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+|\S+@(?:s\.whatsapp\.net|g\.us|lid)\b|@\d+|[.!#/][a-zA-Z]\w*|\{\w+\}|\b[\w.-]+\.(?:jpe?g|png|webp|mp[34]|pdf|zip|js|json|txt)\b|\w*\d{6,}\w*/g;
+const PROTECT =
+  /```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+|\S+@(?:s\.whatsapp\.net|g\.us|lid)\b|@\d+|[.!#/][a-zA-Z]\w*|\{\w+\}|\b[\w.-]+\.(?:jpe?g|png|webp|mp[34]|pdf|zip|js|json|txt)\b|\w*\d{6,}\w*/g;
 export function applyFont(text, fontId) {
   const f = FONTS[fontId]?.map;
   if (!f || !text) return text;
   const conv = s => [...s].map(c => f.get(c) ?? c).join("");
-  let out = "", last = 0, m;
+  let out = "",
+    last = 0,
+    m;
   PROTECT.lastIndex = 0;
-  while ((m = PROTECT.exec(text))) { out += conv(text.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+  while ((m = PROTECT.exec(text))) {
+    out += conv(text.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
   return out + conv(text.slice(last));
 }
-const unspace = s => /^(\S )+\S?(  (\S )+\S?)*$/.test(s) ? s.split("  ").map(w => w.replace(/ /g, "")).join(" ") : s;
+const unspace = s =>
+  /^(\S )+\S?(  (\S )+\S?)*$/.test(s)
+    ? s
+        .split("  ")
+        .map(w => w.replace(/ /g, ""))
+        .join(" ")
+    : s;
 /** Ubah pola bawaan plugin ("–  *J U D U L*", "┌  ◦  ", "│  ◦  ", "└  ◦  ") menjadi gaya tema. */
 export function applyTheme(text, th) {
   if (!th || th.id === "classic" || !text) return text;
@@ -51,7 +98,9 @@ export function applyTheme(text, th) {
   const bul = th.bullet ? `${th.bullet}  ` : "";
   return String(text)
     .replace(/^(\s*)–  \*([^*\n]+)\*/gm, (_, sp, t) => {
-      const plain = unspace(t.trim()).toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+      const plain = unspace(t.trim())
+        .toLowerCase()
+        .replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
       const body = th.titleStyle === "spaced" ? t : th.titleStyle === "bold" ? `*${plain}*` : plain;
       return `${sp}${th.dash ? th.dash + "  " : ""}${th.titleStyle === "spaced" ? `*${body}*` : body}`;
     })

@@ -1,12 +1,7 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import db from "../../data/db.js";
-import {
-  decodeJid,
-  extractNum
-} from "../../core/serialize.js";
+import { decodeJid, extractNum } from "../../core/serialize.js";
 const SIMULATE_EVENTS = {
   welcome: {
     name: "Simulasi Welcome (Member Masuk)",
@@ -160,16 +155,20 @@ Silakan klik tombol di bawah untuk memilih simulasi yang ingin dijalankan.`;
           id: `${prefix}simulate ${k}`,
           description: item.desc.slice(0, 60)
         }));
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: "⚡ PILIH SIMULASI EVENT",
-            sections: [{
-              title: "DAFTAR SIMULASI EVENT GRUP",
-              rows: actionRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: "⚡ PILIH SIMULASI EVENT",
+              sections: [
+                {
+                  title: "DAFTAR SIMULASI EVENT GRUP",
+                  rows: actionRows
+                }
+              ]
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -219,7 +218,7 @@ Jenis simulasi event \`${subCmd}\` tidak dikenali.
       }
       if (typeof ctx.react === "function") await ctx.react("🚀");
       if (targetEvent.type === "participant") {
-        const lockKey = `ptcp_${chatId}_${targetEvent.action}_${[ targetUser ].sort().join("_")}`;
+        const lockKey = `ptcp_${chatId}_${targetEvent.action}_${[targetUser].sort().join("_")}`;
         if (app.runtime.eventLocks) app.runtime.eventLocks.delete(lockKey);
         sock.ev.emit("group-participants.update", {
           id: chatId,
@@ -234,12 +233,16 @@ Jenis simulasi event \`${subCmd}\` tidak dikenali.
 └  ◦  *Target* : @${extractNum(targetUser)}${warningNote}
 
 Event simulasi berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(ctx.id, {
-          text: successText,
-          mentions: [targetUser]
-        }, {
-          quoted: quotedMsg
-        });
+        return sock.sendMessage(
+          ctx.id,
+          {
+            text: successText,
+            mentions: [targetUser]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (targetEvent.type === "group") {
         const customText = args.slice(1).join(" ").trim();
@@ -262,11 +265,15 @@ Event simulasi berhasil ditembakkan ke sistem bot.`;
 └  ◦  *Status* : Dispatched Payload${warningNote}
 
 Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(ctx.id, {
-          text: successText
-        }, {
-          quoted: quotedMsg
-        });
+        return sock.sendMessage(
+          ctx.id,
+          {
+            text: successText
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (targetEvent.type === "join-request") {
         const lockKey = `joinreq_${chatId}_${targetUser}_created`;
@@ -283,15 +290,21 @@ Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
 └  ◦  *Pemohon* : @${extractNum(targetUser)}${warningNote}
 
 Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(ctx.id, {
-          text: successText,
-          mentions: [targetUser]
-        }, {
-          quoted: quotedMsg
-        });
+        return sock.sendMessage(
+          ctx.id,
+          {
+            text: successText,
+            mentions: [targetUser]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (targetEvent.type === "delete") {
-        const dummyMsgText = args.slice(1).join(" ").trim() || "Ini adalah pesan simulasi teks yang ditarik oleh pengirim.";
+        const dummyMsgText =
+          args.slice(1).join(" ").trim() ||
+          "Ini adalah pesan simulasi teks yang ditarik oleh pengirim.";
         const fakeMsgId = `SIM_DEL_${Date.now()}`;
         if (!app.caches.messages) app.caches.messages = new Map();
         app.caches.messages.set(fakeMsgId, {
@@ -306,21 +319,23 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
         });
         const delLockKey = `antidel_${fakeMsgId}`;
         if (app.runtime.eventLocks) app.runtime.eventLocks.delete(delLockKey);
-        sock.ev.emit("messages.update", [{
-          key: {
-            remoteJid: chatId,
-            id: fakeMsgId,
-            participant: targetUser,
-            fromMe: false
-          },
-          update: {
-            message: {
-              protocolMessage: {
-                type: 0
+        sock.ev.emit("messages.update", [
+          {
+            key: {
+              remoteJid: chatId,
+              id: fakeMsgId,
+              participant: targetUser,
+              fromMe: false
+            },
+            update: {
+              message: {
+                protocolMessage: {
+                  type: 0
+                }
               }
             }
           }
-        }]);
+        ]);
         const successText = `–  *S I M U L A T E*
 
 ┌  ◦  *Event* : ${targetEvent.name}
@@ -328,12 +343,16 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
 └  ◦  *Pesan Tiruan* : "${dummyMsgText}"${warningNote}
 
 Event simulasi penarikan pesan berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(ctx.id, {
-          text: successText,
-          mentions: [targetUser]
-        }, {
-          quoted: quotedMsg
-        });
+        return sock.sendMessage(
+          ctx.id,
+          {
+            text: successText,
+            mentions: [targetUser]
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
     } catch (err) {
       console.error("[Simulate Error]:", err);

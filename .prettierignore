@@ -1,0 +1,7 @@
+node_modules
+session*
+tmp
+data
+database
+*.min.js
+web/assets/vendor

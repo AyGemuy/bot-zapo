@@ -1,12 +1,6 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  decodeJid,
-  extractNum,
-  resolveLidToJid
-} from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { decodeJid, extractNum, resolveLidToJid } from "../../core/serialize.js";
 export default {
   name: "getpp",
   aliases: ["getpic", "getavatar", "pp"],
@@ -29,7 +23,11 @@ export default {
       if (targets.length === 0 && (rawArgs === "me" || rawArgs === "self" || rawArgs === "saya")) {
         targets.push(ctx.sender);
       }
-      if (targets.length === 0 && rawArgs && !["help", "--help", "-h", "bantuan"].includes(rawArgs)) {
+      if (
+        targets.length === 0 &&
+        rawArgs &&
+        !["help", "--help", "-h", "bantuan"].includes(rawArgs)
+      ) {
         const potentialNumbers = rawArgs.match(/\b\d{7,16}\b/g) || [];
         for (const num of potentialNumbers) {
           targets.push(`${num}@s.whatsapp.net`);
@@ -90,28 +88,39 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
       for (let jid of uniqueTargets) {
         try {
           const userNum = extractNum(jid) || jid.split("@")[0];
-          let ppUrl = await sock.profilePictureUrl(jid, "image").catch(() => null) || await sock.profilePictureUrl(jid, "preview").catch(() => null);
+          let ppUrl =
+            (await sock.profilePictureUrl(jid, "image").catch(() => null)) ||
+            (await sock.profilePictureUrl(jid, "preview").catch(() => null));
           if (!ppUrl && jid.endsWith("@s.whatsapp.net")) {
             const botJid = `${userNum}@bot`;
-            ppUrl = await sock.profilePictureUrl(botJid, "image").catch(() => null) || await sock.profilePictureUrl(botJid, "preview").catch(() => null);
+            ppUrl =
+              (await sock.profilePictureUrl(botJid, "image").catch(() => null)) ||
+              (await sock.profilePictureUrl(botJid, "preview").catch(() => null));
             if (ppUrl) jid = botJid;
           }
           if (ppUrl) {
-            await sock.sendMessage(ctx.from, {
-              image: {
-                url: ppUrl
+            await sock.sendMessage(
+              ctx.from,
+              {
+                image: {
+                  url: ppUrl
+                },
+                caption: `📸 *P R O F I L E  P I C T U R E*\n\n┌  ◦  *User* : @${userNum}\n└  ◦  *JID* : ${jid}`,
+                mentions: [jid]
               },
-              caption: `📸 *P R O F I L E  P I C T U R E*\n\n┌  ◦  *User* : @${userNum}\n└  ◦  *JID* : ${jid}`,
-              mentions: [jid]
-            }, {
-              quoted: quotedMsg
-            });
+              {
+                quoted: quotedMsg
+              }
+            );
             successCount++;
           } else {
-            await ctx.reply(`❌ Tidak dapat mengambil PP untuk @${userNum} (Privasi / Tidak ada foto)`, {
-              mentions: [jid],
-              quoted: quotedMsg
-            });
+            await ctx.reply(
+              `❌ Tidak dapat mengambil PP untuk @${userNum} (Privasi / Tidak ada foto)`,
+              {
+                mentions: [jid],
+                quoted: quotedMsg
+              }
+            );
           }
         } catch (err) {
           console.error(`[GETPP ERROR] Gagal mengambil PP untuk ${jid}:`, err.message);

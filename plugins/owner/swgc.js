@@ -1,13 +1,22 @@
 import { app } from "../../core/state.js";
-import {
-  getMessagePayload
-} from "../../core/serialize.js";
+import { getMessagePayload } from "../../core/serialize.js";
 app.sessions.swgcDrafts = app.sessions.swgcDrafts || new Map();
 
 function getFullText(m) {
   if (!m) return "";
   const raw = m.message || m.msg || m;
-  return (m.text || m.caption || m.body || raw?.conversation || raw?.extendedTextMessage?.text || raw?.imageMessage?.caption || raw?.videoMessage?.caption || raw?.ephemeralMessage?.message?.extendedTextMessage?.text || raw?.ephemeralMessage?.message?.conversation || "").trim();
+  return (
+    m.text ||
+    m.caption ||
+    m.body ||
+    raw?.conversation ||
+    raw?.extendedTextMessage?.text ||
+    raw?.imageMessage?.caption ||
+    raw?.videoMessage?.caption ||
+    raw?.ephemeralMessage?.message?.extendedTextMessage?.text ||
+    raw?.ephemeralMessage?.message?.conversation ||
+    ""
+  ).trim();
 }
 
 function detectMedia(mtype = "", mime = "") {
@@ -36,9 +45,11 @@ async function sendGroupStory(sock, jid, mediaType, buffer, caption) {
     ...content,
     contextInfo: {
       isGroupStatus: true,
-      statusAttributions: [{
-        type: 10
-      }],
+      statusAttributions: [
+        {
+          type: 10
+        }
+      ],
       statusAudienceMetadata: {
         audienceType: "CLOSE_FRIENDS"
       },
@@ -96,11 +107,17 @@ export default {
       }
       const isAll = /^[\\/\\.!#$]?swgc\s+all\b/i.test(rawText);
       const isHere = /^[\\/\\.!#$]?swgc\s+(ini|here|gc)\b/i.test(rawText);
-      const userQuery = rawText.replace(/^[\\/\\.!#$]?swgc\s*(all|ini|here|gc)?\s*/i, "").replace(/--(id|to)=\S+/gi, "").trim();
+      const userQuery = rawText
+        .replace(/^[\\/\\.!#$]?swgc\s*(all|ini|here|gc)?\s*/i, "")
+        .replace(/--(id|to)=\S+/gi, "")
+        .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
       const meta = getMessagePayload(targetMsg) || {};
-      const mediaType = detectMedia(meta?.mtype || target.mtype || "", target.mimetype || meta?.msg?.mimetype);
+      const mediaType = detectMedia(
+        meta?.mtype || target.mtype || "",
+        target.mimetype || meta?.msg?.mimetype
+      );
       const fullCaption = userQuery || (ctx.quoted ? getFullText(ctx.quoted) : getFullText(ctx));
       let buffer = null;
       if (mediaType && typeof target.download === "function") {
@@ -117,10 +134,12 @@ export default {
         let success = 0;
         const BATCH = 5;
         for (let i = 0; i < groups.length; i += BATCH) {
-          await Promise.allSettled(groups.slice(i, i + BATCH).map(async g => {
-            await sendGroupStory(sock, g.jid, mediaType, buffer, fullCaption);
-            success++;
-          }));
+          await Promise.allSettled(
+            groups.slice(i, i + BATCH).map(async g => {
+              await sendGroupStory(sock, g.jid, mediaType, buffer, fullCaption);
+              success++;
+            })
+          );
         }
         ctx.react?.("✅");
         return ctx.reply(`✅ Berhasil menyiarkan status ke *${success}/${groups.length}* grup.`);
@@ -157,18 +176,31 @@ export default {
           id: `${prefix}swgc --id=${draftId} --to=${g.jid}`
         });
       }
-      const previewText = fullCaption ? fullCaption.length > 50 ? fullCaption.slice(0, 50) + "..." : fullCaption : "(Tanpa Teks / Polos)";
-      const bodyText = `–  *S W  G R O U P*\n\n` + `┌  ◦  *Tipe* : ${(mediaType || "TEXT").toUpperCase()}\n` + `│  ◦  *Teks Salinan* : ${previewText}\n` + `└  ◦  *Total Grup* : ${rows.length} Grup\n\n` + `Pilih grup target pada tombol di bawah:`;
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: `🎯 PILIH TARGET GRUP`,
-          sections: [{
-            title: "DAFTAR GRUP TERSEDIA",
-            rows: rows.slice(0, 25)
-          }]
-        })
-      }];
+      const previewText = fullCaption
+        ? fullCaption.length > 50
+          ? fullCaption.slice(0, 50) + "..."
+          : fullCaption
+        : "(Tanpa Teks / Polos)";
+      const bodyText =
+        `–  *S W  G R O U P*\n\n` +
+        `┌  ◦  *Tipe* : ${(mediaType || "TEXT").toUpperCase()}\n` +
+        `│  ◦  *Teks Salinan* : ${previewText}\n` +
+        `└  ◦  *Total Grup* : ${rows.length} Grup\n\n` +
+        `Pilih grup target pada tombol di bawah:`;
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: `🎯 PILIH TARGET GRUP`,
+            sections: [
+              {
+                title: "DAFTAR GRUP TERSEDIA",
+                rows: rows.slice(0, 25)
+              }
+            ]
+          })
+        }
+      ];
       if (typeof ctx.sendCta === "function") {
         await ctx.sendCta(bodyText, "Group Story Dispatcher", buttons, {
           quoted: msg

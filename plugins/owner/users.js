@@ -1,8 +1,5 @@
 import { app } from "../../core/state.js";
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 
 function resolveTargetUser(ctx, msg) {
   let target = null;
@@ -22,7 +19,30 @@ function resolveTargetUser(ctx, msg) {
 }
 export default {
   name: "user",
-  aliases: ["profile", "checkwa", "checkstatus", "bio", "setbio", "setnamebot", "ppbot", "delppbot", "block", "unblock", "blocklist", "privacy", "setprivacy", "username", "setusername", "delusername", "findusername", "suggestusername", "bizprofile", "reportuser", "reportspam", "setpin"],
+  aliases: [
+    "profile",
+    "checkwa",
+    "checkstatus",
+    "bio",
+    "setbio",
+    "setnamebot",
+    "ppbot",
+    "delppbot",
+    "block",
+    "unblock",
+    "blocklist",
+    "privacy",
+    "setprivacy",
+    "username",
+    "setusername",
+    "delusername",
+    "findusername",
+    "suggestusername",
+    "bizprofile",
+    "reportuser",
+    "reportspam",
+    "setpin"
+  ],
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
   category: "User",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
@@ -32,30 +52,41 @@ export default {
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+      const quotedMsg =
+        typeof metaQuoted === "function"
+          ? metaQuoted(ctx)
+          : typeof simpleQuoted === "function"
+            ? simpleQuoted(ctx)
+            : msg;
       const replyWithContext = async (text, options = {}) => {
-        return await sock.sendMessage(ctx.id, {
-          text: text,
-          contextInfo: {
-            ...botContext,
-            ...options.contextInfo
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: text,
+            contextInfo: {
+              ...botContext,
+              ...options.contextInfo
+            },
+            ...options
           },
-          ...options
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       };
       if (["checkwa", "checkstatus"].includes(cmd)) {
         const query = (ctx.query || ctx.args?.join("") || "").replace(/[^0-9]/g, "");
         if (!query) {
-          return replyWithContext(`–  *C H E C K  N U M B E R*\n\nMasukkan nomor WhatsApp yang ingin dicek.\n\n┌  ◦  *Contoh* : \`${prefix + cmd} 6281234567890\``);
+          return replyWithContext(
+            `–  *C H E C K  N U M B E R*\n\nMasukkan nomor WhatsApp yang ingin dicek.\n\n┌  ◦  *Contoh* : \`${prefix + cmd} 6281234567890\``
+          );
         }
         ctx.react?.("⏳");
         let statusResult = null;
         if (typeof sock.checkStatusWA === "function") {
           statusResult = await sock.checkStatusWA(query).catch(() => null);
         }
-        const [existsResult] = await sock.onWhatsApp(query).catch(() => []) || [];
+        const [existsResult] = (await sock.onWhatsApp(query).catch(() => [])) || [];
         ctx.react?.("✅");
         let resText = `–  *W H A T S A P P  S T A T U S*\n\n`;
         resText += `┌  ◦  *Nomor* : +${query}\n`;
@@ -78,7 +109,8 @@ export default {
             resText += `│  ◦  *Dapat Banding* : ${b.canAppeal ? "Ya (Bisa Diajukan) ✅" : "Tidak (Permanen) ❌"}\n`;
             if (b.appealToken) resText += `│  ◦  *Appeal Token* : \`${b.appealToken}\`\n`;
             if (b.appealStatus) resText += `│  ◦  *Status Banding* : \`${b.appealStatus}\`\n`;
-            if (b.banDate) resText += `│  ◦  *Waktu Banned* : ${new Date(b.banDate).toLocaleString("id-ID")}\n`;
+            if (b.banDate)
+              resText += `│  ◦  *Waktu Banned* : ${new Date(b.banDate).toLocaleString("id-ID")}\n`;
           }
         }
         resText += `└  ◦  *Audited By* : ${app.config?.name || "Wudysoft Intelligence"}`;
@@ -106,19 +138,23 @@ export default {
         }
         body += `└  ◦  *Tipe Akun* : ${bizData ? "WhatsApp Business 💼" : "Personal User 👤"}`;
         if (ppUrl) {
-          return await sock.sendMessage(ctx.id, {
-            image: {
-              url: ppUrl
+          return await sock.sendMessage(
+            ctx.id,
+            {
+              image: {
+                url: ppUrl
+              },
+              caption: body,
+              mentions: [target],
+              contextInfo: {
+                ...botContext,
+                mentionedJid: [target]
+              }
             },
-            caption: body,
-            mentions: [target],
-            contextInfo: {
-              ...botContext,
-              mentionedJid: [target]
+            {
+              quoted: quotedMsg
             }
-          }, {
-            quoted: quotedMsg
-          });
+          );
         }
         return replyWithContext(body, {
           contextInfo: {
@@ -126,26 +162,53 @@ export default {
           }
         });
       }
-      if (["username", "setusername", "delusername", "findusername", "suggestusername", "setpin"].includes(cmd)) {
+      if (
+        [
+          "username",
+          "setusername",
+          "delusername",
+          "findusername",
+          "suggestusername",
+          "setpin"
+        ].includes(cmd)
+      ) {
         const sub = (ctx.args?.[0] || "").toLowerCase();
-        if (!sub || sub === "my" || cmd === "username" && !ctx.args?.length) {
+        if (!sub || sub === "my" || (cmd === "username" && !ctx.args?.length)) {
           ctx.react?.("⏳");
-          const myUname = typeof sock.getMyUsername === "function" ? await sock.getMyUsername().catch(() => null) : null;
+          const myUname =
+            typeof sock.getMyUsername === "function"
+              ? await sock.getMyUsername().catch(() => null)
+              : null;
           ctx.react?.("✅");
-          return replyWithContext(`–  *M Y  U S E R N A M E*\n\n┌  ◦  *Bot Username* : ${myUname ? `@${myUname}` : "_Belum disetel_"}\n└  ◦  *Ketik* : \`${prefix}username set <nama> [pin]\` untuk mendaftar.`);
+          return replyWithContext(
+            `–  *M Y  U S E R N A M E*\n\n┌  ◦  *Bot Username* : ${myUname ? `@${myUname}` : "_Belum disetel_"}\n└  ◦  *Ketik* : \`${prefix}username set <nama> [pin]\` untuk mendaftar.`
+          );
         }
         if (sub === "check") {
           const targetUname = ctx.args[1];
           if (!targetUname) return replyWithContext(`Contoh: \`${prefix}username check zervonex\``);
           ctx.react?.("⏳");
-          const res = typeof sock.checkUsername === "function" ? await sock.checkUsername(targetUname).catch(() => null) : null;
+          const res =
+            typeof sock.checkUsername === "function"
+              ? await sock.checkUsername(targetUname).catch(() => null)
+              : null;
           ctx.react?.("✅");
           if (!res) return replyWithContext("❌ Gagal memeriksa ketersediaan username.");
-          return replyWithContext(`–  *U S E R N A M E  C H E C K*\n\n┌  ◦  *Username* : @${targetUname}\n└  ◦  *Status* : ${res.available ? "Tersedia ✅" : "Sudah Digunakan ❌"}${res.suggestions?.length ? `\n\n*Saran Alternatif* : ${res.suggestions.join(", ")}` : ""}`);
+          return replyWithContext(
+            `–  *U S E R N A M E  C H E C K*\n\n┌  ◦  *Username* : @${targetUname}\n└  ◦  *Status* : ${res.available ? "Tersedia ✅" : "Sudah Digunakan ❌"}${res.suggestions?.length ? `\n\n*Saran Alternatif* : ${res.suggestions.join(", ")}` : ""}`
+          );
         }
         if (sub === "checkmulti" || sub === "multi") {
-          const list = ctx.args.slice(1).join(" ").split(",").map(s => s.trim().replace(/^@/, "")).filter(Boolean);
-          if (!list.length) return replyWithContext(`Contoh: \`${prefix}username checkmulti wudybot, zervonex, luna\``);
+          const list = ctx.args
+            .slice(1)
+            .join(" ")
+            .split(",")
+            .map(s => s.trim().replace(/^@/, ""))
+            .filter(Boolean);
+          if (!list.length)
+            return replyWithContext(
+              `Contoh: \`${prefix}username checkmulti wudybot, zervonex, luna\``
+            );
           ctx.react?.("⏳");
           let results = [];
           if (typeof sock.checkUsernameMulti === "function") {
@@ -167,24 +230,43 @@ export default {
           return replyWithContext(txt.trimEnd());
         }
         if (sub === "find" || cmd === "findusername") {
-          const targetUname = (cmd === "findusername" ? ctx.args[0] : ctx.args[1])?.replace(/^@/, "");
+          const targetUname = (cmd === "findusername" ? ctx.args[0] : ctx.args[1])?.replace(
+            /^@/,
+            ""
+          );
           const targetPin = (cmd === "findusername" ? ctx.args[1] : ctx.args[2]) || undefined;
-          if (!targetUname) return replyWithContext(`Contoh: \`${prefix}username find zervonex [PIN]\``);
+          if (!targetUname)
+            return replyWithContext(`Contoh: \`${prefix}username find zervonex [PIN]\``);
           ctx.react?.("⏳");
-          const found = typeof sock.findUserByUsername === "function" ? await sock.findUserByUsername(targetUname, targetPin).catch(() => null) : null;
+          const found =
+            typeof sock.findUserByUsername === "function"
+              ? await sock.findUserByUsername(targetUname, targetPin).catch(() => null)
+              : null;
           ctx.react?.("✅");
-          if (!found) return replyWithContext(`❌ Pengguna dengan username *@${targetUname}* tidak ditemukan atau PIN salah.`);
-          return replyWithContext(`–  *F I N D  U S E R*\n\n┌  ◦  *Username* : @${targetUname}\n│  ◦  *JID Ditemukan* : \`${found.jid || found.id}\`\n└  ◦  *Kontak Valid* : ${found.contact ? "Ya ✅" : "Bukan Kontak ❌"}`);
+          if (!found)
+            return replyWithContext(
+              `❌ Pengguna dengan username *@${targetUname}* tidak ditemukan atau PIN salah.`
+            );
+          return replyWithContext(
+            `–  *F I N D  U S E R*\n\n┌  ◦  *Username* : @${targetUname}\n│  ◦  *JID Ditemukan* : \`${found.jid || found.id}\`\n└  ◦  *Kontak Valid* : ${found.contact ? "Ya ✅" : "Bukan Kontak ❌"}`
+          );
         }
         if (sub === "suggest" || cmd === "suggestusername") {
           ctx.react?.("⏳");
-          const suggs = typeof sock.getUsernameRecommendations === "function" ? await sock.getUsernameRecommendations().catch(() => []) : [];
+          const suggs =
+            typeof sock.getUsernameRecommendations === "function"
+              ? await sock.getUsernameRecommendations().catch(() => [])
+              : [];
           ctx.react?.("✅");
-          if (!suggs.length) return replyWithContext("❌ Tidak ada saran username yang tersedia dari WhatsApp.");
-          return replyWithContext(`–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun Anda._`);
+          if (!suggs.length)
+            return replyWithContext("❌ Tidak ada saran username yang tersedia dari WhatsApp.");
+          return replyWithContext(
+            `–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun Anda._`
+          );
         }
         if (sub === "set" || cmd === "setusername") {
-          if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
+          if (!ctx.isOwner)
+            return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
           const newUname = (cmd === "setusername" ? ctx.args[0] : ctx.args[1])?.replace(/^@/, "");
           const pin = (cmd === "setusername" ? ctx.args[1] : ctx.args[2]) || null;
           if (!newUname) return replyWithContext(`Contoh: \`${prefix}username set zervonex 1234\``);
@@ -192,29 +274,40 @@ export default {
           if (typeof sock.checkAndSetUsername === "function" && !pin) {
             await sock.checkAndSetUsername(newUname);
           } else if (typeof sock.setUsername === "function") {
-            await sock.setUsername(newUname, pin ? {
-              pin: pin
-            } : undefined);
+            await sock.setUsername(
+              newUname,
+              pin
+                ? {
+                    pin: pin
+                  }
+                : undefined
+            );
           } else {
             return replyWithContext("❌ Fungsi setUsername tidak tersedia di socket zapo ini.");
           }
           ctx.react?.("✅");
-          return replyWithContext(`✅ Username bot berhasil diubah menjadi *@${newUname}*${pin ? ` (PIN Keamanan: ${pin})` : ""}`);
+          return replyWithContext(
+            `✅ Username bot berhasil diubah menjadi *@${newUname}*${pin ? ` (PIN Keamanan: ${pin})` : ""}`
+          );
         }
         if (sub === "pin" || cmd === "setpin") {
-          if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
+          if (!ctx.isOwner)
+            return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
           const pinVal = cmd === "setpin" ? ctx.args[0] : ctx.args[1];
           if (!pinVal) return replyWithContext(`Contoh: \`${prefix}username pin 1234\``);
           ctx.react?.("⏳");
           if (typeof sock.setUsernamePin === "function") {
             await sock.setUsernamePin(pinVal);
             ctx.react?.("✅");
-            return replyWithContext(`✅ PIN keamanan untuk username bot berhasil disetel ke: *${pinVal}*`);
+            return replyWithContext(
+              `✅ PIN keamanan untuk username bot berhasil disetel ke: *${pinVal}*`
+            );
           }
           return replyWithContext("❌ Fungsi setUsernamePin tidak didukung.");
         }
         if (sub === "del" || cmd === "delusername") {
-          if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
+          if (!ctx.isOwner)
+            return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
           ctx.react?.("⏳");
           if (typeof sock.deleteUsername === "function") {
             await sock.deleteUsername();
@@ -250,7 +343,9 @@ export default {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         const target = ctx.quoted && ctx.quoted.isMedia ? ctx.quoted : ctx;
         if (!target.isMedia && !/image/i.test(target.mtype || "")) {
-          return replyWithContext(`–  *S E T  P R O F I L E  P I C T U R E*\n\nKirim atau balas gambar dengan perintah \`${prefix}ppbot\``);
+          return replyWithContext(
+            `–  *S E T  P R O F I L E  P I C T U R E*\n\nKirim atau balas gambar dengan perintah \`${prefix}ppbot\``
+          );
         }
         ctx.react?.("⏳");
         const buffer = await target.download().catch(() => null);
@@ -276,11 +371,14 @@ export default {
         ctx.react?.("⏳");
         await sock.updateBlockStatus(target, cmd === "block" ? "block" : "unblock");
         ctx.react?.("✅");
-        return replyWithContext(`✅ Berhasil ${cmd === "block" ? "memblokir" : "membuka blokir"} @${target.split("@")[0]}.`, {
-          contextInfo: {
-            mentionedJid: [target]
+        return replyWithContext(
+          `✅ Berhasil ${cmd === "block" ? "memblokir" : "membuka blokir"} @${target.split("@")[0]}.`,
+          {
+            contextInfo: {
+              mentionedJid: [target]
+            }
           }
-        });
+        );
       }
       if (cmd === "blocklist") {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
@@ -312,16 +410,20 @@ export default {
           await sock.reportContact(target);
         }
         ctx.react?.("✅");
-        return replyWithContext(`✅ Laporan pelanggaran resmi telah terkirim ke WhatsApp untuk target @${target.split("@")[0]}.`, {
-          contextInfo: {
-            mentionedJid: [target]
+        return replyWithContext(
+          `✅ Laporan pelanggaran resmi telah terkirim ke WhatsApp untuk target @${target.split("@")[0]}.`,
+          {
+            contextInfo: {
+              mentionedJid: [target]
+            }
           }
-        });
+        );
       }
     } catch (error) {
       console.error("[USER Plugin Error]:", error);
       ctx.react?.("❌");
-      const errText = app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat memproses permintaan.";
+      const errText =
+        app.config?.msg?.error || "–  *E R R O R*\n\nTerjadi kesalahan saat memproses permintaan.";
       ctx.reply(`${errText}\n\n*Detail*: ${error?.message || error}`);
     }
   }

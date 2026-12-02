@@ -1,17 +1,14 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/stable-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 18e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 8
 };
 
@@ -46,7 +43,10 @@ function parseFlags(input = "") {
     if (["img", "image"].includes(key)) key = "media";
     if (["aid", "android"].includes(key)) key = "android_id";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -63,9 +63,7 @@ function parseFlags(input = "") {
   };
 }
 async function requestStableAi(params = {}) {
-  const {
-    data
-  } = await axios.get(API_URL, {
+  const { data } = await axios.get(API_URL, {
     params: params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
@@ -73,7 +71,9 @@ async function requestStableAi(params = {}) {
     timeout: CONFIG.TIMEOUT
   });
   if (!data?.status || data?.status === "error") {
-    throw new Error(data?.error || data?.message || "Gagal memproses permintaan ke Stable Diffusion.");
+    throw new Error(
+      data?.error || data?.message || "Gagal memproses permintaan ke Stable Diffusion."
+    );
   }
   return data;
 }
@@ -113,11 +113,9 @@ export default {
   description: "Stable Diffusion AI Image Generator & Restyle (Full DB Session & Reply Listener).",
   category: "AI",
   limit: true,
-  example: "sdai anime cute cat in cyberpunk city --style Ghibli Anime\nBalas/reply gambar hasil bot untuk merestyled/transform ulang.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "sdai anime cute cat in cyberpunk city --style Ghibli Anime\nBalas/reply gambar hasil bot untuk merestyled/transform ulang.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -131,10 +129,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -157,22 +165,31 @@ export default {
         prompt: userText || "Enhance and restyle into aesthetic artwork",
         android_id: sessionData.android_id || undefined,
         wait: "true",
-        ...isI2I ? {
-          image: inputImage,
-          model: sessionData.model || "internal_actionfigure"
-        } : {
-          style: sessionData.style || "Ghibli Anime"
-        }
+        ...(isI2I
+          ? {
+              image: inputImage,
+              model: sessionData.model || "internal_actionfigure"
+            }
+          : {
+              style: sessionData.style || "Ghibli Anime"
+            })
       };
       const data = await requestStableAi(queryParams);
       const outputUrl = data.output;
       if (!outputUrl) throw new Error("Gagal menerima hasil gambar.");
-      const bodyText = `–  *S T A B L E  D I F F U S I O N*\n\n` + `┌  ◦  *Prompt* : ${queryParams.prompt}\n` + `├  ◦  *Mode* : ${isI2I ? "Image to Image (Reply)" : "Text to Image"}\n` + `├  ◦  *Preset* : ${isI2I ? queryParams.model : queryParams.style}\n` + `└  ◦  *Job ID* : \`${data.job_id || "-"}\``;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Prompt",
-        copy_code: queryParams.prompt
-      }];
+      const bodyText =
+        `–  *S T A B L E  D I F F U S I O N*\n\n` +
+        `┌  ◦  *Prompt* : ${queryParams.prompt}\n` +
+        `├  ◦  *Mode* : ${isI2I ? "Image to Image (Reply)" : "Text to Image"}\n` +
+        `├  ◦  *Preset* : ${isI2I ? queryParams.model : queryParams.style}\n` +
+        `└  ◦  *Job ID* : \`${data.job_id || "-"}\``;
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Prompt",
+          copy_code: queryParams.prompt
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -180,17 +197,28 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
-      recordSession(chatId, newMsgId, data.android_id || sessionData.android_id, outputUrl, sessionData.style, sessionData.model);
+      recordSession(
+        chatId,
+        newMsgId,
+        data.android_id || sessionData.android_id,
+        outputUrl,
+        sessionData.style,
+        sessionData.model
+      );
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
     } catch (e) {
@@ -200,30 +228,39 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
         const raw = ctx.text.trim();
         const firstWord = raw.split(/\s+/)[0].toLowerCase();
-        if (["stablediffusion", "sdai", "stablediffusionai", "sdiffusion", "dalle4"].some(alias => firstWord.endsWith(alias))) {
+        if (
+          ["stablediffusion", "sdai", "stablediffusionai", "sdiffusion", "dalle4"].some(alias =>
+            firstWord.endsWith(alias)
+          )
+        ) {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.stableAi[chatId]) {
           delete app.db.stableAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi Stable Diffusion berhasil direset!* Preferensi telah dikembalikan ke awal.");
+          return ctx.reply(
+            "🧹 *Sesi Stable Diffusion berhasil direset!* Preferensi telah dikembalikan ke awal."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const existingSession = app.db.stableAi[chatId];
       const activeAndroidId = flags.android_id || existingSession?.android_id || undefined;
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
@@ -234,7 +271,13 @@ export default {
         });
         recordSession(chatId, null, res.android_id);
         await ctx.react("✨");
-        return ctx.reply(`–  *S T A B L E  D I F F U S I O N  P R O F I L E*\n\n` + `┌  ◦  *Android ID* : \`${res.android_id}\`\n` + `├  ◦  *Coin Balance* : ${res.coin_balance} 🪙\n` + `├  ◦  *Sisa Limit* : ${res.remaining_balance} / ${res.total_request_limit}\n` + `└  ◦  *Status Premium* : ${res.is_premium ? "Aktif ✨" : "Tidak"}`);
+        return ctx.reply(
+          `–  *S T A B L E  D I F F U S I O N  P R O F I L E*\n\n` +
+            `┌  ◦  *Android ID* : \`${res.android_id}\`\n` +
+            `├  ◦  *Coin Balance* : ${res.coin_balance} 🪙\n` +
+            `├  ◦  *Sisa Limit* : ${res.remaining_balance} / ${res.total_request_limit}\n` +
+            `└  ◦  *Status Premium* : ${res.is_premium ? "Aktif ✨" : "Tidak"}`
+        );
       }
       if (flags.claim || cleanPrompt.toLowerCase() === "claim") {
         await ctx.react("⏳");
@@ -251,27 +294,54 @@ export default {
         const isModel = Boolean(flags.setmodel);
         const targetVal = String(flags.setstyle || flags.setmodel).trim();
         const targetName = flags.name || targetVal;
-        recordSession(chatId, null, activeAndroidId, null, isModel ? existingSession?.style : targetVal, isModel ? targetVal : existingSession?.model);
+        recordSession(
+          chatId,
+          null,
+          activeAndroidId,
+          null,
+          isModel ? existingSession?.style : targetVal,
+          isModel ? targetVal : existingSession?.model
+        );
         await ctx.react("✅");
-        return ctx.reply(`–  *S T A B L E  D I F F U S I O N*\n\n` + `┌  ◦  *Preset Disimpan* : ${isModel ? "Image-to-Image Model" : "Text-to-Image Style"}\n` + `├  ◦  *Nama* : ${targetName}\n` + `└  ◦  *Value ID* : \`${targetVal}\`\n\n` + `_Ketik \`${prefix}sdai <prompt>\` untuk mulai membuat gambar._`);
+        return ctx.reply(
+          `–  *S T A B L E  D I F F U S I O N*\n\n` +
+            `┌  ◦  *Preset Disimpan* : ${isModel ? "Image-to-Image Model" : "Text-to-Image Style"}\n` +
+            `├  ◦  *Nama* : ${targetName}\n` +
+            `└  ◦  *Value ID* : \`${targetVal}\`\n\n` +
+            `_Ketik \`${prefix}sdai <prompt>\` untuk mulai membuat gambar._`
+        );
       }
-      if (flags.list || flags.models || flags.search || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.list ||
+        flags.models ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         await ctx.react("⏳");
-        const isModel = flags.type === "model" || flags.iti === true || String(flags.iti) === "true";
+        const isModel =
+          flags.type === "model" || flags.iti === true || String(flags.iti) === "true";
         const data = await requestStableAi({
           action: "models"
         });
-        const rawList = isModel ? data.image_to_image_models || [] : data.text_to_image_styles || [];
+        const rawList = isModel
+          ? data.image_to_image_models || []
+          : data.text_to_image_styles || [];
         if (!rawList.length) {
           await ctx.react("❌");
           return ctx.reply("❌ Tidak ada data model/style dari server.");
         }
-        const searchQuery = flags.search || flags.query || !flags.page && cleanPrompt || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matchedItems = rawList;
         if (searchQuery && searchQuery !== "true") {
           const kw = searchQuery.toLowerCase();
           matchedItems = rawList.filter(item => {
-            const name = (item.display_name || item.name || item.actual_model_name || "").toLowerCase();
+            const name = (
+              item.display_name ||
+              item.name ||
+              item.actual_model_name ||
+              ""
+            ).toLowerCase();
             return name.includes(kw);
           });
         }
@@ -281,7 +351,10 @@ export default {
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedItems.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedItems.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedItems.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const rows = pageItems.map((item, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
           const valId = isModel ? item.actual_model_name : item.name;
@@ -298,16 +371,20 @@ export default {
         if (isModel) baseCmd += ` --type model`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH ${isModel ? "MODEL" : "STYLE"} (${pageItems.length})`,
-            sections: [{
-              title: `DAFTAR ${isModel ? "ITI MODEL" : "TTI STYLE"} (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH ${isModel ? "MODEL" : "STYLE"} (${pageItems.length})`,
+              sections: [
+                {
+                  title: `DAFTAR ${isModel ? "ITI MODEL" : "TTI STYLE"} (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -326,7 +403,12 @@ export default {
             })
           });
         }
-        const bodyText = `–  *S T A B L E  D I F F U S I O N  -  L I S T*\n\n` + `┌  ◦  *Tipe* : ${isModel ? "Image-to-Image Models" : "Text-to-Image Styles"}\n` + `├  ◦  *Total Item* : ${matchedItems.length}\n` + `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` + `_Pilih preset melalui tombol interaktif di bawah ini:_`;
+        const bodyText =
+          `–  *S T A B L E  D I F F U S I O N  -  L I S T*\n\n` +
+          `┌  ◦  *Tipe* : ${isModel ? "Image-to-Image Models" : "Text-to-Image Styles"}\n` +
+          `├  ◦  *Total Item* : ${matchedItems.length}\n` +
+          `└  ◦  *Halaman* : ${page} / ${totalPages}\n\n` +
+          `_Pilih preset melalui tombol interaktif di bawah ini:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -341,7 +423,9 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");
+          let fallback =
+            `${bodyText}\n\n` +
+            rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");
           if (totalPages > 1) {
             fallback += `\n\n_Pindah Halaman: Ketik \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           }
@@ -395,7 +479,10 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
       }
       const inputImage = uploadedMediaUrl || flags.media || null;
       const isI2I = Boolean(inputImage);
-      const promptText = cleanPrompt || flags.prompt || (isI2I ? "Turn into artistic figure masterpiece" : "Masterpiece high quality artwork");
+      const promptText =
+        cleanPrompt ||
+        flags.prompt ||
+        (isI2I ? "Turn into artistic figure masterpiece" : "Masterpiece high quality artwork");
       const queryParams = {
         action: "generate",
         prompt: promptText,
@@ -412,12 +499,19 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
       const data = await requestStableAi(queryParams);
       const outputUrl = data.output;
       if (!outputUrl) throw new Error("Server tidak mengembalikan URL output gambar.");
-      const bodyText = `–  *S T A B L E  D I F F U S I O N*\n\n` + `┌  ◦  *Prompt* : ${promptText}\n` + `├  ◦  *Mode* : ${isI2I ? "Image to Image" : "Text to Image"}\n` + `├  ◦  *Preset* : ${isI2I ? queryParams.model : queryParams.style}\n` + `└  ◦  *Job ID* : \`${data.job_id || "-"}\``;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Prompt",
-        copy_code: promptText
-      }];
+      const bodyText =
+        `–  *S T A B L E  D I F F U S I O N*\n\n` +
+        `┌  ◦  *Prompt* : ${promptText}\n` +
+        `├  ◦  *Mode* : ${isI2I ? "Image to Image" : "Text to Image"}\n` +
+        `├  ◦  *Preset* : ${isI2I ? queryParams.model : queryParams.style}\n` +
+        `└  ◦  *Job ID* : \`${data.job_id || "-"}\``;
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Prompt",
+          copy_code: promptText
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function") {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -425,22 +519,37 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
           quoted: quotedMsg
         });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
-      recordSession(chatId, sentMsgId, data.android_id || activeAndroidId, outputUrl, queryParams.style || existingSession?.style, queryParams.model || existingSession?.model);
+      recordSession(
+        chatId,
+        sentMsgId,
+        data.android_id || activeAndroidId,
+        outputUrl,
+        queryParams.style || existingSession?.style,
+        queryParams.model || existingSession?.model
+      );
       await ctx.react("✨");
     } catch (error) {
       console.error("[Stable Diffusion AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Gagal memproses gambar.";
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Gagal memproses gambar.";
       ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
     }
   }

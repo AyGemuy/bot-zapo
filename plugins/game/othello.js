@@ -1,9 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 import { renderHtml } from "../../core/render.js";
 const SIZE = 6;
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -21,7 +19,8 @@ function buildOthelloCanvasHtml(game, statusText = "PLAYING") {
       let pieceHtml = "";
       if (val === 1) pieceHtml = `<div class="piece black-piece"></div>`;
       else if (val === 2) pieceHtml = `<div class="piece white-piece"></div>`;
-      else if (isLegal) pieceHtml = `<div class="hint-dot"><span>${LETTERS[r]}${c + 1}</span></div>`;
+      else if (isLegal)
+        pieceHtml = `<div class="hint-dot"><span>${LETTERS[r]}${c + 1}</span></div>`;
       gridCells += `<div class="cell">${pieceHtml}</div>`;
     }
   }
@@ -96,11 +95,12 @@ function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
   if (!app.db.user) app.db.user = {};
   if (!app.db.othello) app.db.othello = {};
-  if (jid && !app.db.user[jid]) app.db.user[jid] = {
-    name: name || "",
-    money: 1e4,
-    exp: 0
-  };
+  if (jid && !app.db.user[jid])
+    app.db.user[jid] = {
+      name: name || "",
+      money: 1e4,
+      exp: 0
+    };
 }
 
 function saveDB() {
@@ -108,9 +108,12 @@ function saveDB() {
 }
 
 function createInitialBoard() {
-  const board = Array.from({
-    length: SIZE
-  }, () => Array(SIZE).fill(0));
+  const board = Array.from(
+    {
+      length: SIZE
+    },
+    () => Array(SIZE).fill(0)
+  );
   board[2][2] = 2;
   board[2][3] = 1;
   board[3][2] = 1;
@@ -151,8 +154,7 @@ function isValidMove(board, r, c, player) {
 function getLegalMoves(board, player) {
   const moves = [];
   for (let r = 0; r < SIZE; r++)
-    for (let c = 0; c < SIZE; c++)
-      if (isValidMove(board, r, c, player)) moves.push([r, c]);
+    for (let c = 0; c < SIZE; c++) if (isValidMove(board, r, c, player)) moves.push([r, c]);
   return moves;
 }
 
@@ -199,12 +201,30 @@ function getBestOthelloAiMove(board) {
   }
   return bestMove;
 }
-async function sendNeoxrOthello(sock, ctx, targetJid, bodyText, footerText, buttons, quoted = null, mentions = [], imageBuffer = null, imageUrl = null) {
+async function sendNeoxrOthello(
+  sock,
+  ctx,
+  targetJid,
+  bodyText,
+  footerText,
+  buttons,
+  quoted = null,
+  mentions = [],
+  imageBuffer = null,
+  imageUrl = null
+) {
   const botName = app.config?.name || "WudysoftBot";
-  const defaultBanner = app.config?.media?.banner1 || app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-  const mediaSource = imageBuffer || (imageUrl ? {
-    url: imageUrl
-  } : defaultBanner);
+  const defaultBanner =
+    app.config?.media?.banner1 ||
+    app.config?.media?.banner2 ||
+    "https://files.catbox.moe/g2e6i5.jpg";
+  const mediaSource =
+    imageBuffer ||
+    (imageUrl
+      ? {
+          url: imageUrl
+        }
+      : defaultBanner);
   const options = {
     image: mediaSource,
     title: `✦ ${botName} • Othello Arena ✦`,
@@ -238,54 +258,70 @@ async function sendNeoxrOthello(sock, ctx, targetJid, bodyText, footerText, butt
         id: b.id || b.copy_code || ""
       })
     }));
-    const mediaPayload = imageBuffer ? {
-      image: imageBuffer
-    } : imageUrl ? {
-      image: {
-        url: imageUrl
-      }
-    } : {};
-    return await sock.sendMessage(targetJid, {
-      ...mediaPayload,
-      caption: bodyText,
-      footer: footerText,
-      viewOnceMessage: {
-        message: {
-          interactiveMessage: {
-            body: {
-              text: bodyText
-            },
-            footer: {
-              text: footerText
-            },
-            nativeFlowMessage: {
-              buttons: nativeButtons
-            },
-            contextInfo: options.contextInfo
+    const mediaPayload = imageBuffer
+      ? {
+          image: imageBuffer
+        }
+      : imageUrl
+        ? {
+            image: {
+              url: imageUrl
+            }
+          }
+        : {};
+    return await sock.sendMessage(
+      targetJid,
+      {
+        ...mediaPayload,
+        caption: bodyText,
+        footer: footerText,
+        viewOnceMessage: {
+          message: {
+            interactiveMessage: {
+              body: {
+                text: bodyText
+              },
+              footer: {
+                text: footerText
+              },
+              nativeFlowMessage: {
+                buttons: nativeButtons
+              },
+              contextInfo: options.contextInfo
+            }
           }
         }
+      },
+      {
+        quoted: quoted
       }
-    }, {
-      quoted: quoted
-    });
+    );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(targetJid, {
-      image: imageBuffer || {
-        url: imageUrl
+    return await sock.sendMessage(
+      targetJid,
+      {
+        image: imageBuffer || {
+          url: imageUrl
+        },
+        caption: `${bodyText}\n\n_${footerText}_`,
+        mentions: mentions
       },
-      caption: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
-    }, {
-      quoted: quoted
-    });
+      {
+        quoted: quoted
+      }
+    );
   }
-  return await sock.sendMessage(targetJid, {
-    text: `${bodyText}\n\n_${footerText}_`,
-    mentions: mentions
-  }, {
-    quoted: quoted
-  });
+  return await sock.sendMessage(
+    targetJid,
+    {
+      text: `${bodyText}\n\n_${footerText}_`,
+      mentions: mentions
+    },
+    {
+      quoted: quoted
+    }
+  );
 }
 async function runBotMoves(sock, ctx, chatId, game, quotedMsg, accumulatedNotice = "") {
   let log = accumulatedNotice;
@@ -326,25 +362,36 @@ async function runBotMoves(sock, ctx, chatId, game, quotedMsg, accumulatedNotice
 export default {
   name: "othello",
   aliases: ["reversi", "otelo", "pembalikkoin"],
-  description: "Game strategi penjepit koin Othello (Reversi) 6x6 PvP antar user atau lawan AI Bot bertema Neoxr",
+  description:
+    "Game strategi penjepit koin Othello (Reversi) 6x6 PvP antar user atau lawan AI Bot bertema Neoxr",
   category: "Game",
   limit: false,
   example: "othello bot (lawan AI) atau othello @user 10000 (tantang user)",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       if (msg?.key?.fromMe || ctx?.isFromMe) return;
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       if (!senderJid) return;
       initDB();
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim().toUpperCase();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toUpperCase();
       const prefix = ctx?.prefix || ".";
       const prefixUpper = prefix.toUpperCase();
       const CMD1 = `${prefixUpper}OTHELLO`;
       const CMD2 = `${prefixUpper}REVERSI`;
-      if (userText.startsWith(prefixUpper) && !userText.startsWith(CMD1) && !userText.startsWith(CMD2)) return;
+      if (
+        userText.startsWith(prefixUpper) &&
+        !userText.startsWith(CMD1) &&
+        !userText.startsWith(CMD2)
+      )
+        return;
       const cleanInput = userText.replace(CMD1, "").replace(CMD2, "").trim();
       const coordMatch = cleanInput.match(/^([A-F])([1-6])$/i);
       if (!coordMatch) return;
@@ -353,7 +400,8 @@ export default {
       const chatId = ctx.id;
       const game = app.db.othello[chatId];
       if (!game || game.status !== "PLAYING") return;
-      const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || null;
+      const currentTurnJid =
+        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || null;
       if (!currentTurnJid || senderJid !== currentTurnJid) return;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       await handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg);
@@ -377,28 +425,46 @@ export default {
       initDB(senderJid, senderName);
       const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!app.db.othello[chatId]) return ctx.reply("⚠️ Tidak ada papan Othello yang sedang aktif di chat ini.");
+        if (!app.db.othello[chatId])
+          return ctx.reply("⚠️ Tidak ada papan Othello yang sedang aktif di chat ini.");
         const game = app.db.othello[chatId];
-        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) return ctx.reply("❌ Kamu bukan pemain di papan ini!");
+        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid))
+          return ctx.reply("❌ Kamu bukan pemain di papan ini!");
         delete app.db.othello[chatId];
         saveDB();
-        return await sock.sendMessage(chatId, {
-          text: `Hi ${senderName}!\nPertandingan Othello telah dihentikan.\n\n–  *S U R R E N D E R*\n\n_Gunakan perintah \`${prefix}othello\` untuk memulai permainan baru._`
-        }, {
-          quoted: quotedMsg
-        });
+        return await sock.sendMessage(
+          chatId,
+          {
+            text: `Hi ${senderName}!\nPertandingan Othello telah dihentikan.\n\n–  *S U R R E N D E R*\n\n_Gunakan perintah \`${prefix}othello\` untuk memulai permainan baru._`
+          },
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!app.db.othello[chatId]) return ctx.reply(`⚠️ Tidak ada tantangan Othello aktif. Ketik \`${prefix}othello\` untuk membuka papan!`);
+        if (!app.db.othello[chatId])
+          return ctx.reply(
+            `⚠️ Tidak ada tantangan Othello aktif. Ketik \`${prefix}othello\` untuk membuka papan!`
+          );
         const game = app.db.othello[chatId];
-        if (game.status !== "WAITING") return ctx.reply("⚠️ Pertandingan di papan ini sudah dimulai.");
-        if (game.player1.jid === senderJid) return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
-        if (game.targetJid && game.targetJid !== senderJid) return ctx.reply(`❌ Tantangan ini ditujukan khusus untuk @${game.targetJid.split("@")[0]}!`, {
-          mentions: [game.targetJid]
-        });
+        if (game.status !== "WAITING")
+          return ctx.reply("⚠️ Pertandingan di papan ini sudah dimulai.");
+        if (game.player1.jid === senderJid)
+          return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
+        if (game.targetJid && game.targetJid !== senderJid)
+          return ctx.reply(
+            `❌ Tantangan ini ditujukan khusus untuk @${game.targetJid.split("@")[0]}!`,
+            {
+              mentions: [game.targetJid]
+            }
+          );
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
-          if (p2Money < game.bet) return ctx.reply(`❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`);
+          if (p2Money < game.bet)
+            return ctx.reply(
+              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
         }
         game.player2 = {
           jid: senderJid,
@@ -409,10 +475,19 @@ export default {
         game.expireTime = Date.now() + 60 * 1e3;
         saveDB();
         await ctx.react("⚫");
-        return await sendOthelloBoard(sock, ctx, chatId, game, `Pertandingan dimulai! @${game.player1.jid.split("@")[0]} (⚫ Hitam) melangkah pertama.`, quotedMsg);
+        return await sendOthelloBoard(
+          sock,
+          ctx,
+          chatId,
+          game,
+          `Pertandingan dimulai! @${game.player1.jid.split("@")[0]} (⚫ Hitam) melangkah pertama.`,
+          quotedMsg
+        );
       }
       if (app.db.othello[chatId]) {
-        return ctx.reply(`⚠️ Masih ada pertandingan Othello yang sedang aktif di chat ini!\nKetik \`${prefix}othello cancel\` untuk membatalkannya.`);
+        return ctx.reply(
+          `⚠️ Masih ada pertandingan Othello yang sedang aktif di chat ini!\nKetik \`${prefix}othello cancel\` untuk membatalkannya.`
+        );
       }
       if (subCommand === "bot" || subCommand === "ai") {
         await ctx.react("🤖");
@@ -434,11 +509,21 @@ export default {
           }
         };
         saveDB();
-        return await sendOthelloBoard(sock, ctx, chatId, app.db.othello[chatId], `Mode Solo vs AI Bot aktif! Kamu memegang koin ⚫ Hitam.`, quotedMsg);
+        return await sendOthelloBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.othello[chatId],
+          `Mode Solo vs AI Bot aktif! Kamu memegang koin ⚫ Hitam.`,
+          quotedMsg
+        );
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
-      if (targetJid && targetJid === senderJid) return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri! Main lawan AI dengan `.othello bot`");
+      if (targetJid && targetJid === senderJid)
+        return ctx.reply(
+          "❌ Kamu tidak bisa menantang diri sendiri! Main lawan AI dengan `.othello bot`"
+        );
       let betAmount = 0;
       for (const arg of args) {
         const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
@@ -449,7 +534,10 @@ export default {
       }
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
-        if (p1Money < betAmount) return ctx.reply(`❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`);
+        if (p1Money < betAmount)
+          return ctx.reply(
+            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          );
       }
       await ctx.react("⚪");
       app.db.othello[chatId] = {
@@ -479,15 +567,18 @@ export default {
           });
         }
       }, 60 * 1e3);
-      const buttons = [{
-        name: "quick_reply",
-        display_text: "⚔️ Terima Tantangan",
-        id: `${prefix}othello join`
-      }, {
-        name: "quick_reply",
-        display_text: "❌ Batal",
-        id: `${prefix}othello cancel`
-      }];
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Terima Tantangan",
+          id: `${prefix}othello join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Batal",
+          id: `${prefix}othello cancel`
+        }
+      ];
       const inviteText = `Hi Survivors!
 Tantangan papan taktik Othello (Reversi) telah dibuka!
 
@@ -500,12 +591,20 @@ Tantangan papan taktik Othello (Reversi) telah dibuka!
 
 _Klik tombol di bawah atau ketik \`${prefix}othello join\` untuk bertanding!_`;
       const canvasHtml = buildOthelloCanvasHtml(app.db.othello[chatId], "WAITING OPPONENT");
-      const {
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      await sendNeoxrOthello(
+        sock,
+        ctx,
+        chatId,
+        inviteText,
+        footerText,
+        buttons,
+        quotedMsg,
+        mentions,
         buffer,
         url
-      } = await renderHtmlToImage(canvasHtml);
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sendNeoxrOthello(sock, ctx, chatId, inviteText, footerText, buttons, quotedMsg, mentions, buffer, url);
+      );
     } catch (e) {
       console.error("[OTHELLO ERROR]:", e);
       await ctx.react("❌");
@@ -519,7 +618,9 @@ async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedM
   if (!game || game.status !== "PLAYING") return;
   const currentTurnPlayer = game.turn;
   if (!isValidMove(game.board, r, c, currentTurnPlayer)) {
-    return ctx.reply(`⚠️ Langkah ${LETTERS[r]}${c + 1} tidak valid! Letakkan koin pada posisi yang menjepit koin lawan (lihat petunjuk lingkaran).`);
+    return ctx.reply(
+      `⚠️ Langkah ${LETTERS[r]}${c + 1} tidak valid! Letakkan koin pada posisi yang menjepit koin lawan (lihat petunjuk lingkaran).`
+    );
   }
   executeMove(game.board, r, c, currentTurnPlayer);
   let nextPlayer = currentTurnPlayer === 1 ? 2 : 1;
@@ -529,7 +630,14 @@ async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedM
     const currentMovesAgain = getLegalMoves(game.board, currentTurnPlayer);
     if (currentMovesAgain.length === 0) {
       saveDB();
-      return await resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, `Koin diletakkan di *${LETTERS[r]}${c + 1}*.`);
+      return await resolveOthelloGameOver(
+        sock,
+        ctx,
+        chatId,
+        game,
+        quotedMsg,
+        `Koin diletakkan di *${LETTERS[r]}${c + 1}*.`
+      );
     }
     skipNotice = `\n⚠️ Lawan tidak punya langkah valid dan dilewati (Pass).`;
     nextPlayer = currentTurnPlayer;
@@ -542,7 +650,14 @@ async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedM
     return await runBotMoves(sock, ctx, chatId, game, quotedMsg, moveNotice);
   }
   const nextJid = game.turn === 1 ? game.player1.jid : game.player2?.jid || "UNKNOWN";
-  return await sendOthelloBoard(sock, ctx, chatId, game, `${moveNotice}\nSekarang giliran @${nextJid.split("@")[0]}!`, quotedMsg);
+  return await sendOthelloBoard(
+    sock,
+    ctx,
+    chatId,
+    game,
+    `${moveNotice}\nSekarang giliran @${nextJid.split("@")[0]}!`,
+    quotedMsg
+  );
 }
 async function resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraLog = "") {
   if (app.db.othello[chatId]) {
@@ -560,7 +675,8 @@ async function resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraL
   if (!isDraw && winnerObj?.jid && winnerObj.jid !== "BOT") {
     if (game.bet > 0) {
       initDB(winnerObj.jid, winnerObj.name);
-      app.db.user[winnerObj.jid].money = (Number(app.db.user[winnerObj.jid].money) || 0) + game.bet * 2;
+      app.db.user[winnerObj.jid].money =
+        (Number(app.db.user[winnerObj.jid].money) || 0) + game.bet * 2;
       app.db.user[winnerObj.jid].exp = (Number(app.db.user[winnerObj.jid].exp) || 0) + 100;
       rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +100 EXP`;
     } else {
@@ -571,12 +687,11 @@ async function resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraL
     }
   }
   saveDB();
-  const statusTitle = isDraw ? "MATCH DRAW!" : `${(winnerObj?.name || "WINNER").toUpperCase()} WINS!`;
+  const statusTitle = isDraw
+    ? "MATCH DRAW!"
+    : `${(winnerObj?.name || "WINNER").toUpperCase()} WINS!`;
   const canvasHtml = buildOthelloCanvasHtml(game, statusTitle);
-  const {
-    buffer,
-    url
-  } = await renderHtmlToImage(canvasHtml);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const gameOverText = `Hi Survivors!
 ${extraLog ? extraLog + "\n\n" : ""}Pertandingan Othello selesai! Tidak ada langkah tersisa di papan. 🏆
 
@@ -587,17 +702,31 @@ ${extraLog ? extraLog + "\n\n" : ""}Pertandingan Othello selesai! Tidak ada lang
 └  ◦  *Hasil* : ${isDraw ? "SERI (DRAW)" : `Pemenang: ${winnerObj.name}`}
 
 ${rewardText ? `🎁 *Reward:* ${rewardText}\n\n` : ""}_Ketik \`.othello\` untuk memulai duel baru!_`;
-  return await sendNeoxrOthello(sock, ctx, chatId, gameOverText, "Othello Game Over", [{
-    name: "quick_reply",
-    display_text: "⚪ Main Lagi",
-    id: `${ctx?.prefix || "."}othello`
-  }], quotedMsg, !isDraw && winnerObj?.jid !== "BOT" ? [winnerObj.jid] : [], buffer, url);
+  return await sendNeoxrOthello(
+    sock,
+    ctx,
+    chatId,
+    gameOverText,
+    "Othello Game Over",
+    [
+      {
+        name: "quick_reply",
+        display_text: "⚪ Main Lagi",
+        id: `${ctx?.prefix || "."}othello`
+      }
+    ],
+    quotedMsg,
+    !isDraw && winnerObj?.jid !== "BOT" ? [winnerObj.jid] : [],
+    buffer,
+    url
+  );
 }
 async function sendOthelloBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
-  const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || "UNKNOWN";
+  const currentTurnJid =
+    game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || "UNKNOWN";
   const currentCoin = game.turn === 1 ? "⚫ Hitam" : "⚪ Putih";
   const legalMoves = getLegalMoves(game.board, game.turn);
   const buttons = legalMoves.slice(0, 3).map(([r, c]) => ({
@@ -611,15 +740,23 @@ ${noticeText}
 –  *O T H E L L O  S T A T U S*
 
 ┌  ◦  *Giliran Aktif* : ${currentTurnJid !== "BOT" && currentTurnJid !== "UNKNOWN" ? `@${currentTurnJid.split("@")[0]}` : "🤖 AI Bot"} (${currentCoin})
-│  ◦  *Pilihan Sektor Valid* : ${legalMoves.map(([ r, c ]) => `${LETTERS[r]}${c + 1}`).join(", ") || "Tidak ada"}
+│  ◦  *Pilihan Sektor Valid* : ${legalMoves.map(([r, c]) => `${LETTERS[r]}${c + 1}`).join(", ") || "Tidak ada"}
 └  ◦  *Timeout* : 60 Detik
 
 _Ketik koordinat sektor (Contoh: *C2*, *D5*, *B4*) atau ketuk tombol di bawah!_`;
   const canvasHtml = buildOthelloCanvasHtml(game, "TURN ACTIVE");
-  const {
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const mentions = currentTurnJid !== "BOT" && currentTurnJid !== "UNKNOWN" ? [currentTurnJid] : [];
+  return await sendNeoxrOthello(
+    sock,
+    ctx,
+    chatId,
+    boardStatusText,
+    footerText,
+    buttons,
+    quotedMsg,
+    mentions,
     buffer,
     url
-  } = await renderHtmlToImage(canvasHtml);
-  const mentions = currentTurnJid !== "BOT" && currentTurnJid !== "UNKNOWN" ? [currentTurnJid] : [];
-  return await sendNeoxrOthello(sock, ctx, chatId, boardStatusText, footerText, buttons, quotedMsg, mentions, buffer, url);
+  );
 }

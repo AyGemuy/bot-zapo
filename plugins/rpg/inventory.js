@@ -85,9 +85,9 @@ function generateInventoryHTML(data) {
     baitCount,
     consumableCount
   } = data;
-  const expPct = Math.max(0, Math.min(100, Math.round(exp / expReq * 100)));
-  const hpPct = Math.max(0, Math.min(100, Math.round(hp / hpMax * 100)));
-  const mpPct = Math.max(0, Math.min(100, Math.round(mana / manaMax * 100)));
+  const expPct = Math.max(0, Math.min(100, Math.round((exp / expReq) * 100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round((hp / hpMax) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((mana / manaMax) * 100)));
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -300,19 +300,24 @@ const renderHtmlToImage = html => renderHtml(html);
 export default {
   name: "inventory",
   aliases: ["inv", "tas", "bag"],
-  description: "Melihat tas inventaris, memasang perlengkapan, dan membuka peti hadiah dengan Dynamic HTML Canvas",
+  description:
+    "Melihat tas inventaris, memasang perlengkapan, dan membuka peti hadiah dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  before: async (msg, { sock, ctx }) => {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
-      if (/^[.#/!]?inv\s+(equip|open|pasang|buka)\s+[a-zA-Z0-9_]+/i.test(text)) {}
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
+      if (/^[.#/!]?inv\s+(equip|open|pasang|buka)\s+[a-zA-Z0-9_]+/i.test(text)) {
+      }
     } catch (e) {
       console.error("[INVENTORY BEFORE ERROR]:", e);
     }
@@ -366,18 +371,24 @@ export default {
       if (action === "equip" || target === "equip") {
         const itemKey = (action === "equip" ? ctx.args[0] : ctx.args[1] || "").toLowerCase();
         if (!itemKey) {
-          return ctx.reply(`–  *E Q U I P*\n\nFormat: *${prefix}equip <nama_item>*\nContoh: *${prefix}equip sword_iron*`);
+          return ctx.reply(
+            `–  *E Q U I P*\n\nFormat: *${prefix}equip <nama_item>*\nContoh: *${prefix}equip sword_iron*`
+          );
         }
         if ((user.inventory.weapon[itemKey] || 0) > 0) {
           user.equipped.weapon = itemKey;
           db.write(app.db);
           await ctx.react("⚔️");
-          return ctx.reply(`–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`);
+          return ctx.reply(
+            `–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+          );
         } else if ((user.inventory.armor[itemKey] || 0) > 0) {
           user.equipped.armor = itemKey;
           db.write(app.db);
           await ctx.react("🛡️");
-          return ctx.reply(`–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`);
+          return ctx.reply(
+            `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+          );
         } else {
           return ctx.reply(`❌ Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
         }
@@ -385,34 +396,49 @@ export default {
       if (action === "open") {
         const crateType = target || "common";
         if (!CRATE_REWARDS[crateType]) {
-          return ctx.reply(`–  *O P E N  C R A T E*\n\nJenis crate tidak valid.\nPilihan: common, uncommon, legendary, mythic, secret.\nContoh: *${prefix}open common*`);
+          return ctx.reply(
+            `–  *O P E N  C R A T E*\n\nJenis crate tidak valid.\nPilihan: common, uncommon, legendary, mythic, secret.\nContoh: *${prefix}open common*`
+          );
         }
         if ((user.inventory.crate[crateType] || 0) <= 0) {
-          return ctx.reply(`❌ Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`);
+          return ctx.reply(
+            `❌ Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`
+          );
         }
         user.inventory.crate[crateType] -= 1;
         const cfg = CRATE_REWARDS[crateType];
-        const rewardMoney = Math.floor(Math.random() * (cfg.moneyMax - cfg.moneyMin + 1)) + cfg.moneyMin;
+        const rewardMoney =
+          Math.floor(Math.random() * (cfg.moneyMax - cfg.moneyMin + 1)) + cfg.moneyMin;
         const rewardExp = Math.floor(Math.random() * (cfg.expMax - cfg.expMin + 1)) + cfg.expMin;
         user.money = (Number(user.money) || 0) + rewardMoney;
         user.exp = (Number(user.exp) || 0) + rewardExp;
         user.inventory.nature.bait = (user.inventory.nature.bait || 0) + cfg.bait;
         db.write(app.db);
         await ctx.react("🎁");
-        const openText = `–  *C R A T E  R E W A R D*\n\n` + `Berhasil membuka peti ${crateType.toUpperCase()} CRATE.\n\n` + `┌  ◦  *Balance* : +Rp ${rewardMoney.toLocaleString("id-ID")}\n` + `│  ◦  *Exp* : +${rewardExp} XP\n` + `│  ◦  *Bait* : +${cfg.bait} Pcs\n` + `└  ◦  *Remaining* : ${user.inventory.crate[crateType]} Crates\n\n` + `Gunakan tombol di bawah untuk membuka kembali atau memeriksa tas.`;
-        const openButtons = [{
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎁 Buka Crate Lagi",
-            id: `${prefix}open ${crateType}`
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎒 Buka Inventory",
-            id: `${prefix}inv`
-          })
-        }];
+        const openText =
+          `–  *C R A T E  R E W A R D*\n\n` +
+          `Berhasil membuka peti ${crateType.toUpperCase()} CRATE.\n\n` +
+          `┌  ◦  *Balance* : +Rp ${rewardMoney.toLocaleString("id-ID")}\n` +
+          `│  ◦  *Exp* : +${rewardExp} XP\n` +
+          `│  ◦  *Bait* : +${cfg.bait} Pcs\n` +
+          `└  ◦  *Remaining* : ${user.inventory.crate[crateType]} Crates\n\n` +
+          `Gunakan tombol di bawah untuk membuka kembali atau memeriksa tas.`;
+        const openButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎁 Buka Crate Lagi",
+              id: `${prefix}open ${crateType}`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🎒 Buka Inventory",
+              id: `${prefix}inv`
+            })
+          }
+        ];
         const options = {
           params: {
             bottom_sheet: {
@@ -425,13 +451,18 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function") return await ctx.sendCta(openText, "Wudysoft • Crate System", openButtons, options);
-        return await sock.sendMessage(ctx.id, {
-          text: openText,
-          mentions: [ctx.sender]
-        }, {
-          quoted: msg
-        });
+        if (typeof ctx.sendCta === "function")
+          return await ctx.sendCta(openText, "Wudysoft • Crate System", openButtons, options);
+        return await sock.sendMessage(
+          ctx.id,
+          {
+            text: openText,
+            mentions: [ctx.sender]
+          },
+          {
+            quoted: msg
+          }
+        );
       }
       const wpnKey = user.equipped.weapon;
       const armKey = user.equipped.armor;
@@ -439,7 +470,9 @@ export default {
       const armRef = user.refine?.[armKey] || 0;
       const totalAtk = (user.atk || 10) + (WEAPON_BONUS[wpnKey] || 0) + wpnRef * 6;
       const totalDef = (user.def || 5) + (ARMOR_BONUS[armKey] || 0) + armRef * 4;
-      const consumableCount = Object.values(user.inventory.drink || {}).reduce((a, b) => a + b, 0) + Object.values(user.inventory.food || {}).reduce((a, b) => a + b, 0);
+      const consumableCount =
+        Object.values(user.inventory.drink || {}).reduce((a, b) => a + b, 0) +
+        Object.values(user.inventory.food || {}).reduce((a, b) => a + b, 0);
       const html = generateInventoryHTML({
         playerName: userName,
         level: user.level || 1,
@@ -462,59 +495,72 @@ export default {
         baitCount: user.inventory.nature.bait || 0,
         consumableCount: consumableCount
       });
-      const {
-        buffer
-      } = await renderHtmlToImage(html);
-      const shortcutRows = [{
-        title: "🛡️ Kelola Perlengkapan (.equip)",
-        description: "Pasang atau lepas senjata & baju zirah",
-        id: `${prefix}equip`
-      }, {
-        title: "🎁 Buka Peti Hadiah (.open)",
-        description: "Buka kotak harta karun dari dalam tas",
-        id: `${prefix}open`
-      }, {
-        title: "🔥 Tempa Senjata (.forge)",
-        description: "Tingkatkan gear aktif ke +1 s/d +10",
-        id: `${prefix}forge`
-      }, {
-        title: "🍳 Dapur & Memasak (.cook)",
-        description: "Masak ikan & daging menjadi hidangan buff",
-        id: `${prefix}cook`
-      }, {
-        title: "🏪 Pasar Saudagar (.shop)",
-        description: "Jual beli mineral & perlengkapan",
-        id: `${prefix}shop`
-      }];
-      const buttons = [{
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-          title: "🎒 MENU MANAJEMEN TAS",
-          sections: [{
-            title: "Aksi Tas & Perlengkapan",
-            rows: shortcutRows
-          }]
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🗼 Panjat Menara",
-          id: `${prefix}tower`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "⛏️ Gali Gua Tambang",
-          id: `${prefix}cavern`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎖️ Profil Jiwa (.hero)",
-          id: `${prefix}hero`
-        })
-      }];
-      const bodyText = `Hi ${userName}!\nBerikut adalah visual tas ransel petualang dan rincian perbekalanmu saat ini.\n\n` + `Gunakan menu dropdown di bawah untuk mengelola barang atau ketuk tombol cepat untuk menjelajah:`;
+      const { buffer } = await renderHtmlToImage(html);
+      const shortcutRows = [
+        {
+          title: "🛡️ Kelola Perlengkapan (.equip)",
+          description: "Pasang atau lepas senjata & baju zirah",
+          id: `${prefix}equip`
+        },
+        {
+          title: "🎁 Buka Peti Hadiah (.open)",
+          description: "Buka kotak harta karun dari dalam tas",
+          id: `${prefix}open`
+        },
+        {
+          title: "🔥 Tempa Senjata (.forge)",
+          description: "Tingkatkan gear aktif ke +1 s/d +10",
+          id: `${prefix}forge`
+        },
+        {
+          title: "🍳 Dapur & Memasak (.cook)",
+          description: "Masak ikan & daging menjadi hidangan buff",
+          id: `${prefix}cook`
+        },
+        {
+          title: "🏪 Pasar Saudagar (.shop)",
+          description: "Jual beli mineral & perlengkapan",
+          id: `${prefix}shop`
+        }
+      ];
+      const buttons = [
+        {
+          name: "single_select",
+          buttonParamsJson: JSON.stringify({
+            title: "🎒 MENU MANAJEMEN TAS",
+            sections: [
+              {
+                title: "Aksi Tas & Perlengkapan",
+                rows: shortcutRows
+              }
+            ]
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🗼 Panjat Menara",
+            id: `${prefix}tower`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "⛏️ Gali Gua Tambang",
+            id: `${prefix}cavern`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎖️ Profil Jiwa (.hero)",
+            id: `${prefix}hero`
+          })
+        }
+      ];
+      const bodyText =
+        `Hi ${userName}!\nBerikut adalah visual tas ransel petualang dan rincian perbekalanmu saat ini.\n\n` +
+        `Gunakan menu dropdown di bawah untuk mengelola barang atau ketuk tombol cepat untuk menjelajah:`;
       const options = {
         image: buffer,
         params: {
@@ -528,14 +574,19 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") return await ctx.sendCta(bodyText, "Wudysoft • Master Backpack", buttons, options);
-      return await sock.sendMessage(ctx.id, {
-        image: buffer,
-        caption: bodyText,
-        mentions: [ctx.sender]
-      }, {
-        quoted: msg
-      });
+      if (typeof ctx.sendCta === "function")
+        return await ctx.sendCta(bodyText, "Wudysoft • Master Backpack", buttons, options);
+      return await sock.sendMessage(
+        ctx.id,
+        {
+          image: buffer,
+          caption: bodyText,
+          mentions: [ctx.sender]
+        },
+        {
+          quoted: msg
+        }
+      );
     } catch (err) {
       console.error("[INVENTORY ERROR]", err);
       ctx.reply(`❌ Terjadi kendala saat membuka tas: ${err.message}`);

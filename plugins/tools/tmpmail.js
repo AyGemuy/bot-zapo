@@ -1,10 +1,7 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 const cheerio = lazyRequire("cheerio");
-import {
-  simpleQuoted,
-  metaQuoted
-} from "../../lib/quoted.js";
+import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
 import { lazyRequire } from "../../core/lazy.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/mails/v40`;
 const formatSize = bytes => {
@@ -25,14 +22,22 @@ export default {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const channelUrl = app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
-    const bannerMedia = app.config?.media?.banner1 || app.config?.media?.thumb || "https://picsum.photos/seed/email/800/400";
-    const quotedMsg = typeof metaQuoted === "function" ? metaQuoted(ctx) : typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+    const bannerMedia =
+      app.config?.media?.banner1 ||
+      app.config?.media?.thumb ||
+      "https://picsum.photos/seed/email/800/400";
+    const quotedMsg =
+      typeof metaQuoted === "function"
+        ? metaQuoted(ctx)
+        : typeof simpleQuoted === "function"
+          ? simpleQuoted(ctx)
+          : msg;
     const baseContextInfo = {
       mentionedJid: [ctx.sender],
-      ...app.config?.utils?.contextInfo || {
+      ...(app.config?.utils?.contextInfo || {
         forwardingScore: 999,
         isForwarded: true
-      }
+      })
     };
     try {
       const messageMatch = rawText.match(/^--message(?:\s+([^\s]+))?(?:\s+([^\s]+))?/i);
@@ -40,21 +45,37 @@ export default {
         const email = messageMatch[1];
         const messageId = messageMatch[2];
         if (!email) {
-          return ctx.reply(`– *T E M P  M A I L*\n\n` + `┌ ◦ *Usage* : ${prefix}tempmail --message <email>\n` + `└ ◦ *Example* : ${prefix}tempmail --message user@domain.com\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *T E M P  M A I L*\n\n` +
+              `┌ ◦ *Usage* : ${prefix}tempmail --message <email>\n` +
+              `└ ◦ *Example* : ${prefix}tempmail --message user@domain.com\n\n` +
+              `${footer}`
+          );
         }
         await ctx.react("⏳");
         const res = await axios.post(BASE_URL, {
           action: "message",
           email: email
         });
-        const mails = Array.isArray(res.data?.result) ? res.data.result : res.data?.result?.mails || [];
+        const mails = Array.isArray(res.data?.result)
+          ? res.data.result
+          : res.data?.result?.mails || [];
         if (messageId) {
           const target = mails.find(m => m.id === messageId);
           if (!target) {
             await ctx.react("❌");
-            return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Pesan Tidak Ditemukan\n` + `└ ◦ *Info* : Surat sudah kedaluwarsa atau ID pesan salah.\n\n` + `${footer}`);
+            return ctx.reply(
+              `– *E R R O R*\n\n` +
+                `┌ ◦ *Status* : Pesan Tidak Ditemukan\n` +
+                `└ ◦ *Info* : Surat sudah kedaluwarsa atau ID pesan salah.\n\n` +
+                `${footer}`
+            );
           }
-          const dateStr = target.created_at ? new Date(target.created_at).toLocaleString("id-ID") : target.date ? new Date(target.date).toLocaleString("id-ID") : "-";
+          const dateStr = target.created_at
+            ? new Date(target.created_at).toLocaleString("id-ID")
+            : target.date
+              ? new Date(target.date).toLocaleString("id-ID")
+              : "-";
           let cleanContent = target.text?.trim();
           if (!cleanContent && target.html) {
             const $ = cheerio.load(target.html);
@@ -63,16 +84,34 @@ export default {
             $("p, div").each((_, el) => {
               $(el).append("\n");
             });
-            cleanContent = $("body").text().replace(/\n\s*\n\s*\n/g, "\n\n").trim();
+            cleanContent = $("body")
+              .text()
+              .replace(/\n\s*\n\s*\n/g, "\n\n")
+              .trim();
           }
           cleanContent = cleanContent || "(Pesan Kosong)";
           const otpMatch = cleanContent.match(/\b([0-9]{4,8})\b/);
           const detectedOtp = otpMatch ? otpMatch[1] : null;
           let attachmentText = "";
           if (Array.isArray(target.attachment_info) && target.attachment_info.length > 0) {
-            attachmentText = `\n\n┌ ◦ *Lampiran (${target.attachment_info.length})*\n` + target.attachment_info.map((att, idx) => `│ ◦ ${idx + 1}. ${att.filename} (${formatSize(att.size)})`).join("\n") + `\n└ ◦ [Selesai]`;
+            attachmentText =
+              `\n\n┌ ◦ *Lampiran (${target.attachment_info.length})*\n` +
+              target.attachment_info
+                .map((att, idx) => `│ ◦ ${idx + 1}. ${att.filename} (${formatSize(att.size)})`)
+                .join("\n") +
+              `\n└ ◦ [Selesai]`;
           }
-          const readBody = `– *M E S S A G E*\n\n` + `┌ ◦ *From* : ${target.from_text || target.from || "-"}\n` + `│ ◦ *Subject* : ${target.subject || "(Tanpa Subjek)"}\n` + `│ ◦ *Date* : ${dateStr}\n` + `│ ◦ *Attachments* : ${target.attachments || target.attachment_info?.length || 0}\n` + `${detectedOtp ? `│ ◦ *OTP Code* : *${detectedOtp}*\n` : ""}` + `└ ◦ *Content* :\n\n` + `\`\`\`\n${cleanContent}\n\`\`\`` + `${attachmentText}\n\n` + `${footer}`;
+          const readBody =
+            `– *M E S S A G E*\n\n` +
+            `┌ ◦ *From* : ${target.from_text || target.from || "-"}\n` +
+            `│ ◦ *Subject* : ${target.subject || "(Tanpa Subjek)"}\n` +
+            `│ ◦ *Date* : ${dateStr}\n` +
+            `│ ◦ *Attachments* : ${target.attachments || target.attachment_info?.length || 0}\n` +
+            `${detectedOtp ? `│ ◦ *OTP Code* : *${detectedOtp}*\n` : ""}` +
+            `└ ◦ *Content* :\n\n` +
+            `\`\`\`\n${cleanContent}\n\`\`\`` +
+            `${attachmentText}\n\n` +
+            `${footer}`;
           const readButtons = [];
           if (detectedOtp) {
             readButtons.push({
@@ -122,26 +161,35 @@ export default {
         }
         if (mails.length === 0) {
           await ctx.react("📭");
-          const emptyBody = `– *I N B O X*\n\n` + `┌ ◦ *Email* : ${email}\n` + `│ ◦ *Status* : Kotak masuk masih kosong\n` + `└ ◦ *Action* : Silakan tunggu beberapa saat lalu ketuk tombol refresh.\n\n` + `${footer}`;
-          const emptyButtons = [{
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "Refresh Inbox",
-              id: `${prefix}tempmail --message ${email}`
-            })
-          }, {
-            name: "cta_copy",
-            buttonParamsJson: JSON.stringify({
-              display_text: "Salin Email",
-              copy_code: email
-            })
-          }, {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "Buat Email Baru",
-              id: `${prefix}tempmail`
-            })
-          }];
+          const emptyBody =
+            `– *I N B O X*\n\n` +
+            `┌ ◦ *Email* : ${email}\n` +
+            `│ ◦ *Status* : Kotak masuk masih kosong\n` +
+            `└ ◦ *Action* : Silakan tunggu beberapa saat lalu ketuk tombol refresh.\n\n` +
+            `${footer}`;
+          const emptyButtons = [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "Refresh Inbox",
+                id: `${prefix}tempmail --message ${email}`
+              })
+            },
+            {
+              name: "cta_copy",
+              buttonParamsJson: JSON.stringify({
+                display_text: "Salin Email",
+                copy_code: email
+              })
+            },
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "Buat Email Baru",
+                id: `${prefix}tempmail`
+              })
+            }
+          ];
           const emptyOptions = {
             image: bannerMedia,
             params: {
@@ -172,29 +220,40 @@ export default {
             description: `Dari: ${(m.from_text || m.from || "Unknown").slice(0, 30)}`
           };
         });
-        const listBody = `– *I N B O X*\n\n` + `┌ ◦ *Email* : ${email}\n` + `└ ◦ *Total* : ${mails.length} Pesan Diterima\n\n` + `_Pilih pesan pada menu di bawah untuk membuka isi surat._\n\n` + `${footer}`;
-        const listButtons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `BUKA PESAN (${mails.length})`,
-            sections: [{
-              title: `${botName} • Pesan Masuk`,
-              rows: mailRows
-            }]
-          })
-        }, {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Refresh Inbox",
-            id: `${prefix}tempmail --message ${email}`
-          })
-        }, {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "Salin Email",
-            copy_code: email
-          })
-        }];
+        const listBody =
+          `– *I N B O X*\n\n` +
+          `┌ ◦ *Email* : ${email}\n` +
+          `└ ◦ *Total* : ${mails.length} Pesan Diterima\n\n` +
+          `_Pilih pesan pada menu di bawah untuk membuka isi surat._\n\n` +
+          `${footer}`;
+        const listButtons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `BUKA PESAN (${mails.length})`,
+              sections: [
+                {
+                  title: `${botName} • Pesan Masuk`,
+                  rows: mailRows
+                }
+              ]
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "Refresh Inbox",
+              id: `${prefix}tempmail --message ${email}`
+            })
+          },
+          {
+            name: "cta_copy",
+            buttonParamsJson: JSON.stringify({
+              display_text: "Salin Email",
+              copy_code: email
+            })
+          }
+        ];
         const listOptions = {
           image: bannerMedia,
           params: {
@@ -231,36 +290,51 @@ export default {
       }
       const payload = {
         action: "create",
-        ...customName && {
+        ...(customName && {
           name: customName
-        }
+        })
       };
       const res = await axios.post(BASE_URL, payload);
       const email = res.data?.result?.email;
       if (!email) {
         await ctx.react("❌");
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal membuat email\n` + `└ ◦ *Info* : Coba gunakan nama lain.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Status* : Gagal membuat email\n` +
+            `└ ◦ *Info* : Coba gunakan nama lain.\n\n` +
+            `${footer}`
+        );
       }
-      const createBody = `– *T E M P  M A I L*\n\n` + `┌ ◦ *Email* : ${email}\n` + `│ ◦ *Type* : ${customName ? `Custom (${customName})` : "Random"}\n` + `└ ◦ *Status* : Active\n\n` + `_Salin email untuk verifikasi atau periksa kotak masuk melalui tombol di bawah:_\n\n` + `${footer}`;
-      const createButtons = [{
-        name: "cta_copy",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Salin Alamat Email",
-          copy_code: email
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Cek Kotak Masuk",
-          id: `${prefix}tempmail --message ${email}`
-        })
-      }, {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "Buat Email Baru",
-          id: `${prefix}tempmail`
-        })
-      }];
+      const createBody =
+        `– *T E M P  M A I L*\n\n` +
+        `┌ ◦ *Email* : ${email}\n` +
+        `│ ◦ *Type* : ${customName ? `Custom (${customName})` : "Random"}\n` +
+        `└ ◦ *Status* : Active\n\n` +
+        `_Salin email untuk verifikasi atau periksa kotak masuk melalui tombol di bawah:_\n\n` +
+        `${footer}`;
+      const createButtons = [
+        {
+          name: "cta_copy",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Salin Alamat Email",
+            copy_code: email
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Cek Kotak Masuk",
+            id: `${prefix}tempmail --message ${email}`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "Buat Email Baru",
+            id: `${prefix}tempmail`
+          })
+        }
+      ];
       const createOptions = {
         image: bannerMedia,
         params: {
@@ -285,7 +359,12 @@ export default {
     } catch (e) {
       console.error("[TEMPMAIL ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${e.message}\n` + `└ ◦ *Command* : ${ctx.command || "tempmail"}\n\n` + `${footer}`);
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${e.message}\n` +
+          `└ ◦ *Command* : ${ctx.command || "tempmail"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

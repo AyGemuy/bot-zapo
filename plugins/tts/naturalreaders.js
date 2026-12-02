@@ -1,12 +1,8 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
-import {
-  sendPTT
-} from "../../lib/audio.js";
+import { simpleQuoted } from "../../lib/quoted.js";
+import { sendPTT } from "../../lib/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v56`,
   DEFAULT_VOICE: "161",
@@ -15,7 +11,8 @@ const CONFIG = {
   DEFAULT_ENGINE: "ms",
   DEFAULT_SPEED: "0",
   TIMEOUT: 6e4,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 10
 };
 
@@ -50,7 +47,9 @@ function parseFlags(rawStr = "") {
     }
     flags[key] = val;
   }
-  const cleanText = rawStr.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const cleanText = rawStr
+    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
     flags: flags,
     cleanText: cleanText
@@ -68,7 +67,12 @@ async function requestNaturalReaders(payload, senderId) {
     });
     const data = res.data;
     if (!data?.status) {
-      throw new Error(data?.error || data?.message || data?.result?.message || "Response status false dari server.");
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          data?.result?.message ||
+          "Response status false dari server."
+      );
     }
     return data;
   } catch (error) {
@@ -82,7 +86,8 @@ export default {
   description: "Text-to-Speech NaturalReaders Multi-Engine (v56) dengan Sesi & Full DB.",
   category: "AI",
   limit: true,
-  example: "naturalreaders --list\nnaturalreaders Halo selamat pagi semua\nnaturalreaders Hello world --lang en-US --voice Andrew\nnaturalreaders --reset",
+  example:
+    "naturalreaders --list\nnaturalreaders Halo selamat pagi semua\nnaturalreaders Hello world --lang en-US --voice Andrew\nnaturalreaders --reset",
   execute: async (sock, ctx, msg) => {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -90,21 +95,27 @@ export default {
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.naturalReaders[senderId] || null;
-      const {
-        flags,
-        cleanText
-      } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText);
       if (flags.reset || rawText === "--reset") {
         if (app.db.naturalReaders[senderId]) {
           delete app.db.naturalReaders[senderId];
           saveDB();
         }
-        return ctx.reply(`– *N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *Status* : Sesi model suara berhasil direset\n` + `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME} (ID: ${CONFIG.DEFAULT_VOICE})\n` + `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` + `│ ◦ *Default Engine* : ${CONFIG.DEFAULT_ENGINE.toUpperCase()}\n` + `└ ◦ *Action* : Ketik ${prefix}naturalreaders --list untuk melihat daftar suara.\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *N A T U R A L  R E A D E R S*\n\n` +
+            `┌ ◦ *Status* : Sesi model suara berhasil direset\n` +
+            `│ ◦ *Default Voice* : ${CONFIG.DEFAULT_VOICE_NAME} (ID: ${CONFIG.DEFAULT_VOICE})\n` +
+            `│ ◦ *Default Lang* : ${CONFIG.DEFAULT_LANG}\n` +
+            `│ ◦ *Default Engine* : ${CONFIG.DEFAULT_ENGINE.toUpperCase()}\n` +
+            `└ ◦ *Action* : Ketik ${prefix}naturalreaders --list untuk melihat daftar suara.\n\n` +
+            `${footer}`
+        );
       }
       if (flags.info || flags.status || rawText === "--info") {
         const currentVoice = userSession?.voice || CONFIG.DEFAULT_VOICE;
@@ -112,16 +123,30 @@ export default {
         const currentLang = userSession?.lang || CONFIG.DEFAULT_LANG;
         const currentEngine = userSession?.engine || CONFIG.DEFAULT_ENGINE;
         const currentSpeed = userSession?.speed ?? CONFIG.DEFAULT_SPEED;
-        return ctx.reply(`– *S T A T U S  N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *User* : @${senderId.split("@")[0]}\n` + `│ ◦ *Voice Name* : ${currentVoiceName}\n` + `│ ◦ *Voice ID* : \`${currentVoice}\`\n` + `│ ◦ *Language* : ${currentLang}\n` + `│ ◦ *Engine* : ${currentEngine.toUpperCase()}\n` + `└ ◦ *Speed* : ${currentSpeed}\n\n` + `_Ketik ${prefix}naturalreaders <teks> untuk berbicara._\n\n` + `${footer}`, {
-          mentions: [senderId]
-        });
+        return ctx.reply(
+          `– *S T A T U S  N A T U R A L  R E A D E R S*\n\n` +
+            `┌ ◦ *User* : @${senderId.split("@")[0]}\n` +
+            `│ ◦ *Voice Name* : ${currentVoiceName}\n` +
+            `│ ◦ *Voice ID* : \`${currentVoice}\`\n` +
+            `│ ◦ *Language* : ${currentLang}\n` +
+            `│ ◦ *Engine* : ${currentEngine.toUpperCase()}\n` +
+            `└ ◦ *Speed* : ${currentSpeed}\n\n` +
+            `_Ketik ${prefix}naturalreaders <teks> untuk berbicara._\n\n` +
+            `${footer}`,
+          {
+            mentions: [senderId]
+          }
+        );
       }
       if (flags.setvoice) {
         const targetVoice = String(flags.setvoice);
         const targetLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
         const targetName = flags.name || "Custom Voice";
         const targetEngine = flags.engine || userSession?.engine || CONFIG.DEFAULT_ENGINE;
-        const targetSpeed = flags.speed !== undefined ? String(flags.speed) : userSession?.speed ?? CONFIG.DEFAULT_SPEED;
+        const targetSpeed =
+          flags.speed !== undefined
+            ? String(flags.speed)
+            : (userSession?.speed ?? CONFIG.DEFAULT_SPEED);
         const newSession = {
           voice: targetVoice,
           name: targetName,
@@ -133,11 +158,27 @@ export default {
         app.db.naturalReaders[senderId] = newSession;
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(`– *N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *Voice Name* : ${newSession.name}\n` + `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` + `│ ◦ *Language* : ${newSession.lang}\n` + `│ ◦ *Engine* : ${newSession.engine.toUpperCase()}\n` + `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` + `_Ketik ${prefix}naturalreaders <teks> untuk mulai berbicara._\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *N A T U R A L  R E A D E R S*\n\n` +
+            `┌ ◦ *Voice Name* : ${newSession.name}\n` +
+            `│ ◦ *Voice ID* : \`${newSession.voice}\`\n` +
+            `│ ◦ *Language* : ${newSession.lang}\n` +
+            `│ ◦ *Engine* : ${newSession.engine.toUpperCase()}\n` +
+            `└ ◦ *Status* : Tersimpan ke sesi pengguna\n\n` +
+            `_Ketik ${prefix}naturalreaders <teks> untuk mulai berbicara._\n\n` +
+            `${footer}`
+        );
       }
-      if (flags.search || flags.query || flags.list || rawText.startsWith("--search") || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.search ||
+        flags.query ||
+        flags.list ||
+        rawText.startsWith("--search") ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         const targetLang = flags.lang || userSession?.lang || "";
-        const searchQuery = flags.search || flags.query || !flags.page && cleanText || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanText) || "";
         await ctx.react("⏳");
         const payload = {
           action: "voice_list"
@@ -148,7 +189,12 @@ export default {
         const allVoices = Array.isArray(result?.voices) ? result.voices : [];
         if (!allVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Gagal memuat varian suara\n` + `└ ◦ *Info* : Tidak ada voice yang cocok${targetLang ? ` untuk bahasa "${targetLang}"` : ""}.\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Gagal memuat varian suara\n` +
+              `└ ◦ *Info* : Tidak ada voice yang cocok${targetLang ? ` untuk bahasa "${targetLang}"` : ""}.\n\n` +
+              `${footer}`
+          );
         }
         let matchedVoices = allVoices;
         if (searchQuery && searchQuery !== "true") {
@@ -163,11 +209,19 @@ export default {
         }
         if (!matchedVoices.length) {
           await ctx.react("❌");
-          return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Status* : Varian suara tidak ditemukan\n` + `└ ◦ *Query* : "${searchQuery}"\n\n` + `${footer}`);
+          return ctx.reply(
+            `– *E R R O R*\n\n` +
+              `┌ ◦ *Status* : Varian suara tidak ditemukan\n` +
+              `└ ◦ *Query* : "${searchQuery}"\n\n` +
+              `${footer}`
+          );
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedVoices.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedVoices.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedVoices.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const voiceRows = pageItems.map(v => {
           const vId = v.voice_id;
           const vName = v.name || "Unnamed";
@@ -183,16 +237,20 @@ export default {
         if (targetLang) baseCmd += ` --lang "${targetLang}"`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH MODEL NATURALREADERS (${pageItems.length})`,
-            sections: [{
-              title: `HALAMAN ${page} DARI ${totalPages}`,
-              rows: voiceRows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH MODEL NATURALREADERS (${pageItems.length})`,
+              sections: [
+                {
+                  title: `HALAMAN ${page} DARI ${totalPages}`,
+                  rows: voiceRows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -211,7 +269,13 @@ export default {
             })
           });
         }
-        const bodyText = `– *N A T U R A L  R E A D E R S  -  L I S T*\n\n` + `┌ ◦ *Filter Bahasa* : ${targetLang ? targetLang : "Semua"}\n` + `│ ◦ *Total Varian* : ${matchedVoices.length}\n` + `│ ◦ *Halaman* : ${page} / ${totalPages}\n` + `└ ◦ *Engine* : NaturalReaders (v56)\n\n` + `_Pilih varian suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
+        const bodyText =
+          `– *N A T U R A L  R E A D E R S  -  L I S T*\n\n` +
+          `┌ ◦ *Filter Bahasa* : ${targetLang ? targetLang : "Semua"}\n` +
+          `│ ◦ *Total Varian* : ${matchedVoices.length}\n` +
+          `│ ◦ *Halaman* : ${page} / ${totalPages}\n` +
+          `└ ◦ *Engine* : NaturalReaders (v56)\n\n` +
+          `_Pilih varian suara dari menu di bawah atau gunakan tombol navigasi halaman:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -239,14 +303,37 @@ export default {
       const selectedVoice = flags.voice || userSession?.voice || CONFIG.DEFAULT_VOICE;
       const selectedLang = flags.lang || userSession?.lang || CONFIG.DEFAULT_LANG;
       const selectedEngine = flags.engine || userSession?.engine || CONFIG.DEFAULT_ENGINE;
-      const selectedSpeed = flags.speed !== undefined ? String(flags.speed) : userSession?.speed ?? CONFIG.DEFAULT_SPEED;
+      const selectedSpeed =
+        flags.speed !== undefined
+          ? String(flags.speed)
+          : (userSession?.speed ?? CONFIG.DEFAULT_SPEED);
       const textToSpeak = cleanText || flags.text;
       if (!textToSpeak) {
-        const helpText = `– *N A T U R A L  R E A D E R S*\n\n` + `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice} (ID: ${selectedVoice})\n` + `│ ◦ *Active Lang* : ${selectedLang}\n` + `│ ◦ *Active Engine* : ${selectedEngine.toUpperCase()}\n` + `│ ◦ *Active Speed* : ${selectedSpeed}\n` + `└ ◦ *Engine Version* : v56 (AWS Cognito SigV4)\n\n` + `– *U S A G E*\n\n` + `┌ ◦ *Bicara* : ${prefix}naturalreaders <teks>\n` + `│ ◦ *List Suara* : ${prefix}naturalreaders --list\n` + `│ ◦ *Cari Suara* : ${prefix}naturalreaders --search <nama>\n` + `│ ◦ *Filter Bahasa* : ${prefix}naturalreaders --list --lang id-ID\n` + `└ ◦ *Custom* : ${prefix}naturalreaders <teks> --voice 161 --lang id-ID --speed 0\n\n` + `– *E X A M P L E*\n\n` + `└ ◦ ${prefix}naturalreaders Halo semuanya selamat pagi selamat beraktivitas!\n\n` + `${footer}`;
+        const helpText =
+          `– *N A T U R A L  R E A D E R S*\n\n` +
+          `┌ ◦ *Active Voice* : ${userSession?.name || selectedVoice} (ID: ${selectedVoice})\n` +
+          `│ ◦ *Active Lang* : ${selectedLang}\n` +
+          `│ ◦ *Active Engine* : ${selectedEngine.toUpperCase()}\n` +
+          `│ ◦ *Active Speed* : ${selectedSpeed}\n` +
+          `└ ◦ *Engine Version* : v56 (AWS Cognito SigV4)\n\n` +
+          `– *U S A G E*\n\n` +
+          `┌ ◦ *Bicara* : ${prefix}naturalreaders <teks>\n` +
+          `│ ◦ *List Suara* : ${prefix}naturalreaders --list\n` +
+          `│ ◦ *Cari Suara* : ${prefix}naturalreaders --search <nama>\n` +
+          `│ ◦ *Filter Bahasa* : ${prefix}naturalreaders --list --lang id-ID\n` +
+          `└ ◦ *Custom* : ${prefix}naturalreaders <teks> --voice 161 --lang id-ID --speed 0\n\n` +
+          `– *E X A M P L E*\n\n` +
+          `└ ◦ ${prefix}naturalreaders Halo semuanya selamat pagi selamat beraktivitas!\n\n` +
+          `${footer}`;
         return ctx.reply(helpText);
       }
       if (textToSpeak.length > 2500) {
-        return ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2500 karakter).\n` + `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` + `${footer}`);
+        return ctx.reply(
+          `– *E R R O R*\n\n` +
+            `┌ ◦ *Info* : Panjang teks melebihi batas (maksimal 2500 karakter).\n` +
+            `└ ◦ *Panjang Teks* : ${textToSpeak.length} karakter\n\n` +
+            `${footer}`
+        );
       }
       await ctx.react("⏳");
       const payload = {
@@ -261,7 +348,9 @@ export default {
       const result = data?.result || {};
       const audioBase64 = result.audio_base64;
       if (!audioBase64) {
-        throw new Error(data?.error || result.message || "Gagal mendapatkan output audio base64 dari server.");
+        throw new Error(
+          data?.error || result.message || "Gagal mendapatkan output audio base64 dari server."
+        );
       }
       if (!app.db.naturalReaders[senderId]) {
         app.db.naturalReaders[senderId] = {
@@ -287,8 +376,17 @@ export default {
     } catch (error) {
       console.error("[NaturalReaders TTS Error]:", error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Terjadi kesalahan saat memproses text-to-speech NaturalReaders.";
-      ctx.reply(`– *E R R O R*\n\n` + `┌ ◦ *Info* : ${errMsg}\n` + `└ ◦ *Command* : ${ctx.command || "naturalreaders"}\n\n` + `${footer}`);
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Terjadi kesalahan saat memproses text-to-speech NaturalReaders.";
+      ctx.reply(
+        `– *E R R O R*\n\n` +
+          `┌ ◦ *Info* : ${errMsg}\n` +
+          `└ ◦ *Command* : ${ctx.command || "naturalreaders"}\n\n` +
+          `${footer}`
+      );
     }
   }
 };

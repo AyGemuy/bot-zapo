@@ -1,19 +1,16 @@
 import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
-import {
-  upload
-} from "../../lib/upload.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/muselab`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
   TIMEOUT: 18e4,
   POLL_INTERVAL: 4e3,
   MAX_POLL_ATTEMPTS: 45,
-  USER_AGENT: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  USER_AGENT:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   ITEMS_PER_PAGE: 8
 };
 
@@ -51,7 +48,10 @@ function parseFlags(input = "") {
     if (["dur", "time"].includes(key)) key = "duration";
     if (["res"].includes(key)) key = "resolution";
     if (rawVal !== undefined) {
-      if (rawVal.startsWith('"') && rawVal.endsWith('"') || rawVal.startsWith("'") && rawVal.endsWith("'")) {
+      if (
+        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
+        (rawVal.startsWith("'") && rawVal.endsWith("'"))
+      ) {
         rawVal = rawVal.slice(1, -1);
       }
       if (rawVal === "true") val = true;
@@ -84,9 +84,7 @@ async function requestMuseLab(params = {}, chatId = null) {
     });
   };
   try {
-    const {
-      data
-    } = await runRequest(currentState);
+    const { data } = await runRequest(currentState);
     if (!data?.status || data?.status === "error") {
       throw new Error(data?.error || data?.message || "Gagal memproses permintaan ke MuseLab AI.");
     }
@@ -100,9 +98,7 @@ async function requestMuseLab(params = {}, chatId = null) {
     const errMsg = err.response?.data?.error || err.response?.data?.message || err.message || "";
     if (currentState && /sesi|auth|state|token|koin tidak mencukupi|point/i.test(errMsg)) {
       if (app.db.muselabAi[chatId]) app.db.muselabAi[chatId].state = null;
-      const {
-        data
-      } = await runRequest(undefined);
+      const { data } = await runRequest(undefined);
       if (data?.status && data?.state && chatId) {
         app.db.muselabAi[chatId].state = data.state;
         saveDB();
@@ -115,12 +111,15 @@ async function requestMuseLab(params = {}, chatId = null) {
 async function pollTaskStatus(taskId, state, serviceType, chatId) {
   for (let i = 1; i <= CONFIG.MAX_POLL_ATTEMPTS; i++) {
     await new Promise(r => setTimeout(r, CONFIG.POLL_INTERVAL));
-    const res = await requestMuseLab({
-      action: "status",
-      task_id: taskId,
-      service_type: serviceType,
-      state: state
-    }, chatId);
+    const res = await requestMuseLab(
+      {
+        action: "status",
+        task_id: taskId,
+        service_type: serviceType,
+        state: state
+      },
+      chatId
+    );
     if (res?.status === "completed") {
       return res;
     }
@@ -163,14 +162,13 @@ function recordSession(chatId, messageId, returnedState, lastMedia, templateId, 
 export default {
   name: "muselab",
   aliases: ["muselabai", "mlai", "muse"],
-  description: "MuseLab AI Multimodal: Image Restyle, Video Animation & AI Templates (Full DB Session & Reply Listener).",
+  description:
+    "MuseLab AI Multimodal: Image Restyle, Video Animation & AI Templates (Full DB Session & Reply Listener).",
   category: "AI",
   limit: true,
-  example: "muselab anime cyberpunk --video (Kirim/balas gambar)\nBalas/reply media hasil bot untuk mentransformasi ulang.",
-  before: async (msg, {
-    sock,
-    ctx
-  }) => {
+  example:
+    "muselab anime cyberpunk --video (Kirim/balas gambar)\nBalas/reply media hasil bot untuk mentransformasi ulang.",
+  before: async (msg, { sock, ctx }) => {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -184,10 +182,20 @@ export default {
         saveDB();
         return;
       }
-      const quotedStanzaId = ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
-      const isQuotingAi = quotedStanzaId && (quotedStanzaId === sessionData.lastMsgId || Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId));
+      const quotedStanzaId =
+        ctx?.quoted?.id || msg?.message?.extendedTextMessage?.contextInfo?.stanzaId;
+      const isQuotingAi =
+        quotedStanzaId &&
+        (quotedStanzaId === sessionData.lastMsgId ||
+          (Array.isArray(sessionData.msgIds) && sessionData.msgIds.includes(quotedStanzaId)));
       if (!isQuotingAi) return;
-      const userText = (ctx?.text || ctx?.query || msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || "").trim();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
       const isMedia = ctx?.isMedia || ctx?.quoted?.isMedia;
@@ -205,12 +213,10 @@ export default {
       }
       const inputImage = uploadedMediaUrl || sessionData.last_media;
       if (!inputImage) return;
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(userText);
+      const { flags, cleanPrompt } = parseFlags(userText);
       const isVideoGen = flags.is_video === true || String(flags.is_video) === "true";
-      const targetTemplate = flags.unique_id || (!cleanPrompt && !isVideoGen ? sessionData.template_id : null);
+      const targetTemplate =
+        flags.unique_id || (!cleanPrompt && !isVideoGen ? sessionData.template_id : null);
       let actionType = "image_to_image";
       const queryParams = {
         image: inputImage,
@@ -229,18 +235,30 @@ export default {
       const taskRes = await requestMuseLab(queryParams, chatId);
       const taskId = taskRes.task_id;
       if (!taskId) throw new Error(taskRes.message || "Gagal menginisiasi task.");
-      const completedTask = await pollTaskStatus(taskId, taskRes.state, taskRes.service_type || (isVideoGen ? "videogen" : "aiGeneral"), chatId);
+      const completedTask = await pollTaskStatus(
+        taskId,
+        taskRes.state,
+        taskRes.service_type || (isVideoGen ? "videogen" : "aiGeneral"),
+        chatId
+      );
       const resultImages = completedTask.images || [];
       const resultVideos = completedTask.videos || [];
       const outputUrl = resultVideos[0] || resultImages[0];
       if (!outputUrl) throw new Error("Gagal menerima hasil media dari MuseLab.");
       const isVideo = Boolean(resultVideos.length > 0);
-      const bodyText = `–  *M U S E L A B  A I*\n\n` + `┌  ◦  *Prompt* : ${queryParams.prompt}\n` + `├  ◦  *Mode* : ${isVideo ? "Image to Video (Reply)" : "Image to Image (Reply)"}\n` + `├  ◦  *Biaya Koin* : ${taskRes.cost_point ?? "-"} Pts\n` + `└  ◦  *Sisa Koin* : ${taskRes.remaining_points ?? "-"} 🪙`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Prompt",
-        copy_code: queryParams.prompt
-      }];
+      const bodyText =
+        `–  *M U S E L A B  A I*\n\n` +
+        `┌  ◦  *Prompt* : ${queryParams.prompt}\n` +
+        `├  ◦  *Mode* : ${isVideo ? "Image to Video (Reply)" : "Image to Image (Reply)"}\n` +
+        `├  ◦  *Biaya Koin* : ${taskRes.cost_point ?? "-"} Pts\n` +
+        `└  ◦  *Sisa Koin* : ${taskRes.remaining_points ?? "-"} 🪙`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Prompt",
+          copy_code: queryParams.prompt
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function" && !isVideo) {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -248,26 +266,41 @@ export default {
           quoted: msg
         });
       } else if (isVideo) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          video: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: msg
-        });
+          {
+            quoted: msg
+          }
+        );
       }
       const newMsgId = sentMsg?.key?.id;
-      recordSession(chatId, newMsgId, taskRes.state || sessionData.state, outputUrl, sessionData.template_id, sessionData.template_title);
+      recordSession(
+        chatId,
+        newMsgId,
+        taskRes.state || sessionData.state,
+        outputUrl,
+        sessionData.template_id,
+        sessionData.template_title
+      );
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
     } catch (e) {
@@ -277,7 +310,8 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       const chatId = ctx.id;
-      const senderId = ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
+      const senderId =
+        ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       initDB(senderId, ctx.pushName);
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -289,52 +323,84 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (rawText === "--reset" || rawText === "--clear" || rawText === "reset" || rawText === "clear") {
+      if (
+        rawText === "--reset" ||
+        rawText === "--clear" ||
+        rawText === "reset" ||
+        rawText === "clear"
+      ) {
         if (app.db.muselabAi[chatId]) {
           delete app.db.muselabAi[chatId];
           saveDB();
-          return ctx.reply("🧹 *Sesi MuseLab AI berhasil direset!* Preferensi template dan media dibersihkan.");
+          return ctx.reply(
+            "🧹 *Sesi MuseLab AI berhasil direset!* Preferensi template dan media dibersihkan."
+          );
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const {
-        flags,
-        cleanPrompt
-      } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText);
       const existingSession = app.db.muselabAi[chatId];
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
         await ctx.react("⏳");
-        const res = await requestMuseLab({
-          action: "profile"
-        }, chatId);
+        const res = await requestMuseLab(
+          {
+            action: "profile"
+          },
+          chatId
+        );
         recordSession(chatId, null, res.state);
         await ctx.react("✨");
-        return ctx.reply(`–  *M U S E L A B  P R O F I L E*\n\n` + `┌  ◦  *User ID* : \`${res.user_id}\`\n` + `├  ◦  *Points Balance* : ${res.available_points} 🪙\n` + `└  ◦  *Code ID* : \`${res.code_id}\``);
+        return ctx.reply(
+          `–  *M U S E L A B  P R O F I L E*\n\n` +
+            `┌  ◦  *User ID* : \`${res.user_id}\`\n` +
+            `├  ◦  *Points Balance* : ${res.available_points} 🪙\n` +
+            `└  ◦  *Code ID* : \`${res.code_id}\``
+        );
       }
       if (flags.claim || cleanPrompt.toLowerCase() === "claim") {
         await ctx.react("⏳");
-        const res = await requestMuseLab({
-          action: "claim",
-          code_type: flags.type || "all"
-        }, chatId);
+        const res = await requestMuseLab(
+          {
+            action: "claim",
+            code_type: flags.type || "all"
+          },
+          chatId
+        );
         recordSession(chatId, null, res.state);
         await ctx.react("✨");
-        return ctx.reply(`🎉 *Sukses klaim koin!* Total didapat: +${res.total_claimed || 0} Pts. Saldo saat ini: *${res.current_points}* 🪙`);
+        return ctx.reply(
+          `🎉 *Sukses klaim koin!* Total didapat: +${res.total_claimed || 0} Pts. Saldo saat ini: *${res.current_points}* 🪙`
+        );
       }
       if (flags.settemplate) {
         const uId = String(flags.settemplate).trim();
         const tTitle = flags.name || uId;
         recordSession(chatId, null, existingSession?.state, null, uId, tTitle);
         await ctx.react("✅");
-        return ctx.reply(`–  *M U S E L A B  A I*\n\n` + `┌  ◦  *Preset Disimpan* : Template Preset\n` + `├  ◦  *Title* : ${tTitle}\n` + `└  ◦  *Unique ID* : \`${uId}\`\n\n` + `_Kirim atau balas foto dengan perintah \`${prefix}muselab\` untuk menerapkan template ini._`);
+        return ctx.reply(
+          `–  *M U S E L A B  A I*\n\n` +
+            `┌  ◦  *Preset Disimpan* : Template Preset\n` +
+            `├  ◦  *Title* : ${tTitle}\n` +
+            `└  ◦  *Unique ID* : \`${uId}\`\n\n` +
+            `_Kirim atau balas foto dengan perintah \`${prefix}muselab\` untuk menerapkan template ini._`
+        );
       }
-      if (flags.templates || flags.list || flags.search || rawText.startsWith("--list") || flags.page) {
+      if (
+        flags.templates ||
+        flags.list ||
+        flags.search ||
+        rawText.startsWith("--list") ||
+        flags.page
+      ) {
         await ctx.react("⏳");
-        const res = await requestMuseLab({
-          action: "templates",
-          pageIndex: 1,
-          pageSize: 100
-        }, chatId);
+        const res = await requestMuseLab(
+          {
+            action: "templates",
+            pageIndex: 1,
+            pageSize: 100
+          },
+          chatId
+        );
         const modules = res.data?.records || [];
         let allTemplates = [];
         for (const mod of modules) {
@@ -346,11 +412,15 @@ export default {
             }
           }
         }
-        const searchQuery = flags.search || flags.query || !flags.page && cleanPrompt || "";
+        const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matchedTemplates = allTemplates;
         if (searchQuery && searchQuery !== "true") {
           const kw = searchQuery.toLowerCase();
-          matchedTemplates = allTemplates.filter(t => (t.title || "").toLowerCase().includes(kw) || (t.uniqueId || "").toLowerCase().includes(kw));
+          matchedTemplates = allTemplates.filter(
+            t =>
+              (t.title || "").toLowerCase().includes(kw) ||
+              (t.uniqueId || "").toLowerCase().includes(kw)
+          );
         }
         if (!matchedTemplates.length) {
           await ctx.react("❌");
@@ -358,7 +428,10 @@ export default {
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedTemplates.length / CONFIG.ITEMS_PER_PAGE) || 1;
-        const pageItems = matchedTemplates.slice((page - 1) * CONFIG.ITEMS_PER_PAGE, page * CONFIG.ITEMS_PER_PAGE);
+        const pageItems = matchedTemplates.slice(
+          (page - 1) * CONFIG.ITEMS_PER_PAGE,
+          page * CONFIG.ITEMS_PER_PAGE
+        );
         const rows = pageItems.map((item, idx) => {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
           const uId = item.uniqueId;
@@ -373,16 +446,20 @@ export default {
         let baseCmd = `${prefix}muselab`;
         if (searchQuery && searchQuery !== "true") baseCmd += ` --search "${searchQuery}"`;
         else baseCmd += ` --list`;
-        const buttons = [{
-          name: "single_select",
-          buttonParamsJson: JSON.stringify({
-            title: `PILIH TEMPLATE (${pageItems.length})`,
-            sections: [{
-              title: `MUSELAB TEMPLATES (Hal ${page}/${totalPages})`,
-              rows: rows
-            }]
-          })
-        }];
+        const buttons = [
+          {
+            name: "single_select",
+            buttonParamsJson: JSON.stringify({
+              title: `PILIH TEMPLATE (${pageItems.length})`,
+              sections: [
+                {
+                  title: `MUSELAB TEMPLATES (Hal ${page}/${totalPages})`,
+                  rows: rows
+                }
+              ]
+            })
+          }
+        ];
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -401,7 +478,12 @@ export default {
             })
           });
         }
-        const bodyText = `–  *M U S E L A B  -  T E M P L A T E S*\n\n` + `┌  ◦  *Total Template* : ${matchedTemplates.length}\n` + `├  ◦  *Halaman* : ${page} / ${totalPages}\n` + `└  ◦  *Engine* : MuseLab Material v2.0\n\n` + `_Pilih template yang ingin digunakan dari menu di bawah:_`;
+        const bodyText =
+          `–  *M U S E L A B  -  T E M P L A T E S*\n\n` +
+          `┌  ◦  *Total Template* : ${matchedTemplates.length}\n` +
+          `├  ◦  *Halaman* : ${page} / ${totalPages}\n` +
+          `└  ◦  *Engine* : MuseLab Material v2.0\n\n` +
+          `_Pilih template yang ingin digunakan dari menu di bawah:_`;
         const options = {
           params: {
             bottom_sheet: {
@@ -416,7 +498,9 @@ export default {
         if (typeof ctx.sendCta === "function") {
           await ctx.sendCta(bodyText, "", buttons, options);
         } else {
-          let fallback = `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");
+          let fallback =
+            `${bodyText}\n\n` +
+            rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");
           if (totalPages > 1) {
             fallback += `\n\n_Pindah Halaman: Ketik \`${baseCmd} --page ${page < totalPages ? page + 1 : page - 1}\`_`;
           }
@@ -427,7 +511,8 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!isMedia && !flags.media) {
-        const activeTpl = existingSession?.template_title || existingSession?.template_id || "None (Default I2I)";
+        const activeTpl =
+          existingSession?.template_title || existingSession?.template_id || "None (Default I2I)";
         const guideText = `–  *M U S E L A B  A I*
 
 Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
@@ -474,7 +559,8 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
         return ctx.reply("❌ Gagal memproses atau mengunggah file media gambar.");
       }
       const isVideoGen = flags.is_video === true || String(flags.is_video) === "true";
-      const chosenTemplate = flags.unique_id || (!cleanPrompt && !isVideoGen ? existingSession?.template_id : null);
+      const chosenTemplate =
+        flags.unique_id || (!cleanPrompt && !isVideoGen ? existingSession?.template_id : null);
       let actionType = "image_to_image";
       const queryParams = {
         image: inputImage,
@@ -493,18 +579,30 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
       const taskRes = await requestMuseLab(queryParams, chatId);
       const taskId = taskRes.task_id;
       if (!taskId) throw new Error(taskRes.message || "Gagal menginisiasi task pada server.");
-      const completedTask = await pollTaskStatus(taskId, taskRes.state, taskRes.service_type || (isVideoGen ? "videogen" : "aiGeneral"), chatId);
+      const completedTask = await pollTaskStatus(
+        taskId,
+        taskRes.state,
+        taskRes.service_type || (isVideoGen ? "videogen" : "aiGeneral"),
+        chatId
+      );
       const resultImages = completedTask.images || [];
       const resultVideos = completedTask.videos || [];
       const outputUrl = resultVideos[0] || resultImages[0];
       if (!outputUrl) throw new Error("Server tidak mengembalikan URL output media.");
       const isVideo = Boolean(resultVideos.length > 0);
-      const bodyText = `–  *M U S E L A B  A I*\n\n` + `┌  ◦  *Action* : ${actionType}\n` + `├  ◦  *Task ID* : \`${taskId}\`\n` + `├  ◦  *Biaya Koin* : ${taskRes.cost_point ?? "-"} Pts\n` + `└  ◦  *Sisa Saldo* : ${taskRes.remaining_points ?? "-"} 🪙`;
-      const buttons = [{
-        name: "cta_copy",
-        display_text: "📄 Salin Prompt",
-        copy_code: queryParams.prompt
-      }];
+      const bodyText =
+        `–  *M U S E L A B  A I*\n\n` +
+        `┌  ◦  *Action* : ${actionType}\n` +
+        `├  ◦  *Task ID* : \`${taskId}\`\n` +
+        `├  ◦  *Biaya Koin* : ${taskRes.cost_point ?? "-"} Pts\n` +
+        `└  ◦  *Sisa Saldo* : ${taskRes.remaining_points ?? "-"} 🪙`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📄 Salin Prompt",
+          copy_code: queryParams.prompt
+        }
+      ];
       let sentMsg;
       if (typeof ctx.sendCta === "function" && !isVideo) {
         sentMsg = await ctx.sendCta(bodyText, "", buttons, {
@@ -512,31 +610,50 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
           quoted: quotedMsg
         });
       } else if (isVideo) {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          video: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            video: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, {
-          image: {
-            url: outputUrl
+        sentMsg = await sock.sendMessage(
+          ctx.id,
+          {
+            image: {
+              url: outputUrl
+            },
+            caption: bodyText
           },
-          caption: bodyText
-        }, {
-          quoted: quotedMsg
-        });
+          {
+            quoted: quotedMsg
+          }
+        );
       }
       const sentMsgId = sentMsg?.key?.id;
-      recordSession(chatId, sentMsgId, taskRes.state || existingSession?.state, outputUrl, chosenTemplate || existingSession?.template_id, existingSession?.template_title);
+      recordSession(
+        chatId,
+        sentMsgId,
+        taskRes.state || existingSession?.state,
+        outputUrl,
+        chosenTemplate || existingSession?.template_id,
+        existingSession?.template_title
+      );
       await ctx.react("✨");
     } catch (error) {
       console.error("[MuseLab AI Error]:", error?.message || error);
       await ctx.react("❌");
-      const errMsg = error.response?.data?.error || error.response?.data?.message || error.message || "Gagal memproses MuseLab AI.";
+      const errMsg =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        "Gagal memproses MuseLab AI.";
       ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
     }
   }

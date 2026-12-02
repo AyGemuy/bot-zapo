@@ -1,9 +1,5 @@
-import {
-  getMessagePayload
-} from "../../core/serialize.js";
-import {
-  simpleQuoted
-} from "../../lib/quoted.js";
+import { getMessagePayload } from "../../core/serialize.js";
+import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
@@ -16,27 +12,41 @@ export default {
         return ctx.reply("❌ Fitur ini hanya dapat digunakan di dalam grup.");
       }
       await ctx.react("⏳");
-      const participantJids = (ctx.participants || []).map(p => p.jid || p.phoneNumber || p.id).filter(Boolean);
+      const participantJids = (ctx.participants || [])
+        .map(p => p.jid || p.phoneNumber || p.id)
+        .filter(Boolean);
       if (!participantJids.length) {
         await ctx.react("❌");
         return ctx.reply("❌ Gagal membaca daftar peserta grup.");
       }
       const target = ctx.quoted || ctx;
       const rawMsgObj = target.message || target.msg || target;
-      const {
-        mtype,
-        msg: innerMsg
-      } = getMessagePayload(rawMsgObj);
-      const cleanType = String(mtype || "").replace(/Message$/i, "").toLowerCase();
+      const { mtype, msg: innerMsg } = getMessagePayload(rawMsgObj);
+      const cleanType = String(mtype || "")
+        .replace(/Message$/i, "")
+        .toLowerCase();
       const inputCaption = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const extractedText = inputCaption || target.text || innerMsg?.text || innerMsg?.conversation || innerMsg?.caption || (typeof innerMsg === "string" ? innerMsg : "");
+      const extractedText =
+        inputCaption ||
+        target.text ||
+        innerMsg?.text ||
+        innerMsg?.conversation ||
+        innerMsg?.caption ||
+        (typeof innerMsg === "string" ? innerMsg : "");
       const mediaTypes = ["image", "video", "audio", "sticker", "document", "ptv"];
-      const isMedia = mediaTypes.includes(cleanType) || target.isMedia || /image|video|audio|ogg|webp/i.test(target.mimetype || "");
+      const isMedia =
+        mediaTypes.includes(cleanType) ||
+        target.isMedia ||
+        /image|video|audio|ogg|webp/i.test(target.mimetype || "");
       let payload = null;
       if (isMedia && typeof target.download === "function") {
         const buffer = await target.download().catch(() => null);
         if (buffer && Buffer.isBuffer(buffer)) {
-          const mediaKey = mediaTypes.includes(cleanType) ? cleanType === "ptv" ? "video" : cleanType : "image";
+          const mediaKey = mediaTypes.includes(cleanType)
+            ? cleanType === "ptv"
+              ? "video"
+              : cleanType
+            : "image";
           payload = {
             [mediaKey]: buffer,
             mentions: participantJids
