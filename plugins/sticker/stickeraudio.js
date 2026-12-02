@@ -79,6 +79,18 @@ function clearSession(key) {
   sessions.delete(key);
 }
 
+/**
+ * Dipakai plugin `sticker` untuk tahu apakah chat/sender ini masih punya sesi Audio Sticker aktif (tahap 1
+ * selesai, menunggu reply audio) — supaya tahap ke-2 tetap jalan lewat `.sticker` biasa TANPA perlu mengulang
+ * flag --audio di setiap balasan. Key harus identik dengan yang dipakai execute() di bawah.
+ */
+export function hasActiveSession(ctx, msg) {
+  const targetChat = ctx.chat || ctx.id || msg?.key?.remoteJid;
+  const sender =
+    ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;
+  return sessions.has(`${targetChat}:${sender}`);
+}
+
 function cleanJid(jid = "") {
   if (!jid || typeof jid !== "string") return "";
   const m = /^([^:@]+)(?::\d+)?@(.+)$/.exec(jid);

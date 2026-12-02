@@ -6,7 +6,7 @@ app.config = {
   footer: "– wudysoft • multi-device",
   watermark: "© wudysoft",
   link: "https://whatsapp.com/channel/0029VbBqh1fKwqSMQSoYZn2y",
-  owner: ["6282195322106", "6283199814521"],
+  owner: ["6282195322106", "6283124694738"],
   author: {
     name: "wudysoft",
     number: "6282195322106",
@@ -41,7 +41,7 @@ app.config = {
   // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
-    number: "6283199814521",
+    number: "",
     mode: "code"
   },
   anticall: true,
