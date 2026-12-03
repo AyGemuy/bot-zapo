@@ -112,10 +112,10 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       if (!ctx.isGroup) {
-        return ctx.reply("❌ Perintah simulasi hanya dapat dijalankan di dalam *Grup WhatsApp*.");
+        return ctx.msg("group");
       }
       if (!ctx.isAdmin && !ctx.isOwner) {
-        return ctx.reply("❌ Simulasi hanya dapat dipicu oleh *Admin Grup* atau *Owner Bot*.");
+        return ctx.msg("admin");
       }
       const prefix = ctx.prefix || ".";
       const chatId = ctx.chat || ctx.id;

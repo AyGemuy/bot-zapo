@@ -150,10 +150,10 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
           })
         },
         {
-          name: "quick_reply",
+          name: "cta_copy",
           buttonParamsJson: JSON.stringify({
             display_text: "📋 Salin UID",
-            id: `${prefix}copy ${uid}`
+            copy_code: String(uid)
           })
         }
       ];

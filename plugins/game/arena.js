@@ -817,7 +817,7 @@ export default {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ *Gladiator Arena hanya dapat dimainkan di dalam Grup!*");
+        return ctx.msg("group");
       }
       const chatId = ctx.id;
       const sender = ctx.sender;

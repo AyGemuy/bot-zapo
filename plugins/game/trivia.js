@@ -763,7 +763,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ Fitur Kuis Trivia hanya dapat dimainkan di dalam Grup.");
+        return ctx.msg("group");
       }
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";

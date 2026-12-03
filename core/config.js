@@ -1,4 +1,5 @@
 import { app } from "./state.js";
+import { MSG_DEFAULTS } from "./brand.js";
 app.config = {
   name: "wudysoft",
   version: "2.0.0",
@@ -89,20 +90,7 @@ app.config = {
       }
     }
   },
-  msg: {
-    wait: "–  Please wait a moment . . .",
-    success: "–  Permintaan berhasil diproses.",
-    owner: "–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus untuk *Owner Bot*.",
-    premium: "–  *P R E M I U M  O N L Y*\n\nPerintah ini khusus untuk pengguna *Premium*.",
-    group: "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*.",
-    private: "–  *P R I V A T E  C H A T*\n\nFitur ini hanya dapat digunakan di *Private Chat*.",
-    admin: "–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh *Admin Grup*.",
-    botAdmin:
-      "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini.",
-    unreg:
-      "–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar di database!\nKetik *.register <nama>* untuk mendaftar.",
-    limit:
-      "–  *O U T  O F  L I M I T*\n\nLimit penggunaan harian kamu telah habis.\nLimit akan direset setiap pukul 00:00 WIB.",
-    error: "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan."
-  }
+  // Pesan standar bot (admin only, owner only, dst). Kosongkan/hapus kunci untuk memakai bawaan (core/brand.js).
+  // Placeholder: {prefix} {reason} {cmd}. Judul "–  *H U R U F*" ikut tema aktif.
+  msg: { ...MSG_DEFAULTS }
 };

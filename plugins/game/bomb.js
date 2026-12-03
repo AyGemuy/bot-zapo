@@ -599,7 +599,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
           const targetWire = (args[1] || "").trim().toLowerCase();
           return await applyWireSetup(sock, ctx, groupId, targetWire);
         }
-        return ctx.reply("❌ *Fitur ini hanya dapat dijalankan di dalam Grup!*");
+        return ctx.msg("group");
       }
       const groupId = ctx.id;
       const userData = app.db.user[senderJid];

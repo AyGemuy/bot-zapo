@@ -419,7 +419,7 @@ export default {
             : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Fitur absensi ini hanya dapat digunakan di dalam grup.");
+        return ctx.msg("group");
       }
       const chatId = ctx.chat || ctx.id;
       const groupName = ctx.groupData?.subject || ctx.groupMetadata?.subject || "Grup WhatsApp";
@@ -491,7 +491,7 @@ export default {
       if (["stop", "tutup", "close", "end"].includes(action)) {
         if (!isUserAdmin) {
           if (typeof ctx?.react === "function") await ctx.react("🚫");
-          return ctx.reply("❌ Hanya *Admin Grup* yang dapat menutup sesi absensi.");
+          return ctx.msg("admin");
         }
         if (!absen || !absen.active) {
           if (typeof ctx?.react === "function") await ctx.react("⚠️");
@@ -543,7 +543,7 @@ export default {
       if (["reset", "clear", "hapus"].includes(action)) {
         if (!isUserAdmin) {
           if (typeof ctx?.react === "function") await ctx.react("🚫");
-          return ctx.reply("❌ Hanya *Admin Grup* yang dapat mereset data absensi.");
+          return ctx.msg("admin");
         }
         if (absen?.pollId && app.sessions.pollMappings?.[absen.pollId]) {
           delete app.sessions.pollMappings[absen.pollId];
@@ -583,7 +583,7 @@ export default {
       if (["start", "mulai", "buka"].includes(action)) {
         if (!isUserAdmin) {
           if (typeof ctx?.react === "function") await ctx.react("🚫");
-          return ctx.reply("❌ Hanya *Admin Grup* yang dapat memulai polling absensi.");
+          return ctx.msg("admin");
         }
         if (absen && absen.active) {
           if (typeof ctx?.react === "function") await ctx.react("⚠️");

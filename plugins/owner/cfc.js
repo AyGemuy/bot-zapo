@@ -27,11 +27,11 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Fitur ini khusus hanya untuk *Owner Bot*.");
+        return ctx.msg("owner");
       }
 
       if (!ctx.id?.endsWith("@g.us")) {
-        return ctx.reply("❌ Fitur ini hanya dapat digunakan di dalam *Grup WhatsApp*.");
+        return ctx.msg("group");
       }
 
       const rawText = (ctx.text || ctx.body || "").trim();

@@ -203,11 +203,11 @@ export default {
             : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Perintah ini hanya dapat digunakan di dalam grup WhatsApp.");
+        return ctx.msg("group");
       }
       if (!ctx.isAdmin && !ctx.isOwner && !ctx.isROwner) {
         if (typeof ctx?.react === "function") await ctx.react("🚫");
-        return ctx.reply("❌ Perintah ini khusus untuk *Admin Grup* atau *Owner Bot*.");
+        return ctx.msg("admin");
       }
       const chatId = ctx.id || ctx.chat;
       const groupName = ctx.groupData?.subject || "Grup WhatsApp";

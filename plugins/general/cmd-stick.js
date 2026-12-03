@@ -166,7 +166,7 @@ export default {
       const msgs = app.config?.msg || {};
       const userData = app.db?.user?.[userPhoneJid] || {};
       if (commandObj.owner && !isOwner) {
-        await ctx.reply(msgs.owner || "❌ Perintah stiker ini hanya untuk Owner Bot.");
+        await ctx.msg("owner");
         return true;
       }
       if (commandObj.premium && !isPremium) {

@@ -542,7 +542,7 @@ export default {
           const choiceInput = args[1] || "";
           return await handlePlayerRoomChoice(sock, ctx, groupId, senderJid, choiceInput);
         }
-        return ctx.reply("❌ *Game Among Us hanya dapat dimulai di dalam Grup!*");
+        return ctx.msg("group");
       }
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {

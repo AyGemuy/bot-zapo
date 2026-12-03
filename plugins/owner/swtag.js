@@ -119,7 +119,7 @@ export default {
   owner: true,
   execute: async (sock, ctx, msg) => {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Khusus Owner Bot.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const rawText = (ctx.text || ctx.body || "").trim();
       const matchTo = rawText.match(/--to=([0-9\-_]+@g\.us)/i);

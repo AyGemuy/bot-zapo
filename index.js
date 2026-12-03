@@ -560,6 +560,7 @@ async function createSessionZip(sessionDir) {
   };
   customCfg.applyProfileCfg();
   setQuoteResolver(customCfg.resolveQuote);
+  customCfg.warmFakeThumbs(); // thumbnail fake dokumen/gambar disiapkan di latar belakang
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
   let selectedPairing = null;

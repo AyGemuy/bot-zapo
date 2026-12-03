@@ -34,7 +34,7 @@ export default {
   owner: true,
   execute: async (sock, ctx, msg) => {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Fitur ini khusus hanya untuk *Owner Bot*.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const rawText = (ctx.text || ctx.body || "").trim();
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?(swbot|statusbot|storybot|upsw|upstory)\s*/i, "")

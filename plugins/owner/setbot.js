@@ -466,16 +466,16 @@ Opsi fitur pengaturan tidak ditemukan.
       const item = SETTINGS[targetKey];
       if (item.scope === "global" && !ctx.isOwner) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Pengaturan global ini hanya dapat diubah oleh *Owner Bot*.");
+        return ctx.msg("owner");
       }
       if (item.scope === "group") {
         if (!ctx.isGroup) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Fitur grup ini hanya dapat diatur di dalam *Grup WhatsApp*.");
+          return ctx.msg("group");
         }
         if (!ctx.isAdmin && !ctx.isOwner) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Fitur ini hanya dapat diubah oleh *Admin Grup* atau *Owner Bot*.");
+          return ctx.msg("admin");
         }
       }
       setState(ctx, item, targetVal);

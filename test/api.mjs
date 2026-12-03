@@ -133,10 +133,20 @@ await check(
     message: { conversation: "asal" },
     pushName: "Budi"
   };
-  for (const kind of ["text", "contact", "location", "order"]) {
+  for (const kind of ["text", "contact", "location", "order", "document", "image"]) {
     cu.setQuote({
       mode: "fake",
-      fakes: [{ id: "t", name: "{name}", kind, number: "628111", text: "{text}!", enabled: true }]
+      fakes: [
+        {
+          id: "t",
+          name: "{name}",
+          kind,
+          ext: "docx",
+          number: "628111",
+          text: "{text}!",
+          enabled: true
+        }
+      ]
     });
     await check(
       `fake quote (${kind})`,
@@ -146,6 +156,49 @@ await check(
         const c = m.extendedTextMessage.contextInfo;
         if (!c?.stanzaId || c.stanzaId === "ABC123" || !c.quotedMessage)
           throw new Error("fake quote tidak terpasang");
+      }
+    );
+  }
+  // fake dokumen/gambar: thumbnail (preview) & ekstensi benar-benar sampai ke penerima
+  const ft = await import("../lib/fake-thumb.js");
+  await ft.warmThumbs();
+  for (const [kind, key] of [
+    ["document", "documentMessage"],
+    ["image", "imageMessage"]
+  ]) {
+    cu.setQuote({
+      mode: "fake",
+      fakes: [{ id: "t", name: "Laporan", kind, ext: "pptx", text: "cap", enabled: true }]
+    });
+    await check(
+      `fake ${kind}: preview + ekstensi sampai ke penerima`,
+      () => sock.sendMessage(JID, { text: "balas" }, { quoted: orig }),
+      "extendedTextMessage",
+      m => {
+        const q = m.extendedTextMessage.contextInfo?.quotedMessage?.[key];
+        if (!q) throw new Error(`${key} tidak ada`);
+        if (!q.jpegThumbnail?.length || q.jpegThumbnail[0] !== 0xff)
+          throw new Error("thumbnail kosong");
+        if (kind === "document" && !/\.pptx$/.test(q.fileName))
+          throw new Error("ekstensi " + q.fileName);
+      }
+    );
+  }
+  {
+    const lq = await import("../lib/quoted.js");
+    cu.setQuote({ mode: "normal" });
+    await check(
+      "quoted fake bawaan plugin (dokumen berpreview) terkirim",
+      () =>
+        sock.sendMessage(
+          JID,
+          { text: "balas" },
+          { quoted: lq.documentImageQuoted({ pushname: "A" }) }
+        ),
+      "extendedTextMessage",
+      m => {
+        const q = m.extendedTextMessage.contextInfo?.quotedMessage?.documentMessage;
+        if (!q?.jpegThumbnail?.length) throw new Error("preview hilang");
       }
     );
   }
@@ -329,11 +382,12 @@ await check(
     m => {
       const b = flow(m);
       const names = b.map(x => x.name).join(",");
-      if (names !== "quick_reply,quick_reply,cta_url,cta_copy,cta_call,single_select")
-        throw new Error("tombol: " + names);
-      if (JSON.parse(b[0].buttonParamsJson).id !== ".ya") throw new Error("id");
-      if (JSON.parse(b[5].buttonParamsJson).sections[0].rows.length !== 2)
-        throw new Error("baris daftar");
+      // 6 tombol dirapikan: URL/salin/telepon tetap tampil, 2 balas cepat dilipat ke dalam daftar (maks 3 tombol inline)
+      if (names !== "cta_url,cta_copy,cta_call,single_select") throw new Error("tombol: " + names);
+      const secs = JSON.parse(b[3].buttonParamsJson).sections;
+      if (secs[0].rows.length !== 2) throw new Error("baris daftar");
+      const folded = secs[1]?.rows.map(r => r.id).join(",");
+      if (folded !== ".ya,Tidak") throw new Error("lipatan: " + folded);
     }
   );
   await check(

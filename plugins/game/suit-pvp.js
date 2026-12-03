@@ -630,7 +630,7 @@ export default {
           }
           return await handlePlayerChoice(sock, ctx, senderJid, choiceArg);
         }
-        return ctx.reply("❌ *Game Suit ini hanya dapat dimainkan di dalam Grup!*");
+        return ctx.msg("group");
       }
       const groupId = ctx.id;
       const userData = app.db.user[senderJid];

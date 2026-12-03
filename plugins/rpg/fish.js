@@ -549,8 +549,8 @@ export default {
         {
           name: "quick_reply",
           buttonParamsJson: JSON.stringify({
-            display_text: "🦊 Beri Makan Pet",
-            id: `${prefix}pet feed`
+            display_text: "🎒 Inventory",
+            id: `${prefix}inventory`
           })
         },
         {

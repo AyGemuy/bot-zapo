@@ -52,7 +52,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Perintah ini hanya dapat diakses oleh Owner bot.");
+        return ctx.msg("owner");
       }
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

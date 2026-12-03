@@ -260,6 +260,7 @@ function bind() {
     );
     if (r) {
       D = r;
+      ST = structuredClone(r.style); // tema konsol ikut berganti bila sinkron aktif
       draw();
     }
   };
@@ -362,7 +363,17 @@ function quoteCard() {
     <select data-k="kind">${Object.entries(D.quote.kinds)
       .map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`)
       .join("")}</select>
-    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
+    <input data-k="name" placeholder="${f.kind === "document" ? "Nama file (tanpa ekstensi)" : "Nama pengirim"}" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}">${
+      f.kind === "document"
+        ? `<select data-k="ext" aria-label="Ekstensi">${(D.quote.exts || [])
+            .map(x => `<option value="${x}" ${f.ext === x ? "selected" : ""}>.${x}</option>`)
+            .join("")}</select>`
+        : ""
+    }${
+      f.kind === "document" || f.kind === "image"
+        ? `<input data-k="thumb" placeholder="URL gambar preview (kosong = bawaan)" value="${esc(f.thumb || "")}">`
+        : ""
+    }<input class="wide" data-k="text" placeholder="${f.kind === "document" || f.kind === "image" ? "Caption (opsional)" : "Isi / teks"}" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
     )
     .join("");
   return kc({
@@ -400,6 +411,7 @@ function bindQuote() {
         el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input",
         () => {
           Q.fakes[+r.dataset.i][el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+          if (el.dataset.k === "kind") draw(); // kolom ekstensi/preview mengikuti jenis
         }
       )
     )
@@ -418,6 +430,8 @@ function bindQuote() {
       kind: "text",
       number: "",
       text: "{text}",
+      ext: "pdf",
+      thumb: "",
       enabled: true
     });
     draw();
@@ -449,7 +463,9 @@ function styleCard() {
     s: "Tema aktif + font berlaku untuk semua balasan plugin",
     id: "styleCard",
     body: `<label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTheme" ${ST.themeOnPlugins ? "checked" : ""}><span></span></span>Terapkan tema aktif ke semua plugin (judul, kotak ┌│└, bullet)</label>
-      <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
+      <label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stSync" ${ST.syncConsole ? "checked" : ""}><span></span></span>Samakan tema konsol/log dengan tema bot (ganti tema bot = log ikut berganti)</label>
+      <label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTidy" ${ST.tidyText ? "checked" : ""}><span></span></span>Rapikan sintaks WhatsApp otomatis (**tebal** → *tebal*, judul KAPITAL, spasi/baris berlebih)</label>
+      <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL${ST.syncConsole ? " (otomatis mengikuti tema bot)" : ""}</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
       <div class="fontgrid">${fonts}</div>
       <div class="mut small" style="margin:14px 0 6px">TEMA & FONT PER KATEGORI (kosong = ikut global)</div>
       <div class="catgrid">${ST.categories
@@ -471,7 +487,13 @@ function bindStyle() {
         $$(".fontopt").forEach(x => x.classList.toggle("on", x === b));
       })
   );
-  $("#stConsole").onchange = e => (ST.consoleTheme = e.target.value);
+  $("#stConsole").onchange = e => {
+    ST.consoleTheme = e.target.value;
+    ST.syncConsole = false; // memilih manual = melepas sinkron
+    $("#stSync").checked = false;
+  };
+  $("#stSync").onchange = e => (ST.syncConsole = e.target.checked);
+  $("#stTidy").onchange = e => (ST.tidyText = e.target.checked);
   $("#stTheme").onchange = e => (ST.themeOnPlugins = e.target.checked);
   $$("[data-ct]").forEach(
     el =>
@@ -494,6 +516,8 @@ function bindStyle() {
           method: "POST",
           body: {
             consoleTheme: ST.consoleTheme,
+            syncConsole: ST.syncConsole,
+            tidyText: ST.tidyText,
             font: ST.font,
             themeOnPlugins: ST.themeOnPlugins,
             categoryThemes: ST.categoryThemes || {},

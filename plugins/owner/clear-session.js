@@ -119,8 +119,7 @@ export default {
   example: ".cleansession all | .cleansession main | .cleansession",
   execute: async (sock, ctx, msg) => {
     try {
-      if (!ctx.isOwner)
-        return ctx.reply("❌ Fitur ini khusus hanya dapat digunakan oleh *Owner Bot*.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const args = ctx.args || [];
       const subCommand = (args[0] || "").toLowerCase();
       const fullInput = ctx.query || args.join(" ") || ctx.text || ctx.body || "";

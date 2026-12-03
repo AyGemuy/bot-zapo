@@ -1,6 +1,17 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { app } from "./state.js";
+import { applyBrand } from "./brand.js";
+import {
+  EXTS,
+  cleanExt,
+  mimeForExt,
+  EXT_INFO,
+  thumbFor,
+  botThumb,
+  warmThumbs,
+  warmThumbUrl
+} from "../lib/fake-thumb.js";
 import db from "../data/db.js";
 import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "./style.js";
 import {
@@ -257,10 +268,28 @@ export function deleteTheme(id) {
   if (store().activeTheme === id && !BUILTIN_THEMES[id]) store().activeTheme = "classic";
   save();
 }
+// Tema bot → tema konsol yang serasi (tema buatan sendiri tanpa pasangan tidak mengubah konsol)
+export const CONSOLE_PAIR = { minimal: "mono" };
+export const consolePairOf = id => {
+  const c = CONSOLE_PAIR[id] || id;
+  return CONSOLE_THEME_IDS.includes(c) ? c : null;
+};
+export const syncConsoleOn = () => store().syncConsole !== false;
+/** Terapkan pasangan konsol dari tema bot aktif bila sinkron aktif (default aktif). */
+export function applyConsoleSync() {
+  if (!syncConsoleOn()) return null;
+  const pair = consolePairOf(activeThemeId());
+  if (pair) {
+    store().consoleTheme = pair;
+    setConsoleTheme(pair);
+  }
+  return pair;
+}
 export function setActiveTheme(id) {
   if (!listThemes().some(t => t.id === id))
     throw Object.assign(new Error("Tema tidak ditemukan."), { status: 404 });
   store().activeTheme = id;
+  applyConsoleSync();
   save();
 }
 export const spaced = s =>
@@ -308,11 +337,16 @@ const cleanMap = (m, ok) =>
   );
 export const getStyle = () => {
   const f = store().font;
-  const ct = CONSOLE_THEME_IDS.includes(store().consoleTheme)
-    ? store().consoleTheme
-    : getConsoleTheme().id;
+  const pair = syncConsoleOn() ? consolePairOf(activeThemeId()) : null;
+  const ct =
+    pair ||
+    (CONSOLE_THEME_IDS.includes(store().consoleTheme)
+      ? store().consoleTheme
+      : getConsoleTheme().id);
   return {
     consoleTheme: ct,
+    syncConsole: syncConsoleOn(),
+    tidyText: store().tidyText !== false,
     font: FONT_IDS.includes(f) ? f : "normal",
     themeOnPlugins: store().themeOnPlugins !== false,
     categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)),
@@ -328,10 +362,18 @@ export function setStyle(input = {}) {
     st.categoryThemes = cleanMap(input.categoryThemes, v => listThemes().some(t => t.id === v));
   if (input.categoryFonts)
     st.categoryFonts = cleanMap(input.categoryFonts, v => FONT_IDS.includes(v));
-  if (CONSOLE_THEME_IDS.includes(input.consoleTheme)) {
+  if (typeof input.syncConsole === "boolean") st.syncConsole = input.syncConsole;
+  if (typeof input.tidyText === "boolean") st.tidyText = input.tidyText;
+  // memilih tema konsol manual = melepas sinkron (kecuali sinkron diminta aktif di permintaan yang sama)
+  if (
+    CONSOLE_THEME_IDS.includes(input.consoleTheme) &&
+    input.consoleTheme !== getStyle().consoleTheme
+  ) {
     st.consoleTheme = input.consoleTheme;
+    if (input.syncConsole !== true) st.syncConsole = false;
     setConsoleTheme(input.consoleTheme);
   }
+  applyConsoleSync();
   save();
   return getStyle();
 }
@@ -345,7 +387,7 @@ export function textStyler(text) {
     cat = currentStyle().category;
   try {
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    return styleText(text, { theme: th, font: s.categoryFonts[cat] || s.font });
+    return styleText(text, { theme: th, font: s.categoryFonts[cat] || s.font, tidy: s.tidyText });
   } catch {
     return text;
   }
@@ -646,7 +688,7 @@ export function cleanMenu(m = {}) {
     font: str(m.font, 16) in FONTS ? str(m.font, 16) : "",
     listStyle: pick(m.listStyle, MENU_LISTS, "tree"),
     showBadges: m.showBadges !== false,
-    docName: str(m.docName, 80) || "Wudysoft Menu.pdf",
+    docName: str(m.docName, 80) || `${app.config?.name || "Bot"} Menu.pdf`,
     locName: str(m.locName, 80),
     locAddress: str(m.locAddress, 120),
     offerText: str(m.offerText, 60) || "Promo Premium",
@@ -689,6 +731,7 @@ export function applyProfileCfg() {
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
   if (p.footer) app.config.footer = p.footer;
+  applyBrand(p); // watermark, judul, packname, footer tombol ikut nama/footer baru
 }
 
 /* ======================= SAKLAR FITUR ======================= */
@@ -728,8 +771,11 @@ export const QUOTE_KINDS = {
   text: "Teks",
   contact: "Kontak",
   location: "Lokasi",
-  order: "Pesanan"
+  order: "Pesanan",
+  document: "Dokumen (pdf/docx/xlsx/…)",
+  image: "Gambar (preview)"
 };
+export const QUOTE_EXTS = EXTS;
 export const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
 const DEFAULT_FAKES = [
   { id: "bot-contact", name: "{bot}", kind: "contact", number: "", text: "", enabled: true },
@@ -742,7 +788,26 @@ const DEFAULT_FAKES = [
     enabled: true
   },
   { id: "order", name: "{bot}", kind: "order", number: "", text: "Pesanan: {text}", enabled: true },
-  { id: "echo", name: "{name}", kind: "text", number: "", text: "{text}", enabled: false }
+  { id: "echo", name: "{name}", kind: "text", number: "", text: "{text}", enabled: false },
+  {
+    id: "doc-docx",
+    name: "{bot} Laporan",
+    kind: "document",
+    ext: "docx",
+    number: "",
+    text: "",
+    enabled: true
+  },
+  {
+    id: "doc-pdf",
+    name: "{bot} Katalog",
+    kind: "document",
+    ext: "pdf",
+    number: "",
+    text: "Pratinjau dokumen",
+    enabled: true
+  },
+  { id: "photo", name: "{bot}", kind: "image", number: "", text: "{bot} • {name}", enabled: true }
 ];
 const cleanFake = (f, i = 0) => ({
   id:
@@ -754,6 +819,8 @@ const cleanFake = (f, i = 0) => ({
   kind: f.kind in QUOTE_KINDS ? f.kind : "text",
   number: str(f.number, 20).replace(/[^\d]/g, ""),
   text: str(f.text, 500),
+  ext: cleanExt(f.ext), // untuk kind "document"
+  thumb: /^https?:\/\//i.test(String(f.thumb || "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
   enabled: f.enabled !== false
 });
 export function getQuote() {
@@ -765,6 +832,7 @@ export function getQuote() {
     fakes,
     modes: QUOTE_MODES,
     kinds: QUOTE_KINDS,
+    exts: QUOTE_EXTS,
     vars: QUOTE_VARS
   };
 }
@@ -783,7 +851,13 @@ export function setQuote(input = {}) {
     fakes
   };
   save();
+  warmFakeThumbs();
   return getQuote();
+}
+/** Siapkan thumbnail (bawaan + URL kustom preset). Dipanggil saat start dan setelah preset disimpan. */
+export function warmFakeThumbs() {
+  warmThumbs().catch(() => {});
+  for (const f of getQuote().fakes) if (f.thumb) warmThumbUrl(f.thumb).catch(() => {});
 }
 const origText = m => {
   const x = m?.message || {};
@@ -839,6 +913,31 @@ export function buildFakeQuote(f, orig, jid) {
         orderTitle: name,
         sellerJid: pj,
         thumbnail: Buffer.alloc(0)
+      }
+    };
+  else if (f.kind === "document") {
+    const ext = cleanExt(f.ext);
+    const fileName = name.toLowerCase().endsWith(`.${ext}`) ? name : `${name}.${ext}`;
+    message = {
+      documentMessage: {
+        title: fileName,
+        fileName,
+        mimetype: mimeForExt(ext),
+        ...(EXT_INFO[ext].pages ? { pageCount: 12 } : {}),
+        fileLength: "2457600",
+        ...(text ? { caption: text } : {}),
+        jpegThumbnail: thumbFor(ext, f.thumb)
+      }
+    };
+  } else if (f.kind === "image")
+    message = {
+      imageMessage: {
+        mimetype: "image/jpeg",
+        caption: text || name,
+        height: 720,
+        width: 720,
+        fileLength: "245760",
+        jpegThumbnail: f.thumb ? thumbFor("pdf", f.thumb) : botThumb("pdf")
       }
     };
   else message = { conversation: text || name };

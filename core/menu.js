@@ -1,3 +1,4 @@
+import { mimeForExt, extOfName } from "../lib/fake-thumb.js";
 // Mesin menu terpusat (dipakai plugin menu & allmenu + pratinjau dashboard).
 // Satu sumber untuk: data pengguna, teks bertema, header (gambar/dokumen/lokasi/offer/a2ui), tombol, dan pengiriman.
 import { app } from "./state.js";
@@ -388,7 +389,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
     case "document":
       opts.document = img;
       opts.docOpts = {
-        mimetype: "application/pdf",
+        mimetype: mimeForExt(extOfName(cfg.docName) || "pdf"), // .docx/.xlsx/.pptx/.zip… ikut ekstensi nama file
         fileName: cfg.docName,
         pageCount: 2026,
         fileLength: 99999999999

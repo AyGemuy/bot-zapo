@@ -13,7 +13,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       if (!ctx.isGroup) {
-        return ctx.reply("❌ Fitur Private Relay (sPR) hanya dapat digunakan di dalam grup!");
+        return ctx.msg("group");
       }
       await ctx.react("⏳");
       const rawText = ctx.text || ctx.args?.join(" ") || "";

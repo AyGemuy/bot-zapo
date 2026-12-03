@@ -36,7 +36,7 @@ export default {
   execute: async (sock, ctx, msg) => {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
-        return ctx.reply("❌ Fitur ini khusus hanya dapat digunakan di dalam grup.");
+        return ctx.msg("group");
       }
       ctx.react?.("⏳");
       const groupId = ctx.id;

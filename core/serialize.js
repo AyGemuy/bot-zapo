@@ -1,5 +1,5 @@
 import { app } from "./state.js";
-import { sendButtons, parseButton } from "./buttons.js";
+import { sendButtons, parseButton, tidyButtons } from "./buttons.js";
 import * as Wa from "./wa/index.js";
 import crypto from "crypto";
 import axios from "axios";
@@ -1408,8 +1408,9 @@ export function extractMentions(message, sock = null) {
   }
   return [...new Set(mentions.map(j => lidToJid(decodeJid(j), sock)).filter(Boolean))];
 }
-export function applyButtonsToBuilder(builder, buttons = []) {
+export function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
   if (!builder || !Array.isArray(buttons)) return;
+  buttons = tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
   for (let b of buttons) {
     if (!b) continue;
     if (typeof b === "string") b = parseButton(b); // singkatan: "Ya|.ya", "url:Web|https://…", "list:…"
@@ -3043,7 +3044,7 @@ export async function SerializeMessage(sock, msg) {
         else if (isVideo) btn.setVideo(mediaTarget);
         else btn.setImage(mediaTarget);
       }
-      applyButtonsToBuilder(btn, buttons);
+      applyButtonsToBuilder(btn, buttons, { sheet: Boolean(options.params?.bottom_sheet) });
       if (options.params) btn.setParams(options.params);
       const autoDetected =
         typeof parseMention === "function" ? parseMention(`${body} ${footer}`) : [];

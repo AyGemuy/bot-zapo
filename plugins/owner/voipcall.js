@@ -99,8 +99,7 @@ export default {
 
     // ---------- panggilan masuk (owner) ----------
     if (["voipanswer", "voipreject", "voipjoin"].includes(command)) {
-      if (!ctx.isOwner)
-        return ctx.reply("–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus untuk *Owner Bot*.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const list = voip.getCalls();
       const byId = args[0] && list.find(c => c.callId.startsWith(args[0]));
       if (command === "voipjoin") {

@@ -429,7 +429,7 @@ export default {
           const targetInput = args[1] || "";
           return await handleNightAction(sock, ctx, groupId, senderJid, targetInput);
         }
-        return ctx.reply("❌ *Game Werewolf hanya dapat dimulai di dalam Grup!*");
+        return ctx.msg("group");
       }
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {

@@ -1,3 +1,4 @@
+import { normalizeFooter } from "./brand.js";
 import {
   generateWAMessageFromContent,
   prepareWAMessageMedia,
@@ -644,7 +645,7 @@ class BaseBuilder {
     if (typeof footer !== "string") {
       throw new TypeError("Footer must be a string");
     }
-    this._footer = footer;
+    this._footer = normalizeFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
     return this;
   }
   setContextInfo(obj) {

@@ -84,30 +84,46 @@ export function applyFont(text, fontId) {
   }
   return out + conv(text.slice(last));
 }
-const unspace = s =>
-  /^(\S )+\S?(  (\S )+\S?)*$/.test(s)
-    ? s
-        .split("  ")
-        .map(w => w.replace(/ /g, ""))
-        .join(" ")
-    : s;
-/** Ubah pola bawaan plugin ("–  *J U D U L*", "┌  ◦  ", "│  ◦  ", "└  ◦  ") menjadi gaya tema. */
+import { unspace, tidyWaText } from "./wa-format.js";
+// ├ (cabang pohon) mengikuti tema: │→├  ┃→┣  ║→╠ ; karakter lain dipakai apa adanya
+const BRANCH = { "│": "├", "┃": "┣", "║": "╠", "┊": "┊", "▌": "▌" };
+const plainTitle = t =>
+  unspace(t.trim())
+    .toLowerCase()
+    .replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
+function renderTitle(sp, t, th) {
+  const plain = plainTitle(t);
+  const body = th.titleStyle === "spaced" ? t : th.titleStyle === "bold" ? `*${plain}*` : plain;
+  return `${sp}${th.dash ? th.dash + "  " : ""}${th.titleStyle === "spaced" ? `*${body}*` : body}`;
+}
+/**
+ * Ubah pola bawaan plugin menjadi gaya tema:
+ *   judul  "–  *J U D U L*"  dan  "───  *J U D U L*  ───"
+ *   kotak  "┌ │ ├ └  ◦  isi"  (spasi bebas)         bullet  "• isi"
+ * Pola yang sama dipakai 340+ plugin, jadi satu fungsi ini menata semuanya.
+ */
 export function applyTheme(text, th) {
   if (!th || th.id === "classic" || !text) return text;
-  const mark = { "┌": th.top, "│": th.mid, "└": th.end };
+  const mark = {
+    "┌": th.top,
+    "│": th.mid,
+    "└": th.end,
+    "├": th.branch ?? BRANCH[th.mid] ?? th.mid
+  };
   const bul = th.bullet ? `${th.bullet}  ` : "";
   return String(text)
-    .replace(/^(\s*)–  \*([^*\n]+)\*/gm, (_, sp, t) => {
-      const plain = unspace(t.trim())
-        .toLowerCase()
-        .replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
-      const body = th.titleStyle === "spaced" ? t : th.titleStyle === "bold" ? `*${plain}*` : plain;
-      return `${sp}${th.dash ? th.dash + "  " : ""}${th.titleStyle === "spaced" ? `*${body}*` : body}`;
-    })
-    .replace(/^(\s*)([┌│└])  ◦  /gm, (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`);
+    .replace(/^(\s*)–  \*([^*\n]+)\*/gm, (_, sp, t) => renderTitle(sp, t, th))
+    .replace(/^(\s*)[─━═]{2,}\s+\*([^*\n]+)\*\s+[─━═]{2,}[ \t]*$/gm, (_, sp, t) =>
+      renderTitle(sp, t, th)
+    )
+    .replace(
+      /^(\s*)([┌│└├])[ \t]+◦[ \t]+/gm,
+      (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`
+    )
+    .replace(/^(\s*)•[ \t]+(?=\S)/gm, (_, sp) => `${sp}${th.bullet ? th.bullet + "  " : "• "}`);
 }
-export function styleText(text, { theme, font } = {}) {
+export function styleText(text, { theme, font, tidy = true } = {}) {
   if (typeof text !== "string" || !text) return text;
-  return applyFont(applyTheme(text, theme), font);
+  return applyFont(applyTheme(tidy ? tidyWaText(text) : text, theme), font);
 }
 export const sample = fontId => applyFont("Wudysoft Bot • Menu 2026", fontId);

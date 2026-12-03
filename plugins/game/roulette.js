@@ -465,7 +465,7 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ Game Duel Russian Roulette hanya dapat dimainkan di dalam Grup.");
+        return ctx.msg("group");
       }
       const groupId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";

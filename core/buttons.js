@@ -139,3 +139,149 @@ export async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   const list = buttons.length > 10 ? buttons.slice(0, 10) : buttons;
   return ctx.sendCta(String(text), String(footer), list, rest);
 }
+
+/* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */
+export const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
+export const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
+export const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
+const clip = (s, n) => {
+  s = String(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return [...s].length > n
+    ? [...s]
+        .slice(0, n - 1)
+        .join("")
+        .trimEnd() + "…"
+    : s;
+};
+const parseParams = b => {
+  try {
+    return JSON.parse(b.buttonParamsJson);
+  } catch {
+    return null;
+  }
+};
+// Bentuk lama [teks, param, tipe] → native; bentuk lain diserahkan ke parseButton.
+function toNative(b) {
+  if (b == null || b === "") return null;
+  if (Array.isArray(b)) {
+    const [text, param, type = "quick_reply"] = b;
+    if (type === "cta_url")
+      return mk("cta_url", { display_text: text, url: param, merchant_url: param });
+    if (type === "cta_copy") return mk("cta_copy", { display_text: text, copy_code: param });
+    if (type === "cta_call") return mk("cta_call", { display_text: text, phone_number: param });
+    if (type === "single_select")
+      return mk("single_select", { title: text, sections: param || [] });
+    return mk("quick_reply", { display_text: text, id: param || text });
+  }
+  if (typeof b === "object" && b.name && b.buttonParamsJson) return b;
+  try {
+    return parseButton(b);
+  } catch (e) {
+    if (typeof b === "string") throw e; // kesalahan format dari pengguna tetap dilaporkan seperti sebelumnya
+    return { raw: b }; // bentuk khusus: diteruskan apa adanya
+  }
+}
+const keyOf = (n, p) =>
+  [
+    n.name,
+    String(p.display_text || p.title || "").toLowerCase(),
+    p.id || p.url || p.copy_code || p.phone_number || ""
+  ].join("|");
+
+/**
+ * Rapikan daftar tombol:
+ *  - buang tombol kosong & duplikat, label dipangkas (≤24 huruf)
+ *  - lebih dari 3 tombol balasan cepat → 2 tombol pertama tetap tampil, sisanya masuk satu daftar "Pilihan Lain"
+ *  - beberapa daftar digabung jadi satu (maks 10 baris); URL/salin/telepon tidak dilipat (maks 3)
+ *  - { fold:false } (pemanggil sudah memakai params.bottom_sheet): tanpa pelipatan, tetap dedupe & maks 10 tombol
+ * Mengembalikan array siap pakai untuk applyButtonsToBuilder.
+ */
+export function tidyButtons(list = [], { fold: doFold = true } = {}) {
+  if (!Array.isArray(list) || !list.length) return list;
+  const seen = new Set();
+  const items = []; // { n, p, kind, i }
+  list.forEach((b, i) => {
+    const n = toNative(b);
+    if (!n) return;
+    if (n.raw) return items.push({ n, p: null, kind: "raw", i });
+    const p = parseParams(n);
+    if (!p) return items.push({ n, p: null, kind: "raw", i });
+    const kind =
+      n.name === "quick_reply"
+        ? "quick"
+        : n.name === "single_select"
+          ? "select"
+          : ["cta_url", "cta_copy", "cta_call"].includes(n.name)
+            ? "cta"
+            : "raw";
+    if (kind === "quick" || kind === "cta") {
+      p.display_text = clip(p.display_text, LABEL_MAX);
+      if (!p.display_text) return;
+    }
+    if (kind === "select") p.title = clip(p.title || "Pilih", LABEL_MAX);
+    const k = keyOf(n, p);
+    if (seen.has(k)) return;
+    seen.add(k);
+    items.push({ n, p, kind, i });
+  });
+  const quick = items.filter(x => x.kind === "quick");
+  const cta = items.filter(x => x.kind === "cta");
+  const raw = items.filter(x => x.kind === "raw");
+  const selects = items.filter(x => x.kind === "select");
+  // gabungkan semua daftar jadi satu
+  let sel = selects[0] || null;
+  if (sel) {
+    for (const extra of selects.slice(1))
+      sel.p.sections = [...(sel.p.sections || []), ...(extra.p.sections || [])];
+  }
+  if (!doFold) {
+    if (sel) sel.p.sections = (sel.p.sections || []).slice(0, ROWS_MAX);
+    return items
+      .filter(x => x.kind !== "select" || x === sel)
+      .slice(0, 10)
+      .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+  }
+  const keep = new Set(raw.concat(cta.slice(0, INLINE_MAX)));
+  const room = Math.max(INLINE_MAX - keep.size - (sel ? 1 : 0), 0);
+  let fold = [];
+  if (quick.length <= room || (!sel && quick.length <= INLINE_MAX - keep.size)) {
+    quick.forEach(q => keep.add(q));
+  } else {
+    // sisakan satu slot untuk daftar bila belum ada
+    const inline = Math.max(room - (sel ? 0 : 1), 0);
+    quick.slice(0, inline).forEach(q => keep.add(q));
+    fold = quick.slice(inline);
+  }
+  if (fold.length) {
+    const rows = fold.map(q => ({
+      header: "",
+      title: clip(q.p.display_text, LABEL_MAX),
+      description: "",
+      id: String(q.p.id || q.p.display_text).slice(0, 200)
+    }));
+    if (!sel) {
+      sel = {
+        n: mk("single_select", {}),
+        p: { title: "Pilihan Lain", sections: [{ title: "Pilihan", highlight_label: "", rows }] },
+        kind: "select",
+        i: Number.MAX_SAFE_INTEGER
+      };
+    } else {
+      sel.p.sections = [...(sel.p.sections || []), { title: "Lainnya", highlight_label: "", rows }];
+    }
+  }
+  if (sel) {
+    let left = ROWS_MAX;
+    sel.p.sections = (sel.p.sections || [])
+      .map(s => ({ ...s, rows: (s.rows || []).slice(0, Math.max(left, 0)) }))
+      .map(s => ((left -= s.rows.length), s))
+      .filter(s => s.rows.length);
+    if (!sel.p.sections.length) sel = null;
+    else keep.add(sel);
+  }
+  return [...keep]
+    .sort((a, b) => a.i - b.i)
+    .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
+}

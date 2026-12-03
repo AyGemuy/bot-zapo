@@ -1,3 +1,4 @@
+import { botMsg, brandFooter, normalizeFooter } from "./brand.js";
 import { card, paint, badge, CARD_MARK } from "./cards.js";
 import { runWithStyle } from "./style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
@@ -227,7 +228,7 @@ async function sendInteractiveViewOnce(
       });
       return await a2ui.send(sock, cleanJid, {
         bodyText: body || "\0",
-        footer: footer || app.config?.footer || "– Wudysoft • Multi-Device",
+        footer: footer || brandFooter(),
         buttons: formattedButtons,
         contextInfo: botContext,
         quoted: safeQuoted
@@ -952,16 +953,11 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   if (isGroup && groupData?.mute === true && !isOwner && !ctx.isAdmin) return;
   if (app.config?.self === true && !isOwner) return;
   if (app.config?.maintenance === true && !isOwner) {
-    return ctx.reply(
-      `–  *M A I N T E N A N C E*\n\nSistem sedang dalam tahap pemeliharaan. Silakan coba kembali beberapa saat lagi.`
-    );
+    return ctx.reply(botMsg("maintenance"));
   }
   if (userData?.banned === true && !isOwner) {
     return ctx.reply(
-      `–  *B A N N E D*\n\n` +
-        `Akses kamu telah ditangguhkan!\n\n` +
-        `┌  ◦  *Reason* : ${userData?.banReason || "Melanggar terms of service bot."}\n` +
-        `└  ◦  *Contact* : Hubungi owner untuk banding.`
+      botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
     );
   }
   let command = null;
@@ -1136,7 +1132,6 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         ]
       })
   );
-  const msgs = app.config?.msg || {};
   // Tombol kontekstual per alasan penolakan (menggantikan tombol "inapp_signup" yang tidak berguna).
   const P = ctx.prefix || ".";
   const again = `${P}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(0, 200);
@@ -1153,10 +1148,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     "LIMIT EXCEEDED": [`📊 Cek Limit|${P}limit`, `👤 Hubungi Owner|${P}owner`]
   };
   const replyInApp = async (text, title = "A C C E S S  D E N I E D") => {
-    const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
+    const footerText = brandFooter();
     try {
+      // judul sudah ada di badan pesan (ikut tema) → jangan dipasang lagi sebagai header tombol
       return await ctx.reply(text, {
-        title: title,
         footer: footerText,
         interactiveButtons: BTN[title] || [MENU],
         mentions: [ctx.sender]
@@ -1181,40 +1176,23 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     }
   };
   if (command.owner && !isOwner) {
-    return await replyInApp(
-      msgs.owner || `–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus untuk *Owner Bot*.`,
-      "OWNER ONLY"
-    );
+    return await replyInApp(botMsg("owner"), "OWNER ONLY");
   }
   if (command.premium && !isPremium) {
-    return await replyInApp(
-      msgs.premium || `–  *P R E M I U M  O N L Y*\n\nFitur ini dikhususkan untuk user *Premium*.`,
-      "PREMIUM ONLY"
-    );
+    return await replyInApp(botMsg("premium", { prefix: P }), "PREMIUM ONLY");
   }
   if (command.register && !isOwner) {
     const isRegistered =
       userData?.registered === true || (userData?.name && userData.name !== senderNumber);
     if (!isRegistered) {
-      return await replyInApp(
-        msgs.unreg ||
-          `–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar di database!\nKetik *${ctx.prefix || "."}register <nama>* untuk mendaftar.`,
-        "REGISTRATION"
-      );
+      return await replyInApp(botMsg("unreg", { prefix: P }), "REGISTRATION");
     }
   }
   if (command.group && !isGroup) {
-    return await replyInApp(
-      msgs.group || `–  *G R O U P  O N L Y*\n\nPerintah ini hanya dapat digunakan di dalam grup.`,
-      "GROUP ONLY"
-    );
+    return await replyInApp(botMsg("group"), "GROUP ONLY");
   }
   if (command.private && isGroup) {
-    return await replyInApp(
-      msgs.private ||
-        `–  *P R I V A T E  C H A T*\n\nPerintah ini hanya dapat digunakan di private chat.`,
-      "PRIVATE ONLY"
-    );
+    return await replyInApp(botMsg("private"), "PRIVATE ONLY");
   }
   // Data admin bisa basi (bot baru dijadikan admin) → sebelum menolak, ambil metadata grup segar satu kali (dibatasi 5 dtk/grup).
   if (
@@ -1224,33 +1202,18 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     await refreshAdminData(sock, ctx, chatId);
   }
   if (command.admin && !ctx.isAdmin && !isOwner) {
-    return await replyInApp(
-      msgs.admin ||
-        `–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh Admin Grup.`,
-      "ADMIN ONLY"
-    );
+    return await replyInApp(botMsg("admin"), "ADMIN ONLY");
   }
   if (command.botAdmin && !ctx.isBotAdmin) {
-    return await replyInApp(
-      msgs.botAdmin ||
-        `–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai admin untuk menggunakan fitur ini.`,
-      "BOT NOT ADMIN"
-    );
+    return await replyInApp(botMsg("botAdmin"), "BOT NOT ADMIN");
   }
   if (command.nsfw && isGroup && groupData?.nsfw !== true && !isOwner) {
-    return await replyInApp(
-      `–  *N S F W  D I S A B L E D*\n\nMode NSFW (+18) dinonaktifkan di grup ini.`,
-      "NSFW RESTRICTION"
-    );
+    return await replyInApp(botMsg("nsfw"), "NSFW RESTRICTION");
   }
   if (command.limit && !isOwner && !isPremium) {
     const userLimit = userData?.limit ?? 0;
     if (userLimit <= 0) {
-      return await replyInApp(
-        msgs.limit ||
-          `–  *O U T  O F  L I M I T*\n\nLimit harian kamu telah habis. Limit akan di-reset setiap pukul 00.00 WIB.`,
-        "LIMIT EXCEEDED"
-      );
+      return await replyInApp(botMsg("limit"), "LIMIT EXCEEDED");
     }
     userData.limit = userLimit - 1;
     db.write(app.db).catch(() => {});
@@ -1266,7 +1229,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     (typeof command === "function" ? command : null);
   if (!execFn || typeof execFn !== "function") {
     console.error(chalk.redBright(`[EXEC ERROR] Command "${ctx.cmd}" tidak punya handler valid.`));
-    return ctx.reply(`–  *E R R O R*\n\nPlugin *${ctx.cmd}* tidak valid.`).catch(() => null);
+    return ctx.reply(botMsg("invalid", { cmd: ctx.cmd })).catch(() => null);
   }
   // Auto-inject ke ctx — plugin tidak perlu lagi `import { app } from "../../core/state.js"`,
   // `import db from "../../data/db.js"`, atau `import { simpleQuoted } from "../../lib/quoted.js"` satu-satu.
@@ -1275,6 +1238,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   // (NB: `ctx.db` SUDAH dipakai lama sebagai alias `app.db` / data in-memory — sengaja TIDAK ditimpa di sini
   // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
   ctx.app = app;
+  // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
+  ctx.msg = (key, vars = {}) => botMsg(key, { prefix: ctx.prefix || ".", ...vars });
   ctx.dbModule = db;
   ctx.saveDb = () => db.write(app.db).catch(() => {});
   ctx.simpleQuoted = () => buildSimpleQuoted(ctx) || msg;
@@ -1364,7 +1329,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     const fence = "```";
     try {
       return await ctx
-        .reply(`–  *E R R O R*\n\n${fence}${safeMsg}${fence}`, {
+        .reply(`${botMsg("error")}\n\n${fence}${safeMsg}${fence}`, {
           interactiveButtons: [
             `🔄 Coba Lagi|${ctx.prefix || "."}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(
               0,
@@ -1373,7 +1338,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             `👤 Lapor Owner|${ctx.prefix || "."}owner`
           ]
         })
-        .catch(() => ctx.reply(`–  *E R R O R*\n\n${fence}${safeMsg}${fence}`));
+        .catch(() => ctx.reply(`${botMsg("error")}\n\n${fence}${safeMsg}${fence}`));
     } catch (_) {
       return await safeSendMessage(sock, chatId, {
         text: `Error: ${safeMsg}`
