@@ -118,6 +118,48 @@ export const HARD_LOGOUT_REASONS = new Set([
   "failure_not_authorized"
 ]);
 
+// Event resmi zapo-js yang tidak punya padanan baileys: diteruskan apa adanya sebagai ev "zapo.<nama>"
+// dan juga sebagai "zapo.event" ({ event, data }). Contoh: sock.ev.on("zapo.mutation", e => …).
+export const ZAPO_PASSTHROUGH = [
+  "auth_pairing_required",
+  "auth_passkey_required",
+  "message_bot_chunk",
+  "message_unavailable",
+  "newsletter",
+  "newsletter_message_update",
+  "mex_notification",
+  "business",
+  "picture",
+  "privacy",
+  "own_username",
+  "mutation",
+  "mutation_send",
+  "history_sync_chunk",
+  "group_history_bundle",
+  "offline_resume",
+  "offline_thread_metadata",
+  "stream_failure",
+  "mobile_registration_code",
+  "mobile_account_takeover_notice",
+  "companion_host_linked",
+  "companion_host_revoked",
+  "companion_host_error"
+];
+// Pengamatan mentah (frame/stanza): opt-in agar tidak membebani — set ZAPO_DEBUG_EVENTS=1
+export const ZAPO_DEBUG_EVENTS = [
+  "debug_connection_success",
+  "debug_notification",
+  "debug_privacy_token",
+  "debug_client_error",
+  "debug_unhandled_stanza",
+  "debug_decrypted_payload",
+  "debug_transport_frame_in",
+  "debug_transport_frame_out",
+  "debug_transport_node_in",
+  "debug_transport_node_out",
+  "debug_transport_decode_error"
+];
+
 const GROUP_ACTIONS = {
   add: "add",
   remove: "remove",
@@ -443,4 +485,16 @@ export function attachEvents(sock) {
 
   client.on("blocklist", r => ev.emit("blocklist.set", { blocklist: r.jids || [] }));
   client.on("stanza_error", e => ev.emit("stanza.error", e));
+
+  const forward = name =>
+    client.on(name, data => {
+      try {
+        ev.emit(`zapo.${name}`, data);
+        ev.emit("zapo.event", { event: name, data });
+      } catch (e) {
+        sock.logger?.warn?.(`pengendali zapo.${name} gagal: ${e?.message || e}`);
+      }
+    });
+  ZAPO_PASSTHROUGH.forEach(forward);
+  if (process.env.ZAPO_DEBUG_EVENTS === "1") ZAPO_DEBUG_EVENTS.forEach(forward);
 }

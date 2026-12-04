@@ -2,6 +2,7 @@
 // (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
 import * as custom from "../core/custom.js";
 import { CATEGORIES } from "../core/categories.js";
+import { BAR_STYLES } from "../core/loading.js";
 import { previewMenu } from "../core/menu.js";
 import dbStore from "../data/db.js";
 import fs from "fs";
@@ -944,6 +945,13 @@ export function customAll() {
     activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
     quote: custom.getQuote(),
+    reactions: {
+      ...custom.getReactions(),
+      defaults: custom.REACTION_DEFAULTS,
+      barStyles: BAR_STYLES,
+      barStyleIds: custom.BAR_STYLE_IDS
+    },
+    brand: { ...custom.getBrandOpts(), defaults: custom.BRAND_DEFAULTS },
     style: {
       ...custom.getStyle(),
       fonts: custom.FONT_LIST(),
@@ -962,6 +970,14 @@ export function customAll() {
 }
 export const styleSave = ({ body }) => {
   custom.setStyle(body);
+  return customAll();
+};
+export const brandSave = ({ body }) => {
+  custom.setBrandOpts(body);
+  return customAll();
+};
+export const reactionsSave = ({ body }) => {
+  custom.setReactions(body);
   return customAll();
 };
 export const quoteSave = ({ body }) => {

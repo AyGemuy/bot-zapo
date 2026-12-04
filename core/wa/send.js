@@ -1,3 +1,6 @@
+import { mapReaction } from "../reactions.js";
+import { stripForwardBranding } from "../brand.js";
+import { registerStyler } from "../style-hook.js";
 // Penerjemah sendMessage -> zapo-js.
 import { proto } from "./proto.js";
 import { isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser, jidDecode } from "./jid.js";
@@ -100,7 +103,10 @@ export const toList = (...arrs) => [
 ];
 
 function splitContext(content, options) {
-  const ci = { ...(content.contextInfo || {}), ...(options.contextInfo || {}) };
+  const ci = stripForwardBranding({
+    ...(content.contextInfo || {}),
+    ...(options.contextInfo || {})
+  });
   const mentions = toList(
     content.mentions || [],
     options.mentions || [],
@@ -184,6 +190,7 @@ export const setQuoteResolver = fn => {
 let textStyler = null;
 export const setTextStyler = fn => {
   textStyler = typeof fn === "function" ? fn : null;
+  registerStyler(fn); // pesan tombol (msg-builder) memakai penata yang sama
 };
 export function buildQuote(q, jid) {
   if (quoteResolver) q = quoteResolver(q, jid);
@@ -411,6 +418,12 @@ export function toWebMessageInfo(sock, jid, id, message, result) {
 export async function sendMessage(sock, jid, content, options = {}) {
   if (typeof content === "string") content = { text: content };
   if (!content || typeof content !== "object") throw new Error("sendMessage: konten kosong");
+  if (content.react) {
+    // emoji status kanonik (⏳ ✅ ❌ ⚠️) mengikuti pengaturan dashboard; dimatikan → tidak dikirim
+    const emoji = mapReaction(content.react.text ?? "");
+    if (emoji === null) return null;
+    content = { ...content, react: { ...content.react, text: emoji } };
+  }
   const to = normalizeTarget(jid);
   const t = await translate(sock, to, content, options);
   try {

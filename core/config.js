@@ -45,6 +45,44 @@ app.config = {
     number: "",
     mode: "code"
   },
+  // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
+  //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
+  //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
+  react: {
+    mode: "react",
+    auto: false,
+    wait: "⏳",
+    success: "✅",
+    error: "❌",
+    warn: "⚠️",
+    info: "ℹ️",
+    deny: "🚫",
+    search: "🔍",
+    think: "💭",
+    download: "📥",
+    // dipakai bila mode: "edit"
+    loading: {
+      text: "Sedang memproses",
+      texts: { search: "Sedang mencari", think: "Sedang berpikir", download: "Sedang mengunduh" },
+      // {icon} emoji wait · {text} tulisan · {dots} titik animasi · {bar} bar · {pct} persen · {sec} detik
+      template: "{icon} *{text}*{dots}\n{bar} {pct}%",
+      // gaya bar: block ▰▱ · solid █░ · shade ▓░ · dot ●○ · square ■□ · diamond ◆◇ · star ★☆ · line ━─ · slim ▮▯ · pill ▬▭ · arrow ▶▷ · green/blue/red (emoji) · custom (isi fill & empty)
+      style: "block",
+      fill: "",
+      empty: "",
+      width: 10,
+      interval: 1500, // ms antar edit (min 800)
+      maxEdits: 40,
+      finish: "delete", // "delete" | "edit" | "keep" — atau per status: { success: "delete", error: "edit" }
+      done: {
+        success: "✅ *Selesai*",
+        error: "❌ *Gagal*",
+        warn: "⚠️ *Perhatian*",
+        info: "ℹ️ *Info*",
+        deny: "🚫 *Ditolak*"
+      }
+    }
+  },
   anticall: true,
   anticallBlock: false,
   antiBot: false,

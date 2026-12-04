@@ -13,10 +13,34 @@ export const brandAuthor = () => ({
   number: String(cfg().author?.number || ""),
   url: cfg().author?.url || (cfg().author?.number ? `https://wa.me/${cfg().author.number}` : "")
 });
+/* ---------- seberapa banyak merek tampil di pesan (bawaan: minimal) ---------- */
+// footer   : footer bermerek ("nama • …") di pesan tombol. Footer berisi petunjuk milik fitur tidak disentuh.
+// title    : judul + subjudul bermerek otomatis di header pesan tombol ("– nama • assistant" / "Bot Assistant").
+// forwarded: label "Diteruskan" + nama saluran bot di setiap balasan.
+export const BRAND_DEFAULTS = Object.freeze({ footer: true, title: false, forwarded: false });
+export const brandSettings = () => ({ ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts || {}) });
+const FORWARD_KEYS = ["isForwarded", "forwardingScore", "forwardedNewsletterMessageInfo"];
+/** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
+export function stripForwardBranding(ci) {
+  if (!ci || typeof ci !== "object" || Array.isArray(ci) || brandSettings().forwarded) return ci;
+  if (!FORWARD_KEYS.some(k => k in ci)) return ci;
+  const out = { ...ci };
+  for (const k of FORWARD_KEYS) delete out[k];
+  return out;
+}
 // "Wudysoft • Armory" / "– wudysoft • Shop" yang ditulis keras di plugin → mengikuti nama bot saat ini (kapitalisasi seragam).
 const LEGACY = /^(\s*[–-]\s*)?wudysoft(?=\s*[•·|]|\s*$)/i;
+const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function isBrandFooter(f) {
+  if (typeof f !== "string" || !f.trim()) return false;
+  const t = f.trim();
+  const c = cfg();
+  if ([c.footer, c.utils?.footer, c.watermark].some(x => x && x.trim() === t)) return true;
+  return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${esc(brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
+}
 export function normalizeFooter(f) {
   if (typeof f !== "string" || !f) return f;
+  if (!brandSettings().footer && isBrandFooter(f)) return "";
   const name = brandName();
   return f.replace(LEGACY, (_, dash = "") => `${dash}${name}`);
 }

@@ -1,7 +1,17 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { app } from "./state.js";
-import { applyBrand } from "./brand.js";
+import { applyBrand, brandSettings, BRAND_DEFAULTS } from "./brand.js";
+import {
+  getReactions,
+  getReactionBase,
+  isEmoji,
+  REACTION_KEYS,
+  REACTION_DEFAULTS,
+  REACTION_MODES,
+  LOADING_DEFAULTS
+} from "./reactions.js";
+import { BAR_STYLE_IDS } from "./loading.js";
 import {
   EXTS,
   cleanExt,
@@ -387,7 +397,12 @@ export function textStyler(text) {
     cat = currentStyle().category;
   try {
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    return styleText(text, { theme: th, font: s.categoryFonts[cat] || s.font, tidy: s.tidyText });
+    return styleText(text, {
+      theme: th,
+      font: s.categoryFonts[cat] || s.font,
+      tidy: s.tidyText,
+      structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
+    });
   } catch {
     return text;
   }
@@ -974,4 +989,112 @@ export function resolveQuote(quoted, jid) {
   } catch {
     return quoted;
   }
+}
+
+/* ======================= REAKSI STATUS ======================= */
+export { getReactions, REACTION_KEYS, REACTION_DEFAULTS, LOADING_DEFAULTS, BAR_STYLE_IDS };
+const LOADING_NUM = {
+  width: [4, 30],
+  interval: [800, 10000],
+  maxEdits: [1, 200],
+  timeout: [5000, 600000]
+};
+const bad = m => Object.assign(new Error(m), { status: 400 });
+/**
+ * Simpan pengaturan reaksi / loading dari dashboard. Hanya SELISIH terhadap bawaan + app.config.react yang disimpan,
+ * jadi mengubah core/config.js tetap berlaku untuk nilai yang belum diubah di dashboard.
+ * { mode: "react"|"edit"|"off", enabled, auto, wait…download: emoji, loading: {...} } atau { reset: true }.
+ */
+export function setReactions(input = {}) {
+  if (input.reset === true) {
+    delete store().reactions;
+    save();
+    return getReactions();
+  }
+  const next = { ...getReactions() };
+  if (input.mode !== undefined) {
+    if (!REACTION_MODES.includes(input.mode))
+      throw bad(`Mode harus: ${REACTION_MODES.join(" / ")}.`);
+    next.mode = input.mode;
+  } else if (typeof input.enabled === "boolean")
+    next.mode = input.enabled ? (next.mode === "off" ? "react" : next.mode) : "off";
+  next.enabled = next.mode !== "off";
+  if (typeof input.auto === "boolean") next.auto = input.auto;
+  for (const k of REACTION_KEYS) {
+    if (input[k] === undefined) continue;
+    const v = String(input[k]).trim();
+    if (!isEmoji(v)) throw bad(`Emoji "${k}" tidak valid — isi satu emoji saja.`);
+    next[k] = v;
+  }
+  if (input.loading && typeof input.loading === "object") {
+    const L = { ...next.loading },
+      i = input.loading;
+    for (const k of ["text", "template"])
+      if (i[k] !== undefined) L[k] = String(i[k]).slice(0, k === "text" ? 60 : 300);
+    if (i.style !== undefined) {
+      if (!BAR_STYLE_IDS.includes(i.style)) throw bad("Gaya bar tidak dikenal.");
+      L.style = i.style;
+    }
+    for (const k of ["fill", "empty"])
+      if (i[k] !== undefined) L[k] = [...String(i[k]).trim()].slice(0, 1).join("");
+    for (const [k, [lo, hi]] of Object.entries(LOADING_NUM))
+      if (i[k] !== undefined) {
+        const n = Number(i[k]);
+        if (!Number.isFinite(n)) throw bad(`"${k}" harus angka.`);
+        L[k] = Math.max(lo, Math.min(hi, Math.round(n)));
+      }
+    if (i.finish !== undefined) {
+      const ok = v => ["delete", "edit", "keep"].includes(v);
+      const f = i.finish;
+      if (typeof f === "string" ? !ok(f) : !f || !Object.values(f).every(ok))
+        throw bad('"finish" harus delete / edit / keep.');
+      L.finish = f;
+    }
+    for (const g of ["texts", "done"])
+      if (i[g] && typeof i[g] === "object")
+        L[g] = {
+          ...L[g],
+          ...Object.fromEntries(
+            Object.entries(i[g])
+              .filter(([k]) =>
+                (g === "texts"
+                  ? ["search", "think", "download"]
+                  : ["success", "error", "warn", "info", "deny"]
+                ).includes(k)
+              )
+              .map(([k, v]) => [k, String(v).slice(0, 60)])
+          )
+        };
+    next.loading = L;
+  }
+  // simpan hanya selisih terhadap dasar (bawaan + config)
+  const base = getReactionBase(),
+    diff = {};
+  for (const k of ["mode", "enabled", "auto", ...REACTION_KEYS])
+    if (next[k] !== base[k]) diff[k] = next[k];
+  const ld = {};
+  for (const [k, v] of Object.entries(next.loading))
+    if (JSON.stringify(v) !== JSON.stringify(base.loading[k])) ld[k] = v;
+  if (Object.keys(ld).length) diff.loading = ld;
+  if (Object.keys(diff).length) store().reactions = diff;
+  else delete store().reactions;
+  save();
+  return getReactions();
+}
+
+/* ======================= MEREK DI PESAN ======================= */
+export { brandSettings as getBrandOpts, BRAND_DEFAULTS };
+/** { footer, title, forwarded } (boolean) atau { reset: true }. */
+export function setBrandOpts(input = {}) {
+  if (input.reset === true) {
+    delete store().brandOpts;
+    save();
+    return brandSettings();
+  }
+  const next = { ...brandSettings() };
+  for (const k of Object.keys(BRAND_DEFAULTS))
+    if (typeof input[k] === "boolean") next[k] = input[k];
+  store().brandOpts = next;
+  save();
+  return next;
 }

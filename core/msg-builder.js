@@ -1,4 +1,5 @@
-import { normalizeFooter } from "./brand.js";
+import { styleOutgoing } from "./style-hook.js";
+import { normalizeFooter, stripForwardBranding } from "./brand.js";
 import {
   generateWAMessageFromContent,
   prepareWAMessageMedia,
@@ -652,7 +653,7 @@ class BaseBuilder {
     if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
       throw new TypeError("ContextInfo must be a plain object");
     }
-    this._contextInfo = obj;
+    this._contextInfo = stripForwardBranding(obj);
     return this;
   }
   addPayload(obj) {
@@ -1262,15 +1263,17 @@ class Button extends BaseBuilder {
     }
   };
   async toCard() {
+    // bodi & judul ikut tema/font/rapikan-sintaks dashboard (footer = merek, dibiarkan polos); { noStyle:true } melewati
+    const sty = t => (this._noStyle ? t : styleOutgoing(t));
     return {
       body: {
-        text: this._body
+        text: sty(this._body)
       },
       footer: {
         text: this._footer
       },
       header: {
-        title: this._title,
+        title: sty(this._title),
         subtitle: this._subtitle,
         hasMediaAttachment: !!this._data,
         ...(this._data
@@ -1288,7 +1291,8 @@ class Button extends BaseBuilder {
       }
     };
   }
-  async build(jid, { mentions, ...options } = {}) {
+  async build(jid, { mentions, noStyle, ...options } = {}) {
+    if (noStyle !== undefined) this._noStyle = Boolean(noStyle);
     const message = await this.toCard();
     const contextInfo = {
       ...this._contextInfo
@@ -1313,8 +1317,8 @@ class Button extends BaseBuilder {
       }
     );
   }
-  async send(jid, { ...options } = {}) {
-    const msg = await this.build(jid, options);
+  async send(jid, { noStyle, ...options } = {}) {
+    const msg = await this.build(jid, { ...options, noStyle });
     const relayOpts = {
       additionalNodes: [
         {
@@ -1438,7 +1442,7 @@ class ButtonV2 extends BaseBuilder {
       {
         ...this._extraPayload,
         buttonsMessage: {
-          contentText: this._body,
+          contentText: styleOutgoing(this._body),
           footerText: this._footer,
           ...(this._data
             ? this._data
@@ -1531,7 +1535,7 @@ class Carousel extends BaseBuilder {
             hasMediaAttachment: false
           },
           body: {
-            text: this._body
+            text: styleOutgoing(this._body)
           },
           footer: {
             text: this._footer

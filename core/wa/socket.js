@@ -14,6 +14,7 @@ import {
 } from "./messages.js";
 import { sendMessage, relayMessage, sendAlbum, buildRaw, normalizeTarget } from "./send.js";
 import { attachEvents } from "./events.js";
+import { installExtras } from "./extras.js";
 
 /* ---------------- store ---------------- */
 const DOMAINS = [
@@ -456,6 +457,15 @@ export class WaSocket {
     def("communityInviteCode", jid => c.group.queryInviteCode(jid));
     def("communityRevokeInvite", S.groupRevokeInvite);
     def("communityLeave", jid => c.group.leaveGroup([jid]));
+    // fungsi zapo-js lain yang belum punya padanan baileys (status, privasi, profil, bisnis, email, bot, siaran, low-level)
+    installExtras(def, c, async media => {
+      const r = await resolveMediaSource(media);
+      try {
+        return typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
+      } finally {
+        r.cleanup();
+      }
+    });
     // alias fork "ai*"
     for (const [a, b] of [
       ["aiGroupMetadata", "groupMetadata"],

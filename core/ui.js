@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 
 import os from "node:os";
-import { pill, strip, CARD_MARK, termWidth, clip, clipAnsi, card } from "./cards.js";
+import { pill, strip, CARD_MARK, termWidth, wrapAnsi, wrapWords, card } from "./cards.js";
 import {
   fg,
   chip,
@@ -74,7 +74,7 @@ export function banner(sub = "") {
     ...rows.map(r => "  " + gradient(r)),
     "",
     subline,
-    sub ? `  ${clip(strip(sub), W - 4)}` : ""
+    ...(sub ? wrapWords(strip(sub), W - 4).map(l => `  ${l}`) : [])
   ]
     .filter((l, i, a) => l !== "" || i < a.length - 1)
     .join("\n");
@@ -120,12 +120,16 @@ function render(frameOnly = false) {
     const p = pctOf(st);
     const left = `  ${ICON(st, th)}  ${st.s === "wait" ? dim(label.padEnd(10)) : bold(label.padEnd(10))}`;
     const pc = `${String(p).padStart(3)}%`;
-    const detail = clip(st.t, Math.max(10, W - (narrow ? 20 : 20 + bw + 6)));
+    const room = Math.max(10, W - (narrow ? 20 : 20 + bw + 6));
+    const [d0, ...dRest] = wrapWords(String(st.t || ""), room); // detail panjang dibungkus, tidak dipotong
+    const paintD = d => (st.s === "err" ? fg("red", d) : dim(d));
     L.push(
       narrow
-        ? `${left} ${fg("gray", pc)}  ${st.s === "err" ? fg("red", detail) : dim(detail)}`
-        : `${left} ${bar(p, bw, th, st.s)} ${fg(st.s === "ok" ? "green" : st.s === "err" ? "red" : "white", pc)}  ${st.s === "err" ? fg("red", detail) : dim(detail)}`
+        ? `${left} ${fg("gray", pc)}  ${paintD(d0)}`
+        : `${left} ${bar(p, bw, th, st.s)} ${fg(st.s === "ok" ? "green" : st.s === "err" ? "red" : "white", pc)}  ${paintD(d0)}`
     );
+    const ind = " ".repeat(narrow ? 20 : 20 + bw + 6);
+    for (const d of dRest) L.push(ind + paintD(d));
   }
   if (code)
     L.push(
@@ -133,7 +137,13 @@ function render(frameOnly = false) {
       `  ${chip("yellow", "PAIRING CODE")}  ${fg("green", code, true)}`,
       dim("  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon")
     );
-  if (recent.length) L.push("", ...recent.map(r => `  ${fg("yellow", clip(r, W - 4))}`));
+  if (recent.length)
+    L.push(
+      "",
+      ...recent.flatMap(r =>
+        wrapWords(r, W - 4).map((l, i) => `  ${fg("yellow", i ? "  " + l : l)}`)
+      )
+    );
   L.push("", dim(`  ${el}s · tema ${th.name} · Ctrl+C untuk keluar`));
   if (frameOnly) {
     process.stdout.write(
@@ -185,7 +195,7 @@ function ready() {
   ];
   const rows = [
     `${chip("green", "ONLINE")} ${bold(info.name || "Wudysoft")}${info.number ? " " + dim("+" + info.number) : ""}`,
-    ...facts.map(([k, v]) => clipAnsi(`${k} ${v}`, inner))
+    ...facts.map(([k, v]) => `${k} ${v}`)
   ];
   out(banner());
   out("");

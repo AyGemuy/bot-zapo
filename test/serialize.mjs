@@ -261,5 +261,55 @@ console.log("== quoted bertingkat (3 level) ==");
     "quoteChain(): 2 level, bisa di-forward"
   );
 }
+
+console.log("== ctx.react: mode react / edit / off ==");
+{
+  const { getReactions } = await import(`${root}/core/reactions.js`);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const reacts = () => sent.filter(a => a[1]?.react);
+  sock.sendMessage = async (...a) => {
+    sent.push(a);
+    return { key: { id: "LOAD1", remoteJid: a[0], fromMe: true } };
+  };
+  app.db = app.db || {};
+  app.db.custom = {};
+  app.config.react = { mode: "react" };
+  sent.length = 0;
+  await ctx.react("⏳");
+  ok(
+    reacts().length === 1 && reacts()[0][1].react.text === "⏳",
+    "mode react: reaksi emoji dikirim"
+  );
+  app.config.react = { mode: "off" };
+  sent.length = 0;
+  await ctx.react("✅");
+  ok(reacts().length === 0, "mode off: tidak ada reaksi");
+  app.config.react = { mode: "edit", loading: { interval: 800, finish: "delete" } };
+  const c2 = await SerializeMessage(sock, msg);
+  sent.length = 0;
+  await c2.react("⏳");
+  await sleep(60);
+  ok(
+    reacts().length === 0 && sent.some(a => a[1]?.text && /Sedang memproses/.test(a[1].text)),
+    "mode edit: ⏳ → pesan loading (bukan reaksi)"
+  );
+  await sleep(1000);
+  ok(
+    sent.some(a => a[1]?.edit?.id === "LOAD1"),
+    "pesan loading di-edit (editKey)"
+  );
+  await c2.react("✅");
+  ok(
+    sent.some(a => a[1]?.delete?.id === "LOAD1") && reacts().length === 0,
+    "✅ → loading ditutup (dihapus), tanpa reaksi"
+  );
+  const c3 = await SerializeMessage(sock, msg);
+  sent.length = 0;
+  await c3.react("❌");
+  ok(reacts().length === 1, "mode edit tanpa loading aktif: status tetap jadi reaksi");
+  app.config.react = {};
+  ok(getReactions().mode === "react", "kembali ke bawaan");
+}
+
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

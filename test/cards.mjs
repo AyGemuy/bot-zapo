@@ -5,7 +5,7 @@ const ok = (c, n) => {
   c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n));
 };
 const root = new URL("../", import.meta.url);
-const { pill, card, clip, clipAnsi, wrapWords, strip, termWidth } = await import(
+const { pill, card, clip, clipAnsi, wrapWords, wrapAnsi, strip, termWidth } = await import(
   new URL("core/cards.js", root)
 );
 
@@ -83,6 +83,37 @@ console.log("== card (ansi rows tetap dipangkas, tidak pernah overflow) ==");
     `setiap baris kartu ≤ lebar terminal (W=${W})`
   );
   ok(lines[1].length === lines[2].length, "semua baris isi kartu sama panjang (padding rapi)");
+}
+
+console.log("== wrapAnsi + log tidak dipotong ==");
+{
+  const col = "\x1b[31m" + "kata ".repeat(20).trim() + "\x1b[0m";
+  const ls = wrapAnsi(col, 20);
+  ok(ls.length > 1 && ls.every(l => vlen(l) <= 20), "baris berwarna dibungkus ≤ lebar");
+  ok(strip(ls.join(" ")).replace(/\s+/g, " ") === strip(col), "tidak ada teks hilang");
+  ok(
+    ls.every(l => l.startsWith("\x1b[31m") && l.endsWith("\x1b[0m")),
+    "warna dibuka ulang & ditutup tiap baris"
+  );
+  ok(
+    wrapAnsi("x".repeat(25), 10).join("") === "x".repeat(25),
+    "kata panjang dipecah tanpa kehilangan karakter"
+  );
+  ok(wrapAnsi("a\nb", 10).length === 2, "newline eksplisit dihormati");
+  process.stdout.isTTY = true;
+  const long = "Memuat plugin dari direktori yang sangat panjang " + "segmen/".repeat(15) + "akhir";
+  const p = strip(pill({ time: "13:10:25", tag: "PLUGIN", text: long, level: "info" }));
+  ok(!p.includes("…"), "pill info tidak dipotong dengan …");
+  ok(p.split("\n").length > 2, "pill info panjang dibungkus ke bawah");
+  ok(p.replace(/\s+/g, "").includes("akhir"), "ujung teks tetap tampil");
+  const rows = Array.from({ length: 12 }, (_, i) => `baris ${i} ` + "z".repeat(60));
+  const pp = strip(pill({ time: "13:10", tag: "ERROR", text: rows.join("\n"), level: "error" }));
+  ok(pp.includes("baris 11"), "tidak ada pembatasan jumlah baris");
+  const c = strip(card({ time: "1", tag: "X", rows: ["a ".repeat(60) + "ujung"] }));
+  ok(
+    c.includes("ujung") && c.split("\n").every(l => vlen(l) <= termWidth(44, 100)),
+    "kartu membungkus, bukan memotong"
+  );
 }
 
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);

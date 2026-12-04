@@ -84,7 +84,7 @@ export function applyFont(text, fontId) {
   }
   return out + conv(text.slice(last));
 }
-import { unspace, tidyWaText } from "./wa-format.js";
+import { unspace, tidyWaText, structureWaText } from "./wa-format.js";
 // ├ (cabang pohon) mengikuti tema: │→├  ┃→┣  ║→╠ ; karakter lain dipakai apa adanya
 const BRANCH = { "│": "├", "┃": "┣", "║": "╠", "┊": "┊", "▌": "▌" };
 const plainTitle = t =>
@@ -122,8 +122,9 @@ export function applyTheme(text, th) {
     )
     .replace(/^(\s*)•[ \t]+(?=\S)/gm, (_, sp) => `${sp}${th.bullet ? th.bullet + "  " : "• "}`);
 }
-export function styleText(text, { theme, font, tidy = true } = {}) {
+export function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
   if (typeof text !== "string" || !text) return text;
-  return applyFont(applyTheme(tidy ? tidyWaText(text) : text, theme), font);
+  const t = tidy ? tidyWaText(text) : text;
+  return applyFont(applyTheme(tidy && structure ? structureWaText(t) : t, theme), font);
 }
 export const sample = fontId => applyFont("Wudysoft Bot • Menu 2026", fontId);

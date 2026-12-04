@@ -77,8 +77,10 @@ ok(
   "kartu melebar sesuai terminal"
 );
 ok(
-  strip(pill({ time: "10:00:00", tag: "PLUGIN", text: "x".repeat(300) })).length <= 90,
-  "pill dipangkas"
+  strip(pill({ time: "10:00:00", tag: "PLUGIN", text: "x".repeat(300) }))
+    .split("\n")
+    .every(l => [...l].length <= 90),
+  "pill dibungkus (tiap baris ≤ lebar, isi tidak dipotong)"
 );
 const Z = lazyRequire("jszip");
 ok(typeof new Z().file === "function", "lazyRequire: new JSZip()");

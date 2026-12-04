@@ -393,6 +393,51 @@ ok(
   "aksi user tak dikenal → 404"
 );
 
+console.log("== API reaksi ==");
+r = await call("/api/custom");
+ok(
+  r.json.reactions?.wait === "⏳" &&
+    r.json.reactions.defaults.error === "❌" &&
+    r.json.reactions.auto === false,
+  "GET /api/custom memuat reaksi + bawaan"
+);
+r = await call("/api/custom/reactions", {
+  method: "POST",
+  body: { wait: "🕒", error: "💥", auto: true }
+});
+ok(
+  r.status === 200 &&
+    r.json.reactions.wait === "🕒" &&
+    r.json.reactions.error === "💥" &&
+    r.json.reactions.auto === true &&
+    r.json.reactions.success === "✅",
+  "simpan sebagian: yang lain tetap"
+);
+r = await call("/api/custom/reactions", { method: "POST", body: { success: "yes" } });
+ok(r.status === 400 && /satu emoji/.test(r.text), "emoji tidak valid → 400 dengan pesan jelas");
+r = await call("/api/custom/reactions", { method: "POST", body: { reset: true } });
+ok(r.json.reactions.wait === "⏳" && r.json.reactions.auto === false, "reset");
+
+console.log("== API merek ==");
+r = await call("/api/custom");
+ok(
+  r.json.brand?.footer === true &&
+    r.json.brand.title === false &&
+    r.json.brand.forwarded === false &&
+    r.json.brand.defaults.footer === true,
+  "GET /api/custom memuat pengaturan merek (bawaan minimal)"
+);
+r = await call("/api/custom/brand", { method: "POST", body: { footer: false, forwarded: true } });
+ok(
+  r.status === 200 &&
+    r.json.brand.footer === false &&
+    r.json.brand.forwarded === true &&
+    r.json.brand.title === false,
+  "simpan sebagian"
+);
+r = await call("/api/custom/brand", { method: "POST", body: { reset: true } });
+ok(r.json.brand.footer === true && r.json.brand.forwarded === false, "reset merek");
+
 console.log("== UI (jsdom) ==");
 async function openPage(p) {
   const errors = [];

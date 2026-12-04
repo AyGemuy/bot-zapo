@@ -533,18 +533,229 @@ function bindStyle() {
     }
   };
 }
+/* ---------- Reaksi status & loading (mode react / edit / off) ---------- */
+let RX = null;
+const RX_ROWS = [
+  ["wait", "Menunggu", "Perintah sedang diproses", ["⏳", "⌛", "🕒", "🔄", "💭"]],
+  ["success", "Sukses", "Perintah selesai", ["✅", "☑️", "✔️", "🎉", "👍"]],
+  ["error", "Error", "Perintah gagal", ["❌", "💥", "😵", "👎"]],
+  ["warn", "Peringatan", "Input kurang / ditolak", ["⚠️", "❗", "🤔", "🙏"]],
+  ["info", "Info", "Informasi / petunjuk", ["ℹ️", "💡", "📢", "📌"]],
+  ["deny", "Ditolak", "Akses / limit ditolak", ["🚫", "⛔", "🔒", "✋"]],
+  ["search", "Mencari", "Pencarian", ["🔍", "🔎", "🕵️", "📡"]],
+  ["think", "Berpikir", "AI sedang menjawab", ["💭", "🤔", "🧠", "✨"]],
+  ["download", "Unduh", "Mengunduh / mengirim file", ["📥", "⬇️", "📦", "🚚"]]
+];
+const RX_MODES = [
+  ["react", "Reaksi emoji", "Emoji pada pesan perintah (⏳ → ✅)"],
+  ["edit", "Loading edit pesan", "Satu pesan yang di-edit: tulisan + bar animasi"],
+  ["off", "Mati", "Tanpa reaksi / loading sama sekali"]
+];
+const rxPreviewText = () => {
+  const L = RX.loading,
+    f = [...(L.fill || "")][0],
+    e = [...(L.empty || "")][0],
+    base = RX.barStyles[L.style] || RX.barStyles.block,
+    w = Math.max(4, Math.min(30, +L.width || 10)),
+    n = Math.round(w * 0.4);
+  const bar = (f || base[0]).repeat(n) + (e || base[1]).repeat(w - n);
+  return String(L.template || "")
+    .replace(/\{icon\}/g, RX.wait)
+    .replace(/\{text\}/g, L.text)
+    .replace(/\{dots\}/g, "..")
+    .replace(/\{bar\}/g, bar)
+    .replace(/\{pct\}/g, "40")
+    .replace(/\{sec\}/g, "3");
+};
+function reactionCard() {
+  const rows = RX_ROWS.map(
+    ([k, label, hint, presets]) =>
+      `<div class="rxrow"><label class="field" style="width:110px;flex:none"><span>${label.toUpperCase()}</span><input data-rx="${k}" maxlength="16" value="${esc(RX[k])}" style="font-size:1.25rem;text-align:center" autocomplete="off"></label><div class="stack" style="gap:6px;min-width:0"><span class="mut small">${hint}</span><div class="row" style="gap:6px;flex-wrap:wrap">${presets.map(e => `<button type="button" class="btn sm" data-rxp="${k}" data-e="${e}">${e}</button>`).join("")}</div></div></div>`
+  ).join("");
+  const L = RX.loading,
+    inp = (k, label, extra = "") =>
+      `<label class="field"><span>${label}</span><input data-lo="${k}" value="${esc(L[k] ?? "")}" ${extra} autocomplete="off"></label>`;
+  const finishVal = typeof L.finish === "string" ? L.finish : "delete";
+  return kc({
+    i: "sliders",
+    t: "Reaksi & Loading",
+    s: "Pilih metode indikator proses: reaksi emoji, loading edit pesan, atau mati",
+    id: "rxCard",
+    body: `<div class="field" style="margin-bottom:12px"><span>METODE</span><div class="row" style="gap:8px;flex-wrap:wrap">${RX_MODES.map(([v, l, h]) => `<label class="btn sm ${RX.mode === v ? "pri" : ""}" title="${esc(h)}" style="cursor:pointer"><input type="radio" name="rxMode" value="${v}" ${RX.mode === v ? "checked" : ""} style="display:none">${l}</label>`).join("")}</div><span class="mut small" id="rxModeHint">${esc(RX_MODES.find(m => m[0] === RX.mode)[2])}</span></div>
+      <label class="row small" style="gap:10px;margin-bottom:14px"><span class="sw"><input type="checkbox" id="rxAuto" ${RX.auto ? "checked" : ""}><span></span></span>Otomatis: bot memulai indikator saat perintah mulai & menutupnya saat selesai / gagal (untuk fitur yang belum mengatur sendiri)</label>
+      <div class="stack" style="gap:12px" id="rxEmoji">${rows}</div>
+      <div class="mut small" style="margin:12px 0">Berlaku untuk semua plugin tanpa diubah: reaksi ⏳ ✅ ❌ ⚠️ ℹ️ 🚫 🔍 💭 📥 bawaan plugin diganti emoji di atas. Emoji lain tidak diubah.</div>
+      <div id="rxLoading" class="stack" style="gap:10px;border-top:1px solid var(--line,#ffffff18);padding-top:14px">
+        <b class="small">Loading edit pesan</b>
+        <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+          ${inp("text", "TULISAN LOADING")}
+          <label class="field"><span>GAYA BAR</span><select data-lo="style">${RX.barStyleIds.map(id => `<option value="${id}" ${id === L.style ? "selected" : ""}>${id}${RX.barStyles[id] ? "  " + RX.barStyles[id].join("") : ""}</option>`).join("")}</select></label>
+          ${inp("fill", "ISI (CUSTOM / TIMPA)", 'maxlength="2"')}
+          ${inp("empty", "KOSONG (CUSTOM / TIMPA)", 'maxlength="2"')}
+          ${inp("width", "PANJANG BAR (4-30)", 'type="number" min="4" max="30"')}
+          ${inp("interval", "INTERVAL EDIT (ms, min 800)", 'type="number" min="800"')}
+          ${inp("maxEdits", "MAKS EDIT", 'type="number" min="1"')}
+          <label class="field"><span>SETELAH SELESAI</span><select data-lo="finish">${[
+            ["delete", "Hapus pesan"],
+            ["edit", "Ubah jadi teks hasil"],
+            ["keep", "Biarkan (bar 100%)"]
+          ]
+            .map(
+              ([v, l]) => `<option value="${v}" ${v === finishVal ? "selected" : ""}>${l}</option>`
+            )
+            .join("")}</select></label>
+        </div>
+        ${inp("template", "TEMPLATE  ({icon} {text} {dots} {bar} {pct} {sec})")}
+        <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+          ${["search", "think", "download"].map(k => `<label class="field"><span>TEKS ${k.toUpperCase()}</span><input data-lot="${k}" value="${esc(L.texts[k] || "")}" autocomplete="off"></label>`).join("")}
+          ${["success", "error", "warn"].map(k => `<label class="field"><span>HASIL ${k.toUpperCase()}</span><input data-lod="${k}" value="${esc(L.done[k] || "")}" autocomplete="off"></label>`).join("")}
+        </div>
+        <div><span class="mut small">PRATINJAU</span><pre id="rxPrev" style="margin:4px 0 0;white-space:pre-wrap">${esc(rxPreviewText())}</pre></div>
+      </div>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri" id="rxSave">Simpan</button><button class="btn" id="rxReset">Kembalikan bawaan</button></div>`
+  });
+}
+function bindReactions() {
+  const prev = () => ($("#rxPrev").textContent = rxPreviewText());
+  const vis = () => {
+    $("#rxEmoji").style.display = RX.mode === "off" ? "none" : "";
+    $("#rxLoading").style.display = RX.mode === "edit" ? "" : "none";
+    $("#rxModeHint").textContent = RX_MODES.find(m => m[0] === RX.mode)[2];
+    $$("label[title] > input[name=rxMode]").forEach(i =>
+      i.parentElement.classList.toggle("pri", i.checked)
+    );
+  };
+  $$("input[name=rxMode]").forEach(
+    i =>
+      (i.onchange = () => {
+        RX.mode = i.value;
+        RX.enabled = i.value !== "off";
+        vis();
+      })
+  );
+  vis();
+  $("#rxAuto").onchange = e => (RX.auto = e.target.checked);
+  $$("[data-rx]").forEach(el => (el.oninput = () => (RX[el.dataset.rx] = el.value.trim())));
+  $$("[data-rxp]").forEach(
+    b =>
+      (b.onclick = () => {
+        RX[b.dataset.rxp] = b.dataset.e;
+        $(`[data-rx="${b.dataset.rxp}"]`).value = b.dataset.e;
+        prev();
+      })
+  );
+  $$("[data-lo]").forEach(el => {
+    const h = () => {
+      RX.loading[el.dataset.lo] = el.value;
+      prev();
+    };
+    el.oninput = h;
+    el.onchange = h;
+  });
+  $$("[data-lot]").forEach(
+    el => (el.oninput = () => (RX.loading.texts[el.dataset.lot] = el.value))
+  );
+  $$("[data-lod]").forEach(el => (el.oninput = () => (RX.loading.done[el.dataset.lod] = el.value)));
+  const send = async (body, msg) => {
+    const r = await run(() => api("/api/custom/reactions", { method: "POST", body }), msg);
+    if (r) {
+      D = r;
+      RX = structuredClone(r.reactions);
+      draw();
+    }
+  };
+  $("#rxSave").onclick = () => {
+    const L = RX.loading;
+    send(
+      {
+        mode: RX.mode,
+        auto: RX.auto,
+        ...Object.fromEntries(RX_ROWS.map(([k]) => [k, RX[k]])),
+        loading: {
+          text: L.text,
+          template: L.template,
+          style: L.style,
+          fill: L.fill,
+          empty: L.empty,
+          width: L.width,
+          interval: L.interval,
+          maxEdits: L.maxEdits,
+          finish: L.finish,
+          texts: L.texts,
+          done: L.done
+        }
+      },
+      "Reaksi disimpan"
+    );
+  };
+  $("#rxReset").onclick = () => send({ reset: true }, "Reaksi dikembalikan ke bawaan");
+}
+/* ---------- Merek di pesan (author / watermark / footer) ---------- */
+let BR = null;
+const BR_ROWS = [
+  [
+    "footer",
+    "Footer bermerek",
+    "Baris kecil “nama • …” di bawah pesan tombol. Footer berisi petunjuk milik fitur tidak ikut hilang."
+  ],
+  [
+    "title",
+    "Judul & subjudul bermerek",
+    "“– nama • assistant / Bot Assistant” di header setiap pesan tombol."
+  ],
+  [
+    "forwarded",
+    "Label “Diteruskan” + nama saluran",
+    "Penanda diteruskan dari saluran bot yang menempel di setiap balasan."
+  ]
+];
+function brandCard() {
+  return kc({
+    i: "shield",
+    t: "Merek di Pesan",
+    s: "Atur seberapa banyak nama / watermark tampil — bawaan: minimal",
+    id: "brCard",
+    body: `<div class="stack" style="gap:12px">${BR_ROWS.map(
+      ([k, label, hint]) =>
+        `<label class="row" style="gap:12px;align-items:flex-start"><span class="sw"><input type="checkbox" data-br="${k}" ${BR[k] ? "checked" : ""}><span></span></span><span><b>${label}</b><br><span class="mut small">${hint}</span></span></label>`
+    ).join("")}</div>
+      <div class="mut small" style="margin:12px 0">Nama bot, footer, dan watermark diubah di menu Profil. Berlaku untuk semua plugin tanpa diubah.</div>
+      <div class="row" style="gap:8px"><button class="btn pri" id="brSave">Simpan</button><button class="btn" id="brReset">Kembalikan bawaan</button></div>`
+  });
+}
+function bindBrand() {
+  $$("[data-br]").forEach(el => (el.onchange = () => (BR[el.dataset.br] = el.checked)));
+  const send = async (body, msg) => {
+    const r = await run(() => api("/api/custom/brand", { method: "POST", body }), msg);
+    if (r) {
+      D = r;
+      BR = structuredClone(r.brand);
+      draw();
+    }
+  };
+  $("#brSave").onclick = () =>
+    send(
+      { footer: BR.footer, title: BR.title, forwarded: BR.forwarded },
+      "Pengaturan merek disimpan"
+    );
+  $("#brReset").onclick = () => send({ reset: true }, "Dikembalikan ke bawaan");
+}
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
+  bindReactions();
+  bindBrand();
   bindStyle();
 }
 api("/api/custom").then(d => {
   D = d;
   Q = structuredClone(d.quote);
   ST = structuredClone(d.style);
+  RX = structuredClone(d.reactions);
+  BR = structuredClone(d.brand);
   editId = d.activeTheme;
   draw();
 });

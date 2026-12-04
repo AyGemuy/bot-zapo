@@ -1,5 +1,5 @@
 import { app } from "../../core/state.js";
-import axios from "axios";
+import { renderViaApi } from "../../core/render.js";
 import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "html2img",
@@ -68,7 +68,8 @@ export default {
       }
       await ctx.react("⏳");
       let requestedVersion = 5;
-      const versionMatch = flagText.match(/--v(?:ersion)?\s+(\d+)/i);
+      let versionMatch = null;
+      versionMatch = flagText.match(/--v(?:ersion)?\s+(\d+)/i);
       if (versionMatch) {
         const parsedVersion = parseInt(versionMatch[1]);
         if (parsedVersion >= 1 && parsedVersion <= 26) {
@@ -112,49 +113,16 @@ export default {
         html: htmlCode,
         ...restPayload
       };
-      const allVersions = Array.from(
-        {
-          length: 26
-        },
-        (_, i) => i + 1
-      );
-      const versionQueue = [requestedVersion, ...allVersions.filter(v => v !== requestedVersion)];
-      const rawApi = app.config?.api?.wudysoft || "";
-      const apiBase = rawApi.replace(/\/+$/, "");
-      let finalImageUrl = null;
-      let usedVersion = null;
-      let lastErrorMessage = "";
-      for (const ver of versionQueue) {
-        try {
-          const endpoint = `${apiBase}/api/tools/html2img/v${ver}`;
-          const res = await axios.post(endpoint, body, {
-            headers: {
-              "Content-Type": "application/json",
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-            },
-            timeout: 15e3
-          });
-          const resData = res.data;
-          const img =
-            resData?.url ||
-            resData?.result?.url ||
-            (typeof resData?.result === "string" ? resData.result : null) ||
-            resData?.image ||
-            (typeof resData === "string" && /^https?:\/\//i.test(resData) ? resData : null);
-          if (img && typeof img === "string") {
-            finalImageUrl = img;
-            usedVersion = ver;
-            break;
-          }
-        } catch (err) {
-          lastErrorMessage =
-            err.response?.data?.message ||
-            err.response?.data?.error ||
-            (typeof err.response?.data === "string" ? err.response.data : null) ||
-            err.message;
-          continue;
-        }
-      }
+      // Versi pilihan user (--v) dicoba dulu bila ada; bila tidak, pakai versi tercepat hasil pengukuran.
+      // Gagal / lambat → otomatis fallback ke versi lain (v1 - v26).
+      const {
+        url: finalImageUrl,
+        ver: usedVer,
+        error: lastErrorMessage
+      } = await renderViaApi(body, {
+        first: versionMatch ? "v" + requestedVersion : null
+      });
+      const usedVersion = usedVer ? Number(usedVer.slice(1)) : null;
       if (!finalImageUrl) {
         await ctx.react("❌");
         return ctx.reply(
@@ -165,7 +133,7 @@ export default {
         );
       }
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const isFallback = usedVersion !== requestedVersion;
+      const isFallback = versionMatch ? usedVersion !== requestedVersion : false;
       const overrideKeys = Object.keys(restPayload);
       let overrideInfo = "";
       if (overrideKeys.length > 0) {
@@ -176,7 +144,7 @@ export default {
       }
       const caption =
         `– *H T M L  2  I M G*\n\n` +
-        `┌ ◦ *Engine* : v${usedVersion}${isFallback ? ` (Fallback dari v${requestedVersion})` : ""}\n` +
+        `┌ ◦ *Engine* : v${usedVersion}${isFallback ? ` (Fallback dari v${requestedVersion})` : versionMatch ? "" : " (Tercepat)"}\n` +
         `${overrideInfo}` +
         `└ ◦ *Length* : ${htmlCode.length} Karakter\n\n` +
         `${footer}`;

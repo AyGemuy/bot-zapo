@@ -364,3 +364,4 @@ i[data-ico]{display:contents}
 .mem-act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .dlg .tw table td{vertical-align:middle}
 .pgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rxrow{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}

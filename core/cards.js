@@ -85,6 +85,56 @@ export function wrapWords(text, n) {
   return lines;
 }
 
+/**
+ * Bungkus teks yang MUNGKIN berwarna (ANSI) ke baris sepanjang maks `n` kolom pada batas kata — tidak ada yang dipotong.
+ * Warna yang aktif di akhir sebuah baris ditutup (reset) lalu dibuka lagi di awal baris berikutnya, jadi tidak bocor
+ * dan tidak hilang. Kata tunggal yang lebih panjang dari `n` dipecah per karakter. "\n" eksplisit dihormati.
+ */
+export function wrapAnsi(input, n) {
+  n = Math.max(4, n | 0);
+  const lines = [];
+  let cur = "",
+    len = 0,
+    active = "",
+    fresh = true;
+  const brk = () => {
+    lines.push(
+      cur.replace(/[ \t]+(?=(?:\x1B\[[0-9;?]*[ -/]*[@-~])*$)/, "") + (active ? "\x1b[0m" : "")
+    );
+    cur = active;
+    len = 0;
+    fresh = true;
+  };
+  const TOK = /(\x1B\[[0-9;?]*[ -/]*[@-~])|(\n)|([ \t]+)|([^\s\x1B]+)/g;
+  let m;
+  while ((m = TOK.exec(String(input)))) {
+    const [tok, ansi, nl, sp, word] = m;
+    if (ansi) {
+      cur += tok;
+      if (/m$/.test(tok)) active = /^\x1B\[0?m$/.test(tok) ? "" : active + tok;
+    } else if (nl) brk();
+    else if (sp) {
+      if (fresh && lines.length) continue; // spasi di awal baris lanjutan dibuang
+      if (len + tok.length > n) brk();
+      else ((cur += tok), (len += tok.length), (fresh = false));
+    } else {
+      let w = [...word];
+      if (len + w.length > n && len > 0) brk();
+      while (w.length > n - len) {
+        const room = Math.max(1, n - len);
+        cur += w.slice(0, room).join("");
+        w = w.slice(room);
+        brk();
+      }
+      cur += w.join("");
+      len += w.length;
+      fresh = false;
+    }
+  }
+  if (cur.replace(/\x1B\[[0-9;?]*[ -/]*[@-~]/g, "") !== "" || !lines.length) lines.push(cur);
+  return lines;
+}
+
 const TAGS = {
   PLUGIN: "cyan",
   BOOT: "magenta",
@@ -110,7 +160,7 @@ export const tagColor = tag =>
       .toUpperCase()
   ] || "cyan";
 
-/** Pill satu baris: `14:02:11 │ TAG  pesan…` dipangkas sesuai lebar terminal. */
+/** Pill log: `14:02:11 │ TAG  pesan…` — pesan panjang dibungkus ke baris berikutnya (sesuai lebar terminal), tidak dipotong. */
 export function pill({ time, tag, text, level = "info" }) {
   const W = termWidth(40, 160),
     tagTxt = String(tag).toUpperCase();
@@ -120,10 +170,9 @@ export function pill({ time, tag, text, level = "info" }) {
     W - vlen(lead) - 3 - (level === "error" ? 6 : level === "warn" ? 7 : 0)
   );
   const lv = { error: "red", warn: "yellow", ok: "green", info: "white" }[level] || "white";
-  let lines = String(text).split("\n");
-  // peringatan/error tidak dipotong: dibungkus ke baris berikutnya pada batas KATA (info/ok dipangkas rapi satu baris)
-  if (level === "error" || level === "warn") lines = lines.flatMap(l => wrapWords(l, room));
-  const first = clip(lines[0], room);
+  const lines = String(text)
+    .split("\n")
+    .flatMap(l => wrapAnsi(l, room));
   const pad = " ".repeat(vlen(time)) + paint(" │ ", "gray") + " ".repeat(vlen(tagTxt) + 3);
   // warn/error: isi pesan diberi LATAR (tint) agar menonjol; info/ok: teks berwarna biasa
   const body = t => (level === "error" || level === "warn" ? tint(lv, t) : paint(t, lv));
@@ -134,15 +183,15 @@ export function pill({ time, tag, text, level = "info" }) {
         ? badge("WARN", "yellow") + " "
         : "";
   return (
-    `${paint(time, "gray")} ${paint("│", "gray")} ${badge(tagTxt, tagColor(tag))} ${lvChip}${body(first)}` +
+    `${paint(time, "gray")} ${paint("│", "gray")} ${badge(tagTxt, tagColor(tag))} ${lvChip}${body(lines[0])}` +
     lines
-      .slice(1, level === "error" || level === "warn" ? 12 : 8)
-      .map(l => `\n${pad}${body(clip(l, room))}`)
+      .slice(1)
+      .map(l => `\n${pad}${body(l)}`)
       .join("")
   );
 }
 
-/** Kartu berbingkai: judul (tag + waktu) + beberapa baris; semua dipotong (ANSI-aman) agar muat, tanpa pernah melebihi lebar. */
+/** Kartu berbingkai: judul (tag + waktu) + baris isi; baris panjang dibungkus (ANSI-aman) ke baris berikutnya, tanpa pernah melebihi lebar. */
 export function card({ time, tag, color, rows = [] }) {
   const W = termWidth(44, 100),
     inner = W - 4,
@@ -151,10 +200,12 @@ export function card({ time, tag, color, rows = [] }) {
   const head = ` ${badge(String(tag).toUpperCase(), col)} ${paint(time, "gray")} `;
   const fill = Math.max(0, W - 3 - vlen(head));
   const top = paint(tl + h, col) + head + paint(h.repeat(fill) + tr, col);
-  const body = rows.map(r => {
-    const t = clipAnsi(r.ansi ?? r, inner);
-    return paint(v + " ", col) + t + " ".repeat(Math.max(0, inner - vlen(t))) + paint(" " + v, col);
-  });
+  // baris yang kepanjangan dibungkus (bukan dipotong) agar semua isi tetap terbaca penuh
+  const body = rows
+    .flatMap(r => wrapAnsi(r.ansi ?? r, inner))
+    .map(
+      t => paint(v + " ", col) + t + " ".repeat(Math.max(0, inner - vlen(t))) + paint(" " + v, col)
+    );
   return [top, ...body, paint(bl + h.repeat(W - 2) + br, col)].join("\n");
 }
 export const CARD_MARK = "⁣";

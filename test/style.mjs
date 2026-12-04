@@ -18,7 +18,14 @@ ok(
   "semua font berjalan"
 );
 const classic = "–  *C O O L D O W N*\n┌  ◦  *A* : 1\n│  ◦  *B* : 2\n└  ◦  *C* : 3";
-ok(styleText(classic, { theme: { id: "classic" } }) === classic, "classic = identik");
+ok(
+  styleText(classic, { theme: { id: "classic" }, tidy: false }) === classic,
+  "classic = identik (tema tidak mengubah teks)"
+);
+ok(
+  styleText(classic, { theme: { id: "classic" } }) === classic.replace("*\n┌", "*\n\n┌"),
+  "classic + penata: hanya menambah satu baris kosong setelah judul"
+);
 const th = c.listThemes();
 ok(
   ["neoxr", "modern", "arrow", "royal", "tech"].every(id => th.some(t => t.id === id)),

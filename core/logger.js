@@ -5,7 +5,7 @@ import { ui } from "./ui.js";
 import { CARD_MARK } from "./cards.js";
 
 const MAX = 1500,
-  MAXLEN = 4000;
+  MAXLEN = 20000; // batas pengaman memori saja (bukan pemotong tampilan: konsol membungkus baris panjang)
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 // token JWT/Turso, header Bearer, dan parameter token umum tidak boleh bocor ke dashboard
 const SECRETS = [

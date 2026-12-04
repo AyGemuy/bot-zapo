@@ -415,6 +415,125 @@ await check(
       if (flow(m).length !== 2) throw new Error("jumlah tombol");
     }
   );
+  // pesan tombol ikut tema/font/rapikan-sintaks dashboard (dulu hanya teks & caption)
+  {
+    const cu2 = await import("../core/custom.js");
+    const { setTextStyler } = await import("../core/wa/send.js");
+    setTextStyler(cu2.textStyler);
+    cu2.setActiveTheme("modern");
+    const body = "–  *T E S  T E M A*\n\n┌  ◦  *A* : 1\n└  ◦  *B* : 2\n\n**tebal**";
+    const bodyOf = m =>
+      (m.interactiveMessage || m.viewOnceMessage?.message?.interactiveMessage)?.body?.text;
+    await check(
+      "pesan tombol (sendCta) ikut tema aktif",
+      () => ctx.sendCta(body, "ft", ["A|.a"]),
+      "interactiveMessage",
+      m => {
+        const t = bodyOf(m);
+        if (
+          !t.includes("◆  *Tes Tema*") ||
+          !t.includes("╭  ›  *A*") ||
+          !t.includes("*tebal*") ||
+          t.includes("**")
+        )
+          throw new Error("belum bertema: " + JSON.stringify(t));
+      }
+    );
+    await check(
+      "pesan tombol noStyle:true dibiarkan apa adanya (menu menata sendiri)",
+      () => ctx.sendCta(body, "ft", ["A|.a"], { noStyle: true }),
+      "interactiveMessage",
+      m => {
+        if (bodyOf(m) !== body) throw new Error("terubah: " + JSON.stringify(bodyOf(m)));
+      }
+    );
+    cu2.setActiveTheme("classic");
+    setTextStyler(null);
+  }
+}
+// fungsi zapo-js tambahan terpasang di facade & event resmi yang tak punya padanan baileys diteruskan
+{
+  const need = [
+    "emailStatus",
+    "statusMuteUser",
+    "privacyGetList",
+    "fetchProfiles",
+    "newsletterSearch",
+    "groupJoinViaLink",
+    "botList",
+    "broadcastListSend",
+    "onIncomingNode"
+  ];
+  const missing = need.filter(n => typeof sock[n] !== "function");
+  if (missing.length) throw new Error("tidak terpasang: " + missing);
+  console.log("  ✓ pembungkus zapo-js tambahan terpasang di facade");
+  const got = await new Promise(res => {
+    const t = setTimeout(() => res(null), 1500);
+    sock.ev.once("zapo.event", e => (clearTimeout(t), res(e)));
+    sock.client.emit("privacy", { setting: "last", value: "contacts" });
+  });
+  if (got?.event !== "privacy" || got.data?.value !== "contacts")
+    throw new Error("event tidak diteruskan: " + JSON.stringify(got));
+  console.log("  ✓ event zapo 'privacy' → ev 'zapo.event' / 'zapo.privacy'");
+}
+// reaksi status: ⏳ ✅ ❌ dipetakan ke emoji pilihan owner di lapisan kirim; dimatikan → tidak terkirim
+{
+  const cu3 = await import("../core/custom.js");
+  const tgt = await sock.sendMessage(JID, { text: "target reaksi" });
+  await new Promise(r => setTimeout(r, 300));
+  cu3.setReactions({ wait: "🕒" });
+  await check(
+    "react ⏳ → emoji pilihan (🕒)",
+    () => sock.sendMessage(JID, { react: { text: "⏳", key: tgt.key } }),
+    "reactionMessage",
+    m => {
+      if (m.reactionMessage.text !== "🕒") throw new Error("emoji: " + m.reactionMessage.text);
+    }
+  );
+  await check(
+    "react emoji lain tidak diubah",
+    () => sock.sendMessage(JID, { react: { text: "🔥", key: tgt.key } }),
+    "reactionMessage",
+    m => {
+      if (m.reactionMessage.text !== "🔥") throw new Error("emoji: " + m.reactionMessage.text);
+    }
+  );
+  cu3.setReactions({ enabled: false });
+  const r = await sock.sendMessage(JID, { react: { text: "✅", key: tgt.key } });
+  if (r !== null) throw new Error("reaksi status terkirim padahal dimatikan");
+  console.log("  ✓ reaksi status dimatikan → tidak dikirim");
+  cu3.setReactions({ reset: true });
+}
+// merek minimal: label "diteruskan dari saluran" tidak menempel (kecuali diaktifkan owner)
+{
+  const cu4 = await import("../core/custom.js");
+  const fw = m => m.extendedTextMessage?.contextInfo?.isForwarded;
+  await check(
+    "contextInfo plugin dengan isForwarded:true → tidak diteruskan (merek minimal)",
+    () =>
+      sock.sendMessage(JID, {
+        text: "halo",
+        contextInfo: { isForwarded: true, forwardingScore: 999 }
+      }),
+    "extendedTextMessage",
+    m => {
+      if (fw(m)) throw new Error("masih ditandai diteruskan");
+    }
+  );
+  cu4.setBrandOpts({ forwarded: true });
+  await check(
+    "forwarded diaktifkan owner → label tetap dikirim",
+    () =>
+      sock.sendMessage(JID, {
+        text: "halo",
+        contextInfo: { isForwarded: true, forwardingScore: 5 }
+      }),
+    "extendedTextMessage",
+    m => {
+      if (!fw(m)) throw new Error("label hilang padahal diaktifkan");
+    }
+  );
+  cu4.setBrandOpts({ reset: true });
 }
 const tmsg = await sock.sendMessage(JID, { text: "target pin" });
 await new Promise(r => setTimeout(r, 400));

@@ -417,6 +417,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
     default:
       opts.image = img; // image: teks panjang di body, ringkas di footer
   }
+  opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.sendCta(body, footer, ctaButtons, opts);
 }
 

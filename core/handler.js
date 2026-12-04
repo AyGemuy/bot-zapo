@@ -1,4 +1,6 @@
-import { botMsg, brandFooter, normalizeFooter } from "./brand.js";
+import { botMsg, brandFooter, normalizeFooter, stripForwardBranding } from "./brand.js";
+import { getReactions } from "./reactions.js";
+import { finishLoading } from "./loading.js";
 import { card, paint, badge, CARD_MARK } from "./cards.js";
 import { runWithStyle } from "./style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
@@ -186,55 +188,13 @@ async function sendInteractiveViewOnce(
   const cleanJid = decodeJid(jid);
   const isGroup = cleanJid.endsWith("@g.us");
   const safeMentions = sanitizeMentions(mentions);
-  const botContext = {
+  const botContext = stripForwardBranding({
     ...app.config?.utils?.contextInfo,
     mentionedJid: safeMentions,
     forwardingScore: 999,
     isForwarded: true
-  };
+  });
   const safeQuoted = quoted ? sanitizeQuotedMessage(quoted, cleanJid, isGroup) : undefined;
-  if (typeof media === "string" && media.startsWith("http")) {
-    try {
-      const a2ui = new A2UI(sock);
-      const imgId = a2ui.raw("Image", {
-        url: media,
-        fit: "scale-down",
-        variant: "mediumFeature"
-      });
-      const cardId = a2ui.card(
-        a2ui.raw("Column", {
-          children: [imgId],
-          align: "center",
-          justify: "center"
-        })
-      );
-      a2ui.root([cardId]);
-      const formattedButtons = buttons.map(btn => {
-        if (btn.buttonParamsJson) {
-          try {
-            return {
-              name: btn.name || "quick_reply",
-              params: JSON.parse(btn.buttonParamsJson)
-            };
-          } catch (_) {}
-        }
-        return {
-          name: btn.name || "quick_reply",
-          params: btn.params || {
-            display_text: btn.display_text || "Menu",
-            id: btn.id || ".menu"
-          }
-        };
-      });
-      return await a2ui.send(sock, cleanJid, {
-        bodyText: body || "\0",
-        footer: footer || brandFooter(),
-        buttons: formattedButtons,
-        contextInfo: botContext,
-        quoted: safeQuoted
-      });
-    } catch (_) {}
-  }
   try {
     const btn = new Button(sock);
     if (body) btn.setBody(body);
@@ -1283,6 +1243,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       order: () => (typeof sock.order === "function" ? sock.order() : null)
     };
     withUsageButtons(ctx, command);
+    const rx = getReactions();
+    const autoReact = rx.enabled && rx.auto && command.noReact !== true;
+    if (autoReact) ctx.react("wait"); // tanpa await: tidak menunda perintah (mode edit → pesan loading)
     await runWithStyle({ category: command.category, command: command.name }, () =>
       execFn.call(command, sock, ctx, msg, extra)
     );
@@ -1295,6 +1258,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         lastHit: Date.now()
       };
     }
+    if (autoReact && !ctx._finalReaction) ctx.react("success");
+    else if (ctx._loader) finishLoading(ctx, ctx._finalReaction || "success"); // plugin memulai loading tapi tak menutupnya
     app.db.stats[ctx.cmd].success = (app.db.stats[ctx.cmd].success || 0) + 1;
     app.db.stats[ctx.cmd].lastHit = Date.now();
     app.db.totalHits = (app.db.totalHits || 0) + 1;
@@ -1324,6 +1289,8 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     app.db.totalHits = (app.db.totalHits || 0) + 1;
     app.db.totalError = (app.db.totalError || 0) + 1;
     db.write(app.db).catch(() => {});
+    if (getReactions().auto && ctx._finalReaction !== "error") ctx.react("error");
+    else if (ctx._loader) finishLoading(ctx, "error");
     const raw = String(err?.message || err || "Unknown").replace(new RegExp("```", "g"), "'''");
     const safeMsg = raw.length > 400 ? raw.slice(0, 400) + "..." : raw;
     const fence = "```";
@@ -1464,64 +1431,20 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           nextLevel: newLevel,
           userData: userData
         });
-        const a2ui = new A2UI(sock);
-        const imgId = a2ui.raw("Image", {
-          url: bannerImageUrl,
-          fit: "scale-down",
-          variant: "mediumFeature"
-        });
-        const centeredCard = a2ui.card(
-          a2ui.raw("Column", {
-            children: [imgId],
-            align: "center",
-            justify: "center"
-          })
-        );
-        a2ui.root([centeredCard]);
-        const a2uiButtons = [
+        // Tombol biasa (bukan a2ui): bodi ikut tema aktif, footer ikut merek, tombol dirapikan oleh tidyButtons
+        await sendInteractiveViewOnce(
+          sock,
+          ctx.id || ctx.chat,
           {
-            name: "single_select",
-            params: {
-              title: `📂 DAFTAR AKSI (LV. ${newLevel})`,
-              sections: listSections
-            }
+            title: `– ${botName} • Level Up (Lv. ${newLevel})`,
+            body: bodyText,
+            footer: brandFooter("RPG System"),
+            media: bannerImageUrl,
+            buttons,
+            mentions: [userPhoneJid]
           },
-          {
-            name: "quick_reply",
-            params: {
-              display_text: "👤 Profile",
-              id: `${prefix}profile`
-            }
-          }
-        ];
-        try {
-          await a2ui.send(sock, ctx.id || ctx.chat, {
-            bodyText: "\0",
-            footer: bodyText,
-            buttons: a2uiButtons,
-            contextInfo: {
-              ...app.config?.utils?.contextInfo,
-              forwardingScore: 999,
-              isForwarded: true,
-              mentionedJid: sanitizeMentions([userPhoneJid])
-            },
-            quoted: quotedMsg
-          });
-        } catch (_) {
-          await sendInteractiveViewOnce(
-            sock,
-            ctx.id || ctx.chat,
-            {
-              title: `– ${botName} • Level Up (Lv. ${newLevel})`,
-              body: bodyText,
-              footer: `${botName} • RPG System`,
-              media: bannerImageUrl,
-              buttons: buttons,
-              mentions: [userPhoneJid]
-            },
-            quotedMsg
-          );
-        }
+          quotedMsg
+        );
         needed = typeof getExpNeeded === "function" ? getExpNeeded(userData.level) : 1e3;
       }
       if (hasLeveledUp) {

@@ -5,7 +5,11 @@ import https from "node:https";
 import { app } from "./state.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
-const VERSIONS = ["v5", "v1", "v2", "v3", "v4", "v6", "v7", "v8", "v9", "v10"];
+// v5 sebagai tebakan awal tercepat; sisanya v1..v26 hanya dipakai sebagai fallback/hasil pengukuran.
+const VERSIONS = [
+  "v5",
+  ...Array.from({ length: 26 }, (_, i) => "v" + (i + 1)).filter(v => v !== "v5")
+];
 const BASE_CSS =
   "*,*::before,*::after{box-sizing:border-box}html,body{margin:0;max-width:100vw;overflow-x:hidden;-webkit-font-smoothing:antialiased}img,canvas,svg,video{max-width:100%;height:auto}";
 // Bila konten lebih lebar dari layar, kecilkan proporsional (zoom) — mencegah teks/tabel terpotong.
@@ -35,45 +39,171 @@ const release = () => {
   n ? n() : active--;
 };
 
+// ───────── Pemilih engine tercepat (adaptif) ─────────
+// Tiap versi endpoint (v1..v26) dicatat latensinya (EMA). Render memakai versi yang paling cepat dulu;
+// versi yang gagal beruntun di-"cooldown" (dicoba paling akhir) tapi tidak pernah dibuang total,
+// sehingga fallback tetap menjangkau semua versi dan tidak ada render yang eror selama ada satu versi hidup.
+const stats = new Map(); // ver -> { ema, ok, fail, streak, failAt }
+const prior = ver => 6000 + Math.max(0, VERSIONS.indexOf(ver)) * 100; // sebelum ada data: urutan bawaan (v5 dulu)
+const cooling = st =>
+  !!st && st.streak >= 2 && Date.now() - st.failAt < Math.min(3e4 * 2 ** (st.streak - 2), 6e5);
+
+function record(ver, ms, success) {
+  const st = stats.get(ver) || { ema: null, ok: 0, fail: 0, streak: 0, failAt: 0 };
+  if (success) {
+    st.ema = st.ema == null ? ms : st.ema * 0.7 + ms * 0.3;
+    st.ok++;
+    st.streak = 0;
+  } else {
+    st.fail++;
+    st.streak++;
+    st.failAt = Date.now();
+  }
+  stats.set(ver, st);
+}
+
+/** Urutan versi dari tercepat → paling lambat/bermasalah. `first` (opsional) dipaksa jadi yang pertama. */
+export function rankVersions(first = null) {
+  const score = v => {
+    const st = stats.get(v);
+    return st?.ema != null ? st.ema + st.streak * 3000 : prior(v) + (st?.streak || 0) * 3000;
+  };
+  const ok = VERSIONS.filter(v => !cooling(stats.get(v))).sort((a, b) => score(a) - score(b));
+  const bad = VERSIONS.filter(v => cooling(stats.get(v))).sort((a, b) => score(a) - score(b));
+  const order = [...ok, ...bad];
+  if (first && order.includes(first)) (order.splice(order.indexOf(first), 1), order.unshift(first));
+  return order;
+}
+
+export const getRenderStats = () =>
+  Object.fromEntries(
+    [...stats].map(([v, s]) => [
+      v,
+      { ...s, ema: s.ema == null ? null : Math.round(s.ema), cooling: cooling(s) }
+    ])
+  );
+
+const apiBase = () => {
+  const raw = String(app.config?.api?.wudysoft || "").replace(/\/+$/, "");
+  return (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`) + "/api/tools/html2img/";
+};
+
+const pickUrl = d =>
+  d?.url ||
+  d?.result?.url ||
+  (typeof d?.result === "string" ? d.result : null) ||
+  d?.image ||
+  (typeof d === "string" ? d : null);
+
+const errText = e =>
+  e?.response?.data?.message ||
+  e?.response?.data?.error ||
+  (typeof e?.response?.data === "string" ? e.response.data.slice(0, 200) : null) ||
+  e?.message ||
+  "gagal";
+
+/**
+ * Kirim payload ke endpoint html2img: versi tercepat dulu, bila lambat (hedge) atau gagal langsung
+ * coba versi berikutnya (maks. `maxParallel` berjalan bersamaan; pemenang pertama dipakai, sisanya dibatalkan).
+ * @returns {{url, ver, ms, error}} — url null bila semua versi gagal / melewati `deadline`.
+ */
+export function renderViaApi(
+  payload,
+  { first = null, timeout = 15e3, deadline = 4e4, maxParallel = 2 } = {}
+) {
+  const base = apiBase();
+  const order = rankVersions(first);
+  const t0 = Date.now();
+  const inflight = new Map(); // ver -> { ctl, t }
+  let idx = 0;
+  let lastErr = "";
+  return new Promise(resolve => {
+    let done = false;
+    let hedge = null;
+    let dl = null;
+    const finish = res => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedge);
+      clearTimeout(dl);
+      const now = Date.now();
+      for (const [v, x] of inflight) {
+        if (v !== res.ver) record(v, now - x.t, false); // kalah cepat / dibatalkan → dianggap lambat
+        x.ctl.abort();
+      }
+      resolve({ url: null, ver: null, ms: 0, error: lastErr, ...res });
+    };
+    const hedgeMs = ver => {
+      const e = stats.get(ver)?.ema;
+      return Math.min(7e3, Math.max(2500, e != null ? e * 1.6 : 4500));
+    };
+    const launch = () => {
+      if (done) return;
+      const remaining = deadline - (Date.now() - t0);
+      if (idx >= order.length || remaining < 800) {
+        if (!inflight.size) finish({ error: lastErr || "Semua versi gagal" });
+        return;
+      }
+      const ver = order[idx++];
+      const ctl = new AbortController();
+      const t = Date.now();
+      inflight.set(ver, { ctl, t });
+      axios
+        .post(base + "v" + ver.slice(1), payload, {
+          headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+          timeout: Math.min(timeout, remaining),
+          httpsAgent: agent,
+          signal: ctl.signal
+        })
+        .then(res => {
+          const url = pickUrl(res.data);
+          if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url))
+            throw new Error("respons tanpa url");
+          if (done) return;
+          const ms = Date.now() - t;
+          record(ver, ms, true);
+          inflight.delete(ver);
+          finish({ url, ver, ms });
+        })
+        .catch(e => {
+          if (done) return;
+          record(ver, Date.now() - t, false);
+          inflight.delete(ver);
+          lastErr = errText(e);
+          launch(); // gagal → langsung versi berikutnya
+        });
+      clearTimeout(hedge);
+      if (inflight.size < maxParallel) hedge = setTimeout(launch, hedgeMs(ver));
+    };
+    dl = setTimeout(() => finish({ error: lastErr || "Render melewati batas waktu" }), deadline);
+    launch();
+  });
+}
+
 export async function renderHtml(
   html,
   { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true } = {}
 ) {
-  const base = `https://${String(app.config?.api?.wudysoft || "")
-    .replace(/^https?:\/\//i, "")
-    .replace(/\/+$/, "")}/api/tools/html2img/`;
   const payload = { html: fit ? fitHtml(html) : html, fullPage, quality };
   await acquire();
   try {
-    for (const ver of VERSIONS) {
-      try {
-        const res = await axios.post(base + ver, payload, {
-          headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
-          timeout,
-          httpsAgent: agent
-        });
-        const url =
-          res.data?.url || res.data?.result || (typeof res.data === "string" ? res.data : null);
-        if (!url || !/^https?:\/\//i.test(url)) continue;
-        let buffer = null;
-        if (wantBuffer)
-          try {
-            buffer = Buffer.from(
-              (
-                await axios.get(url, {
-                  responseType: "arraybuffer",
-                  timeout: 12e3,
-                  httpsAgent: agent
-                })
-              ).data
-            );
-          } catch {}
-        return { url, buffer };
-      } catch {
-        /* coba versi berikutnya */
-      }
-    }
-    return { url: null, buffer: null };
+    const { url } = await renderViaApi(payload, { timeout });
+    if (!url) return { url: null, buffer: null };
+    let buffer = null;
+    if (wantBuffer)
+      for (let i = 0; i < 2 && !buffer; i++)
+        try {
+          buffer = Buffer.from(
+            (
+              await axios.get(url, {
+                responseType: "arraybuffer",
+                timeout: 12e3,
+                httpsAgent: agent
+              })
+            ).data
+          );
+        } catch {}
+    return { url, buffer };
   } finally {
     release();
   }

@@ -1,5 +1,8 @@
 import { app } from "./state.js";
 import { sendButtons, parseButton, tidyButtons } from "./buttons.js";
+import { reactionKey, getReactions, WAIT_KEYS } from "./reactions.js";
+import { startLoading, finishLoading } from "./loading.js";
+import { brandSettings, stripForwardBranding } from "./brand.js";
 import * as Wa from "./wa/index.js";
 import crypto from "crypto";
 import axios from "axios";
@@ -829,9 +832,17 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
     if (!isControl && content && typeof content === "object") {
       const botCfg = app.config || {};
       const botUtils = botCfg.utils || {};
-      if (content.title === undefined && botUtils.title) content.title = botUtils.title;
-      if (content.subtitle === undefined && botUtils.subtitle) content.subtitle = botUtils.subtitle;
-      if (content.footer === undefined && (botUtils.footer || botCfg.footer || botCfg.watermark)) {
+      const brandOpts = brandSettings();
+      if (brandOpts.title) {
+        if (content.title === undefined && botUtils.title) content.title = botUtils.title;
+        if (content.subtitle === undefined && botUtils.subtitle)
+          content.subtitle = botUtils.subtitle;
+      }
+      if (
+        brandOpts.footer &&
+        content.footer === undefined &&
+        (botUtils.footer || botCfg.footer || botCfg.watermark)
+      ) {
         content.footer = botUtils.footer || botCfg.footer || botCfg.watermark;
       }
       const customButtons =
@@ -843,7 +854,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
         content.interactiveButtons = customButtons;
       }
       content.contextInfo = {
-        ...(botUtils.contextInfo || {}),
+        ...stripForwardBranding(botUtils.contextInfo || {}),
         ...(content.contextInfo || {}),
         ...(options.contextInfo || {}),
         mentionedJid: finalMentions
@@ -2617,7 +2628,21 @@ export async function SerializeMessage(sock, msg) {
       });
     });
   };
-  ctx.react = (emoji, key = null) =>
+  ctx.react = (emoji, key = null) => {
+    const k = reactionKey(emoji);
+    if (k && !WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
+    if (getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
+    // Mode "edit": status pada pesan perintah diganti pesan loading yang di-edit (core/loading.js)
+    if (k && !key && getReactions().mode === "edit") {
+      if (WAIT_KEYS.includes(k)) {
+        startLoading(ctx, k);
+        return Promise.resolve(null);
+      }
+      if (ctx._loader) return finishLoading(ctx, k).then(() => null); // loading sudah dipakai: tutup, tak ada reaksi
+    }
+    return ctx._react(emoji, key);
+  };
+  ctx._react = (emoji, key = null) =>
     safeSendMessage(sock, ctx.chat, {
       react: {
         text: emoji,
