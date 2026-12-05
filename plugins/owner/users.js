@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function resolveTargetUser(ctx, msg) {
   let target = null;
@@ -46,7 +46,7 @@ export default {
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
   category: "User",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
@@ -58,7 +58,7 @@ export default {
           : typeof simpleQuoted === "function"
             ? simpleQuoted(ctx)
             : msg;
-      const replyWithContext = async (text, options = {}) => {
+      async function replyWithContext(text, options = {}) {
         return await sock.sendMessage(
           ctx.id,
           {
@@ -73,7 +73,7 @@ export default {
             quoted: quotedMsg
           }
         );
-      };
+      }
       if (["checkwa", "checkstatus"].includes(cmd)) {
         const query = (ctx.query || ctx.args?.join("") || "").replace(/[^0-9]/g, "");
         if (!query) {

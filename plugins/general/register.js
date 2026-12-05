@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import crypto from "crypto";
 import axios from "axios";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 async function generateSecurityCard(avatarUrl) {
   const defaultBg =
     app.config?.media?.banner1 ||
@@ -101,7 +101,7 @@ export default {
   category: "General",
   example:
     "register\nregister Davi\nregister Davi.20.cowok\nregister Davi.muda.cewek\nunregister [sn]",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const cmd = (ctx.command || ctx.cmd || "register").toLowerCase();

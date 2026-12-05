@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
-import { upload } from "../../lib/upload.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
+import { upload } from "../../src/media/upload.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v64`,
@@ -151,7 +151,7 @@ export default {
   example:
     'ttsv64 Hello I am Elon Musk --speaker "Elon Musk" atau ttsv64 Sugeng enjang --speaker "Agus"',
 
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Natural Voice AI";
     const botFooter = `${botName} • VoxLab Engine v64`;

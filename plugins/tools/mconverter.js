@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload, formatBytes } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const safeFormatBytes = bytes => {
+import { upload, formatBytes } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+function safeFormatBytes(bytes) {
   if (typeof formatBytes === "function") return formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
-};
+}
 export default {
   name: "mconverter",
   aliases: ["convert", "converter", "toconvert"],
@@ -16,7 +16,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik mconverter <target_extension> (contoh: mconverter webp)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
   DEFAULT_RATIO: "16:9",
@@ -18,7 +18,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {

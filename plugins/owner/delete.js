@@ -4,7 +4,7 @@ export default {
   description: "Menghapus pesan bot atau pesan orang lain (jika bot admin)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.quoted) {
         return ctx.reply("❌ Reply/balas pesan yang ingin kamu hapus!");

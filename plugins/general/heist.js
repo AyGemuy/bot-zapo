@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const activeHeists = new Map();
 const HEIST_TARGETS = [
   {
@@ -88,7 +88,7 @@ export default {
     "Bentuk kru sindikat, ambil peran profesional, dan rampok brankas bersama grup! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { ctx }) => {
+  async before(msg, { ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -110,7 +110,7 @@ export default {
       console.error("[Heist Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -126,7 +126,7 @@ export default {
             ? simpleQuoted(ctx)
             : msg;
       initDB(senderJid);
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -162,8 +162,8 @@ export default {
             }
           );
         }
-      };
-      const renderLobbyMessage = heist => {
+      }
+      function renderLobbyMessage(heist) {
         const totalCrew = Object.values(heist.roster).filter(Boolean).length;
         const remainingRoles = Object.values(HEIST_ROLES).filter(r => !heist.roster[r.id]);
         const rosterLines = Object.entries(heist.roster)
@@ -227,7 +227,7 @@ Pilih posisi spesialis melalui menu di bawah untuk bergabung.`;
           buttons: buttons,
           mentions: [heist.leader, ...Object.values(heist.roster).filter(Boolean)]
         };
-      };
+      }
       if (command === "batalrampok") {
         if (!activeHeists.has(chatId)) {
           return ctx.reply(

@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const STATS_MAP = {
   cp: {
     icon: "⚡",
     label: "Combat Power",
     unit: "CP",
-    calc: u => {
+    calc(u) {
       const atk = (Number(u.atk) || 10) * 3.5;
       const def = (Number(u.def) || 5) * 4;
       const hp = (Number(u.hpMax) || 100) * 0.4;
@@ -221,7 +221,9 @@ function generateLeaderboardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "leaderboard",
   aliases: ["lb", "top", "ranking", "topplayer", "fame"],
@@ -229,7 +231,7 @@ export default {
   category: "RPG",
   example: ".lb atau .lb money atau .lb cp -p 2",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react?.("⏳");
       const prefix = ctx.prefix || ".";

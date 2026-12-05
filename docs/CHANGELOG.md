@@ -1,5 +1,11 @@
 # 📜 Catatan Teknis & Changelog
 
+## Struktur modern, fungsi bernama, log berkolom
+- Folder dirapikan ke `src/` per domain (core, client, render, media, db, game, ui, server); aset HTML ikut domainnya; `index.js` root tinggal bootstrap.
+- 464 arrow function bernama → `function` (kode memakai `this` tetap; callback tetap arrow).
+- `config.log`: banner dari config (tanpa logo manual, bisa dimatikan), layout log `table|tab|flat`, `indent`, `process`.
+
+
 > Dokumen ini berisi detail teknis & riwayat perubahan lengkap. Untuk pengantar singkat, instalasi, dan fitur utama, lihat [README.md](../README.md) di root proyek.
 
 Bot berjalan sepenuhnya di atas **zapo-js** (WhatsApp Web protocol, store SQLite). Paket Baileys dan fitur migrasi sesi sudah dihapus.
@@ -14,7 +20,7 @@ npm start
 Sesi baru disimpan di `session/zapo.sqlite` (jangan dihapus/dibagikan: berisi kunci perangkat).
 
 ## Bagaimana "template tetap sama" dicapai
-`core/wa/` adalah lapisan yang menggantikan Baileys; semua `import ... from "@whiskeysockets/baileys"` kini menunjuk ke `core/wa/index.js`.
+`core/wa/` adalah lapisan yang menggantikan Baileys; semua `import ... from "@whiskeysockets/baileys"` kini menunjuk ke `src/client/wa/src/app.js`.
 
 | File | Peran |
 |---|---|
@@ -25,17 +31,17 @@ Sesi baru disimpan di `session/zapo.sqlite` (jangan dihapus/dibagikan: berisi ku
 | `proto.js` | Menambal `proto.*.fromObject/create/toObject` (tidak ada di proto zapo) |
 | `jid.js`, `utils.js` | `jidDecode`, `jidNormalizedUser`, `generateMessageIDV2`, `getAggregateVotesInPollMessage`, … |
 
-File inti yang disesuaikan: `index.js` (siklus koneksi/pairing/reconnect), `core/jadibot.js` (sesi `jadibot_<nomor>` di store yang sama + `session_jadibot/registry.json`),
+File inti yang disesuaikan: `src/app.js` (siklus koneksi/pairing/reconnect), `src/client/jadibot.js` (sesi `jadibot_<nomor>` di store yang sama + `session_jadibot/registry.json`),
 `plugins/general/poll-res.js` (vote sudah didekripsi zapo), `plugins/general/edit-res.js` (edit didekripsi zapo), pembersih sesi (`zapo.sqlite` dilindungi dari penghapusan).
 
 Hal yang perlu diketahui:
-- zapo menyambung ulang **sendiri** setelah `515`; `index.js` tidak reconnect ganda (hanya jaring pengaman 9 detik).
+- zapo menyambung ulang **sendiri** setelah `515`; `src/app.js` tidak reconnect ganda (hanya jaring pengaman 9 detik).
 - Tidak ada `creds.update`/`saveCreds` — kredensial otomatis tersimpan.
 - Teks biasa terkirim sebagai `extendedTextMessage`, poll sebagai `pollCreationMessageV3`, view-once sebagai flag `viewOnce` pada media (cara zapo).
 - Retry/`getMessage` ditangani zapo sendiri.
 
 ## Pembaruan: quote, poll, edit, API asli zapo, VoIP
-- **Quote/reply**: dua penyebab diperbaiki — quote palsu (`metaQuoted/simpleQuoted`) tanpa `key.id` dulu dibuang, dan di grup participant LID yang dihapus `cleanQuotedForTarget` membuat quote asli tidak tampil. Kini `core/wa/send.js#buildQuote` melengkapi `id` & `participant` (dari `participantAlt/participantJid/participantLid`). Kegagalan kirim-dengan-quote kini dicatat di log (`[reply] kirim dengan quote gagal…`) alih-alih diam-diam.
+- **Quote/reply**: dua penyebab diperbaiki — quote palsu (`metaQuoted/simpleQuoted`) tanpa `key.id` dulu dibuang, dan di grup participant LID yang dihapus `cleanQuotedForTarget` membuat quote asli tidak tampil. Kini `src/client/wa/send.js#buildQuote` melengkapi `id` & `participant` (dari `participantAlt/participantJid/participantLid`). Kegagalan kirim-dengan-quote kini dicatat di log (`[reply] kirim dengan quote gagal…`) alih-alih diam-diam.
 - **Poll**: zapo hanya memberi nama opsi bila archive pesan aktif, jadi fasad menyimpan opsi poll sendiri (`session/poll-options.json`) dan mengubah hash vote → nama. Bug kedua: upsert mentah dan upsert sintetis memakai id sama sehingga ditolak lock anti-duplikat bot; upsert mentah vote terenkripsi kini ditahan.
 - **Edit**: `messages.update` memakai `fromMe`/`participant` pengirim edit; edit pesan jadi perintah dieksekusi ulang dengan quote asli.
 - **API asli zapo tetap bisa dipakai** (tanpa fasad): `sock.client.message.send(...)`, `sock.message.send(...)`, `sock.group.*`, `sock.chat.*`, `sock.profile.*`, `sock.privacy.*`, `sock.newsletter.*`, `sock.voip.*`, …; alias `sock.conn` / `sock.zapo` / `sock.wa` / `sock.client`; `sock.on('message', fn)` = event zapo asli (event Baileys tetap lewat `sock.ev`). Di plugin: `ctx.client`, `ctx.zapo`, `ctx.conn`; global `global.conn`, `global.zapoClient`.
@@ -64,12 +70,12 @@ Bot kini menjalankan server HTTP bawaan (tanpa framework) saat start: `Dashboard
 | `/settings` | saklar runtime (anticall, voipAutoAnswer, autoRead, self, maintenance, …) disimpan di `data/runtime-settings.json` |
 
 ## Struktur state: `global.*` → `app.*`
-`core/state.js` adalah sumber kebenaran tunggal: `app.config`, `app.db`, `app.runtime.*`, `app.jadibot.*`, `app.caches.*`, `app.stores.*`, `app.sessions.*`. Seluruh core, lib, server **dan 381 plugin (4.385 referensi)** sudah diganti ke `app.*` memakai `scripts/codemod-globals.mjs` (tervalidasi: sintaks, 405 plugin termuat, e2e edit/poll lulus). Nama `global.db`, `global.bot`, dst. tetap hidup sebagai alias getter/setter ke `app`, jadi plugin baru yang masih menulis `global.db` tidak patah. Untuk plugin baru: `import { app } from "../../core/state.js"`.
+`src/core/state.js` adalah sumber kebenaran tunggal: `app.config`, `app.db`, `app.runtime.*`, `app.jadibot.*`, `app.caches.*`, `app.stores.*`, `app.sessions.*`. Seluruh core, lib, server **dan 381 plugin (4.385 referensi)** sudah diganti ke `app.*` memakai `scripts/codemod-globals.mjs` (tervalidasi: sintaks, 405 plugin termuat, e2e edit/poll lulus). Nama `global.db`, `global.bot`, dst. tetap hidup sebagai alias getter/setter ke `app`, jadi plugin baru yang masih menulis `global.db` tidak patah. Untuk plugin baru: `import { app } from "../../src/core/state.js"`.
 
 ## Perbaikan: sesi hilang setelah call selesai
 Penyebab yang ditemukan (bukan satu, tetapi rantai yang bisa menghapus sesi):
 1. zapo bisa *logout sendiri* karena alasan internal (`syncd_failure`, `*_timeout`, `storage_quota_exceeded`, …) dan secara default **menghapus kredensial dari store**. Kini `logoutStoreClear` semua `false` — zapo tidak pernah menghapus store sendiri.
-2. `index.js` menghapus seluruh folder `session/` untuk *setiap* kode 401. Kini hanya logout **permanen** (`stream_error_device_removed`, `force_logout`, `unknown_companion`, `primary_identity_key_change`, `invalid_adv_status`, `md_opt_out`, `account_locked`, `failure_not_authorized`) yang dianggap 401; logout internal → reconnect biasa. Itupun folder **dipindah** ke `session.removed-<waktu>` (bukan dihapus) sehingga bisa dipulihkan.
+2. `src/app.js` menghapus seluruh folder `session/` untuk *setiap* kode 401. Kini hanya logout **permanen** (`stream_error_device_removed`, `force_logout`, `unknown_companion`, `primary_identity_key_change`, `invalid_adv_status`, `md_opt_out`, `account_locked`, `failure_not_authorized`) yang dianggap 401; logout internal → reconnect biasa. Itupun folder **dipindah** ke `session.removed-<waktu>` (bukan dihapus) sehingga bisa dipulihkan.
 4. `cleanupSessionFiles` menghapus file berukuran 0 — termasuk `zapo.sqlite-wal/-shm` yang sah 0 byte. Kini dikecualikan, begitu juga di pembersih plugin `clear-session`/`jadibot` dan `autoFixGroupSession`.
 Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal → restart penuh → online lagi tanpa QR).
 
@@ -80,7 +86,7 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 - `sock.airich()/poll()/payment()/order()/event()` (fitur opsional fork) tetap tidak ada; kode yang memakainya sudah dijaga `typeof`.
 
 ## Pengujian (tanpa WhatsApp sungguhan, memakai `@zapo-js/fake-server`)
-- `npm run test:e2e` — menjalankan **`index.js` asli**: QR → pairing → online → perintah dari kontak palsu (`.ping`, `.menu`, `.owner`, `.userinfo` membalas; rich-response 12 KB & kutipan utuh).
+- `npm run test:e2e` — menjalankan **`src/app.js` asli**: QR → pairing → online → perintah dari kontak palsu (`.ping`, `.menu`, `.owner`, `.userinfo` membalas; rich-response 12 KB & kutipan utuh).
 - `E2E_EXTRA=1 npm run test:e2e .qtest` — termasuk edit-jadi-perintah dan vote poll (terenkripsi) yang memicu perintah.
 - `npm test` — `api` (44), `persist` (8), `web` (30: auth/CSRF/SSE/QR/rate-limit/traversal), `web-ui` (33: tiap halaman di jsdom, tanpa error JS & anti-XSS).
 - `node test/api.mjs` — 44 cek fasad (+ klasifikasi logout): semua bentuk `sendMessage`, event masuk, grup (metadata, promote, subject, pesan grup masuk).
@@ -89,7 +95,7 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 **Belum teruji** (batasan simulator / butuh akun nyata): koneksi ke server WhatsApp asli, penerimaan pesan oleh anggota grup, `groupFetchAllParticipating`, alur Jadibot end-to-end, newsletter, interactive/native-flow di aplikasi sungguhan, dan **audio VoIP sebenarnya** (di simulator panggilan hanya sampai terkirim; fake-server tidak menjawab/berdering — hanya wiring, mute, end, dan event masuk yang terverifikasi). Coba dulu dengan nomor cadangan.
 
 ## Keamanan — mohon tindak lanjuti
-- `core/config.js` memuat **token Turso** dan zip yang Anda kirim memuat **`session/creds.json`** (kunci perangkat). Anggap keduanya bocor: rotasi token Turso dan, bila zip itu pernah dibagikan, logout perangkat dari WhatsApp lalu pair ulang.
+- `src/core/config.js` memuat **token Turso** dan zip yang Anda kirim memuat **`session/creds.json`** (kunci perangkat). Anggap keduanya bocor: rotasi token Turso dan, bila zip itu pernah dibagikan, logout perangkat dari WhatsApp lalu pair ulang.
 - Fitur backup ke owner kini mengirim cadangan `zapo.sqlite` (isi kunci perangkat, setara `creds.json` dulu). Pertimbangkan mematikannya.
 
 ## Pembaruan: UI dashboard "Midnight Aurora · Liquid Glass" + login via pairing code
@@ -105,7 +111,7 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 - **Login**: masukkan token dashboard, lalu pilih *Pairing code* (default) atau *QR* di halaman `/start`. `PAIRING_MODE=qr` memaksa QR.
 
 ## Cara pakai (3 perintah)
-1. Isi nomor bot di `core/config.js` → `pairing.number` (mis. `"628123456789"`).
+1. Isi nomor bot di `src/core/config.js` → `pairing.number` (mis. `"628123456789"`).
 2. `npm install`
 3. `npm run migrate` (sekali; memindahkan `data/database.json` lama ke SQLite — aman diulang, `--force` untuk menimpa)
 4. `npm run start` — kode pairing otomatis tampil di console dan halaman `/start`; tidak ada pertanyaan di console.
@@ -124,7 +130,7 @@ Bukti: `npm run test:persist` (pairing → call → akhiri → logout internal �
 Versi zapo native: upload lewat `client.message.upload`, kirim lewat `client.message.send`. Proto zapo belum punya `StickerMessage.audioMessage`/FutureProof(134), jadi body ditulis sebagai byte mentah lewat satu hook `proto.Message.encode` yang hanya aktif untuk pesan bertanda `Symbol.for("wudysoft.saudio.builder")`. Alur: reply media visual dengan `.stickeraudio` (aktif 60 dtk) → reply VN/audio/video dengan `.stickeraudio` (atau `.stickeraudio auto` untuk suara asli video). Opsi: `Pack|Author`, `--crop`, `batal`. Butuh `ffmpeg`.
 
 ## Login dashboard (nomor bot) & auto-login
-- Login memakai **nomor bot** (`core/config.js` → `pairing.number`, format bebas: `+62 812-…` boleh). Nomor yang sedang terhubung / tersimpan dari `/start` juga diterima. Token lama (`data/web-token.txt`) tetap berlaku sebagai cadangan.
+- Login memakai **nomor bot** (`src/core/config.js` → `pairing.number`, format bebas: `+62 812-…` boleh). Nomor yang sedang terhubung / tersimpan dari `/start` juga diterima. Token lama (`data/web-token.txt`) tetap berlaku sebagai cadangan.
 - **Auto-login** bila sesi/nomor bot sudah dikenal: `web.autoLogin = "local"` (default; hanya localhost & jaringan privat), `true` (semua klien — hanya bila dashboard tidak terbuka ke internet), `false` (selalu minta nomor). Tombol *Keluar* membuka `/login?manual=1` supaya tidak langsung masuk lagi.
 
 ## Panggilan (call) tanpa logout
@@ -147,9 +153,9 @@ Menu **Kustomisasi** di sidebar (semua tersimpan di DB, key `custom`, berlaku ta
 ## Struktur (zapo-native)
 
 - `core/wa/` — lapisan zapo-native di atas `WaClient` (zapo-js): `sock.client` / `sock.zapo` memberi akses langsung ke API asli (`client.message.send`, `client.on("message")`, dst.); `sock.sendMessage`, `groupMetadata`, dll. dipertahankan agar ±405 plugin `execute(sock, ctx, msg)` tetap jalan. Tidak ada dependensi Baileys sama sekali.
-- `core/group-notif.js` — template & pengiriman welcome/leave/promote/demote (dipakai `index.js`).
-- `core/custom.js` — tema, event, menu, profil, fitur (dashboard).
-- `data/db.js` — SQLite per-baris + mirror Turso. `server/` + `web/` — dashboard tanpa dependensi.
+- `src/ui/group-notif.js` — template & pengiriman welcome/leave/promote/demote (dipakai `src/app.js`).
+- `src/core/custom.js` — tema, event, menu, profil, fitur (dashboard).
+- `src/db/src/app.js` — SQLite per-baris + mirror Turso. `server/` + `web/` — dashboard tanpa dependensi.
 - Node ≥ 20 (`engines`); alias import `#core/*`, `#lib/*`, `#wa` tersedia di `package.json`. `npm run dev` memakai `node --watch-path` (tanpa nodemon).
 - Di eval owner, variabel `Wa` (alias `zapo`) = modul `core/wa`; ctx memakai `isForeignBot` (sebelumnya `isBaileys`).
 
@@ -160,7 +166,7 @@ Menu **Kustomisasi** di sidebar (semua tersimpan di DB, key `custom`, berlaku ta
 - Log live dibatasi 1500 baris × 4000 karakter; SQLite: cache 4 MB, WAL dibatasi ±8 MB.
 - `npm start` menjalankan Node dengan `--max-old-space-size=384 --expose-gc` (GC dipicu bila RSS > 300 MB). Naikkan angkanya di `package.json` bila bot dipakai di banyak grup.
 
-## `ctx` modern (core/serialize.js)
+## `ctx` modern (src/client/serialize.js)
 
 - `ctx.quoted` dan `ctx.quoted.quoted` kini dibangun oleh **satu** builder (`describeQuoted` + `buildQuotedObj`), bukan dua blok kembar; alias lama (`fromMe/isFromMe`, `msgType/mtype/type`, `msg/media`, `text/body`, `fakeObj/vM`, `command/cmd`, `mentions/mentionedJid`) tetap ada.
 - Helper baru: `ctx.replyImage/replyVideo/replyAudio/replyDocument/replySticker(src, …)` (URL, path, atau Buffer), `ctx.sendFile(src, fileName, caption)` (tipe ditebak dari ekstensi), `ctx.typing("composing"|"recording"|"paused")`, `ctx.markRead()`, `ctx.isPrivate`, `ctx.q` (= quoted atau pesan itu sendiri), dan `ctx.client` (WaClient zapo asli).
@@ -197,7 +203,7 @@ Jenis: `Teks|id` (balasan cepat), `url:Teks|https://…`, `copy:Teks|KODE`, `cal
 await ctx.buttons("Pilih:", ["Ya|.ya", "Tidak|.tidak", "url:Web|https://x.id", "copy:Salin|KODE", "list:Menu|A>Satu=.a,Dua=.b"], { footer: "Wudysoft", image: url });
 await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "https://x.id", text: "Buka" }] });
 ```
-`ctx.sendCta` / `ctx.sendButton` juga menerima string singkat tersebut. Bentuk lama (`[teks, param, tipe]`, `{name, buttonParamsJson}`) tetap berlaku. Kode: `core/buttons.js`. Tes: `npm run test:buttons`.
+`ctx.sendCta` / `ctx.sendButton` juga menerima string singkat tersebut. Bentuk lama (`[teks, param, tipe]`, `{name, buttonParamsJson}`) tetap berlaku. Kode: `src/ui/buttons.js`. Tes: `npm run test:buttons`.
 
 ## Perbaikan data admin, metode kirim, tombol
 - **Bot dianggap bukan admin** — penyebab: cache metadata grup basi (event promote/demote tidak membuang cache bila event dimatikan, cache disimpan ke disk, dan cek admin memakai cache). Kini cache dibuang pada setiap `group-participants.update`, dan sebelum menolak perintah `admin`/`botAdmin` bot mengambil metadata segar sekali (maks. 1×/5 dtk per grup) lalu menghitung ulang `ctx.isAdmin/isBotAdmin`.
@@ -212,12 +218,12 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 
 ## Tema & font untuk semua plugin
 - Dashboard › Tampilan › "Gaya Font & Sinkron Plugin": pilih font (bold, italic, mono, smallcaps, script, dll.) dan saklar sinkron tema. Tema baru: **Neoxr, Modern, Arrow, Royal, Tech** (plus Klasik/Minimal/Neon/Soft, bisa diduplikasi & diedit).
-- Diterapkan terpusat di lapisan kirim (`core/style.js` + `setTextStyler`): pola `–  *JUDUL*` dan `┌│└  ◦` di 250+ plugin otomatis ikut tema; font tidak mengubah perintah, URL, mention, nomor panjang, blok kode. Lewati dengan `{ noStyle: true }`.
+- Diterapkan terpusat di lapisan kirim (`src/ui/style.js` + `setTextStyler`): pola `–  *JUDUL*` dan `┌│└  ◦` di 250+ plugin otomatis ikut tema; font tidak mengubah perintah, URL, mention, nomor panjang, blok kode. Lewati dengan `{ noStyle: true }`.
 - Chat: `.setstyle tema neoxr` · `.setstyle font bold`. Fake/random quote: `.setquote` atau kartu Reply/Quote yang sama.
 
 ## Menu modern, log ringkas
 - **Log**: `[ PLUGIN ] 411 berkas · 412 perintah · 34 kategori · 0.6s` (satu baris + progress bar; kegagalan dirinci di bawahnya, hot-reload satu baris pendek). Panel startup TTY punya spinner dan langkah Plugin; banner `[ BOOT ]` satu baris.
-- **Menu/allmenu** memakai `core/menu.js` (satu mesin): header **gambar / dokumen / lokasi / offer / A2UI / tanpa**, mode daftar/tombol/teks, **tema & font khusus menu** (atau ikut global), gaya daftar perintah (pohon ┌│└ / ringkas / bullet), badge Ⓛ Ⓟ Ⓞ. Semua diatur di dashboard › Tampilan dengan **pratinjau langsung** (`POST /api/custom/menu/preview` memakai kode kirim yang sama, jadi WYSIWYG).
+- **Menu/allmenu** memakai `src/ui/menu.js` (satu mesin): header **gambar / dokumen / lokasi / offer / A2UI / tanpa**, mode daftar/tombol/teks, **tema & font khusus menu** (atau ikut global), gaya daftar perintah (pohon ┌│└ / ringkas / bullet), badge Ⓛ Ⓟ Ⓞ. Semua diatur di dashboard › Tampilan dengan **pratinjau langsung** (`POST /api/custom/menu/preview` memakai kode kirim yang sama, jadi WYSIWYG).
 
 ## Perintah dari edit, poll, dan media + caption
 - **Edit pesan** → perintah dijalankan (teks maupun caption media). Edit yang teksnya sama tidak diulang; edit caption yang tak membawa kunci media meminjamnya dari pesan asli.
@@ -225,20 +231,20 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **Media + caption** (`.s`, `.saudio`, dst., juga view-once & dokumen): `ctx.download()` kini mengutamakan media pada pesan itu sendiri (`ctx.hasOwnMedia`), baru media dari pesan yang di-reply.
 
 ## Game, render, kategori, memori, log kartu
-- **Render HTML→gambar terpusat** `core/render.js` (59 plugin game/rpg/maker dulu menyalin fungsi yang sama): viewport + auto-fit (konten melebar otomatis diperkecil agar tidak keluar layar), maksimal 2 render serentak, satu keep-alive agent.
-- **Menu: layout lanjutan** (`core/menu-layout.js`; `config.menu.layout` atau dashboard › Tampilan › Menu › *Layout lanjutan*): meniru menu interaktif “kaya” — header **video/GIF** (`header: "video"`, `gif`), **chip musik** di media header, isi menu di **footer** (body kosong), **banyak daftar pilihan terpisah** + tombol kosong, tombol **URL / balas-cepat / salin** bebas, baris kategori bertemplate (`{icon} {Name} {NAME} {count}`, ikon per kategori), **offer** (kode salin, kedaluwarsa/tanpa), **bottom-sheet** (divider), **tap-target**, **kutipan produk** palsu, `forwardingScore`/`isForwarded`/`expiration`. Dua preset siap pakai (*Contoh 1* video+daftar, *Contoh 2* gambar+musik+tombol URL) dari dropdown dashboard. Tombol dikirim apa adanya (`raw`) sehingga tidak digabung/dilipat. Tanpa layout, menu lama persis sama. Uji: `node test/menu.mjs`.
+- **Render HTML→gambar terpusat** `src/render/src/app.js` (59 plugin game/rpg/maker dulu menyalin fungsi yang sama): viewport + auto-fit (konten melebar otomatis diperkecil agar tidak keluar layar), maksimal 2 render serentak, satu keep-alive agent.
+- **Menu: layout lanjutan** (`src/ui/menu-layout.js`; `config.menu.layout` atau dashboard › Tampilan › Menu › *Layout lanjutan*): meniru menu interaktif “kaya” — header **video/GIF** (`header: "video"`, `gif`), **chip musik** di media header, isi menu di **footer** (body kosong), **banyak daftar pilihan terpisah** + tombol kosong, tombol **URL / balas-cepat / salin** bebas, baris kategori bertemplate (`{icon} {Name} {NAME} {count}`, ikon per kategori), **offer** (kode salin, kedaluwarsa/tanpa), **bottom-sheet** (divider), **tap-target**, **kutipan produk** palsu, `forwardingScore`/`isForwarded`/`expiration`. Dua preset siap pakai (*Contoh 1* video+daftar, *Contoh 2* gambar+musik+tombol URL) dari dropdown dashboard. Tombol dikirim apa adanya (`raw`) sehingga tidak digabung/dilipat. Tanpa layout, menu lama persis sama. Uji: `node test/menu.mjs`.
 - **Indikator proses 3 metode** (`config.react` atau dashboard › Tampilan › *Reaksi & Loading*): `mode: "react"` (reaksi emoji), `"edit"` (satu pesan loading yang di-**edit**: tulisan + bar animasi, lalu dihapus / diubah / dibiarkan), `"off"` (tanpa reaksi sama sekali). Emoji per status: wait · success · error · warn · **info · deny · search · think · download** (plugin tetap menulis `ctx.react("⏳")`, dll. — dipetakan otomatis). Mode edit: 14 gaya bar (`block ▰▱`, `solid █░`, `dot ●○`, `green 🟩`, …) + `custom` (fill/empty), tulisan & template (`{icon} {text} {dots} {bar} {pct} {sec}`), teks per status (cari/pikir/unduh), interval (min 800 ms) & batas edit, `finish` per status. Dikirim/di-edit/dihapus lewat `client.message.send` zapo-js (`editKey` / revoke), sehingga tema + font ikut. Dashboard hanya menyimpan selisih dari config. Uji: `node test/react.mjs`.
 - **Log tidak lagi dipotong**: baris panjang (info/ok/warn/error, kartu, panel startup) dibungkus ke bawah sesuai lebar layar pada batas kata, dengan warna terjaga (`wrapAnsi`); batas jumlah baris & `…` dihapus.
 - **Struktur pesan otomatis** (`structureWaText`, aktif lewat penata tema; matikan: `config.structureText = false`): pesan polos pendek berawalan ❌ ⚠️ ✅ ℹ️ 🚫 atau daftar `Label: nilai` menjadi kartu standar (`– *J U D U L*` + `┌ │ └ ◦ *Label* : nilai`), mengikuti tema aktif. Teks panjang / yang sudah terstruktur tidak disentuh.
 - **Render: redirect 301/302/307/308 diikuti manual**: POST ke endpoint html2img yang dibalas redirect (mis. normalisasi trailing-slash Next.js/Netlify atau pindah domain) kini mengikuti `Location` (relatif/absolut, maks 5 lompatan, metode + body dipertahankan) dan **mengingat alamat akhir** 10 menit agar render berikutnya langsung ke sana; alamat yang gagal dilupakan, loop/redirect tanpa `Location` dilaporkan jelas lalu fallback ke versi lain. Hedging kini sampai 3 permintaan paralel bila semua yang berjalan macet. `getRedirectCache()` untuk diagnosa.
-- **Domain API satu config**: ubah `API_DOMAIN` di `core/config.js` (bawaan `wudysoft.my.id`; atau env `WUDYSOFT_API`) — boleh domain polos, `https://…/`, atau `*.netlify.app`; dinormalkan ke `https://host` (`core/api-base.js`) dan dipakai render html2img, menu, game ludo/catur, handler, dan seluruh plugin (`app.config.api.wudysoft`). Fallback `api.wudysoft.com` yang tersebar dihapus.
+- **Domain API satu config**: ubah `API_DOMAIN` di `src/core/config.js` (bawaan `wudysoft.my.id`; atau env `WUDYSOFT_API`) — boleh domain polos, `https://…/`, atau `*.netlify.app`; dinormalkan ke `https://host` (`src/render/api-base.js`) dan dipakai render html2img, menu, game ludo/catur, handler, dan seluruh plugin (`app.config.api.wudysoft`). Fallback `api.wudysoft.com` yang tersebar dihapus.
 - **Tema berlaku di SEMUA plugin**: audit 413 plugin menemukan ±656 judul `– *JUDUL*` (satu spasi; termasuk kartu otomatis) yang tidak dikenali tema karena mesin hanya menerima dua spasi. Kini keduanya dikenali (satu spasi hanya bila berdiri sendiri satu baris, agar `– *Label* : nilai` tidak keliru jadi judul) dan dibakukan oleh penata teks. Rel/cabang pohon tanpa `◦` (`│`, `├ \`--opsi\``, `│  └ ket`) serta baris penutup kosong `└ ◦` juga mengikuti tema; blok kode ``` tidak disentuh. Hasil audit: nol sisa penanda klasik di 413 plugin pada tema Minimal; uji 12 tema di `test/polish.mjs`.
-- **Engine render tercepat + fallback** (`core/render.js`): latensi tiap versi endpoint html2img (v1–v26) diukur (EMA) dan versi tercepat dipakai lebih dulu; bila lambat (>~2,5–7 dtk) versi berikutnya dijalankan paralel (hedging, pemenang pertama dipakai, sisanya dibatalkan); gagal beruntun → cooldown (diurutkan paling belakang, tidak dibuang). Batas total 40 dtk dan tidak pernah melempar eror. `plugins/tools/html2img.js` memakai mesin yang sama (`--v N` tetap dicoba dulu). Uji: `node test/render.mjs`.
-- **Respon game real** `core/game-feedback.js`: ✅ Benar · 🔥 *Dikit lagi* (typo/angka ±10%) · 🌡️ Hangat · ❌ Salah, ditambah bar kedekatan, arah petunjuk angka ("lebih besar/kecil"), nomor percobaan, dan hint huruf bertahap setelah 3x salah. Dipakai di tebakan, cak-lontong, lengkapi-kalimat, tebak-lagu, trivia, mathgame, family100.
+- **Engine render tercepat + fallback** (`src/render/src/app.js`): latensi tiap versi endpoint html2img (v1–v26) diukur (EMA) dan versi tercepat dipakai lebih dulu; bila lambat (>~2,5–7 dtk) versi berikutnya dijalankan paralel (hedging, pemenang pertama dipakai, sisanya dibatalkan); gagal beruntun → cooldown (diurutkan paling belakang, tidak dibuang). Batas total 40 dtk dan tidak pernah melempar eror. `plugins/tools/html2img.js` memakai mesin yang sama (`--v N` tetap dicoba dulu). Uji: `node test/render.mjs`.
+- **Respon game real** `src/ui/game-feedback.js`: ✅ Benar · 🔥 *Dikit lagi* (typo/angka ±10%) · 🌡️ Hangat · ❌ Salah, ditambah bar kedekatan, arah petunjuk angka ("lebih besar/kecil"), nomor percobaan, dan hint huruf bertahap setelah 3x salah. Dipakai di tebakan, cak-lontong, lengkapi-kalimat, tebak-lagu, trivia, mathgame, family100.
 - **Template tampilan plugin**: tema baru *Trending, Glass, Aurora, Cyber* (+ Neoxr/Modern/Arrow/Royal/Tech) dan **tema & font per kategori** (dashboard › Tampilan › Gaya Font). Konteks kategori dibawa lewat `AsyncLocalStorage` saat perintah dieksekusi.
-- **Kategori auto-detect** `core/categories.js`: 34 nama kategori liar → 19 kanonik (alias, flag owner/group, folder, kata kunci). Audit: `node scripts/audit-categories.mjs`.
-- **Memori**: modul berat dimuat malas (`core/lazy.js`): jimp, cheerio, yt-search, jszip, libsql; `moment-timezone` dibuang (Intl). RSS setelah memuat semua plugin 182 → 152 MB.
-- **Log berkartu** `core/cards.js`: baris bertag jadi pill berwarna (dipangkas sesuai lebar terminal; warn/error dibungkus penuh), perintah masuk jadi kartu berbingkai yang lebar & panelnya mengikuti resize terminal; dashboard tetap mendapat satu baris ringkas.
+- **Kategori auto-detect** `src/core/categories.js`: 34 nama kategori liar → 19 kanonik (alias, flag owner/group, folder, kata kunci). Audit: `node scripts/audit-categories.mjs`.
+- **Memori**: modul berat dimuat malas (`src/core/util.js`): jimp, cheerio, yt-search, jszip, libsql; `moment-timezone` dibuang (Intl). RSS setelah memuat semua plugin 182 → 152 MB.
+- **Log berkartu** `src/ui/cards.js`: baris bertag jadi pill berwarna (dipangkas sesuai lebar terminal; warn/error dibungkus penuh), perintah masuk jadi kartu berbingkai yang lebar & panelnya mengikuti resize terminal; dashboard tetap mendapat satu baris ringkas.
 - **Poll bergambar**: `ctx.sendPollImage(image, name, values, {commands, selectableCount, allowAddOption, hideParticipantName})` dan plugin `.pollimage Judul | opsi | Label>.perintah`. WhatsApp tidak punya header gambar pada poll, jadi gambar dikirim lalu poll di-reply ke gambar itu.
 
 ## Konsol modern berkartu (trending)
@@ -257,7 +263,7 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 - **Log konsol tidak lagi "kelewat"/terpotong di tengah kata**: akar masalahnya ketahuan — panel hosting (mis. NekoHost) sering melaporkan lebar kolom default (80) walau layar sungguhan jauh lebih sempit (HP), jadi baris log ditulis terlalu lebar lalu dipaksa wrap oleh panelnya sendiri di tengah kata/angka ("RAM 189 M" / "B"). Sekarang: lebar default dibuat konservatif bila kolom yang dilaporkan masih persis 80 (bisa dioverride lewat env `CONSOLE_WIDTH=<n>`), pembungkusan baris panjang (warn/error) memakai batas KATA bukan karakter, ANSI-aware clip menjaga warna tanpa pernah melebihi lebar, dan kartu "SIAP/READY" dipecah satu fakta per baris (bukan digabung "·") supaya tetap lengkap tanpa pernah terpotong.
 
 ## stickeraudio & sticker: video panjang + proses lebih cepat
-- **Video panjang beneran didukung**: batas keras ffmpeg 60 detik yang lama (dipakai jalur `lib/exif.js` utk `.sticker`/`.s`) dulunya diam-diam MEMBUNUH proses untuk video yang butuh waktu decode lebih lama — sekarang jadi jaring pengaman longgar 10 menit (bisa diubah lewat env `FFMPEG_TIMEOUT_MS`), bukan batas durasi konten.
+- **Video panjang beneran didukung**: batas keras ffmpeg 60 detik yang lama (dipakai jalur `src/media/exif.js` utk `.sticker`/`.s`) dulunya diam-diam MEMBUNUH proses untuk video yang butuh waktu decode lebih lama — sekarang jadi jaring pengaman longgar 10 menit (bisa diubah lewat env `FFMPEG_TIMEOUT_MS`), bukan batas durasi konten.
 - **Lebih cepat utk video panjang**: sebelumnya tiap video (pendek atau panjang) selalu dicoba dari kualitas TERTINGGI dulu lalu turun bertahap kalau kebesaran — artinya video panjang bisa di-decode ulang sampai 7-8 kali penuh dari awal. Sekarang durasi video dicek lebih dulu (ffprobe) lalu konversi langsung mulai dari setelan fps/kualitas yang realistis untuk durasi itu, biasanya cukup 1-2 kali proses saja. Video pendek tetap dapat kualitas terbaik seperti biasa. Berlaku di `.stickeraudio`/`.saudio` maupun `.sticker`/`.s`.
 
 ## Log proses penuh per perintah + npm run beautify
@@ -270,15 +276,15 @@ await ctx.buttons({ text: "Hai", buttons: [{ reply: "OK", id: ".ok" }, { url: "h
 
 ## `eval` akses `app` langsung, fix lag stiker (ffmpeg), gabung stickeraudio ke `sticker` via `--audio`, auto-inject `app`/`db`/`simpleQuoted` ke `ctx`
 - **`.eval`**: sudah lebih dulu mem-pass `app` (state aplikasi), `db` (= `app.db`), `Wa`/`zapo` (modul `core/wa`), `sock`/`ctx`/`msg` langsung sebagai variabel yang bisa dipakai di dalam kode yang dieval — dikonfirmasi & diverifikasi ulang pada pembaruan ini (lihat juga poin auto-inject `ctx` di bawah, yang kini jadi jalur akses tambahan yang sama untuk *seluruh* plugin, bukan cuma `.eval`).
-- **Fix lag pembuatan stiker (root cause, bukan cuma gejala)**: `lib/exif.js#buildVideoFilters` dulu menjalankan filter mahal per-piksel (`geq` untuk mode `--circle`, `gblur` untuk `--blur`) **sebelum** downscale ke ukuran kanvas stiker (≤512px) — artinya filter itu jalan di resolusi sumber asli (mis. 1920×1080) dan diulang di setiap percobaan tangga kompresi video (sampai 8×). Urutan filter sekarang dibalik: geometri (fps/speed/rotate/flip) → **scale ke ukuran target dulu** → baru filter kosmetik/mask (gray/invert/sepia/blur/pixel/vignette/colorkey/circle) jalan di kanvas kecil yang sama dipakai tiap tangga kompresi. Ekspresi `geq` untuk mode `--circle` juga dioptimasi: pakai jarak kuadrat (tanpa `sqrt`/`hypot`) yang lebih murah per piksel. Hasilnya stiker (gambar maupun video, termasuk kombinasi `--circle --blur`) jauh lebih cepat dibuat tanpa mengurangi durasi (tidak ada pemotongan durasi, kompresi tetap adaptif lewat tangga seperti sebelumnya).
+- **Fix lag pembuatan stiker (root cause, bukan cuma gejala)**: `src/media/exif.js#buildVideoFilters` dulu menjalankan filter mahal per-piksel (`geq` untuk mode `--circle`, `gblur` untuk `--blur`) **sebelum** downscale ke ukuran kanvas stiker (≤512px) — artinya filter itu jalan di resolusi sumber asli (mis. 1920×1080) dan diulang di setiap percobaan tangga kompresi video (sampai 8×). Urutan filter sekarang dibalik: geometri (fps/speed/rotate/flip) → **scale ke ukuran target dulu** → baru filter kosmetik/mask (gray/invert/sepia/blur/pixel/vignette/colorkey/circle) jalan di kanvas kecil yang sama dipakai tiap tangga kompresi. Ekspresi `geq` untuk mode `--circle` juga dioptimasi: pakai jarak kuadrat (tanpa `sqrt`/`hypot`) yang lebih murah per piksel. Hasilnya stiker (gambar maupun video, termasuk kombinasi `--circle --blur`) jauh lebih cepat dibuat tanpa mengurangi durasi (tidak ada pemotongan durasi, kompresi tetap adaptif lewat tangga seperti sebelumnya).
 - **`.sticker`/`.s` + flag `--audio`**: gabungan fitur `stickeraudio` ke `sticker`, sesuai permintaan — tinggal tambah `--audio` (alias `--suara`/`--saudio`) di `.sticker`/`.s` untuk bikin stiker bersuara, tanpa perlu command terpisah. Video dengan suara → otomatis langsung jadi stiker bersuara (pakai suara videonya sendiri); foto/stiker/GIF → disimpan ke sesi 60 detik lalu reply audio/VN-nya (boleh cukup pakai `.sticker` biasa tanpa ulang flag selama sesi masih aktif — dideteksi otomatis). Semua logika aslinya (upload zapo native, hook encode FutureProof, dll.) tidak diduplikasi — `sticker.js` cuma delegasi ke `stickeraudio.js` yang sudah ada. Command `.stickeraudio`/`.saudio` lama **tetap ada & tetap berfungsi** (tidak dihapus), supaya tidak ada yang rusak buat yang sudah terbiasa pakai command lama.
-- **Auto-inject `ctx.app` / `ctx.dbModule` / `ctx.saveDb()` / `ctx.simpleQuoted()`**: `core/handler.js` sekarang menyuntik 4 helper ini ke `ctx` (dan ke argumen ke-4 `extra`) tepat sebelum `execute()` plugin dipanggil — jadi plugin **baru** tidak wajib lagi `import { app } from "../../core/state.js"`, `import db from "../../data/db.js"`, atau `import { simpleQuoted } from "../../lib/quoted.js"` satu-satu di tiap file hanya untuk 3 hal yang sama. Cukup pakai `ctx.app`, `ctx.dbModule.write(ctx.app.db)` atau singkatnya `ctx.saveDb()`, dan `ctx.simpleQuoted()` (sudah otomatis fallback ke `msg` kalau gagal) langsung di dalam `execute(sock, ctx, msg)`.
-  - **Penting — tidak menimpa konvensi lama**: `ctx.db` SUDAH lama dipakai sebagai alias `app.db` (data in-memory, dibaca banyak plugin seperti `group-join.js` lewat `ctx.db.group`) — modul persist dari `data/db.js` (yang punya method `.write()`) sengaja diberi nama berbeda (`ctx.dbModule`) supaya tidak bentrok/menimpa `ctx.db` yang sudah ada.
+- **Auto-inject `ctx.app` / `ctx.dbModule` / `ctx.saveDb()` / `ctx.simpleQuoted()`**: `src/core/handler.js` sekarang menyuntik 4 helper ini ke `ctx` (dan ke argumen ke-4 `extra`) tepat sebelum `execute()` plugin dipanggil — jadi plugin **baru** tidak wajib lagi `import { app } from "../../src/core/state.js"`, `import db from "../../src/db/src/app.js"`, atau `import { simpleQuoted } from "../../src/media/quoted.js"` satu-satu di tiap file hanya untuk 3 hal yang sama. Cukup pakai `ctx.app`, `ctx.dbModule.write(ctx.app.db)` atau singkatnya `ctx.saveDb()`, dan `ctx.simpleQuoted()` (sudah otomatis fallback ke `msg` kalau gagal) langsung di dalam `execute(sock, ctx, msg)`.
+  - **Penting — tidak menimpa konvensi lama**: `ctx.db` SUDAH lama dipakai sebagai alias `app.db` (data in-memory, dibaca banyak plugin seperti `group-join.js` lewat `ctx.db.group`) — modul persist dari `src/db/src/app.js` (yang punya method `.write()`) sengaja diberi nama berbeda (`ctx.dbModule`) supaya tidak bentrok/menimpa `ctx.db` yang sudah ada.
   - Import manual yang **sudah ada** di 400+ plugin lama **tidak dihapus/diubah paksa** (termasuk `sticker.js`, `stickeraudio.js`, `eval.js` sendiri — file-file itu juga dipanggil langsung oleh test otomatis tanpa lewat `handler.js`, jadi tetap butuh import sendiri sebagai fallback supaya test tetap jalan). Mekanisme ini murni jalur akses **tambahan** yang opsional dipakai di plugin baru/yang sedang diedit — tidak ada breaking change.
 - Diverifikasi: `node --check` semua file yang diubah, `npm run beautify`, dan full `npm test` (unit + e2e) — tetap 0 gagal di seluruh suite setelah semua perubahan di atas.
 
 ## Kartu log perintah diperkaya: jenis pesan, hari, panjang teks, bot/user, & nomor urut total
-- Kartu log konsol tiap perintah masuk (`core/handler.js`) sekarang nambah baris info berupa badge (label berlatar warna, pakai `badge()` dari `core/cards.js` yang sudah ada — ikut tema konsol aktif di dashboard): **jenis pesan** (Teks/Gambar/Video/Stiker/Audio/Dokumen/Poll/dll., dipetakan dari `ctx.msgType`), **panjang pesan** (jumlah karakter teks/command), **dikirim oleh BOT atau USER** (dari `ctx.fromMe`), dan **nomor urut total pesan** diproses sejak bot ini start (`#1`, `#2`, …; reset tiap restart — bukan statistik persisten, itu sudah ada terpisah di `app.db.stats`).
+- Kartu log konsol tiap perintah masuk (`src/core/handler.js`) sekarang nambah baris info berupa badge (label berlatar warna, pakai `badge()` dari `src/ui/cards.js` yang sudah ada — ikut tema konsol aktif di dashboard): **jenis pesan** (Teks/Gambar/Video/Stiker/Audio/Dokumen/Poll/dll., dipetakan dari `ctx.msgType`), **panjang pesan** (jumlah karakter teks/command), **dikirim oleh BOT atau USER** (dari `ctx.fromMe`), dan **nomor urut total pesan** diproses sejak bot ini start (`#1`, `#2`, …; reset tiap restart — bukan statistik persisten, itu sudah ada terpisah di `app.db.stats`).
 - Baris lokasi chat juga ditambah **nama hari** (format Indonesia, mis. "Rabu") di samping nama grup/Private Chat; jam sudah ada dari sebelumnya.
 - Tidak ada perubahan pada logika pengiriman/eksekusi perintah — murni tambahan tampilan log, jadi tidak mempengaruhi command apa pun. Diverifikasi lewat `npm test` (tetap 0 gagal di seluruh suite, termasuk e2e yang memverifikasi bentuk kartu log).
 - **Total Pesan dibuat PERSISTEN** (bukan cuma penghitung sesi): `app.db.totalMessages` (global, seluruh bot) dan `userData.totalMessages` (per-user, disimpan di `app.db.user[jid].totalMessages`) bertambah 1 tiap perintah diproses, lalu ditulis lewat `db.write(app.db)` — aman dipanggil tiap pesan karena `db.write` sudah di-debounce 250ms & hanya menulis baris yang berubah. Kartu log sekarang nampilin baris tambahan `Total Pesan [Global #N] [User #N]`, tetap benar walau bot di-restart.
@@ -310,7 +316,7 @@ Perbaikan terkait: facade `updateProfilePicture` / `removeProfilePicture` kini m
 
 ## Poles tampilan, tombol, tema, pesan bot & fake quote
 
-**Sintaks WhatsApp rapi (terpusat, `core/wa-format.js`)** — dipasang di lapisan kirim sebelum tema/font, jadi berlaku untuk semua plugin tanpa mengubahnya satu per satu: `**x**`→`*x*`, `__x__`→`_x_`, `~~x~~`→`~x~`, `# Judul`→`*Judul*`, `[teks](url)`→`teks: url`; judul KAPITAL dalam `*…*` jadi Huruf Awal Besar (singkatan seperti AI/NSFW dipertahankan) dan emoji dobel di ujung judul dibuang; `!!!`→`!`, `.....`→`…`, garis dekorasi dibatasi, spasi akhir & baris kosong beruntun dirapikan. Blok kode ``` ```, `kode`, URL, serta papan game (⬜🟥) dan hitungan ❤️⭐ tidak disentuh. Matikan di dashboard › Tampilan › Gaya Font, atau per pesan dengan `{ noStyle: true }`.
+**Sintaks WhatsApp rapi (terpusat, `src/ui/wa-format.js`)** — dipasang di lapisan kirim sebelum tema/font, jadi berlaku untuk semua plugin tanpa mengubahnya satu per satu: `**x**`→`*x*`, `__x__`→`_x_`, `~~x~~`→`~x~`, `# Judul`→`*Judul*`, `[teks](url)`→`teks: url`; judul KAPITAL dalam `*…*` jadi Huruf Awal Besar (singkatan seperti AI/NSFW dipertahankan) dan emoji dobel di ujung judul dibuang; `!!!`→`!`, `.....`→`…`, garis dekorasi dibatasi, spasi akhir & baris kosong beruntun dirapikan. Blok kode ``` ```, `kode`, URL, serta papan game (⬜🟥) dan hitungan ❤️⭐ tidak disentuh. Matikan di dashboard › Tampilan › Gaya Font, atau per pesan dengan `{ noStyle: true }`.
 
 **Tema bot = tema konsol/log** — dulu dua pemilih terpisah. Kini tiap tema bot punya pasangan konsol (ditambah tema konsol Soft, Neoxr, Arrow, Royal, Tech, Glass, Aurora, Cyber; Minimal → Monokrom). Mengaktifkan tema bot (dashboard atau `.setstyle tema …`) otomatis mengganti tema log. Saklar *Samakan tema konsol* di Gaya Font; memilih tema konsol manual melepas sinkron.
 
@@ -318,22 +324,22 @@ Perbaikan terkait: facade `updateProfilePicture` / `removeProfilePicture` kini m
 
 **Tombol** — `tidyButtons` (di `applyButtonsToBuilder`, satu pintu untuk semua jalur kirim): duplikat & label kosong dibuang, label ≤ 24 huruf, lebih dari 3 tombol balasan cepat → 2 tetap tampil dan sisanya dilipat jadi satu daftar *Pilihan Lain* (maks 10 baris); URL/salin/telepon tidak dilipat. Pemanggil yang sudah memakai `params.bottom_sheet` (223 pemakaian di game/RPG) tidak dilipat. Tombol mati diperbaiki: `rpg/fish.js` (`.pet` tidak pernah ada → Inventory) dan `stalker/ffstalk.js` (`.copy` → tombol salin asli). Test audit memastikan semua id tombol plugin menunjuk perintah yang ada.
 
-**Pesan bot (`config.msg`) dipakai penuh** — `core/brand.js` menyimpan bawaan + `botMsg(key, vars)`; kunci baru `nsfw`, `banned`, `maintenance`, `invalid`. Handler memakainya untuk semua penolakan (owner/premium/grup/pribadi/admin/bot bukan admin/NSFW/limit/banned/maintenance/error). Plugin cukup `ctx.msg("admin")` (placeholder `{prefix}` `{reason}` `{cmd}`); 31 plugin yang menulis pesan "hanya untuk owner/admin/grup" sendiri sudah dialihkan. Bug diperbaiki: judul penolakan tampil **dua kali** (header tombol + badan pesan).
+**Pesan bot (`config.msg`) dipakai penuh** — `src/ui/brand.js` menyimpan bawaan + `botMsg(key, vars)`; kunci baru `nsfw`, `banned`, `maintenance`, `invalid`. Handler memakainya untuk semua penolakan (owner/premium/grup/pribadi/admin/bot bukan admin/NSFW/limit/banned/maintenance/error). Plugin cukup `ctx.msg("admin")` (placeholder `{prefix}` `{reason}` `{cmd}`); 31 plugin yang menulis pesan "hanya untuk owner/admin/grup" sendiri sudah dialihkan. Bug diperbaiki: judul penolakan tampil **dua kali** (header tombol + badan pesan).
 
 **Author / watermark / footer konsisten** — nama & footer dari dashboard › Profil kini menurunkan `watermark`, `utils.title`, `utils.footer`, dan `sticker.packname`. Footer tombol yang ditulis keras di plugin ("Wudysoft • Armory", dst.) otomatis mengikuti nama bot saat ini, dengan kapitalisasi seragam. Nama file header menu bawaan memakai nama bot.
 
-**Fake dokumen & gambar berpreview** — `simpleQuoted` (dipakai ±350 plugin) kini memilih dari 12 jenis: dokumen dengan ekstensi acak (pdf/docx/xlsx/pptx/zip/apk, mimetype benar, thumbnail berwarna per jenis), **dokumen berpreview gambar bot**, dan **fake gambar** (foto + caption). Dashboard › Reply/Quote: jenis baru *Dokumen* (pilih ekstensi, nama file, caption, URL gambar preview) dan *Gambar*. Header dokumen menu mengikuti ekstensi nama file (`Menu.docx` → mimetype Word). Thumbnail dibuat saat start (`lib/fake-thumb.js`, tanpa blokir). Tes: `npm run test:polish` (54 pemeriksaan) + 3 pemeriksaan round-trip fake-server di `test/api.mjs`.
+**Fake dokumen & gambar berpreview** — `simpleQuoted` (dipakai ±350 plugin) kini memilih dari 12 jenis: dokumen dengan ekstensi acak (pdf/docx/xlsx/pptx/zip/apk, mimetype benar, thumbnail berwarna per jenis), **dokumen berpreview gambar bot**, dan **fake gambar** (foto + caption). Dashboard › Reply/Quote: jenis baru *Dokumen* (pilih ekstensi, nama file, caption, URL gambar preview) dan *Gambar*. Header dokumen menu mengikuti ekstensi nama file (`Menu.docx` → mimetype Word). Thumbnail dibuat saat start (`src/media/fake-thumb.js`, tanpa blokir). Tes: `npm run test:polish` (54 pemeriksaan) + 3 pemeriksaan round-trip fake-server di `test/api.mjs`.
 
 ## Levelup tanpa a2ui & pesan tombol ikut tema
 
 - **Levelup** kini memakai tombol biasa (gambar kartu level + bodi + daftar aksi + Profile/Inventory), bukan kartu a2ui. `sendInteractiveViewOnce` (dipakai levelup dan fallback lain) juga tidak lagi membangun a2ui. Footer memakai `brandFooter("RPG System")`; tombol dirapikan oleh `tidyButtons`. Pabrik `ctx.a2ui()` tetap ada untuk kompatibilitas, dan mode header menu "a2ui" (pilihan manual di dashboard) tidak berubah.
-- **Akar ketidaksinkronan tema diperbaiki:** sebelumnya tema/font/rapikan-sintaks hanya berlaku untuk teks & caption; bodi pesan tombol (`ctx.sendCta`, `ctx.buttons`, game, RPG, ±290 plugin) dan kartu carousel/ButtonV2 dirakit mentah. Kini `Button`, `ButtonV2`, dan `Carousel` memakai penata yang sama lewat `core/style-hook.js` (bodi + judul; footer tetap polos sebagai merek). Lewati dengan `{ noStyle: true }`; menu memakainya karena sudah menata sendiri dengan tema/font khusus menu.
+- **Akar ketidaksinkronan tema diperbaiki:** sebelumnya tema/font/rapikan-sintaks hanya berlaku untuk teks & caption; bodi pesan tombol (`ctx.sendCta`, `ctx.buttons`, game, RPG, ±290 plugin) dan kartu carousel/ButtonV2 dirakit mentah. Kini `Button`, `ButtonV2`, dan `Carousel` memakai penata yang sama lewat `src/core/util.js` (bodi + judul; footer tetap polos sebagai merek). Lewati dengan `{ noStyle: true }`; menu memakainya karena sudah menata sendiri dengan tema/font khusus menu.
 - Tes: `test/api.mjs` (bodi `sendCta` bertema & `noStyle`), `test/polish.mjs` (handler tanpa a2ui, levelup memakai tombol biasa).
 
 ## Cakupan penuh zapo-js, reaksi status, merek minimal, teks panjang
 
 **Fungsi & event zapo-js asli (zapo.to) terjangkau penuh.** Dibandingkan langsung dengan d.ts zapo-js 1.12: dari 134 fungsi koordinator publik, 47 belum punya jalan lewat facade, dan hanya 15 dari 49 event resmi yang sampai ke bot.
-- `core/wa/extras.js`: 66 pembungkus bergaya baileys, tipis (argumen diteruskan apa adanya) — grup/komunitas (`groupMemberLinkMode`, `groupShareHistoryMode`, `groupJoinViaLink`, `communityTransferOwnership`, `communityDeactivate`, …), status (`statusRevoke`, `statusSetPrivacy`, `statusMuteUser`), privasi (`privacyGetList/SetList/Sync`), profil (`fetchProfiles`, `fetchAbout`, `fetchUsernames`, …), bisnis, email, bot Meta AI, daftar siaran, low-level (`onIncomingNode`), dan 25 operasi saluran (`newsletterSearch`, `newsletterFollowers`, `newsletterInsights`, `newsletterEditMessage`, `newsletterVotePoll`, …).
+- `src/client/wa/extras.js`: 66 pembungkus bergaya baileys, tipis (argumen diteruskan apa adanya) — grup/komunitas (`groupMemberLinkMode`, `groupShareHistoryMode`, `groupJoinViaLink`, `communityTransferOwnership`, `communityDeactivate`, …), status (`statusRevoke`, `statusSetPrivacy`, `statusMuteUser`), privasi (`privacyGetList/SetList/Sync`), profil (`fetchProfiles`, `fetchAbout`, `fetchUsernames`, …), bisnis, email, bot Meta AI, daftar siaran, low-level (`onIncomingNode`), dan 25 operasi saluran (`newsletterSearch`, `newsletterFollowers`, `newsletterInsights`, `newsletterEditMessage`, `newsletterVotePoll`, …).
 - Event tanpa padanan baileys (newsletter, `mutation`, `history_sync_chunk`, `picture`, `privacy`, `business`, `offline_resume`, …; 23 event) diteruskan sebagai `sock.ev.on("zapo.<nama>")` dan `"zapo.event"` (`{event, data}`). Event debug (11) opt-in dengan `ZAPO_DEBUG_EVENTS=1`.
 - Akses langsung ke API native tetap ada: `sock.client`, `sock.group`, `sock.status`, `sock.email`, … (koordinator zapo).
 - `npm run test:zapo` membaca d.ts zapo-js yang terpasang dan **gagal bila ada fungsi/event baru yang belum dijangkau**, jadi pembaruan zapo-js berikutnya langsung ketahuan.
@@ -343,3 +349,15 @@ Perbaikan terkait: facade `updateProfilePicture` / `removeProfilePicture` kini m
 **Merek tidak berlebihan** (Dashboard › Tampilan › Merek di Pesan). Bawaan kini minimal: footer bermerek saja. Judul/subjudul otomatis ("– nama • assistant / Bot Assistant") dan label "Diteruskan" + nama saluran (152 plugin menyetel `isForwarded`) tidak lagi menempel di setiap pesan, masing-masing bisa dinyalakan lagi. Footer berisi petunjuk milik fitur tidak ikut hilang. API: `POST /api/custom/brand`.
 
 **Teks panjang mudah dipindai** (di penata pusat): paragraf prosa padat dipecah per kalimat (±260 huruf), judul `–  *J U D U L*` selalu diikuti baris kosong, dan pada pesan panjang label tebal tunggal diberi jarak. Daftar, kotak tema, kutipan, kode tidak dipecah; pesan pendek dibiarkan. Diuji pada 2.169 string multi-baris asli dari plugin: 0 isi hilang, hasil idempoten. Perbaikan terkait: garis pemisah kepanjangan hanya dipendekkan bila seluruh baris berupa garis (sisi bawah kotak `┗━━┛` tidak lagi terpotong).
+
+## VoIP: video call, multi join/out, panggilan grup
+- `.vcall` / `.call video`: panggilan video (H.264 lewat ffmpeg; sumber: video/gambar yang dibalas, tautan, atau latar polos). Kualitas: `config.voipVideo {fps,width}`.
+- Banyak panggilan sekaligus: `.call 628a 628b @tag`, batas `config.voipMaxCalls` (default 5).
+- `.gcall [video]` panggilan grup; `.voipjoin|voipleave|voipend|voipanswer|voipreject|voipsilent <id|all>`; `.voipvideo on|off|accept|reject`.
+- Permintaan upgrade video dari peer muncul sebagai panel tombol ke owner (atau auto lewat `voipAutoAnswer`).
+
+## Fitur On/Off berpohon + ffmpeg modern
+- Dashboard › Fitur On/Off: pohon direktori (kategori → folder → file → perintah), paginasi per file (8/12/20/40), filter "dimatikan saja", pencarian juga mencocokkan nama file.
+- `src/media/ffmpeg.js`: ffmpeg tanpa shell (+timeout), `-fps_mode` (ffmpeg ≥ 5.1) / `-vsync` lama, ffprobe terstruktur, perencana sinkron A/V.
+- Stiker bersuara tidak sinkron: awal timeline visual & audio kini dinolkan, offset audio dikoreksi, dan keduanya dipangkas ke durasi bersama (stiker yang berulang tak lagi bergeser dari suara); tangga fps stiker memakai kelipatan ms-bulat.
+- `.hdvid asli` / `.vidasli`: video normal/asli — H.264+AAC disalin tanpa re-encode; selain itu di-encode ulang CRF 16 tanpa filter, resolusi/fps/warna asli. `.hdvid` biasa tetap mode HD.

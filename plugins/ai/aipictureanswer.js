@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -69,7 +69,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Kirim atau balas foto soal dengan .jawabsoal",
-  execute: async (sock, ctx, msg, extra = {}) => {
+  async execute(sock, ctx, msg, extra = {}) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

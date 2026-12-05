@@ -1,5 +1,5 @@
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { getMessagePayload } from "../../src/client/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function getFullText(m) {
   if (!m) return "";
@@ -32,7 +32,7 @@ export default {
   description: "Upload status WhatsApp langsung pada akun Bot (status@broadcast)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const rawText = (ctx.text || ctx.body || "").trim();

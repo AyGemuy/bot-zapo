@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { styleText, applyFont, FONT_IDS } from "../core/style.js";
-import * as c from "../core/custom.js";
+import { styleText, applyFont, FONT_IDS } from "../src/ui/style.js";
+import * as c from "../src/core/custom.js";
 let pass = 0;
 const ok = (v, m) => {
   assert.ok(v, m);

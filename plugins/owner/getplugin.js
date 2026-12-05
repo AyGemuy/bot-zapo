@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -144,7 +144,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "gfp\ngfp tts/tts-rich\ngfp -p 2",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;

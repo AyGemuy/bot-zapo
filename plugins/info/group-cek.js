@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-const formatDate = timestamp => {
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+function formatDate(timestamp) {
   if (!timestamp) return "-";
   return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -11,7 +11,7 @@ const formatDate = timestamp => {
     hour: "2-digit",
     minute: "2-digit"
   });
-};
+}
 
 function escapeHTML(str) {
   return String(str || "")
@@ -21,7 +21,9 @@ function escapeHTML(str) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateGroupCardHTML({
   subject,
@@ -330,7 +332,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "inspect (di grup) atau inspect https://chat.whatsapp.com/xxx",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";

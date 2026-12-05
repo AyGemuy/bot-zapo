@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
@@ -93,7 +93,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "twibbon hut tni --v1 -p 1 atau twibbon --set 1",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "groupmanage",
   aliases: ["setgrup", "gset", "gadmin", "groupsecurity", "grup"],
@@ -7,7 +7,7 @@ export default {
   category: "Group",
   example:
     ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =
@@ -19,7 +19,7 @@ export default {
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
-      const replyWithContext = async (text, options = {}) => {
+      async function replyWithContext(text, options = {}) {
         return await sock.sendMessage(
           ctx.id,
           {
@@ -34,11 +34,11 @@ export default {
             quoted: quotedMsg
           }
         );
-      };
+      }
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
       const value = (args[1] || "").toLowerCase();
-      const getTargetUsers = () => {
+      function getTargetUsers() {
         const users = [];
         if (ctx.mentionedJid && ctx.mentionedJid.length > 0) {
           users.push(...ctx.mentionedJid);
@@ -53,7 +53,7 @@ export default {
           if (!users.includes(jid)) users.push(jid);
         }
         return [...new Set(users)];
-      };
+      }
       if (["join", "accept"].includes(action)) {
         if (!ctx.isOwner) return replyWithContext(botMsg.owner || "–  *A C C E S S  D E N I E D*");
         let code = args[1] || "";
@@ -116,7 +116,7 @@ Grup Meta AI resmi berhasil dibuat!
         return replyWithContext(botMsg.botAdmin || "–  *B O T  N O T  A D M I N*");
       }
       const chatId = ctx.id || ctx.chat;
-      const isAiGroupChat = async () => {
+      async function isAiGroupChat() {
         try {
           if (typeof sock.aiGroupMetadata === "function") {
             const meta = await sock.aiGroupMetadata(chatId).catch(() => null);
@@ -124,7 +124,7 @@ Grup Meta AI resmi berhasil dibuat!
           }
         } catch (_) {}
         return false;
-      };
+      }
       if (["addbot", "metaai", "tambahbot"].includes(action)) {
         ctx.react?.("⏳");
         try {

@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const ROOMS = [
   {
     id: "reactor",
@@ -71,7 +71,9 @@ const SUIT_COLORS = [
     hex: "#334155"
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildAmongUsCanvasHtml(game, statusText = "LOBBY RECRUITMENT", showRoles = false) {
   const botName = app.config?.name || "WudysoftBot";
@@ -469,7 +471,7 @@ export default {
   category: "Game",
   limit: false,
   example: "amongus create (buka room) | amongus join (gabung) | amongus start (mulai)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -517,7 +519,7 @@ export default {
       console.error("[AMONG US BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";

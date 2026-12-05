@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
@@ -124,7 +124,9 @@ async function requestCaapisAPI(payload = {}) {
       },
       responseType: "arraybuffer",
       timeout: CONFIG.TIMEOUT,
-      validateStatus: () => true
+      validateStatus() {
+        return true;
+      }
     });
 
     const contentType = response.headers?.["content-type"] || "";
@@ -165,7 +167,7 @@ export default {
   limit: true,
   example: "caapis futuristic sports car logo --mode gen",
 
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       initDB();

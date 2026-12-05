@@ -1,4 +1,4 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import os from "os";
 import fs from "fs";
 import path from "path";
@@ -6,8 +6,8 @@ import { exec } from "child_process";
 import util from "util";
 import axios from "axios";
 import { performance } from "perf_hooks";
-import { runtime } from "../../core/tools.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { runtime } from "../../src/core/tools.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const execPromise = util.promisify(exec);
 const SPEEDTEST_SCRIPT_URL =
   "https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py";
@@ -193,7 +193,7 @@ export default {
   ],
   description: "Live Realtime Server Benchmark with Auto-Running Speedtest & Modern Vector UI",
   category: "General",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";

@@ -6,7 +6,7 @@ const ok = (c, n) => {
 };
 
 const root = new URL("../", import.meta.url);
-const { CFC, CFCBuilder } = await import(new URL("core/cfc.js", root));
+const { CFC, CFCBuilder } = await import(new URL("src/core/cfc.js", root));
 
 const calls = { uploads: [], shares: [] };
 const sock = {

@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { Buffer } from "buffer";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function convertMs(ms) {
   const m = Math.floor(ms / 6e4);
@@ -41,7 +41,7 @@ export default {
   aliases: ["spotify-search", "spsearch", "spotify"],
   description: "Mencari lagu di Spotify dengan tampilan Swipe Carousel",
   category: "Search",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

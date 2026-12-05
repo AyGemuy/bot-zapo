@@ -1,10 +1,12 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildBrainrotCanvasHtml(charImage, characters = [], status = "GUESS THE MEME") {
   const botName = app.config?.name || "WudysoftBot";
@@ -249,7 +251,7 @@ export default {
   category: "Game",
   limit: true,
   example: "brainrot atau brainrot 1 (untuk menjawab)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -362,7 +364,7 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
       console.error("[BRAINROT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const botName = app.config?.name || "WudysoftBot";

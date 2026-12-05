@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { isAnimatedWebp, webpToPNG, webpToMP4 } from "../../lib/media.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { isAnimatedWebp, webpToPNG, webpToMP4 } from "../../src/media/media.js";
 export default {
   name: "toimg",
   aliases: ["sticker2media", "stikertoimg", "tovid", "tovideo", "tomp4", "togif", "stikertogif"],
   description: "Ubah stiker menjadi gambar PNG (statis), video MP4, atau animasi GIF WhatsApp.",
   category: "Tools",
   example: "Reply stiker dengan .toimg, .tovid, atau .togif",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

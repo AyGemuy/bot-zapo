@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/terabox/v21`,
   API_TIMEOUT: 6e4,
@@ -101,7 +101,7 @@ export default {
   aliases: ["terabox", "tb", "tbdl"],
   description: "Download file/video dari TeraBox dengan pagination & session cache",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

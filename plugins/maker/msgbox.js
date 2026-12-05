@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -50,7 +50,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "msgbox chatbot --title Setuju --buttons gak;iy",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

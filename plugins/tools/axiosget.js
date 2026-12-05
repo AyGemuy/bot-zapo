@@ -1,10 +1,12 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const http = axios.create({
   maxRedirects: 10,
-  validateStatus: () => true
+  validateStatus() {
+    return true;
+  }
 });
 
 function parseCli(rawText) {
@@ -62,7 +64,7 @@ export default {
   description: "HTTP Client gaya CLI (Mendukung GET, POST, Header, Params, Body & Media)",
   category: "Tools",
   example: ".get --POST https://api.com -H 'Auth: 123' -d '{\"key\":\"val\"}'",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

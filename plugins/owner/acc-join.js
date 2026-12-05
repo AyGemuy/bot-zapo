@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { decodeJid, extractNum } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { decodeJid, extractNum } from "../../src/client/serialize.js";
 export default {
   name: "accjoin",
   aliases: ["approvejoin", "acclist", "listjoin", "joinreq", "acc", "approve"],
@@ -11,7 +11,7 @@ export default {
   admin: true,
   botAdmin: true,
   example: ".accjoin (atau .accjoin all / .accjoin reject <nomor>)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

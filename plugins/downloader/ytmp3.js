@@ -3,7 +3,7 @@ import path from "path";
 import { exec } from "child_process";
 import { promisify } from "util";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = promisify(exec);
 
 function extractYtId(input) {
@@ -28,7 +28,9 @@ async function pollYtFile(apiUrl) {
       const full = fp.startsWith("http") ? fp : `${base}${fp}`;
       const check = await axios.head(full, {
         timeout: 1e4,
-        validateStatus: s => s === 200
+        validateStatus(s) {
+          return s === 200;
+        }
       });
       if (check.status === 200) {
         return {
@@ -57,7 +59,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "ytmp3 <url> atau ytmp3 voice <url>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args || !ctx.args.length) {
       return ctx.reply(`–  *Y T M P 3*
@@ -77,7 +79,7 @@ Silakan masukkan tautan audio YouTube yang valid.
       );
     }
     let statusMsg = null;
-    const upd = async text => {
+    async function upd(text) {
       try {
         if (!statusMsg) {
           statusMsg = await ctx.reply(text);
@@ -90,7 +92,7 @@ Silakan masukkan tautan audio YouTube yang valid.
       } catch {
         statusMsg = await ctx.reply(text);
       }
-    };
+    }
     const quotedObj = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       await upd("⏳ Sedang memproses audio YouTube, mohon tunggu...");

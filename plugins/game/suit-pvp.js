@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const SUIT_CHOICES = {
   batu: {
     name: "✊ Batu",
@@ -20,17 +20,20 @@ const SUIT_CHOICES = {
     beats: "batu"
   }
 };
-const getRandomChoice = () => {
+function getRandomChoice() {
   const choices = ["batu", "gunting", "kertas"];
   return choices[Math.floor(Math.random() * choices.length)];
-};
-const escapeHtml = (str = "") =>
-  String(str)
+}
+function escapeHtml(str = "") {
+  return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-const renderHtmlToImage = html => renderHtml(html);
+}
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildSuitCanvasHtml(game, statusText = "VS MATCH", p1Choice = null, p2Choice = null) {
   const botName = escapeHtml(app.config?.name || "WudysoftBot");
@@ -557,7 +560,7 @@ export default {
     "Bermain Suit (Batu Gunting Kertas) melawan Bot atau Member dengan default taruhan Rp 500",
   category: "Game",
   limit: false,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -600,7 +603,7 @@ export default {
       console.error("[SUIT BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";

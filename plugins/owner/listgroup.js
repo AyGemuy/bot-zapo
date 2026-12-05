@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 async function getFilteredGroupList(sock) {
   const dbGroups = app.db?.group || db?.group || {};
   const listMap = new Map();
@@ -47,7 +47,7 @@ export default {
   description: "Menampilkan daftar seluruh grup yang diikuti bot (Real-time zapo-js)",
   category: "Group",
   example: ".grouplist",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";

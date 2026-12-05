@@ -365,3 +365,9 @@ i[data-ico]{display:contents}
 .dlg .tw table td{vertical-align:middle}
 .pgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rxrow{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.ftree-cat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line,rgba(255,255,255,.08))}
+.ftree-cat:first-child{margin-top:0}
+.ftree-dir{margin:8px 0 4px 14px;font-family:ui-monospace,monospace;opacity:.8}
+.ftree-file{margin:0 0 6px 14px;padding-left:12px;border-left:2px solid var(--line,rgba(255,255,255,.12))}
+.ftree-fn{font-family:ui-monospace,monospace;opacity:.9;margin:6px 0 2px}
+.ftree-file.dim{opacity:.55}

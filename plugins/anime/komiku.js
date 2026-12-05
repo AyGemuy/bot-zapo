@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/baca-komik/v3`,
   TIMEOUT: 45e3,
@@ -56,7 +56,7 @@ export default {
   aliases: ["komiku", "bkomik", "kmk"],
   description: "Cari & baca komik Manga/Manhwa/Manhua Sub Indo dari Komiku.org",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

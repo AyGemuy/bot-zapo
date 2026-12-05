@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function formatDuration(ms = 0) {
   const totalSeconds = Math.floor(ms / 1e3);
@@ -17,7 +17,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio/voice note dengan perintah .recognize atau ketik .recognize <url_audio>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

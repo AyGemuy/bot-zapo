@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const CURSE_TYPES = {
   tuyul: {
     id: "tuyul",
@@ -72,7 +72,7 @@ export default {
     "Klinik Dukun Warga: Kirim santet tuyul, pasang pagar gaib, atau ruqyah kawanmu! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -119,7 +119,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       console.error("[Santet Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -137,7 +137,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
             ? simpleQuoted(ctx)
             : msg;
       initDB(senderJid);
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -173,7 +173,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
             }
           );
         }
-      };
+      }
       if (command === "pagargaib" || command === "jimat") {
         const WARD_COST = 200;
         const now = Date.now();

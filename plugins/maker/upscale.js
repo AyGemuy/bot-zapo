@@ -1,32 +1,39 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const UPSCALE_VERSIONS = [
   {
     version: "v38",
     url: `${app.config?.api?.wudysoft}/api/tools/upscale/v38`,
     paramKey: "image",
-    extractUrl: data =>
-      data?.result?.file_url || (typeof data?.result === "string" ? data.result : null)
+    extractUrl(data) {
+      return data?.result?.file_url || (typeof data?.result === "string" ? data.result : null);
+    }
   },
   {
     version: "v37",
     url: `${app.config?.api?.wudysoft}/api/tools/upscale/v37`,
     paramKey: "image",
-    extractUrl: data => data?.result || data?.images?.[0]?.url
+    extractUrl(data) {
+      return data?.result || data?.images?.[0]?.url;
+    }
   },
   {
     version: "v35",
     url: `${app.config?.api?.wudysoft}/api/tools/upscale/v35`,
     paramKey: "imageUrl",
-    extractUrl: data => data?.result || data?.info?.raw_response?.res?.image?.url
+    extractUrl(data) {
+      return data?.result || data?.info?.raw_response?.res?.image?.url;
+    }
   },
   {
     version: "v33",
     url: `${app.config?.api?.wudysoft}/api/tools/upscale/v33`,
     paramKey: "imageUrl",
-    extractUrl: data => (typeof data?.result === "string" ? data.result : null)
+    extractUrl(data) {
+      return typeof data?.result === "string" ? data.result : null;
+    }
   }
 ];
 async function processUpscale(imageUrl, targetVersion = null) {
@@ -75,7 +82,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar dengan .upscale atau .upscale --v 38",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || ctx.args?.join(" ") || "").trim();

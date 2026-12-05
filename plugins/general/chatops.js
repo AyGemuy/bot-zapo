@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "chatops",
   aliases: [
@@ -18,7 +18,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".pinchat | .mutechat 8h | .archive | .markread",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();

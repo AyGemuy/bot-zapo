@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 
 function initDB(communityId = null) {
   if (!app.db) app.db = {};
@@ -26,7 +26,7 @@ export default {
   category: "Community",
   example:
     ".comm create Nama Komunitas | Deskripsi\n.comm link <GroupJID>\n.comm unlink <GroupJID>\n.comm info",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =
@@ -38,7 +38,7 @@ export default {
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Community Manager";
-      const replyWithContext = async (text, options = {}) => {
+      async function replyWithContext(text, options = {}) {
         return await sock.sendMessage(
           ctx.id,
           {
@@ -53,7 +53,7 @@ export default {
             quoted: quotedMsg
           }
         );
-      };
+      }
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
       if (["create", "buat"].includes(action)) {

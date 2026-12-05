@@ -1,12 +1,12 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import {
   resolveLidToJid,
   resolveLidProactively,
   decodeJid,
   extractNum
-} from "../../core/serialize.js";
-import db from "../../data/db.js";
+} from "../../src/client/serialize.js";
+import db from "../../src/db/index.js";
 
 function ensureUserDb(jid, name = "Member") {
   if (!app.db) app.db = {};
@@ -33,7 +33,7 @@ export default {
   group: true,
   admin: false,
   example: ".listonline",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
         return ctx.msg("group");

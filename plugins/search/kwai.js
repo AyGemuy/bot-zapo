@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/kwai`,
   TIMEOUT: 35e3,
@@ -74,7 +74,7 @@ export default {
     "kwai Jedag Jedug\n" +
     "kwai --user snapdouyin\n" +
     "kwai --home",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

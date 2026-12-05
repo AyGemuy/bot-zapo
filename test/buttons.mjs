@@ -1,5 +1,5 @@
 // Uji pembuat tombol ringkas (core/buttons.js) dan plugin .button
-import { parseButton, parseButtonSpec, parseSections, normalizeButtons } from "../core/buttons.js";
+import { parseButton, parseButtonSpec, parseSections, normalizeButtons } from "../src/ui/buttons.js";
 const plug = (await import("../plugins/tools/button.js")).default;
 let pass = 0,
   fail = 0;

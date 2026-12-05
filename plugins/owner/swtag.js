@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { getMessagePayload } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { getMessagePayload } from "../../src/client/serialize.js";
 app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
@@ -117,7 +117,7 @@ export default {
   description: "Upload status grup dengan mention seluruh member",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";

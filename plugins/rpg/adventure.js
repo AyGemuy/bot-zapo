@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -243,7 +243,7 @@ export default {
   description: "Menjelajahi dungeon bersesi dan bertarung dengan monster (database session)",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -456,7 +456,7 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
       console.error("[Adventure Session Error]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

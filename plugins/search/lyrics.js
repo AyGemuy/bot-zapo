@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -73,7 +73,9 @@ function extractLyricsDom(node) {
   }
   return "";
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateLyricsCanvasHtml(song, lyricsText) {
   const coverUrl =
@@ -252,7 +254,7 @@ export default {
   category: "Search",
   limit: true,
   example: "lyrics Adele Hello\nlyrics --id 2332455\nBalas pesan bot untuk mencari lagu terkait.",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -368,7 +370,7 @@ export default {
       console.error("[LYRICS BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderId =

@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -80,7 +80,9 @@ function purgePlayerFromOtherSessions(playerJid) {
   if (changed) saveDB();
 }
 const MULTIPLIERS = [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.2, 7.5, 11, 16.5, 26, 42, 75];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateMinesHTML(session) {
   const isSolo = session.mode === "SOLO";
@@ -836,7 +838,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".mines | .mines solo | .mines @user",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -856,7 +858,7 @@ export default {
       console.error("[MINES BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {

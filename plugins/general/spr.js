@@ -1,5 +1,5 @@
-import sPR from "../../core/spr.js";
-import { decodeJid } from "../../core/serialize.js";
+import sPR from "../../src/core/spr.js";
+import { decodeJid } from "../../src/client/serialize.js";
 export default {
   name: "spr",
   aliases: ["privaterelay", "secretmsg", "pesanrahasia", "stealth"],
@@ -10,7 +10,7 @@ export default {
     "Reply pesan target: .spr Pesan rahasia untukmu",
     "Sembunyikan dari target (kirim ke semua anggota lain): .spr --exclude @tag Pesan untuk semua orang selain target"
   ].join("\n"),
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");

@@ -1,15 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "komikusearch",
   aliases: ["komiku", "mangasearch"],
   description: "Mencari manga dan komik online di Komiku",
   category: "Search",
   example: "komikusearch one piece",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

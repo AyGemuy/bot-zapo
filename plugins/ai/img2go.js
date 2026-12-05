@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 9e4,
   USER_AGENT:
@@ -15,7 +15,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: img2go cute cat in the garden\n• Image-to-Image: Reply gambar dengan caption img2go turn into oil painting",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {

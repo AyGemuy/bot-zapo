@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
+import db from "../../src/db/index.js";
 const FALLBACK = {
   Subuh: "04:39",
   Dzuhur: "11:54",
@@ -116,7 +116,7 @@ export default {
   aliases: ["sholatime", "jadwalsholat"],
   description: "Pengingat sholat otomatis sesuai jadwal dengan sistem Full DB",
   category: "Handler",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     if (!ctx) return;
     const targetChat = ctx.chat || ctx.id;
     const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
@@ -254,7 +254,7 @@ _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
       }
     } catch (_) {}
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     initDB(ctx.chat);
     const targetChat = ctx.chat || ctx.id;
     const prefix = ctx.prefix || ".";

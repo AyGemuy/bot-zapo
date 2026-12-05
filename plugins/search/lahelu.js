@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { writeExifImg, writeExifVid } from "../../lib/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { writeExifImg, writeExifVid } from "../../src/media/exif.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/lahelu`,
   TIMEOUT: 3e4,
@@ -173,7 +173,7 @@ export default {
     "lahelu --id P3hLe7Tq4\n" +
     "lahelu minecraft --sticker\n" +
     "lahelu --user wolvies",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

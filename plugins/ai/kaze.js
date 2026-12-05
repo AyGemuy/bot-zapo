@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/kaze/v1`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -105,7 +105,7 @@ export default {
   limit: true,
   example:
     "kaze buatkan gambar pemandangan cyberpunk atau reply pesan bot untuk melanjutkan percakapan",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -241,7 +241,7 @@ export default {
       console.error("[KAZE BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       initDB();

@@ -1,15 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import { spawn } from "child_process";
 import { fileURLToPath } from "url";
-import db from "../../data/db.js";
-import { writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { writeExifVid } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/brat-html");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/brat-html");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
 const DEFAULT_TPL = "fire";
 const OUT_SIZE = 512;
@@ -263,7 +263,7 @@ export default {
   category: "Tools",
   example:
     ".brathtml Hello World 🍎\n.brathtml --settheme fire\n.brathtml --list\n.brathtml --t neon Halo Dunia 🔥",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const rawFile = path.join(tmpDir, `brat_raw_${stamp}.mp4`);

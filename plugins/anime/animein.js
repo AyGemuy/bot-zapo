@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animein`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -52,7 +52,7 @@ export default {
   limit: true,
   example:
     "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Animein Stream Engine`;

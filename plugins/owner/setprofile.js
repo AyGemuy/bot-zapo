@@ -1,4 +1,4 @@
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "setprofile",
   aliases: ["setbotname", "setbio", "setppbot", "delppbot"],
@@ -6,7 +6,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setbotname Bot Baru | .setbio Available 24/7 | .setppbot (reply foto)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const cmd = ctx.command?.toLowerCase();

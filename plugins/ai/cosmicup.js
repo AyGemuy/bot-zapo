@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/cosmicup`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -45,7 +45,7 @@ export default {
   category: "AI",
   limit: true,
   example: "cosmicup Mobil antik di kota --mode image --image_resolution 1:1",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";

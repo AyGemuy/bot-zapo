@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wattpad`,
   TIMEOUT: 3e4,
@@ -71,7 +71,7 @@ export default {
   limit: true,
   example:
     "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

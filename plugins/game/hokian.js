@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const processedMsgIds = new Set();
 
 function isDuplicateMessage(msgId) {
@@ -49,7 +49,9 @@ function rewardPlayer(jid, name = "", money = 0, exp = 0) {
   app.db.user[jid].exp = Math.max(0, (Number(app.db.user[jid].exp) || 0) + exp);
   saveDB();
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateMysteryBoxes(totalBoxes = 16) {
   const boxes = [
@@ -727,7 +729,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".hokian (Buat room), .hokian solo (Main sendiri), atau .hokian buka <nomor>",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -764,7 +766,7 @@ export default {
       console.error("[HOKIAN BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const chatId = ctx.id;

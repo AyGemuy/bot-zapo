@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/quotes-html");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/quotes-html");
 const DEFAULT_THEME = "aura";
 const ITEMS_PER_PAGE = 7;
 const CONFIG = {
@@ -165,7 +165,9 @@ function loadAndInjectTemplate(themeName, { quote, category, emoji, botName }) {
   html = html.replace(/\{\{BOT_NAME\}\}/g, botName);
   return html;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "quotes",
   aliases: [
@@ -183,7 +185,7 @@ export default {
   category: "Quotes",
   limit: true,
   example: "quotes\nquotes bucin\nquotes --list\nquotes --settheme linear\nquotes --theme island",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       initDB(chatId);
@@ -255,7 +257,9 @@ export default {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const allTemplates = listQuoteTemplates();
         if (!allTemplates.length) {
-          return ctx.reply(`❌ Tidak ada file template .html di dalam folder lib/quotes-html/`);
+          return ctx.reply(
+            `❌ Tidak ada file template .html di dalam folder src/render/templates/quotes-html/`
+          );
         }
         let searchQuery = flags.search || "";
         if (

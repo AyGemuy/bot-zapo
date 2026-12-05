@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const MAX_HP = 4;
 const ITEMS_POOL = [
   {
@@ -31,22 +31,26 @@ const ITEMS_POOL = [
     desc: "Borgol lawan sehingga gilirannya terlewati"
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildBuckshotCanvasHtml(game, statusText = "ROULETTE ACTIVE") {
   const botName = app.config?.name || "WudysoftBot";
-  const missingPlayer = label => ({
-    name: label,
-    hp: 0,
-    items: [],
-    missing: true
-  });
+  function missingPlayer(label) {
+    return {
+      name: label,
+      hp: 0,
+      items: [],
+      missing: true
+    };
+  }
   const p1 = game.player1 || missingPlayer("Player 1");
   const p2 = game.player2 || missingPlayer(game.isBot ? "The Dealer 🤖" : "⏳ Menunggu Lawan...");
   const magazine = Array.isArray(game.magazine) ? game.magazine : [];
   const liveCount = magazine.filter(s => s === "LIVE").length;
   const blankCount = magazine.filter(s => s === "BLANK").length;
-  const renderHp = player => {
+  function renderHp(player) {
     return Array.from(
       {
         length: MAX_HP
@@ -56,11 +60,11 @@ function buildBuckshotCanvasHtml(game, statusText = "ROULETTE ACTIVE") {
         return `<div class="hp-pip ${alive ? "alive" : "lost"}">${player.missing ? "?" : "⚡"}</div>`;
       }
     ).join("");
-  };
-  const renderItems = items => {
+  }
+  function renderItems(items) {
     if (!items || !items.length) return `<div class="empty-item">KOSONG</div>`;
     return items.map(it => `<div class="item-badge">${it.name.split(" ")[0]}</div>`).join("");
-  };
+  }
   return `
   <!DOCTYPE html>
   <html>
@@ -518,7 +522,7 @@ export default {
   category: "Game",
   limit: false,
   example: "buckshot bot (lawan Dealer AI) atau buckshot @user 10000 (tantang user)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -572,7 +576,7 @@ export default {
       console.error("[BUCKSHOT BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;

@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
 const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
 const ITEMS_PER_PAGE = 8;
@@ -99,7 +99,9 @@ function parseResiFlags(rawStr) {
     cleanText: cleanText.trim()
   };
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateResiCanvasHtml({ resi, courier, status, service, receiver, history = [] }) {
   const isDelivered = /delivered|terkirim|selesai|sampai/i.test(status);
@@ -320,7 +322,7 @@ export default {
   limit: true,
   example:
     "resi 11004324915349 (Pilih kurir via tombol)\nresi anteraja 11004324915349\nresi --list (Daftar ekspedisi)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

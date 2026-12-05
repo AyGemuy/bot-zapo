@@ -1,9 +1,11 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-const renderHtmlToImage = html => renderHtml(html);
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildRouletteCanvasHtml(game, statusText = "DUEL READY", deathChance = "16.7%") {
   const botName = app.config?.name || "WudysoftBot";
@@ -400,7 +402,7 @@ export default {
     "Duel maut Russian Roulette bergantian menarik pelatuk revolver dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -461,7 +463,7 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
       console.error("[ROULETTE BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {

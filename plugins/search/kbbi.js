@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
-import { renderHtml } from "../../core/render.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
+import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/kbbi/v4`;
 const ITEMS_PER_PAGE = 6;
 const CONFIG = {
@@ -41,7 +41,9 @@ function parseFlags(input = "") {
     cleanPrompt: cleanPrompt
   };
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateKbbiCanvasHtml(item) {
   const word = (item.kata_asli || "Kata").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -186,7 +188,7 @@ export default {
   category: "Information",
   limit: true,
   example: "kbbi ubi\nkbbi merdeka --audio\nkbbi ada ubi ada talas --card",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

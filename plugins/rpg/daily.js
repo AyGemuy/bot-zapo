@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function checkLevelUp(user) {
   let isLevelUp = false;
@@ -269,14 +269,16 @@ function generateDailyHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "daily",
   aliases: ["hadiahHarian", "claimdaily", "claim", "harian"],
   description: "Klaim hadiah harian (Uang, EXP, Potion, Umpan & Crate) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

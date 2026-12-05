@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 const GUILD_RANKS = [
   {
     rank: "F",
@@ -68,8 +68,10 @@ const QUEST_POOL = [
     rewardGold: 2e4,
     rewardExp: 150,
     rewardRep: 35,
-    check: u => (u.inventory?.ores?.iron || 0) >= 5,
-    consume: u => {
+    check(u) {
+      return (u.inventory?.ores?.iron || 0) >= 5;
+    },
+    consume(u) {
       u.inventory.ores.iron -= 5;
     }
   },
@@ -80,8 +82,10 @@ const QUEST_POOL = [
     rewardGold: 18e3,
     rewardExp: 120,
     rewardRep: 30,
-    check: u => (u.inventory?.material?.meat || 0) >= 3,
-    consume: u => {
+    check(u) {
+      return (u.inventory?.material?.meat || 0) >= 3;
+    },
+    consume(u) {
       u.inventory.material.meat -= 3;
     }
   },
@@ -92,12 +96,15 @@ const QUEST_POOL = [
     rewardGold: 22e3,
     rewardExp: 160,
     rewardRep: 40,
-    check: u =>
-      (u.inventory?.fish?.catfish || 0) +
-        (u.inventory?.fish?.tuna || 0) +
-        (u.inventory?.fish?.salmon || 0) >=
-      2,
-    consume: u => {
+    check(u) {
+      return (
+        (u.inventory?.fish?.catfish || 0) +
+          (u.inventory?.fish?.tuna || 0) +
+          (u.inventory?.fish?.salmon || 0) >=
+        2
+      );
+    },
+    consume(u) {
       let needed = 2;
       for (const f of ["catfish", "tuna", "salmon"]) {
         const take = Math.min(needed, u.inventory?.fish?.[f] || 0);
@@ -114,8 +121,10 @@ const QUEST_POOL = [
     rewardGold: 35e3,
     rewardExp: 250,
     rewardRep: 50,
-    check: u => Object.values(u.refine || {}).some(lvl => lvl >= 2),
-    consume: () => {}
+    check(u) {
+      return Object.values(u.refine || {}).some(lvl => lvl >= 2);
+    },
+    consume() {}
   },
   {
     id: "beast_companion",
@@ -124,8 +133,10 @@ const QUEST_POOL = [
     rewardGold: 4e4,
     rewardExp: 300,
     rewardRep: 60,
-    check: u => Boolean(u.pet && u.pet.level >= 3),
-    consume: () => {}
+    check(u) {
+      return Boolean(u.pet && u.pet.level >= 3);
+    },
+    consume() {}
   }
 ];
 
@@ -362,7 +373,9 @@ function generateQuestBoardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -547,7 +560,7 @@ export default {
   description: "Papan Misi Guild Petualang yang menghubungkan seluruh aktivitas RPG",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -566,7 +579,7 @@ export default {
       console.error("[QUEST BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";

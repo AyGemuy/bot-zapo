@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/youtube",
   TIMEOUT: 3e4,
@@ -14,7 +14,7 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ytstalk wonaaay",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");

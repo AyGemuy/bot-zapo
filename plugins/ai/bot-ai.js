@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -148,7 +148,7 @@ export default {
   category: "AI",
   limit: true,
   example: "aibot Halo, siapa kamu?\naibot --bot shmooz\naibot --bot shmooz Halo!\naibot --reset",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -209,7 +209,7 @@ export default {
       console.error("[AIBOT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const isGroup = Boolean(ctx.isGroup || ctx.group);

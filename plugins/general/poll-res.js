@@ -1,15 +1,15 @@
-import { app } from "../../core/state.js";
-import { jidNormalizedUser, areJidsSameUser } from "../../core/wa/index.js";
-import { decodeJid, resolveLidToJid, SerializeMessage } from "../../core/serialize.js";
-import { UpsertMsgHandle } from "../../core/handler.js";
+import { app } from "../../src/core/state.js";
+import { jidNormalizedUser, areJidsSameUser } from "../../src/client/wa/index.js";
+import { decodeJid, resolveLidToJid, SerializeMessage } from "../../src/client/serialize.js";
+import { UpsertMsgHandle } from "../../src/core/handler.js";
 import chalk from "chalk";
 export default {
   name: "pollresponse",
   aliases: ["pollresp", "onpoll"],
   description: "Merespons dan mengeksekusi pilihan vote polling WhatsApp secara otomatis",
   category: "Handler",
-  execute: async () => {},
-  before: async (m, { sock, ctx, cmd }) => {
+  async execute() {},
+  async before(m, { sock, ctx, cmd }) {
     try {
       // zapo-js sudah mendekripsi vote: nama opsi tersedia langsung di m.pollUpdates
       const upd = (m.pollUpdates || ctx.pollUpdates || [])[0];

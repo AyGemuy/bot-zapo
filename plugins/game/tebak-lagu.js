@@ -1,11 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildTebakLaguCanvasHtml(
   options = {},
@@ -316,7 +318,7 @@ export default {
   category: "Game",
   limit: true,
   example: "tebaklagu",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -436,7 +438,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
       console.error("[TEBAK LAGU BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";

@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v45`,
   DEFAULT_VOICE: "id-ID-Standard-A",
@@ -57,7 +57,7 @@ async function requestVoxClone(payload, senderId) {
   if (userSession?.state && !payload.state) {
     payload.state = userSession.state;
   }
-  const makeRequest = async body => {
+  async function makeRequest(body) {
     return await axios.post(CONFIG.API_URL, body, {
       headers: {
         "Content-Type": "application/json",
@@ -65,7 +65,7 @@ async function requestVoxClone(payload, senderId) {
       },
       timeout: CONFIG.TIMEOUT
     });
-  };
+  }
   try {
     const res = await makeRequest(payload);
     const data = res.data;
@@ -124,7 +124,7 @@ export default {
   category: "AI",
   limit: true,
   example: "voxclone --search id-ID\nvoxclone Halo selamat pagi\nvoxclone --info\nvoxclone --reset",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

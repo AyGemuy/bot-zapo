@@ -1,17 +1,17 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
-const formatTemplate = (text, userName, charName) => {
+function formatTemplate(text, userName, charName) {
   if (!text || typeof text !== "string") return text;
   return text
     .replace(/\{\{user\}\}/gi, userName)
     .replace(/\{\{char\}\}/gi, charName)
     .replace(/<USER>/gi, userName)
     .replace(/<CHAR>/gi, charName);
-};
+}
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -63,7 +63,7 @@ export default {
   limit: true,
   example:
     "• Cari: `nsfwaichat --search subaru`\n• Detail: `nsfwaichat --detail <id>`\n• Chat: `nsfwaichat Halo apa kabar? --id <id>` (atau cukup reply pesan bot)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -161,7 +161,7 @@ export default {
       console.error("[NSFWAICHAT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       initDB();

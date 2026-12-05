@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/otakudesu/v1`,
   TIMEOUT: 45e3,
@@ -61,7 +61,7 @@ export default {
   aliases: ["otaku", "odesu", "otkd"],
   description: "Streaming, download episode & batch anime Sub Indo dari Otakudesu",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

@@ -1,6 +1,6 @@
 // Sesi harus bertahan: setelah call selesai, logout internal zapo, dan restart penuh (tanpa pairing ulang).
 import { FakeWaServer } from "@zapo-js/fake-server";
-import { makeWASocket, createZapoStore } from "../core/wa/index.js";
+import { makeWASocket, createZapoStore } from "../src/client/wa/index.js";
 import fs from "fs";
 import os from "os";
 import path from "path";

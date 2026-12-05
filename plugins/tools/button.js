@@ -1,7 +1,8 @@
-import { parseButtonSpec } from "../../core/buttons.js";
+import { parseButtonSpec } from "../../src/ui/buttons.js";
 
 // .button — buat pesan tombol langsung dari chat (teks, gambar/video opsional, hingga 10 tombol).
-const HELP = p => `– *B U A T  B U T T O N*
+function HELP(p) {
+  return `– *B U A T  B U T T O N*
 
 *Format* (satu tombol per baris, atau pisahkan dengan  //  ):
 ${p}button Isi pesan
@@ -22,6 +23,7 @@ list:Pilih Menu|Seksi A>Satu=${p}satu~desc,Dua=${p}dua;Seksi B>Tiga=${p}tiga
 
 *Contoh satu baris:*
 ${p}button Mau lanjut? // footer: Wudysoft // Ya|${p}ya // Tidak|${p}tidak // url:Web|https://contoh.com`;
+}
 
 export default {
   name: "button",
@@ -30,7 +32,7 @@ export default {
     "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
   category: "Tools",
   example: ".button Mau lanjut? // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com",
-  execute: async (sock, ctx) => {
+  async execute(sock, ctx) {
     const p = ctx.prefix || ".";
     const raw = String(ctx.query || (ctx.args || []).join(" ") || "").trim();
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));

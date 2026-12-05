@@ -1,15 +1,17 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
-const formatSize = bytes => {
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
+function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
+}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -55,7 +57,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "soundinstants bruh atau soundinstants --trending atau soundinstants --id <sound_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

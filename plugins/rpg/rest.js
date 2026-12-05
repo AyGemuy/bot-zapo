@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function generateCampHTML(data) {
   const { playerName, oldHp, hpMax, oldMana, manaMax, foragedItems, petRestText, cooldownMin } =
@@ -206,7 +206,9 @@ function generateCampHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "rest",
   aliases: ["tidur", "istirahat", "camp", "kemah"],
@@ -214,7 +216,7 @@ export default {
     "Mendirikan tenda perkemahan dan memulihkan seluruh HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -232,7 +234,7 @@ export default {
       console.error("[REST BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

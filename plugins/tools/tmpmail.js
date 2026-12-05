@@ -1,22 +1,22 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import { lazyRequire } from "../../src/core/util.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/mails/v40`;
-const formatSize = bytes => {
+function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
+}
 export default {
   name: "tempmail",
   aliases: ["tmail", "tempemail"],
   description: "Layanan Temp Mail (Buat Email Kustom & Cek Kotak Masuk)",
   category: "Tools",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";

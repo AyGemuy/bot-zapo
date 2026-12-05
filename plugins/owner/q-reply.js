@@ -1,4 +1,4 @@
-import { decodeJid } from "../../core/serialize.js";
+import { decodeJid } from "../../src/client/serialize.js";
 
 /** Telusuri rantai kutipan: level 1 = kutipan dari pesan yang kamu reply, level 2 = kutipan di dalamnya, dst. */
 export function quoteChain(start, max = 6) {
@@ -14,7 +14,7 @@ export default {
     "Ambil & forward pesan yang dikutip (nested). .q = level 1, .q 2 = level 2, .q all = semua level",
   category: "Tools",
   example: "Balas pesan lalu ketik .q  |  .q 2  |  .q all",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     if (!ctx.quoted) return ctx.reply("❌ Balas pesan yang mengandung kutipan (reply)!");
     try {
       await ctx.react?.("⏳");

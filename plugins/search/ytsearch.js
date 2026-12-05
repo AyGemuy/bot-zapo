@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 const yts = lazyRequire("yt-search");
-import { simpleQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "ytsearch",
   aliases: ["yts", "play", "yt"],
@@ -9,7 +9,7 @@ export default {
   category: "Search",
   limit: true,
   example: "yts alan walker faded",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

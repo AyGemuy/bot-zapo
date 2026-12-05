@@ -1,12 +1,12 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
 export default {
   name: "resetlimit",
   aliases: ["resetlmt", "resetallimit"],
   description: "Reset limit semua user (Owner)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const defaultLimit = app.config?.defaultLimit || 20;
       const count = db.resetAllLimits(defaultLimit);

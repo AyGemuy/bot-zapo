@@ -1,4 +1,4 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -165,7 +165,7 @@ export default {
   limit: true,
   example:
     'nhentai -q "big breasts" -p 1 | nhentai -i 608785 | nhentai --random | nhentai --popular | nhentai -t 683',
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -229,7 +229,7 @@ Halo ${userName}, berikut cara penggunaan:
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const showList = async ({ action, params = {}, title = "Hasil", subtitle = "" }) => {
+      async function showList({ action, params = {}, title = "Hasil", subtitle = "" }) {
         const data = await apiGet(action, params);
         const results = data?.result || [];
         if (!results.length) {
@@ -254,7 +254,7 @@ Halo ${userName}, berikut cara penggunaan:
             rows: rows
           }
         ];
-        const buildPageCmd = nextPage => {
+        function buildPageCmd(nextPage) {
           const parts = [`${prefix}nhentai`];
           if (action === "search") parts.push(`-q "${params.query}"`);
           if (action === "tagged") parts.push(`-t ${params.tag_id}`);
@@ -264,7 +264,7 @@ Halo ${userName}, berikut cara penggunaan:
           if (params.sort) parts.push(`--sort ${params.sort}`);
           parts.push(`-p ${nextPage}`);
           return parts.join(" ");
-        };
+        }
         const buttons = [
           {
             name: "single_select",
@@ -355,8 +355,8 @@ Pilih gallery lewat menu di bawah.
           );
         }
         await ctx.react("✅");
-      };
-      const showDetail = async id => {
+      }
+      async function showDetail(id) {
         const data = await apiGet("detail", {
           id: id
         });
@@ -447,7 +447,7 @@ Pilih gallery lewat menu di bawah.
           await ctx.reply(bodyText);
         }
         await ctx.react("✅");
-      };
+      }
       if (flags.config || flags.cdn || flags.zones) {
         const action = flags.config ? "config" : flags.cdn ? "cdn" : "zones";
         const data = await apiGet(action);

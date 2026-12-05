@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { badwordList } from "../../lib/badword.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import { badwordList } from "../../src/media/badword.js";
 const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
 
@@ -54,7 +54,7 @@ export default {
     "Sistem Asmara Interaktif: Nembak, Terima, Tolak, Putus, Reward Interaksi & Anti-Toxic (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -150,7 +150,7 @@ Hubungan asmara semakin harmonis.
       console.error("[Jodoh Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -168,7 +168,7 @@ Hubungan asmara semakin harmonis.
             ? simpleQuoted(ctx)
             : msg;
       initDB(senderJid);
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -204,7 +204,7 @@ Hubungan asmara semakin harmonis.
             }
           );
         }
-      };
+      }
       if (command === "jodoh" && (!ctx.args || ctx.args.length === 0)) {
         const isCoupled = Boolean(app.db.couples[senderJid]);
         const partnerJid = app.db.couples[senderJid]?.partner;

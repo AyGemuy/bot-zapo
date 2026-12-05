@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { badwordList } from "../../lib/badword.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import { badwordList } from "../../src/media/badword.js";
 const CAREER_LADDER = {
   intern: {
     id: "intern",
@@ -105,7 +105,7 @@ export default {
     "Simulasi Kehidupan Korporat: Meniti karir, jam kerja kantor, kejar KPI, dan hindari surat peringatan SP! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { ctx }) => {
+  async before(msg, { ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -138,7 +138,7 @@ export default {
       console.error("[Kantor Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -156,7 +156,7 @@ export default {
             ? simpleQuoted(ctx)
             : msg;
       initDB(senderJid);
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -192,7 +192,7 @@ export default {
             }
           );
         }
-      };
+      }
       if (command === "lamar") {
         if (app.db.employees[senderJid]) {
           const cur = app.db.employees[senderJid];

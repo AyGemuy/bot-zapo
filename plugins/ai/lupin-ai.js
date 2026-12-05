@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/lupin-ai`;
 const CONFIG = {
   DEFAULT_MODEL: "fal-ai/nano-banana",
@@ -17,7 +17,7 @@ export default {
   limit: true,
   example:
     "• Generate: lupinai drone view of neon tokyo --model fal-ai/sora-2/text-to-video\n• Cek Status: lupinai --status <task_id> --token <token>\n• List Model: lupinai --models",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {

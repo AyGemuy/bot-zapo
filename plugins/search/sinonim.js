@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/sinonim`;
 export default {
   name: "sinonim",
@@ -9,7 +9,7 @@ export default {
   category: "Tools",
   limit: false,
   example: "sinonim angkat atau reply kata dengan .sinonim",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx?.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const botName = app.config?.name || "WudysoftBot";

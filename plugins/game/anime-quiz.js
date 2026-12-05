@@ -1,11 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
   const botName = app.config?.name || "WudysoftBot";
@@ -461,7 +463,7 @@ export default {
   category: "Game",
   limit: true,
   example: "animequiz atau animequiz --nyerah",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -640,7 +642,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
       console.error("[ANIME QUIZ BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {

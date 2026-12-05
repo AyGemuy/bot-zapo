@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "iqc",
   aliases: ["iphonequote", "iqchat"],
   description: "Membuat gambar gelembung chat ala iPhone (iOS)",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";

@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { stickerPack } from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { stickerPack } from "../../src/media/pack.js";
 export default {
   name: "sticker-search",
   aliases: ["stickersearch", "ssearch"],
   description: "Cari & unduh sticker pack dari Combot langsung jadi WhatsApp Sticker Pack",
   category: "Search",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/nsfw/bokeptod`,
   TIMEOUT: 4e4,
@@ -83,7 +83,7 @@ export default {
     "bokeptod --tag bocil --page 2\n" +
     "bokeptod --home\n" +
     "bokeptod --detail <link_video>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

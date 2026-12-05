@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/wanted/v2`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
@@ -41,7 +41,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "wanted (diri sendiri) atau wanted @user atau reply foto dengan .wanted",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

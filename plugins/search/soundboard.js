@@ -1,8 +1,10 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -48,7 +50,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "soundboard fart atau soundboard --trending atau soundboard --id 8277",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

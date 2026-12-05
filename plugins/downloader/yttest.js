@@ -1,8 +1,10 @@
 import axios from "axios";
 import { randomUUID } from "crypto";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
 
 function esc(v) {
   return String(v ?? "")
@@ -155,7 +157,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "yttest https://youtu.be/xxxxx",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;

@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { stickerPack } from "../../lib/pack.js";
+import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/fstik`,
   TIMEOUT: 3e4,
@@ -142,7 +142,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "fstik quby atau fstik quby --all atau fstik -d <file_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

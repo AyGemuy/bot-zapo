@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import { performance } from "perf_hooks";
 const createClient = lazyRequire("@libsql/client", "createClient");
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import { lazyRequire } from "../../src/core/util.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -60,7 +60,7 @@ export default {
   description: "Kelola, pantau, dan manipulasi database bot (Turso Cloud SQLite)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

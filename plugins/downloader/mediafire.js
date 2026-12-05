@@ -1,16 +1,18 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
-const formatBytes = bytes => {
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
+function formatBytes(bytes) {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
   const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)), 10);
   if (i === 0) return `${bytes} ${sizes[i]}`;
   return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
-};
+}
 async function fetchMediafire(targetUrl) {
   try {
     const res = await axios.get(API_V3, {
@@ -85,7 +87,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "mediafire https://www.mediafire.com/file/xxxx/contoh.zip/file",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

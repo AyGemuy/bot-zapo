@@ -4,9 +4,9 @@ import os from "os";
 import path from "path";
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "zapo-ser-")));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const { app } = await import(`${root}/core/state.js`);
+const { app } = await import(`${root}/src/core/state.js`);
 app.config = { name: "t", owner: ["6281"], prefix: ["."] };
-const { SerializeMessage } = await import(`${root}/core/serialize.js`);
+const { SerializeMessage } = await import(`${root}/src/client/serialize.js`);
 let pass = 0,
   fail = 0;
 const ok = (c, n) => {
@@ -156,8 +156,8 @@ console.log("== media caption / poll ==");
 }
 console.log("== admin ==");
 {
-  const { mapGroupMetadata } = await import(`${root}/core/wa/socket.js`);
-  const { __test } = await import(`${root}/core/handler.js`);
+  const { mapGroupMetadata } = await import(`${root}/src/client/wa/socket.js`);
+  const { __test } = await import(`${root}/src/core/handler.js`);
   const mkSock = admin => ({
     ...sock,
     user: { id: "628111:7@s.whatsapp.net", lid: "999:7@lid" },
@@ -190,7 +190,7 @@ console.log("== admin ==");
 }
 console.log("== tombol kontekstual ==");
 {
-  const { __test } = await import(`${root}/core/handler.js`);
+  const { __test } = await import(`${root}/src/core/handler.js`);
   const calls = [];
   const c = {
     prefix: ".",
@@ -264,7 +264,7 @@ console.log("== quoted bertingkat (3 level) ==");
 
 console.log("== ctx.react: mode react / edit / off ==");
 {
-  const { getReactions } = await import(`${root}/core/reactions.js`);
+  const { getReactions } = await import(`${root}/src/ui/reactions.js`);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const reacts = () => sent.filter(a => a[1]?.react);
   sock.sendMessage = async (...a) => {

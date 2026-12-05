@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { makeJid } from "../../core/tools.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { makeJid } from "../../src/core/tools.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function getRankTitle(level) {
   if (level >= 100) return "🌟 Mythic Overlord";
@@ -20,7 +20,7 @@ export default [
     aliases: ["ceklimit", "checklimit", "rank", "status"],
     description: "Cek sisa limit, statistik karakter, dan kartu rank RPG kamu",
     category: "General",
-    execute: async (sock, ctx, msg) => {
+    async execute(sock, ctx, msg) {
       try {
         await ctx.react?.("⏳");
         const chatId = ctx.id || ctx.from;
@@ -238,7 +238,7 @@ Ketik *${prefix}levelup* jika EXP kamu sudah mencapai target.`;
     aliases: ["up", "naiklevel", "lvlup"],
     description: "Naikkan level karakter RPG dengan EXP yang kamu kumpulkan",
     category: "RPG",
-    execute: async (sock, ctx, msg) => {
+    async execute(sock, ctx, msg) {
       try {
         await ctx.react?.("⏳");
         const chatId = ctx.id || ctx.from;
@@ -506,7 +506,7 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
     description: "Tambah limit user (Owner)",
     category: "Owner",
     owner: true,
-    execute: async (sock, ctx, msg) => {
+    async execute(sock, ctx, msg) {
       try {
         if (!ctx.args || ctx.args.length < 2) {
           return ctx.reply(`–  *A D D  L I M I T*
@@ -540,7 +540,7 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
     description: "Set limit user ke nilai tertentu (Owner)",
     category: "Owner",
     owner: true,
-    execute: async (sock, ctx, msg) => {
+    async execute(sock, ctx, msg) {
       try {
         if (!ctx.args || ctx.args.length < 2) {
           return ctx.reply(`–  *S E T  L I M I T*

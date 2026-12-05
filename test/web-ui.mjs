@@ -8,9 +8,9 @@ process.chdir(work);
 process.env.WEB_TOKEN = "token-ui-1234567890";
 process.env.PORT = String(30000 + Math.floor(Math.random() * 20000));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const { app } = await import(`${root}/core/state.js`);
-const { installLogCapture } = await import(`${root}/core/logger.js`);
-const { startWebServer, stopWebServer } = await import(`${root}/server/index.js`);
+const { app } = await import(`${root}/src/core/state.js`);
+const { installLogCapture } = await import(`${root}/src/ui/logger.js`);
+const { startWebServer, stopWebServer } = await import(`${root}/src/server/index.js`);
 installLogCapture();
 const cmd = {
   name: "ping",
@@ -180,6 +180,48 @@ for (const [p, name, check] of [
   const { d, errors } = await openPage("/login");
   ok(errors.length === 0 && Boolean(d.querySelector("#f")), "Login: form tampil tanpa error");
 }
+
+// ── Fitur On/Off: pohon direktori + paginasi ──
+{
+  const mk = (cat, dir, n) =>
+    Array.from({ length: n }, (_, i) => ({
+      name: `${dir}cmd${i}`,
+      description: "d",
+      filePath: path.join(process.cwd(), "plugins", dir, `file${i}.js`),
+      category: cat
+    }));
+  app.runtime.loader.getCommandsByCategory = () => ({
+    Tools: mk("Tools", "tools", 20),
+    Game: mk("Game", "game", 10)
+  });
+  const { w, d, errors } = await openPage("/features");
+  ok(errors.length === 0, "Fitur: tanpa error JS " + errors.join("|"));
+  ok(
+    d.querySelectorAll(".ftree-cat").length >= 1 &&
+      d.querySelector(".ftree-dir")?.textContent.includes("plugins/"),
+    "Fitur: pohon kategori → folder → file"
+  );
+  ok(d.querySelector(".ftree-fn")?.textContent.includes("file"), "Fitur: baris file tampil");
+  ok(
+    d.querySelectorAll(".ftree-file").length === 12,
+    "Fitur: 12 file per halaman (" + d.querySelectorAll(".ftree-file").length + ")"
+  );
+  ok(d.querySelector(".pgbar")?.textContent.includes("1 / 3"), "Fitur: pager 1 / 3");
+  d.querySelector('[data-pg="3"]').click();
+  ok(
+    d.querySelectorAll(".ftree-file").length === 6 &&
+      d.querySelector(".pgbar")?.textContent.includes("3 / 3"),
+    "Fitur: halaman terakhir 6 file"
+  );
+  const fq = d.querySelector("#fq");
+  fq.value = "game";
+  fq.dispatchEvent(new w.Event("input"));
+  ok(
+    d.querySelectorAll(".ftree-file").length === 10 && !d.querySelector(".pgbar"),
+    "Fitur: cari → hasil tanpa pager bila muat satu halaman"
+  );
+}
+
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 await stopWebServer();
 process.exit(fail ? 1 : 0);

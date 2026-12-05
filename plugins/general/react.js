@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
-import { prepareWAMessageMedia } from "../../core/wa/index.js";
+import { app } from "../../src/core/state.js";
+import { prepareWAMessageMedia } from "../../src/client/wa/index.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid, writeExif } from "../../lib/exif.js";
-import { downloadMediaNode, decodeJid } from "../../core/serialize.js";
+import { writeExifImg, writeExifVid, writeExif } from "../../src/media/exif.js";
+import { downloadMediaNode, decodeJid } from "../../src/client/serialize.js";
 
 function parseStickerInput(input = "") {
   const flags = {};
@@ -99,7 +99,7 @@ export default {
   description: "Memberikan reaksi emoji atau reaksi stiker ke pesan tertentu",
   category: "Tools",
   example: ".react 😂 (emoji biasa) atau reply pesan dengan kirim media & caption .react",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";

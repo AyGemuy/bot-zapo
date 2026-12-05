@@ -1,11 +1,11 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
@@ -382,7 +382,7 @@ export default {
     "ttsrich Halo semua, ini demo visualizer\n" +
     "ttsrich --anime Konnichiwa minna!\n" +
     "ttsrich --voice Kore --lang indonesian Selamat pagi",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -391,14 +391,14 @@ export default {
     const stamp = Date.now();
     const inFile = path.join(os.tmpdir(), `ttsrich_${stamp}_in.bin`);
     const outFile = path.join(os.tmpdir(), `ttsrich_${stamp}_out.webm`);
-    const cleanup = () => {
+    function cleanup() {
       try {
         fs.unlinkSync(inFile);
       } catch {}
       try {
         fs.unlinkSync(outFile);
       } catch {}
-    };
+    }
     try {
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;

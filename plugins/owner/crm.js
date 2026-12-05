@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function serializePureRawToJs(obj, indent = 2) {
   if (!obj || typeof obj !== "object") return String(obj);
@@ -52,7 +52,7 @@ export default {
   aliases: ["extractmsg", "relayextract", "msgrelay", "compilemsg"],
   description: "Ekstrak 100% full real struktur pesan asli murni ke format sock.relayMessage",
   category: "Tools",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";

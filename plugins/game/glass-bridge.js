@@ -1,10 +1,12 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const TOTAL_STEPS = 8;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildGlassBridgeCanvasHtml(game, statusText = "GAME IN PROGRESS") {
   const botName = app.config?.name || "WudysoftBot";
@@ -527,7 +529,7 @@ export default {
   limit: false,
   example:
     "glassbridge bot (lawan Bot) | glassbridge join (gabung room) | glassbridge start (mulai)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       if (msg?.key?.fromMe || ctx?.isFromMe) return;
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -571,7 +573,7 @@ export default {
       console.error("[GLASS BRIDGE BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;

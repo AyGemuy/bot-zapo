@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/typo-html");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/typo-html");
 const DEFAULT_TPL = "summer-dream";
 const ITEMS_PER_PAGE = 7;
 const DEFAULTS = {
@@ -69,7 +69,8 @@ function loadTemplate(name = DEFAULT_TPL) {
   const safe = String(name || "").replace(/[^a-z0-9_-]/gi, "");
   let file = path.join(TEMPLATE_DIR, `${safe}.html`);
   if (!fs.existsSync(file)) file = path.join(TEMPLATE_DIR, `${DEFAULT_TPL}.html`);
-  if (!fs.existsSync(file)) throw new Error(`Template "${safe}" tidak ditemukan di lib/typo-html/`);
+  if (!fs.existsSync(file))
+    throw new Error(`Template "${safe}" tidak ditemukan di src/render/templates/typo-html/`);
   return fs.readFileSync(file, "utf-8");
 }
 
@@ -140,16 +141,18 @@ async function extractMediaBuffers(ctx) {
   }
   return buffers;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "typography",
   aliases: ["typo", "typohtml", "canvas"],
   description:
-    "Generate tipografi artistik dari lib/typo-html dengan fitur Set Tema, List Tema, dan Auto Generate Multi-Image.",
+    "Generate tipografi artistik dari src/render/templates/typo-html dengan fitur Set Tema, List Tema, dan Auto Generate Multi-Image.",
   category: "Tools",
   example:
     ".typo --settheme summer-dream\n.typo --list\n.typo --top Tokyo --bottom Vibe (Reply Gambar)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `typo_${stamp}.png`);
@@ -182,7 +185,7 @@ export default {
         const available = listTemplates();
         if (!available.includes(chosen)) {
           return ctx.reply(
-            `❌ Tema *"${chosen}"* tidak ditemukan di \`lib/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`
+            `❌ Tema *"${chosen}"* tidak ditemukan di \`src/render/templates/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`
           );
         }
         if (!app.db.typo[chatId]) app.db.typo[chatId] = {};
@@ -199,7 +202,9 @@ export default {
         const all = listTemplates();
         if (!all.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada file template .html di dalam folder `lib/typo-html/`.");
+          return ctx.reply(
+            "❌ Tidak ada file template .html di dalam folder `src/render/templates/typo-html`."
+          );
         }
         let searchQuery = flags.search || "";
         if (!searchQuery && !flags.page && cleanText && !/^(?:hal|page|\d+)$/i.test(cleanText)) {

@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -339,7 +339,9 @@ function generateDungeonHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
   const prefix = ctx.prefix || ".";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
@@ -430,7 +432,7 @@ export default {
     "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -573,7 +575,7 @@ export default {
       console.error("[Dungeon Before Error]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

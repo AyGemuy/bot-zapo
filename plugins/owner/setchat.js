@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -49,7 +49,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setchat ban atau setchat unban atau setchat --list atau setchat -a ban -t 123456@g.us",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");

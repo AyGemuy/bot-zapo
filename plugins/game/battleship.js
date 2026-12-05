@@ -1,12 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const GRID_SIZE = 5;
 const LETTERS = ["A", "B", "C", "D", "E"];
 const SHIP_SIZES = [3, 2, 1];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
   const botName = app.config?.name || "WudysoftBot";
@@ -26,7 +28,7 @@ function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
       () => Array(GRID_SIZE).fill(null)
     )
   };
-  const renderGridCells = (targetGrid, shots) => {
+  function renderGridCells(targetGrid, shots) {
     let cells = "";
     for (let r = 0; r < GRID_SIZE; r++) {
       for (let c = 0; c < GRID_SIZE; c++) {
@@ -44,7 +46,7 @@ function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
       }
     }
     return cells;
-  };
+  }
   const p1TargetCells = renderGridCells(p2.ships, p1.shots);
   const p2TargetCells = renderGridCells(p1.ships, p2.shots);
   const p1Hp =
@@ -429,7 +431,7 @@ export default {
   category: "Game",
   limit: false,
   example: "battleship bot (lawan AI) atau battleship @user 10000 (tantang user)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -478,7 +480,7 @@ export default {
       console.error("[BATTLESHIP BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;

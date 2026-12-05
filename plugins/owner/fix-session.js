@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
 import chalk from "chalk";
-import { decodeJid } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { decodeJid } from "../../src/client/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
@@ -83,7 +83,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".fixsession (langsung di grup) | .fixsession all",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -91,7 +91,7 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Group Session Doctor`;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const argsText = (ctx.args?.join(" ") || "").trim();
-      const recoverGroupDeep = async jid => {
+      async function recoverGroupDeep(jid) {
         try {
           const cleanId = decodeJid(jid);
           if (!cleanId.endsWith("@g.us")) return false;
@@ -126,7 +126,7 @@ export default {
           console.error(chalk.red(`[FIXSESSION GC ERROR: ${jid}]:`), err.message);
           return false;
         }
-      };
+      }
       if (
         ctx.isGroup &&
         (!argsText || argsText.toLowerCase() === "here" || argsText.toLowerCase() === "gc")

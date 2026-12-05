@@ -1,14 +1,19 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { parseMention, decodeJid, extractNum, safeSendMessage } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import {
+  parseMention,
+  decodeJid,
+  extractNum,
+  safeSendMessage
+} from "../../src/client/serialize.js";
 export default {
   name: "afk",
   aliases: ["away"],
   description: "Mengaktifkan mode AFK (Away From Keyboard) dengan alasan",
   category: "General",
   example: ".afk Sedang makan / tidur",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     let inputReason = (ctx.query || "").trim();
     if (!inputReason && ctx.quoted?.senderNumber) {
       inputReason = `Ada urusan dengan @${ctx.quoted.senderNumber}`;

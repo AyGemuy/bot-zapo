@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/xhopen`;
 
 function parseFlags(input = "") {
@@ -43,7 +43,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "xhopen coco atau xhopen --home atau xhopen --url <video_url/slug>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -57,7 +57,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
-      const sendVideoResult = async detail => {
+      async function sendVideoResult(detail) {
         const videoUrl = detail.video_src || detail.hls_stream || detail.url;
         const isDirectMp4 =
           detail.video_src &&
@@ -150,7 +150,7 @@ export default {
           });
         }
         await ctx.react("✅");
-      };
+      }
       const targetUrl =
         flags.url ||
         (cleanPrompt.startsWith("http") || cleanPrompt.startsWith("videos/") ? cleanPrompt : null);

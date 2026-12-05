@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -356,7 +356,7 @@ export default {
     "Presensi grup berbasis polling WhatsApp (Single Select) lengkap dengan Tidak Hadir, Izin, dan Sakit",
   category: "Group",
   example: ".absen (helper) / .absen --start Rapat / .absen --stop",
-  before: async (m, { sock, ctx }) => {
+  async before(m, { sock, ctx }) {
     try {
       const chatId = ctx?.chat || ctx?.id || m?.key?.remoteJid;
       if (chatId && chatId.endsWith("@g.us")) {
@@ -408,7 +408,7 @@ export default {
       console.error("[ABSEN BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =

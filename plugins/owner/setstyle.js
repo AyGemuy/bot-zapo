@@ -6,7 +6,7 @@ import {
   setStyle,
   FONT_LIST,
   CONSOLE_THEME_LIST
-} from "../../core/custom.js";
+} from "../../src/core/custom.js";
 
 // .setstyle — tema & font untuk SEMUA tampilan plugin (juga di dashboard › Tampilan)
 //   .setstyle                → daftar & status      .setstyle tema neoxr    .setstyle font bold
@@ -17,7 +17,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setstyle tema neoxr | .setstyle font smallcaps",
-  execute: async (sock, ctx) => {
+  async execute(sock, ctx) {
     const [k, v] = [
       String(ctx.args?.[0] || "").toLowerCase(),
       String(ctx.args?.[1] || "").toLowerCase()

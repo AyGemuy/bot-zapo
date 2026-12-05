@@ -6,7 +6,7 @@ export default {
   category: "Tools",
   example: ".pollimage Pilih menu | Ping>.ping | Menu>.menu | Santai",
   group: false,
-  execute: async (sock, ctx) => {
+  async execute(sock, ctx) {
     const parts = String(ctx.query || ctx.text || "")
       .split("|")
       .map(s => s.trim())

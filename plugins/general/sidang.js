@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const activeTrials = new Map();
 const DEFAULT_CRIMES = [
   {
@@ -65,7 +65,7 @@ export default {
     "Sidang Pengadilan Rakyat: Seret teman ke meja hijau & seluruh grup jadi jurinya! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -123,7 +123,7 @@ Kotak suara sementara dewan juri:
       console.error("[Sidang Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -141,7 +141,7 @@ Kotak suara sementara dewan juri:
             ? simpleQuoted(ctx)
             : msg;
       initDB(senderJid);
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -177,7 +177,7 @@ Kotak suara sementara dewan juri:
             }
           );
         }
-      };
+      }
       if (command === "batalinsidang") {
         if (!activeTrials.has(chatId)) {
           return ctx.reply("❌ Tidak ada sidang yang sedang berlangsung di grup ini.");
@@ -335,7 +335,7 @@ Pilih dakwaan melalui menu di bawah untuk membuka sidang.`;
       initDB(target);
       const crime = rawCrimeArg;
       const DURATION_SECONDS = 60;
-      const finalizeTrial = async () => {
+      async function finalizeTrial() {
         if (!activeTrials.has(chatId)) return;
         const finalData = activeTrials.get(chatId);
         activeTrials.delete(chatId);
@@ -384,7 +384,7 @@ Tuduhan dinyatakan fitnah dan terdakwa dinyatakan bebas murni.
           text: verdictText,
           mentions: [finalData.defendant, finalData.accuser, ...finalData.guiltyVotes]
         });
-      };
+      }
       const timer = setTimeout(finalizeTrial, DURATION_SECONDS * 1e3);
       activeTrials.set(chatId, {
         accuser: senderJid,

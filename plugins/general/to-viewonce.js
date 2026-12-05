@@ -1,5 +1,5 @@
-import * as Wa from "../../core/wa/index.js";
-import { decodeJid } from "../../core/serialize.js";
+import * as Wa from "../../src/client/wa/index.js";
+import { decodeJid } from "../../src/client/serialize.js";
 const { proto, generateWAMessageFromContent } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
@@ -8,7 +8,7 @@ export default {
   description: "Ubah pesan atau media apapun menjadi pesan sekali lihat (View Once).",
   category: "Tools",
   example: "Reply pesan dengan .tovo atau ketik .tovo <teks>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let targetJid = ctx.chat || ctx.id;
       if (!ctx.isGroup && targetJid?.endsWith("@lid")) {

@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 const FISH_TABLE = [
   {
     key: "fish.anchovy",
@@ -345,14 +345,16 @@ function generateFishingHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "fish",
   aliases: ["mancing", "fishing", "pancing"],
   description: "Memancing ikan di perairan sungai dan laut dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -371,7 +373,7 @@ export default {
       console.error("[FISH BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

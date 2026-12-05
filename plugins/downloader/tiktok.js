@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -73,23 +73,23 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     }
   }
 }
-const formatNumber = num => {
+function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-};
-const formatDate = timestamp => {
+}
+function formatDate(timestamp) {
   if (!timestamp) return "-";
   return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric"
   });
-};
+}
 export default {
   name: "tiktok",
   aliases: ["tt", "ttdl", "tiktokdl"],
   description: "Download video atau foto slide TikTok tanpa watermark",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {

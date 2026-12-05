@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload, formatBytes } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload, formatBytes } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/web2app/v6`;
 export default {
   name: "web2app",
@@ -10,7 +10,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "web2app <url> [--name AppName] [--pkg com.app.name] atau web2app status <build_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

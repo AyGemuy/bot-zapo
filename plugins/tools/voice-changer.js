@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
-import { upload } from "../../lib/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
+import { upload } from "../../src/media/upload.js";
 app.sessions.voicechanger = app.sessions.voicechanger || new Map();
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/voice-changer/v2`,
@@ -56,7 +56,7 @@ export default {
   limit: true,
   example:
     "voicechanger --search trump\nreply audio lalu ketik: voicechanger\nvoicechanger --info\nvoicechanger --reset",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

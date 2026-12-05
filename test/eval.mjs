@@ -5,7 +5,7 @@ const ok = (c, n) => {
   c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n));
 };
 
-const { app } = await import(new URL("../core/state.js", import.meta.url));
+const { app } = await import(new URL("../src/core/state.js", import.meta.url));
 const plug = (await import(new URL("../plugins/owner/eval.js", import.meta.url))).default;
 
 function mk(query) {

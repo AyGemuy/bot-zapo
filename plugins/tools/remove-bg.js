@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { removeBgBuffer, writeExif } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { removeBgBuffer, writeExif } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "removebg",
   aliases: ["nobg", "rmbg", "bgremove", "transparent"],
@@ -8,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply/kirim gambar dengan .removebg atau .removebg --sticker",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const mime = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
       const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();

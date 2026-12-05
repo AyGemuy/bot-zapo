@@ -1,11 +1,11 @@
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "loli",
   aliases: ["randomloli"],
   description: "Mengirim gambar loli random",
   category: "Random",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const res = await axios.get("https://api.nekolabs.web.id/random/loli", {
         responseType: "arraybuffer"

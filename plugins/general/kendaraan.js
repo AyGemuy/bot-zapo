@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const activeRaids = new Map();
 const VEHICLE_CATALOG = [
   {
@@ -122,7 +122,7 @@ export default {
     "Simulasi Otomotif & Satlantas: Koleksi kendaraan, pasang knalpot mberr, ujian SIM, dan razia polisi! (Full DB & Interactive CTA)",
   category: "Fun & RPG",
   group: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -177,7 +177,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       console.error("[Kendaraan Before Error]:", err.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -197,7 +197,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       initDB(senderJid);
       const myGarage = app.db.garages[senderJid];
       const mySim = app.db.licenses[senderJid];
-      const sendInteractive = async (body, footer, buttons, extra = {}) => {
+      async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
           mentionedJid: extra.mentions || [],
           ...(app.config?.utils?.contextInfo || {
@@ -233,7 +233,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
             }
           );
         }
-      };
+      }
       if (command === "kendaraan") {
         const activeName = myGarage.currentVehicle ? myGarage.currentVehicle.name : "Belum Ada";
         const userExp = getUserExp(senderJid);

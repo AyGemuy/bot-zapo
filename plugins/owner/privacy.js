@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const formatValue = val => {
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+function formatValue(val) {
   const map = {
     all: "Everyone (Semua Orang)",
     contacts: "My Contacts (Kontak Saya)",
@@ -14,7 +14,7 @@ const formatValue = val => {
     7776e3: "90 Days (90 Hari)"
   };
   return map[val] || val || "Unknown";
-};
+}
 export default {
   name: "privacy",
   aliases: ["privacysetting", "setprivacy", "privasi"],
@@ -22,7 +22,7 @@ export default {
     "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
   category: "Settings",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";

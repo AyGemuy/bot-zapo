@@ -1,7 +1,7 @@
 // Uji indikator proses: mode react / edit / off, emoji per status, bar & loading yang di-edit, selesai (hapus/edit/keep).
 import assert from "node:assert/strict";
-import { app } from "../core/state.js";
-import { getReactions, mapReaction, reactionKey, REACTION_DEFAULTS } from "../core/reactions.js";
+import { app } from "../src/core/state.js";
+import { getReactions, mapReaction, reactionKey, REACTION_DEFAULTS } from "../src/ui/reactions.js";
 import {
   makeBar,
   renderLoading,
@@ -9,7 +9,7 @@ import {
   finishLoading,
   loadingActive,
   BAR_STYLES
-} from "../core/loading.js";
+} from "../src/ui/loading.js";
 let n = 0;
 const ok = (v, m) => (assert.ok(v, m), n++, console.log("  ✓ " + m));
 const sleep = ms => new Promise(r => setTimeout(r, ms));

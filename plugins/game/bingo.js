@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -91,7 +91,9 @@ function generateShuffledCard() {
 }
 
 function countCompletedLines(card, calledNumbers) {
-  const isMarked = idx => calledNumbers.includes(card[idx]);
+  function isMarked(idx) {
+    return calledNumbers.includes(card[idx]);
+  }
   let lines = 0;
   for (let r = 0; r < 5; r++) {
     if ([0, 1, 2, 3, 4].every(c => isMarked(r * 5 + c))) lines++;
@@ -162,7 +164,9 @@ async function sendCTA(
   };
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generatePlayerCardHTML(player, calledNumbers = []) {
   const completedLines = countCompletedLines(player.card, calledNumbers);
@@ -888,7 +892,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".bingo | .bingo bot | .bingo @user",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -908,7 +912,7 @@ export default {
       console.error("[BINGO BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;

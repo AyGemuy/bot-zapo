@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { copyNForward, decodeJid } from "../../core/serialize.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { copyNForward, decodeJid } from "../../src/client/serialize.js";
+import db from "../../src/db/index.js";
 app.db = app.db || {};
 app.db.customMsg = app.db.customMsg || {};
 
@@ -18,7 +18,7 @@ export default {
   description: "Simpan semua jenis pesan/media dan panggil kembali secara otomatis via kata kunci",
   category: "Tools",
   example: "Reply pesan/media dengan .addmsg <kata_kunci> | .delmsg <kata_kunci> | .listmsg",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const customMsgDb = app.db?.customMsg || {};
@@ -81,7 +81,7 @@ export default {
       console.error("[CustomMsg Before Error]:", err?.message || err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const alias = (ctx.cmd || ctx.command || "custommsg").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();

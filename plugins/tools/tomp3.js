@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { toMP3 } from "../../lib/audio.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { toMP3 } from "../../src/media/audio.js";
 export default {
   name: "tomp3",
   aliases: ["toaudio", "getaudio", "mp3"],
   description: "Ubah video atau voice note (PTT) menjadi file audio MP3 murni.",
   category: "Tools",
   example: "Reply video / vn / audio dengan .tomp3",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

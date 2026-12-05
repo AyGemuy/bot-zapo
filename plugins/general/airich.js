@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "airich",
   aliases: ["richmsg", "aiui", "codeblock", "tablemsg", "latex"],
@@ -7,7 +7,7 @@ export default {
     "Membuat pesan interaktif AI Rich (Code, Table, LaTeX, Cards, Progress, Imagine) via zapo-js",
   category: "Tools",
   example: ".airich code js console.log('hello')\n.airich table\n.airich task\n.airich latex",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =

@@ -1,7 +1,7 @@
 // Uji fasad zapo-native (core/wa) terhadap fake-server: semua bentuk sendMessage + event masuk.
 import { FakeWaServer } from "@zapo-js/fake-server";
 import { createStore } from "zapo-js";
-import { makeWASocket, proto } from "../core/wa/index.js";
+import { makeWASocket, proto } from "../src/client/wa/index.js";
 import fs from "fs";
 import zlib from "zlib";
 
@@ -123,9 +123,9 @@ await check(
   }
 );
 {
-  const cu = await import("../core/custom.js"),
-    wa = await import("../core/wa/index.js");
-  const { app: st } = await import("../core/state.js");
+  const cu = await import("../src/core/custom.js"),
+    wa = await import("../src/client/wa/index.js");
+  const { app: st } = await import("../src/core/state.js");
   st.db = st.db || {};
   wa.setQuoteResolver(cu.resolveQuote);
   const orig = {
@@ -160,7 +160,7 @@ await check(
     );
   }
   // fake dokumen/gambar: thumbnail (preview) & ekstensi benar-benar sampai ke penerima
-  const ft = await import("../lib/fake-thumb.js");
+  const ft = await import("../src/media/fake-thumb.js");
   await ft.warmThumbs();
   for (const [kind, key] of [
     ["document", "documentMessage"],
@@ -185,7 +185,7 @@ await check(
     );
   }
   {
-    const lq = await import("../lib/quoted.js");
+    const lq = await import("../src/media/quoted.js");
     cu.setQuote({ mode: "normal" });
     await check(
       "quoted fake bawaan plugin (dokumen berpreview) terkirim",
@@ -351,8 +351,8 @@ await check(
   "viewOnceMessage"
 );
 {
-  const { SerializeMessage } = await import("../core/serialize.js");
-  const { app: A } = await import("../core/state.js");
+  const { SerializeMessage } = await import("../src/client/serialize.js");
+  const { app: A } = await import("../src/core/state.js");
   A.config = A.config || { name: "t", owner: [], prefix: ["."] };
   const ctx = await SerializeMessage(sock, {
     key: { remoteJid: JID, id: "BTNSRC", fromMe: false },
@@ -417,8 +417,8 @@ await check(
   );
   // pesan tombol ikut tema/font/rapikan-sintaks dashboard (dulu hanya teks & caption)
   {
-    const cu2 = await import("../core/custom.js");
-    const { setTextStyler } = await import("../core/wa/send.js");
+    const cu2 = await import("../src/core/custom.js");
+    const { setTextStyler } = await import("../src/client/wa/send.js");
     setTextStyler(cu2.textStyler);
     cu2.setActiveTheme("modern");
     const body = "–  *T E S  T E M A*\n\n┌  ◦  *A* : 1\n└  ◦  *B* : 2\n\n**tebal**";
@@ -478,7 +478,7 @@ await check(
 }
 // reaksi status: ⏳ ✅ ❌ dipetakan ke emoji pilihan owner di lapisan kirim; dimatikan → tidak terkirim
 {
-  const cu3 = await import("../core/custom.js");
+  const cu3 = await import("../src/core/custom.js");
   const tgt = await sock.sendMessage(JID, { text: "target reaksi" });
   await new Promise(r => setTimeout(r, 300));
   cu3.setReactions({ wait: "🕒" });
@@ -506,7 +506,7 @@ await check(
 }
 // merek minimal: label "diteruskan dari saluran" tidak menempel (kecuali diaktifkan owner)
 {
-  const cu4 = await import("../core/custom.js");
+  const cu4 = await import("../src/core/custom.js");
   const fw = m => m.extendedTextMessage?.contextInfo?.isForwarded;
   await check(
     "contextInfo plugin dengan isForwarded:true → tidak diteruskan (merek minimal)",
@@ -690,7 +690,7 @@ ok(
   );
 }
 {
-  const { sendCallPanel } = await import("../core/voip-ui.js");
+  const { sendCallPanel } = await import("../src/client/voip-ui.js");
   global.bot = global.bot || {};
   const waiter = alice.expectMessage({ timeoutMs: 15000 });
   waiter.catch(() => {});

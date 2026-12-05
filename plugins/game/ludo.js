@@ -1,9 +1,11 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { apiBase } from "../../core/api-base.js";
-const getApiUrl = () => `${apiBase()}/api/game/ludo`;
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { apiBase } from "../../src/render/api-base.js";
+function getApiUrl() {
+  return `${apiBase()}/api/game/ludo`;
+}
 const PLAYER_COLORS = [
   {
     name: "Merah",
@@ -53,7 +55,9 @@ async function callLudoApi(payload) {
         "Content-Type": "application/json"
       },
       timeout: 6e4,
-      validateStatus: status => status < 500
+      validateStatus(status) {
+        return status < 500;
+      }
     });
     return res.data;
   } catch (err) {
@@ -343,7 +347,7 @@ export default {
   category: "Game",
   limit: true,
   example: "ludo create 2 atau ludo bot (langsung main lawan bot)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -605,7 +609,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       console.error("[LUDO BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";

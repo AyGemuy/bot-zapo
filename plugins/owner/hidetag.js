@@ -1,12 +1,12 @@
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { getMessagePayload } from "../../src/client/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
   description: "Mention / Tag seluruh member grup (Support Teks, Foto, Video, VN, Stiker, Dokumen)",
   category: "Group",
   example: ".hidetag Pengumuman | Reply media/chat dengan .hidetag",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");

@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { decodeJid, extractNum, resolveLidToJid } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { decodeJid, extractNum, resolveLidToJid } from "../../src/client/serialize.js";
 export default {
   name: "getpp",
   aliases: ["getpic", "getavatar", "pp"],
   description: "Mengambil foto profil pengguna dari tag, reply, atau nomor (Multi-User Supported)",
   category: "Tools",
   example: ".getpp @user1 @user2\n.getpp (reply pesan)\n.getpp me",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const prefix = ctx.prefix || ".";

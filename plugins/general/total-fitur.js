@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -52,7 +52,7 @@ export default {
   category: "Info",
   example:
     "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Command Analytics`;

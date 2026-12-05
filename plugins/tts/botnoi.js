@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v62`,
@@ -148,7 +148,7 @@ export default {
   limit: true,
   example: "ttsv62 สวัสดีครับ --speaker 8 atau ttsv62 Hello world --speaker 4 --speed 1.2",
 
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Botnoi AI";
     const botFooter = `${botName} • Botnoi Voice v62`;

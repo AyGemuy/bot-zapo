@@ -1,13 +1,13 @@
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tonikawa",
   aliases: ["tonikawaframe", "tonikawamaker"],
   description: "Membuat gambar dengan frame anime Tonikawa",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";

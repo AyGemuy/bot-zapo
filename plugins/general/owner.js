@@ -1,11 +1,11 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "owner",
   aliases: ["creator", "developer", "dev"],
   description: "Menampilkan kartu kontak resmi dan tombol interaktif Owner / Developer Bot",
   category: "General",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";

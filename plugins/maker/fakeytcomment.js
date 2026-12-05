@@ -1,12 +1,12 @@
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "fakeytcomment",
   aliases: ["fakeyt", "ytcomment", "ytc"],
   description: "Membuat gambar fake komentar YouTube",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const comment = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";

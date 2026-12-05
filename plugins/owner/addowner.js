@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { makeJid, ensureUser } from "../../core/tools.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { makeJid, ensureUser } from "../../src/core/tools.js";
+import db from "../../src/db/index.js";
 export default {
   name: "addowner",
   aliases: ["tambahowner"],
   description: "Menambahkan nomor ke daftar owner",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {

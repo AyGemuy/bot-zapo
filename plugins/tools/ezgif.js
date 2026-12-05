@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
-import { convert, writeExif } from "../../lib/exif.js";
-import { upload, formatBytes } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const safeFormatBytes = bytes => {
+import { app } from "../../src/core/state.js";
+import { convert, writeExif } from "../../src/media/exif.js";
+import { upload, formatBytes } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+function safeFormatBytes(bytes) {
   if (typeof formatBytes === "function") return formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
-};
+}
 export default {
   name: "ezgif",
   aliases: ["ezconvert", "ez", "gifconvert"],
@@ -16,7 +16,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik .ezgif <format_tujuan> (contoh: .ezgif mp4)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       let targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");

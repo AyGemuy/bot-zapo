@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
 export default {
@@ -10,7 +10,7 @@ export default {
   category: "Info",
   example:
     "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";

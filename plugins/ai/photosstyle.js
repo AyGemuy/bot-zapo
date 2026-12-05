@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
 const VALID_TEMPLATES = [
   "photo-to-ghibli-anime",
@@ -80,7 +80,7 @@ export default {
   limit: true,
   example:
     "• Pilih Style: photosstyle --template gta\n• Apply Foto: Reply gambar dengan caption photosstyle --template rick-and-morty",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

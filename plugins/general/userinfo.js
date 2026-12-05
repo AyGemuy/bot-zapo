@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { makeJid } from "../../core/tools.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { makeJid } from "../../src/core/tools.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 
 function createProgressBar(current, max, length = 8) {
   const safeCurrent = Math.max(0, current);
@@ -18,7 +18,7 @@ export default {
   aliases: ["profil", "profile", "info", "me"],
   description: "Lihat informasi profil user via Interactive ID Card Maker & CTA Sheet",
   category: "General",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";

@@ -3,7 +3,7 @@ import path from "path";
 import { exec } from "child_process";
 import util from "util";
 import { createReadStream } from "fs";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = util.promisify(exec);
 export default {
   name: "backupscript",
@@ -11,7 +11,7 @@ export default {
   description: "Backup semua file script bot",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const root = process.cwd();
       const timestamp = Date.now();

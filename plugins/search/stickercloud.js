@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { stickerPack } from "../../lib/pack.js";
-import { writeExif } from "../../lib/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { stickerPack } from "../../src/media/pack.js";
+import { writeExif } from "../../src/media/exif.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
   TIMEOUT: 35e3,
@@ -72,7 +72,7 @@ export default {
     "stickercloud --slug chubbyquby\n" +
     "stickercloud spongebob --page 2\n" +
     "Reply chat dengan .stickercloud",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

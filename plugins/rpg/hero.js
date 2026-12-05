@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -288,7 +288,9 @@ function generateHeroCardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -525,7 +527,7 @@ export default {
   description: "Master Character Sheet, Total Combat Power, dan Alokasi Poin Atribut Realtime",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -544,7 +546,7 @@ export default {
       console.error("[HERO BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";

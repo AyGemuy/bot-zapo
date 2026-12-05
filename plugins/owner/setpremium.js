@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
-import { makeJid, ensureUser } from "../../core/tools.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { makeJid, ensureUser } from "../../src/core/tools.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 
 function parseDuration(durationStr = "") {
   const d = String(durationStr).toLowerCase().trim();
@@ -97,7 +97,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setprem 628xxx 30hari atau setprem -u 628xxx -d 1bulan atau setprem --del 628xxx",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");

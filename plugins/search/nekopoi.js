@@ -1,8 +1,10 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -46,7 +48,7 @@ export default {
   limit: true,
   nsfw: true,
   example: "nekopoi overflow atau nekopoi --home atau nekopoi --id <slug_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

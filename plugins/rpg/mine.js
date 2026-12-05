@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
 const ORE_TABLE = [
   {
     key: "ores.stone",
@@ -110,7 +110,7 @@ export default {
   description: "Menambang mineral dan bijih berharga di dalam gua",
   category: "RPG",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

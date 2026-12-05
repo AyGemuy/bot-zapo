@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
-import { areJidsSameUser } from "../../core/wa/index.js";
-import { decodeJid, copyNForward } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { areJidsSameUser } from "../../src/client/wa/index.js";
+import { decodeJid, copyNForward } from "../../src/client/serialize.js";
 import chalk from "chalk";
 export default {
   name: "antiviewonce",
   aliases: ["antivo", "viewonce", "antisekalilihat", "vo"],
   description: "Mendeteksi dan meneruskan kembali pesan sekali lihat (View-Once) secara otomatis",
   category: "Handler",
-  execute: async () => {},
-  before: async (msg, { sock, ctx }) => {
+  async execute() {},
+  async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;

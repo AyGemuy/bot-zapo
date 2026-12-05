@@ -1,11 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildCaklontongCanvasHtml(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
   const botName = app.config?.name || "WudysoftBot";
@@ -399,7 +401,7 @@ export default {
   category: "Game",
   limit: true,
   example: "caklontong",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -517,7 +519,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
       console.error("[CAK LONTONG BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {

@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { to8DAudio } from "../../lib/audio.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { to8DAudio } from "../../src/media/audio.js";
 export default {
   name: "8d",
   aliases: ["8daudio", "8kaudio", "audio8d", "audio8k", "apulsator"],
@@ -9,7 +9,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio / vn / video dengan .8d",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

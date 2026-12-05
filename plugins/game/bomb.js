@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const WIRE_COLORS = [
   {
     id: "merah",
@@ -35,7 +35,9 @@ const WIRE_COLORS = [
     hex: "#eceff1"
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildBombCanvasHtml(game, statusText = "ARMED", timerSeconds = 60) {
   const cutList = game?.cutWires || [];
@@ -465,7 +467,7 @@ export default {
   description: "Pasang bom rahasia dengan tema Neoxr dan visual canvas realistis",
   category: "Game",
   limit: false,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -575,7 +577,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       console.error("[BOMB BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";

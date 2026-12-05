@@ -5,10 +5,12 @@
 // Daftar nama berasal dari LEGACY_GLOBALS (core/state.js) — satu sumber kebenaran.
 import fs from "fs";
 import path from "path";
-import { LEGACY_GLOBALS } from "../core/state.js";
+import { LEGACY_GLOBALS } from "../src/core/state.js";
 
 const write = process.argv.includes("--write");
-const toExpr = p => "app." + p.join(".");
+function toExpr(p) {
+  return "app." + p.join(".");
+}
 const names = Object.keys(LEGACY_GLOBALS).sort((a, b) => b.length - a.length);
 const re = new RegExp(`\\bglobal(?:This)?\\.(${names.join("|")})\\b`, "g");
 const roots = ["core", "plugins", "lib", "server", "index.js"];
@@ -26,7 +28,7 @@ function walk(p, out = []) {
   return out;
 }
 for (const file of roots.flatMap(r => walk(r))) {
-  if (file.endsWith("core/state.js") || file.includes("core/wa/")) continue;
+  if (file.endsWith("src/core/state.js") || file.includes("core/wa")) continue;
   const src = fs.readFileSync(file, "utf-8");
   let n = 0;
   const out = src.replace(re, (_, name) => (n++, toExpr(LEGACY_GLOBALS[name])));
@@ -38,7 +40,7 @@ for (const file of roots.flatMap(r => walk(r))) {
     continue;
   }
   const hasImport = /import\s*\{[^}]*\bapp\b[^}]*\}\s*from\s*["'][^"']*state\.js["']/.test(out);
-  let rel = path.relative(path.dirname(file), "core/state.js").split(path.sep).join("/");
+  let rel = path.relative(path.dirname(file), "src/core/state.js").split(path.sep).join("/");
   if (!rel.startsWith(".")) rel = "./" + rel;
   fs.writeFileSync(file, (hasImport ? "" : `import { app } from "${rel}";\n`) + out);
 }

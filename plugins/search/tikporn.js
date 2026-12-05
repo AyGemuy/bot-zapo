@@ -1,8 +1,10 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/tik-porn`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
 async function searchTikPornWeb(query) {
   try {
     const res = await axios.get(`https://tik.porn/?s=${encodeURIComponent(query)}`, {
@@ -100,7 +102,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "tikporn jasmine atau tikporn --random atau tikporn --id 508005",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -114,7 +116,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
-      const sendVideoResult = async video => {
+      async function sendVideoResult(video) {
         const videoUrl = video.mp4_url || video.download_url;
         if (!video || !videoUrl) {
           await ctx.react("❌");
@@ -201,7 +203,7 @@ export default {
           await ctx.react("⚠️");
           return;
         }
-      };
+      }
       const videoId = flags.id || null;
       if (videoId) {
         await ctx.react("⏳");

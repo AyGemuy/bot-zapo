@@ -1,8 +1,10 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 function parseBodyFlags(rawStr) {
   const rest = {};
@@ -61,7 +63,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "nulis teks tugas panjang di sini atau reply teks tugas dengan .nulis",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const quotedText = ctx.quoted?.text || "";

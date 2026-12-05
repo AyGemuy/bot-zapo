@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import db from "../../data/db.js";
-import { runtime } from "../../core/tools.js";
+import db from "../../src/db/index.js";
+import { runtime } from "../../src/core/tools.js";
 import {
   startJadiBot,
   deleteJadiBot,
   getJadiBotsList,
   cleanJadibotSession
-} from "../../core/jadibot.js";
+} from "../../src/client/jadibot.js";
 app.jadibot.timers = app.jadibot.timers || new Map();
 
 function initDB(jid = null, name = "") {
@@ -72,7 +72,7 @@ export default {
   aliases: ["subbot", "listjadibot", "deljadibot", "stopjadibot", "infojadibot", "cleanbot"],
   description: "Manajemen Jadibot Full DB Interactive via CTA Single List",
   category: "Tools",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       initDB();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -106,7 +106,7 @@ export default {
       return false;
     }
   },
-  execute: async (sock, ctx, msg, opt = {}) => {
+  async execute(sock, ctx, msg, opt = {}) {
     initDB();
     const args = opt.args || ctx.args || [];
     const command = (opt.command || ctx.command || "jadibot").toLowerCase();
@@ -493,7 +493,7 @@ export default {
       }
       return await startJadiBot(sock, targetPrivateJid, {
         mode: "qr",
-        onQR: async (qrBuffer, attempt, max) => {
+        async onQR(qrBuffer, attempt, max) {
           await clearJadibotSession(sock, targetNum, true);
           const caption = `–  *Q R  C O D E*\n\nArahkan kamera WhatsApp ke QR Code di atas.\n\n┌  ◦  *Target* : @${targetNum}\n│  ◦  *Attempt* : ${attempt} / ${max}\n│  ◦  *Expiry* : 30 Detik (Auto-Delete)\n└  ◦  *Cancel* : Balas pesan ini dengan kata "batal"\n\nBuka WhatsApp > Perangkat Tertaut > Tautkan Perangkat.`;
           const sentMsg = await sock.sendMessage(targetPrivateJid, {
@@ -550,7 +550,7 @@ export default {
       }
       return await startJadiBot(sock, targetPrivateJid, {
         mode: "pair",
-        onPairingCode: async (pairingCode, attempt, max) => {
+        async onPairingCode(pairingCode, attempt, max) {
           await clearJadibotSession(sock, targetNum, true);
           const codeFormatted = pairingCode?.match(/.{1,4}/g)?.join("-") || pairingCode;
           const bodyText = `–  *P A I R I N G  C O D E*\n\nKode penautan perangkat berhasil dibuat.\n\n┌  ◦  *Target* : @${targetNum}\n│  ◦  *Code* : ${codeFormatted}\n│  ◦  *Attempt* : ${attempt} / ${max}\n│  ◦  *Expiry* : 2 Menit (Auto-Delete)\n└  ◦  *Cancel* : Balas pesan ini dengan kata "batal"\n\nBuka Perangkat Tertaut > Tautkan dengan nomor telepon > Masukkan kode.`;

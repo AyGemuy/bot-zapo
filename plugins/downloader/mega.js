@@ -1,12 +1,12 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "megadl",
   aliases: ["mega", "meganz", "meganzdl"],
   description: "Download file dari Mega.nz dengan detail & CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const rawArgs = ctx.args || [];
     const url =
       rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";

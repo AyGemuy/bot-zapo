@@ -5,7 +5,7 @@ const ok = (c, n) => {
   c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n));
 };
 const root = new URL("../", import.meta.url);
-const { sPR } = await import(new URL("core/spr.js", root));
+const { sPR } = await import(new URL("src/core/spr.js", root));
 
 const G = "1203@g.us";
 const T1 = "6285550001111@s.whatsapp.net",

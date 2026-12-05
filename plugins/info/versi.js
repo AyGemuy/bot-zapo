@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 
 // .versi — info zapo-js yang SEDANG DIPAKAI bot (dibaca dari node_modules) + status update dari npm.
 // .versi npm | .versi <paket> — info lengkap sesuai registry npm.
@@ -9,10 +9,13 @@ const DL = "https://api.npmjs.org/downloads/point";
 const TTL = 10 * 60 * 1000;
 const cache = new Map();
 
-const num = n => Number(n).toLocaleString("id-ID");
-const bytes = n =>
-  !n ? "-" : n > 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${(n / 1024).toFixed(1)} KB`;
-const tgl = s => {
+function num(n) {
+  return Number(n).toLocaleString("id-ID");
+}
+function bytes(n) {
+  return !n ? "-" : n > 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${(n / 1024).toFixed(1)} KB`;
+}
+function tgl(s) {
   try {
     return (
       new Date(s).toLocaleString("id-ID", {
@@ -24,16 +27,16 @@ const tgl = s => {
   } catch {
     return "-";
   }
-};
-const ago = s => {
+}
+function ago(s) {
   const d = Date.now() - new Date(s).getTime();
   if (!(d >= 0)) return "";
   const m = Math.floor(d / 6e4),
     h = Math.floor(m / 60),
     dd = Math.floor(h / 24);
   return dd > 0 ? `${dd} hari lalu` : h > 0 ? `${h} jam lalu` : `${m} menit lalu`;
-};
-const cmpVer = (a, b) => {
+}
+function cmpVer(a, b) {
   const pa = String(a)
       .split(/[.-]/)
       .map(x => parseInt(x) || 0),
@@ -43,15 +46,19 @@ const cmpVer = (a, b) => {
   for (let i = 0; i < 3; i++)
     if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
   return 0;
-};
-const repoUrl = r =>
-  String(typeof r === "string" ? r : r?.url || "")
+}
+function repoUrl(r) {
+  return String(typeof r === "string" ? r : r?.url || "")
     .replace(/^git\+/, "")
     .replace(/\.git$/, "")
     .replace(/^git:\/\//, "https://")
     .replace(/^ssh:\/\/git@/, "https://");
-const person = p =>
-  typeof p === "string" ? p.replace(/\s*<[^>]*>/g, "").replace(/\s*\([^)]*\)/g, "") : p?.name || "";
+}
+function person(p) {
+  return typeof p === "string"
+    ? p.replace(/\s*<[^>]*>/g, "").replace(/\s*\([^)]*\)/g, "")
+    : p?.name || "";
+}
 
 export function installedVersion(pkg, cwd = process.cwd()) {
   try {
@@ -192,7 +199,7 @@ export function formatInfo(d, { prefix = ".", node = process.versions.node } = {
 function dirStats(dir) {
   let size = 0,
     files = 0;
-  const walk = d => {
+  function walk(d) {
     let es;
     try {
       es = fs.readdirSync(d, { withFileTypes: true });
@@ -209,7 +216,7 @@ function dirStats(dir) {
         } catch {}
       }
     }
-  };
+  }
   walk(dir);
   return { size, files };
 }
@@ -226,7 +233,9 @@ export function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
     installedAt = fs.statSync(path.join(dir, "package.json")).mtime;
   } catch {}
   const st = dirStats(dir);
-  const ver = n => installedVersion(n, cwd);
+  function ver(n) {
+    return installedVersion(n, cwd);
+  }
   const scope = path.join(cwd, "node_modules", "@zapo-js");
   return {
     name: j.name,
@@ -307,7 +316,7 @@ export default {
     "Info zapo-js yang sedang dipakai bot (versi, lisensi, dependensi, status update); .versi npm = info lengkap npm",
   category: "Info",
   example: ".versi | .versi npm | .versi @zapo-js/voip",
-  execute: async (sock, ctx) => {
+  async execute(sock, ctx) {
     const tokens = String(ctx.query || (ctx.args || []).join(" ") || "")
       .trim()
       .toLowerCase()

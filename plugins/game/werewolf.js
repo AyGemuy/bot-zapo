@@ -1,9 +1,11 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-const renderHtmlToImage = html => renderHtml(html);
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRoles = false) {
   const botName = app.config?.name || "WudysoftBot";
@@ -356,7 +358,7 @@ export default {
     "Bermain game Werewolf PvP bersama anggota grup dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -404,7 +406,7 @@ export default {
       console.error("[WEREWOLF BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";

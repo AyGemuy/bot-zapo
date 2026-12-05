@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { areJidsSameUser } from "../../core/wa/index.js";
+import { app } from "../../src/core/state.js";
+import { areJidsSameUser } from "../../src/client/wa/index.js";
 import chalk from "chalk";
 export default {
   name: "antiimage",
   description:
     "Mendeteksi dan menghapus foto/gambar yang dikirim di dalam grup jika fitur diaktifkan",
   category: "Handler",
-  execute: async () => {},
-  before: async (msg, { sock, ctx }) => {
+  async execute() {},
+  async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;

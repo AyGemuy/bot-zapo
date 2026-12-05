@@ -1,15 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import { spawn } from "child_process";
 import { fileURLToPath } from "url";
-import db from "../../data/db.js";
-import { writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { writeExifVid } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/dadu");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/dadu");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
 const DEFAULT_THEME = "original";
 const DEFAULT_BET = 500;
@@ -223,7 +223,7 @@ export default {
   description: "Bermain dadu 3D dengan hasil stiker bergerak / video (Tampilan Neoxr)",
   category: "Game",
   example: ".dice | .dice 1000 | .dice solo 2000 | .dice --settheme <nama>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const chatId = ctx.id;
     const sender = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid;
     const senderName = ctx.pushName || "Player";

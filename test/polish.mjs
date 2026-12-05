@@ -7,15 +7,15 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), "zapo-polish-"));
 process.chdir(work);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const I = f => import(`${root}/${f}`);
-const { app } = await I("core/state.js");
-await I("core/config.js");
+const { app } = await I("src/core/state.js");
+await I("src/core/config.js");
 app.db = { custom: {} };
 let pass = 0,
   fail = 0;
 const ok = (c, n) => (c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n)));
 
 console.log("== tidyWaText ==");
-const { tidyWaText: tw } = await I("core/wa-format.js");
+const { tidyWaText: tw } = await I("src/ui/wa-format.js");
 ok(tw("**a** __b__ ~~c~~") === "*a* _b_ ~c~", "markdown → sintaks WA");
 ok(tw("# Judul\nisi") === "*Judul*\nisi", "# heading → *tebal*");
 ok(tw("[situs](https://x.id/a_b__c__)") === "situs: https://x.id/a_b__c__", "tautan markdown");
@@ -42,7 +42,7 @@ ok(
   "baris pemisah kepanjangan tetap dibatasi"
 );
 console.log("== tidyButtons ==");
-const { tidyButtons: tb } = await I("core/buttons.js");
+const { tidyButtons: tb } = await I("src/ui/buttons.js");
 const L = r => r.map(b => JSON.parse(b.buttonParamsJson));
 ok(tb(["A|.a", "B|.b", "C|.c"]).length === 3, "3 tombol dibiarkan");
 let r = tb(["A|.a", "B|.b", "C|.c", "D|.d", "E|.e"]);
@@ -76,8 +76,8 @@ try {
 ok(threw, "format salah tetap dilaporkan");
 
 console.log("== tema ==");
-const cu = await I("core/custom.js");
-const { applyTheme } = await I("core/style.js");
+const cu = await I("src/core/custom.js");
+const { applyTheme } = await I("src/ui/style.js");
 const T = Object.fromEntries(cu.listThemes().map(t => [t.id, t]));
 const src =
   "–  *M I N I N G*\n┌  ◦  *A* : 1\n├ ◦ *B* : 2\n└  ◦  *C* : 3\n• item\n───  *J U D U L*  ───";
@@ -101,7 +101,7 @@ ok(cu.textStyler("**tebal**").includes("**tebal**"), "tidy bisa dimatikan");
 cu.setStyle({ tidyText: true });
 
 console.log("== sinkron tema konsol ==");
-const { getConsoleTheme, CONSOLE_THEME_IDS } = await I("core/console-theme.js");
+const { getConsoleTheme, CONSOLE_THEME_IDS } = await I("src/ui/console-theme.js");
 ok(
   Object.keys(T)
     .filter(id => id !== "minimal")
@@ -129,7 +129,7 @@ ok(getConsoleTheme().id === "royal", "sinkron dinyalakan lagi → konsol mengiku
 cu.setActiveTheme("classic");
 
 console.log("== brand & pesan bot ==");
-const br = await I("core/brand.js");
+const br = await I("src/ui/brand.js");
 app.config.name = "Zeta";
 ok(
   br.normalizeFooter("Wudysoft • Armory") === "Zeta • Armory",
@@ -185,7 +185,7 @@ ok(
 );
 
 console.log("== fake dokumen / gambar ==");
-const ft = await I("lib/fake-thumb.js");
+const ft = await I("src/media/fake-thumb.js");
 await ft.warmThumbs();
 ok(ft.isReady(), "thumbnail bawaan semua ekstensi siap");
 const isJpg = b => Buffer.isBuffer(b) && b[0] === 0xff && b[1] === 0xd8;
@@ -199,7 +199,7 @@ ok(
     ft.mimeForExt("zip") === "application/zip",
   "mimetype per ekstensi"
 );
-const q = await I("lib/quoted.js");
+const q = await I("src/media/quoted.js");
 const kinds = new Set();
 const exts = new Set();
 for (let i = 0; i < 400; i++) {
@@ -268,7 +268,7 @@ ok(
 );
 
 console.log("== reaksi status ==");
-const rx = await I("core/reactions.js");
+const rx = await I("src/ui/reactions.js");
 ok(
   rx.mapReaction("⏳") === "⏳" && rx.mapReaction("🔥") === "🔥" && rx.mapReaction("") === "",
   "bawaan: emoji kanonik tetap, emoji lain & '' (hapus) apa adanya"
@@ -437,13 +437,13 @@ ok(
   "tak ada pesan owner/admin/grup-only hardcode (pakai ctx.msg)" +
     (hard.length ? ": " + hard.join(", ") : "")
 );
-const h = fs.readFileSync(`${root}/core/handler.js`, "utf8");
+const h = fs.readFileSync(`${root}/src/core/handler.js`, "utf8");
 const ri = h.indexOf("const replyInApp");
 ok(
   !/title:\s*title/.test(h.slice(ri, ri + 400)),
   "penolakan tidak memasang judul dobel (header + badan)"
 );
-const hsrc = fs.readFileSync(`${root}/core/handler.js`, "utf8");
+const hsrc = fs.readFileSync(`${root}/src/core/handler.js`, "utf8");
 const lv = hsrc.slice(
   hsrc.indexOf("= generateLevelUpCard({"),
   hsrc.indexOf("= generateLevelUpCard({") + 2500
@@ -454,12 +454,12 @@ ok(
 );
 ok(/sendInteractiveViewOnce\(/.test(lv), "levelup memakai tombol biasa (sendInteractiveViewOnce)");
 ok(
-  /opts\.noStyle = true/.test(fs.readFileSync(`${root}/core/menu.js`, "utf8")),
+  /opts\.noStyle = true/.test(fs.readFileSync(`${root}/src/ui/menu.js`, "utf8")),
   "menu melewati penata global (sudah menata sendiri)"
 );
 
 console.log("== structureWaText (pesan polos → kartu standar) ==");
-const { structureWaText: sw } = await I("core/wa-format.js");
+const { structureWaText: sw } = await I("src/ui/wa-format.js");
 ok(
   sw("❌ Reply pesan dulu!") ===
     "–  *E R R O R*\n\n┌ ◦ *Status* : Gagal\n└ ◦ *Info* : Reply pesan dulu!",
@@ -493,7 +493,7 @@ ok(
 );
 const once = sw("❌ Salah.\nContoh: .a b");
 ok(sw(once) === once, "idempoten");
-const cs = await I("core/custom.js");
+const cs = await I("src/core/custom.js");
 app.config.structureText = undefined;
 ok(cs.textStyler("❌ Gagal total").includes("┌"), "textStyler menerapkan struktur");
 app.config.structureText = false;
@@ -547,8 +547,8 @@ console.log("== reaksi: mode & loading (dashboard) ==");
 
 console.log("== tema pada pola plugin (judul 1 spasi, rel pohon, kode) ==");
 {
-  const { applyTheme } = await I("core/style.js");
-  const { BUILTIN_THEMES } = await I("core/custom.js");
+  const { applyTheme } = await I("src/ui/style.js");
+  const { BUILTIN_THEMES } = await I("src/core/custom.js");
   const sample =
     "– *V O I C E  A I*\n\n┌ ◦ *Model* : v6\n│ ◦ *Durasi* : 3s\n└ ◦ selesai\n\n–  *O P S I*\n├ `--image` (gambar)\n│  └ keterangan\n│\n└ `--video`\n\n```\n├ tetap\n│ ◦ x\n```\n– *Nama* : bukan judul";
   let n2 = 0;
@@ -580,7 +580,7 @@ console.log("== tema pada pola plugin (judul 1 spasi, rel pohon, kode) ==");
     n2++;
   }
   ok(n2 >= 3, `${n2} tema non-klasik diuji`);
-  const { tidyWaText } = await I("core/wa-format.js");
+  const { tidyWaText } = await I("src/ui/wa-format.js");
   ok(
     tidyWaText("– *J U D U L*\nisi").startsWith("–  *J U D U L*\n\nisi"),
     "tidy: judul 1 spasi dibakukan + diberi jarak"

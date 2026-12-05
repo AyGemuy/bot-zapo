@@ -1,11 +1,13 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const SIZE = 6;
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildOthelloCanvasHtml(game, statusText = "PLAYING") {
   const botName = app.config?.name || "WudysoftBot";
@@ -367,7 +369,7 @@ export default {
   category: "Game",
   limit: false,
   example: "othello bot (lawan AI) atau othello @user 10000 (tantang user)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       if (msg?.key?.fromMe || ctx?.isFromMe) return;
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -410,7 +412,7 @@ export default {
       console.error("[OTHELLO BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;

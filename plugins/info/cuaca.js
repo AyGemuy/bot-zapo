@@ -1,13 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
   if (!iconNum) return "https://developer.accuweather.com/sites/default/files/01-s.png";
   return `https://developer.accuweather.com/sites/default/files/${String(iconNum).padStart(2, "0")}-s.png`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function sendCTA(
   sock,
   ctx,
@@ -490,7 +492,7 @@ export default {
   aliases: ["weather", "accuweather", "infocuaca"],
   description: "Informasi cuaca realtime, hourly, daily, & indeks dengan grafis Liquid Glass Dark",
   category: "Info",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;

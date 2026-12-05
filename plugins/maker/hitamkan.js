@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi hitam pekat, monokrom gelap, realistis, detail tinggi 4k, pencahayaan dramatis";
 export default {
@@ -10,7 +10,7 @@ export default {
   description: "Mengubah warna objek/karakter pada gambar menjadi hitam pekat via AI",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";

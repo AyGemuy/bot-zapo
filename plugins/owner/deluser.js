@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { makeJid } from "../../core/tools.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { makeJid } from "../../src/core/tools.js";
+import db from "../../src/db/index.js";
 export default {
   name: "deluser",
   aliases: ["deleteuser", "hapususer"],
   description: "Hapus user dari database",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.args.length) return ctx.reply(`⚡ Format: ${ctx.prefix}deluser [nomor]`);
       const jid = makeJid(ctx.args[0]);

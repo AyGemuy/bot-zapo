@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
-import { decodeJid, extractNum } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
+import { decodeJid, extractNum } from "../../src/client/serialize.js";
 const SIMULATE_EVENTS = {
   welcome: {
     name: "Simulasi Welcome (Member Masuk)",
@@ -109,7 +109,7 @@ export default {
   admin: true,
   group: true,
   example: "simulate | simulate welcome @user | simulate leave | simulate close",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");

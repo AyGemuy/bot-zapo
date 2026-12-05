@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import db from "../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -170,7 +170,7 @@ export default {
   admin: true,
   botAdmin: true,
   example: ".kick @user 10s / .add 628123456789 1m",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -191,7 +191,7 @@ export default {
       console.error("[MEMBER BEFORE TIMER ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";

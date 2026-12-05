@@ -6,7 +6,7 @@ const ok = (c, n) => {
 };
 const root = new URL("../", import.meta.url);
 const { pill, card, clip, clipAnsi, wrapWords, wrapAnsi, strip, termWidth } = await import(
-  new URL("core/cards.js", root)
+  new URL("src/ui/cards.js", root)
 );
 
 process.env.CONSOLE_WIDTH = "46";
@@ -114,6 +114,42 @@ console.log("== wrapAnsi + log tidak dipotong ==");
     c.includes("ujung") && c.split("\n").every(l => vlen(l) <= termWidth(44, 100)),
     "kartu membungkus, bukan memotong"
   );
+}
+
+// ── layout log tab/flat + banner dari config ──
+{
+  const { line } = await import(new URL("src/ui/cards.js", root));
+  const { app } = await import(new URL("src/core/state.js", root));
+  const ui = (await import(new URL("src/ui/ui.js", root))).ui;
+  const tab = line({ time: "12:00:00", tag: "cmd", text: "halo dunia", layout: "tab" });
+  ok(
+    strip(tab).split("\t").length === 3 && strip(tab).startsWith("12:00:00\tCMD\t"),
+    "layout tab: waktu⇥TAG⇥pesan"
+  );
+  const flat = line({ time: "12:00:00", tag: "cmd", text: "x ".repeat(200), layout: "flat" });
+  const fl = strip(flat).split("\n");
+  ok(
+    fl.length > 1 && fl.every(l => l.length <= termWidth(40, 160)),
+    "layout flat: dibungkus, tak melebihi lebar"
+  );
+  ok(
+    /^12:00:00  CMD {5}  x/.test(fl[0]) && fl[1].startsWith(" ".repeat(20)),
+    "layout flat: kolom rata & baris lanjutan sejajar"
+  );
+  app.config = { ...(app.config || {}), log: { banner: { enabled: false } } };
+  ok(ui.banner() === "", "banner dimatikan lewat config.log.banner.enabled");
+  app.config.log = { banner: { enabled: true, style: "line", text: "mybot", info: false } };
+  ok(
+    strip(ui.banner()).includes("MYBOT") && !strip(ui.banner()).includes("zapo-js"),
+    "banner line: teks & info dari config"
+  );
+  const f = ui.format("info", "[ CMD ] tes");
+  app.config.log = { layout: "tab" };
+  ok(
+    strip(ui.format("info", "[ CMD ] tes")).includes("\t"),
+    "ui.format mengikuti config.log.layout"
+  );
+  void f;
 }
 
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);

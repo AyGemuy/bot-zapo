@@ -1,10 +1,12 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+import { getMessagePayload } from "../../src/client/serialize.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
 
 function formatSize(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -117,7 +119,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".cleansession all | .cleansession main | .cleansession",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const args = ctx.args || [];

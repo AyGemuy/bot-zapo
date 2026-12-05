@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 let openapiCache = null;
 let lastCacheTime = 0;
 async function getOpenApiSpec() {
@@ -54,7 +54,7 @@ export default {
   aliases: ["runapi", "wudysoft", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
   category: "Developer",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const input = (ctx.args?.join(" ") || ctx.text || "").trim();
       if (!input) {
@@ -128,7 +128,9 @@ export default {
           ...(typeof headers === "object" ? headers : {})
         },
         responseType: "arraybuffer",
-        validateStatus: () => true
+        validateStatus() {
+          return true;
+        }
       };
       if (method === "GET") {
         if (payload && typeof payload === "object") {

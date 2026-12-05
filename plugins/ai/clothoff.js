@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "clothoff",
   aliases: ["undress", "clothai", "removeclothes"],
@@ -9,7 +9,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Reply/kirim gambar dengan caption `clothoff`",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!isMedia) {

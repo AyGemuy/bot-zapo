@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid, writeExif } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { writeExifImg, writeExifVid, writeExif } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 import stickerAudioPlugin, { hasActiveSession } from "./stickeraudio.js";
 
 // Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
@@ -104,7 +104,7 @@ export default {
   category: "Tools",
   example:
     ".s https://example.com/foto.jpg --nobg atau reply media dengan .s Packname | Author atau .s --audio untuk stiker bersuara",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";

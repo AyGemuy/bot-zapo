@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   SEARCH_URL: `${app.config?.api?.wudysoft}/api/search/spotify/v3`,
   DOWNLOAD_URL: `${app.config?.api?.wudysoft}/api/download/spotify/v6`,
@@ -19,7 +19,7 @@ export default {
   aliases: ["spot", "sp", "spotidl", "spotifydl"],
   description: "Cari lagu atau unduh audio MP3 dari Spotify (Auto Link / Query)",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

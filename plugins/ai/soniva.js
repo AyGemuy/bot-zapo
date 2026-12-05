@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -15,7 +15,7 @@ export default {
   limit: true,
   example:
     "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let text = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";

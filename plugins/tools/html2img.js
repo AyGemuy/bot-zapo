@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { renderViaApi } from "../../core/render.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { renderViaApi } from "../../src/render/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "html2img",
   aliases: ["htmltoimg", "renderhtml", "htmlrender"],
@@ -9,7 +9,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "html2img <h1>Halo Dunia</h1> [--v 5] [--width 800] [--height 600]",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

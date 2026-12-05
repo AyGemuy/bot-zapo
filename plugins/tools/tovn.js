@@ -1,13 +1,13 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { sendPTT } from "../../lib/audio.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { sendPTT } from "../../src/media/audio.js";
 export default {
   name: "tovn",
   aliases: ["toptt", "voicenote", "tovoice", "ptt"],
   description: "Ubah video atau audio biasa menjadi Voice Note (PTT) WhatsApp.",
   category: "Tools",
   example: "Reply video / audio dengan .tovn",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

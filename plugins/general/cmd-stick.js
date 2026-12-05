@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import crypto from "crypto";
 import chalk from "chalk";
-import db from "../../data/db.js";
+import db from "../../src/db/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -56,7 +56,7 @@ export default {
   description: "Pasang perintah pada stiker & kirim stiker langsung dari menu list (Full DB)",
   category: "Tools",
   example: "Reply stiker dengan .addcmd .menu | .delcmd | .listcmd",
-  before: async (msg, { sock, ctx, cmd, isOwner, isROwner, isPremium }) => {
+  async before(msg, { sock, ctx, cmd, isOwner, isROwner, isPremium }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return false;
       const userTypedText = (
@@ -233,7 +233,7 @@ export default {
       return true;
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       initDB();
       const alias = (ctx.cmd || ctx.command || "stickercmd").toLowerCase();

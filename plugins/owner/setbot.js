@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -114,13 +114,13 @@ function findKey(query) {
   }
   return null;
 }
-const getState = (ctx, item) => {
+function getState(ctx, item) {
   const chatId = ctx.chat || ctx.id;
   return item.scope === "group"
     ? Boolean(app.db?.group?.[chatId]?.[item.key])
     : Boolean(app.config?.[item.key]);
-};
-const setState = (ctx, item, val) => {
+}
+function setState(ctx, item, val) {
   const chatId = ctx.chat || ctx.id;
   if (item.scope === "group") {
     app.db = app.db || {};
@@ -132,7 +132,7 @@ const setState = (ctx, item, val) => {
     if (!app.config) app.config = {};
     app.config[item.key] = val;
   }
-};
+}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -222,7 +222,7 @@ export default {
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
   category: "Owner & Group",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();

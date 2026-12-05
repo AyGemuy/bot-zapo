@@ -1,6 +1,6 @@
-import { CFC } from "../../core/cfc.js";
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { CFC } from "../../src/core/cfc.js";
+import { getMessagePayload } from "../../src/client/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function normalizeJid(input = "") {
   const clean = input.trim();
@@ -24,7 +24,7 @@ export default {
   description: "Tes kirim custom group history (CFC-CCH) ke member grup",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");

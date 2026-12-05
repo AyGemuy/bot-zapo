@@ -6,6 +6,6 @@ export default {
   aliases: ["editcmd", "onedit"],
   description: "Mendeteksi pesan yang diedit menjadi perintah bot secara otomatis",
   category: "Handler",
-  execute: async () => {},
-  before: async () => {}
+  async execute() {},
+  async before() {}
 };

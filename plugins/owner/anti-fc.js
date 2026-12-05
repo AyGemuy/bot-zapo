@@ -1,7 +1,9 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 async function getParticipatingGroups(sock) {
   const groupsMap = new Map();
   if (sock && typeof sock.groupFetchAllParticipating === "function") {
@@ -44,7 +46,7 @@ export default {
     "Mengatasi lag/pesan tertimbun di grup WhatsApp dengan penimbunan pesan dan pembersihan store",
   category: "Group",
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

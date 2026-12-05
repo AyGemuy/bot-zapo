@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
 export default {
@@ -8,7 +8,7 @@ export default {
   aliases: ["ytmp4", "ytmp3", "yt", "youtube"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";

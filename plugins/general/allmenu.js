@@ -1,4 +1,4 @@
-import { sendMenu } from "../../core/menu.js";
+import { sendMenu } from "../../src/ui/menu.js";
 
 // .allmenu → seluruh katalog · .allmenu <kategori> → daftar perintah kategori (tema/font/header sama dengan .menu)
 export default {
@@ -6,7 +6,7 @@ export default {
   aliases: ["all", "fitur", "helpall"],
   description: "Semua perintah atau satu kategori",
   category: "General",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, {

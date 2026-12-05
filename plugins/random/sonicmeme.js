@@ -1,11 +1,11 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "sonicmeme",
   aliases: ["sonic", "memesonic"],
   description: "Mengirim meme Sonic the Hedgehog acak",
   category: "Random",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const botName = app.config?.name || "Wudysoft";

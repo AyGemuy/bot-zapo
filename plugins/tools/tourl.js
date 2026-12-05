@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tourl",
   aliases: ["upload", "tolink", "phototourl", "uploadlink"],
@@ -8,7 +8,7 @@ export default {
   category: "Tools",
   example: "reply gambar/video/stiker/audio dengan .tourl",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";

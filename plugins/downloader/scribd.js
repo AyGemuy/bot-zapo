@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/download/scribd`;
 
 function formatSize(bytes) {
@@ -25,7 +25,7 @@ export default {
   limit: false,
   example:
     "scribd mtk atau scribd 904240987 atau scribd https://www.scribd.com/document/904240987/pts-mtk",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";

@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "newsletter",
   aliases: ["saluran", "channel", "ch"],
@@ -7,7 +7,7 @@ export default {
   category: "Newsletter",
   example:
     ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =
@@ -19,7 +19,7 @@ export default {
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Channel Manager v3.0";
-      const replyWithContext = async (text, options = {}) => {
+      async function replyWithContext(text, options = {}) {
         return await sock.sendMessage(
           ctx.id,
           {
@@ -34,7 +34,7 @@ export default {
             quoted: quotedMsg
           }
         );
-      };
+      }
       const args = ctx.args || [];
       const action = (args[0] || "").toLowerCase();
       const defaultJid = app.config?.utils?.newsletterJid || null;

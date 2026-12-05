@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -62,7 +62,7 @@ export default {
   limit: true,
   example:
     "• Cari: .animeku Solo Leveling\n• Detail & Episode: .animeku -u <url_anime>\n• Stream/Download: .animeku -d <url_episode>\n• Jadwal Rilis: .animeku --schedule\n• Sedang Tayang: .animeku --ongoing",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • AnimeKuIndo Engine`;

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { judge, wrongFeedback, similarity } from "../core/game-feedback.js";
-import { detectCategory, canonical, CATEGORIES } from "../core/categories.js";
-import { fitHtml } from "../core/render.js";
-import { card, pill, termWidth, strip } from "../core/cards.js";
-import { lazyRequire } from "../core/lazy.js";
-import { runWithStyle } from "../core/style.js";
-import * as c from "../core/custom.js";
+import { judge, wrongFeedback, similarity } from "../src/ui/game-feedback.js";
+import { detectCategory, canonical, CATEGORIES } from "../src/core/categories.js";
+import { fitHtml } from "../src/render/index.js";
+import { card, pill, termWidth, strip } from "../src/ui/cards.js";
+import { lazyRequire } from "../src/core/util.js";
+import { runWithStyle } from "../src/ui/style.js";
+import * as c from "../src/core/custom.js";
 let n = 0;
 const ok = (v, m) => {
   assert.ok(v, m);
@@ -107,7 +107,7 @@ ok(
 );
 c.setStyle({ font: "normal", themeOnPlugins: true, categoryThemes: {}, categoryFonts: {} });
 console.log("== tema konsol ==");
-const ct = await import("../core/console-theme.js");
+const ct = await import("../src/ui/console-theme.js");
 ok(
   ["trending", "modern", "neon", "classic", "mono"].every(i => ct.CONSOLE_THEME_IDS.includes(i)),
   "5 tema konsol"
@@ -120,7 +120,7 @@ ok(
 c.setStyle({ consoleTheme: "nope" });
 ok(c.getStyle().consoleTheme === "neon", "tema konsol invalid diabaikan");
 c.setStyle({ consoleTheme: "trending" });
-const { ui } = await import("../core/ui.js");
+const { ui } = await import("../src/ui/ui.js");
 const b = strip(ui.banner("x"));
 ok(b.includes("WUDYSOFT") || b.includes("█"), "banner sambutan");
 ok(

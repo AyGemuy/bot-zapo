@@ -7,8 +7,8 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 let pass = 0,
   fail = 0;
 const ok = (c, n) => (c ? (pass++, console.log("  ✓", n)) : (fail++, console.log("  ✗", n)));
-const { installExtras } = await import(`${root}/core/wa/extras.js`);
-const { ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS } = await import(`${root}/core/wa/events.js`);
+const { installExtras } = await import(`${root}/src/client/wa/extras.js`);
+const { ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS } = await import(`${root}/src/client/wa/events.js`);
 
 console.log("== pembungkus ==");
 const calls = [];
@@ -79,9 +79,9 @@ if (!zdir || !fs.existsSync(`${zdir}/dist/client/WaClient.d.ts`)) {
   const D = `${zdir}/dist/client`;
   const read = f => fs.readFileSync(f, "utf8");
   const wa = fs
-    .readdirSync(`${root}/core/wa`)
+    .readdirSync(`${root}/src/client/wa`)
     .filter(f => f.endsWith(".js"))
-    .map(f => read(`${root}/core/wa/${f}`))
+    .map(f => read(`${root}/src/client/wa/${f}`))
     .join("\n");
   // event
   const types = read(`${D}/types.d.ts`);

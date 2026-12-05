@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/eporner`;
 
 function parseFlags(input = "") {
@@ -43,7 +43,7 @@ export default {
   limit: true,
   nsfw: true,
   example: "eporner cosplay atau eporner --url https://www.eporner.com/video-...",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -60,7 +60,7 @@ export default {
         }
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
-      const sendVideoResult = async detail => {
+      async function sendVideoResult(detail) {
         const downloads = Array.isArray(detail.download) ? detail.download : [];
         if (!downloads.length) {
           await ctx.react("❌");
@@ -145,7 +145,7 @@ export default {
           await ctx.react("⚠️");
           return;
         }
-      };
+      }
       const targetUrl = flags.url || (cleanPrompt.startsWith("http") ? cleanPrompt : null);
       if (targetUrl) {
         await ctx.react("⏳");

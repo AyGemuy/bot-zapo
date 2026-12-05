@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/ok-xxx`;
 
 function parseFlags(input = "") {
@@ -48,7 +48,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "okxxx japanese atau okxxx --popular atau okxxx --url 776554",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -62,7 +62,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
-      const sendVideoResult = async detail => {
+      async function sendVideoResult(detail) {
         const sources = detail.media?.sources || [];
         const primarySource = sources.find(s => s.url && s.url.includes(".mp4")) || sources[0];
         const videoUrl = primarySource?.url || detail.media?.hls;
@@ -158,7 +158,7 @@ export default {
           });
         }
         await ctx.react("✅");
-      };
+      }
       const targetUrl =
         flags.url ||
         (/^\d+$/.test(cleanPrompt) || cleanPrompt.startsWith("http") ? cleanPrompt : null);

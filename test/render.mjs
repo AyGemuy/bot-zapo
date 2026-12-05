@@ -1,15 +1,15 @@
 // Uji pemilih engine render: tercepat dulu, hedge saat lambat, fallback saat gagal, cooldown.
 import assert from "node:assert/strict";
 import http from "node:http";
-import { app } from "../core/state.js";
-import { normalizeBase, apiBase } from "../core/api-base.js";
+import { app } from "../src/core/state.js";
+import { normalizeBase, apiBase } from "../src/render/api-base.js";
 import {
   renderViaApi,
   renderHtml,
   rankVersions,
   getRenderStats,
   getRedirectCache
-} from "../core/render.js";
+} from "../src/render/index.js";
 let n = 0;
 const ok = (v, m) => (assert.ok(v, m), n++, console.log("  ✓ " + m));
 

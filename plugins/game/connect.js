@@ -1,13 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const ROWS = 6;
 const COLS = 7;
 const P1_COLOR = "#ef4444";
 const P2_COLOR = "#f59e0b";
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildConnect4CanvasHtml(game, statusText = "PLAYING", winCoords = []) {
   const botName = app.config?.name || "WudysoftBot";
@@ -488,7 +490,7 @@ export default {
   category: "Game",
   limit: false,
   example: "connect4 bot (lawan AI) atau connect4 @user 10000 (tantang user)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -530,7 +532,7 @@ export default {
       console.error("[CONNECT4 BEFORE ERROR]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;

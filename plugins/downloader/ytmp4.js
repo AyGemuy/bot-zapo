@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function extractYtId(input = "") {
   const match = input.match(
@@ -41,7 +41,7 @@ export default {
   aliases: ["ytm4", "ytvideo"],
   description: "Download video dari YouTube (MP4)",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args.length) {
       return ctx.reply(`–  *Y T M P 4*
@@ -59,7 +59,7 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     let statusMsg = null;
     let mp4Path = null;
-    const upd = async text => {
+    async function upd(text) {
       if (!statusMsg) {
         statusMsg = await ctx.reply(text);
       } else {
@@ -68,7 +68,7 @@ Silakan masukkan tautan video YouTube yang valid.
           edit: statusMsg.key
         });
       }
-    };
+    }
     try {
       await upd("⏳ Sedang memproses video YouTube, mohon tunggu...");
       const result = await pollYtFile(

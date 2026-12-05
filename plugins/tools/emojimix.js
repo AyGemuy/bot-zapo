@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExifImg } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { writeExifImg } from "../../src/media/exif.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function splitEmojis(text) {
   if (typeof Intl !== "undefined" && Intl.Segmenter) {
@@ -27,7 +27,7 @@ export default {
   description: "Kombinasikan emoji menjadi stiker WhatsApp (Support Reply / Input)",
   category: "Sticker",
   example: "emojimix 😭+😂 atau reply emoji dengan .mix 😎",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const bot = app.config || {};
     const prefix = ctx.prefix || ".";
     const botName = bot.name || "WudysoftBot";

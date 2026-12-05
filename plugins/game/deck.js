@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
   SPADES: {
@@ -63,7 +63,9 @@ async function requestDeck(payload) {
         "Content-Type": "application/json"
       },
       timeout: 3e4,
-      validateStatus: status => status < 500
+      validateStatus(status) {
+        return status < 500;
+      }
     });
     return res.data;
   } catch (err) {
@@ -139,7 +141,9 @@ async function sendCTA(
   };
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function parseCard(apiCard) {
   if (!apiCard)
@@ -564,7 +568,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".deck | .deck hit | .deck stand",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -584,7 +588,7 @@ export default {
       console.error("[BLACKJACK BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;

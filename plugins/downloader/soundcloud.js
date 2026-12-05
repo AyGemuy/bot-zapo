@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 
 function formatDuration(duration) {
   if (!duration || isNaN(duration)) return "-";
@@ -31,7 +31,7 @@ export default {
   category: "Downloader",
   limit: false,
   example: "soundcloud https://soundcloud.com/artist/track-name",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";

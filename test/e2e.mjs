@@ -10,12 +10,9 @@ import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "zapo-e2e-"));
 for (const d of [
-  "core",
+  "src",
   "plugins",
-  "lib",
-  "data",
   "assets",
-  "server",
   "web",
   "package.json",
   "index.js"
@@ -267,7 +264,7 @@ if (process.env.E2E_RELOGIN) {
   console.log("[e2e] RELOGIN: memanggil POST /api/session/logout (confirm)...");
   const r = await web("/api/session/logout", { method: "POST", body: { confirm: true } });
   console.log("[e2e] RELOGIN api ->", r.status, r.json?.message);
-  const { app: appState } = await import(path.join(work, "core/state.js"));
+  const { app: appState } = await import(path.join(work, "src/core/state.js"));
   const rp = await server.waitForAuthenticatedPipeline(150000);
   await server.runPairing(
     rp,
@@ -328,7 +325,7 @@ if (process.env.E2E_JADI) {
 // ---- skenario edit & poll (hanya jika diminta) ----
 if (process.env.E2E_EXTRA) {
   const crypto = await import("crypto");
-  const { proto } = await import(path.join(work, "core/wa/index.js"));
+  const { proto } = await import(path.join(work, "src/client/wa/index.js"));
   const botPn = mainSock.user.jid;
   const nextReply = async (ms = 20000) => {
     const t = Date.now();

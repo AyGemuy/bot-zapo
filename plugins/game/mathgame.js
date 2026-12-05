@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
 const BLUE_TILES = [6, 13, 20, 25, 34, 38];
 const RED_TILES = [2, 12, 23, 26, 40, 43];
@@ -525,7 +525,9 @@ function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveTe
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function generateAndSendNextQuestion(
   sock,
   ctx,
@@ -606,7 +608,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".mathgame",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -694,7 +696,7 @@ export default {
       console.error("[MATH ADVENTURE BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {

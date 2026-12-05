@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { makeJid } from "../../core/tools.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { makeJid } from "../../src/core/tools.js";
+import db from "../../src/db/index.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -46,7 +46,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "delowner -l atau delowner 628xxx atau delowner -d 628xxx atau delowner -s 628",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");

@@ -1,4 +1,4 @@
-import { copyNForward, decodeJid } from "../../core/serialize.js";
+import { copyNForward, decodeJid } from "../../src/client/serialize.js";
 export default {
   name: "rvo",
   aliases: ["readviewonce", "readvo", "antiviewonce", "openvo", "lihatvo"],
@@ -6,7 +6,7 @@ export default {
     "Buka pesan sekali lihat (View Once) apa adanya langsung dikirim tanpa tanda diteruskan.",
   category: "Tools",
   example: "Reply pesan view once dengan .rvo",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.quoted) {
         return ctx.reply("❌ Harap reply pesan sekali lihat (View Once) yang ingin dibuka!");

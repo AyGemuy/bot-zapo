@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { renderHtml } from "../../src/render/index.js";
 
 function initClanDB() {
   if (!app.db) app.db = {};
@@ -54,14 +54,16 @@ function generateClanHTML(clan) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "clan",
   aliases: ["klan", "guildwar", "benteng"],
   description: "Mendirikan klan bersama teman dan menaikkan level kas benteng aliansi",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -125,7 +127,7 @@ export default {
       console.error("[CLAN BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       initClanDB();
       db.ensureUser(ctx.sender, ctx.pushname);

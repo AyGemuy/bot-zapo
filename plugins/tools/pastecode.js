@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/paste/v1`;
 
 function parseCli(rawInput = "") {
@@ -59,7 +59,9 @@ async function callPasteApi(bodyPayload) {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     },
     timeout: 3e4,
-    validateStatus: status => status < 500
+    validateStatus(status) {
+      return status < 500;
+    }
   });
   return response.data;
 }
@@ -70,7 +72,7 @@ export default {
   category: "Tools",
   limit: true,
   example: ".pastecode --list -p 2 | .pastecode --search query | .pastecode -t 'Judul' -b 'kode'",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

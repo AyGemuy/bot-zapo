@@ -1,12 +1,12 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "calllink",
   aliases: ["buattelpon", "callroom", "videocalllink", "voicelink"],
   description: "Buat link tautan panggilan suara / video call resmi WhatsApp",
   category: "Tools",
   example: ".calllink video atau .calllink audio",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript", options = {}) {
   const { header = "", footer = "", title = "Code Snippet", quoted = null } = options;
   if (typeof sock?.sendCodeBlockV2 === "function") {
@@ -78,7 +78,7 @@ export default {
   aliases: ["snippet", "highlight", "codesnippet", "js"],
   description: "Format dan tampilkan blok kode dengan syntax highlighting (NOVA / Meta AI)",
   category: "Developer",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";

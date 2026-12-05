@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { getMiniGames } from "../../lib/game.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { getMiniGames } from "../../src/game/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -49,7 +49,7 @@ export default {
   category: "Game",
   limit: false,
   example: "minigame atau minigame 1 atau minigame -i 5 atau minigame -r atau minigame -s flappy",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -85,7 +85,7 @@ export default {
           ...game,
           index: index + 1
         }));
-      const launchGame = async gameItem => {
+      async function launchGame(gameItem) {
         if (!gameItem || !gameItem.html) {
           await ctx.react("❌");
           return ctx.reply("❌ Data file game tidak valid atau rusak.");
@@ -111,7 +111,7 @@ export default {
               `_Fitur airich/browser interaktif tidak didukung pada bot ini._`
           );
         }
-      };
+      }
       if (flags.random) {
         const randomGame = sortedGames[Math.floor(Math.random() * sortedGames.length)];
         return await launchGame(randomGame);

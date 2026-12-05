@@ -1,14 +1,14 @@
 import fs from "fs";
 import path from "path";
 import { createReadStream } from "fs";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "backupdb",
   aliases: ["backupdatabase", "dbbackup"],
   description: "Backup database bot",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const dbPath = path.join(process.cwd(), "data/database.json");
       if (!fs.existsSync(dbPath)) return ctx.reply("❌ Database tidak ditemukan.");

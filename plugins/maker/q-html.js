@@ -1,14 +1,14 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/qhtml-html");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/qhtml-html");
 const DEFAULT_TPL = "context-menu";
 const EMOJI_CDN = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/";
 const MAX_TEXT_LEN = 250;
@@ -166,7 +166,7 @@ async function extractMediaBase64(ctx, msg) {
         target?.imageMessage ||
         target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
       if (imgMsg) {
-        const { downloadContentFromMessage } = await import("../../core/wa/index.js");
+        const { downloadContentFromMessage } = await import("../../src/client/wa/index.js");
         const stream = await downloadContentFromMessage(imgMsg, "image");
         let chunks = [];
         for await (const chunk of stream) chunks.push(chunk);
@@ -182,7 +182,9 @@ async function extractMediaBase64(ctx, msg) {
   }
   return null;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildAutoValues(flags, cleanText, ctx, mediaBase64 = null) {
   const now = new Date();
@@ -267,7 +269,7 @@ export default {
   description: "Render template HTML dengan placeholder {{...}} menjadi gambar via html2img.",
   category: "Tools",
   example: ".qhtml Halo Dunia\n.qhtml (reply gambar)\n.qhtml --settheme neon",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `qhtml_${stamp}.png`);

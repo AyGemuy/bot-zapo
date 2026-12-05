@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_TYPES = [
   "affect",
   "batslap",
@@ -20,7 +20,7 @@ export default {
   category: "Canvas",
   limit: true,
   example: "reply gambar dengan .cfilter --affect atau .cfilter --batslap --image <link>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || "").trim();

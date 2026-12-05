@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 const GROUP_FEATURES = {
   welcome: {
     name: "Welcome Message",
@@ -147,7 +147,7 @@ export default {
   admin: true,
   group: true,
   example: "setgroup | autolevelup on | welcome on | setwelcome Halo @user | leave off | detect on",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");

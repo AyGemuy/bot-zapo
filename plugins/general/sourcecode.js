@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { AIRich } from "../../core/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { AIRich } from "../../src/client/serialize.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -15,7 +15,7 @@ export default {
   aliases: ["sc", "sourcecode", "source", "repo", "github"],
   description: "Menampilkan informasi dan link source code resmi bot via AIRich",
   category: "Info",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";

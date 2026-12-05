@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { decodeJid } from "../../core/serialize.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { decodeJid } from "../../src/client/serialize.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
   TIMEOUT: 6e4,
@@ -195,7 +195,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "ssweb github.com atau ssweb https://google.com -v v26 --full",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";

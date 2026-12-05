@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { AIRich, decodeJid } from "../../core/serialize.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { AIRich, decodeJid } from "../../src/client/serialize.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -38,7 +38,7 @@ export default {
   description: "Menampilkan daftar seluruh owner & developer bot via AIRich Directory",
   category: "Info",
   example: ".owner atau .owner -s 628xxx atau .owner -c atau .owner --help",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config?.footer || `${botName} • Official Directory`;

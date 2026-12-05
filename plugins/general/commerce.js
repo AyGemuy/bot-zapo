@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "commerce",
   aliases: ["event", "schedulecall", "reqpay", "ordercard"],
@@ -7,7 +7,7 @@ export default {
   category: "Tools",
   example:
     ".event Rapat Tim | Pembahasan Update | Meet Room\n.reqpay 50000 Tagihan Sewa Bot\n.ordercard ORDER_01 75000 Nama Paket",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();

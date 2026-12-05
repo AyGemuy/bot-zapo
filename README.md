@@ -17,6 +17,29 @@
 
 ---
 
+## Struktur folder
+
+```
+index.js                 titik masuk tipis → src/app.js
+src/
+  app.js                 bootstrap: sesi, koneksi, event, dashboard
+  core/                  state, config (SATU config: domain API, log, react, menu), handler, loader, tools, custom
+  client/                klien WhatsApp: wa/ (terjemah zapo-js), serialize, msg-builder, jadibot, voip-ui
+  render/                html2img adaptif (index.js), api-base.js, templates/ (HTML brat/quote/typo/dadu)
+  media/                 audio, video, exif, sticker pack, upload, quoted, fake-thumb
+  db/                    database (SQLite/Turso)
+  game/                  minigames/ (HTML) + index.js
+  ui/                    log konsol (ui, cards, logger, tema), menu, tombol, gaya teks, reaksi, loading
+  server/                dashboard web (api, auth)
+plugins/                 perintah per kategori
+web/  test/  scripts/  docs/
+```
+
+Log diatur di `src/core/config.js` → `log`: `banner` (enabled/style/text/info; tanpa logo tertanam),
+`layout` (`table` | `tab` | `flat`), `indent`, `process` (log mulai/selesai + durasi tiap perintah).
+Fungsi bernama memakai `function` biasa (bukan arrow); arrow hanya untuk callback.
+
+
 ## ✨ Fitur utama
 
 | | |
@@ -38,7 +61,7 @@ Riwayat perubahan & detail teknis lengkap ada di **[docs/CHANGELOG.md](docs/CHAN
 npm install
 ```
 
-Isi nomor bot di `core/config.js` → `pairing.number` (format bebas, mis. `"628123456789"`), lalu:
+Isi nomor bot di `src/core/config.js` → `pairing.number` (format bebas, mis. `"628123456789"`), lalu:
 
 ```bash
 npm start
@@ -56,7 +79,7 @@ npm run migrate
 
 ```
 bot-zapo/
-├─ index.js            # entrypoint: koneksi, pairing, siklus hidup bot
+├─ src/app.js            # entrypoint: koneksi, pairing, siklus hidup bot
 ├─ core/                # state, handler perintah, lapisan zapo-js, tema, UI konsol
 │  └─ wa/               # facade bergaya Baileys di atas WaClient (zapo-js)
 ├─ lib/                 # util: media, exif/stiker, upload, quoted, dll.
@@ -101,7 +124,7 @@ Detail lengkap tiap halaman & opsi konfigurasi: lihat [docs/CHANGELOG.md](docs/C
 
 ## 🔒 Keamanan
 
-`core/config.js` menyimpan kredensial (token Turso, dll.) dan folder `session/` menyimpan kunci perangkat WhatsApp — **jangan pernah dibagikan atau diunggah publik**. Letakkan dashboard di belakang HTTPS (reverse proxy) bila diakses lewat internet.
+`src/core/config.js` menyimpan kredensial (token Turso, dll.) dan folder `session/` menyimpan kunci perangkat WhatsApp — **jangan pernah dibagikan atau diunggah publik**. Letakkan dashboard di belakang HTTPS (reverse proxy) bila diakses lewat internet.
 
 ---
 

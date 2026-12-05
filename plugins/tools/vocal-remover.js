@@ -1,15 +1,15 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { upload } from "../../src/media/upload.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/vocal-remover`;
-const formatSize = bytes => {
+function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
+}
 export default {
   name: "vocalremover",
   aliases: ["vocal", "instrumental", "karaoke", "acapella", "splitvocal", "stem"],
@@ -17,7 +17,7 @@ export default {
   category: "AI & Audio",
   limit: true,
   example: "reply audio/lagu dengan .vocalremover atau .vocalremover <link_audio>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

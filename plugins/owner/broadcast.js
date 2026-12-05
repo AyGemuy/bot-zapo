@@ -1,6 +1,8 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+import { app } from "../../src/core/state.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 async function getActiveGroups(sock) {
   const dbGroups = app.db?.group || {};
   const activeList = [];
@@ -80,13 +82,13 @@ export default {
   category: "Owner",
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
     const inAppButtons = [`📋 Menu|${prefix}menu`, `📖 Contoh|${prefix}bc gc Halo semua`];
-    const replyInApp = async (text, title = "B R O A D C A S T  M E S S A G E") => {
+    async function replyInApp(text, title = "B R O A D C A S T  M E S S A G E") {
       try {
         return await ctx.reply(text, {
           title: title,
@@ -111,7 +113,7 @@ export default {
           return null;
         }
       }
-    };
+    }
     if (!ctx.isOwner) {
       if (typeof ctx.react === "function") await ctx.react("🚫");
       return replyInApp(

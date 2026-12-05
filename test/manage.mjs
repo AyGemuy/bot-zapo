@@ -9,9 +9,9 @@ process.chdir(work);
 process.env.WEB_TOKEN = "token-manage-1234567890";
 process.env.PORT = String(30000 + Math.floor(Math.random() * 20000));
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const { app } = await import(`${root}/core/state.js`);
-const { installLogCapture } = await import(`${root}/core/logger.js`);
-const { startWebServer } = await import(`${root}/server/index.js`);
+const { app } = await import(`${root}/src/core/state.js`);
+const { installLogCapture } = await import(`${root}/src/ui/logger.js`);
+const { startWebServer } = await import(`${root}/src/server/index.js`);
 installLogCapture();
 
 const G = "120363000000000001@g.us";

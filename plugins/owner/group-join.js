@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import db from "../../data/db.js";
+import { app } from "../../src/core/state.js";
+import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
+import db from "../../src/db/index.js";
 const LINK_REGEX = /(?:https?:\/\/)?chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 export default {
   name: "join",
@@ -8,7 +8,7 @@ export default {
   description: "Memasukkan bot ke dalam grup WhatsApp melalui tautan undangan",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";

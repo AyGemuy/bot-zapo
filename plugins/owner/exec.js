@@ -1,7 +1,7 @@
 import { exec } from "child_process";
 import { promisify, format } from "util";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = promisify(exec);
 
 function getSafeQuoted(target, fallbackMsg) {
@@ -36,12 +36,12 @@ export default {
   description: "Menjalankan perintah terminal (Teks, Reply Dokumen/Script, & URL)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     let rawCommand = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const rawQuoted = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const safeQuoted = getSafeQuoted(rawQuoted, msg);
-    const safeSendMessage = async (text, customQuoted = safeQuoted) => {
+    async function safeSendMessage(text, customQuoted = safeQuoted) {
       try {
         return await sock.sendMessage(
           chatId,
@@ -57,7 +57,7 @@ export default {
           text: text
         });
       }
-    };
+    }
     try {
       const textQuery = (
         ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")

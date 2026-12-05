@@ -1,5 +1,5 @@
-import { app } from "../../core/state.js";
-import { metaQuoted, simpleQuoted } from "../../lib/quoted.js";
+import { app } from "../../src/core/state.js";
+import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "poll",
   aliases: ["polling", "vote", "quizpoll"],
@@ -7,7 +7,7 @@ export default {
   category: "Tools",
   example:
     ".poll Siapa karakter favoritmu? | Arlecchino | Furina | Nahida\n.poll quiz Ibukota Indonesia? | Jakarta | IKN | Bandung | 2",
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";
       const quotedMsg =

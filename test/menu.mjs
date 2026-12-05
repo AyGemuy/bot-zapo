@@ -3,8 +3,8 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "zapo-menu-")));
-const { app } = await import(new URL("../core/state.js", import.meta.url));
-const cu = await import(new URL("../core/custom.js", import.meta.url));
+const { app } = await import(new URL("../src/core/state.js", import.meta.url));
+const cu = await import(new URL("../src/core/custom.js", import.meta.url));
 const menu = (await import(new URL("../plugins/general/menu.js", import.meta.url))).default;
 app.config = { name: "T", owner: ["6281"], api: { wudysoft: "https://api.example" } };
 app.db = { user: {} };
@@ -93,7 +93,7 @@ o = await run();
 ok(o.cta[0].includes("╭") && /[𝐀-𝐳]/u.test(o.cta[0]), "tema+font khusus menu");
 cu.setMenu({ ...base, theme: "nope", font: "xx" });
 ok(cu.getMenu().theme === "" && cu.getMenu().font === "", "tema/font invalid → ikut global");
-const { previewMenu } = await import(new URL("../core/menu.js", import.meta.url));
+const { previewMenu } = await import(new URL("../src/ui/menu.js", import.meta.url));
 const pv = previewMenu({ ...base, header: "offer", theme: "royal", mode: "button" });
 ok(
   pv.header === "offer" && pv.text.includes("╔") && pv.buttons.length >= 2,
@@ -137,9 +137,9 @@ ok(pa.text.includes(" · ") && pa.kind === "all", "previewMenu allmenu ringkas")
 console.log("== layout lanjutan (preset contoh 1 & 2) ==");
 {
   const { MENU_PRESETS, cleanLayout } = await import(
-    new URL("../core/menu-layout.js", import.meta.url)
+    new URL("../src/ui/menu-layout.js", import.meta.url)
   );
-  const { applyButtonsToBuilder } = await import(new URL("../core/serialize.js", import.meta.url));
+  const { applyButtonsToBuilder } = await import(new URL("../src/client/serialize.js", import.meta.url));
   app.runtime.loader = {
     getCommandsByCategory: () => ({ Ai: [{}, {}, {}], Game: [{}], Tools: [{}, {}] })
   };

@@ -1,9 +1,11 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { apiBase } from "../../core/api-base.js";
-const getApiUrl = () => `${apiBase()}/api/game/chess`;
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { apiBase } from "../../src/render/api-base.js";
+function getApiUrl() {
+  return `${apiBase()}/api/game/chess`;
+}
 const MOVE_REGEX = /^([a-h][1-8])[\s\-_/>to]*([a-h][1-8])(?:\s*([qrbn]))?$/i;
 
 function initDB(jid = null, name = "") {
@@ -123,7 +125,9 @@ async function executeMove(gameId, from, to, promotion = "") {
         "Content-Type": "application/json"
       },
       timeout: 3e4,
-      validateStatus: status => status < 500
+      validateStatus(status) {
+        return status < 500;
+      }
     });
     return res.data;
   } catch (err) {
@@ -145,7 +149,9 @@ async function executeBotMove(session, lastData) {
           "Content-Type": "application/json"
         },
         timeout: 8e3,
-        validateStatus: status => status < 500
+        validateStatus(status) {
+          return status < 500;
+        }
       }
     );
     if (res.data?.boardImageUrl && !res.data.error && res.data.message !== "Invalid action") {
@@ -422,7 +428,7 @@ export default {
   category: "Game",
   limit: true,
   example: "catur (buat room), catur bot (lawan bot), atau catur e2 e4 (melangkah)",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;

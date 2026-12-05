@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
 const BOARD_TILES = [
   {
     id: 0,
@@ -526,7 +526,9 @@ async function sendCTA(
   };
   return await ctx.sendCta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function getCellGridStyle(id) {
   if (id === 20) return "grid-column: 1; grid-row: 1;";
@@ -1232,7 +1234,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".monopoli | .monopoli bot | .monopoli @user",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -1252,7 +1254,7 @@ export default {
       console.error("[MONOPOLY BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;

@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
+import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import db from "../../src/db/index.js";
+import { simpleQuoted } from "../../src/media/quoted.js";
+import { renderHtml } from "../../src/render/index.js";
+import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const GAME_TYPES = {
   gambar: {
     name: "Tebak Gambar",
@@ -36,7 +36,9 @@ const GAME_TYPES = {
     emoji: "✨"
   }
 };
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildTebakShowcaseCanvasHtml(
   gameName,
@@ -397,7 +399,7 @@ export default {
   category: "Game",
   limit: true,
   example: "tebak --gambar atau tebak --hewan atau tebak --heroml",
-  before: async (msg, { sock, ctx }) => {
+  async before(msg, { sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -515,7 +517,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       console.error("[TEBAK BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute(sock, ctx, msg) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
@@ -709,7 +711,9 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
         timeout: 3e4,
-        validateStatus: status => status < 500
+        validateStatus(status) {
+          return status < 500;
+        }
       });
       if (!data) {
         await ctx.react("❌");
