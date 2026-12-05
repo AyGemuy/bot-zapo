@@ -23,6 +23,7 @@ import {
   warmThumbUrl
 } from "../lib/fake-thumb.js";
 import db from "../data/db.js";
+import { cleanLayout, MENU_PRESETS, MENU_QUOTE_KINDS, BUTTON_TYPES } from "./menu-layout.js";
 import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "./style.js";
 import {
   CONSOLE_THEMES,
@@ -669,6 +670,7 @@ export const MENU_MODES = {
 /** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
 export const MENU_HEADERS = {
   image: "Gambar",
+  video: "Video / GIF",
   document: "Dokumen",
   location: "Lokasi",
   offer: "Offer (penawaran)",
@@ -708,16 +710,26 @@ export function cleanMenu(m = {}) {
     locAddress: str(m.locAddress, 120),
     offerText: str(m.offerText, 60) || "Promo Premium",
     offerUrl: str(m.offerUrl, 300),
-    offerCode: str(m.offerCode, 40)
+    offerCode: str(m.offerCode, 40),
+    videoUrl: str(m.videoUrl, 500), // header "video": URL mp4 (kosong = pakai URL banner)
+    gif: m.gif !== false, // putar sebagai GIF (loop tanpa suara)
+    layout: cleanLayout(m.layout) // layout lanjutan (core/menu-layout.js)
   };
 }
+export { MENU_PRESETS, MENU_QUOTE_KINDS, BUTTON_TYPES };
 export function getMenu() {
   return {
-    ...cleanMenu(store().menu || {}),
+    // dasar: app.config.menu (core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
+    ...cleanMenu({ ...(app.config?.menu || {}), ...(store().menu || {}) }),
     defaultTemplate: defaultMenuTemplate(),
     vars: MENU_VARS,
     headers: MENU_HEADERS,
-    lists: MENU_LISTS
+    lists: MENU_LISTS,
+    presets: Object.fromEntries(
+      Object.entries(MENU_PRESETS).map(([k, v]) => [k, { label: v.label, menu: v.menu }])
+    ),
+    quoteKinds: MENU_QUOTE_KINDS,
+    buttonTypes: BUTTON_TYPES
   };
 }
 export function setMenu(input = {}) {

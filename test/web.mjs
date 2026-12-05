@@ -450,7 +450,7 @@ console.log("== kustomisasi ==");
     );
   }
   ok(
-    Object.keys(cu.getMenu().headers).join() === "image,document,location,offer,a2ui,none",
+    Object.keys(cu.getMenu().headers).join() === "image,video,document,location,offer,a2ui,none",
     "daftar header menu"
   );
   await c("/api/custom/menu", { method: "POST", body: { mode: "button" } });

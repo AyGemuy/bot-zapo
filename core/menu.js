@@ -2,12 +2,13 @@ import { mimeForExt, extOfName } from "../lib/fake-thumb.js";
 // Mesin menu terpusat (dipakai plugin menu & allmenu + pratinjau dashboard).
 // Satu sumber untuk: data pengguna, teks bertema, header (gambar/dokumen/lokasi/offer/a2ui), tombol, dan pengiriman.
 import { app } from "./state.js";
+import { apiBase } from "./api-base.js";
 import * as custom from "./custom.js";
 import { styleText, FONT_IDS } from "./style.js";
 import { runtime } from "./tools.js";
 import { simpleQuoted, metaQuoted } from "../lib/quoted.js";
 
-const API = () => app.config?.api?.wudysoft || "https://api.wudysoft.com";
+const API = () => apiBase();
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
 const upper = s => String(s).toUpperCase();
 
@@ -241,6 +242,124 @@ export function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   ];
 }
 
+/* ---------- layout lanjutan (core/menu-layout.js) ---------- */
+const cap = x => String(x).charAt(0).toUpperCase() + String(x).slice(1).toLowerCase();
+/** Isi placeholder {name} {Name} {NAME} {count} {icon} (baris kategori) lalu variabel menu umum. */
+function fx(text, vars, row = null) {
+  let t = String(text ?? "");
+  if (row)
+    t = t
+      .replace(/\{NAME\}/g, upper(row.name))
+      .replace(/\{Name\}/g, cap(row.name))
+      .replace(/\{name\}/g, String(row.name).toLowerCase())
+      .replace(/\{count\}/g, String(row.count))
+      .replace(/\{icon\}/g, row.icon);
+  return custom.fill(t, vars);
+}
+const drop = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v != null));
+const section = (title, highlight, rows) => ({
+  title: title || "",
+  ...(highlight ? { highlight_label: highlight } : {}),
+  rows
+});
+/** Tombol menu utama dari layout: [tombol kosong] + daftar kategori + daftar tambahan + tombol URL/balas-cepat/salin. */
+export function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
+  const f = (t, row) => sty(fx(t, vars, row));
+  const out = [];
+  if (L.emptyButton) out.push({ name: "", params: {} });
+  const rows = shown.map(c => {
+    const row = { name: c, count: cats[c]?.length || 0, icon: cfg.categoryIcon };
+    return drop({
+      header: L.list.icons[c.toLowerCase()] || L.list.rowHeader,
+      title: f(L.list.rowTitle, row),
+      description: f(L.list.rowDesc, row),
+      id: `${prefix}allmenu ${c}`
+    });
+  });
+  out.push({
+    name: "single_select",
+    params: {
+      title: L.list.button ? f(L.list.button) : NUL,
+      sections: [section(f(L.list.section), f(L.list.highlight), rows)],
+      icon: L.list.icon
+    }
+  });
+  for (const x of L.selects) {
+    if (!x.rows.length) continue;
+    out.push({
+      name: "single_select",
+      params: {
+        title: x.title ? f(x.title) : NUL,
+        sections: [
+          section(
+            f(x.section),
+            f(x.highlight),
+            x.rows.map(r =>
+              drop({
+                header: r.header,
+                title: f(r.title),
+                description: f(r.description),
+                id: fx(r.id, vars)
+              })
+            )
+          )
+        ],
+        icon: x.icon
+      }
+    });
+  }
+  for (const b of L.buttons) {
+    const text = b.text ? f(b.text) : NUL;
+    if (b.type === "cta_url") {
+      if (!b.url) continue;
+      const u = fx(b.url, vars);
+      out.push({ name: "cta_url", params: { display_text: text, url: u, merchant_url: u } });
+    } else if (b.type === "cta_copy") {
+      if (!b.code) continue;
+      out.push({ name: "cta_copy", params: { display_text: text, copy_code: fx(b.code, vars) } });
+    } else
+      out.push({
+        name: "quick_reply",
+        params: { display_text: text, id: fx(b.id || "{prefix}menu", vars) }
+      });
+  }
+  return out;
+}
+/** Anotasi chip musik pada media header (bentuk sama dengan pesan contoh). */
+export const musicAnnotation = ({ title, author }) => [
+  {
+    polygonVertices: [],
+    embeddedContent: {
+      embeddedMusic: {
+        musicContentMediaId: "12",
+        songId: "11",
+        author,
+        title,
+        artistAttribution: author
+      }
+    },
+    embeddedAction: true
+  }
+];
+/** Kutipan produk palsu (kartu produk) untuk gaya menu "product". */
+export const productQuote = ({ title, body, url }) => ({
+  key: { participant: "0@s.whatsapp.net", remoteJid: "status@broadcast" },
+  message: {
+    productMessage: {
+      product: {
+        productImage: { mimetype: "image/jpeg", jpegThumbnail: "" },
+        productId: String(Math.floor(1e8 + Math.random() * 9e8)),
+        title,
+        description: body,
+        retailerId: title,
+        url: url || "https://wa.me",
+        productImageCount: 1
+      },
+      businessOwnerJid: "0@s.whatsapp.net"
+    }
+  }
+});
+
 /** Rangkai seluruh tampilan menu (tanpa mengirim) — dipakai pengiriman nyata dan pratinjau dashboard. */
 export function composeMenu({
   kind = "main",
@@ -280,10 +399,13 @@ export function composeMenu({
   if (k === "main" && cfg.mode === "text")
     text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length || 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
   text = sty(text);
+  const L = cfg.layout?.enabled ? cfg.layout : null;
   const buttons =
-    k === "main" || k === "cat"
-      ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
-      : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown });
+    L && k === "main" && cfg.mode !== "button"
+      ? layoutButtons({ L, cats, shown, vars, prefix, cfg, sty })
+      : k === "main" || k === "cat"
+        ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
+        : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown });
   const header = cfg.showBanner ? cfg.header : "none";
   return {
     kind: k,
@@ -298,7 +420,8 @@ export function composeMenu({
     matched,
     total,
     bot,
-    shown
+    shown,
+    layout: L
   };
 }
 
@@ -312,6 +435,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
     user.avatar = await sock.profilePictureUrl(ctx.sender, "image");
   } catch {}
   const mc = composeMenu({ kind, cat, cats, ctxLike: { user }, cfg, prefix });
+  const sty = t => resolveStyle(cfg).sty(t);
   const quoted =
     typeof metaQuoted === "function"
       ? metaQuoted(ctx)
@@ -342,9 +466,21 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
         ? `${mc.bot.name} CATALOG`
         : undefined
   });
+  const L = mc.layout;
+  const lf = t => sty(fx(t, mc.vars)); // placeholder layout (tanpa gaya font)
   const contextInfo = {
     mentionedJid: [ctx.sender],
-    ...(app.config?.utils?.contextInfo || { forwardingScore: 999, isForwarded: true })
+    ...(app.config?.utils?.contextInfo || { forwardingScore: 999, isForwarded: true }),
+    ...(L
+      ? {
+          ...(L.forward.score || L.forward.forwarded
+            ? { forwardingScore: L.forward.score, isForwarded: L.forward.forwarded }
+            : {}),
+          ...(L.forward.expiration
+            ? { expiration: L.forward.expiration, disappearingMode: { initiator: 0 } }
+            : {})
+        }
+      : {})
   };
   const ctaButtons = mc.buttons.map(b => ({
     name: b.name,
@@ -353,17 +489,64 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
   const opts = {
     contextInfo,
     quoted,
-    params: {
-      bottom_sheet: {
-        in_thread_buttons_limit: 1,
-        divider_indices: [1],
-        list_title: `${mc.bot.name} • Main Menu`,
-        button_title: cfg.listTitle
-      }
-    }
+    params: L
+      ? {}
+      : {
+          bottom_sheet: {
+            in_thread_buttons_limit: 1,
+            divider_indices: [1],
+            list_title: `${mc.bot.name} • Main Menu`,
+            button_title: cfg.listTitle
+          }
+        }
   };
+  if (L) {
+    opts.rawButtons = L.raw; // tombol apa adanya (beberapa daftar terpisah, tombol kosong, dsb.)
+    if (L.quote.kind === "none") opts.quoted = undefined;
+    else if (L.quote.kind === "product")
+      opts.quoted = productQuote({
+        title: lf(L.quote.title || "{bot}"),
+        body: lf(L.quote.body || "Menu Bot"),
+        url: fx(L.quote.url, mc.vars)
+      });
+    if (L.sheet.enabled)
+      opts.params.bottom_sheet = {
+        in_thread_buttons_limit: L.sheet.inThread,
+        divider_indices: L.sheet.dividers,
+        list_title: lf(L.sheet.listTitle || "{bot} • Main Menu"),
+        button_title: lf(L.sheet.buttonTitle || cfg.listTitle)
+      };
+    if (L.tap.enabled)
+      opts.params.tap_target_configuration = {
+        title: lf(L.tap.title),
+        description: lf(L.tap.description),
+        canonical_url: fx(L.tap.url, mc.vars),
+        domain: fx(L.tap.url, mc.vars),
+        buttonIndex: L.tap.index
+      };
+    if (L.offer.enabled || mc.header === "offer")
+      opts.params.limited_time_offer = drop({
+        text: lf(L.offer.text || cfg.offerText),
+        url: fx(L.offer.url || cfg.offerUrl, mc.vars),
+        copy_code: fx(L.offer.code || cfg.offerCode, mc.vars),
+        expiration_time: L.offer.days
+          ? Math.floor(Date.now() / 1e3) + L.offer.days * 86400
+          : undefined
+      });
+  }
   let body = mc.text,
     footer = mc.footerSmall;
+  if (L?.textIn === "footer" && mc.header !== "a2ui") {
+    body = NUL; // seluruh isi menu di footer, body kosong
+    footer = mc.text;
+  }
+  const music =
+    L && (L.music.title || L.music.author)
+      ? musicAnnotation({
+          title: lf(L.music.title || "{bot}"),
+          author: lf(L.music.author || "{bot}")
+        })
+      : null;
   switch (mc.header) {
     case "a2ui": {
       const a2ui = typeof ctx.a2ui === "function" ? ctx.a2ui() : null;
@@ -404,18 +587,24 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
       break;
     case "offer": {
       opts.image = img;
-      opts.params.limited_time_offer = {
-        text: cfg.offerText,
-        url: cfg.offerUrl || undefined,
-        copy_code: cfg.offerCode || undefined,
-        expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400
-      };
+      if (!opts.params.limited_time_offer)
+        opts.params.limited_time_offer = {
+          text: cfg.offerText,
+          url: cfg.offerUrl || undefined,
+          copy_code: cfg.offerCode || undefined,
+          expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400
+        };
       break;
     }
+    case "video":
+      opts.video = cfg.videoUrl || img;
+      opts.mediaOpts = { gifPlayback: cfg.gif, ...(music ? { annotations: music } : {}) };
+      break;
     case "none":
       break;
     default:
       opts.image = img; // image: teks panjang di body, ringkas di footer
+      if (music) opts.mediaOpts = { annotations: music };
   }
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.sendCta(body, footer, ctaButtons, opts);
@@ -448,6 +637,7 @@ export function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
   const hdr =
     {
       image: "🖼️ Gambar header",
+      video: "🎞️ Video / GIF header",
       document: `📄 ${cfg.docName}`,
       location: `📍 ${cfg.locName || mc.bot.name}`,
       offer: `🏷️ ${cfg.offerText}`,

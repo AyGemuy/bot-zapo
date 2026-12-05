@@ -2,11 +2,8 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
-const getApiUrl = () => {
-  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  return `https://${cleanApi}/api/game/ludo`;
-};
+import { apiBase } from "../../core/api-base.js";
+const getApiUrl = () => `${apiBase()}/api/game/ludo`;
 const PLAYER_COLORS = [
   {
     name: "Merah",

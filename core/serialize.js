@@ -1421,9 +1421,13 @@ export function extractMentions(message, sock = null) {
 }
 export function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
   if (!builder || !Array.isArray(buttons)) return;
-  buttons = tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
+  if (!opts.raw) buttons = tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
   for (let b of buttons) {
     if (!b) continue;
+    if (opts.raw && b.name === "") {
+      builder.addButton("", ""); // tombol berisi nama kosong (ikon bawaan WA), seperti pesan menu contoh
+      continue;
+    }
     if (typeof b === "string") b = parseButton(b); // singkatan: "Ya|.ya", "url:Web|https://…", "list:…"
     if (b.name && b.buttonParamsJson) {
       builder.addButton(b.name, b.buttonParamsJson);
@@ -3065,11 +3069,15 @@ export async function SerializeMessage(sock, msg) {
           options.document ||
           options.mediaType === "document" ||
           /document|pdf/i.test(options.mime || "");
+        // mediaOpts: opsi tambahan node media header (mis. { gifPlayback: true } video GIF, { annotations } chip musik)
         if (isDocument) btn.setDocument(mediaTarget, options.docOpts || {});
-        else if (isVideo) btn.setVideo(mediaTarget);
-        else btn.setImage(mediaTarget);
+        else if (isVideo) btn.setVideo(mediaTarget, options.mediaOpts || {});
+        else btn.setImage(mediaTarget, options.mediaOpts || {});
       }
-      applyButtonsToBuilder(btn, buttons, { sheet: Boolean(options.params?.bottom_sheet) });
+      applyButtonsToBuilder(btn, buttons, {
+        sheet: Boolean(options.params?.bottom_sheet),
+        raw: options.rawButtons === true // true: tombol dikirim apa adanya (tanpa dilipat / digabung)
+      });
       if (options.params) btn.setParams(options.params);
       const autoDetected =
         typeof parseMention === "function" ? parseMention(`${body} ${footer}`) : [];

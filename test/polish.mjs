@@ -462,17 +462,17 @@ console.log("== structureWaText (pesan polos → kartu standar) ==");
 const { structureWaText: sw } = await I("core/wa-format.js");
 ok(
   sw("❌ Reply pesan dulu!") ===
-    "– *E R R O R*\n\n┌ ◦ *Status* : Gagal\n└ ◦ *Info* : Reply pesan dulu!",
+    "–  *E R R O R*\n\n┌ ◦ *Status* : Gagal\n└ ◦ *Info* : Reply pesan dulu!",
   "status ❌ satu kalimat → kartu E R R O R"
 );
 ok(
-  sw("✅ Terkirim").startsWith("– *B E R H A S I L*") &&
+  sw("✅ Terkirim").startsWith("–  *B E R H A S I L*") &&
     sw("🚫 Hanya owner").includes("D I T O L A K"),
   "✅ / 🚫 → judul sesuai status"
 );
 ok(
   sw("Info User\nNama: Budi\nUmur: 20\nLevel: 5") ===
-    "– *I N F O  U S E R*\n\n┌ ◦ *Nama* : Budi\n│ ◦ *Umur* : 20\n└ ◦ *Level* : 5",
+    "–  *I N F O  U S E R*\n\n┌ ◦ *Nama* : Budi\n│ ◦ *Umur* : 20\n└ ◦ *Level* : 5",
   "daftar Label: nilai → kotak + judul"
 );
 ok(
@@ -542,6 +542,52 @@ console.log("== reaksi: mode & loading (dashboard) ==");
   ok(
     r2.mode === "react" && r2.loading.style === "block" && !app.db.custom.reactions,
     "reset → bawaan"
+  );
+}
+
+console.log("== tema pada pola plugin (judul 1 spasi, rel pohon, kode) ==");
+{
+  const { applyTheme } = await I("core/style.js");
+  const { BUILTIN_THEMES } = await I("core/custom.js");
+  const sample =
+    "– *V O I C E  A I*\n\n┌ ◦ *Model* : v6\n│ ◦ *Durasi* : 3s\n└ ◦ selesai\n\n–  *O P S I*\n├ `--image` (gambar)\n│  └ keterangan\n│\n└ `--video`\n\n```\n├ tetap\n│ ◦ x\n```\n– *Nama* : bukan judul";
+  let n2 = 0;
+  for (const th of Object.values(BUILTIN_THEMES)) {
+    if (th.id === "classic") {
+      ok(applyTheme(sample, th) === sample, "classic: teks tidak diubah");
+      continue;
+    }
+    const out = applyTheme(sample, th);
+    const outside = out
+      .split("```")
+      .filter((_, i) => i % 2 === 0)
+      .join("");
+    const titles = outside.split("\n").filter(l => /V O I C E|Voice Ai|O P S I|Opsi/.test(l));
+    const marks = [th.top, th.mid, th.end].filter(Boolean);
+    ok(
+      titles.length === 2 &&
+        (th.dash ? titles.every(l => l.startsWith(th.dash)) : titles.every(l => !/^\s*–/.test(l))),
+      `${th.id}: kedua judul (1 & 2 spasi) mengikuti tema`
+    );
+    ok(
+      (th.top === "┌" || !/^[ \t]*┌/m.test(outside)) &&
+        (th.mid === "│" || !/^[ \t]*│/m.test(outside)) &&
+        (th.end === "└" || !/^[ \t]*└/m.test(outside)),
+      `${th.id}: kotak & rel pohon ikut tema`
+    );
+    ok(out.includes("```\n├ tetap\n│ ◦ x\n```"), `${th.id}: blok kode tidak disentuh`);
+    ok(out.includes("– *Nama* : bukan judul"), `${th.id}: daftar bergaris-strip bukan judul`);
+    n2++;
+  }
+  ok(n2 >= 3, `${n2} tema non-klasik diuji`);
+  const { tidyWaText } = await I("core/wa-format.js");
+  ok(
+    tidyWaText("– *J U D U L*\nisi").startsWith("–  *J U D U L*\n\nisi"),
+    "tidy: judul 1 spasi dibakukan + diberi jarak"
+  );
+  ok(
+    tidyWaText("– *Nama* : budi") === "– *Nama* : budi",
+    "tidy: baris daftar dengan label tidak dijadikan judul"
   );
 }
 

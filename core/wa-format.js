@@ -148,6 +148,8 @@ export function tidyWaText(input) {
   if (typeof input !== "string" || !input) return input;
   return outsideProtected(input.replace(/\r\n?/g, "\n"), t => {
     t = t
+      // judul "– *J U D U L*" (satu spasi) → bentuk baku "–  *J U D U L*" yang dikenali tema (satu baris utuh saja)
+      .replace(/^([ \t]*)–[ \t]{1,3}(\*[^*\n]+\*)[ \t]*$/gm, "$1–  $2")
       // markdown umum yang dibawa AI / pustaka lain
       .replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, "*$1*")
       .replace(/(?<![\w_])__(?=\S)([^_\n]+?)(?<=\S)__(?![\w_])/g, "_$1_")
@@ -239,7 +241,7 @@ export function structureWaText(input) {
       const one = tail && i === body.length - 1 ? l.replace(/:$/, "") : l; // "Gagal:" + blok kode → tanpa titik dua menggantung
       rows.push(kv ? kvRow(kv[1], kv[2]) : i === 0 ? `*Info* : ${one}` : one);
     });
-    return `– *${title}*\n\n${box(rows)}${tail ? "\n\n" + tail : ""}`;
+    return `–  *${title}*\n\n${box(rows)}${tail ? "\n\n" + tail : ""}`;
   }
   // 2) daftar "Label: nilai" (≥ 2 baris), boleh diawali satu baris judul
   const ne = lines.filter(Boolean);
@@ -256,5 +258,5 @@ export function structureWaText(input) {
     const m = l.match(KV);
     return kvRow(m[1], m[2]);
   });
-  return `${titleLine ? `– *${spaced(titleLine)}*\n\n` : ""}${box(rows)}${tail ? "\n\n" + tail : ""}`;
+  return `${titleLine ? `–  *${spaced(titleLine)}*\n\n` : ""}${box(rows)}${tail ? "\n\n" + tail : ""}`;
 }

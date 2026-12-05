@@ -133,5 +133,126 @@ ok(pa.text.includes(" · ") && pa.kind === "all", "previewMenu allmenu ringkas")
   );
   ok(previewMenu({ ...base, mode: "poll" }).buttons.length >= 2, "preview mode poll");
 }
+
+console.log("== layout lanjutan (preset contoh 1 & 2) ==");
+{
+  const { MENU_PRESETS, cleanLayout } = await import(
+    new URL("../core/menu-layout.js", import.meta.url)
+  );
+  const { applyButtonsToBuilder } = await import(new URL("../core/serialize.js", import.meta.url));
+  app.runtime.loader = {
+    getCommandsByCategory: () => ({ Ai: [{}, {}, {}], Game: [{}], Tools: [{}, {}] })
+  };
+  const parse = b =>
+    b.map(x => ({ name: x.name, p: x.buttonParamsJson ? JSON.parse(x.buttonParamsJson) : null }));
+  cu.setMenu({ ...base, ...MENU_PRESETS.contoh1.menu, bannerUrl: "https://x/banner.png" });
+  o = await run();
+  const [body1, foot1, btn1, op1] = o.cta;
+  ok(body1 === "\0" && foot1.length > 50, "contoh 1: teks menu di footer, body kosong");
+  ok(
+    op1.video === "https://x/banner.png" && op1.mediaOpts.gifPlayback === true && !op1.image,
+    "header video GIF (gifPlayback)"
+  );
+  const b1 = parse(btn1);
+  ok(
+    b1[0].name === "" &&
+      b1.filter(x => x.name === "single_select").length === 2 &&
+      b1.at(-1).name === "cta_url",
+    "tombol kosong + 2 daftar terpisah + cta_url"
+  );
+  const cat = b1[1].p.sections[0];
+  ok(
+    cat.highlight_label === "MENU CATEGORIES" &&
+      cat.rows.length === 3 &&
+      cat.rows[0].id === ".allmenu Ai" &&
+      /Ai/.test(cat.rows[0].title),
+    "daftar kategori: highlight, baris & id perintah"
+  );
+  ok(b1[2].p.sections[0].rows[0].id === ".menu all", "daftar tambahan: {prefix} terisi");
+  ok(op1.rawButtons === true && !op1.params.bottom_sheet, "tombol raw & tanpa bottom_sheet");
+  ok(
+    op1.params.limited_time_offer?.copy_code === "avosky this bot" &&
+      op1.params.limited_time_offer.expiration_time > Date.now() / 1e3,
+    "offer + kedaluwarsa"
+  );
+  ok(
+    op1.quoted?.message?.productMessage?.product?.title &&
+      op1.quoted.key.remoteJid === "status@broadcast",
+    "kutipan produk palsu"
+  );
+  ok(
+    op1.contextInfo.forwardingScore === 99 &&
+      op1.contextInfo.isForwarded &&
+      op1.contextInfo.expiration === 7776000,
+    "forwardingScore / isForwarded / expiration"
+  );
+
+  cu.setMenu({ ...base, ...MENU_PRESETS.contoh2.menu, bannerUrl: "https://x/banner.png" });
+  o = await run();
+  const [body2, , btn2, op2] = o.cta;
+  const b2 = parse(btn2);
+  ok(
+    body2 === "\0" && op2.image && op2.mediaOpts.annotations[0].embeddedContent.embeddedMusic.title,
+    "contoh 2: gambar + chip musik (embeddedMusic)"
+  );
+  ok(
+    b2[0].name === "single_select" &&
+      b2[0].p.title !== "\0" &&
+      b2[0].p.sections[0].rows[0].header === "🤖",
+    "daftar: judul tombol, ikon per kategori"
+  );
+  ok(b2[0].p.sections[0].rows[0].description.includes("3"), "deskripsi baris memuat jumlah fitur");
+  ok(
+    b2.filter(x => x.name === "cta_url").length === 2 && b2.some(x => x.name === "quick_reply"),
+    "tombol URL & balas-cepat"
+  );
+  ok(
+    JSON.stringify(op2.params.bottom_sheet.divider_indices) === "[1,2,3]" &&
+      op2.params.tap_target_configuration.buttonIndex === 0,
+    "bottom_sheet divider + tap_target"
+  );
+  ok(
+    op2.params.limited_time_offer && !("expiration_time" in op2.params.limited_time_offer),
+    "offer tanpa kedaluwarsa (days=0)"
+  );
+
+  const added = [];
+  const fake = { addButton: (n, p) => added.push([n, p]), addReply() {}, addUrl() {} };
+  applyButtonsToBuilder(
+    fake,
+    [
+      { name: "", buttonParamsJson: "{}" },
+      { name: "quick_reply", buttonParamsJson: '{"display_text":"a","id":"b"}' }
+    ],
+    { raw: true }
+  );
+  ok(
+    added[0][0] === "" && added[1][0] === "quick_reply",
+    "raw: tombol nama-kosong & urutan dipertahankan"
+  );
+
+  const bad = cleanLayout({
+    enabled: true,
+    selects: Array(9).fill({ rows: Array(99).fill({ title: "x" }) }),
+    buttons: [{ type: "evil" }],
+    sheet: { dividers: ["a", 2, 3.5] }
+  });
+  ok(
+    bad.selects.length === 4 &&
+      bad.selects[0].rows.length === 50 &&
+      bad.buttons[0].type === "quick_reply" &&
+      bad.sheet.dividers.join() === "2",
+    "pembersih layout membatasi jumlah & tipe"
+  );
+  cu.setMenu({ ...base });
+  o = await run();
+  ok(
+    o.cta[3].params.bottom_sheet && !o.cta[3].rawButtons && o.cta[0].length > 5,
+    "tanpa layout: perilaku lama utuh"
+  );
+  const pv2 = previewMenu({ ...base, ...MENU_PRESETS.contoh1.menu });
+  ok(pv2.header === "video" && pv2.headerLabel.includes("Video"), "previewMenu: header video");
+}
+
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

@@ -2,11 +2,8 @@ import { app } from "../../core/state.js";
 import axios from "axios";
 import db from "../../data/db.js";
 import { simpleQuoted } from "../../lib/quoted.js";
-const getApiUrl = () => {
-  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  return `https://${cleanApi}/api/game/chess`;
-};
+import { apiBase } from "../../core/api-base.js";
+const getApiUrl = () => `${apiBase()}/api/game/chess`;
 const MOVE_REGEX = /^([a-h][1-8])[\s\-_/>to]*([a-h][1-8])(?:\s*([qrbn]))?$/i;
 
 function initDB(jid = null, name = "") {

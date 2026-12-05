@@ -102,6 +102,31 @@ function renderTitle(sp, t, th) {
  *   kotak  "┌ │ ├ └  ◦  isi"  (spasi bebas)         bullet  "• isi"
  * Pola yang sama dipakai 340+ plugin, jadi satu fungsi ini menata semuanya.
  */
+// Judul plugin: "–  *J U D U L*" (dua spasi, bebas teks setelahnya) ATAU "– *J U D U L*" (satu spasi) bila berdiri sendiri satu baris.
+const TITLE_RE = /^([ \t]*)–(?:[ \t]{2}\*([^*\n]+)\*|[ \t]\*([^*\n]+)\*(?=[ \t]*$))/gm;
+const RAIL_BOX = /[│┃║┊▌┆╎]/;
+function themeSegment(text, th, mark, bul) {
+  return (
+    text
+      .replace(TITLE_RE, (_, sp, t2, t1) => renderTitle(sp, t2 ?? t1, th))
+      .replace(/^(\s*)[─━═]{2,}\s+\*([^*\n]+)\*\s+[─━═]{2,}[ \t]*$/gm, (_, sp, t) =>
+        renderTitle(sp, t, th)
+      )
+      .replace(
+        /^(\s*)([┌│└├])[ \t]+◦[ \t]+/gm,
+        (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`
+      )
+      .replace(/^([ \t]*)([┌│└├])[ \t]+◦[ \t]*$/gm, (_, sp, c) => `${sp}${mark[c] || ""}`) // baris penutup kosong "└ ◦"
+      // rel / cabang pohon tanpa ◦ ("│", "├ `--opsi`", "│  └ keterangan"): hanya karakter rel di awal baris yang mengikuti tema
+      .replace(/^([ \t]*)([┌│└├])[ \t]*$/gm, (_, sp, c) =>
+        RAIL_BOX.test(mark[c]) ? `${sp}${mark[c]}` : ""
+      )
+      .replace(/^([ \t]*)([┌│└├])(?=[ \t]+[^\s◦])/gm, (_, sp, c) =>
+        mark[c] ? `${sp}${mark[c]}` : sp
+      )
+      .replace(/^(\s*)•[ \t]+(?=\S)/gm, (_, sp) => `${sp}${th.bullet ? th.bullet + "  " : "• "}`)
+  );
+}
 export function applyTheme(text, th) {
   if (!th || th.id === "classic" || !text) return text;
   const mark = {
@@ -111,16 +136,11 @@ export function applyTheme(text, th) {
     "├": th.branch ?? BRANCH[th.mid] ?? th.mid
   };
   const bul = th.bullet ? `${th.bullet}  ` : "";
+  // blok kode ``` ``` tidak disentuh (pohon direktori, JSON, dll.)
   return String(text)
-    .replace(/^(\s*)–  \*([^*\n]+)\*/gm, (_, sp, t) => renderTitle(sp, t, th))
-    .replace(/^(\s*)[─━═]{2,}\s+\*([^*\n]+)\*\s+[─━═]{2,}[ \t]*$/gm, (_, sp, t) =>
-      renderTitle(sp, t, th)
-    )
-    .replace(
-      /^(\s*)([┌│└├])[ \t]+◦[ \t]+/gm,
-      (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`
-    )
-    .replace(/^(\s*)•[ \t]+(?=\S)/gm, (_, sp) => `${sp}${th.bullet ? th.bullet + "  " : "• "}`);
+    .split(/(```[\s\S]*?```)/g)
+    .map((seg, i) => (i % 2 ? seg : themeSegment(seg, th, mark, bul)))
+    .join("");
 }
 export function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
   if (typeof text !== "string" || !text) return text;

@@ -152,7 +152,7 @@ for (const [p, name, check] of [
     "/appearance",
     "Tampilan",
     d =>
-      d.querySelectorAll("#mHeader button").length === 6 &&
+      d.querySelectorAll("#mHeader button").length === 7 &&
       d.querySelectorAll(".fontopt").length >= 10 &&
       d.querySelector("#mPrev")?.textContent.length > 40
   ],

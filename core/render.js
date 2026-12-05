@@ -3,6 +3,7 @@
 import axios from "axios";
 import https from "node:https";
 import { app } from "./state.js";
+import { apiBase } from "./api-base.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
 // v5 sebagai tebakan awal tercepat; sisanya v1..v26 hanya dipakai sebagai fallback/hasil pengukuran.
@@ -83,10 +84,38 @@ export const getRenderStats = () =>
     ])
   );
 
-const apiBase = () => {
-  const raw = String(app.config?.api?.wudysoft || "").replace(/\/+$/, "");
-  return (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`) + "/api/tools/html2img/";
-};
+const html2imgBase = () => apiBase() + "/api/tools/html2img/";
+
+// Endpoint bisa membalas redirect (301/302/307/308 — mis. normalisasi trailing-slash Next.js/Netlify atau pindah domain).
+// Diikuti manual: metode + body POST dipertahankan, dan tujuan akhir DIINGAT agar permintaan berikutnya langsung ke sana
+// (tanpa lompatan redirect tiap render). Tujuan yang gagal dilupakan lagi supaya tidak mengunci alamat basi.
+const learned = new Map(); // url awal → { to, at }
+const LEARN_TTL = 6e5;
+async function postFollow(url, payload, opt, maxHops = 5) {
+  const L = learned.get(url);
+  let cur = L && Date.now() - L.at < LEARN_TTL ? L.to : url;
+  try {
+    for (let hop = 0; hop <= maxHops; hop++) {
+      const res = await axios.post(cur, payload, {
+        ...opt,
+        maxRedirects: 0,
+        validateStatus: s => s >= 200 && s < 400
+      });
+      if (res.status < 300) return res;
+      const loc = res.headers?.location;
+      if (!loc) throw new Error(`redirect ${res.status} tanpa header Location`);
+      cur = new URL(loc, cur).href; // Location boleh relatif
+      learned.set(url, { to: cur, at: Date.now() });
+    }
+    throw new Error(`terlalu banyak redirect (→ ${cur})`);
+  } catch (e) {
+    if (L) learned.delete(url);
+    if (e?.response?.status >= 300 && e.response.status < 400)
+      e.message = `redirect ${e.response.status} → ${e.response.headers?.location || "?"}`;
+    throw e;
+  }
+}
+export const getRedirectCache = () => Object.fromEntries([...learned].map(([k, v]) => [k, v.to]));
 
 const pickUrl = d =>
   d?.url ||
@@ -109,9 +138,9 @@ const errText = e =>
  */
 export function renderViaApi(
   payload,
-  { first = null, timeout = 15e3, deadline = 4e4, maxParallel = 2 } = {}
+  { first = null, timeout = 15e3, deadline = 4e4, maxParallel = 3 } = {}
 ) {
-  const base = apiBase();
+  const base = html2imgBase();
   const order = rankVersions(first);
   const t0 = Date.now();
   const inflight = new Map(); // ver -> { ctl, t }
@@ -148,13 +177,12 @@ export function renderViaApi(
       const ctl = new AbortController();
       const t = Date.now();
       inflight.set(ver, { ctl, t });
-      axios
-        .post(base + "v" + ver.slice(1), payload, {
-          headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
-          timeout: Math.min(timeout, remaining),
-          httpsAgent: agent,
-          signal: ctl.signal
-        })
+      postFollow(base + "v" + ver.slice(1), payload, {
+        headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+        timeout: Math.min(timeout, remaining),
+        httpsAgent: agent,
+        signal: ctl.signal
+      })
         .then(res => {
           const url = pickUrl(res.data);
           if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url))

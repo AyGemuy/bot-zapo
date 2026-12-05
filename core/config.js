@@ -1,5 +1,11 @@
 import { app } from "./state.js";
 import { MSG_DEFAULTS } from "./brand.js";
+import { normalizeBase } from "./api-base.js";
+
+// ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
+//   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.
+const API_DOMAIN = "wudysoft.my.id";
+
 app.config = {
   name: "wudysoft",
   version: "2.0.0",
@@ -14,7 +20,7 @@ app.config = {
     url: "https://wa.me/6282195322106"
   },
   api: {
-    wudysoft: "https://api-wudysoft.netlify.app"
+    wudysoft: normalizeBase(process.env.WUDYSOFT_API || API_DOMAIN)
   },
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
@@ -45,6 +51,11 @@ app.config = {
     number: "",
     mode: "code"
   },
+  // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
+  // Di sini boleh diisi dasarnya, termasuk "layout" lanjutan (video/GIF, chip musik, teks di footer, banyak daftar & tombol URL,
+  // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.
+  //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
+  menu: {},
   // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
   //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal

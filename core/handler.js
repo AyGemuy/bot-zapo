@@ -5,6 +5,7 @@ import { card, paint, badge, CARD_MARK } from "./cards.js";
 import { runWithStyle } from "./style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
+import { apiBase } from "./api-base.js";
 import chalk from "chalk";
 import { jidNormalizedUser, areJidsSameUser, getAggregateVotesInPollMessage } from "./wa/index.js";
 import { getExpNeeded } from "./tools.js";
@@ -386,7 +387,7 @@ function generateLevelUpCard({
   model
 }) {
   try {
-    const baseApi = (app.config?.api?.wudysoft || "https://api.wudysoft.com").replace(/\/+$/, "");
+    const baseApi = apiBase();
     const now = new Date();
     const estDate = `EST. ${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
     const selectedModel = model ?? Math.floor(Math.random() * 5) + 1;

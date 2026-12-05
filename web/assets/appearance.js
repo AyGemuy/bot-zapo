@@ -108,6 +108,7 @@ function menuCard() {
             `<button data-v="${k}" class="${m.header === k ? "on" : ""}">${esc(v)}</button>`
         )
         .join("")}</div></div>
+      <div class="row">${fld("m_videoUrl", "URL VIDEO / GIF (header video, kosong = banner)", m.videoUrl, "https://…/menu.mp4")}<label class="setrow" style="flex:none"><span>Putar sebagai GIF</span><span class="sw"><input type="checkbox" id="m_gif" ${m.gif ? "checked" : ""}><span></span></span></label></div>
       <div class="row">${fld("m_docName", "NAMA DOKUMEN (header dokumen)", m.docName)}${fld("m_locName", "NAMA LOKASI (header lokasi)", m.locName)}</div>
       <div class="row">${fld("m_offerText", "TEKS OFFER", m.offerText)}${fld("m_offerCode", "KODE SALIN OFFER", m.offerCode)}${fld("m_offerUrl", "URL OFFER", m.offerUrl, "https://…")}</div>
       <div class="row"><label class="field"><span>TEMA MENU</span><select id="m_theme"><option value="">Ikut tema aktif</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${m.theme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
@@ -125,6 +126,17 @@ function menuCard() {
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
       <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
       <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
+      <details class="stack" id="m_adv" style="gap:8px" ${m.layout.enabled ? "open" : ""}><summary class="mut small" style="cursor:pointer">LAYOUT LANJUTAN — meniru menu “kaya” (video/musik, teks di footer, banyak daftar & tombol URL, offer, tap-target, kutipan produk)</summary>
+        <label class="setrow"><span>Aktifkan layout lanjutan</span><span class="sw"><input type="checkbox" id="m_layoutOn" ${m.layout.enabled ? "checked" : ""}><span></span></span></label>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><label class="field" style="min-width:220px"><span>PRESET (isi otomatis, lalu Simpan)</span><select id="m_preset"><option value="">— pilih preset —</option>${Object.entries(
+          m.presets
+        )
+          .map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`)
+          .join(
+            ""
+          )}</select></label><button class="btn" id="m_presetApply">Terapkan preset</button></div>
+        <label class="field"><span>LAYOUT (JSON) — textIn · music · quote · forward · offer · sheet · tap · list · selects · buttons · raw</span><textarea id="m_layout" rows="16" spellcheck="false">${esc(JSON.stringify(m.layout, null, 2))}</textarea></label>
+        <div class="mut small">Placeholder: {bot} {user} {name} {prefix} {greeting} {categories} {commands} {limit} {level} {status}; baris kategori: {icon} {name} {Name} {NAME} {count}. Bisa juga diisi di <code>config.menu</code>.</div></details>
       <label class="field"><span>TEMPLATE TEKS MENU (kosong = bawaan tema)</span><textarea id="m_tpl" rows="12" spellcheck="false" placeholder="Kosongkan untuk memakai template bawaan">${esc(m.template)}</textarea></label>
       <div class="tabs" id="m_vars">${D.placeholders.menu.map(v => `<button class="chip" data-v="{${v}}">{${v}}</button>`).join("")}</div>
       <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="saveMenu">Simpan menu</button><button class="btn" id="tplDefault">Isi template bawaan</button><button class="btn" id="tplClear">Kosongkan template</button></div>
@@ -186,8 +198,22 @@ const readMenu = () => ({
   theme: $("#m_theme").value,
   font: $("#m_font").value,
   listStyle: $("#mList .on")?.dataset.v,
-  showBadges: $("#m_badges").checked
+  showBadges: $("#m_badges").checked,
+  videoUrl: $("#m_videoUrl").value,
+  gif: $("#m_gif").checked,
+  layout: readLayout()
 });
+function readLayout() {
+  let l = {};
+  try {
+    l = JSON.parse($("#m_layout").value || "{}");
+    $("#m_layout").style.outline = "";
+  } catch {
+    $("#m_layout").style.outline = "2px solid #e5484d"; // JSON salah: tandai, pakai layout tersimpan
+    return D.menu.layout;
+  }
+  return { ...l, enabled: $("#m_layoutOn").checked };
+}
 let pvTimer = 0,
   pvSeq = 0;
 function previewMenu() {
@@ -332,6 +358,18 @@ function bind() {
         previewMenu();
       })
   );
+  $("#m_presetApply").onclick = () => {
+    const p = D.menu.presets[$("#m_preset").value];
+    if (!p) return toast?.("Pilih preset dulu");
+    const pm = p.menu;
+    $$("#mMode button").forEach(x => x.classList.toggle("on", x.dataset.v === (pm.mode || "list")));
+    $$("#mHeader button").forEach(x => x.classList.toggle("on", x.dataset.v === pm.header));
+    $("#m_gif").checked = pm.gif !== false;
+    $("#m_layoutOn").checked = true;
+    $("#m_layout").value = JSON.stringify(pm.layout, null, 2);
+    previewMenu();
+  };
+  $("#m_layoutOn").addEventListener("change", previewMenu);
   $("#tplDefault").onclick = () => {
     $("#m_tpl").value = D.menu.defaultTemplate;
     previewMenu();
