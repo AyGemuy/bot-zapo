@@ -410,7 +410,7 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function cleanExpiredSessions(sender = null) {
+function cleanOldSess(sender = null) {
   if (!app.db?.forge) return;
   const now = Date.now();
   for (const [id, s] of Object.entries(app.db.forge)) {
@@ -458,8 +458,8 @@ async function sendForgeCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
@@ -469,7 +469,7 @@ async function sendForgeCTA(
 }
 async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions(sender);
+  cleanOldSess(sender);
   const session = app.db.forge[sender];
   if (!session) return;
   const parts = rawText.split(/\s+/);
@@ -631,7 +631,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
 }
 export default {
   name: "forge",
-  aliases: ["tempa", "blacksmith", "refine"],
+  aliases: ["tempa", "refine"],
   description:
     "Menempa senjata dan baju zirah ke +1 hingga +10 dengan Dynamic Realistic HTML Canvas",
   category: "RPG",
@@ -661,7 +661,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      cleanExpiredSessions(sender);
+      cleanOldSess(sender);
       const user = app.db.user[sender];
       user.refine = user.refine || {};
       user.equipped = user.equipped || {

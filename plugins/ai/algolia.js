@@ -189,8 +189,8 @@ export default {
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -333,8 +333,8 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });

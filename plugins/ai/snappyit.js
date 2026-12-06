@@ -110,7 +110,7 @@ export default {
       if (resObj.history_id) bodyText += `🆔 *History ID:* \`${resObj.history_id}\`\n`;
       bodyText +=
         `🪙 *Credits Sisa:* \`${creditsLeft}\`\n\n` +
-        `_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun Anda._`;
+        `_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun kamu._`;
       const footerText = `${botName} • SnappyIt AI`;
       const buttons = [];
       if (returnedToken) {
@@ -128,8 +128,8 @@ export default {
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footerText, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footerText, buttons, {
           title: `乂 SNAPPYIT AI 乂`,
           subtitle: `Vibe: ${undressVibe} • Credits: ${creditsLeft}`,
           media: resultUrls[0],

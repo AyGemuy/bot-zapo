@@ -201,8 +201,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `${app.config?.name || "BookWitch"} • AI Assistant`,
           buttons,
@@ -336,8 +336,8 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           image: uploadedMediaUrl || undefined,
           quoted: quotedMsg
         });

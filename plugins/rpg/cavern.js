@@ -319,7 +319,7 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function cleanExpiredSessions(sender = null) {
+function cleanOldSess(sender = null) {
   if (!app.db?.cavern) return;
   const now = Date.now();
   for (const [id, s] of Object.entries(app.db.cavern)) {
@@ -404,8 +404,8 @@ async function sendCavernCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
@@ -415,7 +415,7 @@ async function sendCavernCTA(
 }
 async function handleCavernAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions(sender);
+  cleanOldSess(sender);
   const session = app.db.cavern[sender];
   if (!session || session.state !== "DIGGING") return;
   const parts = rawText.split(/\s+/);
@@ -624,7 +624,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      cleanExpiredSessions(sender);
+      cleanOldSess(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 20) {
         return ctx.reply(

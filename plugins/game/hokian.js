@@ -53,7 +53,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function generateMysteryBoxes(totalBoxes = 16) {
+function genMystBoxes(totalBoxes = 16) {
   const boxes = [
     {
       type: "BOMB",
@@ -589,9 +589,9 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
     } catch (e) {}
   }
   try {
@@ -652,7 +652,7 @@ async function sendCTA(
     );
   }
 }
-async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
+async function renderSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const html = generateBoardHTML(session, extraNote);
   const { buffer: imgBuffer } = await renderHtmlToImage(html);
@@ -711,7 +711,7 @@ async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = ""
   });
 }
 
-function getNextActiveTurnIndex(players, currentIndex) {
+function getNextActTurnIndex(players, currentIndex) {
   const total = players.length;
   for (let i = 1; i <= total; i++) {
     const nextIdx = (currentIndex + i) % total;
@@ -809,7 +809,7 @@ export default {
           );
         }
         const totalBoxes = 16;
-        const boxes = generateMysteryBoxes(totalBoxes);
+        const boxes = genMystBoxes(totalBoxes);
         app.db.hokian[chatId] = {
           sessionId: Date.now(),
           state: "PLAYING",
@@ -830,7 +830,7 @@ export default {
           expireTime: Date.now() + 6e5
         };
         saveDB();
-        return await renderAndSendHokiBoard(
+        return await renderSendHokiBoard(
           sock,
           ctx,
           chatId,
@@ -905,12 +905,12 @@ export default {
           );
         }
         const totalBoxes = 16;
-        activeSession.boxes = generateMysteryBoxes(totalBoxes);
+        activeSession.boxes = genMystBoxes(totalBoxes);
         activeSession.state = "PLAYING";
         activeSession.turnIndex = 0;
         activeSession.expireTime = Date.now() + 6e5;
         saveDB();
-        return await renderAndSendHokiBoard(
+        return await renderSendHokiBoard(
           sock,
           ctx,
           chatId,
@@ -1164,11 +1164,11 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
     });
   }
   if (!givesExtraTurn || currentPlayer.status !== "PLAYING") {
-    const nextIdx = getNextActiveTurnIndex(session.players, session.turnIndex);
+    const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
     session.turnIndex = nextIdx;
   }
   saveDB();
-  await renderAndSendHokiBoard(sock, ctx, chatId, session, actionNote);
+  await renderSendHokiBoard(sock, ctx, chatId, session, actionNote);
 }
 async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
   const player = session.players.find(p => p.id === sender);
@@ -1216,8 +1216,8 @@ async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
       mentions: session.players.map(p => p.id)
     });
   }
-  const nextIdx = getNextActiveTurnIndex(session.players, session.turnIndex);
+  const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
   session.turnIndex = nextIdx;
   saveDB();
-  await renderAndSendHokiBoard(sock, ctx, chatId, session, claimNote);
+  await renderSendHokiBoard(sock, ctx, chatId, session, claimNote);
 }

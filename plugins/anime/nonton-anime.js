@@ -184,8 +184,8 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap.
 └  ◦  *Link Download* : ${downloadRows.length} Mirror
 
 Klik *Putar Video Player* untuk menonton streaming atau pilih link download melalui menu di bawah.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -280,8 +280,8 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
         const posterImage = anime.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -358,8 +358,8 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
 Berikut daftar anime yang sedang tayang (Halaman ${page}).
 Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
         const topImage = list[0]?.image || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topImage,
             quoted: quotedMsg
           });
@@ -422,8 +422,8 @@ Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
 
 Jadwal pembaruan episode anime mingguan di NontonAnimeID.
 Silakan klik tombol di bawah untuk memilih anime berdasarkan hari tayang!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -499,8 +499,8 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topImage = searchList[0]?.image || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topImage,
           quoted: quotedMsg
         });

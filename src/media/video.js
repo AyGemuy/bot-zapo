@@ -62,9 +62,13 @@ export const HD_VIDEO_OPTIONS = [
   "-level",
   "4.1",
   "-preset",
-  "medium",
+  "veryfast",
   "-crf",
-  "20",
+  "21",
+  "-af",
+  "aresample=async=1:first_pts=0",
+  "-fps_mode",
+  "passthrough",
   "-c:a",
   "aac",
   "-b:a",
@@ -88,7 +92,7 @@ export function canRemux(info) {
  * H.264+AAC → salin langsung (tanpa re-encode, tanpa penurunan kualitas, sangat cepat) + faststart;
  * selain itu di-encode ulang visually-lossless (CRF 16, yuv420p, sisi genap) dengan audio AAC 192k.
  */
-export async function normalizeVideo(buffer, { crf = 16, preset = "medium" } = {}) {
+export async function normalizeVideo(buffer, { crf = 17, preset = "veryfast" } = {}) {
   return processVideo(buffer, "asli", async (input, output, info) => {
     const base = ["-i", input, "-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0"];
     if (canRemux(info)) return [...base, "-c", "copy", "-movflags", "+faststart", output];
@@ -105,6 +109,8 @@ export async function normalizeVideo(buffer, { crf = 16, preset = "medium" } = {
       String(crf),
       "-pix_fmt",
       "yuv420p",
+      "-af",
+      "aresample=async=1:first_pts=0",
       "-c:a",
       "aac",
       "-b:a",
@@ -129,7 +135,11 @@ export async function compressVideo(buffer, targetCrf = 28) {
     "-crf",
     String(targetCrf),
     "-preset",
-    "faster",
+    "veryfast",
+    "-af",
+    "aresample=async=1:first_pts=0",
+    "-fps_mode",
+    "passthrough",
     "-vf",
     "scale=min(720\\,trunc(iw/2)*2):-2:flags=bicubic,format=yuv420p",
     "-c:a",

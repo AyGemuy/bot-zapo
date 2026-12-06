@@ -160,7 +160,7 @@ export default {
           }
         ];
         await ctx.react("✅");
-        return await ctx.sendCta(bodyText, `${botName} • Pastebin Reader`, buttons, {
+        return await ctx.send.cta(bodyText, `${botName} • Pastebin Reader`, buttons, {
           quoted: quotedMsg
         });
       }
@@ -203,7 +203,7 @@ export default {
           }
         ];
         await ctx.react("✅");
-        return await ctx.sendCta(bodyText, `${botName} • Delete Paste`, buttons, {
+        return await ctx.send.cta(bodyText, `${botName} • Delete Paste`, buttons, {
           quoted: quotedMsg
         });
       }
@@ -312,7 +312,7 @@ export default {
           });
         }
         await ctx.react("✅");
-        return await ctx.sendCta(bodyText, `${botName} • Snippet Manager`, buttons, {
+        return await ctx.send.cta(bodyText, `${botName} • Snippet Manager`, buttons, {
           quoted: quotedMsg
         });
       }
@@ -348,7 +348,7 @@ export default {
             })
           }
         ];
-        return await ctx.sendCta(helpText, `${botName} • Pastebin Helper`, buttons, {
+        return await ctx.send.cta(helpText, `${botName} • Pastebin Helper`, buttons, {
           quoted: quotedMsg
         });
       }
@@ -418,7 +418,7 @@ export default {
         }
       ];
       await ctx.react("✅");
-      return await ctx.sendCta(bodyText, `${botName} • Paste Created`, buttons, {
+      return await ctx.send.cta(bodyText, `${botName} • Paste Created`, buttons, {
         quoted: quotedMsg
       });
     } catch (error) {

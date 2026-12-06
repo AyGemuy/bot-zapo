@@ -135,7 +135,7 @@ async function requestLuziaAPI(payload = {}) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, characterData, returnedState) {
+function recSessMsg(chatId, messageId, characterData, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.luzia[chatId]) {
@@ -204,9 +204,9 @@ async function deliverResponse({ sock, ctx, chatId, msg, answerText, mediaUrls }
       }
     ];
 
-    if (typeof ctx.sendCta === "function") {
+    if (typeof ctx.send.cta === "function") {
       try {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, { quoted: msg });
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, { quoted: msg });
       } catch (_) {
         sentMsg = null;
       }
@@ -346,7 +346,7 @@ export default {
 
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, currentChar, data.state || sessionData.state);
+        recSessMsg(chatId, newMsgId, currentChar, data.state || sessionData.state);
       }
 
       if (typeof ctx?.react === "function") await ctx.react("✨");
@@ -449,9 +449,9 @@ export default {
 
         const guideText = `–  *L U Z I A  A I*\n\nAgen asisten multimodal & multi-karakter (Chat, Web Search, Vision & Visual Generation via Luzia Engine).\n\n┌  ◦  *Karakter Aktif* : *${currentActive.name}* (\`${currentActive.alias}\`)\n│\n├  ◦  *Chat / Tanya Jawab* :\n│  └ \`${prefix}luzia jelaskan fenomena black hole secara santai\`\n│\n├  ◦  *Generasi Visual* :\n│  └ \`${prefix}luzia buatkan gambar kucing berjaket cyberpunk\`\n│\n├  ◦  *Pencarian Web Real-time* :\n│  └ \`${prefix}luzia berita teknologi AI hari ini --websearch\`\n│\n├  ◦  *Ganti Kepribadian / Persona* :\n│  └ Klik tombol *Pilih Karakter* di bawah atau gunakan:\n│     \`${prefix}luzia --char teacher <pesan>\`\n│\n├  ◦  *Multi-Turn Conversation* :\n│  └ Cukup *reply pesan bot* untuk melanjutkan obrolan secara langsung.\n│\n└  ◦  *Override Flags* :\n   ├ \`--reset\` (Hapus riwayat sesi percakapan)\n   ├ \`--setchar <alias>\` (Set karakter permanen)\n   ├ \`--char <alias>\` (Gunakan karakter sementara)\n   ├ \`--websearch\` (Aktifkan penelusuran daring)\n   ├ \`--reasoning\` (Aktifkan pemikiran mendalam)\n   └ \`--media <url>\``;
 
-        if (typeof ctx.sendCta === "function") {
+        if (typeof ctx.send.cta === "function") {
           try {
-            return await ctx.sendCta(
+            return await ctx.send.cta(
               guideText,
               `${app.config?.name || "Luzia"} • AI Assistant`,
               buttons,
@@ -542,7 +542,7 @@ export default {
 
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, targetChar, data.state || stateToUse);
+        recSessMsg(chatId, sentMsgId, targetChar, data.state || stateToUse);
       }
 
       await ctx.react("✨");

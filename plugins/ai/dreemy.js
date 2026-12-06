@@ -99,8 +99,8 @@ Proses render masih berada dalam antrean server.
               copy_code: checkAgainCommand
             }
           ];
-          if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(pendingText, botFooter, buttons, {
+          if (typeof ctx.send.cta === "function") {
+            await ctx.send.cta(pendingText, botFooter, buttons, {
               title: "– DREEMY AI –",
               quoted: quotedMsg
             });
@@ -233,8 +233,8 @@ Render gambar memakan waktu lebih lama dari biasanya.
             copy_code: returnedState
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(timeoutText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(timeoutText, botFooter, buttons, {
             title: "– DREEMY AI –",
             quoted: quotedMsg
           });
@@ -280,8 +280,8 @@ Proses render visual berhasil diselesaikan.
           }
         );
       }
-      if (buttons.length > 0 && typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (buttons.length > 0 && typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– DREEMY AI –",
           subtitle: `Mode: ${mode}`,
           media: finalResultUrl,

@@ -97,8 +97,8 @@ export default {
             .setTitle(`🎮 ${gameItem.title || "Mini Game"}`)
             .addHtml(gameItem.html)
             .send(targetJid);
-        } else if (typeof ctx.sendRich === "function") {
-          return await ctx.sendRich({
+        } else if (typeof ctx.send.html === "function") {
+          return await ctx.send.html({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
             html: gameItem.html,
             quoted: quotedMsg
@@ -232,8 +232,8 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         let fallback = `${bodyText}\n\n`;
         fallback += gameRows.map(r => `┌  ◦  *${r.title}*\n└  ◦  Ketik: \`${r.id}\``).join("\n\n");

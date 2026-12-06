@@ -373,8 +373,8 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

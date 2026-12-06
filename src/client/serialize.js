@@ -2,6 +2,7 @@ import { app } from "../core/state.js";
 import { sendButtons, parseButton, tidyButtons } from "../ui/buttons.js";
 import { reactionKey, getReactions, WAIT_KEYS } from "../ui/reactions.js";
 import { startLoading, finishLoading } from "../ui/loading.js";
+import { ctaToSpec, sendRich, buildRich } from "../ui/rich.js";
 import { brandSettings, stripForwardBranding } from "../ui/brand.js";
 import * as Wa from "./wa/index.js";
 import crypto from "crypto";
@@ -2725,7 +2726,7 @@ export async function SerializeMessage(sock, msg) {
               ? "sticker"
               : "document");
     return mime === "document" || mime.includes("/")
-      ? ctx.replyDocument(src, fileName, caption, options)
+      ? ctx.send.doc(src, fileName, caption, options)
       : sendMedia(mime, src, caption, options);
   };
   ctx.typing = (state = "composing") => sock.sendPresenceUpdate(state, ctx.chat).catch(() => {}); // composing | recording | paused
@@ -2812,7 +2813,7 @@ export async function SerializeMessage(sock, msg) {
     };
     const poll = options.commands
       ? await ctx.pollMenu(name, values, opts)
-      : await ctx.sendPoll(name, values, opts);
+      : await ctx.send.poll(name, values, opts);
     return { image: img, poll };
   };
   /** Poll yang pilihannya menjalankan perintah: options = ["Label|.perintah", "Label"|{ label, cmd }]. Suara dibaca handler → dieksekusi. */
@@ -2830,7 +2831,7 @@ export async function SerializeMessage(sock, msg) {
         return String(label).trim().slice(0, 100);
       })
       .slice(0, 12);
-    const sent = await ctx.sendPoll(name, labels, { selectableCount: 1, ...opts });
+    const sent = await ctx.send.poll(name, labels, { selectableCount: 1, ...opts });
     const id = sent?.key?.id || sent?.id;
     if (id) {
       // didaftarkan ke mekanisme poll-res (before-handler): memilih opsi → perintahnya dieksekusi
@@ -2929,7 +2930,7 @@ export async function SerializeMessage(sock, msg) {
   ctx.ctaButton = () => new Button(sock).setJid(ctx.chat);
   ctx.button = () => new Button(sock).setJid(ctx.chat);
   ctx.buttonV2 = () => new ButtonV2(sock);
-  ctx.aiRich = () => new AIRich(sock);
+  ctx.aiRich = () => new AIRich(sock); // alias lama dari ctx.rich()
   ctx.carousel = () => new CustomCarousel(sock);
   ctx.card = () => new Button(sock);
   ctx.poll = () => new Poll(sock);
@@ -2964,7 +2965,7 @@ export async function SerializeMessage(sock, msg) {
       ...options
     });
   };
-  ctx.requestContact = async (body = "Harap bagikan informasi kontak Anda", options = {}) => {
+  ctx.requestContact = async (body = "Harap bagikan informasi kontak kamu", options = {}) => {
     const jid = decodeJid(options.jid || ctx.chat || ctx.id);
     const btn = new Button(sock);
     btn.setBody(String(body));
@@ -3058,6 +3059,20 @@ export async function SerializeMessage(sock, msg) {
     ) {
       jid = ctx.userPhoneJid;
     }
+    const richSpec = ctaToSpec(body, footer, buttons, options);
+    if (richSpec) {
+      const sent = await sendRich(
+        AIRich,
+        sock,
+        jid,
+        richSpec,
+        {
+          quoted: cleanQuotedForTarget(options.quoted || (msg?.key ? msg : undefined), jid),
+          contextInfo: options.contextInfo
+        }
+      );
+      if (sent) return sent;
+    }
     try {
       const btn = new Button(sock);
       if (body) btn.setBody(String(body));
@@ -3126,7 +3141,7 @@ export async function SerializeMessage(sock, msg) {
           errorMsg.includes("precondition"))
       ) {
         await sleep(500);
-        return await ctx.sendCta(body, footer, buttons, options, retries - 1);
+        return await ctx.send.cta(body, footer, buttons, options, retries - 1);
       }
       console.error(chalk.red("[sendCta Error / Connection Issue]"), err?.message || err);
       try {
@@ -3158,7 +3173,7 @@ export async function SerializeMessage(sock, msg) {
   //   atau ctx.buttons({ text, footer, title, image, buttons: [...] })
   ctx.buttons = (textOrOpts, items, opts = {}) => sendButtons(ctx, textOrOpts, items, opts);
   ctx.sendButton = async (text = "", footer = "", media = null, buttons = [], options = {}) => {
-    return await ctx.sendCta(text, footer, buttons, {
+    return await ctx.send.cta(text, footer, buttons, {
       media: media,
       ...options
     });
@@ -3171,7 +3186,7 @@ export async function SerializeMessage(sock, msg) {
     listSections = [],
     options = {}
   ) => {
-    return await ctx.sendLists(title, text, footer, null, buttonText, listSections, options);
+    return await ctx.send.list(title, text, footer, null, buttonText, listSections, options);
   };
   ctx.sendLists = async (
     title = "",
@@ -3302,7 +3317,7 @@ export async function SerializeMessage(sock, msg) {
     return null;
   };
   ctx.sendButtonCta = async (messages = [], options = {}) => {
-    return await ctx.sendCarousel("", "", "", messages, options);
+    return await ctx.send.carousel("", "", "", messages, options);
   };
   ctx.sendCode = async (code, language = "javascript", options = {}) => {
     if (typeof language === "object" && language !== null) {
@@ -3391,10 +3406,23 @@ export async function SerializeMessage(sock, msg) {
         ...options
       });
     } catch (err) {
-      console.error("[ctx.sendRich Error]:", err?.message || err);
+      console.error("[ctx.send.html Error]:", err?.message || err);
       return await ctx.reply(`*〔 ${title} 〕*\n\n${buttonTitle || html}`);
     }
   };
+  // Kartu rich siap pakai: ctx.card({ title, text, fields, table, code, images, tip, suggest, links, ... }).
+  ctx.card = async (spec = {}, options = {}) => {
+    const sent = await sendRich(AIRich, sock, options.jid || ctx.chat, spec, {
+      quoted: options.quoted || (msg?.key ? msg : undefined),
+      contextInfo: options.contextInfo
+    });
+    if (sent) return sent;
+    const lines = [spec.title && `*${spec.title}*`, spec.text, ...(spec.fields || []).map(([k, v]) => `◦ *${k}* : ${v}`), spec.tip && `_${spec.tip}_`, spec.footer && `_${spec.footer}_`];
+    return ctx.reply(lines.filter(Boolean).join("\n\n") || "-");
+  };
+  // Jawaban AI/teks panjang: markdown → blok rich (kode, tabel, judul), saran lanjutan & tombol tautan.
+  ctx.answer = (text, options = {}) =>
+    ctx.card({ text: String(text ?? ""), title: options.title, suggest: options.suggest, links: options.links, sources: options.sources, tip: options.tip, footer: options.footer }, options);
   ctx.sendContact = async (targetJidOrData, maybeData = null, maybeQuoted = null, options = {}) => {
     let jid = ctx.chat;
     let data = targetJidOrData;
@@ -3585,5 +3613,23 @@ export async function SerializeMessage(sock, msg) {
       return res?.quoted || res || ctx.quoted;
     };
   }
+  // Namespace gaya zapo-js: ctx.send.<jenis>(...). Nama lama (ctx.send.cta dst.) tetap ada sebagai alias, dibaca saat dipanggil.
+  const SEND = {
+    cta: "sendCta",
+    list: "sendLists",
+    poll: "sendPoll",
+    pollImage: "sendPollImage",
+    carousel: "sendCarousel",
+    contact: "sendContact",
+    code: "sendCode",
+    html: "sendRich",
+    doc: "replyDocument",
+    card: "card",
+    answer: "answer"
+  };
+  ctx.send = {};
+  for (const [short, long] of Object.entries(SEND))
+    Object.defineProperty(ctx.send, short, { enumerable: true, get: () => ctx[long] });
+  ctx.rich = () => new AIRich(sock);
   return ctx;
 }

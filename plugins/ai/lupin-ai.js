@@ -132,8 +132,8 @@ Tugas rendering masih diproses di server antrean.
               copy_code: checkAgainCommand
             }
           ];
-          if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(pendingText, botFooter, buttons, {
+          if (typeof ctx.send.cta === "function") {
+            await ctx.send.cta(pendingText, botFooter, buttons, {
               title: "– LUPIN AI –",
               subtitle: `Status: ${statusRes?.status || "Processing"}`,
               quoted: quotedMsg
@@ -263,8 +263,8 @@ Proses rendering telah ditambahkan ke antrean antarmuka server.
           copy_code: returnedToken
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– LUPIN AI –",
           subtitle: `Model: ${model}`,
           quoted: quotedMsg

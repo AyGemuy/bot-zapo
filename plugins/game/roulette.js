@@ -7,7 +7,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildRouletteCanvasHtml(game, statusText = "DUEL READY", deathChance = "16.7%") {
+function buildRouletteHtml(game, statusText = "DUEL READY", deathChance = "16.7%") {
   const botName = app.config?.name || "WudysoftBot";
   const currentChamber = game?.currentChamber || 0;
   const isShot = statusText === "BOOM! SHOT DEAD";
@@ -315,11 +315,11 @@ async function sendNeoxrRoulette(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Roulette ctx.sendCta Error]:", e.message);
+      console.error("[Roulette ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -546,7 +546,7 @@ Tantangan diterima! Duel Russian Roulette resmi dimulai.
 Arahkan moncong revolver ke kepala dan tarik pelatuknya!
 
 _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
-        const canvasHtml = buildRouletteCanvasHtml(game, "DUEL STARTED", "16.7%");
+        const canvasHtml = buildRouletteHtml(game, "DUEL STARTED", "16.7%");
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
         return await sendNeoxrRoulette(
           sock,
@@ -677,7 +677,7 @@ Tantangan maut Russian Roulette telah dilemparkan!
 
 _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyawa!_`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildRouletteCanvasHtml(
+      const canvasHtml = buildRouletteHtml(
         app.db.roulette[groupId],
         "WAITING OPPONENT",
         "16.7%"
@@ -724,10 +724,10 @@ async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
     delete app.db.roulette[groupId];
     saveDB();
     await ctx.react("💥");
-    const canvasHtml = buildRouletteCanvasHtml(game, "BOOM! SHOT DEAD", "100%");
+    const canvasHtml = buildRouletteHtml(game, "BOOM! SHOT DEAD", "100%");
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const boomText = `Hi All!
-DUAAARRRRRRRRRR! Peluru tajam meletus! 💥💥
+DUAAARRRRRRRRRR! Peluru tajam meletus! 💥
 
 –  *F A T A L  S H O T*
 
@@ -784,7 +784,7 @@ _Peluru menembus kepala! Duel selesai._`;
 
 👉 Revolver diserahkan ke: @${opponent.jid.split("@")[0]}
 _Ketuk tombol di bawah atau ketik "tembak" di chat!_`;
-  const canvasHtml = buildRouletteCanvasHtml(game, "CLICK! EMPTY", `${nextChance}%`);
+  const canvasHtml = buildRouletteHtml(game, "CLICK! EMPTY", `${nextChance}%`);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   return await sendNeoxrRoulette(
     sock,
@@ -840,7 +840,7 @@ SREEEKKK...! Silinder revolver berhasil diputar ulang! 🔄
 
 _Silinder telah berhenti berputar. Pelatuk tetap harus ditarik!_`;
   const chance = ((1 / remaining) * 100).toFixed(1);
-  const canvasHtml = buildRouletteCanvasHtml(game, "CYLINDER SPUN", `${chance}%`);
+  const canvasHtml = buildRouletteHtml(game, "CYLINDER SPUN", `${chance}%`);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   return await sendNeoxrRoulette(
     sock,

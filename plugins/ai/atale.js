@@ -71,7 +71,7 @@ async function requestATale(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.atale[chatId]) {
@@ -100,7 +100,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
 }
 export default {
   name: "atale",
-  aliases: ["atale-ai", "ataleai"],
+  aliases: ["atale-ai"],
   description: "AI Character Chat & Search via ATale Engine (Full DB Session Reply).",
   category: "AI",
   limit: true,
@@ -160,8 +160,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
@@ -177,7 +177,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           botId: bodyPayload.botId,
           sessionId: returnedSessionId,
           state: returnedState
@@ -213,7 +213,7 @@ export default {
           delete app.db.atale[chatId];
           saveDB();
           return ctx.reply(
-            "🧹 *Sesi obrolan karakter ATale berhasil direset!* Anda dapat memulai percakapan baru."
+            "🧹 *Sesi obrolan karakter ATale berhasil direset!* Kamu dapat memulai percakapan baru."
           );
         }
         return ctx.reply("ℹ️ Tidak ada sesi karakter ATale yang aktif di chat ini.");
@@ -329,8 +329,8 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
@@ -346,7 +346,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           botId: bodyPayload.botId,
           sessionId: returnedSessionId,
           state: returnedState

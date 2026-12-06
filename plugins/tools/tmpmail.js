@@ -155,7 +155,7 @@ export default {
             contextInfo: baseContextInfo,
             quoted: quotedMsg
           };
-          await ctx.sendCta(readBody, footer, readButtons, readOptions);
+          await ctx.send.cta(readBody, footer, readButtons, readOptions);
           await ctx.react("✅");
           return;
         }
@@ -209,7 +209,7 @@ export default {
             contextInfo: baseContextInfo,
             quoted: quotedMsg
           };
-          await ctx.sendCta(emptyBody, footer, emptyButtons, emptyOptions);
+          await ctx.send.cta(emptyBody, footer, emptyButtons, emptyOptions);
           return;
         }
         const mailRows = mails.map((m, i) => {
@@ -273,7 +273,7 @@ export default {
           contextInfo: baseContextInfo,
           quoted: quotedMsg
         };
-        await ctx.sendCta(listBody, footer, listButtons, listOptions);
+        await ctx.send.cta(listBody, footer, listButtons, listOptions);
         await ctx.react("✅");
         return;
       }
@@ -354,7 +354,7 @@ export default {
         contextInfo: baseContextInfo,
         quoted: quotedMsg
       };
-      await ctx.sendCta(createBody, footer, createButtons, createOptions);
+      await ctx.send.cta(createBody, footer, createButtons, createOptions);
       await ctx.react("✅");
     } catch (e) {
       console.error("[TEMPMAIL ERROR]:", e);

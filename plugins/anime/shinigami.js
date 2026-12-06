@@ -301,8 +301,8 @@ _Chapter berhasil dikonversi ke format PDF._`
 Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter* untuk mengunduh semua halaman menjadi satu dokumen PDF!`;
 
         const coverImage = images[0] || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: coverImage,
             quoted: quotedMsg
           });
@@ -460,8 +460,8 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
 
         const posterImage =
           mangaDetail.cover || mangaDetail.cover_image || mangaDetail.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -555,8 +555,8 @@ Daftar komik paling banyak dibaca kategori *${filter.toUpperCase()}* (Halaman ${
 Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
 
         const topImage = list[0]?.cover || list[0]?.cover_image || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topImage,
             quoted: quotedMsg
           });
@@ -648,8 +648,8 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
 Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
 
         const topImage = list[0]?.cover || list[0]?.cover_image || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topImage,
             quoted: quotedMsg
           });
@@ -753,8 +753,8 @@ Ditemukan *${searchList.length}* judul komik untuk kata kunci: \`${querySearch}\
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & daftar chapter.`;
 
       const topImage = searchList[0]?.cover || searchList[0]?.cover_image || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topImage,
           quoted: quotedMsg
         });

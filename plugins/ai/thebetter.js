@@ -122,7 +122,7 @@ function recordSession(chatId, messageId, mode, lastMedia, themeId, themeName) {
 }
 export default {
   name: "thebetter",
-  aliases: ["thebetterai", "remini", "tbai", "hdphoto"],
+  aliases: ["thebetterai", "tbai", "hdphoto"],
   description:
     "Ultra HD Photo Enhancer, Restyle, Face-Swapper & Edit via TheBetter Engine (Full DB Session & Vision).",
   category: "AI",
@@ -201,8 +201,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function" && finalUrl) {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function" && finalUrl) {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: finalUrl,
           quoted: msg
         });
@@ -390,8 +390,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -486,8 +486,8 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function" && finalUrl) {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function" && finalUrl) {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: finalUrl,
           quoted: quotedMsg
         });

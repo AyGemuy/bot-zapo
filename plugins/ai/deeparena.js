@@ -103,7 +103,7 @@ function formatArenaResult(result, reasoning = null, showReasoning = false) {
   return text;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.deepArena[chatId]) {
@@ -128,7 +128,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
 }
 export default {
   name: "deeparena",
-  aliases: ["deep-arena", "darena", "arenaai"],
+  aliases: ["darena", "arenaai"],
   description: "AI Dual Battle & Multimodal Assistant via DeepArena (Full DB Session Reply).",
   category: "AI",
   limit: true,
@@ -204,8 +204,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -235,7 +235,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           state: returnedState
         });
       }
@@ -361,8 +361,8 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });
@@ -392,7 +392,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           state: returnedState
         });
       }

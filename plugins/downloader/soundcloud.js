@@ -18,7 +18,7 @@ function formatSize(bytes) {
   return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
 }
 
-function extractSoundcloudUrl(text = "") {
+function extSoundcloudUrl(text = "") {
   const match = text.match(
     /https?:\/\/(?:on\.)?soundcloud\.com\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+[^\s]*/i
   );
@@ -38,7 +38,7 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
-      const scUrl = extractSoundcloudUrl(rawText);
+      const scUrl = extSoundcloudUrl(rawText);
       if (!scUrl) {
         return ctx.reply(`–  *S O U N D C L O U D*
 
@@ -120,8 +120,8 @@ Audio sedang dikirimkan ke chat.`;
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(infoText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(infoText, botFooter, buttons, {
           title: `✦ SoundCloud Music • ${audioData.title} ✦`,
           media: audioData.thumbnail || null,
           quoted: quotedMsg

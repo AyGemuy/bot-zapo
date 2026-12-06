@@ -164,8 +164,8 @@ ${item.synopsis ? (item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + ".
 ${item.stream_embed ? "Gunakan tombol *Putar Video Player* untuk menonton streaming!" : ""}
 ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUHAN* untuk download." : ""}`;
         const posterImage = item.thumb || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -231,8 +231,8 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
 Berikut daftar film dan serial terhangat yang baru dirilis di Movieku.
 Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
         const topThumb = fullList[0]?.thumb || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumb,
             quoted: quotedMsg
           });
@@ -323,8 +323,8 @@ Ditemukan *${searchList.length}* judul film untuk kata kunci: \`${querySearch}\`
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topThumb = searchList[0]?.thumb || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

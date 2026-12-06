@@ -17,7 +17,7 @@ export default {
   name: "cfilter",
   aliases: ["canvafyfilter", "filtercanvas"],
   description: "Beri efek / filter canvas pada gambar via Canvafy API",
-  category: "Canvas",
+  category: "Maker",
   limit: true,
   example: "reply gambar dengan .cfilter --affect atau .cfilter --batslap --image <link>",
   async execute(sock, ctx, msg) {
@@ -30,7 +30,7 @@ export default {
         const typeList = VALID_TYPES.map(t => `\`${t}\``).join(", ");
         return ctx.reply(`–  *C A N V A F Y  F I L T E R*
 
-Tambahkan efek canvas menarik ke foto atau avatar Anda!
+Tambahkan efek canvas menarik ke foto atau avatar kamu!
 
 ┌  ◦  *Filter* : ${typeList}
 │  ◦  *Reply Gambar* : \`${prefix}cfilter --<type>\`

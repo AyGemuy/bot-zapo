@@ -38,7 +38,7 @@ async function getSpotifyToken() {
 }
 export default {
   name: "spotifysearch",
-  aliases: ["spotify-search", "spsearch", "spotify"],
+  aliases: ["spsearch"],
   description: "Mencari lagu di Spotify dengan tampilan Swipe Carousel",
   category: "Search",
   async execute(sock, ctx, msg) {

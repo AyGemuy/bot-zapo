@@ -60,7 +60,7 @@ function cleanExpiredArena(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherParties(playerJid) {
+function purgePlOthParties(playerJid) {
   if (!app.db?.arena || !playerJid) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.arena)) {
@@ -417,9 +417,9 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
     } catch (e) {
       console.error("[sendCTA ctx error]:", e?.message || e);
     }
@@ -762,7 +762,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   }
   const heroes = playerIds.map(pId => {
     initDB(pId);
-    purgePlayerFromOtherParties(pId);
+    purgePlOthParties(pId);
     return {
       id: pId,
       name: app.db?.user?.[pId]?.name || pId.split("@")[0],
@@ -790,7 +790,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
 }
 export default {
   name: "arena",
-  aliases: ["gladiator", "raid", "rpgduel"],
+  aliases: ["gladiator", "rpgduel"],
   description: "Game RPG Dungeon Gladiator & Boss Raid Visual Full CTA",
   category: "Game",
   limit: true,
@@ -984,7 +984,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherParties(sender);
+      purgePlOthParties(sender);
       app.db.arena[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",

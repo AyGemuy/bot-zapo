@@ -146,7 +146,7 @@ function recordSession(chatId, messageId, userPrompt, botReply, model) {
 }
 export default {
   name: "nrgemini",
-  aliases: ["nr-gemini", "gemininr", "nrgemi"],
+  aliases: ["gemininr", "nrgemi"],
   description: "Asisten AI Google Gemini via NaturalReaders Engine (Multi-Turn Chat Session).",
   category: "AI",
   limit: true,
@@ -204,8 +204,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
@@ -325,8 +325,8 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {

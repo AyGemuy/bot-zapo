@@ -210,8 +210,8 @@ Pilih nomor dari menu di bawah untuk mencabut status owner.`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         let listText = bodyText + "\n\n";
         deletableOwners.forEach((num, idx) => {

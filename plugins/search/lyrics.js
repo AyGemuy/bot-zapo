@@ -77,7 +77,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function generateLyricsCanvasHtml(song, lyricsText) {
+function genLyricsHtml(song, lyricsText) {
   const coverUrl =
     song.song_art_image_url ||
     song.header_image_url ||
@@ -294,7 +294,7 @@ export default {
         const song = songDetail?.result;
         if (!song) return;
         const lyricsText = extractLyricsDom(song.lyrics?.dom).trim() || "Lirik tidak tersedia.";
-        const html = generateLyricsCanvasHtml(song, lyricsText);
+        const html = genLyricsHtml(song, lyricsText);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const thumbUrl = canvasUrl || song.song_art_image_url || song.header_image_url;
         const bodyText =
@@ -321,8 +321,8 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Genius Music Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Genius Music Canvas_`, buttons, {
             media: thumbUrl || null,
             quoted: msg
           });
@@ -419,7 +419,7 @@ export default {
         const lyricsText =
           extractLyricsDom(song.lyrics?.dom).trim() ||
           "Lirik teks tidak ditemukan atau lagu instrumental.";
-        const html = generateLyricsCanvasHtml(song, lyricsText);
+        const html = genLyricsHtml(song, lyricsText);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const thumbUrl = canvasUrl || song.song_art_image_url || song.header_image_url;
         const bodyText =
@@ -446,8 +446,8 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Genius Music Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Genius Music Canvas_`, buttons, {
             media: thumbUrl || null,
             quoted: quotedMsg
           });
@@ -593,8 +593,8 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
         quoted: quotedMsg
       };
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, options);
       } else {
         let fallback =
           `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");

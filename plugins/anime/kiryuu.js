@@ -148,8 +148,8 @@ Portal baca komik Manga, Manhwa, dan Manhua berbahasa Indonesia.
 Pratinjau halaman pembuka ditampilkan di atas.
 Gunakan tombol navigasi di bawah untuk berpindah bab atau buka di browser untuk membaca seluruh gambar secara leluasa!`;
         const previewImage = res.images[0] || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: previewImage,
             quoted: quotedMsg
           });
@@ -264,8 +264,8 @@ ${comic.synopsis ? (comic.synopsis.length > 350 ? comic.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
         const posterImage = comic.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -333,8 +333,8 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
 Berikut daftar komik pilihan pada kategori ${label}.
 Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
         const topCover = list[0]?.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topCover,
             quoted: quotedMsg
           });
@@ -402,8 +402,8 @@ Ditemukan *${searchList.length}* judul komik untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & chapter.`;
       const topCover = searchList[0]?.cover || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topCover,
           quoted: quotedMsg
         });

@@ -195,8 +195,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Model: ${payload.model}_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Model: ${payload.model}_`, buttons, {
           media: activeMedia || null,
           quoted: msg
         });
@@ -345,8 +345,8 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
             copy_code: promptImage
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(captionText, "", buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(captionText, "", buttons, {
             media: imageUrl,
             quoted: quotedMsg
           });
@@ -399,8 +399,8 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Model: ${modelToUse}_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Model: ${modelToUse}_`, buttons, {
           media: activeMedia || null,
           quoted: quotedMsg
         });

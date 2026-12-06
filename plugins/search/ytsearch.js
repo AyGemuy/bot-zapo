@@ -4,7 +4,7 @@ import { simpleQuoted } from "../../src/media/quoted.js";
 import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "ytsearch",
-  aliases: ["yts", "play", "yt"],
+  aliases: ["yts", "play"],
   description: "Mencari video YouTube dengan tampilan Interactive List CTA & Download",
   category: "Search",
   limit: true,
@@ -115,8 +115,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • YouTube Search`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • YouTube Search`, buttons, {
           media: topVideo.thumbnail,
           quoted: quotedMsg
         });

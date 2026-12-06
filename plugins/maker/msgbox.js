@@ -49,7 +49,7 @@ export default {
   description: "Membuat dialog retro Windows Message Box via Wudysoft API",
   category: "Maker",
   limit: true,
-  example: "msgbox chatbot --title Setuju --buttons gak;iy",
+  example: "msgbox chatbot --title Setuju --buttons tidak;iy",
   async execute(sock, ctx, msg) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -81,7 +81,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
 │  ◦ \`--btnBg <hex>\` | \`--btnText <hex>\`
 │
 └  ◦  *Contoh* :
-   \`${prefix}msgbox chatbot --title Setuju --buttons gak;iy\`
+   \`${prefix}msgbox chatbot --title Setuju --buttons tidak;iy\`
    \`${prefix}msgbox "Simpan file ini?" --title "Konfirmasi" --buttons "Ya;Tidak;Batal" --winColor #008080\``);
       }
       const { flags, cleanPrompt } = parseFlags(rawText);

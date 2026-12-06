@@ -8,7 +8,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildBrainrotCanvasHtml(charImage, characters = [], status = "GUESS THE MEME") {
+function buildBrainrotHtml(charImage, characters = [], status = "GUESS THE MEME") {
   const botName = app.config?.name || "WudysoftBot";
   const isSolved = status === "SOLVED";
   const optionsHtml = characters
@@ -471,8 +471,8 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
             id: `${prefix}brainrot surrender`
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(warningBody, footerText, warningButtons, {
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(warningBody, footerText, warningButtons, {
             title: `✦ ${botName} • Game Sedang Berjalan ✦`,
             quoted: quotedMsg
           });
@@ -498,7 +498,7 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
       const targetImage = cleanMediaUrl(targetChar.image);
       const targetAudio = cleanMediaUrl(targetChar.short_audio);
       const TIMEOUT_SECONDS = 90;
-      const canvasHtml = buildBrainrotCanvasHtml(targetImage, characters, "GUESS THE MEME");
+      const canvasHtml = buildBrainrotHtml(targetImage, characters, "GUESS THE MEME");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
       const imagePayload =
         cardBuffer ||
@@ -569,8 +569,8 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
         quoted: quotedMsg
       };
       let sentMsg = null;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, footerText, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, footerText, buttons, ctaOptions);
       } else if (imagePayload) {
         sentMsg = await sock.sendMessage(
           chatId,

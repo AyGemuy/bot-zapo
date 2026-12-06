@@ -25,7 +25,7 @@ export default {
       if (!username) {
         return ctx.reply(
           `–  *T I K T O K  S T A L K*\n\n` +
-            `Silakan masukkan username TikTok yang ingin Anda telusuri.\n\n` +
+            `Silakan masukkan username TikTok yang ingin kamu telusuri.\n\n` +
             `┌  ◦  *Format* : ${prefix}ttstalk <username>\n` +
             `└  ◦  *Contoh* : ${prefix}ttstalk fitya_taa`
         );
@@ -103,8 +103,8 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
           await sock.sendMessage(

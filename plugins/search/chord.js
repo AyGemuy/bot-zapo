@@ -69,7 +69,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function generateChordCanvasHtml(title, singer, chordText) {
+function genChordCanvasHtml(title, singer, chordText) {
   const cleanChord = chordText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<!DOCTYPE html>
 <html>
@@ -264,7 +264,7 @@ export default {
         });
         const item = res?.data;
         if (!item || !item.chord) return;
-        const html = generateChordCanvasHtml(item.full_title, item.singer, item.chord);
+        const html = genChordCanvasHtml(item.full_title, item.singer, item.chord);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const bodyText =
           `–  *C H O R D  G I T A R*\n\n` +
@@ -289,8 +289,8 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Chord Guitar Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Chord Guitar Canvas_`, buttons, {
             media: canvasUrl || null,
             quoted: msg
           });
@@ -375,7 +375,7 @@ export default {
             `–  *C H O R D  N O T  F O U N D*\n\n┌  ◦  ID: ${chordId}\n└  ◦  Status: Chord tidak ditemukan.\n\n${footer}`
           );
         }
-        const html = generateChordCanvasHtml(item.full_title, item.singer, item.chord);
+        const html = genChordCanvasHtml(item.full_title, item.singer, item.chord);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const bodyText =
           `–  *C H O R D  G I T A R*\n\n` +
@@ -402,8 +402,8 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Chord Guitar Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Chord Guitar Canvas_`, buttons, {
             media: canvasUrl || null,
             quoted: quotedMsg
           });
@@ -544,8 +544,8 @@ ${footer}`;
         quoted: quotedMsg
       };
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, footer, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, footer, buttons, options);
       } else {
         let fallback =
           `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");

@@ -254,8 +254,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
    ├ \`--width <1024>\` & \`--height <1024>\` (Mode Gen)
    └ \`--neg "<negative prompt>"\` (Mode Filter)`;
 
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, buttons, { quoted: quotedMsg });
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: quotedMsg });
         }
         return ctx.reply(guideText, { quoted: quotedMsg });
       }

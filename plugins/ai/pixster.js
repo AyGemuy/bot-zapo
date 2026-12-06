@@ -190,8 +190,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Model: ${data?.data?.modelUsed || data?.data?.modelVersion || modelToUse}_`,
           buttons,
@@ -272,7 +272,7 @@ export default {
         return ctx.reply(
           `–  *P I X S T E R  A I*\n\n` +
             `┌  ◦  *Model Aktif* : \`${chosenModel}\`\n` +
-            `└  ◦  *Status* : Tersimpan ke sesi chat Anda\n\n` +
+            `└  ◦  *Status* : Tersimpan ke sesi chat kamu\n\n` +
             `_Ketik \`${prefix}pixster <pertanyaan>\` untuk mulai berbicara dengan model ini._`
         );
       }
@@ -393,8 +393,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -475,8 +475,8 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Model: ${data?.data?.modelUsed || data?.data?.modelVersion || modelToUse}_`,
           buttons,

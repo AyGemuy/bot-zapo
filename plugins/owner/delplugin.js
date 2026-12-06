@@ -155,7 +155,7 @@ export default {
           };
         });
         const bodyText = `Hi ${userName}!
-Silakan pilih file plugin yang ingin Anda hapus (Hal ${page}/${totalPages}).
+Silakan pilih file plugin yang ingin kamu hapus (Hal ${page}/${totalPages}).
 
 –  *D E L E T E  P L U G I N*
 
@@ -205,8 +205,8 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }

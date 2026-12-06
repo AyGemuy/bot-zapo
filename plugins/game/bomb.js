@@ -344,11 +344,11 @@ async function sendNeoxrBomb(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[sendNeoxrBomb ctx.sendCta error]:", e.message);
+      console.error("[sendNeoxrBomb ctx.send.cta error]:", e.message);
     }
   }
   try {
@@ -519,7 +519,7 @@ export default {
           const bombHtml = buildBombCanvasHtml(game, "TIMEOUT", 0);
           const { buffer, url } = await renderHtmlToImage(bombHtml);
           const timeOutText = `Hi All!
-Waktu defuse telah habis! DUAAARRRRR! 💥💥
+Waktu defuse telah habis! DUAAARRRRR! 💥
 
 –  *B O M B  E X P L O D E D*
 
@@ -881,7 +881,7 @@ _Gunakan perintah \`${prefix}bomb\` untuk memulai game kembali._`;
       "explode"
     );
     const boomText = `Hi All!
-DUAAARRRRR! Bom meledak berkeping-keping! 💥💥
+DUAAARRRRR! Bom meledak berkeping-keping! 💥
 
 –  *B O M B  D E T O N A T E D*
 

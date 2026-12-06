@@ -81,9 +81,9 @@ function resolveAudioEffectKey(input = "") {
 }
 export default {
   name: "audiofx",
-  aliases: ["audiofx", "filteraudio", "vcedit"],
+  aliases: ["filteraudio", "vcedit"],
   description: "Audio Effect Studio & Voice Changer via Buffer FFmpeg Engine",
-  category: "Media",
+  category: "Tools",
   async execute(sock, ctx, msg, { args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -163,8 +163,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, `${botName} • DSP Studio`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, `${botName} • DSP Studio`, buttons, {
           quoted: msg
         });
       }

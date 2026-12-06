@@ -3,7 +3,7 @@ import axios from "axios";
 import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "fakemailinbox",
-  aliases: ["fakemail-inbox", "mailinbox"],
+  aliases: ["mailinbox"],
   description: "Cek inbox fake mail",
   category: "Tools",
   example: "fakemailinbox <mail_id>",

@@ -72,7 +72,7 @@ async function requestAiSeek(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedSession, returnedToken) {
+function recSessMsg(chatId, messageId, returnedSession, returnedToken) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.aiSeek[chatId]) {
@@ -99,7 +99,7 @@ function recordSessionMessage(chatId, messageId, returnedSession, returnedToken)
 }
 export default {
   name: "aiseek",
-  aliases: ["ai-seek", "seekai"],
+  aliases: ["seekai"],
   description: "AI Chat & Multimodal Assistant via AI-Seek Engine (Full DB Session Reply).",
   category: "AI",
   limit: true,
@@ -175,8 +175,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -206,7 +206,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, newMsgId, returnedSession, returnedToken);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -339,8 +339,8 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
         copy_code: answerText
       });
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });
@@ -370,7 +370,7 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, sentMsgId, returnedSession, returnedToken);
       }
       await ctx.react("✨");
     } catch (error) {

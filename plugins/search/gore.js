@@ -221,8 +221,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, `${botName} • Gore Search`, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, `${botName} • Gore Search`, buttons, options);
         } else {
           return await sock.sendMessage(
             ctx.id,
@@ -490,8 +490,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Gore Suite`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Gore Suite`, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

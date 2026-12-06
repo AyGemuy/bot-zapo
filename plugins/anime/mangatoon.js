@@ -175,8 +175,8 @@ ${storyText}`;
             quoted: quotedMsg
           };
           await ctx.react?.("📖");
-          if (typeof ctx.sendCta === "function") {
-            return await ctx.sendCta(readContent, botFooter, buttons, options);
+          if (typeof ctx.send.cta === "function") {
+            return await ctx.send.cta(readContent, botFooter, buttons, options);
           } else {
             return await ctx.reply(readContent, {
               quoted: quotedMsg
@@ -234,8 +234,8 @@ Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -344,8 +344,8 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
         quoted: quotedMsg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           targetChat,

@@ -9,7 +9,7 @@ const CONFIG = {
 };
 export default {
   name: "imagetoimageai",
-  aliases: ["imagetoimageai", "i2iai"],
+  aliases: ["i2iai"],
   description: "Generate / Transformasi Gambar AI via ImageToImageAI.",
   category: "AI",
   limit: true,
@@ -163,8 +163,8 @@ Proses olah visual berhasil diselesaikan.
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– IMAGE TO IMAGE AI –",
           subtitle: `Model: ${usedModel} • Time: ${costTime}`,
           media: imageUrl,

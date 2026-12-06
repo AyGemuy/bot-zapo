@@ -254,8 +254,8 @@ Pembuatan barcode QR berhasil diproses.
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(captionText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(captionText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

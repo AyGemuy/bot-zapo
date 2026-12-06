@@ -326,11 +326,11 @@ async function sendNeoxrLengkapi(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(textContent, footerText, buttons, options);
+      sentMsg = await ctx.send.cta(textContent, footerText, buttons, options);
     } catch (e) {
-      console.error("[Lengkapi ctx.sendCta Error]:", e.message);
+      console.error("[Lengkapi ctx.send.cta Error]:", e.message);
     }
   }
   if (!sentMsg) {

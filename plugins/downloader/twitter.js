@@ -110,8 +110,8 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Twitter / X Downloader ✦`,
           subtitle: `@${author.screen_name || "Twitter"} Post`,
           media: topThumbnail,

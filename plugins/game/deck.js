@@ -75,7 +75,7 @@ async function requestDeck(payload) {
   }
 }
 
-function cleanExpiredSessions() {
+function cleanOldSess() {
   if (!app.db?.deck) return;
   const now = Date.now();
   let changed = false;
@@ -139,7 +139,7 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -190,7 +190,7 @@ function renderCardHTML(cardData, isHidden = false) {
   `;
 }
 
-function generateBlackjackTableHTML(session, gameData) {
+function genBjTableHTML(session, gameData) {
   const isPlaying = gameData.status === "active" || session.state === "PLAYING";
   const rawName = session.playerName || session.playerJid.split("@")[0];
   const cleanName = rawName.length > 12 ? rawName.slice(0, 10) + ".." : rawName;
@@ -407,7 +407,7 @@ function generateBlackjackTableHTML(session, gameData) {
 </body>
 </html>`;
 }
-async function announceBlackjackTable(
+async function tellBjTable(
   sock,
   ctx,
   chatId,
@@ -417,7 +417,7 @@ async function announceBlackjackTable(
   prefix = "."
 ) {
   const { buffer: imgBuffer } = await renderHtmlToImage(
-    generateBlackjackTableHTML(session, gameData)
+    genBjTableHTML(session, gameData)
   );
   const isGameOver = gameData.status !== "active" && session.state !== "PLAYING";
   const buttons = [];
@@ -469,9 +469,9 @@ async function announceBlackjackTable(
     mentions: [session.playerJid]
   });
 }
-async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
+async function onBjAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions();
+  cleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const chatId = ctx?.id || msg?.key?.remoteJid;
@@ -525,11 +525,11 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
       session.state = "DEALER_WIN";
       clearSession(sessionKey);
       const note = `💥 *PLAYER BUST!* Kartu kamu melebihi 21 (*${data.playerScore}*). Dealer Menang!`;
-      return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+      return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
     }
     saveDB();
     const note = `@${sender.split("@")[0]} melakukan *HIT* ➔ Skor saat ini: *${data.playerScore}*`;
-    return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+    return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
   }
   if (action === "stand" || action === "tahan" || action === "pas") {
     const data = await requestDeck({
@@ -558,7 +558,7 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
       rewardPlayer(sender, session.playerName, prize, expReward);
       note += `\n🎁 *Hadiah:* +Rp ${prize.toLocaleString("id-ID")} Money & +${expReward} EXP!`;
     }
-    return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+    return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
   }
 }
 export default {
@@ -572,7 +572,7 @@ export default {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      cleanExpiredSessions();
+      cleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -582,7 +582,7 @@ export default {
         ""
       ).trim();
       if (/^[.#/!]?(deck|blackjack|bj21)\s+(hit|stand|tarik|tahan|pas|stop|nyerah)/i.test(text)) {
-        return await handleBlackjackAction(sock, ctx, msg, sender, text);
+        return await onBjAction(sock, ctx, msg, sender, text);
       }
     } catch (e) {
       console.error("[BLACKJACK BEFORE ERROR]:", e);
@@ -596,19 +596,19 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       initDB(sender, senderName);
-      cleanExpiredSessions();
+      cleanOldSess();
       if (/^(hit|stand|tarik|tahan|pas|stop|nyerah)/i.test(rawText)) {
-        return await handleBlackjackAction(sock, ctx, msg, sender, `${prefix}deck ${rawText}`);
+        return await onBjAction(sock, ctx, msg, sender, `${prefix}deck ${rawText}`);
       }
       const sessionKey = `${chatId}_${sender}`;
       if (app.db.deck[sessionKey]) {
-        return await announceBlackjackTable(
+        return await tellBjTable(
           sock,
           ctx,
           chatId,
           app.db.deck[sessionKey],
           app.db.deck[sessionKey].lastData,
-          "⚠️ Selesaikan terlebih dahulu meja aktif Anda!",
+          "⚠️ Selesaikan terlebih dahulu meja aktif kamu!",
           prefix
         );
       }
@@ -640,7 +640,7 @@ export default {
         const prize = Math.floor(newSession.bet * 2.5);
         rewardPlayer(sender, senderName, prize, 450);
         await ctx.react("🎉");
-        return await announceBlackjackTable(
+        return await tellBjTable(
           sock,
           ctx,
           chatId,
@@ -653,7 +653,7 @@ export default {
       app.db.deck[sessionKey] = newSession;
       saveDB();
       await ctx.react("🃏");
-      await announceBlackjackTable(
+      await tellBjTable(
         sock,
         ctx,
         chatId,

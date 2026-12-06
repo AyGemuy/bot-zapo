@@ -331,8 +331,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Database`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Database`, buttons, options);
       } else {
         await ctx.reply(bodyText, {
           quoted: quotedMsg

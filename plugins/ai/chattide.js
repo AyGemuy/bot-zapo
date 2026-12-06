@@ -71,7 +71,7 @@ async function requestChattideAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, userText, assistantText) {
+function recSessMsg(chatId, messageId, userText, assistantText) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chattide[chatId]) {
@@ -193,8 +193,8 @@ export default {
           copy_code: answerText
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(answerText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(answerText, "", buttons, {
           quoted: msg
         });
       } else {
@@ -210,7 +210,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, bodyPayload.prompt, answerText);
+        recSessMsg(chatId, newMsgId, bodyPayload.prompt, answerText);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -310,8 +310,8 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
           copy_code: answerText
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(answerText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(answerText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
@@ -327,7 +327,7 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, bodyPayload.prompt, answerText);
+        recSessMsg(chatId, sentMsgId, bodyPayload.prompt, answerText);
       }
       await ctx.react("✨");
     } catch (error) {

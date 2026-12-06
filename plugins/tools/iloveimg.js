@@ -32,7 +32,7 @@ const MODE_MAP = {
 };
 export default {
   name: "iloveimg",
-  aliases: ["iloveimage", "imgtools", "removebg", "nobg", "upscale", "hd", "blurface", "compress"],
+  aliases: ["iloveimage", "imgtools", "blurface", "compress"],
   description:
     "Pengolah gambar pintar (Upscale HD, Hapus Background, Kompres, Blur Face) via iLoveIMG API",
   category: "Tools",
@@ -126,8 +126,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, footer, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, footer, buttons, options);
       }
       return ctx.reply(bodyText);
     }

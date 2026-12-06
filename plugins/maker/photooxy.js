@@ -5,7 +5,7 @@ const DEFAULT_THEME_URL =
   "https://photooxy.com/create-blackpink-style-logo-effects-online-for-free-417.html";
 export default {
   name: "photooxy",
-  aliases: ["photooxy"],
+  aliases: [],
   description: "Buat logo efek teks kustom via PhotoOxy / TextMaker API",
   category: "Maker",
   limit: true,

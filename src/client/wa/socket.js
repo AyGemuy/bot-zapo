@@ -793,7 +793,7 @@ export async function makeWASocket({
           }
         : {}),
       ...(config.client || {}),
-      ...(globalThis.__zapoClientOverrides || {}) // hook uji (test/e2e.mjs); kosong di produksi
+      ...(globalThis.__zapoClientOverrides || {}) // hook override klien (opsional)
     },
     logger || createNoopLogger()
   );

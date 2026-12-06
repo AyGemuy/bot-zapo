@@ -75,7 +75,7 @@ async function requestOrion(payload) {
   return res.data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.orionAi[chatId]) {
@@ -104,7 +104,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
 }
 export default {
   name: "orionai",
-  aliases: ["orion", "orion-ai", "orionchat"],
+  aliases: ["orion", "orionchat"],
   description: "Advanced Multi-Model AI Assistant & Image Generator via Orion AI.",
   category: "AI",
   limit: true,
@@ -198,8 +198,8 @@ export default {
             quoted: msg
           }
         );
-      } else if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      } else if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -229,7 +229,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           chatId: newChatId,
           chatModel: bodyPayload.chatModel,
           imageModel: bodyPayload.imageModel
@@ -448,8 +448,8 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
             quoted: quotedMsg
           }
         );
-      } else if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      } else if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });
@@ -479,7 +479,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           chatId: returnedChatId,
           chatModel: bodyPayload.chatModel,
           imageModel: bodyPayload.imageModel

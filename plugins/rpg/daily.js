@@ -353,8 +353,8 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
         return await sock.sendMessage(
           ctx.id,
           {
@@ -443,7 +443,7 @@ export default {
       const { buffer } = await renderHtmlToImage(html);
       const itemsText = bonusItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ");
       let bodyText =
-        `Hi ${userName}!\nKlaim hadiah harian Anda berhasil diproses.\n\n` +
+        `Hi ${userName}!\nKlaim hadiah harian kamu berhasil diproses.\n\n` +
         `–  *D A I L Y  C L A I M*\n\n` +
         `┌  ◦  *Player* : @${senderNum}\n` +
         `│  ◦  *Status* : ${isPremium ? "Premium (2x Mult)" : "Free User"}\n` +
@@ -503,8 +503,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
       return await sock.sendMessage(
         ctx.id,

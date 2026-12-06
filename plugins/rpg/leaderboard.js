@@ -90,7 +90,7 @@ const ALIAS_MAP = {
   defense: "def"
 };
 
-function generateLeaderboardHTML(data) {
+function genBoardHTML(data) {
   const { statLabel, unit, topFive, myRank, myVal, page, totalPages } = data;
   let podiumCardsHTML = "";
   topFive.forEach((p, idx) => {
@@ -293,7 +293,7 @@ export default {
       const myRank = sorted.findIndex(item => item.jid === ctx.sender) + 1;
       const myObj = sorted.find(item => item.jid === ctx.sender);
       const myVal = (myObj ? myObj.val : 0).toLocaleString("id-ID");
-      const html = generateLeaderboardHTML({
+      const html = genBoardHTML({
         statLabel: currentStat.label,
         unit: currentStat.unit,
         topFive: topFiveData,
@@ -378,8 +378,8 @@ export default {
         quoted: quotedMsg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
       return await sock.sendMessage(
         ctx.id,

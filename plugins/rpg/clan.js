@@ -164,8 +164,8 @@ export default {
           mentionedJid: clan.members
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Clan System", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Clan System", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

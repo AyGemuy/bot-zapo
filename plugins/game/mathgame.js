@@ -248,7 +248,7 @@ function getTileCategory(tileNumber) {
   };
 }
 
-function generateLocalQuestion(level) {
+function genLocalQ(level) {
   const ops = level === "easy" ? ["+", "-"] : level === "hard" ? ["*", "+", "-"] : ["+", "-", "*"];
   const op = ops[Math.floor(Math.random() * ops.length)];
   let a, b, res;
@@ -335,10 +335,10 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
 
-function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveText = "") {
+function genAdvBoardHTML(currentTile, lastSolverName = "", lastMoveText = "") {
   const pos = TILE_COORDS[currentTile] || TILE_COORDS[1];
   const cat = getTileCategory(currentTile);
   return `<!DOCTYPE html>
@@ -528,7 +528,7 @@ function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveTe
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
-async function generateAndSendNextQuestion(
+async function genSendNextQ(
   sock,
   ctx,
   chatId,
@@ -553,7 +553,7 @@ async function generateAndSendNextQuestion(
     }
   } catch {}
   if (!questionStr || questionResult === null) {
-    const local = generateLocalQuestion(cat.level);
+    const local = genLocalQ(cat.level);
     questionStr = local.str;
     questionResult = local.result;
   }
@@ -562,7 +562,7 @@ async function generateAndSendNextQuestion(
   session.currentCategory = cat;
   session.expireTime = Date.now() + 6e4;
   saveDB();
-  const html = generateAdventureBoardHTML(currentTile, session.lastSolver || "", extraNote);
+  const html = genAdvBoardHTML(currentTile, session.lastSolver || "", extraNote);
   const { buffer: imgBuffer } = await renderHtmlToImage(html);
   let text = `🗺️ *PETUALANGAN MATEMATIKA BAJAK LAUT*\n\n`;
   if (extraNote) text += `📢 ${extraNote}\n\n`;
@@ -602,7 +602,7 @@ async function generateAndSendNextQuestion(
 }
 export default {
   name: "mathgame",
-  aliases: ["gamemath", "kuismath", "mathadventure", "math"],
+  aliases: ["gamemath", "kuismath", "mathadventure"],
   description:
     "Petualangan Matematika Peta Bajak Laut 46 Kotak dengan Visual Dinamis & Hadiah Tamat",
   category: "Game",
@@ -668,7 +668,7 @@ export default {
         }
         saveDB();
         const note = `Benar! @${senderJid.split("@")[0]} menjawab *${session.result}* (+Rp ${cat.bonus.toLocaleString("id-ID")})! Kapal maju ke kotak ${session.position}.`;
-        await generateAndSendNextQuestion(sock, ctx, chatId, session, note, [senderJid]);
+        await genSendNextQ(sock, ctx, chatId, session, note, [senderJid]);
         return true;
       } else {
         const fb = wrongFeedback({
@@ -736,7 +736,7 @@ export default {
           return ctx.reply(
             `❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`
           );
-        return await generateAndSendNextQuestion(
+        return await genSendNextQ(
           sock,
           ctx,
           chatId,
@@ -747,7 +747,7 @@ export default {
       }
       if (app.db.mathAdventure?.[chatId]) {
         const session = app.db.mathAdventure[chatId];
-        return await generateAndSendNextQuestion(
+        return await genSendNextQ(
           sock,
           ctx,
           chatId,
@@ -767,7 +767,7 @@ export default {
         expireTime: Date.now() + 6e4
       };
       saveDB();
-      await generateAndSendNextQuestion(
+      await genSendNextQ(
         sock,
         ctx,
         chatId,

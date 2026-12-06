@@ -40,7 +40,7 @@ function purgeGroupSenderKeysMemory(groupJid) {
   } catch (_) {}
   return clearedCount;
 }
-async function getActiveGroupsFromCache(sock) {
+async function getActGroupsCache(sock) {
   const groupsMap = new Map();
   if (sock && typeof sock.groupFetchAllParticipating === "function") {
     try {
@@ -77,7 +77,7 @@ async function getActiveGroupsFromCache(sock) {
 }
 export default {
   name: "fixsession",
-  aliases: ["resync", "clearsession", "fixgroup", "rekeysession", "fixgc"],
+  aliases: ["resync", "fixgroup", "rekeysession", "fixgc"],
   description:
     "Deep Handshake & Reset Sender-Key khusus untuk grup yang error / pesan menunggu (Index Memory Mode).",
   category: "Owner",
@@ -155,7 +155,7 @@ export default {
         await ctx.reply(
           "🔄 *Memproses perbaikan sesi untuk seluruh grup (Index Mode)...*\nMohon tunggu sejenak."
         );
-        const participatingGroups = await getActiveGroupsFromCache(sock);
+        const participatingGroups = await getActGroupsCache(sock);
         const groupKeys = Array.from(participatingGroups.keys());
         if (!groupKeys.length) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -215,7 +215,7 @@ export default {
           );
         }
       }
-      const participatingGroups = await getActiveGroupsFromCache(sock);
+      const participatingGroups = await getActGroupsCache(sock);
       const activeGroupEntries = Array.from(participatingGroups.entries());
       if (!activeGroupEntries.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
@@ -272,8 +272,8 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(
           `${bodyText}\n\nKetik:\n• \`${prefix}fixsession all\` (Semua Grup)\n• \`${prefix}fixsession <JID_GRUP>\` (Spesifik)`,

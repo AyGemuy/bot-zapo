@@ -20,7 +20,7 @@ export default {
   aliases: ["privacysetting", "setprivacy", "privasi"],
   description:
     "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
-  category: "Settings",
+  category: "Owner",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
   async execute(sock, ctx, msg) {
     try {
@@ -141,7 +141,7 @@ Konfigurasi privasi berhasil diterapkan ke server WhatsApp.
       const callPrivacy = formatValue(currentPrivacy.calladd || "all");
       const bodyText = `–  *P R I V A C Y  S E T T I N G S*
 
-Konfigurasi visibilitas dan proteksi akun WhatsApp Anda saat ini:
+Konfigurasi visibilitas dan proteksi akun WhatsApp kamu saat ini:
 
 ┌  ◦  *Last Seen* : ${lastSeen}
 │  ◦  *Online Status* : ${online}
@@ -331,8 +331,8 @@ Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
           quoted: quotedMsg

@@ -135,7 +135,7 @@ export default {
         ];
         const bodyText = `–  *P H O T O S  S T Y L E*
 
-Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto Anda.
+Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto kamu.
 
 ┌  ◦  *Total Style* : ${VALID_TEMPLATES.length} Template
 └  ◦  *Default Ratio* : \`2:3\`
@@ -167,8 +167,8 @@ Silakan tentukan style melalui menu pilihan tombol di bawah ini:`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE PHOTOSSTYLE*\n\n`;
           fallbackMsg += VALID_TEMPLATES.map(
@@ -213,7 +213,7 @@ Style berhasil dipilih dan siap diterapkan.
 │  ◦  *Style ID* : \`${selectedTemplate}\`
 └  ◦  *Aspect Ratio* : \`${flags.aspectRatio || "2:3"}\`
 
-Silakan kirim atau balas (reply) foto Anda dengan perintah:
+Silakan kirim atau balas (reply) foto kamu dengan perintah:
 \`${prefix}photosstyle --template ${selectedTemplate}\``;
         const infoButtons = [
           {
@@ -232,8 +232,8 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(infoBody, botFooter, infoButtons, {
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(infoBody, botFooter, infoButtons, {
             quoted: quotedMsg
           });
         } else {
@@ -328,8 +328,8 @@ Transformasi visual foto berhasil diselesaikan.
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(resultCaption, botFooter, resultButtons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
           quoted: quotedMsg
         });

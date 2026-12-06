@@ -158,8 +158,8 @@ Proses olah media berhasil diselesaikan.
           }
         );
       } else {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, `${botFooter} • ${version.toUpperCase()}`, [], {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, `${botFooter} • ${version.toUpperCase()}`, [], {
             title: "– FLIXARITEK AI –",
             subtitle: `Mode: ${displayType}`,
             media: resultUrl,

@@ -140,7 +140,7 @@ const QUEST_POOL = [
   }
 ];
 
-function generateQuestBoardHTML(data) {
+function genQuestBoardHTML(data) {
   const { playerName, rankData, currentRep, quests } = data;
   const repPct = Math.max(0, Math.min(100, Math.round((currentRep / rankData.repMax) * 100)));
   let parchmentsHTML = "";
@@ -443,8 +443,8 @@ async function sendQuestCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
@@ -546,7 +546,7 @@ async function renderGuildBoardHUD(user, userName) {
       ready: qData.check(user)
     };
   });
-  const html = generateQuestBoardHTML({
+  const html = genQuestBoardHTML({
     playerName: userName,
     rankData: rankData,
     currentRep: user.guild.rep || 0,

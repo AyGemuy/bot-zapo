@@ -9,7 +9,7 @@ const CONFIG = {
 };
 export default {
   name: "magiceraser",
-  aliases: ["magiceraser", "magicerase", "me2i"],
+  aliases: ["magicerase", "me2i"],
   description: "AI Image Generator & Editor menggunakan MagicEraser (T2I & I2I).",
   category: "AI",
   limit: true,
@@ -96,8 +96,8 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${params.prompt}”`;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, [], {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, [], {
           title: "– MAGICERASER AI –",
           subtitle: `Mode: ${mode}`,
           media: resultImage,

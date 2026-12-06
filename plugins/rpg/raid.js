@@ -67,7 +67,7 @@ function clearSession(chatId) {
   }
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.raid) return;
   const now = Date.now();
   let changed = false;
@@ -89,7 +89,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function calculateRaidCombatStats(user) {
+function calcRaidFightStats(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -114,7 +114,7 @@ function calculateRaidCombatStats(user) {
   };
 }
 
-function generateRaidBattleHTML(data) {
+function genRaidBattleHTML(data) {
   const { boss, bossHp, bossMaxHp, players, battleLog } = data;
   const bossHpPct = Math.max(0, Math.min(100, Math.round((bossHp / bossMaxHp) * 100)));
   let playersListHTML = "";
@@ -358,8 +358,8 @@ async function sendRaidCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function")
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function")
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
     caption: text,
@@ -368,7 +368,7 @@ async function sendRaidCTA(
 }
 async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  checkAndCleanExpiredSessions();
+  checkCleanOldSess();
   const chatId = ctx.id;
   const session = app.db.raid[chatId];
   if (!session || session.state !== "BATTLE") return;
@@ -379,7 +379,7 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx.prefix || ".";
   const user = app.db.user[sender];
   session.expireTime = Date.now() + 3e5;
-  const { totalAtk, totalDef } = calculateRaidCombatStats(user);
+  const { totalAtk, totalDef } = calcRaidFightStats(user);
   if (action === "serang" || action === "attack") {
     const dmg = Math.max(18, Math.floor(totalAtk - session.boss.def * 0.3 + Math.random() * 14));
     session.boss.hp = Math.max(0, session.boss.hp - dmg);
@@ -497,7 +497,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     });
   }
   saveDB();
-  const html = generateRaidBattleHTML({
+  const html = genRaidBattleHTML({
     boss: session.boss,
     bossHp: session.boss.hp,
     bossMaxHp: session.boss.hpMax,
@@ -560,7 +560,7 @@ export default {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      checkAndCleanExpiredSessions();
+      checkCleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -583,7 +583,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const rawText = (ctx.query || "").trim().toLowerCase();
       initDB(sender, ctx.pushName || "");
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const activeSession = app.db.raid[chatId];
       if (rawText === "stop" || rawText === "batal") {
         if (!activeSession) return ctx.reply("❌ Tidak ada sesi Raid yang aktif di grup ini.");
@@ -676,7 +676,7 @@ export default {
         };
         activeSession.expireTime = Date.now() + 3e5;
         saveDB();
-        const html = generateRaidBattleHTML({
+        const html = genRaidBattleHTML({
           boss: activeSession.boss,
           bossHp: activeSession.boss.hp,
           bossMaxHp: activeSession.boss.hpMax,

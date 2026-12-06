@@ -71,7 +71,7 @@ async function requestChatDay(payload) {
   return res.data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chatDay[chatId]) {
@@ -167,8 +167,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
@@ -184,7 +184,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           conversation_id: conversationId,
           visitor_id: bodyPayload.visitor_id,
           model: bodyPayload.model,
@@ -292,8 +292,8 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
@@ -309,7 +309,7 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
       }
       const questionMsgId = sentMsg?.key?.id;
       if (questionMsgId) {
-        recordSessionMessage(chatId, questionMsgId, {
+        recSessMsg(chatId, questionMsgId, {
           conversation_id: conversationId,
           visitor_id: bodyPayload.visitor_id,
           model: bodyPayload.model,

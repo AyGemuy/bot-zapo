@@ -158,8 +158,8 @@ Proses render visual berhasil diselesaikan.
           }
         );
       }
-      if (buttons.length > 0 && typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (buttons.length > 0 && typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– DEEPSPICY AI –",
           subtitle: `Mode: ${mode}`,
           media: results[0],

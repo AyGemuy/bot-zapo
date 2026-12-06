@@ -120,7 +120,7 @@ Foto profil bot telah berhasil dihapus.`,
       return ctx.reply(
         `–  *S E T  P R O F I L E*
 
-Silakan pilih opsi pengaturan profil bot yang ingin Anda gunakan:
+Silakan pilih opsi pengaturan profil bot yang ingin kamu gunakan:
 
 ┌  ◦  *Ganti Nama* : \`${prefix}setbotname <nama>\`
 │  ◦  *Ganti Bio* : \`${prefix}setbio <teks>\`

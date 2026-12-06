@@ -84,8 +84,8 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
 
 ${captionText}`;
       const thumb = firstItem.thumbnail_url || firstItem.image_url || firstItem.video_thumbnail_url;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Instagram Downloader ✦`,
           subtitle: firstItem.shortcode ? `@${firstItem.shortcode}` : "Instagram Media",
           media: thumb || null,

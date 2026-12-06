@@ -10,6 +10,7 @@ import os from "os";
 const JSZip = lazyRequire("jszip");
 import { attachVoipUI } from "./client/voip-ui.js";
 import { installLogCapture } from "./ui/logger.js";
+import { install as installCardFallback } from "./render/fallback.js";
 import { ui } from "./ui/ui.js";
 import { startWebServer } from "./server/index.js";
 import {
@@ -129,7 +130,7 @@ function invalidateGroupCaches(...ids) {
     }
   }
 }
-function loadGroupCacheFromDisk() {
+function loadGrpCacheDisk() {
   try {
     if (!fs.existsSync(GROUP_CACHE_FILE)) return;
     const arr = JSON.parse(fs.readFileSync(GROUP_CACHE_FILE, "utf-8"));
@@ -403,23 +404,23 @@ const MSG_LABELS = {
   orderMessage: "ORDER"
 };
 const PAIRING_NUMBER_FILE = path.resolve("data", "pairing-number.txt");
-function normalizePairingNumber(v) {
+function normPairingNum(v) {
   let n = String(v ?? "").replace(/\D/g, "");
   if (n.startsWith("0")) n = "62" + n.slice(1);
   return n.length >= 8 && n.length <= 15 ? n : "";
 }
 function knownPairingNumber() {
-  const fromCfg = normalizePairingNumber(
+  const fromCfg = normPairingNum(
     process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber
   );
   if (fromCfg) return fromCfg;
   try {
-    return normalizePairingNumber(fs.readFileSync(PAIRING_NUMBER_FILE, "utf-8"));
+    return normPairingNum(fs.readFileSync(PAIRING_NUMBER_FILE, "utf-8"));
   } catch {
     return "";
   }
 }
-function saveKnownPairingNumber(n) {
+function saveKnownPairingNum(n) {
   try {
     fs.mkdirSync(path.dirname(PAIRING_NUMBER_FILE), { recursive: true });
     fs.writeFileSync(PAIRING_NUMBER_FILE, n + "\n", { mode: 0o600 });
@@ -429,6 +430,7 @@ function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 installLogCapture();
+installCardFallback(); // API maker/canvas gagal (500, dll.) → kartu HTML modern via html2img
 
 function formatRuntime(seconds) {
   seconds = Number(seconds);
@@ -725,7 +727,7 @@ async function createSessionZip(sessionDir) {
         code = code?.match(/.{1,4}/g)?.join("-") || code;
         app.runtime.pairing.code = code;
         app.runtime.pairing.codeAt = Date.now();
-        saveKnownPairingNumber(number);
+        saveKnownPairingNum(number);
         console.log(
           chalk.cyan(`\n┌  ◦  PAIRING CODE : `) +
             chalk.bold.white(code) +
@@ -2113,7 +2115,7 @@ async function createSessionZip(sessionDir) {
       } catch (_) {}
     }
   }
-  loadGroupCacheFromDisk();
+  loadGrpCacheDisk();
   await start();
   setInterval(
     () => {

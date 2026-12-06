@@ -191,8 +191,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: outputUrl,
           quoted: msg
         });
@@ -288,7 +288,7 @@ export default {
         });
         recordSession(chatId, null, res.android_id);
         await ctx.react("✨");
-        return ctx.reply(`🎉 *Sukses klaim koin!* Saldo Anda saat ini: *${res.coin_balance}* 🪙`);
+        return ctx.reply(`🎉 *Sukses klaim koin!* Saldo kamu saat ini: *${res.coin_balance}* 🪙`);
       }
       if (flags.setstyle || flags.setmodel) {
         const isModel = Boolean(flags.setmodel);
@@ -420,8 +420,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -513,8 +513,8 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: outputUrl,
           quoted: quotedMsg
         });

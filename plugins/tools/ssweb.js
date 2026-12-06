@@ -360,8 +360,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(
             chooseText,
             `${botName} • Web Capture`,
             menuButtons,
@@ -477,7 +477,7 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
+      if (typeof ctx.send.cta === "function") {
         await ctx
           .sendCta(caption, `${botName} • Web Capture`, resultButtons, resultOptions)
           .catch(async () => {

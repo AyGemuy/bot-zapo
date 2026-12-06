@@ -130,7 +130,7 @@ async function requestWudysoftAPI(payload = {}) {
   }
 }
 
-function extractChatBoxResult(resResult = {}) {
+function extChatBoxResult(resResult = {}) {
   let answerText = resResult.response || resResult.message || "";
   if (!answerText && Array.isArray(resResult.chunks)) {
     const completeChunk = resResult.chunks.find(
@@ -211,7 +211,7 @@ async function validateFilter(filterInput = "") {
   }
 }
 
-function recordSessionMessage(chatId, messageId, roomId) {
+function recSessMsg(chatId, messageId, roomId) {
   try {
     if (!messageId || !chatId) return;
     initDB();
@@ -317,7 +317,7 @@ export default {
         );
       }
 
-      const parsed = extractChatBoxResult(data.result);
+      const parsed = extChatBoxResult(data.result);
       const returnedRoomId = parsed.roomId || sessionData.roomId;
       const formattedReply = `${parsed.text}${parsed.tokens ? `\n\n_Tokens: ${parsed.tokens}_` : ""}`;
 
@@ -330,15 +330,15 @@ export default {
       ];
 
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(formattedReply, "ChatBox AI • Reply", buttons, { quoted: msg });
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(formattedReply, "ChatBox AI • Reply", buttons, { quoted: msg });
       } else {
         sentMsg = await sock.sendMessage(ctx.id, { text: formattedReply }, { quoted: msg });
       }
 
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedRoomId);
+        recSessMsg(chatId, newMsgId, returnedRoomId);
       }
 
       if (typeof ctx?.react === "function") await ctx.react("✨");
@@ -448,8 +448,8 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
    ├ \`--room <room_id>\`
    └ \`--reset\` (Hapus sesi)`;
 
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, buttons, { quoted: quotedMsg });
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: quotedMsg });
         }
         return ctx.reply(guideText, { quoted: quotedMsg });
       }
@@ -541,7 +541,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
-          recordSessionMessage(chatId, sentMsg.key.id, resResult.room_id);
+          recSessMsg(chatId, sentMsg.key.id, resResult.room_id);
         }
 
         await ctx.react("✨");
@@ -589,9 +589,9 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
             }
           ];
 
-          const bodySelect = `Silakan klik tombol *PILIH FILTER FOTO* di bawah untuk menerapkan transformasi efek pada gambar Anda:`;
-          if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(bodySelect, botFooter, buttons, {
+          const bodySelect = `Silakan klik tombol *PILIH FILTER FOTO* di bawah untuk menerapkan transformasi efek pada gambar kamu:`;
+          if (typeof ctx.send.cta === "function") {
+            await ctx.send.cta(bodySelect, botFooter, buttons, {
               image: targetMedia,
               quoted: quotedMsg
             });
@@ -652,7 +652,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
-          recordSessionMessage(chatId, sentMsg.key.id, resResult.room_id);
+          recSessMsg(chatId, sentMsg.key.id, resResult.room_id);
         }
 
         await ctx.react("✨");
@@ -682,7 +682,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         );
       }
 
-      const parsed = extractChatBoxResult(data.result);
+      const parsed = extChatBoxResult(data.result);
       const returnedRoomId = parsed.roomId || roomIdToUse;
 
       let responseText = `${parsed.text}\n\n`;
@@ -699,15 +699,15 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
       ];
 
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(responseText, botFooter, buttons, { quoted: quotedMsg });
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(responseText, botFooter, buttons, { quoted: quotedMsg });
       } else {
         sentMsg = await sock.sendMessage(ctx.id, { text: responseText }, { quoted: quotedMsg });
       }
 
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId && returnedRoomId) {
-        recordSessionMessage(chatId, sentMsgId, returnedRoomId);
+        recSessMsg(chatId, sentMsgId, returnedRoomId);
       }
 
       await ctx.react("✨");

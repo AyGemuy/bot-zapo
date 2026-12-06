@@ -121,7 +121,7 @@ function listThemes() {
   }
 }
 
-function loadAndInjectTemplate(themeName, number) {
+function loadInjectTpl(themeName, number) {
   const safeName = String(themeName || DEFAULT_THEME).replace(/[^a-z0-9_-]/gi, "");
   let filePath = path.join(TEMPLATE_DIR, `${safeName}.html`);
   if (!fs.existsSync(filePath)) {
@@ -207,8 +207,8 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx.send.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   } else {
     return await sock.sendMessage(targetId, {
       text: text,
@@ -281,7 +281,7 @@ export default {
         `– *D I C E  -  E R R O R*\n\n` +
           `┌ ◦ *Status* : Saldo Tidak Cukup\n` +
           `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n` +
-          `└ ◦ *Saldo Anda* : Rp ${userMoney.toLocaleString("id-ID")}`
+          `└ ◦ *Saldo kamu* : Rp ${userMoney.toLocaleString("id-ID")}`
       );
     }
     const currentTheme = app.db.user[sender].diceTheme || DEFAULT_THEME;
@@ -289,7 +289,7 @@ export default {
       await ctx.react("🎲");
       const playerDice = Math.floor(Math.random() * 6) + 1;
       const botDice = Math.floor(Math.random() * 6) + 1;
-      const htmlContent = loadAndInjectTemplate(currentTheme, playerDice);
+      const htmlContent = loadInjectTpl(currentTheme, playerDice);
       const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, currentTheme);
       if (asVideo) {
         await sock.sendMessage(
@@ -325,14 +325,14 @@ export default {
         app.db.user[sender].money += bet;
         app.db.user[sender].exp += prizeExp;
         resultText += `*HASIL : MENANG*\n`;
-        resultText += `Selamat! Anda mendapatkan *+Rp ${bet.toLocaleString("id-ID")} Money* dan *+${prizeExp} EXP*.`;
+        resultText += `Selamat! Kamu mendapatkan *+Rp ${bet.toLocaleString("id-ID")} Money* dan *+${prizeExp} EXP*.`;
       } else if (isDraw) {
         resultText += `*HASIL : SERI*\n`;
         resultText += `Poin seimbang! Uang taruhan dikembalikan penuh.`;
       } else {
         app.db.user[sender].money -= bet;
         resultText += `*HASIL : KALAH*\n`;
-        resultText += `Anda kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
+        resultText += `Kamu kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
       }
       saveDB();
       const replayButtons = [
@@ -358,11 +358,11 @@ export default {
         return ctx.reply(`– *D I C E*\n\n❌ Tidak ada room lobi dadu yang terbuka saat ini.`);
       }
       if (activeLobby.players.some(p => p.id === sender)) {
-        return ctx.reply(`– *D I C E*\n\n⚠️ Anda sudah bergabung di dalam room ini.`);
+        return ctx.reply(`– *D I C E*\n\n⚠️ kamu sudah bergabung di dalam room ini.`);
       }
       if (userMoney < activeLobby.bet) {
         return ctx.reply(
-          `– *D I C E*\n\n❌ Saldo Anda tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`
+          `– *D I C E*\n\n❌ Saldo kamu tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`
         );
       }
       const generatedScore = Math.floor(Math.random() * 6) + 1;
@@ -433,7 +433,7 @@ export default {
       });
       const winnerDice = winners[0].score;
       const winnerTheme = winners[0].theme;
-      const htmlContent = loadAndInjectTemplate(winnerTheme, winnerDice);
+      const htmlContent = loadInjectTpl(winnerTheme, winnerDice);
       const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, winnerTheme);
       delete app.db.dice[chatId];
       saveDB();
@@ -518,7 +518,7 @@ export default {
     lobbyText += `Room dadu 3D berhasil dibuka!\n\n`;
     lobbyText += `┌ ◦ *Host* : @${sender.split("@")[0]}\n`;
     lobbyText += `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n`;
-    lobbyText += `├ ◦ *Tema Anda* : \`${currentTheme}.html\`\n`;
+    lobbyText += `├ ◦ *Tema kamu* : \`${currentTheme}.html\`\n`;
     lobbyText += `└ ◦ *Pemain* : 1 / 4 Terdaftar\n\n`;
     lobbyText += `_Klik tombol di bawah untuk ikut bertaruh:_`;
     const lobbyButtons = [

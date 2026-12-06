@@ -32,7 +32,7 @@ src/
   ui/                    log konsol (ui, cards, logger, tema), menu, tombol, gaya teks, reaksi, loading
   server/                dashboard web (api, auth)
 plugins/                 perintah per kategori
-web/  test/  scripts/  docs/
+web/  scripts/  docs/
 ```
 
 Log diatur di `src/core/config.js` → `log`: `banner` (enabled/style/text/info; tanpa logo tertanam),
@@ -86,7 +86,6 @@ bot-zapo/
 ├─ plugins/             # 405 plugin, dikelompokkan per kategori (ai/, game/, rpg/, sticker/, …)
 ├─ server/ + web/        # dashboard web (tanpa framework)
 ├─ data/                 # database lokal (SQLite) + source `db.js`
-├─ test/                 # test otomatis (unit + e2e tanpa WhatsApp sungguhan)
 └─ docs/                 # changelog & aset dokumentasi
 ```
 
@@ -97,7 +96,6 @@ bot-zapo/
 | `npm start` | Jalankan bot |
 | `npm run dev` | Jalankan dengan auto-restart saat `core/`/`server/` berubah |
 | `npm run migrate` | Migrasi `database.json` lama → SQLite |
-| `npm test` | Jalankan seluruh test (unit + e2e, tanpa perlu WhatsApp asli) |
 | `npm run beautify` | Rapikan seluruh kode `.js`/`.mjs`/`.cjs` (Prettier — komentar tetap, titik-koma otomatis) |
 | `npm run beautify:check` | Cek file mana yang belum rapi, tanpa mengubah apa pun |
 
@@ -129,3 +127,6 @@ Detail lengkap tiap halaman & opsi konfigurasi: lihat [docs/CHANGELOG.md](docs/C
 ---
 
 <p align="center"><sub>Dibangun di atas <a href="https://www.npmjs.com/package/zapo-js">zapo-js</a> — tanpa dependensi Baileys.</sub></p>
+
+## Pesan rich
+`ctx.send.card({ title, text, fields: [["Kunci","Nilai"]], table, code: {lang, code}, images, tip, suggest, links: [{text,url}], sources, footer })` dan `ctx.send.answer(teksMarkdown, { suggest, links })` mengirim pesan AI Rich (teks, judul, kode, tabel, saran, tombol tautan, sumber, gambar/video, produk, post, task, latex). `ctx.sendCta` memakai rich otomatis jika tombolnya didukung. Nonaktifkan lewat `rich: false` di `src/core/config.js`.

@@ -213,8 +213,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Class System", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Class System", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

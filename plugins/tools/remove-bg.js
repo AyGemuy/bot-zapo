@@ -77,8 +77,8 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(captionText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(captionText, botFooter, buttons, {
           title: `✦ Remove Background ✦`,
           media: transparentBuffer,
           quoted: quotedMsg

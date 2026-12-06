@@ -19,32 +19,9 @@ function resolveTargetUser(ctx, msg) {
 }
 export default {
   name: "user",
-  aliases: [
-    "profile",
-    "checkwa",
-    "checkstatus",
-    "bio",
-    "setbio",
-    "setnamebot",
-    "ppbot",
-    "delppbot",
-    "block",
-    "unblock",
-    "blocklist",
-    "privacy",
-    "setprivacy",
-    "username",
-    "setusername",
-    "delusername",
-    "findusername",
-    "suggestusername",
-    "bizprofile",
-    "reportuser",
-    "reportspam",
-    "setpin"
-  ],
+  aliases: ["checkwa", "checkstatus", "bio", "setnamebot", "ppbot", "block", "unblock", "blocklist", "username", "setusername", "delusername", "findusername", "suggestusername", "bizprofile", "reportuser", "reportspam", "setpin"],
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
-  category: "User",
+  category: "Owner",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
   async execute(sock, ctx, msg) {
     try {
@@ -261,7 +238,7 @@ export default {
           if (!suggs.length)
             return replyWithContext("❌ Tidak ada saran username yang tersedia dari WhatsApp.");
           return replyWithContext(
-            `–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun Anda._`
+            `–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun kamu._`
           );
         }
         if (sub === "set" || cmd === "setusername") {

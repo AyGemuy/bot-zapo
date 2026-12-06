@@ -664,7 +664,7 @@ export const MENU_VARS = [
   "time"
 ];
 export function defaultMenuTemplate(th = activeTheme()) {
-  return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
+  return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu kamu mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
     [
       ["Name", "{bot}"],
       ["Version", "v{version}"],
@@ -797,7 +797,7 @@ export function isDisabled(cmd) {
   if (!f || !cmd) return false;
   return (
     (f.commands || []).includes(String(cmd.name).toLowerCase()) ||
-    (f.categories || []).includes(String(cmd.category || "General").toLowerCase())
+    (f.categories || []).includes(String(cmd.category || "Main").toLowerCase())
   );
 }
 export function setFeature(type, name, disabled) {

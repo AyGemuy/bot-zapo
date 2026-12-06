@@ -13,7 +13,7 @@ app.config = {
   footer: "– wudysoft • multi-device",
   watermark: "© wudysoft",
   link: "https://whatsapp.com/channel/0029VbBqh1fKwqSMQSoYZn2y",
-  owner: ["6282195322106", "6283199814521"],
+  owner: ["6282195322106", "6283124694738"],
   author: {
     name: "wudysoft",
     number: "6282195322106",
@@ -35,7 +35,7 @@ app.config = {
   maintenance: false,
   autoRead: false,
   autoTyping: true,
-  autoBio: false,
+  autoBio: true,
   // Dashboard web (live log, pairing/QR, jadibot, dll). Port otomatis dari env PORT/SERVER_PORT panel hosting.
   // Token login: env WEB_TOKEN, atau diisi di sini, atau dibuat otomatis di data/web-token.txt.
   web: {
@@ -48,7 +48,7 @@ app.config = {
   // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
-    number: "6283199814521",
+    number: "",
     mode: "code"
   },
   // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
@@ -56,12 +56,14 @@ app.config = {
   // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
+  // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
+  rich: true,
   // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
   //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
   react: {
     mode: "react",
-    auto: true,
+    auto: false,
     wait: "⏳",
     success: "✅",
     error: "❌",
@@ -78,7 +80,7 @@ app.config = {
       // {icon} emoji wait · {text} tulisan · {dots} titik animasi · {bar} bar · {pct} persen · {sec} detik
       template: "{icon} *{text}*{dots}\n{bar} {pct}%",
       // gaya bar: block ▰▱ · solid █░ · shade ▓░ · dot ●○ · square ■□ · diamond ◆◇ · star ★☆ · line ━─ · slim ▮▯ · pill ▬▭ · arrow ▶▷ · green/blue/red (emoji) · custom (isi fill & empty)
-      style: "dot",
+      style: "block",
       fill: "",
       empty: "",
       width: 10,
@@ -101,9 +103,9 @@ app.config = {
   anticall: true,
   anticallBlock: false,
   antiBot: false,
-  defaultLimit: 30,
+  defaultLimit: 20,
   limit: {
-    free: 30,
+    free: 20,
     premium: Infinity
   },
   media: {

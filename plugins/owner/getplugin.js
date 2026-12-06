@@ -250,8 +250,8 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }
@@ -296,7 +296,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
         const bodyText = `Hi ${userName}!
 Ditemukan *${matchedFiles.length}* file yang cocok dengan kata kunci *"${targetPathInput}"*.
 
-Pilih file yang ingin Anda unduh di bawah ini:`;
+Pilih file yang ingin kamu unduh di bawah ini:`;
         const buttons = [
           {
             name: "single_select",
@@ -319,8 +319,8 @@ Pilih file yang ingin Anda unduh di bawah ini:`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }

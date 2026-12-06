@@ -167,60 +167,9 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setbot",
-  aliases: [
-    "enable",
-    "disable",
-    "on",
-    "off",
-    "botsetting",
-    "botsettings",
-    "antibot",
-    "antibotgc",
-    "blockbot",
-    "antilink",
-    "antilinkgc",
-    "linkprotect",
-    "antitoxic",
-    "antibadword",
-    "antikasik",
-    "toxic",
-    "mute",
-    "mutegroup",
-    "botmute",
-    "silent",
-    "antiviewonce",
-    "antivo",
-    "viewonce",
-    "antisekalilihat",
-    "vo",
-    "antisticker",
-    "antistik",
-    "nosticker",
-    "sticker",
-    "antivideo",
-    "antivid",
-    "novideo",
-    "video",
-    "antiaudio",
-    "antivn",
-    "noaudio",
-    "audio",
-    "vn",
-    "antiimage",
-    "antigambar",
-    "antifoto",
-    "noimage",
-    "image",
-    "foto",
-    "gambar",
-    "antinsfw",
-    "antinsfwgc",
-    "autonsfw",
-    "nsfwprotect",
-    "nsfw"
-  ],
+  aliases: ["enable", "disable", "on", "off", "botsetting", "botsettings", "antibotgc", "blockbot", "antilinkgc", "linkprotect", "antibadword", "antikasik", "toxic", "mutegroup", "botmute", "silent", "antistik", "nosticker", "antivid", "novideo", "video", "antivn", "noaudio", "audio", "vn", "antigambar", "antifoto", "noimage", "image", "foto", "gambar", "antinsfwgc", "autonsfw", "nsfwprotect"],
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
-  category: "Owner & Group",
+  category: "Owner",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
   async execute(sock, ctx, msg) {
     try {
@@ -415,8 +364,8 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
             quoted: quotedMsg

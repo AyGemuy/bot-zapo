@@ -450,8 +450,8 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

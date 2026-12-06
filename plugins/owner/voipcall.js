@@ -143,7 +143,7 @@ export default {
   ],
   description:
     "Panggilan suara & video WhatsApp: bot menelepon (banyak nomor/panggilan sekaligus), panggilan grup, join/keluar/jawab/tolak multi-call, kontrol mute/video.",
-  category: "General",
+  category: "Owner",
   limit: true,
   async execute(sock, ctx, msg) {
     const voip = getVoip(sock);

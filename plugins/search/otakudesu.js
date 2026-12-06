@@ -2,8 +2,8 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
-  name: "otakudesu",
-  aliases: ["otakudesu-search", "otakudesus"],
+  name: "otakudesu-search",
+  aliases: ["otakudesus"],
   description: "Mencari anime di Otakudesu",
   category: "Search",
   example: "otakudesu Naruto",

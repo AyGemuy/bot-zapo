@@ -197,7 +197,7 @@ export default {
           })
         }
       ];
-      await ctx.sendCta(bodyText, `${botName} • NPM Registry`, buttons, {
+      await ctx.send.cta(bodyText, `${botName} • NPM Registry`, buttons, {
         media: npmLogo,
         quoted: quotedMsg
       });

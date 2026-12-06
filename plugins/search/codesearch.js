@@ -215,8 +215,8 @@ export default {
           `┌ ◦ *File* : ${fileName}\n` +
           `└ ◦ *Repo* : ${repoName}\n\n` +
           `Pilih format pengiriman yang diinginkan:`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyOptions, footer, typeButtons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyOptions, footer, typeButtons, {
             quoted: quotedMsg
           });
         } else {
@@ -344,8 +344,8 @@ export default {
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footer, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footer, buttons, {
           quoted: quotedMsg
         });
       } else {

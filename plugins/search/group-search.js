@@ -164,8 +164,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Group Finder`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Group Finder`, buttons, options);
       } else {
         let fallbackMsg =
           `– *G R O U P  S E A R C H*\n\n` +

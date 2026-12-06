@@ -207,8 +207,8 @@ Proses render visual berhasil diselesaikan.
           copy_code: taskId
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– IBBO AI STUDIO –",
           subtitle: `Model: ${usedModel}`,
           media: resultImage,

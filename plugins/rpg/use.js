@@ -415,8 +415,8 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(successText, "Wudysoft • Vitality Recovery", buttons, options);
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(successText, "Wudysoft • Vitality Recovery", buttons, options);
   return await sock.sendMessage(
     ctx.id,
     {
@@ -541,8 +541,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(menuText, "Wudysoft • Recovery Center", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(menuText, "Wudysoft • Recovery Center", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

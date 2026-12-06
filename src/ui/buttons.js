@@ -133,7 +133,7 @@ export function parseButtonSpec(input) {
   return out;
 }
 
-/** Kirim pesan tombol lewat ctx.sendCta. Bentuk: sendButtons(ctx, "teks", [tombol…], opts) atau sendButtons(ctx, { text, footer, title, image, buttons, ... }). */
+/** Kirim pesan tombol lewat ctx.send.cta. Bentuk: sendButtons(ctx, "teks", [tombol…], opts) atau sendButtons(ctx, { text, footer, title, image, buttons, ... }). */
 export async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   const o =
     typeof textOrOpts === "object" && textOrOpts !== null
@@ -143,7 +143,7 @@ export async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   if (!buttons.length) throw new Error("Minimal satu tombol diperlukan.");
   const { text = "", footer = "", buttons: _b, ...rest } = o;
   const list = buttons.length > 10 ? buttons.slice(0, 10) : buttons;
-  return ctx.sendCta(String(text), String(footer), list, rest);
+  return ctx.send.cta(String(text), String(footer), list, rest);
 }
 
 /* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */

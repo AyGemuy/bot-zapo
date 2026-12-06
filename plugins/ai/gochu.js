@@ -133,7 +133,7 @@ function recordSession(chatId, messageId, returnedState, charId, charName) {
 }
 export default {
   name: "gochu",
-  aliases: ["gochuai", "cai", "roleplay", "rpchat"],
+  aliases: ["gochuai", "cai", "rpchat"],
   description: "AI Character & Roleplay Chat berbasis Gochu Engine (Full DB Session & Vision).",
   category: "AI",
   limit: true,
@@ -203,8 +203,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Karakter: ${sessionData.char_name || sessionData.char_id}_`,
           buttons,
@@ -393,8 +393,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -481,8 +481,8 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Karakter: ${targetCharName}_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Karakter: ${targetCharName}_`, buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });

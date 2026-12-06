@@ -277,8 +277,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${currentChar.name} • CharPal AI`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `${currentChar.name} • CharPal AI`, buttons, {
           quoted: msg
         });
       } else {
@@ -551,8 +551,8 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
 ┌  ◦  *Mulai Chat* : \`${prefix}charpal --char liam kamu sedang apa?\`
 ├  ◦  *Lanjut Chat* : Cukup *balas (reply) pesan bot* untuk melanjutkan cerita.
 └  ◦  *Pilih Cepat* : Klik tombol *PILIH KARAKTER ROLEPLAY* di bawah.`;
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, buttons, {
             image: PRESET_CHARACTERS[0].image_url,
             quoted: quotedMsg
           });
@@ -618,8 +618,8 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${charData.name} • CharPal AI`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `${charData.name} • CharPal AI`, buttons, {
           image: charData.image_url,
           quoted: quotedMsg
         });

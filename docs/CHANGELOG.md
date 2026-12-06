@@ -32,7 +32,7 @@ Sesi baru disimpan di `session/zapo.sqlite` (jangan dihapus/dibagikan: berisi ku
 | `jid.js`, `utils.js` | `jidDecode`, `jidNormalizedUser`, `generateMessageIDV2`, `getAggregateVotesInPollMessage`, … |
 
 File inti yang disesuaikan: `src/app.js` (siklus koneksi/pairing/reconnect), `src/client/jadibot.js` (sesi `jadibot_<nomor>` di store yang sama + `session_jadibot/registry.json`),
-`plugins/general/poll-res.js` (vote sudah didekripsi zapo), `plugins/general/edit-res.js` (edit didekripsi zapo), pembersih sesi (`zapo.sqlite` dilindungi dari penghapusan).
+`plugins/auto/poll-res.js` (vote sudah didekripsi zapo), `plugins/auto/edit-res.js` (edit didekripsi zapo), pembersih sesi (`zapo.sqlite` dilindungi dari penghapusan).
 
 Hal yang perlu diketahui:
 - zapo menyambung ulang **sendiri** setelah `515`; `src/app.js` tidak reconnect ganda (hanya jaring pengaman 9 detik).
@@ -361,3 +361,13 @@ Perbaikan terkait: facade `updateProfilePicture` / `removeProfilePicture` kini m
 - `src/media/ffmpeg.js`: ffmpeg tanpa shell (+timeout), `-fps_mode` (ffmpeg ≥ 5.1) / `-vsync` lama, ffprobe terstruktur, perencana sinkron A/V.
 - Stiker bersuara tidak sinkron: awal timeline visual & audio kini dinolkan, offset audio dikoreksi, dan keduanya dipangkas ke durasi bersama (stiker yang berulang tak lagi bergeser dari suara); tangga fps stiker memakai kelipatan ms-bulat.
 - `.hdvid asli` / `.vidasli`: video normal/asli — H.264+AAC disalin tanpa re-encode; selain itu di-encode ulang CRF 16 tanpa filter, resolusi/fps/warna asli. `.hdvid` biasa tetap mode HD.
+
+## Kartu fallback, ttp/attp, perapian plugin
+- Interceptor `src/render/fallback.js`: endpoint canvas/maker/welcome/levelup yang error (500/jaringan/bukan gambar) dirender ulang via html2img bertema modern; brat memakai fallback render dan ffmpeg (bratgif).
+- Plugin baru `ttp` (alias `attp`) lewat `src/media/textsticker.js`.
+- Kategori kanonik baru (Main, AI, Voice, Anime, Film, Downloader, Search, Sticker, Maker, Tools, Game, RPG, Fun, Group, Owner, Info, Stalker, NSFW, Auto); folder plugin = slug kategori; `test/plugins.mjs` memvalidasi cmd unik, slug, kategori.
+- Tabrakan cmd diselesaikan (name menang atas alias); alias dipangkas (maks 5 kecuali dirujuk). Name ganda diganti: `otakudesu-search`, `twibbon-search`, `forge-rpg`.
+- 121 fungsi lokal berukuran panjang dipendekkan lewat codemod AST.
+- Skrip test dihapus (siap pakai); ffmpeg: antrean + prioritas rendah, fps asli WebP (anti patah), audio aresample async; teks pesan diseragamkan (Anda→kamu, ejaan, tanda baca).
+- Rich message (AI Rich): modul `src/ui/rich.js`. `ctx.sendCta` otomatis tampil sebagai rich (markdown → teks/judul/kode/tabel, daftar "◦ Kunci : nilai" → tabel, tombol URL → aksi footer, quick_reply perintah → pil saran, gambar URL) bila semua tombol didukung; selain itu atau saat gagal tetap tampilan tombol lama. Baru: `ctx.card({title,text,fields,table,code,images,video,product,post,tasks,reels,latex,sources,tip,suggest,links,footer})` dan `ctx.answer(teks,{suggest,links,sources,tip})`. Matikan dengan `rich: false` di config.
+- Nama helper ctx diselaraskan gaya zapo-js (namespace): `ctx.send.cta/list/poll/pollImage/carousel/contact/code/html/doc/card/answer` dan `ctx.rich()`. Nama lama (`ctx.sendCta`, `ctx.sendRich`, `ctx.aiRich`, dst.) tetap berfungsi sebagai alias; seluruh plugin dan modul sudah memakai nama baru.

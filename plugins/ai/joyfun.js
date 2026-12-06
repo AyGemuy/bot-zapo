@@ -73,7 +73,7 @@ async function requestJoyFun(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.joyFun[chatId]) {
@@ -179,8 +179,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: resultImage,
           quoted: msg
         });
@@ -200,7 +200,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           token: returnedToken,
           model: selectedModelName,
           resolution: bodyPayload.resolution,
@@ -238,7 +238,7 @@ export default {
           delete app.db.joyFun[chatId];
           saveDB();
           return ctx.reply(
-            "🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Anda dapat membuat gambar baru dari awal."
+            "🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Kamu dapat membuat gambar baru dari awal."
           );
         }
         return ctx.reply("ℹ️ Tidak ada sesi gambar JoyFun yang aktif di obrolan ini.");
@@ -356,8 +356,8 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: resultImage,
           quoted: quotedMsg
         });
@@ -377,7 +377,7 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           token: returnedToken,
           model: selectedModelName,
           resolution: bodyPayload.resolution,

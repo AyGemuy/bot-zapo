@@ -51,9 +51,9 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
       }
     );
   } catch (_) {}
-  if (typeof ctx?.sendCode === "function") {
+  if (typeof ctx?.send?.code === "function") {
     try {
-      return await ctx.sendCode(code, language, {
+      return await ctx.send.code(code, language, {
         jid: jid,
         quoted: quoted,
         header: header,
@@ -77,7 +77,7 @@ export default {
   name: "code",
   aliases: ["snippet", "highlight", "codesnippet", "js"],
   description: "Format dan tampilkan blok kode dengan syntax highlighting (NOVA / Meta AI)",
-  category: "Developer",
+  category: "Owner",
   async execute(sock, ctx, msg) {
     try {
       const prefix = ctx.prefix || ".";

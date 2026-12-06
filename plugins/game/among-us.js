@@ -75,7 +75,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildAmongUsCanvasHtml(game, statusText = "LOBBY RECRUITMENT", showRoles = false) {
+function buildAmongUsHtml(game, statusText = "LOBBY RECRUITMENT", showRoles = false) {
   const botName = app.config?.name || "WudysoftBot";
   const players = game?.players || [];
   const isEmergency = statusText.includes("EMERGENCY") || statusText.includes("BODY");
@@ -383,11 +383,11 @@ async function sendNeoxrAmongUs(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[AmongUs ctx.sendCta Error]:", e.message);
+      console.error("[AmongUs ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -500,7 +500,7 @@ export default {
         if (!player || !player.isAlive) return;
         const prefix = ctx?.prefix || ".";
         if (userText.startsWith(prefix)) return;
-        return await handlePlayerRoomChoice(sock, ctx, groupId, senderJid, userText);
+        return await onPlRoomChoice(sock, ctx, groupId, senderJid, userText);
       }
       if (isGroup) {
         const groupId = ctx.id;
@@ -542,7 +542,7 @@ export default {
           }
           const [groupId] = gameEntry;
           const choiceInput = args[1] || "";
-          return await handlePlayerRoomChoice(sock, ctx, groupId, senderJid, choiceInput);
+          return await onPlRoomChoice(sock, ctx, groupId, senderJid, choiceInput);
         }
         return ctx.msg("group");
       }
@@ -721,7 +721,7 @@ Pintu palka pesawat The Skeld telah dibuka untuk ekspedisi luar angkasa!
 ┌  ◦  [1] @${senderJid.split("@")[0]} (${assignedColor.name} Suit)
 
 _Waspadalah! Salah satu di antara kita mungkin adalah Impostor..._`;
-      const canvasHtml = buildAmongUsCanvasHtml(app.db.amongus[groupId], "LOBBY RECRUITMENT");
+      const canvasHtml = buildAmongUsHtml(app.db.amongus[groupId], "LOBBY RECRUITMENT");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       await sendNeoxrAmongUs(
         sock,
@@ -827,7 +827,7 @@ Fase Task Ronde #${game.round} dimulai! Seluruh kru kapal menyebar... 🧭
 └  ◦  *Aksi PC* : Buka Private Chat bot untuk memilih ruangan tujuan
 
 _Waspadalah saat berada sendirian di ruangan sepi!_`;
-  const canvasHtml = buildAmongUsCanvasHtml(game, `ROUND ${game.round} - TASK PHASE`);
+  const canvasHtml = buildAmongUsHtml(game, `ROUND ${game.round} - TASK PHASE`);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrAmongUs(
     sock,
@@ -869,7 +869,7 @@ _Waspadalah saat berada sendirian di ruangan sepi!_`;
     }
   }, 60 * 1e3);
 }
-async function handlePlayerRoomChoice(sock, ctx, groupId, playerJid, input) {
+async function onPlRoomChoice(sock, ctx, groupId, playerJid, input) {
   initDB();
   const game = app.db.amongus[groupId];
   if (!game || game.status !== "TASKS") return;
@@ -964,7 +964,7 @@ _Diskusikan siapa penyusupnya dan balas pesan ini dengan nomor kru yang ingin ka
     id: `${prefix}amongus vote ${idx + 1}`
   }));
   const allMentions = [...new Set([...alivePlayers.map(p => p.jid), ...mentionsExtra])];
-  const canvasHtml = buildAmongUsCanvasHtml(game, "EMERGENCY MEETING");
+  const canvasHtml = buildAmongUsHtml(game, "EMERGENCY MEETING");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrAmongUs(
     sock,
@@ -984,7 +984,7 @@ _Diskusikan siapa penyusupnya dan balas pesan ini dengan nomor kru yang ingin ka
       app.db.amongus[groupId]?.status === "MEETING" &&
       Date.now() >= app.db.amongus[groupId].expireTime
     ) {
-      await resolveMeetingVoting(sock, ctx, groupId);
+      await endMeetingVoting(sock, ctx, groupId);
     }
   }, 60 * 1e3);
 }
@@ -1009,10 +1009,10 @@ async function processMeetingVote(sock, ctx, groupId, voterJid, targetNum) {
     }
   );
   if (totalVoted >= alivePlayers.length) {
-    await resolveMeetingVoting(sock, ctx, groupId);
+    await endMeetingVoting(sock, ctx, groupId);
   }
 }
-async function resolveMeetingVoting(sock, ctx, groupId) {
+async function endMeetingVoting(sock, ctx, groupId) {
   initDB();
   const game = app.db.amongus[groupId];
   if (!game) return;
@@ -1117,7 +1117,7 @@ Penyusup berhasil menguasai pesawat The Skeld! 🔪
     }
   }
   saveDB();
-  const canvasHtml = buildAmongUsCanvasHtml(game, `${winnerTeam} WIN!`, true);
+  const canvasHtml = buildAmongUsHtml(game, `${winnerTeam} WIN!`, true);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrAmongUs(
     sock,

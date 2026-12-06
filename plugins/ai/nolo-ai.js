@@ -71,7 +71,7 @@ async function requestNoloAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedState) {
+function recSessMsg(chatId, messageId, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.noloAi[chatId]) {
@@ -96,7 +96,7 @@ function recordSessionMessage(chatId, messageId, returnedState) {
 }
 export default {
   name: "noloai",
-  aliases: ["noloai", "nolo"],
+  aliases: ["nolo"],
   description: "Chat dengan Nolo AI (Custom State & Direct Image Support) via DB Session.",
   category: "AI",
   limit: true,
@@ -182,8 +182,8 @@ export default {
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
           quoted: msg
         });
@@ -213,7 +213,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedState);
+        recSessMsg(chatId, newMsgId, returnedState);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -338,8 +338,8 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
         );
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
           quoted: quotedMsg
         });
@@ -369,7 +369,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedState);
+        recSessMsg(chatId, sentMsgId, returnedState);
       }
       await ctx.react("✨");
     } catch (error) {

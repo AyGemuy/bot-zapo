@@ -9,7 +9,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildFamily100CanvasHtml(session, statusText = "PLAYING") {
+function buildFamily100Html(session, statusText = "PLAYING") {
   const botName = app.config?.name || "WudysoftBot";
   const totalAnswers = session.jawaban.length;
   const totalFound = session.terjawab.filter(Boolean).length;
@@ -380,11 +380,11 @@ async function sendNeoxrFamily100(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(textContent, footerText, buttons, options);
+      sentMsg = await ctx.send.cta(textContent, footerText, buttons, options);
     } catch (e) {
-      console.error("[Family 100 ctx.sendCta Error]:", e.message);
+      console.error("[Family 100 ctx.send.cta Error]:", e.message);
     }
   }
   if (!sentMsg) {
@@ -557,7 +557,7 @@ Silakan cari dan tebak jawaban survei lainnya!`;
           const allWinners = session.terjawab.filter(Boolean).map(t => t.jid);
           delete app.db.family100[chatId];
           saveDB();
-          const winCanvasHtml = buildFamily100CanvasHtml(session, "SOLVED");
+          const winCanvasHtml = buildFamily100Html(session, "SOLVED");
           const { buffer, url } = await renderHtmlToImage(winCanvasHtml);
           const winText = `Hi Survivors!
 Luar biasa! Seluruh jawaban survei berhasil dibuka 100%!
@@ -606,7 +606,7 @@ Tebakanmu ada dalam survei! (+Rp 3.000 | +150 EXP)
 └  ◦  *Jawaban* : [ ${matchedAnswer.toUpperCase()} ]
 
 ${updatedBoard}`;
-        const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
+        const boardCanvasHtml = buildFamily100Html(session, "PLAYING");
         const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
         if (typeof ctx?.react === "function") await ctx.react("✅");
         await sendNeoxrFamily100(
@@ -680,7 +680,7 @@ ${updatedBoard}`;
           const session = app.db.family100[chatId];
           delete app.db.family100[chatId];
           saveDB();
-          const revealCanvasHtml = buildFamily100CanvasHtml(session, "REVEALED");
+          const revealCanvasHtml = buildFamily100Html(session, "REVEALED");
           const { buffer, url } = await renderHtmlToImage(revealCanvasHtml);
           const totalAnswers = session.jawaban.length;
           let revealText = `Hi ${userName}!
@@ -740,7 +740,7 @@ Sesi Family 100 telah dihentikan.
           );
         }
         const session = app.db.family100[chatId];
-        const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
+        const boardCanvasHtml = buildFamily100Html(session, "PLAYING");
         const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
         const boardText = formatFamily100Board(session);
         return await sendNeoxrFamily100(
@@ -757,7 +757,7 @@ Sesi Family 100 telah dihentikan.
       }
       if (app.db.family100[chatId]) {
         const session = app.db.family100[chatId];
-        const boardCanvasHtml = buildFamily100CanvasHtml(session, "PLAYING");
+        const boardCanvasHtml = buildFamily100Html(session, "PLAYING");
         const { buffer, url } = await renderHtmlToImage(boardCanvasHtml);
         const boardText = formatFamily100Board(session);
         return await sendNeoxrFamily100(
@@ -800,7 +800,7 @@ Sesi Family 100 telah dihentikan.
           const activeSession = app.db.family100[chatId];
           delete app.db.family100[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildFamily100CanvasHtml(activeSession, "TIMEOUT");
+          const timeoutCanvasHtml = buildFamily100Html(activeSession, "TIMEOUT");
           const { buffer, url } = await renderHtmlToImage(timeoutCanvasHtml);
           const totalAnswers = activeSession.jawaban.length;
           let timeoutText = `Hi All!
@@ -842,7 +842,7 @@ Waktu survei Family 100 telah habis! ⌛
         }
       }, TIMEOUT_SECONDS * 1e3);
       const initialBoard = formatFamily100Board(app.db.family100[chatId]);
-      const initialCanvasHtml = buildFamily100CanvasHtml(app.db.family100[chatId], "PLAYING");
+      const initialCanvasHtml = buildFamily100Html(app.db.family100[chatId], "PLAYING");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(initialCanvasHtml);
       await sendNeoxrFamily100(
         sock,

@@ -193,8 +193,8 @@ Layanan streaming & unduh anime Subtitle Indonesia (Single Episode & Batch).
 └  ◦  *Resolusi Tersedia* : ${(data.downloads || []).map(d => d.quality).join(", ") || "-"}
 
 Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -262,8 +262,8 @@ ${data.synopsis ? (data.synopsis.length > 300 ? data.synopsis.slice(0, 300) + ".
 
 Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
         const posterImage = data.image || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -374,8 +374,8 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
         const posterImage = anime.image || anime.thumb || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -437,8 +437,8 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
 
 Jadwal rilis episode anime mingguan di Otakudesu.
 Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -510,8 +510,8 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
 
 Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
         const topThumbnail = list[0]?.thumb || list[0]?.image || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -599,8 +599,8 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topThumb = searchList[0]?.image || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

@@ -96,7 +96,7 @@ function checkLevelUp(user) {
   };
 }
 
-function calculateFullCombatStats(user) {
+function calcFullFightStats(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -345,7 +345,7 @@ function renderHtmlToImage(html) {
 async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
   const prefix = ctx.prefix || ".";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
-  const { totalAtk, totalDef } = calculateFullCombatStats(user);
+  const { totalAtk, totalDef } = calcFullFightStats(user);
   const html = generateDungeonHTML({
     floor: session.floor,
     playerName: userName,
@@ -367,7 +367,7 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     `• 🩸 *HP:* ${user.hp}/${user.hpMax} | 🔷 *MP:* ${user.mana}/${user.manaMax}\n` +
     `• 👹 *Enemy:* ${session.monster.name} (${session.monsterHp}/${session.monsterMaxHp} HP)\n\n` +
     `${battleLog ? `📜 *Log:* ${battleLog}\n\n` : ""}` +
-    `_Pilih tindakan tempur Anda melalui tombol di bawah:_`;
+    `_Pilih tindakan tempur kamu melalui tombol di bawah:_`;
   const buttons = [
     {
       name: "quick_reply",
@@ -411,8 +411,8 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
       mentionedJid: [ctx.sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(text, "Wudysoft • Dungeon Raid", buttons, options);
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(text, "Wudysoft • Dungeon Raid", buttons, options);
   return await sock.sendMessage(
     ctx.id,
     {
@@ -427,7 +427,7 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
 }
 export default {
   name: "dungeon",
-  aliases: ["adv", "adventure", "petualang"],
+  aliases: ["petualang"],
   description:
     "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
   category: "RPG",
@@ -453,14 +453,14 @@ export default {
       ) {
         const action = raw.replace(/^[.!/#]?\s*(dungeon|adv|adventure)\s*/i, "").trim();
         const session = user.dungeonSession;
-        const { totalAtk, totalDef } = calculateFullCombatStats(user);
+        const { totalAtk, totalDef } = calcFullFightStats(user);
         let log = "";
         if (action === "kabur" || action === "run") {
           delete user.dungeonSession;
           db.write(app.db);
           await ctx.react("🏃");
           return ctx.reply(
-            `🏃 Anda berhasil mundur dan melarikan diri dari *${session.monster.name}*!`
+            `🏃 kamu berhasil mundur dan melarikan diri dari *${session.monster.name}*!`
           );
         }
         if (action === "heal" || action === "potion") {

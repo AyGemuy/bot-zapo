@@ -2,8 +2,8 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
-  name: "twibbon",
-  aliases: ["twibbonsearch", "twibify", "frame", "caritwibbon"],
+  name: "twibbon-search",
+  aliases: ["frame", "caritwibbon"],
   description:
     "Cari frame twibbon dan template kampanye via Twibify dengan tampilan CTA interaktif",
   category: "Search",
@@ -81,7 +81,7 @@ export default {
           ]
         });
       }
-      await ctx.sendCta(bodyText, footerText, buttons, {
+      await ctx.send.cta(bodyText, footerText, buttons, {
         title: `Twibbon: ${title}`,
         media: frameImage,
         quoted: quotedMsg

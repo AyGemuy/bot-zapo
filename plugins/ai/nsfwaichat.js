@@ -32,7 +32,7 @@ function saveDB() {
   }
 }
 
-function recordSessionMessage(chatId, messageId, botId) {
+function recSessMsg(chatId, messageId, botId) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.nsfwAiChat[chatId]) {
@@ -57,7 +57,7 @@ function recordSessionMessage(chatId, messageId, botId) {
 }
 export default {
   name: "nsfwaichat",
-  aliases: ["nsfwaichat"],
+  aliases: [],
   description: "Chat & Roleplay AI Karakter dengan format flag gampang (DB Session Support).",
   category: "AI",
   limit: true,
@@ -122,8 +122,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: avatarUrl || null,
           quoted: msg
         });
@@ -153,7 +153,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, botId);
+        recSessMsg(chatId, newMsgId, botId);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -364,8 +364,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: avatarUrl || null,
           quoted: quotedMsg
         });
@@ -395,7 +395,7 @@ export default {
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, botId);
+        recSessMsg(chatId, sentMsgId, botId);
       }
       await ctx.react("✨");
     } catch (error) {

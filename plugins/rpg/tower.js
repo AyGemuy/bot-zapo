@@ -377,7 +377,7 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function cleanExpiredSessions(sender = null) {
+function cleanOldSess(sender = null) {
   if (!app.db?.tower) return;
   const now = Date.now();
   for (const [id, s] of Object.entries(app.db.tower)) {
@@ -484,8 +484,8 @@ async function sendTowerCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
@@ -495,7 +495,7 @@ async function sendTowerCTA(
 }
 async function handleTowerAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions(sender);
+  cleanOldSess(sender);
   const session = app.db.tower[sender];
   if (!session || session.state !== "EXPLORING") return;
   const parts = rawText.split(/\s+/);
@@ -665,7 +665,7 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
           .map(([k, v]) => `${v}x ${k.toUpperCase()}`)
           .join(", ") || "Tidak ada"
       }` +
-      `${bonus}\n\nSeluruh jarahan telah diamankan ke tas inventaris Anda.`;
+      `${bonus}\n\nSeluruh jarahan telah diamankan ke tas inventaris kamu.`;
     const exitButtons = [
       {
         display_text: "🎒 Cek Tas (.inv)",
@@ -714,7 +714,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      cleanExpiredSessions(sender);
+      cleanOldSess(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 25) {
         return ctx.reply(

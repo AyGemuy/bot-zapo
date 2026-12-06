@@ -211,8 +211,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Commodity Exchange", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Commodity Exchange", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

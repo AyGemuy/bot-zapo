@@ -76,9 +76,9 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     );
   }
   const footerText = `${app.config?.footer || botName} • Turn: ${turnEmoji} (${currentTurnPlayer?.name || "Menunggu Lawan"})`;
-  if (typeof ctx?.sendCta === "function") {
+  if (typeof ctx?.send?.cta === "function") {
     try {
-      return await ctx.sendCta(textCaption, footerText, buttons, {
+      return await ctx.send.cta(textCaption, footerText, buttons, {
         title: `✦ Chess Arena • ${session.isBot ? "Vs Bot" : "2 Players"} ✦`,
         subtitle: `Giliran: ${turnEmoji}`,
         media: session.boardImageUrl,
@@ -285,8 +285,8 @@ async function processPlayerMove(
         })
       }
     ];
-    if (typeof ctx?.sendCta === "function") {
-      await ctx.sendCta(checkmateMsg, "Permainan Selesai", winButtons, {
+    if (typeof ctx?.send?.cta === "function") {
+      await ctx.send.cta(checkmateMsg, "Permainan Selesai", winButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });
@@ -325,8 +325,8 @@ async function processPlayerMove(
         })
       }
     ];
-    if (typeof ctx?.sendCta === "function") {
-      await ctx.sendCta(drawMsg, "Permainan Selesai", drawButtons, {
+    if (typeof ctx?.send?.cta === "function") {
+      await ctx.send.cta(drawMsg, "Permainan Selesai", drawButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });

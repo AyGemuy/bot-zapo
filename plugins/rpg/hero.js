@@ -25,7 +25,7 @@ const GUILD_TITLES = {
   SSS: "Legendary Guild Sovereign"
 };
 
-function generateHeroCardHTML(data) {
+function genHeroCardHTML(data) {
   const {
     playerName,
     level,
@@ -314,7 +314,7 @@ function ensureStats(user) {
   user.stats.freePoints = Math.max(0, totalEarnedPoints - (user.stats.allocated || 0));
 }
 
-function calculateCombatPower(user) {
+function calcFightPower(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -374,8 +374,8 @@ async function sendHeroCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
   return await sock.sendMessage(destJid, {
     image: imageBuffer || undefined,
@@ -385,7 +385,7 @@ async function sendHeroCTA(
 }
 async function renderMasterHeroHUD(user, userName) {
   ensureStats(user);
-  const { cp } = calculateCombatPower(user);
+  const { cp } = calcFightPower(user);
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnName = wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "Tangan Kosong";
@@ -403,7 +403,7 @@ async function renderMasterHeroHUD(user, userName) {
     petName = `${user.pet.name} (Lv. ${user.pet.level})`;
     petBuffText = `Stage ${user.pet.stage} Companion`;
   }
-  const html = generateHeroCardHTML({
+  const html = genHeroCardHTML({
     playerName: userName,
     level: user.level || 1,
     guildTitle: guildTitle,
@@ -523,7 +523,7 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
 }
 export default {
   name: "hero",
-  aliases: ["profile", "status", "stats", "soulcard"],
+  aliases: ["status", "stats", "soulcard"],
   description: "Master Character Sheet, Total Combat Power, dan Alokasi Poin Atribut Realtime",
   category: "RPG",
   register: true,
@@ -576,7 +576,7 @@ export default {
           id: `${prefix}hero reset`
         }
       ];
-      const { cp, totalAtk, totalDef } = calculateCombatPower(user);
+      const { cp, totalAtk, totalDef } = calcFightPower(user);
       const bodyText =
         `🎖️ *MASTER HERO CHARACTER SHEET* 🎖️\n\n` +
         `• 👤 *Petualang:* @${userName}\n` +

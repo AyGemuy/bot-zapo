@@ -33,7 +33,7 @@ async function getActiveGroups(sock) {
   return activeList;
 }
 
-function getActivePrivateUsers(sock) {
+function getActPrivUsers(sock) {
   const dbUsers = app.db?.user || {};
   const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "");
   const userList = [];
@@ -118,7 +118,7 @@ export default {
       if (typeof ctx.react === "function") await ctx.react("🚫");
       return replyInApp(
         `Fitur ini dibatasi khusus untuk *Owner Bot*.\n` +
-          `Anda tidak memiliki izin otoritas untuk menyiarkan pesan massal.`,
+          `Kamu tidak memiliki izin otoritas untuk menyiarkan pesan massal.`,
         "A C C E S S  D E N I E D"
       );
     }
@@ -187,7 +187,7 @@ export default {
         }
       }
       if (targetScope === "pc" || targetScope === "all") {
-        const users = getActivePrivateUsers(sock);
+        const users = getActPrivUsers(sock);
         for (const u of users) {
           targets.push({
             jid: u.jid,

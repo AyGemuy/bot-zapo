@@ -192,8 +192,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Model: ${botModel}_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Model: ${botModel}_`, buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -333,8 +333,8 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Model: ${botModel}_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Model: ${botModel}_`, buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });

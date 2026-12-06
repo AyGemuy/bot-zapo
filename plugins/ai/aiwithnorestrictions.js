@@ -81,7 +81,7 @@ function parseFlags(input = "") {
     };
   }
 }
-async function requestNoRestrictionsAPI(payload = {}) {
+async function reqNoFreeAPI(payload = {}) {
   try {
     const { data } = await axios.post(API_URL, payload, {
       headers: {
@@ -200,7 +200,7 @@ export default {
             }
           : {})
       };
-      const res = await requestNoRestrictionsAPI(bodyPayload);
+      const res = await reqNoFreeAPI(bodyPayload);
       if (!res || !res.status) {
         throw new Error(
           res?.result?.error_message ||
@@ -221,8 +221,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `${app.config?.name || "AI"} • Unrestricted Mode`,
           buttons,
@@ -351,7 +351,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
               }
             : {})
       };
-      const res = await requestNoRestrictionsAPI(bodyPayload);
+      const res = await reqNoFreeAPI(bodyPayload);
       if (!res || !res.status) {
         throw new Error(
           res?.result?.error_message ||
@@ -372,8 +372,8 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           image: uploadedMediaUrl || undefined,
           quoted: quotedMsg
         });

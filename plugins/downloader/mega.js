@@ -55,7 +55,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
 │  ◦  *Mime* : ${mimeType}
 └  ◦  *ID* : ${info.fileId || "-"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tombol di bawah.`;
+Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tombol di bawah.`;
       const buttons = [];
       if (info.downloadUrl) {
         buttons.push({
@@ -82,8 +82,8 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Mega Downloader • ${fileName} ✦`,
           subtitle: fileSize,
           quoted: quotedMsg

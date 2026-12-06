@@ -229,9 +229,9 @@ export function renderViaApi(
 
 export async function renderHtml(
   html,
-  { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true } = {}
+  { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true, extra = {} } = {}
 ) {
-  const payload = { html: fit ? fitHtml(html) : html, fullPage, quality };
+  const payload = { html: fit ? fitHtml(html) : html, fullPage, quality, ...extra };
   await acquire();
   try {
     const { url } = await renderViaApi(payload, { timeout });

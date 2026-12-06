@@ -72,7 +72,7 @@ async function requestKazeAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedSession, returnedToken) {
+function recSessMsg(chatId, messageId, returnedSession, returnedToken) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.kaze[chatId]) {
@@ -215,8 +215,8 @@ export default {
             copy_code: answerText
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, "", buttons, {
             quoted: msg
           });
         } else {
@@ -233,7 +233,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, newMsgId, returnedSession, returnedToken);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -380,8 +380,8 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
             copy_code: answerText
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, "", buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -398,7 +398,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, sentMsgId, returnedSession, returnedToken);
       }
       await ctx.react("✨");
     } catch (error) {

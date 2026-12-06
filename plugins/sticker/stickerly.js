@@ -222,8 +222,8 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
             quoted: quotedMsg
@@ -506,8 +506,8 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

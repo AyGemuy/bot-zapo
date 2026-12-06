@@ -285,8 +285,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, `${botName} • Font Suite`, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, `${botName} • Font Suite`, buttons, options);
         } else {
           return await sock.sendMessage(
             ctx.id,
@@ -540,8 +540,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Font Downloader`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Font Downloader`, buttons, options);
       } else {
         await sock.sendMessage(
           ctx.id,

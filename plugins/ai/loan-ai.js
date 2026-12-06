@@ -68,7 +68,7 @@ async function requestLoanAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, updatedMessages) {
+function recSessMsg(chatId, messageId, updatedMessages) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.loanAi[chatId]) {
@@ -95,7 +95,7 @@ function recordSessionMessage(chatId, messageId, updatedMessages) {
 }
 export default {
   name: "loanai",
-  aliases: ["loan", "loan-ai"],
+  aliases: ["loan"],
   description: "Chat percakapan cerdas dengan Loan AI Assistant (Full DB Session Reply).",
   category: "AI",
   limit: true,
@@ -160,8 +160,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
@@ -181,7 +181,7 @@ export default {
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, newMsgId, currentMessages);
+        recSessMsg(chatId, newMsgId, currentMessages);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -270,8 +270,8 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: quotedMsg
         });
       } else {
@@ -291,7 +291,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, sentMsgId, currentMessages);
+        recSessMsg(chatId, sentMsgId, currentMessages);
       }
       await ctx.react("✨");
     } catch (error) {

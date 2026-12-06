@@ -53,7 +53,7 @@ function parseFlags(input = "") {
 }
 export default {
   name: "bacakomik",
-  aliases: ["komiku", "bkomik", "kmk"],
+  aliases: ["bkomik", "kmk"],
   description: "Cari & baca komik Manga/Manhwa/Manhua Sub Indo dari Komiku.org",
   category: "Anime",
   async execute(sock, ctx, msg) {
@@ -153,8 +153,8 @@ Layanan baca komik Manga, Manhwa, dan Manhua berbahasa Indonesia.
 Pratinjau halaman pembuka ditampilkan di atas.
 Gunakan tombol navigasi di bawah untuk berpindah bab atau buka tautan browser untuk membaca full!`;
         const previewImage = data.images[0]?.url || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: previewImage,
             quoted: quotedMsg
           });
@@ -277,8 +277,8 @@ ${comic.description ? (comic.description.length > 350 ? comic.description.slice(
 
 Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
         const posterImage = comic.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -343,8 +343,8 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
 Berikut daftar komik pilihan pada kategori ${label}.
 Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
         const topThumb = list[0]?.thumb || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumb,
             quoted: quotedMsg
           });
@@ -412,8 +412,8 @@ Ditemukan *${searchList.length}* judul komik untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & chapter.`;
       const topThumb = searchList[0]?.thumb || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

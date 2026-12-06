@@ -3,7 +3,7 @@ import axios from "axios";
 import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "nekopoisearch",
-  aliases: ["nekopoi-search", "nekopoi"],
+  aliases: [],
   description: "Mencari konten di Nekopoi",
   category: "Search",
   async execute(sock, ctx, msg) {

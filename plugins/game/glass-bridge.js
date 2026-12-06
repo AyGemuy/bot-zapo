@@ -8,7 +8,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildGlassBridgeCanvasHtml(game, statusText = "GAME IN PROGRESS") {
+function buildGlassBridge(game, statusText = "GAME IN PROGRESS") {
   const botName = app.config?.name || "WudysoftBot";
   const currentStep = game.currentStep;
   const revealedSteps = game.revealedSteps || [];
@@ -134,7 +134,7 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function generateBridgeSafePaths() {
+function genBridgeSafePaths() {
   const paths = [];
   for (let i = 0; i < TOTAL_STEPS; i++) {
     paths.push(Math.random() > 0.5 ? "LEFT" : "RIGHT");
@@ -183,11 +183,11 @@ async function sendNeoxrGlassBridge(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[GlassBridge ctx.sendCta Error]:", e.message);
+      console.error("[GlassBridge ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -333,7 +333,7 @@ async function handleVictory(sock, ctx, chatId, game, winner, quotedMsg, extraLo
     rewardText = `+Rp 25.000 & +100 EXP`;
   }
   saveDB();
-  const canvasHtml = buildGlassBridgeCanvasHtml(game, "BRIDGE CLEARED! VICTORY!");
+  const canvasHtml = buildGlassBridge(game, "BRIDGE CLEARED! VICTORY!");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const victoryText = `Hi Survivors!
 ${extraLog ? extraLog + "\n\n" : ""}Langkah ke-8 berhasil dilalui! Jembatan kaca telah tuntas diseberangi! 🎉🏆
@@ -368,7 +368,7 @@ async function handleDefeat(sock, ctx, chatId, game, lastPlayer, quotedMsg, extr
     delete app.db.glassbridge[chatId];
     saveDB();
   }
-  const canvasHtml = buildGlassBridgeCanvasHtml(game, "ALL PLAYERS ELIMINATED");
+  const canvasHtml = buildGlassBridge(game, "ALL PLAYERS ELIMINATED");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const defeatText = `Hi Survivors!
 ${extraLog ? extraLog + "\n\n" : ""}KRAAAKKK! Kaca tipis pecah berkeping-keping! 💥💀
@@ -428,7 +428,7 @@ ${noticeText}
 └  ◦  *Timeout Giliran* : 60 Detik
 
 _Ketuk tombol di bawah atau balas chat dengan *kiri* atau *kanan* untuk melompat!_`;
-  const canvasHtml = buildGlassBridgeCanvasHtml(
+  const canvasHtml = buildGlassBridge(
     game,
     `STEP #${Math.min(game.currentStep + 1, TOTAL_STEPS)}`
   );
@@ -676,7 +676,7 @@ export default {
           bet: 0,
           currentStep: 0,
           activePlayerIndex: 0,
-          safePaths: generateBridgeSafePaths(),
+          safePaths: genBridgeSafePaths(),
           revealedSteps: [],
           expireTime: Date.now() + 60 * 1e3,
           players: [
@@ -726,7 +726,7 @@ export default {
         bet: betAmount,
         currentStep: 0,
         activePlayerIndex: 0,
-        safePaths: generateBridgeSafePaths(),
+        safePaths: genBridgeSafePaths(),
         revealedSteps: [],
         expireTime: Date.now() + 60 * 1e3,
         players: [
@@ -777,7 +777,7 @@ Pintu arena Jembatan Kaca Maut Squid Game telah dibuka!
 └  ◦  *Timeout Sesi* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}glassbridge join\` untuk mengambil rompi nomor antrean!_`;
-      const canvasHtml = buildGlassBridgeCanvasHtml(app.db.glassbridge[chatId], "WAITING PLAYERS");
+      const canvasHtml = buildGlassBridge(app.db.glassbridge[chatId], "WAITING PLAYERS");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       await sendNeoxrGlassBridge(
         sock,

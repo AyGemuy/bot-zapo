@@ -9,7 +9,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildTebakLaguCanvasHtml(
+function buildTebakLaguHtml(
   options = {},
   clue = "",
   status = "NOW PLAYING",
@@ -312,7 +312,7 @@ async function fetchAudioBuffer(url) {
 }
 export default {
   name: "tebaklagu",
-  aliases: ["tebak-lagu", "kuislagu", "guessthesong"],
+  aliases: ["kuislagu", "guessthesong"],
   description:
     "Game kuis tebak judul lagu dari potongan audio dengan visual canvas realistis bertema Neoxr",
   category: "Game",
@@ -368,7 +368,7 @@ export default {
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
-        const winCanvasHtml = buildTebakLaguCanvasHtml(
+        const winCanvasHtml = buildTebakLaguHtml(
           session.options,
           session.answer,
           "CORRECT",
@@ -469,7 +469,7 @@ Berikut petunjuk untuk lagu yang sedang diputar.
 └  ◦  *Tips* : Dengarkan potongan vokal atau melodi pada audio terlampir
 
 _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
-          return await ctx.sendCta(hintBody, botFooter, hintButtons, {
+          return await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${botName} • Hint Tebak Lagu ✦`,
             quoted: quotedMsg
           });
@@ -483,7 +483,7 @@ _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
           const key = session.key;
           delete app.db.tebakLagu[chatId];
           saveDB();
-          const revealCanvasHtml = buildTebakLaguCanvasHtml(
+          const revealCanvasHtml = buildTebakLaguHtml(
             session.options,
             answer,
             "REVEALED",
@@ -548,7 +548,7 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
             })
           }
         ];
-        return await ctx.sendCta(activeWarningBody, botFooter, activeButtons, {
+        return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${botName} • Tebak Lagu ✦`,
           quoted: quotedMsg
         });
@@ -575,7 +575,7 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
         id: `${optKey}`,
         description: `Pilih opsi [${optKey}] ${options[optKey]}`.slice(0, 60)
       }));
-      const canvasHtml = buildTebakLaguCanvasHtml(options, underlineClue, "NOW PLAYING");
+      const canvasHtml = buildTebakLaguHtml(options, underlineClue, "NOW PLAYING");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
       const bodyText = `Hi Survivors!
 Dengarkan cuplikan audio musik yang dikirim dan tebak judulnya!
@@ -647,8 +647,8 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
         quoted: quotedMsg
       };
       let sentMsg = null;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else if (cardBuffer || cardUrl) {
         sentMsg = await sock.sendMessage(
           chatId,
@@ -700,7 +700,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
           const current = app.db.tebakLagu[chatId];
           delete app.db.tebakLagu[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildTebakLaguCanvasHtml(
+          const timeoutCanvasHtml = buildTebakLaguHtml(
             current.options,
             current.answer,
             "TIMEOUT",

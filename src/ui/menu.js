@@ -3,6 +3,7 @@ import { mimeForExt, extOfName } from "../media/fake-thumb.js";
 // Satu sumber untuk: data pengguna, teks bertema, header (gambar/dokumen/lokasi/offer/a2ui), tombol, dan pengiriman.
 import { app } from "../core/state.js";
 import { apiBase } from "../render/api-base.js";
+import { cardUrl } from "../render/fallback.js";
 import * as custom from "../core/custom.js";
 import { styleText, FONT_IDS } from "./style.js";
 import { runtime } from "../core/tools.js";
@@ -488,7 +489,8 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
       ].slice(0, 12)
     );
   }
-  const img = bannerUrl({
+  const img = await cardUrl(
+    bannerUrl({
     cfg,
     user,
     bot: mc.bot,
@@ -498,7 +500,8 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
       : kind === "all"
         ? `${mc.bot.name} CATALOG`
         : undefined
-  });
+  })
+  );
   const L = mc.layout;
   function lf(t) {
     return sty(fx(t, mc.vars));
@@ -642,7 +645,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
       if (music) opts.mediaOpts = { annotations: music };
   }
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
-  return ctx.sendCta(body, footer, ctaButtons, opts);
+  return ctx.send.cta(body, footer, ctaButtons, opts);
 }
 
 /** Pratinjau dashboard: komposisi nyata (tema+font+header+tombol) dari draf konfigurasi, dengan data contoh. */

@@ -44,7 +44,7 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setchat",
-  aliases: ["banchat", "unbanchat", "groupban", "bangroup", "unbangroup", "chatban"],
+  aliases: ["groupban", "bangroup", "unbangroup", "chatban"],
   description: "Atur status ban/unban chat atau grup bot via CLI & CTA Bottom Sheet",
   category: "Owner",
   owner: true,
@@ -198,8 +198,8 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           let listText = bodyText + "\n\n";
           if (bannedJids.length) {

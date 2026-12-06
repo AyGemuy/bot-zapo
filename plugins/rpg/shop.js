@@ -442,8 +442,8 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function")
-      return await ctx.sendCta(sellText, "Wudysoft • Shop System", buttons, options);
+    if (typeof ctx.send.cta === "function")
+      return await ctx.send.cta(sellText, "Wudysoft • Shop System", buttons, options);
     return await sock.sendMessage(
       ctx.id,
       {
@@ -529,8 +529,8 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function")
-      return await ctx.sendCta(buyText, "Wudysoft • Shop System", buttons, options);
+    if (typeof ctx.send.cta === "function")
+      return await ctx.send.cta(buyText, "Wudysoft • Shop System", buttons, options);
     return await sock.sendMessage(
       ctx.id,
       {
@@ -668,8 +668,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Shop System", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Shop System", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

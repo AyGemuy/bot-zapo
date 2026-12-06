@@ -71,7 +71,7 @@ async function requestChatEx(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedState) {
+function recSessMsg(chatId, messageId, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chatEx[chatId]) {
@@ -96,7 +96,7 @@ function recordSessionMessage(chatId, messageId, returnedState) {
 }
 export default {
   name: "chatex",
-  aliases: ["chatexai", "luna", "gpt56"],
+  aliases: ["chatexai", "gpt56"],
   description: "Advanced AI Chat & Vision via ChatEx (GPT-5.6 Luna Engine) with DB Session.",
   category: "AI",
   limit: true,
@@ -177,8 +177,8 @@ export default {
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
           quoted: msg
         });
@@ -208,7 +208,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedState);
+        recSessMsg(chatId, newMsgId, returnedState);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -337,8 +337,8 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
         copy_code: answerText
       });
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
           quoted: quotedMsg
         });
@@ -368,7 +368,7 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedState);
+        recSessMsg(chatId, sentMsgId, returnedState);
       }
       await ctx.react("✨");
     } catch (error) {

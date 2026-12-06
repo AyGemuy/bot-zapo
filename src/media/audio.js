@@ -1,9 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
 import axios from "axios";
-const execAsync = promisify(exec);
+import { runFfmpeg } from "./ffmpeg.js";
 const TMP_DIR = path.resolve("./tmp/audio");
 async function ensureTmpDir() {
   try {
@@ -58,12 +56,7 @@ export async function toPTT(buffer) {
     inputPath = path.join(TMP_DIR, `${time}_ptt_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_ptt_out.ogg`);
     await fs.promises.writeFile(inputPath, buffer);
-    await execAsync(
-      `ffmpeg -y -i "${inputPath}" -vn -c:a libopus -b:a 48k -vbr on -compression_level 10 -ar 48000 -ac 1 -avoid_negative_ts make_zero -f ogg "${outputPath}"`,
-      {
-        maxBuffer: 1024 * 1024 * 50
-      }
-    );
+    await runFfmpeg(["-i", inputPath, "-vn", "-af", "aresample=async=1:first_pts=0", "-c:a", "libopus", "-b:a", "48k", "-vbr", "on", "-compression_level", "10", "-ar", "48000", "-ac", "1", "-avoid_negative_ts", "make_zero", "-f", "ogg", outputPath]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -91,12 +84,7 @@ export async function toMP3(buffer) {
     inputPath = path.join(TMP_DIR, `${time}_mp3_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_mp3_out.mp3`);
     await fs.promises.writeFile(inputPath, buffer);
-    await execAsync(
-      `ffmpeg -y -i "${inputPath}" -vn -map 0:a:0? -c:a libmp3lame -q:a 2 -ar 44100 -ac 2 "${outputPath}"`,
-      {
-        maxBuffer: 1024 * 1024 * 50
-      }
-    );
+    await runFfmpeg(["-i", inputPath, "-vn", "-map", "0:a:0?", "-af", "aresample=async=1:first_pts=0", "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2", outputPath]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -124,10 +112,7 @@ export async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
     inputPath = path.join(TMP_DIR, `${time}_8d_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_8d_out.mp3`);
     await fs.promises.writeFile(inputPath, buffer);
-    const ffmpegCmd = `ffmpeg -y -i "${inputPath}" ${customOptions.join(" ")} "${outputPath}"`;
-    await execAsync(ffmpegCmd, {
-      maxBuffer: 1024 * 1024 * 50
-    });
+    await runFfmpeg(["-i", inputPath, ...customOptions, outputPath]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -165,12 +150,7 @@ export async function applyAudioFilter(buffer, filterType = "bassboost") {
       filter = "flanger=delay=10:depth=10:regen=50:width=100:speed=0.5";
     }
     await fs.promises.writeFile(inputPath, buffer);
-    await execAsync(
-      `ffmpeg -y -i "${inputPath}" -vn -map 0:a:0? -af "${filter}" -c:a libmp3lame -b:a 192k "${outputPath}"`,
-      {
-        maxBuffer: 1024 * 1024 * 50
-      }
-    );
+    await runFfmpeg(["-i", inputPath, "-vn", "-map", "0:a:0?", "-af", filter, "-c:a", "libmp3lame", "-b:a", "192k", outputPath]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;

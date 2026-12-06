@@ -123,8 +123,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • GitHub Search`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • GitHub Search`, buttons, {
           media: avatarUrl,
           quoted: quotedMsg
         });

@@ -64,10 +64,10 @@ function parseFlags(input = "") {
 }
 export default {
   name: "wattpad",
-  aliases: ["wattpad", "wp", "wpad"],
+  aliases: ["wp", "wpad"],
   description:
     "Cari, lihat info rincian cerita, daftar bab, dan baca novel Wattpad lengkap dengan media cover",
-  category: "Internet",
+  category: "Search",
   limit: true,
   example:
     "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
@@ -199,8 +199,8 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -287,8 +287,8 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -401,8 +401,8 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -520,8 +520,8 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
         quoted: quotedMsg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           targetChat,

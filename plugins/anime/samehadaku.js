@@ -184,8 +184,8 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap dan terupdate.
 └  ◦  *Mirror Unduhan* : ${downloadRows.length} Link
 
 Klik *Putar Video Player* untuk menonton streaming atau pilih link download melalui menu di bawah.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -281,8 +281,8 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!`;
         const posterImage = anime.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -341,8 +341,8 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
 Jadwal rilis episode anime terbaru di Samehadaku.
 Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian anime!`;
         const topThumbnail = schedules[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -411,8 +411,8 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
 Berikut daftar anime pada kategori ${label}.
 Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -480,8 +480,8 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

@@ -11,7 +11,7 @@ function formatDuration(ms = 0) {
 }
 export default {
   name: "recognize",
-  aliases: ["whatmusic", "shazam", "liriklagu", "kenalilagu", "findmusic"],
+  aliases: ["whatmusic", "shazam", "kenalilagu", "findmusic"],
   description:
     "Mendeteksi judul lagu & artis dari pesan audio/vn/video dan menggunakan YouTube HD Thumbnail",
   category: "Tools",
@@ -203,8 +203,8 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Music Identifier`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Music Identifier`, buttons, options);
       } else {
         await ctx.reply(bodyText);
       }

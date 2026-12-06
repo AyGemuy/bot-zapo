@@ -25,7 +25,7 @@ export default {
       if (!username) {
         return ctx.reply(
           `–  *Y O U T U B E  S T A L K*\n\n` +
-            `Silakan masukkan username atau handle channel YouTube yang ingin Anda periksa.\n\n` +
+            `Silakan masukkan username atau handle channel YouTube yang ingin kamu periksa.\n\n` +
             `┌  ◦  *Format* : ${prefix}ytstalk <handle/username>\n` +
             `└  ◦  *Contoh* : ${prefix}ytstalk wonaaay`
         );
@@ -114,8 +114,8 @@ ${latestSection}`;
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
           await sock.sendMessage(

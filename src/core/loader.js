@@ -373,7 +373,7 @@ export class CommandLoader {
     for (const [, cmd] of this.commandMap) {
       if (!cmd.name || seen.has(cmd.name)) continue;
       seen.add(cmd.name);
-      const cat = cmd.category || "General";
+      const cat = cmd.category || "Main";
       if (!cats[cat]) cats[cat] = [];
       cats[cat].push({
         name: cmd.name,

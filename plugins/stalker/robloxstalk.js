@@ -24,7 +24,7 @@ export default {
       if (!username) {
         return ctx.reply(
           `–  *R O B L O X  S T A L K*\n\n` +
-            `Silakan masukkan username Roblox yang ingin Anda periksa.\n\n` +
+            `Silakan masukkan username Roblox yang ingin kamu periksa.\n\n` +
             `┌  ◦  *Format* : ${prefix}robloxstalk <username>\n` +
             `└  ◦  *Contoh* : ${prefix}robloxstalk lelia_liyaa`
         );
@@ -99,8 +99,8 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
           await sock.sendMessage(

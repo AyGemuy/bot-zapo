@@ -27,7 +27,7 @@ function detectMedia(mtype = "", mime = "") {
   if (mtype.includes("audio") || mime.startsWith("audio/")) return "audio";
   return null;
 }
-async function sendGroupStoryWithMention(
+async function sendGrpStoryMention(
   sock,
   targetJid,
   mediaType,
@@ -144,7 +144,7 @@ export default {
         memberJids = [
           ...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))
         ];
-        await sendGroupStoryWithMention(
+        await sendGrpStoryMention(
           sock,
           targetJid,
           draft.mediaType,
@@ -234,8 +234,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, "Mention Story Dispatcher", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, "Mention Story Dispatcher", buttons, {
           quoted: msg
         });
       } else {

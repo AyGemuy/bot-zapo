@@ -62,7 +62,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildTriviaCanvasHtml(topic, qIndex, totalQ, q, status = "QUESTION") {
+function buildTriviaHtml(topic, qIndex, totalQ, q, status = "QUESTION") {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -386,8 +386,8 @@ _Pilih salah satu topik populer melalui menu di bawah atau ketik topik kustommu!
     },
     quoted: quotedMsg || undefined
   };
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
-    return await ctx.sendCta(bodyText, botFooter, buttons, options);
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
+    return await ctx.send.cta(bodyText, botFooter, buttons, options);
   }
   return await sock.sendMessage(
     chatId,
@@ -400,7 +400,7 @@ _Pilih salah satu topik populer melalui menu di bawah atau ketik topik kustommu!
     }
   );
 }
-async function sendTriviaCtaMessage(
+async function sendTriviaCtaMsg(
   sock,
   ctx,
   chatId,
@@ -489,9 +489,9 @@ async function sendTriviaCtaMessage(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, options);
+      sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, options);
     } catch (e) {
       console.error("[Trivia sendCta Error]:", e.message);
     }
@@ -614,7 +614,7 @@ _Terima kasih telah berpartisipasi! Ketik \`${prefix}trivia\` untuk memulai topi
     if (activeSession && Date.now() >= activeSession.expireTime) {
       const currentQ = activeSession.questions[activeSession.currentIndex];
       const correctLtr = getCorrectLetter(currentQ);
-      const timeoutCanvasHtml = buildTriviaCanvasHtml(
+      const timeoutCanvasHtml = buildTriviaHtml(
         activeSession.topic,
         activeSession.currentIndex + 1,
         activeSession.questions.length,
@@ -647,7 +647,7 @@ _Memuat pertanyaan berikutnya..._`;
     }
   }, QUESTION_TIMEOUT * 1e3);
   const currentQ = session.questions[session.currentIndex];
-  const canvasHtml = buildTriviaCanvasHtml(
+  const canvasHtml = buildTriviaHtml(
     session.topic,
     session.currentIndex + 1,
     session.questions.length,
@@ -655,7 +655,7 @@ _Memuat pertanyaan berikutnya..._`;
     "QUESTION"
   );
   const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
-  await sendTriviaCtaMessage(sock, ctx, chatId, session, null, prefix, cardBuffer, cardUrl);
+  await sendTriviaCtaMsg(sock, ctx, chatId, session, null, prefix, cardBuffer, cardUrl);
 }
 export default {
   name: "trivia",
@@ -785,7 +785,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
           const correctLtr = getCorrectLetter(currentQ);
           delete app.db.trivia[chatId];
           saveDB();
-          const surrenderCanvasHtml = buildTriviaCanvasHtml(
+          const surrenderCanvasHtml = buildTriviaHtml(
             session.topic,
             session.currentIndex + 1,
             session.questions.length,
@@ -832,7 +832,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
       if (app.db.trivia[chatId]) {
         const session = app.db.trivia[chatId];
         const currentQ = session.questions[session.currentIndex];
-        const canvasHtml = buildTriviaCanvasHtml(
+        const canvasHtml = buildTriviaHtml(
           session.topic,
           session.currentIndex + 1,
           session.questions.length,
@@ -840,7 +840,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
           "QUESTION"
         );
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendTriviaCtaMessage(
+        return await sendTriviaCtaMsg(
           sock,
           ctx,
           chatId,
@@ -889,7 +889,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
           const activeSession = app.db.trivia[chatId];
           const currentQ = activeSession.questions[activeSession.currentIndex];
           const correctLtr = getCorrectLetter(currentQ);
-          const timeoutCanvasHtml = buildTriviaCanvasHtml(
+          const timeoutCanvasHtml = buildTriviaHtml(
             activeSession.topic,
             activeSession.currentIndex + 1,
             activeSession.questions.length,
@@ -922,9 +922,9 @@ _Memuat pertanyaan berikutnya..._`;
         }
       }, QUESTION_TIMEOUT * 1e3);
       const currentQ = app.db.trivia[chatId].questions[0];
-      const canvasHtml = buildTriviaCanvasHtml(topic, 1, questions.length, currentQ, "QUESTION");
+      const canvasHtml = buildTriviaHtml(topic, 1, questions.length, currentQ, "QUESTION");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
-      await sendTriviaCtaMessage(
+      await sendTriviaCtaMsg(
         sock,
         ctx,
         chatId,

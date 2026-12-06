@@ -192,8 +192,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `${characterDisplayName} • StoryChat AI`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `${characterDisplayName} • StoryChat AI`, buttons, {
           image: sessionData.avatarUrl || undefined,
           quoted: msg
         });
@@ -297,8 +297,8 @@ export default {
         const topBanner =
           topChar?.avatar_url || topChar?.avatarUrl || app.config?.media?.banner1 || null;
         const bodyText = `Hi ${userName}!\nBerikut adalah daftar karakter terpopuler di *StoryChat*.\n\nSilakan klik tombol *PILIH KARAKTER TRENDING* di bawah untuk langsung berinteraksi dengan karakter favoritmu:`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topBanner,
             quoted: quotedMsg
           });
@@ -361,8 +361,8 @@ export default {
           }
         ];
         const bodyText = `Ditemukan *${charactersList.length}* karakter untuk pencarian \`${querySearch}\`.\nSilakan pilih salah satu dari menu di bawah:`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -453,8 +453,8 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           quoted: quotedMsg
         });
       } else {

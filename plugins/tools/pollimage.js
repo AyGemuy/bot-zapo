@@ -31,7 +31,7 @@ export default {
     await ctx.react("⏳");
     const buf = await ctx.download();
     if (!buf) return ctx.reply("❌ Gagal mengunduh gambar.");
-    await ctx.sendPollImage(buf, name, values, {
+    await ctx.send.pollImage(buf, name, values, {
       commands,
       selectableCount: multi ? values.length : 1,
       caption: `*${name}*`

@@ -144,7 +144,7 @@ Berikut adalah dokumen Scribd yang berhasil ditemukan.
 ${resultListText}
 
 Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengunduh.`;
-      if (typeof ctx.sendCta === "function") {
+      if (typeof ctx.send.cta === "function") {
         const buttons = [
           {
             name: "single_select",
@@ -159,7 +159,7 @@ Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengund
             })
           }
         ];
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Scribd Search • ${rawText} ✦`,
           quoted: quotedMsg
         });

@@ -160,8 +160,8 @@ ${dlListText}
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(
             `${bodyText}\n\n🔗 *URL:* ${streams[0]?.url || dlLinks[0]?.link || epUrl}`,
@@ -251,8 +251,8 @@ Pilih episode pada menu di bawah untuk menonton video.`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -316,8 +316,8 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
             quoted: quotedMsg
@@ -396,8 +396,8 @@ Daftar anime kategori ${label} (Halaman ${page}):
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
             quoted: quotedMsg
@@ -466,8 +466,8 @@ Update anime terbaru dan paling populer saat ini di AnimeKuIndo:
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
             quoted: quotedMsg
@@ -568,8 +568,8 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
         quoted: quotedMsg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           targetChat,

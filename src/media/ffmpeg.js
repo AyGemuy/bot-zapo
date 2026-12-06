@@ -2,6 +2,7 @@
 // ada timeout, opsi sesuai versi ffmpeg terpasang (-fps_mode vs -vsync lama), serta perencana sinkronisasi A/V.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import os from "node:os";
 
 const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = Math.max(3e4, parseInt(process.env.FFMPEG_TIMEOUT_MS, 10) || 6e5);
@@ -27,14 +28,34 @@ export async function fpsModeArgs(mode = "cfr") {
   const legacy = { cfr: "1", vfr: "2", passthrough: "0" }[mode] ?? "1";
   return ["-vsync", legacy];
 }
-/** Jalankan ffmpeg tanpa shell. Melempar Error berisi ekor stderr bila gagal. */
+// Antrean: paling banyak N proses ffmpeg berjalan bersamaan (bot tetap responsif, tidak lag), prioritas CPU rendah.
+const MAX_JOBS = Math.max(1, parseInt(process.env.FFMPEG_JOBS, 10) || Math.min(2, Math.floor(os.cpus().length / 2) || 1));
+const waiters = [];
+let running = 0;
+let niceOk = null;
+async function slot() {
+  if (running >= MAX_JOBS) await new Promise(r => waiters.push(r));
+  running++;
+}
+function release() {
+  running--;
+  waiters.shift()?.();
+}
+async function hasNice() {
+  if (niceOk === null)
+    niceOk = await execFileAsync("nice", ["-n", "0", "true"], { timeout: 5e3 }).then(() => true, () => false);
+  return niceOk;
+}
+/** Jalankan ffmpeg tanpa shell lewat antrean. Melempar Error berisi ekor stderr bila gagal. */
 export async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
+  await slot();
   try {
-    return await execFileAsync(
-      "ffmpeg",
-      ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", ...args],
-      { timeout, maxBuffer: 64 * 1024 * 1024 }
-    );
+    const base = ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", ...args];
+    const nice = await hasNice();
+    return await execFileAsync(nice ? "nice" : "ffmpeg", nice ? ["-n", "10", "ffmpeg", ...base] : base, {
+      timeout,
+      maxBuffer: 64 * 1024 * 1024
+    });
   } catch (e) {
     const tail = String(e?.stderr || e?.message || "")
       .trim()
@@ -42,7 +63,23 @@ export async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
     const err = new Error(`ffmpeg gagal: ${tail || e?.code || "tidak diketahui"}`);
     err.stderr = String(e?.stderr || "");
     throw err;
+  } finally {
+    release();
   }
+}
+/** Frame-rate asli WebP animasi dari durasi frame (ANMF): kelipatan terbesar yang pas, 8–60 fps. */
+export function webpFps(buf) {
+  const ds = [];
+  for (let i = 12; i + 8 <= buf.length; ) {
+    const id = buf.toString("latin1", i, i + 4);
+    const sz = buf.readUInt32LE(i + 4);
+    if (id === "ANMF" && i + 8 + 15 <= buf.length) ds.push(buf.readUIntLE(i + 8 + 12, 3));
+    i += 8 + sz + (sz & 1);
+  }
+  const g = (a, b) => (b ? g(b, a % b) : a);
+  const d = ds.filter(x => x > 0).reduce(g, 0);
+  if (!d) return 25;
+  return Math.min(60, Math.max(8, Math.round(1000 / d)));
 }
 
 /** Info media dari ffprobe: durasi total + start/durasi tiap stream video & audio. null bila gagal. */

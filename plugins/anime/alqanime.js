@@ -184,8 +184,8 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah untuk melihat tautan mirror unduhan!" : "_Link unduhan belum tersedia untuk judul ini._"}`;
         const posterImage = anime.thumbnail || anime.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -243,8 +243,8 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
 
 Ditemukan *${list.length}* anime yang sedang berlangsung (Ongoing).
 Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -293,8 +293,8 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
 Berikut daftar anime paling banyak ditonton (${range}).
 Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -386,8 +386,8 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
 
 Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -479,8 +479,8 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tautan unduh.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

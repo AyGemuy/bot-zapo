@@ -4,7 +4,7 @@ import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
 const API_URL = `${app.config?.api?.wudysoft}/api/download/savetube/v1`;
-async function fetchThumbnailBuffer(url) {
+async function fetchThumbBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
     const res = await axios.get(url, {
@@ -204,8 +204,8 @@ Berikut adalah data video YouTube yang ditemukan.
 └  ◦  *Default* : 360p (MP4)
 
 Pilih resolusi video atau format audio dari menu di bawah.`;
-      const thumbBuffer = await fetchThumbnailBuffer(thumbnail);
-      await ctx.sendCta(bodyText, botFooter, buttons, {
+      const thumbBuffer = await fetchThumbBuffer(thumbnail);
+      await ctx.send.cta(bodyText, botFooter, buttons, {
         title: `✦ SaveTube • YouTube Media ✦`,
         subtitle: `Duration: ${durationLabel}`,
         ...(thumbBuffer

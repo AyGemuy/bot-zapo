@@ -55,7 +55,7 @@ function getAvailableSessionDirs() {
   return dirs;
 }
 
-function cleanDirectorySession(targetDir, isAggressive = false) {
+function cleanDirectorySess(targetDir, isAggressive = false) {
   if (!fs.existsSync(targetDir))
     return {
       deleted: 0,
@@ -160,7 +160,7 @@ export default {
         let totalFreed = 0;
         let totalScanned = 0;
         for (const s of sessionDirs) {
-          const res = cleanDirectorySession(s.path, true);
+          const res = cleanDirectorySess(s.path, true);
           totalScanned += res.total;
           totalDeleted += res.deleted;
           totalCorrupted += res.corrupted;
@@ -184,7 +184,7 @@ export default {
         const main = sessionDirs.find(d => d.id === "main");
         if (!main) return ctx.reply("❌ Folder sesi utama tidak ditemukan.");
         ctx.react?.("⏳");
-        const res = cleanDirectorySession(main.path, false);
+        const res = cleanDirectorySess(main.path, false);
         ctx.react?.("✅");
         return ctx.reply(
           `–  *C L E A N  M A I N  S E S S I O N*\n\n` +
@@ -204,7 +204,7 @@ export default {
           ctx.react?.("❌");
           return ctx.reply("❌ Direktori target sesi tidak ditemukan atau sudah tidak aktif.");
         }
-        const res = cleanDirectorySession(target.path, true);
+        const res = cleanDirectorySess(target.path, true);
         ctx.react?.("✅");
         const successText =
           `–  *C L E A N  S E S S I O N*\n\n` +
@@ -322,8 +322,8 @@ export default {
         contextInfo: baseContextInfo,
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
           mentions: [senderJid],

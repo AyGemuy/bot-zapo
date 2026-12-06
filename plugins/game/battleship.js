@@ -10,7 +10,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildBattleshipCanvasHtml(game, statusText = "RADAR SCANNING") {
+function buildShipHtml(game, statusText = "RADAR SCANNING") {
   const botName = app.config?.name || "WudysoftBot";
   const p1 = game.player1;
   const p2 = game.player2 || {
@@ -343,11 +343,11 @@ async function sendNeoxrBattleship(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Battleship ctx.sendCta Error]:", e.message);
+      console.error("[Battleship ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -700,7 +700,7 @@ Tantangan tempur armada laut Battleship Sonar telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`;
-      const canvasHtml = buildBattleshipCanvasHtml(app.db.battleship[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildShipHtml(app.db.battleship[chatId], "WAITING OPPONENT");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
       await sendNeoxrBattleship(
@@ -757,7 +757,7 @@ async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) 
       rewardText = `+Rp 4.500 & +60 EXP`;
     }
     saveDB();
-    const canvasHtml = buildBattleshipCanvasHtml(
+    const canvasHtml = buildShipHtml(
       game,
       `FLEET DESTROYED! ${winnerName.toUpperCase()} WINS!`
     );
@@ -805,7 +805,7 @@ _Gunakan perintah \`.battleship\` untuk memulai pertempuran baru!_`;
     if (aiHits >= p1ShipCells) {
       delete app.db.battleship[chatId];
       saveDB();
-      const canvasHtml = buildBattleshipCanvasHtml(game, "BOT DESTROYED YOUR FLEET!");
+      const canvasHtml = buildShipHtml(game, "BOT DESTROYED YOUR FLEET!");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const botWinText = `Hi Survivors!
 Armada kapalmu telah habis dihancurkan oleh AI Bot! 💀🚢
@@ -892,7 +892,7 @@ ${noticeText}
 └  ◦  *Timeout* : 60 Detik
 
 _Ketik koordinat target langsung di chat (Contoh: *B2*, *D4*, *A5*)!_`;
-  const canvasHtml = buildBattleshipCanvasHtml(game, "SONAR COMBAT ACTIVE");
+  const canvasHtml = buildShipHtml(game, "SONAR COMBAT ACTIVE");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
   return await sendNeoxrBattleship(

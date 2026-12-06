@@ -5,7 +5,7 @@ const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
 export default {
   name: "ytdl",
-  aliases: ["ytmp4", "ytmp3", "yt", "youtube"],
+  aliases: ["yt", "youtube"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
   async execute(sock, ctx, msg) {
@@ -155,8 +155,8 @@ Silakan masukkan tautan video YouTube yang valid.
 │  ◦  *Quality* : ${data.selected?.quality || "360p"}
 └  ◦  *Size* : ${data.selected?.filesize || "-"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat memilih format lain melalui menu di bawah.`;
-      await ctx.sendCta(bodyText, botFooter, buttons, {
+Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui menu di bawah.`;
+      await ctx.send.cta(bodyText, botFooter, buttons, {
         title: `✦ YouTube Downloader • ${data.title} ✦`,
         subtitle: `Duration: ${data.duration || "-"}`,
         media: data.thumbnail || null,

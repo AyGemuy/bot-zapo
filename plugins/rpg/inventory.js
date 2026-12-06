@@ -62,7 +62,7 @@ const ARMOR_BONUS = {
   armor_crystal: 32
 };
 
-function generateInventoryHTML(data) {
+function genInventoryHTML(data) {
   const {
     playerName,
     level,
@@ -453,8 +453,8 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(openText, "Wudysoft • Crate System", openButtons, options);
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(openText, "Wudysoft • Crate System", openButtons, options);
         return await sock.sendMessage(
           ctx.id,
           {
@@ -475,7 +475,7 @@ export default {
       const consumableCount =
         Object.values(user.inventory.drink || {}).reduce((a, b) => a + b, 0) +
         Object.values(user.inventory.food || {}).reduce((a, b) => a + b, 0);
-      const html = generateInventoryHTML({
+      const html = genInventoryHTML({
         playerName: userName,
         level: user.level || 1,
         exp: user.exp || 0,
@@ -576,8 +576,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Master Backpack", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Master Backpack", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

@@ -9,7 +9,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildCaklontongCanvasHtml(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
+function buildCaklontong(soal, displayClueOrAnswer, status = "QUESTION", deskripsi = "") {
   const botName = app.config?.name || "WudysoftBot";
   const isSolved = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -308,11 +308,11 @@ async function sendNeoxrCaklontong(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(textContent, footerText, buttons, options);
+      sentMsg = await ctx.send.cta(textContent, footerText, buttons, options);
     } catch (e) {
-      console.error("[Cak Lontong ctx.sendCta Error]:", e.message);
+      console.error("[Cak Lontong ctx.send.cta Error]:", e.message);
     }
   }
   if (!sentMsg) {
@@ -445,7 +445,7 @@ export default {
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
-        const winCanvasHtml = buildCaklontongCanvasHtml(
+        const winCanvasHtml = buildCaklontong(
           session.soal,
           session.jawaban.toUpperCase(),
           "CORRECT",
@@ -541,7 +541,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
           const session = app.db.caklontong[chatId];
           delete app.db.caklontong[chatId];
           saveDB();
-          const surrenderCanvasHtml = buildCaklontongCanvasHtml(
+          const surrenderCanvasHtml = buildCaklontong(
             session.soal,
             session.jawaban.toUpperCase(),
             "REVEALED",
@@ -649,7 +649,7 @@ _Balas pesan kuis sebelumnya langsung untuk menebak._`;
           const activeSession = app.db.caklontong[chatId];
           delete app.db.caklontong[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildCaklontongCanvasHtml(
+          const timeoutCanvasHtml = buildCaklontong(
             activeSession.soal,
             activeSession.jawaban.toUpperCase(),
             "TIMEOUT",
@@ -685,7 +685,7 @@ _Ketik \`${prefix}caklontong\` untuk bermain lagi!_`;
       }, TIMEOUT_SECONDS * 1e3);
       const clueText = generateClue(app.db.caklontong[chatId].jawaban);
       const displayClueLetters = getRawDisplayClue(app.db.caklontong[chatId].jawaban);
-      const canvasHtml = buildCaklontongCanvasHtml(
+      const canvasHtml = buildCaklontong(
         app.db.caklontong[chatId].soal,
         displayClueLetters,
         "QUESTION"

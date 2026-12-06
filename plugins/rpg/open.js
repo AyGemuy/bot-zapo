@@ -581,8 +581,8 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(resultText, "Wudysoft • Crate Center", buttons, options);
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(resultText, "Wudysoft • Crate Center", buttons, options);
   return await sock.sendMessage(
     ctx.id,
     {
@@ -680,7 +680,7 @@ export default {
         }
       );
       const menuText =
-        `Hi ${userName}!\nBerikut adalah persediaan peti harta karun (Crate) di dalam tas Anda.\n\n` +
+        `Hi ${userName}!\nBerikut adalah persediaan peti harta karun (Crate) di dalam tas kamu.\n\n` +
         `–  *P E R S E D I A A N  C R A T E*\n\n` +
         `┌  ◦  *Common* : ${user.inventory?.crate?.common || 0} Box\n` +
         `│  ◦  *Uncommon* : ${user.inventory?.crate?.uncommon || 0} Box\n` +
@@ -700,8 +700,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(menuText, "Wudysoft • Crate Center", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(menuText, "Wudysoft • Crate Center", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

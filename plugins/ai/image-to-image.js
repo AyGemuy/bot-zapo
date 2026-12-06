@@ -9,7 +9,7 @@ const CONFIG = {
 };
 export default {
   name: "imagetoimage",
-  aliases: ["imagetoimage", "i2i", "t2i"],
+  aliases: ["i2i", "t2i"],
   description: "AI Image Generator & Editor (T2I / I2I) via Image-to-Image API.",
   category: "AI",
   limit: true,
@@ -130,8 +130,8 @@ Proses olah visual berhasil diselesaikan.
           }
         );
       }
-      if (buttons.length > 0 && typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (buttons.length > 0 && typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– IMAGE TO IMAGE –",
           subtitle: `Mode: ${mode}`,
           media: resultImageUrl,

@@ -45,8 +45,8 @@ Silakan masukkan tautan undangan grup WhatsApp yang valid.
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, guideButtons, {
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, guideButtons, {
             title: `✦ ${botName} • Join Guide ✦`,
             contextInfo: {
               mentionedJid: [ctx.sender],
@@ -170,8 +170,8 @@ Bot telah aktif dan siap digunakan di grup tersebut.`;
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(successText, botFooter, successButtons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(successText, botFooter, successButtons, {
             quoted: quotedMsg,
             contextInfo: {
               mentionedJid: [ctx.sender]

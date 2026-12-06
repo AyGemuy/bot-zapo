@@ -170,8 +170,8 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
           },
           quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
         }
         return await sock.sendMessage(
           ctx.id,
@@ -282,8 +282,8 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
         },
         quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
       return await sock.sendMessage(
         ctx.id,

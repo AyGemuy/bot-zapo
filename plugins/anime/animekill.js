@@ -47,7 +47,7 @@ function parseFlags(input = "") {
 }
 export default {
   name: "animekill",
-  aliases: ["donghua", "akill", "donghuastream", "chinanime"],
+  aliases: ["akill", "donghuastream", "chinanime"],
   description: "Streaming, detail, dan pencarian Donghua / Anime Asia via Animekill",
   category: "Anime",
   limit: true,
@@ -150,8 +150,8 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(
             `${bodyText}\n\n🔗 *Link Video:* ${indoServer?.decodeUrl || "Direct Link"}`,
@@ -271,8 +271,8 @@ Pilih episode pada menu di bawah untuk menonton.`;
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await sock.sendMessage(
             targetChat,
@@ -355,8 +355,8 @@ Rekomendasi Donghua & Anime Asia teratas di Animekill:
           quoted: quotedMsg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
             quoted: quotedMsg
@@ -460,8 +460,8 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
         quoted: quotedMsg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await sock.sendMessage(
           targetChat,

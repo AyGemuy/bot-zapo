@@ -163,8 +163,8 @@ ${returnedMsg}`;
         });
       }
       if (finalImageUrl) {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             title: "– COSMICUP AI –",
             subtitle: `Model: ${resObj.model || bodyPayload.model}`,
             media: finalImageUrl,
@@ -185,8 +185,8 @@ ${returnedMsg}`;
           );
         }
       } else {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             title: "– COSMICUP AI –",
             subtitle: `Mode: ${bodyPayload.mode.toUpperCase()}`,
             quoted: quotedMsg

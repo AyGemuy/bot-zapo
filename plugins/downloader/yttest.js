@@ -152,7 +152,7 @@ function parseFlags(input = "") {
 }
 export default {
   name: "yttest",
-  aliases: ["ytplay", "ytplayer", "ytmp3", "ytmp4", "youtubetest"],
+  aliases: ["ytplay", "ytplayer", "youtubetest"],
   description: "Download audio/video YouTube lengkap dengan pemutar interaktif HTML player",
   category: "Downloader",
   limit: true,

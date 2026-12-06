@@ -39,14 +39,14 @@ function getAnswerId(input) {
     .trim()
     .toLowerCase();
   if (["0", "iya", "ya", "yes", "y"].includes(text)) return "0";
-  if (["1", "tidak", "bukan", "no", "t", "ga", "gak"].includes(text)) return "1";
+  if (["1", "tidak", "bukan", "no", "t", "ga", "tidak"].includes(text)) return "1";
   if (["2", "tidak tahu", "tidak tau", "gatau", "gatahu", "dont know", "unknown"].includes(text))
     return "2";
   if (["3", "mungkin", "bisa jadi", "probably"].includes(text)) return "3";
   if (["4", "mungkin tidak", "kayaknya bukan", "probably not"].includes(text)) return "4";
   return null;
 }
-async function sendAkinatorQuestion(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
+async function sendAkiQ(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
   const botName = app.config?.name || "WudysoftBot";
   const botFooter = app.config?.footer || `${botName} • Mini Games`;
   const choices =
@@ -140,8 +140,8 @@ Balas (reply) pesan ini dengan angka 0-4 atau gunakan tombol di bawah.`;
   ];
   const avatarBuffer = await fetchMediaBuffer(AKINATOR_AVATAR);
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function") {
-    sentMsg = await ctx.sendCta(bodyText, footerText, buttons, {
+  if (typeof ctx?.send?.cta === "function") {
+    sentMsg = await ctx.send.cta(bodyText, footerText, buttons, {
       title: `✦ Akinator Genie • #${(session.step || 0) + 1} ✦`,
       subtitle: `Progress: ${progressPercent}%`,
       ...(avatarBuffer
@@ -173,7 +173,7 @@ Balas (reply) pesan ini dengan angka 0-4 atau gunakan tombol di bawah.`;
 export default {
   name: "akinator",
   aliases: ["aki", "tebakkarakter", "genie"],
-  description: "Akinator Jin Jenius yang dapat menebak karakter/tokoh yang Anda pikirkan (Full DB)",
+  description: "Akinator Jin Jenius yang dapat menebak karakter/tokoh yang kamu pikirkan (Full DB)",
   category: "Game",
   limit: true,
   example: "akinator atau akinator 0 (untuk menjawab)",
@@ -247,7 +247,7 @@ Pilihan tidak valid. Ketik angka 0 sampai 4 (atau: ya, tidak, tidak tahu, mungki
         const charPhoto = data.photo || "";
         const winMessage = `–  *A K I N A T O R*
 
-Akinator telah menebak karakter yang Anda pikirkan!
+Akinator telah menebak karakter yang kamu pikirkan!
 
 –  *C H A R A C T E R*
 
@@ -302,7 +302,7 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
             });
           }
         }, 180 * 1e3);
-        await sendAkinatorQuestion(sock, ctx, chatId, session, msg, ctx?.prefix || ".");
+        await sendAkiQ(sock, ctx, chatId, session, msg, ctx?.prefix || ".");
         if (typeof ctx?.react === "function") await ctx.react("✨");
         return true;
       }
@@ -371,7 +371,7 @@ Permainan Akinator telah dihentikan.`;
           const charPhoto = data.photo || "";
           const winMessage = `–  *A K I N A T O R*
 
-Akinator telah menebak karakter yang Anda pikirkan!
+Akinator telah menebak karakter yang kamu pikirkan!
 
 –  *C H A R A C T E R*
 
@@ -426,7 +426,7 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
               });
             }
           }, 180 * 1e3);
-          await sendAkinatorQuestion(sock, ctx, chatId, session, quotedMsg, prefix);
+          await sendAkiQ(sock, ctx, chatId, session, quotedMsg, prefix);
           await ctx.react("✅");
           return;
         }
@@ -464,7 +464,7 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
             })
           }
         ];
-        return await ctx.sendCta(warningBody, botFooter, warningButtons, {
+        return await ctx.send.cta(warningBody, botFooter, warningButtons, {
           title: `✦ Akinator Active • #${(session.step || 0) + 1} ✦`,
           quoted: quotedMsg
         });
@@ -512,7 +512,7 @@ Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
           });
         }
       }, TIMEOUT_SECONDS * 1e3);
-      await sendAkinatorQuestion(sock, ctx, chatId, app.db.akinator[chatId], quotedMsg, prefix);
+      await sendAkiQ(sock, ctx, chatId, app.db.akinator[chatId], quotedMsg, prefix);
       await ctx.react("🧞‍♂️");
     } catch (error) {
       console.error("[Akinator Execute Error]:", error);

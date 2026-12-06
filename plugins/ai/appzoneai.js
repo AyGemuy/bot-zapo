@@ -72,7 +72,7 @@ async function requestAppZone(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, updatedMessages, model) {
+function recSessMsg(chatId, messageId, updatedMessages, model) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.appZoneAi[chatId]) {
@@ -186,8 +186,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: mediaUrl || null,
           quoted: msg
         });
@@ -221,7 +221,7 @@ export default {
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, newMsgId, currentMessages, sessionData.model);
+        recSessMsg(chatId, newMsgId, currentMessages, sessionData.model);
       }
       if (typeof ctx?.react === "function") await ctx.react("✅");
       return true;
@@ -341,8 +341,8 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: mediaUrl || null,
           quoted: quotedMsg
         });
@@ -376,7 +376,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, sentMsgId, currentMessages, modelToUse);
+        recSessMsg(chatId, sentMsgId, currentMessages, modelToUse);
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {

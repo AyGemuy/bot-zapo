@@ -9,7 +9,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
+function buildAnimeQuizHtml(session, statusText = "GUESS THE CHARACTER") {
   const botName = app.config?.name || "WudysoftBot";
   const stats = session?.data?.stats || {};
   const quiz = session?.data?.quiz || {};
@@ -308,7 +308,7 @@ ${choiceText}
 
 _Pilih opsi dari tombol menu di bawah atau balas chat dengan huruf (A / B / C / D)!_`;
 }
-async function sendAnimeQuizMessage(
+async function sendAnimeQuizMsg(
   sock,
   ctx,
   chatId,
@@ -384,9 +384,9 @@ async function sendAnimeQuizMessage(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, options);
+      sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, options);
     } catch (e) {
       console.error("[AnimeQuiz sendCta Error]:", e.message);
     }
@@ -457,7 +457,7 @@ async function sendAnimeQuizMessage(
 }
 export default {
   name: "animequiz",
-  aliases: ["tebakanime", "tebakkarakter", "animeguess", "aquiz"],
+  aliases: ["tebakanime", "animeguess", "aquiz"],
   description:
     "Game tebak gambar karakter & anime interaktif dengan canvas realistis bertema Neoxr",
   category: "Game",
@@ -564,9 +564,9 @@ _Memuat pertanyaan level berikutnya..._`;
             });
           }
         }, timeLimit * 1e3);
-        const nextCanvasHtml = buildAnimeQuizCanvasHtml(session, "NEXT QUESTION");
+        const nextCanvasHtml = buildAnimeQuizHtml(session, "NEXT QUESTION");
         const { buffer, url } = await renderHtmlToImage(nextCanvasHtml);
-        await sendAnimeQuizMessage(
+        await sendAnimeQuizMsg(
           sock,
           ctx,
           chatId,
@@ -683,9 +683,9 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
       }
       if (app.db.animeQuiz[chatId]) {
         const session = app.db.animeQuiz[chatId];
-        const canvasHtml = buildAnimeQuizCanvasHtml(session, "CURRENT QUIZ");
+        const canvasHtml = buildAnimeQuizHtml(session, "CURRENT QUIZ");
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendAnimeQuizMessage(
+        return await sendAnimeQuizMsg(
           sock,
           ctx,
           chatId,
@@ -723,9 +723,9 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
           });
         }
       }, timeLimit * 1e3);
-      const canvasHtml = buildAnimeQuizCanvasHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
+      const canvasHtml = buildAnimeQuizHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
-      await sendAnimeQuizMessage(
+      await sendAnimeQuizMsg(
         sock,
         ctx,
         chatId,

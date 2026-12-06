@@ -92,9 +92,9 @@ export default {
         },
         quoted: quotedMsg
       };
-      if (typeof ctx?.sendCta === "function") {
+      if (typeof ctx?.send?.cta === "function") {
         try {
-          await ctx.sendCta(output, `${botName} • Math Calculator`, buttons, options);
+          await ctx.send.cta(output, `${botName} • Math Calculator`, buttons, options);
           await ctx.react("✅");
           return;
         } catch (err) {

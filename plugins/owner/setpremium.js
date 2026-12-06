@@ -255,8 +255,8 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
             mentions: [targetJid],

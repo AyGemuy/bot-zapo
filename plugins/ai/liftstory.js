@@ -165,8 +165,8 @@ Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID templat
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE LIFTSTORY AI*\n\n`;
           fallbackMsg += uniqueTemplates
@@ -245,8 +245,8 @@ Silakan kirim atau balas (reply) foto dengan perintah:
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(infoBody, botFooter, infoButtons, {
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(infoBody, botFooter, infoButtons, {
             quoted: quotedMsg
           });
         } else {
@@ -343,8 +343,8 @@ Transformasi visual template berhasil diselesaikan.
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(resultCaption, botFooter, resultButtons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
           quoted: quotedMsg
         });

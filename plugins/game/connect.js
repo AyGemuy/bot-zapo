@@ -11,7 +11,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildConnect4CanvasHtml(game, statusText = "PLAYING", winCoords = []) {
+function buildConnect4Html(game, statusText = "PLAYING", winCoords = []) {
   const botName = app.config?.name || "WudysoftBot";
   const board = game.board;
   let gridCells = "";
@@ -402,11 +402,11 @@ async function sendNeoxrConnect4(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Connect4 ctx.sendCta Error]:", e.message);
+      console.error("[Connect4 ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -735,7 +735,7 @@ Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
-      const canvasHtml = buildConnect4CanvasHtml(app.db.connect4[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildConnect4Html(app.db.connect4[chatId], "WAITING OPPONENT");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
       await sendNeoxrConnect4(
@@ -789,7 +789,7 @@ async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg)
       rewardText = `+Rp 4.000 & +50 EXP`;
     }
     saveDB();
-    const canvasHtml = buildConnect4CanvasHtml(game, `${winnerName.toUpperCase()} WINS!`, winLine);
+    const canvasHtml = buildConnect4Html(game, `${winnerName.toUpperCase()} WINS!`, winLine);
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const winText = `Hi Survivors!
 Permainan Connect 4 selesai dengan kemenangan gemilang! 🎉
@@ -824,7 +824,7 @@ _Gunakan perintah \`.connect4\` untuk bermain lagi!_`;
   if (isBoardFull(game.board)) {
     delete app.db.connect4[chatId];
     saveDB();
-    const canvasHtml = buildConnect4CanvasHtml(game, "BOARD FULL • DRAW MATCH");
+    const canvasHtml = buildConnect4Html(game, "BOARD FULL • DRAW MATCH");
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const drawText = `Hi Survivors!
 Papan sudah penuh dan tidak ada yang berhasil menyusun 4 koin berjajar!
@@ -861,7 +861,7 @@ _Permainan berakhir imbang tanpa pemenang._`;
     if (botWinLine) {
       delete app.db.connect4[chatId];
       saveDB();
-      const canvasHtml = buildConnect4CanvasHtml(game, "AI BOT WINS!", botWinLine);
+      const canvasHtml = buildConnect4Html(game, "AI BOT WINS!", botWinLine);
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const botWinText = `Hi Survivors!
 🤖 Bot AI berhasil menyusun 4 koin berjajar dan mengalahkanmu!
@@ -934,7 +934,7 @@ ${noticeText}
 └  ◦  *Sisa Waktu* : 60 Detik
 
 _Klik tombol kolom (Col 1 - 7) di bawah atau balas chat dengan nomor 1-7 untuk menjatuhkan koin!_`;
-  const canvasHtml = buildConnect4CanvasHtml(game, "GAME IN PROGRESS");
+  const canvasHtml = buildConnect4Html(game, "GAME IN PROGRESS");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
   return await sendNeoxrConnect4(

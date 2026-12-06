@@ -421,8 +421,8 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(successText, "Wudysoft • Workshop", buttons, options);
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(successText, "Wudysoft • Workshop", buttons, options);
   return await sock.sendMessage(
     ctx.id,
     {
@@ -539,8 +539,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Workshop", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Workshop", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

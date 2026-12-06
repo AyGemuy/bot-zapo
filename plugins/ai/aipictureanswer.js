@@ -192,8 +192,8 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: targetImageUrl,
           quoted: quotedMsg
         });

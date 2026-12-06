@@ -184,8 +184,8 @@ async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg)
     });
   }
   const footerText = `${app.config?.footer || botName} • Ludo (${session.totalPlayers}P)`;
-  if (typeof ctx?.sendCta === "function") {
-    await ctx.sendCta(textCaption, footerText, buttons, {
+  if (typeof ctx?.send?.cta === "function") {
+    await ctx.send.cta(textCaption, footerText, buttons, {
       title: `✦ Ludo Arena • ${session.totalPlayers} Players ✦`,
       subtitle: `Room ID: ${session.id.slice(0, 8)}`,
       media: session.boardUrl,
@@ -453,7 +453,7 @@ ${formatPlayerList(session.players)}
         if (currentPlayer.jid !== senderJid) return;
         if (session.lastDice !== null) {
           await ctx.reply(
-            `⚠️ Anda sudah mengocok dadu (${DICE_EMOJIS[session.lastDice]}). Silakan tentukan bidak!`
+            `⚠️ kamu sudah mengocok dadu (${DICE_EMOJIS[session.lastDice]}). Silakan tentukan bidak!`
           );
           return true;
         }

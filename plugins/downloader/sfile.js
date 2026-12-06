@@ -52,7 +52,7 @@ Silakan masukkan tautan berkas Sfile yang valid.
 │  ◦  *Downloads* : ${data.dlCount || "0"}x
 └  ◦  *Mime* : ${data.mime || "application/octet-stream"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tombol di bawah.`;
+Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tombol di bawah.`;
       const buttons = [];
       if (listSections.length > 0) {
         buttons.push({
@@ -80,8 +80,8 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           })
         }
       );
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Sfile Downloader • ${data.name} ✦`,
           subtitle: data.size || "-",
           quoted: quotedMsg

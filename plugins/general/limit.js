@@ -109,7 +109,7 @@ export default [
             : `${user.limit ?? 0} / ${maxLimit}`;
         const statusDisplay = isOwner ? "Owner" : isPremium ? "Premium" : "Free User";
         const bodyText = `Hi ${userName}!
-Berikut adalah data limit dan status karakter Anda.
+Berikut adalah data limit dan status karakter kamu.
 
 –  *S T A T U S*
 
@@ -207,8 +207,8 @@ Ketik *${prefix}levelup* jika EXP kamu sudah mencapai target.`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await sock.sendMessage(
             chatId,
@@ -324,8 +324,8 @@ Kumpulkan EXP tambahan melalui petualangan atau daily reward.`;
             },
             quoted: quotedMsg
           };
-          if (typeof ctx.sendCta === "function") {
-            return await ctx.sendCta(failText, botFooter, buttons, options);
+          if (typeof ctx.send.cta === "function") {
+            return await ctx.send.cta(failText, botFooter, buttons, options);
           } else {
             return await ctx.reply(failText, {
               mentions: [sender],
@@ -474,8 +474,8 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(levelUpText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(levelUpText, botFooter, buttons, options);
         } else {
           await sock.sendMessage(
             chatId,

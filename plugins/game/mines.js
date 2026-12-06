@@ -38,7 +38,7 @@ function rewardPlayer(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   saveDB();
 }
 
-function cleanExpiredSessions(currentChatId = null) {
+function cleanOldSess(currentChatId = null) {
   if (!app.db?.mines) return;
   const now = Date.now();
   let changed = false;
@@ -60,7 +60,7 @@ function cleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.mines || !playerJid) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.mines)) {
@@ -532,7 +532,7 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
 async function announceMinesBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
   const { buffer: imgBuffer } = await renderHtmlToImage(generateMinesHTML(session));
@@ -602,7 +602,7 @@ async function announceMinesBoard(sock, ctx, chatId, session, extraLog = "", pre
 }
 async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions();
+  cleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const tileParam = parseInt(parts[2]);
@@ -641,7 +641,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     if (session.mode !== "SOLO" || session.host !== sender) return;
     if (session.safeCount === 0) {
       return sock.sendMessage(sender, {
-        text: "❌ Anda belum membuka peti satupun untuk ditarik!"
+        text: "❌ kamu belum membuka peti satupun untuk ditarik!"
       });
     }
     const mult = MULTIPLIERS[session.safeCount] || 1;
@@ -686,7 +686,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     }
     if (session.mode !== "SOLO" && session.turn !== sender) {
       return sock.sendMessage(sender, {
-        text: "⏳ Bukan giliran Anda! Tunggu pemain lain melangkah."
+        text: "⏳ Bukan giliran kamu! Tunggu pemain lain melangkah."
       });
     }
     session.revealed.push(tileIdx);
@@ -788,7 +788,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
   const now = Date.now();
   if (isSolo) {
     initDB(playerIds[0]);
-    purgePlayerFromOtherSessions(playerIds[0]);
+    purgePlOthSess(playerIds[0]);
     app.db.mines[chatId] = {
       sessionId: now,
       state: "PLAYING",
@@ -803,7 +803,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
   } else {
     const players = playerIds.map(pId => {
       initDB(pId);
-      purgePlayerFromOtherSessions(pId);
+      purgePlOthSess(pId);
       return {
         id: pId,
         name: app.db?.user?.[pId]?.name || pId.split("@")[0],
@@ -833,7 +833,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
 }
 export default {
   name: "mines",
-  aliases: ["mine", "tambang", "ranjau", "bomberman"],
+  aliases: ["ranjau", "bomberman"],
   description: "Mini-game Mines Retro Bomberman 5x5 Grid Full CTA (Solo Cashout & Multiplayer)",
   category: "Game",
   limit: true,
@@ -842,7 +842,7 @@ export default {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      cleanExpiredSessions();
+      cleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -872,7 +872,7 @@ export default {
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
-      cleanExpiredSessions(chatId);
+      cleanOldSess(chatId);
       if (/^(open|cashout|stop|nyerah|batal)/i.test(rawText)) {
         return await handleMinesAction(sock, ctx, msg, sender, `${prefix}mines ${rawText}`);
       }
@@ -932,7 +932,7 @@ export default {
           );
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di lobi ini!");
+          return ctx.reply("⚠️ kamu sudah terdaftar di lobi ini!");
         }
         if (activeSession.players.length >= 4) {
           return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
@@ -1026,7 +1026,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.mines[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",

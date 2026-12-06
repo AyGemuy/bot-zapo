@@ -178,7 +178,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
           const fallbackText = `–  *M E D I A F I R E*
 
 Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melalui tautan di bawah ini:`;
-          if (typeof ctx.sendCta === "function") {
+          if (typeof ctx.send.cta === "function") {
             const fallbackButtons = [
               {
                 name: "cta_url",
@@ -189,7 +189,7 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
                 })
               }
             ];
-            await ctx.sendCta(fallbackText, botFooter, fallbackButtons, {
+            await ctx.send.cta(fallbackText, botFooter, fallbackButtons, {
               title: `✦ MediaFire • Direct Link ✦`,
               subtitle: fileName,
               quoted: quotedMsg
@@ -310,8 +310,8 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallback =
             `–  *M E D I A F I R E*\n\n` +

@@ -211,8 +211,8 @@ Proses olah visual berhasil diselesaikan.
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– SENZIA AI –",
           subtitle: `Model: ${usedModel}`,
           media: data.resultUrl,

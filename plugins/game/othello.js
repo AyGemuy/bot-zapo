@@ -9,7 +9,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildOthelloCanvasHtml(game, statusText = "PLAYING") {
+function buildOthelloHtml(game, statusText = "PLAYING") {
   const botName = app.config?.name || "WudysoftBot";
   const board = game.board || [];
   const legalMoves = getLegalMoves(board, game.turn);
@@ -245,11 +245,11 @@ async function sendNeoxrOthello(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Othello ctx.sendCta Error]:", e.message);
+      console.error("[Othello ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -335,7 +335,7 @@ async function runBotMoves(sock, ctx, chatId, game, quotedMsg, accumulatedNotice
       log += `\n⏭️ Bot tidak punya langkah valid dan dilewati (Pass).`;
       const userMoves = getLegalMoves(game.board, 1);
       if (userMoves.length === 0) {
-        return await resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, log);
+        return await endOthelloGameOver(sock, ctx, chatId, game, quotedMsg, log);
       }
       game.turn = 1;
       game.expireTime = Date.now() + 60 * 1e3;
@@ -354,7 +354,7 @@ async function runBotMoves(sock, ctx, chatId, game, quotedMsg, accumulatedNotice
     }
     const aiMoves = getLegalMoves(game.board, 2);
     if (aiMoves.length === 0) {
-      return await resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, log);
+      return await endOthelloGameOver(sock, ctx, chatId, game, quotedMsg, log);
     }
     log += `\n⏭️ Kamu tidak punya langkah valid, giliran dilewati. Bot bermain lagi.`;
   }
@@ -406,7 +406,7 @@ export default {
         game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || null;
       if (!currentTurnJid || senderJid !== currentTurnJid) return;
       const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      await handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg);
+      await onMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg);
       return true;
     } catch (err) {
       console.error("[OTHELLO BEFORE ERROR]:", err);
@@ -592,7 +592,7 @@ Tantangan papan taktik Othello (Reversi) telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}othello join\` untuk bertanding!_`;
-      const canvasHtml = buildOthelloCanvasHtml(app.db.othello[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildOthelloHtml(app.db.othello[chatId], "WAITING OPPONENT");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
       await sendNeoxrOthello(
@@ -614,7 +614,7 @@ _Klik tombol di bawah atau ketik \`${prefix}othello join\` untuk bertanding!_`;
     }
   }
 };
-async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg) {
+async function onMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg) {
   initDB();
   const game = app.db.othello[chatId];
   if (!game || game.status !== "PLAYING") return;
@@ -632,7 +632,7 @@ async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedM
     const currentMovesAgain = getLegalMoves(game.board, currentTurnPlayer);
     if (currentMovesAgain.length === 0) {
       saveDB();
-      return await resolveOthelloGameOver(
+      return await endOthelloGameOver(
         sock,
         ctx,
         chatId,
@@ -661,7 +661,7 @@ async function handleMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedM
     quotedMsg
   );
 }
-async function resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraLog = "") {
+async function endOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraLog = "") {
   if (app.db.othello[chatId]) {
     delete app.db.othello[chatId];
     saveDB();
@@ -692,7 +692,7 @@ async function resolveOthelloGameOver(sock, ctx, chatId, game, quotedMsg, extraL
   const statusTitle = isDraw
     ? "MATCH DRAW!"
     : `${(winnerObj?.name || "WINNER").toUpperCase()} WINS!`;
-  const canvasHtml = buildOthelloCanvasHtml(game, statusTitle);
+  const canvasHtml = buildOthelloHtml(game, statusTitle);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const gameOverText = `Hi Survivors!
 ${extraLog ? extraLog + "\n\n" : ""}Pertandingan Othello selesai! Tidak ada langkah tersisa di papan. 🏆
@@ -746,7 +746,7 @@ ${noticeText}
 └  ◦  *Timeout* : 60 Detik
 
 _Ketik koordinat sektor (Contoh: *C2*, *D5*, *B4*) atau ketuk tombol di bawah!_`;
-  const canvasHtml = buildOthelloCanvasHtml(game, "TURN ACTIVE");
+  const canvasHtml = buildOthelloHtml(game, "TURN ACTIVE");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = currentTurnJid !== "BOT" && currentTurnJid !== "UNKNOWN" ? [currentTurnJid] : [];
   return await sendNeoxrOthello(

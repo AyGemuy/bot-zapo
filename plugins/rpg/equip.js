@@ -270,7 +270,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function calculateEquipmentStats(user) {
+function calcGearStats(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnData = wpnKey && WEAPON_DATA[wpnKey] ? WEAPON_DATA[wpnKey] : null;
@@ -295,7 +295,7 @@ function calculateEquipmentStats(user) {
   };
 }
 async function renderArmoryHUD(user, userName, statusMsg = "") {
-  const stats = calculateEquipmentStats(user);
+  const stats = calcGearStats(user);
   const html = generateArmoryHTML({
     playerName: userName,
     wpnName: stats.wpnData ? stats.wpnData.name : "Tangan Kosong",
@@ -373,7 +373,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       user.equipped.weapon = target;
       db.write(app.db);
       await ctx.react("⚔️");
-      const stats = calculateEquipmentStats(user);
+      const stats = calcGearStats(user);
       const hud = await renderArmoryHUD(
         user,
         userName,
@@ -423,8 +423,8 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
           mentionedJid: [sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {
@@ -446,7 +446,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       user.equipped.armor = target;
       db.write(app.db);
       await ctx.react("🛡️");
-      const stats = calculateEquipmentStats(user);
+      const stats = calcGearStats(user);
       const hud = await renderArmoryHUD(
         user,
         userName,
@@ -496,8 +496,8 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
           mentionedJid: [sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Armory", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {
@@ -563,7 +563,7 @@ export default {
       if (targetItem) {
         return await handleEquipAction(sock, ctx, msg, ctx.sender, `${prefix}equip ${targetItem}`);
       }
-      const stats = calculateEquipmentStats(user);
+      const stats = calcGearStats(user);
       const hud = await renderArmoryHUD(user, userName, "Ruang ganti perlengkapan kerajaan.");
       const ownedWeapons = Object.keys(WEAPON_DATA).filter(
         k => (user.inventory?.weapon?.[k] || 0) > 0
@@ -631,7 +631,7 @@ export default {
         }
       );
       const bodyText =
-        `Hi ${userName}!\nBerikut adalah status perlengkapan tempur karakter Anda saat ini.\n\n` +
+        `Hi ${userName}!\nBerikut adalah status perlengkapan tempur karakter kamu saat ini.\n\n` +
         `–  *E Q U I P M E N T  S T A T U S*\n\n` +
         `┌  ◦  *Senjata Aktif* : ${stats.wpnData ? `${stats.wpnData.name} (+${stats.wpnTotalBonus} ATK)` : "Tangan Kosong"}\n` +
         `│  ◦  *Tempaan Senjata* : +${stats.wpnRefine} Refine Stars\n` +
@@ -655,8 +655,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Armory Management", buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Armory Management", buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

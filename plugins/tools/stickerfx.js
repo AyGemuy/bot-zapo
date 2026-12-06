@@ -168,8 +168,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, `${botName} • EXIF Studio`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, `${botName} • EXIF Studio`, buttons, {
           quoted: msg
         });
       }

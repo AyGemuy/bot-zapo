@@ -50,7 +50,7 @@ function rewardWinner(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   saveDB();
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.domino) return;
   const now = Date.now();
   let changed = false;
@@ -72,7 +72,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.domino || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.domino)) {
@@ -167,9 +167,9 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
     } catch (e) {}
   }
   try {
@@ -321,7 +321,7 @@ function generateDominoHTML(cardsArray) {
 </html>`;
 }
 
-function generateDominoBoardHTML(
+function genDominoBoardHTML(
   boardArray = [],
   leftEnd = null,
   rightEnd = null,
@@ -627,7 +627,7 @@ function countTotalPips(cards) {
     return sum + a + b;
   }, 0);
 }
-async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
+async function sendPrivHandCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
   try {
     if (!playerJid || playerJid.includes("BOT")) return;
     const player = session.players.find(p => p.id === playerJid);
@@ -647,7 +647,7 @@ async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId,
           ? playable
             ? "✅ Cocok! Klik untuk mainkan kartu ini"
             : "❌ Tidak cocok dengan angka meja"
-          : "⏳ Tunggu giliran Anda"
+          : "⏳ Tunggu giliran kamu"
       };
     });
     const buttons = [
@@ -716,11 +716,11 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
   text += `👥 *Pemain (${session.players.length}/4):*\n${playersListStr}\n`;
   text += `🪵 *Rangkaian Meja:* \n${boardStr || "_(Belum ada kartu di meja)_"}\n\n`;
   text += `🎯 *Ujung Sambung:* [ ${session.leftEnd ?? "Bebas"} ] ↔ [ ${session.rightEnd ?? "Bebas"} ]\n\n`;
-  text += `💡 _Buka Private Chat (PC) Anda untuk memilih kartu via tombol interaktif!_`;
+  text += `💡 _Buka Private Chat (PC) kamu untuk memilih kartu via tombol interaktif!_`;
   let boardImg = null;
   try {
     const { buffer: bBuf } = await renderHtmlToImage(
-      generateDominoBoardHTML(
+      genDominoBoardHTML(
         session.board,
         session.leftEnd,
         session.rightEnd,
@@ -845,7 +845,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
         active.turn = nextPlayer.id;
         saveDB();
         if (!nextPlayer.id.includes("BOT")) {
-          await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
+          await sendPrivHandCTA(sock, ctx, active.turn, active, chatId, prefix);
         }
         await announceGameState(
           sock,
@@ -911,7 +911,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       active.turn = nextPlayer.id;
       saveDB();
       if (!nextPlayer.id.includes("BOT")) {
-        await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
+        await sendPrivHandCTA(sock, ctx, active.turn, active, chatId, prefix);
       }
       await announceGameState(
         sock,
@@ -931,7 +931,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
 }
 async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  checkAndCleanExpiredSessions();
+  checkCleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[3] || parts[2];
@@ -948,7 +948,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   }
   const session = app.db.domino[targetChatId];
   if (!session) {
-    return ctx.reply("❌ Tidak ada sesi Domino aktif yang Anda ikuti.");
+    return ctx.reply("❌ Tidak ada sesi Domino aktif yang kamu ikuti.");
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -983,13 +983,13 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   saveDB();
   if (action === "pass") {
     if (session.turn !== sender) {
-      return ctx.reply("⏳ Bukan giliran Anda untuk melangkah!");
+      return ctx.reply("⏳ Bukan giliran kamu untuk melangkah!");
     }
     const player = session.players.find(p => p.id === sender);
     const hasMove = player.cards.some(c => canPlay(c, session.leftEnd, session.rightEnd));
     if (hasMove) {
       return ctx.reply(
-        `❌ Anda masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
+        `❌ kamu masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
       );
     }
     session.consecutivePasses = (session.consecutivePasses || 0) + 1;
@@ -1043,7 +1043,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
       await handleBotTurn(sock, ctx, targetChatId, session);
     } else {
-      await sendPrivateHandWithCTA(sock, ctx, session.turn, session, targetChatId, prefix);
+      await sendPrivHandCTA(sock, ctx, session.turn, session, targetChatId, prefix);
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
     }
     return true;
@@ -1051,7 +1051,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   if (action === "play") {
     const cardIndex = parseInt(parts[2]) - 1;
     if (session.turn !== sender) {
-      return ctx.reply("⏳ Bukan giliran Anda! Tunggu giliran pemain lain.");
+      return ctx.reply("⏳ Bukan giliran kamu! Tunggu giliran pemain lain.");
     }
     const player = session.players.find(p => p.id === sender);
     if (!player || isNaN(cardIndex) || cardIndex < 0 || cardIndex >= player.cards.length) {
@@ -1117,31 +1117,31 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
         buttons: winButtons,
         mentions: [sender]
       });
-      return ctx.reply("🏆 *Selamat! Anda memenangkan permainan Domino!*");
+      return ctx.reply("🏆 *Selamat! Kamu memenangkan permainan Domino!*");
     }
     const nextPlayer = getNextPlayer(session.players, sender);
     session.turn = nextPlayer.id;
     saveDB();
     const note = `@${sender.split("@")[0]} memainkan kartu: *[ ${selectedCard} ]*`;
-    await sendPrivateHandWithCTA(sock, ctx, sender, session, targetChatId, prefix);
+    await sendPrivHandCTA(sock, ctx, sender, session, targetChatId, prefix);
     if (session.isBot && session.turn.includes("BOT")) {
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
       await handleBotTurn(sock, ctx, targetChatId, session);
     } else {
-      await sendPrivateHandWithCTA(sock, ctx, nextPlayer.id, session, targetChatId, prefix);
+      await sendPrivHandCTA(sock, ctx, nextPlayer.id, session, targetChatId, prefix);
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
     }
     return true;
   }
 }
-async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
+async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
   clearSession(chatId);
   const deck = generateFullDeck();
   const players = [];
   for (const pId of playerIds) {
     if (!pId.includes("BOT")) {
       initDB(pId);
-      purgePlayerFromOtherSessions(pId);
+      purgePlOthSess(pId);
     }
     players.push({
       id: pId,
@@ -1167,7 +1167,7 @@ async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false,
   saveDB();
   for (const p of players) {
     if (!p.id.includes("BOT")) {
-      await sendPrivateHandWithCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
+      await sendPrivHandCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
     }
   }
   const botName = app.config?.name || "WudysoftBot";
@@ -1220,7 +1220,7 @@ export default {
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
         : rawBotJid;
       initDB(sender, senderName);
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const msgId = msg?.key?.id;
       if (/^(play|pass|stop|nyerah|batal)/i.test(rawText)) {
         if (isDuplicateMessage(msgId)) return;
@@ -1267,7 +1267,7 @@ export default {
             "⚠️ Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu."
           );
         }
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (rawText.toLowerCase() === "addbot") {
         const activeSession = app.db.domino[chatId];
@@ -1318,10 +1318,10 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender);
       if (mentioned.length > 0 && mentioned.includes(botJid)) {
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (!isGroup) {
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (mentioned.length > 0) {
         const existing = app.db.domino[chatId];
@@ -1334,7 +1334,7 @@ export default {
         if (participants.length < 2) {
           return ctx.reply("❌ Minimal butuh 2 pemain!");
         }
-        return await startMultiplayerGame(sock, ctx, chatId, participants, false, prefix);
+        return await startMultiGame(sock, ctx, chatId, participants, false, prefix);
       }
       const activeSession = app.db.domino[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
@@ -1342,7 +1342,7 @@ export default {
           return ctx.reply(`❌ Tidak ada lobby domino yang sedang terbuka.`);
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di dalam lobi ini!");
+          return ctx.reply("⚠️ kamu sudah terdaftar di dalam lobi ini!");
         }
         if (activeSession.players.length >= 4) {
           return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
@@ -1407,7 +1407,7 @@ export default {
             `❌ Minimal butuh 2 pemain untuk mulai! Saat ini baru ada ${activeSession.players.length} orang (bisa tambah dengan \`${prefix}domino addbot\`).`
           );
         }
-        return await startMultiplayerGame(
+        return await startMultiGame(
           sock,
           ctx,
           chatId,
@@ -1464,7 +1464,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.domino[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",

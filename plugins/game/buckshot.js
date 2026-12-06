@@ -35,7 +35,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildBuckshotCanvasHtml(game, statusText = "ROULETTE ACTIVE") {
+function buildBuckHtml(game, statusText = "ROULETTE ACTIVE") {
   const botName = app.config?.name || "WudysoftBot";
   function missingPlayer(label) {
     return {
@@ -434,11 +434,11 @@ async function sendNeoxrBuckshot(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Buckshot ctx.sendCta Error]:", e.message);
+      console.error("[Buckshot ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -789,7 +789,7 @@ Tantangan maut 12-Gauge Buckshot Roulette telah dibuka!
 └  ◦  *Timeout* : 60 Detik
 
 _Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
-      const canvasHtml = buildBuckshotCanvasHtml(app.db.buckshot[chatId], "WAITING OPPONENT");
+      const canvasHtml = buildBuckHtml(app.db.buckshot[chatId], "WAITING OPPONENT");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
       await sendNeoxrBuckshot(
@@ -866,7 +866,7 @@ async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quote
       rewardText = `+Rp 6.000 & +75 EXP`;
     }
     saveDB();
-    const canvasHtml = buildBuckshotCanvasHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
+    const canvasHtml = buildBuckHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const winMsg =
       `${actionLog}\n\n–  *D E F I B R I L L A T O R  F A I L U R E*\n\n` +
@@ -1043,7 +1043,7 @@ ${noticeText}
 └  ◦  *Timeout* : 60 Detik
 
 _Pilih tombol aksi di bawah atau balas chat dengan *lawan*, *diri*, atau *item 1*!_`;
-  const canvasHtml = buildBuckshotCanvasHtml(game, "TURN ACTIVE");
+  const canvasHtml = buildBuckHtml(game, "TURN ACTIVE");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = currentTurnJid && currentTurnJid !== "BOT" ? [currentTurnJid] : [];
   return await sendNeoxrBuckshot(

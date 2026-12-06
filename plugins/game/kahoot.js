@@ -8,7 +8,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildKahootCanvasHtml(
+function buildKahootHtml(
   questionTitle,
   choices = [],
   qIndex = 1,
@@ -354,7 +354,7 @@ _Pilih tombol di bawah atau ketik langsung huruf (A / B / C / D)!_`;
     }
   ];
   const rawImage = q.image || q.media?.[0]?.url || session.coverUrl || null;
-  const canvasHtml = buildKahootCanvasHtml(
+  const canvasHtml = buildKahootHtml(
     questionTitle,
     choices,
     qIndex,
@@ -440,11 +440,11 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
     },
     quoted: quotedMsg || undefined
   };
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      return await ctx.send.cta(bodyText, botFooter, buttons, options);
     } catch (e) {
-      console.error("[Kahoot ctx.sendCta Error]:", e.message);
+      console.error("[Kahoot ctx.send.cta Error]:", e.message);
     }
   }
   if (mediaSource) {
@@ -473,7 +473,7 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
 }
 export default {
   name: "kahootgame",
-  aliases: ["kgame", "kahoot-game", "kuiskahoot", "kahootplay"],
+  aliases: ["kgame", "kuiskahoot", "kahootplay"],
   description: "Bermain kuis interaktif Kahoot dengan visual canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
@@ -731,8 +731,8 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(selectBodyText, botFooter, selectButtons, searchOptions);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(selectBodyText, botFooter, selectButtons, searchOptions);
         }
         return await sock.sendMessage(
           chatId,

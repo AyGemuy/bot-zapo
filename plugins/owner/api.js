@@ -53,7 +53,7 @@ export default {
   name: "api",
   aliases: ["runapi", "wudysoft", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
-  category: "Developer",
+  category: "Owner",
   async execute(sock, ctx, msg) {
     try {
       const input = (ctx.args?.join(" ") || ctx.text || "").trim();

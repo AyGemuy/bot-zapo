@@ -121,7 +121,7 @@ export default {
         `🎭 *Mode:* \`${mode}\`\n`;
       if (resData?.size) bodyText += `📐 *Size:* \`${resData.size}\`\n`;
       if (resData?.type) bodyText += `⚙️ *Type:* \`${resData.type}\`\n`;
-      bodyText += `\n_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun Anda._`;
+      bodyText += `\n_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun kamu._`;
       const footerText = `${botName} • Pornworks AI`;
       const buttons = [];
       if (returnedToken) {
@@ -139,8 +139,8 @@ export default {
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footerText, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footerText, buttons, {
           title: `乂 PORNWORKS AI - ${mode} 乂`,
           subtitle: `Engine: Pornworks`,
           media: resultImageUrl,

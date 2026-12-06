@@ -123,7 +123,7 @@ function rewardWinner(jid, name = "", prizeMoney = 15e3, prizeExp = 500) {
   saveDB();
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.snakes) return;
   const now = Date.now();
   let changed = false;
@@ -145,7 +145,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.snakes || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.snakes)) {
@@ -215,9 +215,9 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
     } catch (e) {}
   }
   try {
@@ -684,7 +684,7 @@ async function handleRollDice(sock, ctx, chatId, sender) {
     const turnName = turnPlayer?.id.includes("BOT")
       ? `🤖 ${turnPlayer.name}`
       : `@${session.turn.split("@")[0]}`;
-    return ctx.reply(`⏳ Bukan giliran Anda! Giliran saat ini: ${turnName}`, {
+    return ctx.reply(`⏳ Bukan giliran kamu! Giliran saat ini: ${turnName}`, {
       mentions: [session.turn].filter(id => !id.includes("BOT"))
     });
   }
@@ -796,7 +796,7 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
       : item.name || app.db?.user?.[pId]?.name || pId.split("@")[0];
     if (!isThisBot) {
       initDB(pId);
-      purgePlayerFromOtherSessions(pId);
+      purgePlOthSess(pId);
     }
     players.push({
       id: pId,
@@ -839,7 +839,7 @@ export default {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      checkAndCleanExpiredSessions();
+      checkCleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -875,7 +875,7 @@ export default {
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
         : rawBotJid;
       initDB(sender, senderName);
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const msgId = msg?.key?.id;
       if (rawText === "roll" || rawText === "kocok" || rawText === "dadu") {
         if (isDuplicateMessage(msgId)) return;
@@ -1025,7 +1025,7 @@ export default {
           return ctx.reply("❌ Tidak ada lobby yang sedang terbuka.");
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di dalam lobi!");
+          return ctx.reply("⚠️ kamu sudah terdaftar di dalam lobi!");
         }
         if (activeSession.players.length >= 4) {
           return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
@@ -1147,7 +1147,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.snakes[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",

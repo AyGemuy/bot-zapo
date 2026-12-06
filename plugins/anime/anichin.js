@@ -195,8 +195,8 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
 └  ◦  *Total Mirror DL* : ${downloadRows.length} Link
 
 Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navigasi & download episode.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -294,8 +294,8 @@ ${donghua.synopsis ? (donghua.synopsis.length > 350 ? donghua.synopsis.slice(0, 
 
 Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
         const posterImage = donghua.thumbnail || donghua.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -357,8 +357,8 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
 
 Jadwal tayang rilis Donghua Subtitle Indonesia setiap minggunya.
 Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis per hari!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -433,8 +433,8 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
 Berikut daftar donghua pilihan pada kategori ${label}.
 Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
             quoted: quotedMsg
           });
@@ -526,8 +526,8 @@ Ditemukan *${searchList.length}* judul donghua untuk kata kunci: \`${querySearch
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & episode.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
           quoted: quotedMsg
         });

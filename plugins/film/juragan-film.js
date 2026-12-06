@@ -161,8 +161,8 @@ ${item.synopsis ? (item.synopsis.length > 350 ? item.synopsis.slice(0, 350) + ".
 
 ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung menonton!" : ""}`;
         const posterImage = item.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -248,8 +248,8 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
 Berikut daftar film dan serial rilis terbaru di JuraganFilm (Hal ${page}).
 Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan menonton.`;
         const topPoster = movieList[0]?.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topPoster,
             quoted: quotedMsg
           });
@@ -337,8 +337,8 @@ Ditemukan *${searchList.length}* judul film untuk kata kunci: \`${querySearch}\`
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topPoster = searchList[0]?.poster || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topPoster,
           quoted: quotedMsg
         });

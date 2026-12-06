@@ -184,8 +184,8 @@ export default {
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, footer, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, footer, buttons, options);
         }
         return ctx.reply(bodyText);
       }

@@ -74,7 +74,7 @@ async function requestAlleAi(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.alleAi[chatId]) {
@@ -109,7 +109,7 @@ function recordSessionMessage(chatId, messageId, sessionData) {
 }
 export default {
   name: "alleai",
-  aliases: ["alle", "alle-ai"],
+  aliases: ["alle"],
   description:
     "Multimodel AI Ensemble with Web Search, Combine, Compare & Media Support (Full DB Session).",
   category: "AI",
@@ -205,8 +205,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -236,7 +236,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           conversation: returnedSession,
           token: returnedToken,
           model: bodyPayload.model,
@@ -413,8 +413,8 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
         copy_code: primaryResponse
       });
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: quotedMsg
         });
@@ -444,7 +444,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           conversation: returnedSession,
           token: returnedToken,
           model: bodyPayload.model,

@@ -176,8 +176,8 @@ Layanan streaming Drama Pendek (Short Drama) & Drama Asia Subtitle Indonesia.
 ${res.synopsis ? (res.synopsis.length > 250 ? res.synopsis.slice(0, 250) + "..." : res.synopsis) : "Tidak ada sinopsis."}
 
 Gunakan tombol di bawah untuk memutar video atau berpindah episode.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             quoted: quotedMsg
           });
         } else {
@@ -259,8 +259,8 @@ ${drama.synopsis ? (drama.synopsis.length > 350 ? drama.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming!`;
         const posterImage = drama.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
             quoted: quotedMsg
           });
@@ -319,8 +319,8 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming!`;
 Berikut daftar drama pendek terpopuler dan paling banyak ditonton.
 Silakan klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         const topPoster = popularList[0]?.poster || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topPoster,
             quoted: quotedMsg
           });
@@ -388,8 +388,8 @@ Ditemukan *${searchList.length}* drama untuk kata kunci: \`${querySearch}\`.
 
 Silakan klik tombol *PILIH HASIL DRAMA* di bawah untuk melihat detail episode & streaming.`;
       const topCover = searchList[0]?.cover || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topCover,
           quoted: quotedMsg
         });

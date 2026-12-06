@@ -201,8 +201,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, "Group Story Dispatcher", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, "Group Story Dispatcher", buttons, {
           quoted: msg
         });
       } else {

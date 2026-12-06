@@ -290,8 +290,8 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
         return await sock.sendMessage(
           ctx.id,
           {
@@ -420,8 +420,8 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(restText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(restText, botFooter, buttons, options);
       return await sock.sendMessage(
         ctx.id,
         {

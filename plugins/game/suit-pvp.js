@@ -466,11 +466,11 @@ async function sendNeoxrSuit(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Suit ctx.sendCta Error]:", e.message);
+      console.error("[Suit ctx.send.cta Error]:", e.message);
     }
   }
   const imagePayload = imageBuffer

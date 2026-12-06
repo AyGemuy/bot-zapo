@@ -61,8 +61,8 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(responseText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(responseText, botFooter, buttons, {
           title: `✦ Media to Link ✦`,
           subtitle: res.filename,
           quoted: quotedMsg

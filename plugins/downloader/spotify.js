@@ -176,8 +176,8 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else {
         let fallbackText = `${bodyText}\n\n`;
         listTracks.forEach((t, i) => {

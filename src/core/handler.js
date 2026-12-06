@@ -6,6 +6,7 @@ import { runWithStyle } from "../ui/style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
 import { apiBase } from "../render/api-base.js";
+import { cardUrl } from "../render/fallback.js";
 import chalk from "chalk";
 import {
   jidNormalizedUser,
@@ -131,7 +132,7 @@ function sanitizeMentions(list = []) {
     .filter(j => j.endsWith("@s.whatsapp.net") && !j.endsWith("@lid"));
 }
 
-function sanitizeQuotedMessage(msg, targetJid, isGroup) {
+function sanitizeQuotedMsg(msg, targetJid, isGroup) {
   if (!msg || !msg.key) return msg;
   let participant = msg.key.participant || msg.participant;
   if (participant && participant.endsWith("@lid")) {
@@ -184,7 +185,7 @@ function getRankTitle(level) {
   if (level >= 5) return "🥈 Silver Adventurer";
   return "🌱 Novice Traveler";
 }
-async function sendInteractiveViewOnce(
+async function sendUiViewOnce(
   sock,
   jid,
   { title = "", subtitle = "", body = "", footer = "", media = null, buttons = [], mentions = [] },
@@ -199,7 +200,7 @@ async function sendInteractiveViewOnce(
     forwardingScore: 999,
     isForwarded: true
   });
-  const safeQuoted = quoted ? sanitizeQuotedMessage(quoted, cleanJid, isGroup) : undefined;
+  const safeQuoted = quoted ? sanitizeQuotedMsg(quoted, cleanJid, isGroup) : undefined;
   try {
     const btn = new Button(sock);
     if (body) btn.setBody(body);
@@ -827,7 +828,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         id: `${prefix}rules`
       }
     ];
-    await sendInteractiveViewOnce(sock, chatId, {
+    await sendUiViewOnce(sock, chatId, {
       title: "–  A N T I - B O T",
       subtitle: "Aktivitas Bot Terdeteksi",
       body: antiBotNotice,
@@ -1373,7 +1374,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             : typeof contactQuoted === "function"
               ? contactQuoted(ctx)
               : msg?.key
-                ? sanitizeQuotedMessage(msg, chatId, isGroup)
+                ? sanitizeQuotedMsg(msg, chatId, isGroup)
                 : undefined;
         const rankName = getRankTitle(newLevel);
         const botName = app.config?.name || "Neoxr Bot";
@@ -1451,15 +1452,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           }
         ];
         const userPic = await getCachedAvatar(sock, userPhoneJid, null);
-        const bannerImageUrl = generateLevelUpCard({
+        const bannerImageUrl = await cardUrl(generateLevelUpCard({
           avatar: userPic,
           username: userName,
           currentLevel: oldLevel,
           nextLevel: newLevel,
           userData: userData
-        });
+        }));
         // Tombol biasa (bukan a2ui): bodi ikut tema aktif, footer ikut merek, tombol dirapikan oleh tidyButtons
-        await sendInteractiveViewOnce(
+        await sendUiViewOnce(
           sock,
           ctx.id || ctx.chat,
           {

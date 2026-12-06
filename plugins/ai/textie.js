@@ -191,8 +191,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, `_Textie AI Chat Engine_`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, `_Textie AI Chat Engine_`, buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
@@ -328,8 +328,8 @@ Asisten percakapan cerdas yang responsif, adaptif, dan akurat berbasis Textie AI
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Textie AI Chat Engine${isTest ? " (Test Mode)" : ""}_`,
           buttons,

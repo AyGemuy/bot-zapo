@@ -173,7 +173,7 @@ Pertarungan aktif di Dungeon Floor ${session.floor}.
 │  ◦  *Health* : ${Math.max(0, session.monsterHp)} / ${session.monsterMaxHp} HP
 └  ◦  *Stats* : ${session.monster.atk} ATK | ${session.monster.def} DEF
 
-${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindakan tempur Anda melalui tombol di bawah.`;
+${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindakan tempur kamu melalui tombol di bawah.`;
   const buttons = [
     {
       name: "quick_reply",
@@ -221,8 +221,8 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
     },
     quoted: quotedMsg || ctx.msg
   };
-  if (typeof ctx.sendCta === "function") {
-    return await ctx.sendCta(text, botFooter, buttons, options);
+  if (typeof ctx.send.cta === "function") {
+    return await ctx.send.cta(text, botFooter, buttons, options);
   }
   return await sock.sendMessage(
     ctx.id,
@@ -239,7 +239,7 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
 }
 export default {
   name: "adventure",
-  aliases: ["adv", "dungeon", "petualang", "raid"],
+  aliases: ["adv"],
   description: "Menjelajahi dungeon bersesi dan bertarung dengan monster (database session)",
   category: "RPG",
   register: true,
@@ -282,7 +282,7 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
           await ctx.react("🏃");
           return ctx.reply(`–  *E S C A P E*
 
-Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
+Kamu berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
         }
         if (action === "heal" || action === "potion") {
           if (
@@ -308,7 +308,7 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
             user.hp = Math.min(user.hpMax, user.hp + healVal);
             log += `🧪 Kamu mengonsumsi bekal dan memulihkan *+${healVal} HP*! `;
           } else {
-            return ctx.reply(`❌ Anda tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
+            return ctx.reply(`❌ kamu tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
           }
         }
         if (action === "sihir" || action === "magic") {
@@ -406,8 +406,8 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
             },
             quoted: msg
           };
-          if (typeof ctx.sendCta === "function") {
-            return await ctx.sendCta(winText, botFooter, winButtons, options);
+          if (typeof ctx.send.cta === "function") {
+            return await ctx.send.cta(winText, botFooter, winButtons, options);
           }
           return await sock.sendMessage(
             ctx.id,
@@ -438,7 +438,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
           await ctx.react("☠️");
           const defeatMsg = `–  *D E F E A T E D*
 
-Karakter Anda gugur di dalam dungeon.
+Karakter kamu gugur di dalam dungeon.
 
 ┌  ◦  *Enemy* : ${monsterName}
 │  ◦  *Penalty* : -${penaltyExp} EXP

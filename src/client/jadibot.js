@@ -143,7 +143,7 @@ function registerBotToPool(jid) {
   if (num) app.runtime.jidPool.add(`${num}@s.whatsapp.net`);
 }
 
-function unregisterBotFromPool(jid) {
+function unregisterBotPool(jid) {
   if (!jid) return;
   const clean = decodeJid(jid);
   app.runtime.jidPool.delete(clean);
@@ -159,8 +159,8 @@ export function isSessionRegistered(number) {
 function closeSocketInstance(instance) {
   if (!instance || !instance.sock) return;
   try {
-    if (instance.sock.user?.jid) unregisterBotFromPool(instance.sock.user.jid);
-    if (instance.sock.user?.lid) unregisterBotFromPool(instance.sock.user.lid);
+    if (instance.sock.user?.jid) unregisterBotPool(instance.sock.user.jid);
+    if (instance.sock.user?.lid) unregisterBotPool(instance.sock.user.lid);
     instance.sock.ev.removeAllListeners();
     instance.sock.client?.disconnect?.().catch(() => {});
   } catch (_) {}
@@ -419,8 +419,8 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
         app.db.jadibot[cleanNum].lastActive = Date.now();
         saveDB();
       }
-      if (sock.user?.jid) unregisterBotFromPool(sock.user.jid);
-      if (sock.user?.lid) unregisterBotFromPool(sock.user.lid);
+      if (sock.user?.jid) unregisterBotPool(sock.user.jid);
+      if (sock.user?.lid) unregisterBotPool(sock.user.lid);
       if (app.jadibot.bots.has(cleanNum)) app.jadibot.bots.delete(cleanNum);
       closeSocketInstance(botInstance);
       if (statusCode === 401 || statusCode === DisconnectReason.loggedOut) {
@@ -431,7 +431,7 @@ export async function startJadiBot(parentSock, senderJid, options = {}) {
         deleteJadiBot(cleanNum);
         await actualParentSock
           ?.sendMessage(targetPhoneJid, {
-            text: `–  *J A D I B O T  -  L O G O U T*\n\nSesi Jadibot telah keluar dari akun WhatsApp Anda. Silakan pairing ulang jika ingin menggunakan fitur ini kembali.`
+            text: `–  *J A D I B O T  -  L O G O U T*\n\nSesi Jadibot telah keluar dari akun WhatsApp kamu. Silakan pairing ulang jika ingin menggunakan fitur ini kembali.`
           })
           .catch(() => {});
         return;

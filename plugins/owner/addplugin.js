@@ -106,7 +106,7 @@ function parseFlags(input = "") {
     cleanPrompt: cleanPrompt
   };
 }
-async function extractCodeAndFilename(sock, ctx, msg) {
+async function extCodeFilename(sock, ctx, msg) {
   let code = "";
   let detectedFilename = "";
   const quoted = ctx.quoted;
@@ -189,7 +189,7 @@ export default {
         }
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
-      let { code, detectedFilename } = await extractCodeAndFilename(sock, ctx, msg);
+      let { code, detectedFilename } = await extCodeFilename(sock, ctx, msg);
       if (!code && app.db.sfpPending[senderId]) {
         const cached = app.db.sfpPending[senderId];
         if (Date.now() - cached.timestamp < 5 * 60 * 1e3) {
@@ -279,8 +279,8 @@ _Kode telah tersimpan di memori sementara._ Klik tombol *Pilih Folder* di bawah:
           },
           quoted: quotedMsg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }

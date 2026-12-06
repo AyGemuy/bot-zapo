@@ -3,7 +3,7 @@ import axios from "axios";
 import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tiktoksearch",
-  aliases: ["ttsearch", "tiktok-search"],
+  aliases: ["ttsearch"],
   description: "Mencari video di TikTok",
   category: "Search",
   async execute(sock, ctx, msg) {

@@ -200,7 +200,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           })
         }
       ];
-      await ctx.sendCta(bodyText, footerText, buttons, {
+      await ctx.send.cta(bodyText, footerText, buttons, {
         title: titleHeader,
         subtitle: subtitleHeader,
         media: mediaUrl,

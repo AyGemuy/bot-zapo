@@ -7,7 +7,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildWerewolfCanvasHtml(game, phaseText = "LOBBY", dayCount = 1, showRoles = false) {
+function buildWerewolfHtml(game, phaseText = "LOBBY", dayCount = 1, showRoles = false) {
   const botName = app.config?.name || "WudysoftBot";
   const players = game?.players || [];
   const isNight = phaseText.includes("NIGHT");
@@ -271,11 +271,11 @@ async function sendNeoxrWw(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[sendNeoxrWw ctx.sendCta Error]:", e.message);
+      console.error("[sendNeoxrWw ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -584,7 +584,7 @@ Lobby desa misterius Werewolf Village telah dibuka!
 ┌  ◦  [1] @${senderJid.split("@")[0]}
 
 _Ketuk tombol Join di bawah atau ketik \`${prefix}ww join\` untuk bergabung!_`;
-      const canvasHtml = buildWerewolfCanvasHtml(app.db.werewolf[groupId], "LOBBY RECRUITMENT", 1);
+      const canvasHtml = buildWerewolfHtml(app.db.werewolf[groupId], "LOBBY RECRUITMENT", 1);
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       await sendNeoxrWw(
         sock,
@@ -688,7 +688,7 @@ Malam hari ke-${game.dayCount} telah tiba. Kabut dingin menyelimuti desa... 🌙
 └  ◦  *Waktu Malam* : 60 Detik
 
 _Pemilik peran malam, buka Private Chat (PC) bot sekarang untuk memilih targetmu!_`;
-  const canvasHtml = buildWerewolfCanvasHtml(game, `NIGHT ${game.dayCount}`, game.dayCount);
+  const canvasHtml = buildWerewolfHtml(game, `NIGHT ${game.dayCount}`, game.dayCount);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrWw(
     sock,
@@ -836,7 +836,7 @@ Matahari terbit di hari ke-${game.dayCount}. Sesi voting desa dibuka! ☀️\n\n
   const mentions = victimJid
     ? [...alivePlayers.map(p => p.jid), victimJid]
     : alivePlayers.map(p => p.jid);
-  const canvasHtml = buildWerewolfCanvasHtml(game, `DAY ${game.dayCount}`, game.dayCount);
+  const canvasHtml = buildWerewolfHtml(game, `DAY ${game.dayCount}`, game.dayCount);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrWw(
     sock,
@@ -994,7 +994,7 @@ Kawanan Werewolf berhasil membantai mayoritas warga desa! 🐺
       id: `${prefix}ww create`
     }
   ];
-  const canvasHtml = buildWerewolfCanvasHtml(game, `${winnerTeam} WIN`, game.dayCount, true);
+  const canvasHtml = buildWerewolfHtml(game, `${winnerTeam} WIN`, game.dayCount, true);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   await sendNeoxrWw(
     sock,

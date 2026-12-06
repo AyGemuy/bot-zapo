@@ -256,7 +256,7 @@ function unwrapMessage(rawMsg) {
   return current;
 }
 
-function detectMediaFromContent(content, metaHint = {}) {
+function detectMediaCnt(content, metaHint = {}) {
   const unwrapped = unwrapMessage(content);
   if (!unwrapped) return null;
 
@@ -339,7 +339,7 @@ function getTargetMedia(sock, ctx, msg) {
 
   const quotedRaw = q?.message || q?.rawMessage || contextInfo?.quotedMessage || null;
   if (quotedRaw) {
-    const detectedQuoted = detectMediaFromContent(quotedRaw, {
+    const detectedQuoted = detectMediaCnt(quotedRaw, {
       mimetype: q?.mimetype,
       fileName: q?.fileName
     });
@@ -379,7 +379,7 @@ function getTargetMedia(sock, ctx, msg) {
   }
 
   if (ownUnwrapped) {
-    const detectedOwn = detectMediaFromContent(ownUnwrapped, {
+    const detectedOwn = detectMediaCnt(ownUnwrapped, {
       mimetype: ctx?.mimetype,
       fileName: ctx?.fileName
     });
@@ -813,7 +813,7 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 
 export default {
   name: "stickeraudio",
-  aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick", "asticker"],
+  aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick"],
   description:
     "Membuat stiker bersuara dari semua media (video: otomatis pakai suaranya; foto/stiker: reply audio)",
   category: "Sticker",

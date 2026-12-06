@@ -396,8 +396,8 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
         },
         quoted: quotedMsg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else {
         await sock.sendMessage(
           ctx.id,
