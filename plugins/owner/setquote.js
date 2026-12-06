@@ -8,7 +8,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setquote normal | fake | random | status",
-  async execute(sock, ctx) {
+  async run({ sock, ctx }) {
     const a = String(ctx.args?.[0] || "status").toLowerCase();
     const cur = getQuote();
     if (a in QUOTE_MODES) {

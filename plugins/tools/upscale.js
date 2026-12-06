@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const UPSCALE_VERSIONS = [
   {
     version: "v38",
@@ -82,11 +81,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar dengan .upscale atau .upscale --v 38",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const mediaType = ctx.mediaType || ctx.quoted?.mediaType || "";
       const mimetype = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
@@ -155,7 +153,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

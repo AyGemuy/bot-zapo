@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerly/v1`,
@@ -143,7 +142,7 @@ export default {
   limit: true,
   example:
     "• Cari: .stickerly masha\n• Full Pack: .stickerly --id QJ1ZF8\n• Satuan: .stickerly --id QJ1ZF8 -i 1\n• Trending: .stickerly --trending",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -160,7 +159,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Sticker.ly Engine`;
       const authorName = app.config?.author?.name || "Sticker.ly Pack";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -219,14 +217,14 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -278,7 +276,7 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
               sticker: stickerBuf
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           return ctx.react?.("✅");
@@ -321,7 +319,7 @@ Sedang mengunduh ${processLimit} stiker dari Sticker.ly ke dalam format Sticker 
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react?.("✅");
@@ -405,7 +403,7 @@ Sedang merakit ${processLimit} stiker dari pack *"${topPack.name}"*...`);
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react?.("✅");
@@ -504,7 +502,7 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -518,7 +516,7 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

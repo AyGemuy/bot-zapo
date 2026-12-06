@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tourl",
   aliases: ["upload", "tolink", "phototourl", "uploadlink"],
@@ -8,13 +7,12 @@ export default {
   category: "Tools",
   example: "reply gambar/video/stiker/audio dengan .tourl",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Media Uploader`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *T O  U R L*
 
@@ -65,7 +63,7 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
         await ctx.send.cta(responseText, botFooter, buttons, {
           title: `✦ Media to Link ✦`,
           subtitle: res.filename,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -74,7 +72,7 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
             text: responseText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -167,16 +166,50 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setbot",
-  aliases: ["enable", "disable", "on", "off", "botsetting", "botsettings", "antibotgc", "blockbot", "antilinkgc", "linkprotect", "antibadword", "antikasik", "toxic", "mutegroup", "botmute", "silent", "antistik", "nosticker", "antivid", "novideo", "video", "antivn", "noaudio", "audio", "vn", "antigambar", "antifoto", "noimage", "image", "foto", "gambar", "antinsfwgc", "autonsfw", "nsfwprotect"],
+  aliases: [
+    "enable",
+    "disable",
+    "on",
+    "off",
+    "botsetting",
+    "botsettings",
+    "antibotgc",
+    "blockbot",
+    "antilinkgc",
+    "linkprotect",
+    "antibadword",
+    "antikasik",
+    "toxic",
+    "mutegroup",
+    "botmute",
+    "silent",
+    "antistik",
+    "nosticker",
+    "antivid",
+    "novideo",
+    "video",
+    "antivn",
+    "noaudio",
+    "audio",
+    "vn",
+    "antigambar",
+    "antifoto",
+    "noimage",
+    "image",
+    "foto",
+    "gambar",
+    "antinsfwgc",
+    "autonsfw",
+    "nsfwprotect"
+  ],
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
   category: "Owner",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Bot Control Panel`;
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -362,13 +395,13 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -443,7 +476,7 @@ Pengaturan fitur bot berhasil diperbarui.`;
           text: successText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {

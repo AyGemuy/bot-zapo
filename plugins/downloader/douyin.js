@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/douyin`,
   TIMEOUT: 4e4,
@@ -67,11 +66,10 @@ export default {
     "douyin jedag jedug --audio\n" +
     "douyin anime dance -i 2\n" +
     "Reply chat dengan .douyin",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -163,7 +161,7 @@ export default {
             fileName: `douyin_${aweme.aweme_id || Date.now()}.mp3`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -187,7 +185,7 @@ export default {
           mimetype: "video/mp4"
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (validVideos.length > 1 && typeof ctx.send.cta === "function") {
@@ -217,7 +215,7 @@ export default {
           `_Pilih video lainnya pada menu di bawah:_\n\n` +
           `${footer}`;
         await ctx.send.cta(chooseText, `${botName} • Douyin Search`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

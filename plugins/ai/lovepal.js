@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "lovepal",
   aliases: ["lovepalai", "lpal"],
@@ -10,7 +9,7 @@ export default {
   limit: true,
   example:
     "Reply/kirim gambar dengan caption `lovepal [--age Young] [--body_type Slim] [--breast_size Small]`",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -88,7 +87,6 @@ export default {
       }
       const predictionId = resObj?.prediction_id || "-";
       const pid = resObj?.pid || "-";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let caption = `🔞 *LovePal AI Selesai*\n\n`;
       caption += `🆔 *Prediction ID:* \`${predictionId}\`\n`;
       if (pid !== "-") caption += `📌 *PID:* \`${pid}\`\n`;
@@ -106,7 +104,7 @@ export default {
             caption: i === 0 ? caption.trim() : ""
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { AIRich, decodeJid } from "../../src/client/serialize.js";
 
 function parseFlags(input = "") {
@@ -38,11 +37,10 @@ export default {
   description: "Menampilkan daftar seluruh owner & developer bot via AIRich Directory",
   category: "Info",
   example: ".owner atau .owner -s 628xxx atau .owner -c atau .owner --help",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config?.footer || `${botName} • Official Directory`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -97,7 +95,7 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -163,7 +161,7 @@ export default {
         url: `https://wa.me/${mainAuthorNum}?text=Halo%20${encodeURIComponent(mainAuthorName)},%20saya%20pengguna%20bot%20${encodeURIComponent(botName)}`
       });
       await rich.send(targetChat, {
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {

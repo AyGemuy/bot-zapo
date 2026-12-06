@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "newsletter",
   aliases: ["saluran", "channel", "ch"],
@@ -7,15 +6,9 @@ export default {
   category: "Group",
   example:
     ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Channel Manager v3.0";
@@ -31,7 +24,7 @@ export default {
             ...options
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

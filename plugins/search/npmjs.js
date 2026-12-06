@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "npmjs",
   aliases: ["npm", "npmsearch", "npmdl", "npmpkg", "npms"],
@@ -8,11 +7,10 @@ export default {
   category: "Search",
   limit: true,
   example: "npmjs zapo-js\nnpmjs --download axios",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const rawQuery = (ctx.query || ctx.text || "").trim();
@@ -100,7 +98,7 @@ export default {
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("📦");
@@ -199,7 +197,7 @@ export default {
       ];
       await ctx.send.cta(bodyText, `${botName} • NPM Registry`, buttons, {
         media: npmLogo,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

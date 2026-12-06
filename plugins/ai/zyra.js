@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/zyra`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -238,7 +237,7 @@ export default {
       console.error("[ZYRA BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -253,7 +252,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -297,7 +295,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
    ├ \`--media <image_url>\` (Sertakan URL gambar)
    └ \`--reset\` (Hapus riwayat obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -348,7 +346,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(captionText, "", buttons, {
             media: imageUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -360,7 +358,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
               caption: captionText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -402,7 +400,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, `_Model: ${modelToUse}_`, buttons, {
           media: activeMedia || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (activeMedia) {
         sentMsg = await sock.sendMessage(
@@ -414,7 +412,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -424,7 +422,7 @@ Layanan asisten cerdas multimodal bertenaga Vertex Gemini 2.5 Flash & Flux Image
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

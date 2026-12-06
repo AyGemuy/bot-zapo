@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 import { decodeJid, extractNum } from "../../src/client/serialize.js";
 const SIMULATE_EVENTS = {
@@ -109,7 +108,7 @@ export default {
   admin: true,
   group: true,
   example: "simulate | simulate welcome @user | simulate leave | simulate close",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -120,7 +119,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const chatId = ctx.chat || ctx.id;
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Event Simulation Engine`;
       const groupName = ctx.groupName || chatId.split("@")[0];
       if (typeof db.ensureGroup === "function") {
@@ -182,13 +180,13 @@ Silakan klik tombol di bawah untuk memilih simulasi yang ingin dijalankan.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -240,7 +238,7 @@ Event simulasi berhasil ditembakkan ke sistem bot.`;
             mentions: [targetUser]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -271,7 +269,7 @@ Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
             text: successText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -297,7 +295,7 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
             mentions: [targetUser]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -350,7 +348,7 @@ Event simulasi penarikan pesan berhasil ditembakkan ke sistem bot.`;
             mentions: [targetUser]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

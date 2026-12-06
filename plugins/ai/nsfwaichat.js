@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 function formatTemplate(text, userName, charName) {
@@ -161,7 +160,7 @@ export default {
       console.error("[NSFWAICHAT BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -176,7 +175,6 @@ export default {
       }
       const quotedText = ctx.quoted?.text || ctx.quoted?.caption || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (text === "--reset" || text === "--clear" || text === "reset" || text === "clear") {
         if (app.db.nsfwAiChat[chatId]) {
           delete app.db.nsfwAiChat[chatId];
@@ -272,7 +270,7 @@ export default {
               caption: detailText.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -282,7 +280,7 @@ export default {
               text: detailText.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -323,7 +321,7 @@ export default {
             text: searchList.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -367,7 +365,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: avatarUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (avatarUrl) {
         sentMsg = await sock.sendMessage(
@@ -379,7 +377,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -389,7 +387,7 @@ export default {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

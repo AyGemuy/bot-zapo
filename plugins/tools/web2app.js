@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload, formatBytes } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/web2app/v6`;
 export default {
   name: "web2app",
@@ -10,11 +9,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "web2app <url> [--name AppName] [--pkg com.app.name] atau web2app status <build_id>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let text = (ctx.query || ctx.text || "").trim();
       const targetMedia = ctx.quoted?.isMedia ? ctx.quoted : ctx.isMedia ? ctx : null;
@@ -92,7 +90,7 @@ export default {
             text: statusText.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -186,7 +184,7 @@ export default {
           text: responseText.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -316,7 +316,7 @@ export default {
     "Info zapo-js yang sedang dipakai bot (versi, lisensi, dependensi, status update); .versi npm = info lengkap npm",
   category: "Info",
   example: ".versi | .versi npm | .versi @zapo-js/voip",
-  async execute(sock, ctx) {
+  async run({ sock, ctx }) {
     const tokens = String(ctx.query || (ctx.args || []).join(" ") || "")
       .trim()
       .toLowerCase()

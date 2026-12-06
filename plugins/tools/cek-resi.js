@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
 const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
@@ -322,12 +321,11 @@ export default {
   limit: true,
   example:
     "resi 11004324915349 (Pilih kurir via tombol)\nresi anteraja 11004324915349\nresi --list (Daftar ekspedisi)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let rawText = (ctx.query || "").trim();
       const { rest, cleanText } = parseResiFlags(rawText);
@@ -428,7 +426,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, footer, buttons, options);
@@ -549,7 +547,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `_Tracking Update_`, buttons, {
           media: canvasUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (canvasBuffer) {
         await sock.sendMessage(
@@ -559,7 +557,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -569,7 +567,7 @@ export default {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

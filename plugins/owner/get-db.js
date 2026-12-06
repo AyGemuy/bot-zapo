@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import { performance } from "perf_hooks";
 const createClient = lazyRequire("@libsql/client", "createClient");
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import { lazyRequire } from "../../src/core/util.js";
 
 function formatBytes(bytes) {
@@ -60,16 +59,10 @@ export default {
   description: "Kelola, pantau, dan manipulasi database bot (Turso Cloud SQLite)",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg =
-      typeof metaQuoted === "function"
-        ? metaQuoted(ctx)
-        : typeof simpleQuoted === "function"
-          ? simpleQuoted(ctx)
-          : msg;
     try {
       const sub = (ctx.args?.[0] || "").toLowerCase();
       const targetParam = ctx.args?.[1];
@@ -98,7 +91,7 @@ export default {
             caption: docCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -115,7 +108,7 @@ export default {
           `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` +
           `${footer}`;
         return ctx.reply(syncText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "resetlimit") {
@@ -132,7 +125,7 @@ export default {
           `_Limit harian seluruh pengguna berhasil dikembalikan ke default._\n\n` +
           `${footer}`;
         return ctx.reply(resetLimitText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "deluser" || sub === "resetuser") {
@@ -161,7 +154,7 @@ export default {
               `${footer}`,
             {
               mentions: [targetJid],
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -176,7 +169,7 @@ export default {
           `${footer}`;
         return ctx.reply(delUserSuccess, {
           mentions: [targetJid],
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "delgroup" || sub === "resetgroup") {
@@ -207,7 +200,7 @@ export default {
           `_Seluruh konfigurasi grup berhasil di-reset ke awal._\n\n` +
           `${footer}`;
         return ctx.reply(delGroupSuccess, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "resetstats") {
@@ -223,7 +216,7 @@ export default {
           `_Seluruh riwayat statistik hit dan aktivitas perintah telah dikosongkan._\n\n` +
           `${footer}`;
         return ctx.reply(resetStatsText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -329,13 +322,13 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Database`, buttons, options);
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("✅");

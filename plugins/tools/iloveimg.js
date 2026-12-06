@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { upload } from "../../src/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/iloveimg`;
 const MODE_MAP = {
@@ -37,9 +36,8 @@ export default {
     "Pengolah gambar pintar (Upscale HD, Hapus Background, Kompres, Blur Face) via iLoveIMG API",
   category: "Tools",
   example: "iloveimg upscale / balas gambar dengan .removebg",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
@@ -124,7 +122,7 @@ export default {
             button_title: "Buka Menu Alat"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         return await ctx.send.cta(bodyText, footer, buttons, options);
@@ -195,7 +193,7 @@ export default {
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

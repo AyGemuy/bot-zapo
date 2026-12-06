@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const codeCache = new Map();
 
 function parseFlags(input = "") {
@@ -146,11 +145,10 @@ export default {
   category: "Search",
   limit: true,
   example: "codesearch aygemuy atau codesearch --select 1",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -186,7 +184,7 @@ export default {
             userCached.query,
             flags.type,
             footer,
-            quotedMsg
+            msg
           );
           await ctx.react("✅");
           return;
@@ -217,11 +215,11 @@ export default {
           `Pilih format pengiriman yang diinginkan:`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyOptions, footer, typeButtons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyOptions, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return;
@@ -346,11 +344,11 @@ export default {
       }
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footer, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

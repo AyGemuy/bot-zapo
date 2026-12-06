@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { AIRich } from "../../src/client/serialize.js";
 
 function formatBytes(bytes) {
@@ -15,12 +14,11 @@ export default {
   aliases: ["sc", "sourcecode", "source", "repo"],
   description: "Menampilkan informasi dan link source code resmi bot via AIRich",
   category: "Info",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
       const repoTarget = "AyGemuy/bot-wudysoft";
       const githubApiUrl = `https://api.github.com/repos/${repoTarget}`;
@@ -94,7 +92,7 @@ export default {
         url: repoUrl
       });
       await rich.send(targetChat, {
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {

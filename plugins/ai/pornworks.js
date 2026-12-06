@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/pornworks`;
 export default {
   name: "pornworks",
@@ -11,7 +10,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: `pornworks cute cat walk`\n• Image-to-Image: Reply gambar dengan caption `pornworks cyberpunk style`\n• Undress: Reply gambar dengan caption `pornworks --undress`",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -28,7 +27,6 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         return ctx.reply(
           `🔞 *PORNWORKS AI GENERATOR & UNDRESS*\n\n` +
@@ -144,7 +142,7 @@ export default {
           title: `乂 PORNWORKS AI - ${mode} 乂`,
           subtitle: `Engine: Pornworks`,
           media: resultImageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -156,7 +154,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

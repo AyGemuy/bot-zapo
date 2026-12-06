@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
@@ -9,12 +8,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildTebakLaguHtml(
-  options = {},
-  clue = "",
-  status = "NOW PLAYING",
-  answerTitle = ""
-) {
+function buildTebakLaguHtml(options = {}, clue = "", status = "NOW PLAYING", answerTitle = "") {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -438,11 +432,10 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
       console.error("[TEBAK LAGU BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = `${app.config?.footer || botName}`;
@@ -471,7 +464,7 @@ Berikut petunjuk untuk lagu yang sedang diputar.
 _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
           return await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${botName} • Hint Tebak Lagu ✦`,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (
@@ -483,12 +476,7 @@ _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
           const key = session.key;
           delete app.db.tebakLagu[chatId];
           saveDB();
-          const revealCanvasHtml = buildTebakLaguHtml(
-            session.options,
-            answer,
-            "REVEALED",
-            answer
-          );
+          const revealCanvasHtml = buildTebakLaguHtml(session.options, answer, "REVEALED", answer);
           const { buffer, url } = await renderHtmlToImage(revealCanvasHtml);
           const surrenderText = `Hi ${userName}!
 Permainan Tebak Lagu telah dihentikan.
@@ -509,7 +497,7 @@ _Gunakan perintah \`${prefix}tebaklagu\` untuk mencoba lagu baru._`;
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -519,7 +507,7 @@ _Gunakan perintah \`${prefix}tebaklagu\` untuk mencoba lagu baru._`;
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -550,7 +538,7 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
         ];
         return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${botName} • Tebak Lagu ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -644,7 +632,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg = null;
       if (typeof ctx.send.cta === "function") {
@@ -659,12 +647,12 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
             caption: `${bodyText}\n\n_${botFooter}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         sentMsg = await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const questionMsgId = sentMsg?.key?.id;
@@ -679,7 +667,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
             ptt: true
           },
           {
-            quoted: sentMsg || quotedMsg
+            quoted: sentMsg || msg
           }
         );
       }

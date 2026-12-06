@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import { convert, writeExif } from "../../src/media/exif.js";
 import { upload, formatBytes } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 function safeFormatBytes(bytes) {
   if (typeof formatBytes === "function") return formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
@@ -16,7 +15,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik .ezgif <format_tujuan> (contoh: .ezgif mp4)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       let targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");
@@ -71,7 +70,6 @@ Balas (reply) media dan tentukan format tujuan konversi.
         );
       }
       const downloadUrl = convertRes.result;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const caption = `–  *C O N V E R T*
 
 ┌  ◦  *From* : ${sourceExt.toUpperCase()}
@@ -101,7 +99,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
                 }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isImage) {
@@ -114,7 +112,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isVideo) {
@@ -127,7 +125,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isGif) {
@@ -141,7 +139,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -156,7 +154,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

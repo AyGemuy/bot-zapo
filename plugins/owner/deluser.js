@@ -7,7 +7,7 @@ export default {
   description: "Hapus user dari database",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.args.length) return ctx.reply(`⚡ Format: ${ctx.prefix}deluser [nomor]`);
       const jid = makeJid(ctx.args[0]);

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const SIZE = 6;
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -405,14 +404,13 @@ export default {
       const currentTurnJid =
         game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid || null;
       if (!currentTurnJid || senderJid !== currentTurnJid) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      await onMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, quotedMsg);
+      await onMakeOthelloMove(sock, ctx, chatId, r, c, senderJid, msg);
       return true;
     } catch (err) {
       console.error("[OTHELLO BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
@@ -420,7 +418,6 @@ export default {
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
       if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
@@ -440,7 +437,7 @@ export default {
             text: `Hi ${senderName}!\nPertandingan Othello telah dihentikan.\n\n–  *S U R R E N D E R*\n\n_Gunakan perintah \`${prefix}othello\` untuk memulai permainan baru._`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -483,7 +480,7 @@ export default {
           chatId,
           game,
           `Pertandingan dimulai! @${game.player1.jid.split("@")[0]} (⚫ Hitam) melangkah pertama.`,
-          quotedMsg
+          msg
         );
       }
       if (app.db.othello[chatId]) {
@@ -517,7 +514,7 @@ export default {
           chatId,
           app.db.othello[chatId],
           `Mode Solo vs AI Bot aktif! Kamu memegang koin ⚫ Hitam.`,
-          quotedMsg
+          msg
         );
       }
       const mentioned = ctx?.mentionedJid || [];
@@ -602,7 +599,7 @@ _Klik tombol di bawah atau ketik \`${prefix}othello join\` untuk bertanding!_`;
         inviteText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         mentions,
         buffer,
         url

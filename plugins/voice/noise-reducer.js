@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/noise-reducer`;
 export default {
   name: "noisereducer",
@@ -11,11 +10,10 @@ export default {
   category: "Voice",
   limit: true,
   example: "reply voice note/audio dengan .noisereducer atau .noisereducer <link_audio>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let targetAudioUrl = (ctx.args?.[0] || "").trim();
       const isDirectUrl = /^https?:\/\/.+/i.test(targetAudioUrl);
@@ -103,7 +101,7 @@ export default {
           text: infoText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       try {
@@ -119,7 +117,7 @@ export default {
             fileName: `${audioId}.mp3`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -141,7 +139,7 @@ export default {
               }
             ],
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -151,7 +149,7 @@ export default {
               `└ ◦ *Status* : Siap diunduh melalui tautan di atas.\n\n` +
               `${footer}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

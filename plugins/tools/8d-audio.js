@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { to8DAudio } from "../../src/media/audio.js";
 export default {
   name: "8d",
@@ -9,12 +8,11 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio / vn / video dengan .8d",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const isMedia =
         ctx.mediaType === "video" ||
@@ -52,7 +50,7 @@ export default {
           ptt: false
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("🎧");

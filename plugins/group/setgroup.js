@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 const GROUP_FEATURES = {
   welcome: {
@@ -120,13 +119,30 @@ function parseFlags(input = "") {
 }
 export default {
   name: "setgroup",
-  aliases: ["groupsetting", "gcset", "gcsetting", "groupconfig", "welcome", "leave", "detect", "antidelete", "antilink", "antibot", "antitoxic", "nsfw", "mute", "setwelcome", "setleave", "levelup", "lvlup", "level"],
+  aliases: [
+    "groupsetting",
+    "gcset",
+    "gcsetting",
+    "groupconfig",
+    "welcome",
+    "leave",
+    "detect",
+    "antidelete",
+    "antilink",
+    "antibot",
+    "antitoxic",
+    "nsfw",
+    "mute",
+    "setwelcome",
+    "setleave",
+    "level"
+  ],
   description: "Kelola seluruh setelan fitur dan proteksi otomatisasi grup",
   category: "Group",
   admin: true,
   group: true,
   example: "setgroup | autolevelup on | welcome on | setwelcome Halo @user | leave off | detect on",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -137,7 +153,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setgroup").toLowerCase();
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Group Security & Automation`;
       const chatId = ctx.chat || ctx.id;
       if (typeof db.ensureGroup === "function") {
@@ -224,7 +239,7 @@ Silakan masukkan template pesan sambutan untuk member baru.
         return ctx.reply(
           `–  *S E T  W E L C O M E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan sambutan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -251,7 +266,7 @@ Silakan masukkan template pesan perpisahan member keluar.
         return ctx.reply(
           `–  *S E T  L E A V E*\n\n┌  ◦  *Status* : Tersimpan\n└  ◦  *Grup* : ${groupName}\n\nTemplate pesan perpisahan baru berhasil diperbarui.\n\n–  *P R E V I E W*\n\n${customText}`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -408,13 +423,13 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -479,7 +494,7 @@ Pengaturan fitur grup berhasil diperbarui.`;
           text: successText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v53`,
@@ -86,11 +85,10 @@ export default {
   limit: true,
   example:
     "toolversal --list\ntoolversal Konnichiwa minna-san\ntoolversal --lang ja-JP --voice ja-JP-NanamiNeural\ntoolversal --reset",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const senderId =
@@ -275,7 +273,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footer, buttons, options);
@@ -356,7 +354,7 @@ export default {
       saveDB();
       const audioSource =
         audioUrl && audioUrl.startsWith("http") ? audioUrl : Buffer.from(audioBase64, "base64");
-      await sendPTT(sock, targetJid, audioSource, quotedMsg);
+      await sendPTT(sock, targetJid, audioSource, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[Toolversal TTS Error]:", error);

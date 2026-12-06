@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/fun/vlipsy`;
 
 function parseFlags(input = "") {
@@ -50,7 +49,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "vlipsy spongebob atau vlipsy --category memes --page 2 atau vlipsy --url <clip_url>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -66,7 +65,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt, urlFromPrompt } = parseFlags(rawText);
       const clipUrl = flags.url || urlFromPrompt;
       const categoryName = flags.category || null;
@@ -114,7 +112,7 @@ export default {
             mimetype: "video/mp4"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -264,7 +262,7 @@ export default {
             botJid: "0@bot"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DEFAULT_VERSION: "v53",
   TIMEOUT: 15e4,
@@ -15,7 +14,7 @@ export default {
   category: "AI",
   limit: true,
   example: "flixaritek <prompt> [--v53/--v52/--v50/--v49/--v48] [--video/--image]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • FlixAritek AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *F L I X A R I T E K  A I*
 
@@ -52,7 +50,7 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
 └  ◦  *Image-to-Video (I2V)* :
    └ Reply gambar: \`${prefix}flixaritek camera zoom in --v52 --video\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -154,7 +152,7 @@ Proses olah media berhasil diselesaikan.
             mimetype: "video/mp4"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -163,7 +161,7 @@ Proses olah media berhasil diselesaikan.
             title: "– FLIXARITEK AI –",
             subtitle: `Mode: ${displayType}`,
             media: resultUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -175,7 +173,7 @@ Proses olah media berhasil diselesaikan.
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

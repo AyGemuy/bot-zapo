@@ -17,7 +17,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setstyle tema neoxr | .setstyle font smallcaps",
-  async execute(sock, ctx) {
+  async run({ sock, ctx }) {
     const [k, v] = [
       String(ctx.args?.[0] || "").toLowerCase(),
       String(ctx.args?.[1] || "").toLowerCase()

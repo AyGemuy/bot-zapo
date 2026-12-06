@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { apiBase } from "../../src/render/api-base.js";
 function getApiUrl() {
   return `${apiBase()}/api/game/ludo`;
@@ -609,11 +608,10 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       console.error("[LUDO BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const botName = app.config?.name || "WudysoftBot";
@@ -667,7 +665,7 @@ ${formatPlayerList(session.players)}
 ┌  ◦  *Player* : ${firstPlayer.color.emoji} ${firstPlayer.name}
 └  ◦  *Action* : Silakan kocok dadu untuk melangkah`;
           resetTurnTimer(sock, ctx, chatId);
-          await sendLudoBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
+          await sendLudoBoard(sock, ctx, chatId, session, startCaption, msg);
           if (firstPlayer.isBot) {
             handleBotTurn(sock, ctx, chatId, session);
           }
@@ -744,7 +742,7 @@ ${formatPlayerList(players)}
 └  ◦  *Action* : Silakan kocok dadu untuk melangkah`;
         resetTurnTimer(sock, ctx, chatId);
         await ctx.react("🎲");
-        return await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], startCaption, quotedMsg);
+        return await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], startCaption, msg);
       }
       if (rawText.includes("join") || rawText.includes("masuk")) {
         if (!app.db.ludo[chatId]) {
@@ -785,7 +783,7 @@ ${formatPlayerList(session.players)}
 ┌  ◦  *Player* : ${firstPlayer.color.emoji} ${firstPlayer.name}
 └  ◦  *Action* : Silakan kocok dadu untuk melangkah`;
           resetTurnTimer(sock, ctx, chatId);
-          return await sendLudoBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
+          return await sendLudoBoard(sock, ctx, chatId, session, startCaption, msg);
         }
         saveDB();
         return ctx.reply(
@@ -824,7 +822,7 @@ ${formatPlayerList(session.players)}
 ┌  ◦  *Player* : ${firstPlayer.color.emoji} ${firstPlayer.name}
 └  ◦  *Action* : Silakan kocok dadu untuk melangkah`;
         resetTurnTimer(sock, ctx, chatId);
-        return await sendLudoBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
+        return await sendLudoBoard(sock, ctx, chatId, session, startCaption, msg);
       }
       if (rawText.includes("roll") || rawText.includes("kocok")) {
         if (!app.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
@@ -861,7 +859,7 @@ ${formatPlayerList(session.players)}
 ┌  ◦  *Player* : ${nextPlayer.color.emoji} ${nextPlayer.name}${nextPlayer.isBot ? " 🤖" : ""}
 └  ◦  *Action* : ${nextPlayer.isBot ? "Bot sedang bersiap..." : "Silakan kocok dadu"}`;
           resetTurnTimer(sock, ctx, chatId);
-          await sendLudoBoard(sock, ctx, chatId, session, noMoveCaption, quotedMsg);
+          await sendLudoBoard(sock, ctx, chatId, session, noMoveCaption, msg);
           if (nextPlayer.isBot) {
             handleBotTurn(sock, ctx, chatId, session);
           }
@@ -909,7 +907,7 @@ ${formatPlayerList(session.players)}
 ┌  ◦  *Player* : ${activePlayer.color.emoji} ${activePlayer.name}${activePlayer.isBot ? " 🤖" : ""}
 └  ◦  *Action* : ${activePlayer.isBot ? "Bot sedang bersiap..." : "Silakan kocok dadu"}`;
           resetTurnTimer(sock, ctx, chatId);
-          await sendLudoBoard(sock, ctx, chatId, session, autoCaption, quotedMsg);
+          await sendLudoBoard(sock, ctx, chatId, session, autoCaption, msg);
           if (activePlayer.isBot) {
             handleBotTurn(sock, ctx, chatId, session);
           }
@@ -924,7 +922,7 @@ ${formatPlayerList(session.players)}
 └  ◦  *Movable* : ${movable.map(m => m.toUpperCase()).join(", ")}
 
 Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
-        return await sendLudoBoard(sock, ctx, chatId, session, rollCaption, quotedMsg);
+        return await sendLudoBoard(sock, ctx, chatId, session, rollCaption, msg);
       }
       if (rawText.includes("move")) {
         if (!app.db.ludo[chatId]) return ctx.reply("❌ Tidak ada game Ludo aktif.");
@@ -980,7 +978,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
 ┌  ◦  *Player* : ${activePlayer.color.emoji} ${activePlayer.name}${activePlayer.isBot ? " 🤖" : ""}
 └  ◦  *Action* : ${activePlayer.isBot ? "Bot sedang bersiap..." : "Silakan kocok dadu"}`;
         resetTurnTimer(sock, ctx, chatId);
-        await sendLudoBoard(sock, ctx, chatId, session, moveCaption, quotedMsg);
+        await sendLudoBoard(sock, ctx, chatId, session, moveCaption, msg);
         if (activePlayer.isBot) {
           handleBotTurn(sock, ctx, chatId, session);
         }
@@ -1041,7 +1039,7 @@ Room Ludo Multiplayer telah dibuka.
 └  ◦  ${hostColor.emoji} ${hostName} (${hostColor.name})
 
 _Gunakan tombol di bawah untuk bergabung atau ketik \`${prefix}ludo addbot\` untuk bermain dengan Bot._`;
-      await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], lobbyCaption, quotedMsg);
+      await sendLudoBoard(sock, ctx, chatId, app.db.ludo[chatId], lobbyCaption, msg);
       await ctx.react("🎲");
     } catch (error) {
       console.error("[Ludo Execute Error]:", error);

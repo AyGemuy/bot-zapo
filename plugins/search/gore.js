@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
@@ -132,11 +131,10 @@ export default {
   limit: true,
   example:
     "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -219,7 +217,7 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, `${botName} • Gore Search`, buttons, options);
@@ -233,7 +231,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -286,7 +284,7 @@ export default {
                 mimetype: "video/mp4"
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
             return ctx.react("✅");
@@ -304,7 +302,7 @@ export default {
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -398,7 +396,7 @@ export default {
                 mimetype: "video/mp4"
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
             return ctx.react("✅");
@@ -416,7 +414,7 @@ export default {
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -488,7 +486,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Gore Suite`, buttons, options);
@@ -502,7 +500,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

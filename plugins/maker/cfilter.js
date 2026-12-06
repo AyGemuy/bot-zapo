@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_TYPES = [
   "affect",
   "batslap",
@@ -20,11 +19,10 @@ export default {
   category: "Maker",
   limit: true,
   example: "reply gambar dengan .cfilter --affect atau .cfilter --batslap --image <link>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || "").trim();
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!fullText && !isMedia) {
         const typeList = VALID_TYPES.map(t => `\`${t}\``).join(", ");
@@ -134,7 +132,7 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
           caption: caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

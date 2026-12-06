@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   SEARCH_URL: `${app.config?.api?.wudysoft}/api/search/spotify/v3`,
   DOWNLOAD_URL: `${app.config?.api?.wudysoft}/api/download/spotify/v6`,
@@ -19,7 +18,7 @@ export default {
   aliases: ["spot", "sp", "spotidl", "spotifydl"],
   description: "Cari lagu atau unduh audio MP3 dari Spotify (Auto Link / Query)",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -38,7 +37,6 @@ export default {
       const botName = app.config?.name || "Bot";
       const botFooter = app.config?.footer || `${botName} • Spotify Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.id || ctx.chat;
       if (!rawText) {
         return ctx.reply(`–  *S P O T I F Y*
@@ -89,7 +87,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
               caption: fullCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -109,7 +107,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
             fileName: `${artist} - ${title}.mp3`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -174,7 +172,7 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
@@ -197,7 +195,7 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
             caption: fallbackText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

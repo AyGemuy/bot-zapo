@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid, getWebpUrl } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/telegram/v1`,
@@ -145,7 +144,7 @@ export default {
   limit: true,
   example:
     "telesticker -u https://t.me/addstickers/MrCat atau telesticker <url> --all atau telesticker <url> -i 1",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -164,7 +163,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Telegram Downloader`;
       const authorName = app.config?.author?.name || "Telegram Downloader";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags } = parseFlags(rawText);
@@ -232,7 +230,7 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -305,7 +303,7 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -448,7 +446,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -462,7 +460,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

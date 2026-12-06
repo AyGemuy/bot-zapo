@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const activeTrials = new Map();
 const DEFAULT_CRIMES = [
   {
@@ -123,7 +122,7 @@ Kotak suara sementara dewan juri:
       console.error("[Sidang Before Error]:", err.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -134,12 +133,6 @@ Kotak suara sementara dewan juri:
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
@@ -161,7 +154,7 @@ Kotak suara sementara dewan juri:
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -173,7 +166,7 @@ Kotak suara sementara dewan juri:
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

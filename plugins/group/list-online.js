@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import {
   resolveLidToJid,
   resolveLidProactively,
@@ -33,19 +32,13 @@ export default {
   group: true,
   admin: false,
   example: ".listonline",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
         return ctx.msg("group");
       }
       ctx.react?.("⏳");
       const groupId = ctx.id;
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botContext = app.config?.utils?.contextInfo || {};
       const senderJid =
         (ctx.sender || ctx.from || "").split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
@@ -214,7 +207,7 @@ export default {
           }
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (error) {

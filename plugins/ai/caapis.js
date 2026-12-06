@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
@@ -167,7 +166,7 @@ export default {
   limit: true,
   example: "caapis futuristic sports car logo --mode gen",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -183,7 +182,6 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "Caapis AI";
       const botFooter = `${botName} • Visual Art Studio`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
@@ -255,9 +253,9 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
    └ \`--neg "<negative prompt>"\` (Mode Filter)`;
 
         if (typeof ctx.send.cta === "function") {
-          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: quotedMsg });
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: msg });
         }
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (!targetMode) targetMode = isMedia ? "filter" : "gen";
@@ -345,7 +343,7 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
           caption: caption.trim(),
           mimetype: result.mime
         },
-        { quoted: quotedMsg }
+        { quoted: msg }
       );
 
       await ctx.react("🎨");

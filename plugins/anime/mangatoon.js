@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/mangatoon`;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -52,11 +51,10 @@ export default {
   limit: true,
   example:
     "• Cari: .mangatoon Demon Slayer\n• Pilih Bab: .mangatoon --id 6307265\n• Baca Bab: .mangatoon --id 6307265 -e 1\n• Kirim Dokumen: .mangatoon --id 6307265 -e 1 --doc",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • MangaToon Reader`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -154,7 +152,7 @@ export default {
 _Isi bab dikirim sebagai file dokumen agar teks tidak terpotong dan nyaman dibaca._`
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -172,14 +170,14 @@ ${storyText}`;
               forwardingScore: 999,
               isForwarded: true
             },
-            quoted: quotedMsg
+            quoted: msg
           };
           await ctx.react?.("📖");
           if (typeof ctx.send.cta === "function") {
             return await ctx.send.cta(readContent, botFooter, buttons, options);
           } else {
             return await ctx.reply(readContent, {
-              quoted: quotedMsg
+              quoted: msg
             });
           }
         }
@@ -231,7 +229,7 @@ Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -246,7 +244,7 @@ Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -341,7 +339,7 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -356,7 +354,7 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

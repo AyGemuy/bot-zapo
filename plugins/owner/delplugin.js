@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -100,12 +99,11 @@ export default {
   category: "Owner",
   owner: true,
   example: "dfp\ndfp tts/tts-rich",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const pluginsDir = path.join(process.cwd(), "plugins");
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -203,7 +201,7 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);

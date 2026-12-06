@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import { badwordList } from "../../src/media/badword.js";
 const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
@@ -150,7 +149,7 @@ Hubungan asmara semakin harmonis.
       console.error("[Jodoh Before Error]:", err.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -161,12 +160,6 @@ Hubungan asmara semakin harmonis.
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
@@ -188,7 +181,7 @@ Hubungan asmara semakin harmonis.
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -200,7 +193,7 @@ Hubungan asmara semakin harmonis.
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

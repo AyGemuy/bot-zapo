@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
   DEFAULT_RATIO: "16:9",
@@ -18,7 +17,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -32,7 +31,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Senzia AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const helpText = `–  *S E N Z I A  A I*
 
@@ -59,7 +57,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
    ├ \`--state <token>\`
    └ \`--agent <nama_agent>\``;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const lowerText = text.toLowerCase();
@@ -216,7 +214,7 @@ Proses olah visual berhasil diselesaikan.
           title: "– SENZIA AI –",
           subtitle: `Model: ${usedModel}`,
           media: data.resultUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -228,7 +226,7 @@ Proses olah visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

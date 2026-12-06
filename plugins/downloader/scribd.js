@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/download/scribd`;
 
 function formatSize(bytes) {
@@ -25,11 +24,10 @@ export default {
   limit: false,
   example:
     "scribd mtk atau scribd 904240987 atau scribd https://www.scribd.com/document/904240987/pts-mtk",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Scribd Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
@@ -93,7 +91,7 @@ Dokumen PDF sedang dikirimkan ke chat.`;
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -161,11 +159,11 @@ Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengund
         ];
         await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Scribd Search • ${rawText} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
@@ -93,7 +92,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "twibbon hut tni --v1 -p 1 atau twibbon --set 1",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -109,7 +108,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Twibbon Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -201,7 +199,7 @@ ${userCached.activeFrame.caption}`;
             caption: resCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -371,7 +369,7 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -385,7 +383,7 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

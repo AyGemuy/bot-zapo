@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/algolia`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -226,7 +225,7 @@ export default {
       console.error("[ALGOLIA BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -243,7 +242,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -279,7 +277,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
    ├ \`--media <image_url>\` (Kirim URL gambar eksplisit)
    └ \`--reset\` (Hapus sesi obrolan aktif saat ini)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -336,7 +334,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
         sentMsg = await sock.sendMessage(
@@ -348,7 +346,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -358,7 +356,7 @@ Asisten cerdas pencarian dokumentasi & tanya jawab berbasis Algolia Agent Studio
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/anonymousai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -216,7 +215,7 @@ export default {
       console.error("[ANON-AI BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -231,7 +230,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Anonymous AI`;
       if (
@@ -301,7 +299,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
    ├ \`--search false\` (Matikan web browsing)
    └ \`--reset\` (Hapus sesi chat yang sedang berjalan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -352,7 +350,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
         sentMsg = await sock.sendMessage(
@@ -364,7 +362,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -374,7 +372,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

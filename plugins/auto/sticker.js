@@ -5,7 +5,7 @@ export default {
   name: "antisticker",
   description: "Mendeteksi dan menghapus stiker yang dikirim di dalam grup jika fitur diaktifkan",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

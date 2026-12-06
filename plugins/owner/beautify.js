@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/beauty-js`;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -50,11 +49,10 @@ export default {
   limit: true,
   example:
     "• Teks langsung: .beauty const a=1;function b(){return a+2;}\n• Balas file/dokumen dengan .beauty\n• Balas file zip dengan .beauty",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Code Beautifier`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -156,7 +154,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
             caption: `–  *B E A U T Y  Z I P  P A C K*\n\nSeluruh berkas kode di dalam arsip ZIP berhasil dirapikan.`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -181,7 +179,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
           }
         ];
         const options = {
-          quoted: quotedMsg,
+          quoted: msg,
           contextInfo: {
             mentionedJid: [ctx.sender],
             forwardingScore: 999,
@@ -198,7 +196,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
               text: `${displayMessage}\n\n_${botFooter}_`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -220,7 +218,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
             caption: `–  *C O D E  B E A U T I F I E D*\n\n┌  ◦  *File* : \`${docFileName}\`\n│  ◦  *Lines* : ${lines} Baris\n└  ◦  *Size* : ${(chars / 1024).toFixed(2)} KB\n\n_Kode hasil beautify dikirim dalam bentuk dokumen agar tidak terpotong._`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

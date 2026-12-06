@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/tools/transcribe/v10`,
@@ -45,7 +44,7 @@ export default {
   description:
     "Transkripsi rekaman suara, voice note, atau file audio menjadi teks dengan WisprFlow AI",
   category: "Tools",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
 
       // Cari input audio (dari URL, Quoted Media, atau Media Langsung)
@@ -192,7 +190,7 @@ _Contoh:_
 
 "${transcriptionText}"`;
 
-      await ctx.reply(replyText, { quoted: quotedMsg });
+      await ctx.reply(replyText, { quoted: msg });
 
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/maker/sologo`,
   TIMEOUT: 45e3,
@@ -61,7 +60,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "sologo chatbot --slogan 'AI Helper' --industry tech --idea 'modern bot' --all",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -79,7 +78,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • AI Logo Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -163,7 +161,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
                 caption: `🎨 *Logo #${i + 1}* (Main Preview)`
               },
               {
-                quoted: i === 0 ? quotedMsg : undefined
+                quoted: i === 0 ? msg : undefined
               }
             );
           }
@@ -222,7 +220,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
 └  ◦  *Description* : ${selectedStyle.desc}`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -240,7 +238,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
 └  ◦  *Jumlah Style* : ${selectedLogo.style?.length || 0} varian`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -314,7 +312,7 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -328,7 +326,7 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

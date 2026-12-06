@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v5`;
 const DEFAULT_PROMPT = "Ghibli art style";
 const CONFIG = {
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• Reply Foto: ghibliart convert to ghibli style\n• URL: ghibliart add hat --imageUrl https://...",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *G H I B L I  A R T*
 
@@ -78,7 +76,7 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
    ├ \`--imageUrl <url>\` (Input URL gambar langsung)
    └ \`--body <json_string>\` (Override payload JSON penuh)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -161,7 +159,7 @@ Transformasi visual gaya Ghibli berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

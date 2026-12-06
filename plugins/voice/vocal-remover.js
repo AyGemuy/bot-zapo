@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/vocal-remover`;
 function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";
@@ -17,11 +16,10 @@ export default {
   category: "Voice",
   limit: true,
   example: "reply audio/lagu dengan .vocalremover atau .vocalremover <link_audio>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let targetAudioUrl = (ctx.args?.[0] || "").trim();
       const isDirectUrl = /^https?:\/\/.+/i.test(targetAudioUrl);
@@ -124,7 +122,7 @@ export default {
       }
       if (typeof ctx.send.cta === "function" && buttons.length > 0) {
         await ctx.send.cta(infoText, `${botName} • Stem Splitter`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -133,7 +131,7 @@ export default {
             text: infoText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -151,7 +149,7 @@ export default {
               fileName: `vocal_${fileName}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (e) {
@@ -172,7 +170,7 @@ export default {
               fileName: `instrumental_${fileName}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (e) {

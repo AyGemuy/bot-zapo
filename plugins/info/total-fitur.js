@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -52,12 +51,11 @@ export default {
   category: "Info",
   example:
     "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Command Analytics`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -211,7 +209,7 @@ _Pilih salah satu command dari tombol di bawah untuk menjalankannya:_`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         return await ctx.send.cta(bodyText, botFooter, buttons, options);

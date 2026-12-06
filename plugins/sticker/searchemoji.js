@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/searchemoji`,
@@ -95,7 +94,7 @@ export default {
   limit: true,
   example:
     "searchemoji 😀\nsearchemoji 😀 --vendor apple\nsearchemoji 😀 --all\nReply pesan dengan .searchemoji",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -123,7 +122,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const authorName = app.config?.author?.name || "SearchEmoji";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       if (!cleanPrompt && !flags.vendor && flags.index === undefined) {
@@ -185,7 +183,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -210,7 +208,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -251,7 +249,7 @@ export default {
           name: `${emojiData.name} (${emojiData.code})`,
           publisher: authorName,
           description: `All Platforms Emoji Pack for ${emojiData.name}`,
-          quoted: quotedMsg
+          quoted: msg
         });
         return ctx.react("✅");
       }
@@ -347,7 +345,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • SearchEmoji Suite`, buttons, options);
@@ -361,7 +359,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -14,7 +14,7 @@ export default {
     "Ambil & forward pesan yang dikutip (nested). .q = level 1, .q 2 = level 2, .q all = semua level",
   category: "Tools",
   example: "Balas pesan lalu ketik .q  |  .q 2  |  .q all",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     if (!ctx.quoted) return ctx.reply("❌ Balas pesan yang mengandung kutipan (reply)!");
     try {
       await ctx.react?.("⏳");

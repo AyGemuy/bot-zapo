@@ -3,7 +3,6 @@ import path from "path";
 import { exec } from "child_process";
 import { promisify } from "util";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = promisify(exec);
 
 function extractYtId(input) {
@@ -59,7 +58,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "ytmp3 <url> atau ytmp3 voice <url>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args || !ctx.args.length) {
       return ctx.reply(`–  *Y T M P 3*
@@ -93,7 +92,6 @@ Silakan masukkan tautan audio YouTube yang valid.
         statusMsg = await ctx.reply(text);
       }
     }
-    const quotedObj = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       await upd("⏳ Sedang memproses audio YouTube, mohon tunggu...");
       const apiUrl = `https://youtubedl.siputzx.my.id/download?type=audio&url=${encodeURIComponent(ytUrl)}`;
@@ -123,7 +121,7 @@ Silakan masukkan tautan audio YouTube yang valid.
             ptt: true
           },
           {
-            quoted: quotedObj
+            quoted: msg
           }
         );
         if (fs.existsSync(oggPath)) fs.unlinkSync(oggPath);
@@ -141,7 +139,7 @@ Silakan masukkan tautan audio YouTube yang valid.
             caption: caption
           },
           {
-            quoted: quotedObj
+            quoted: msg
           }
         );
       }

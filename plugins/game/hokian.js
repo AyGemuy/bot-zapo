@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const processedMsgIds = new Set();
 
@@ -766,7 +765,7 @@ export default {
       console.error("[HOKIAN BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const chatId = ctx.id;
@@ -774,7 +773,6 @@ export default {
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(sender, senderName);
       const msgId = msg?.key?.id;
       if (rawText.startsWith("buka") || rawText.startsWith("open")) {
@@ -1018,7 +1016,7 @@ export default {
         text: openBody,
         buttons: lobbyButtons,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[HOKIAN EXECUTE ERROR]:", err);

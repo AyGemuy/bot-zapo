@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 9e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: ezimgeditor a cute cat in the garden\n• Image-to-Image: Reply gambar dengan caption: ezimgeditor add sunglasses",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -27,7 +26,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *E Z  I M A G E  E D I T O R*
 
@@ -39,7 +37,7 @@ Layanan render visual instan untuk pembuatan gambar baru atau pengeditan foto ya
 └  ◦  *Image-to-Image (I2I)* :
    └ Reply / kirim gambar: \`${prefix}ezimgeditor change hair color to red\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -101,7 +99,7 @@ Proses manipulasi visual berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
@@ -566,16 +565,7 @@ _Memuat pertanyaan level berikutnya..._`;
         }, timeLimit * 1e3);
         const nextCanvasHtml = buildAnimeQuizHtml(session, "NEXT QUESTION");
         const { buffer, url } = await renderHtmlToImage(nextCanvasHtml);
-        await sendAnimeQuizMsg(
-          sock,
-          ctx,
-          chatId,
-          session,
-          msg,
-          ctx?.prefix || ".",
-          buffer,
-          url
-        );
+        await sendAnimeQuizMsg(sock, ctx, chatId, session, msg, ctx?.prefix || ".", buffer, url);
         return true;
       }
       if (resultData?.is_correct === false || resultData?.stats?.lives === 0) {
@@ -642,7 +632,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
       console.error("[ANIME QUIZ BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -651,7 +641,6 @@ Tebakan "${chosenItem.name}" tidak tepat.
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -675,7 +664,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
               text: surrenderMsg
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -685,16 +674,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         const session = app.db.animeQuiz[chatId];
         const canvasHtml = buildAnimeQuizHtml(session, "CURRENT QUIZ");
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendAnimeQuizMsg(
-          sock,
-          ctx,
-          chatId,
-          session,
-          quotedMsg,
-          prefix,
-          buffer,
-          url
-        );
+        return await sendAnimeQuizMsg(sock, ctx, chatId, session, msg, prefix, buffer, url);
       }
       await ctx.react("⏳");
       const initialData = await callAnimeQuizApi();
@@ -730,7 +710,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         ctx,
         chatId,
         app.db.animeQuiz[chatId],
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl

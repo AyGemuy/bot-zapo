@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function extractYtId(input = "") {
   const match = input.match(
@@ -41,7 +40,7 @@ export default {
   aliases: ["ytm4", "ytvideo"],
   description: "Download video dari YouTube (MP4)",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args.length) {
       return ctx.reply(`–  *Y T M P 4*
@@ -96,7 +95,7 @@ Silakan masukkan tautan video YouTube yang valid.
           caption: caption
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
       await upd("✅ Video berhasil dikirimkan!");

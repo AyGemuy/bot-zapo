@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wattpad`,
   TIMEOUT: 3e4,
@@ -71,7 +70,7 @@ export default {
   limit: true,
   example:
     "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -85,7 +84,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Wattpad Reader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const targetId = flags.id || flags.detail || flags.read || flags.parts;
@@ -196,7 +194,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -211,7 +209,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -284,7 +282,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -299,7 +297,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -398,7 +396,7 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -413,7 +411,7 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -517,7 +515,7 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -532,7 +530,7 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

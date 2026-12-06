@@ -1,17 +1,15 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "fakengl",
   aliases: ["fakeng", "nglmaker", "ngl"],
   description: "Membuat fake NGL message card",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         return ctx.reply(`–  *F A K E  N G L*
 
@@ -55,7 +53,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

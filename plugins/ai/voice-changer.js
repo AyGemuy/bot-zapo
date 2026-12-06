@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 import { upload } from "../../src/media/upload.js";
 app.sessions.voicechanger = app.sessions.voicechanger || new Map();
@@ -56,11 +55,10 @@ export default {
   limit: true,
   example:
     "voicechanger --search trump\nreply audio lalu ketik: voicechanger\nvoicechanger --info\nvoicechanger --reset",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -223,7 +221,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, `${botName} • Voice Changer`, buttons, options);
@@ -310,7 +308,7 @@ export default {
         ...current,
         voice: selectedVoice
       });
-      await sendPTT(sock, targetJid, outputAudioUrl, quotedMsg);
+      await sendPTT(sock, targetJid, outputAudioUrl, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[Voice Changer Error]:", error);

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "clothoff",
   aliases: ["undress", "clothai", "removeclothes"],
@@ -9,7 +8,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Reply/kirim gambar dengan caption `clothoff`",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!isMedia) {
@@ -63,7 +62,6 @@ export default {
         await ctx.react("❌");
         return ctx.reply("❌ Gagal memproses gambar dari server.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const caption = `✅ *Clothoff AI Selesai*`;
       await sock.sendMessage(
         ctx.id,
@@ -72,7 +70,7 @@ export default {
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

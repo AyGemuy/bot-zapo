@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -50,7 +49,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "msgbox chatbot --title Setuju --buttons tidak;iy",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -63,7 +62,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         return ctx.reply(`–  *W I N D O W S  M S G B O X*
 
@@ -132,7 +130,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react?.("✅");

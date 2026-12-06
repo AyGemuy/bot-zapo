@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import { removeBgBuffer, writeExif } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "removebg",
   aliases: ["nobg", "rmbg", "bgremove", "transparent"],
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply/kirim gambar dengan .removebg atau .removebg --sticker",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const mime = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
       const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();
@@ -16,7 +15,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • AI Image Tools`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (!isMedia) {
         return ctx.reply(`–  *R E M O V E  B G*
 
@@ -56,7 +54,7 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
             sticker: stickerBuffer
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -81,7 +79,7 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
         await ctx.send.cta(captionText, botFooter, buttons, {
           title: `✦ Remove Background ✦`,
           media: transparentBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -92,7 +90,7 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
             mimetype: "image/png"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

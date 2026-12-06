@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/sinonim`;
 export default {
   name: "sinonim",
@@ -9,9 +8,8 @@ export default {
   category: "Tools",
   limit: false,
   example: "sinonim angkat atau reply kata dengan .sinonim",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
@@ -37,7 +35,7 @@ Cari padanan kata (sinonim) dan lawan kata (antonim) resmi bahasa Indonesia.
 
 ${footer}`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -61,7 +59,7 @@ ${footer}`;
             `└  ◦  *Status* : Tidak ditemukan data padanan kata.\n\n` +
             `${footer}`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -97,7 +95,7 @@ ${footer}`;
         try {
           await ctx.send.cta(output, "", buttons, {
             media: imageMedia || null,
-            quoted: quotedMsg
+            quoted: msg
           });
           await ctx.react("✅");
           return;
@@ -116,7 +114,7 @@ ${footer}`;
               caption: output
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -129,7 +127,7 @@ ${footer}`;
           text: output
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 export default {
   name: "tovn",
@@ -7,12 +6,11 @@ export default {
   description: "Ubah video atau audio biasa menjadi Voice Note (PTT) WhatsApp.",
   category: "Tools",
   example: "Reply video / audio dengan .tovn",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const isMedia =
         ctx.mediaType === "video" ||
@@ -40,7 +38,7 @@ export default {
             `${footer}`
         );
       }
-      await sendPTT(sock, targetJid, buffer, quotedMsg);
+      await sendPTT(sock, targetJid, buffer, msg);
       await ctx.react("✅");
     } catch (error) {
       console.error("[tovn Error]:", error?.message || error);

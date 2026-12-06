@@ -106,7 +106,7 @@ export default {
       return false;
     }
   },
-  async execute(sock, ctx, msg, opt = {}) {
+  async run({ sock, ctx, msg, ...opt }) {
     initDB();
     const args = opt.args || ctx.args || [];
     const command = (opt.command || ctx.command || "jadibot").toLowerCase();

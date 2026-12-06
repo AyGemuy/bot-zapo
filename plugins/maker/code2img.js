@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function parseBodyFlags(rawText) {
   const rest = {};
@@ -39,11 +38,10 @@ export default {
   category: "Maker",
   limit: true,
   example: "code2img --v6 --theme dracula console.log('Hello World')",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const quotedText = ctx.quoted?.text || "";
@@ -100,7 +98,7 @@ export default {
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "poll",
   aliases: ["polling", "vote", "quizpoll"],
@@ -7,15 +6,9 @@ export default {
   category: "Tools",
   example:
     ".poll Siapa karakter favoritmu? | Arlecchino | Furina | Nahida\n.poll quiz Ibukota Indonesia? | Jakarta | IKN | Bandung | 2",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
       const botContext = app.config?.utils?.contextInfo || {};
       const rawInput = ctx.query || ctx.args?.join(" ") || "";
@@ -62,7 +55,7 @@ Contoh:
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -105,7 +98,7 @@ Contoh:
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -148,7 +141,7 @@ _${botFooter}_`);
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

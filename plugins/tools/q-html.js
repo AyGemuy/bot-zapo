@@ -5,7 +5,6 @@ import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/qhtml-html");
@@ -269,7 +268,7 @@ export default {
   description: "Render template HTML dengan placeholder {{...}} menjadi gambar via html2img.",
   category: "Tools",
   example: ".qhtml Halo Dunia\n.qhtml (reply gambar)\n.qhtml --settheme neon",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `qhtml_${stamp}.png`);
@@ -287,7 +286,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
         if (app.db.qhtml[chatId]) {
           delete app.db.qhtml[chatId];
@@ -391,7 +389,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -424,7 +422,7 @@ export default {
           `*Placeholder bawaan:*\n` +
           `\`{{media}}\` \`{{message}}\` \`{{clock}}\` \`{{time}}\` \`{{date}}\` \`{{battery}}\` \`{{carrier}}\` \`{{messageTime}}\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (text.length > MAX_TEXT_LEN) {
@@ -468,7 +466,7 @@ export default {
           caption: `🖼️ *${tplName.toUpperCase()}*`
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✨");

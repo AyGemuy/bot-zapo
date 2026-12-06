@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 import { upload } from "../../src/media/upload.js";
 
@@ -125,11 +124,10 @@ export default {
   limit: true,
   example: "cravnn Halo semua --preset Santa atau cravnn --song lirik lagu pop",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Cravnn AI";
     const botFooter = `${botName} • AI Voice & Audio Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -301,13 +299,13 @@ export default {
           `_Pilih suara dari menu bawah atau ketik langsung ID preset:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -370,7 +368,7 @@ export default {
         const songUrl = songRes?.result?.audio_url;
         if (!songUrl) throw new Error("Gagal mendapatkan audio lagu hasil generate.");
 
-        await sendPTT(sock, targetJid, songUrl, quotedMsg);
+        await sendPTT(sock, targetJid, songUrl, msg);
         await ctx.react("🎶");
         return;
       }
@@ -418,7 +416,7 @@ export default {
         const cloneAudio = cloneRes.result?.audio_url;
         if (!cloneAudio) throw new Error("Gagal memproses hasil suara kloning.");
 
-        await sendPTT(sock, targetJid, cloneAudio, quotedMsg);
+        await sendPTT(sock, targetJid, cloneAudio, msg);
         await ctx.react("✨");
         return;
       }
@@ -442,7 +440,7 @@ export default {
           `├ ◦ *Daftar Suara* :\n│   \`${prefix}cravnn --list\`\n` +
           `└ ◦ *Cek Saldo Akun* :\n    \`${prefix}cravnn --balance\` (Klaim: \`--claim\`)`;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 500) {
@@ -469,7 +467,7 @@ export default {
       const audioUrl = ttsRes?.result?.audio_url;
       if (!audioUrl) throw new Error("Gagal memperoleh link audio hasil konversi.");
 
-      await sendPTT(sock, targetJid, audioUrl, quotedMsg);
+      await sendPTT(sock, targetJid, audioUrl, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[Cravnn Voice Error]:", error);

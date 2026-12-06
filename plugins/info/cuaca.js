@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
@@ -492,10 +491,9 @@ export default {
   aliases: ["weather", "accuweather", "infocuaca"],
   description: "Informasi cuaca realtime, hourly, daily, & indeks dengan grafis Liquid Glass Dark",
   category: "Info",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const isHourly = /--hourly|--jam/i.test(rawText);
     const isDaily = /--daily|--harian|--forecast/i.test(rawText);
     const isIndex = /--index|--aktivitas|--kesehatan/i.test(rawText);
@@ -583,7 +581,7 @@ export default {
         text: bodyText,
         buttons: buttons,
         image: imgBuffer,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {

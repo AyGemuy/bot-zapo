@@ -18,7 +18,6 @@ import {
   normalizeMessageContent
 } from "../../src/client/wa/index.js";
 import { writeExif } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { app } from "../../src/core/state.js";
 import {
   runFfmpeg,
@@ -780,14 +779,13 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
   ]);
   audio.__sample = audioBuf;
 
-  const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-  const qParticipant = quotedMsg?.key?.participant || (ctx.isGroup ? ctx.sender : undefined);
+  const qParticipant = msg?.key?.participant || (ctx.isGroup ? ctx.sender : undefined);
   const quoteContext =
-    quotedMsg?.key?.id && quotedMsg?.message
+    msg?.key?.id && msg?.message
       ? {
-          stanzaId: quotedMsg.key.id,
+          stanzaId: msg.key.id,
           ...(qParticipant ? { participant: cleanJid(qParticipant) } : {}),
-          quotedMessage: quotedMsg.message
+          quotedMessage: msg.message
         }
       : undefined;
 
@@ -820,7 +818,7 @@ export default {
   limit: true,
   example:
     "1. Reply foto/stiker/video dengan .stickeraudio\n2. Reply VN/audio dengan .stickeraudio",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const targetChat = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const sender =
       ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;

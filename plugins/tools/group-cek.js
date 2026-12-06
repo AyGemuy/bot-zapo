@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 function formatDate(timestamp) {
   if (!timestamp) return "-";
@@ -332,11 +331,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "inspect (di grup) atau inspect https://chat.whatsapp.com/xxx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const queryText = (ctx.query || ctx.args?.join(" ") || "").trim();
       const quotedText = (ctx.quoted?.text || "").trim();
       const combinedText = `${queryText} ${quotedText}`.trim();
@@ -473,7 +471,7 @@ export default {
         buttons: buttons,
         image: imgBuffer || groupPic,
         mentions: mentions,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

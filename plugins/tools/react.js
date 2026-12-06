@@ -99,7 +99,7 @@ export default {
   description: "Memberikan reaksi emoji atau reaksi stiker ke pesan tertentu",
   category: "Tools",
   example: ".react 😂 (emoji biasa) atau reply pesan dengan kirim media & caption .react",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";

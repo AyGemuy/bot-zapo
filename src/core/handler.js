@@ -1204,6 +1204,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   // (NB: `ctx.db` SUDAH dipakai lama sebagai alias `app.db` / data in-memory — sengaja TIDAK ditimpa di sini
   // supaya plugin lama seperti group-join.js yang baca `ctx.db.group` tidak rusak. Modul persist dipisah namanya.)
   ctx.app = app;
+  ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
   ctx.msg = (key, vars = {}) => botMsg(key, { prefix: ctx.prefix || ".", ...vars });
   ctx.dbModule = db;
@@ -1275,7 +1276,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     const autoReact = rx.enabled && rx.auto && command.noReact !== true;
     if (autoReact) ctx.react("wait"); // tanpa await: tidak menunda perintah (mode edit → pesan loading)
     await runWithStyle({ category: command.category, command: command.name }, () =>
-      execFn.call(command, sock, ctx, msg, extra)
+      command.obj
+        ? execFn.call(command, { ...ctx, ...extra }) // run({ sock, ctx, msg, reply, args, ... }): semua anggota ctx bisa langsung didestruktur
+        : execFn.call(command, sock, ctx, msg, extra)
     );
     app.db.stats = app.db.stats || {};
     if (typeof app.db.stats[ctx.cmd] !== "object") {

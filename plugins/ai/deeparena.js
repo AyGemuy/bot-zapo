@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deeparena`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -245,7 +244,7 @@ export default {
       console.error("[DEEPARENA BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -260,7 +259,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -297,7 +295,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
    ├ \`--media <url>\`
    └ \`--state <json_state>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -364,7 +362,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
         sentMsg = await sock.sendMessage(
@@ -376,7 +374,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -386,7 +384,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

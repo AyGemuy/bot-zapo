@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 
 const CONFIG = {
@@ -185,11 +184,10 @@ export default {
   limit: true,
   example: "ttsv65 Halo semuanya, selamat pagi! --voice rachel",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "ElevenLabs AI";
     const botFooter = `${botName} • ElevenLabs v65`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -231,7 +229,7 @@ export default {
             `│ ◦ *Total Terpakai* : ${bal.character_count?.toLocaleString("id-ID") ?? "-"} / ${bal.character_limit?.toLocaleString("id-ID") ?? "-"}\n` +
             `└ ◦ *Status Kunci* : ${bal.status || "Aktif ✅"}\n\n` +
             `${botFooter}`,
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
       }
 
@@ -385,13 +383,13 @@ export default {
           `_Pilih karakter suara melalui tombol menu di bawah:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -420,7 +418,7 @@ export default {
           `├ ◦ *Cek Info Pengaturan* :\n│   \`${prefix}ttsv65 --info\`\n` +
           `└ ◦ *Reset Pengaturan* :\n    \`${prefix}ttsv65 --reset\``;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 500) {
@@ -452,7 +450,7 @@ export default {
 
       if (!audioResult?.buffer) throw new Error("Gagal menerima file audio dari ElevenLabs.");
 
-      await sendAudioResponse(sock, targetJid, audioResult.buffer, quotedMsg);
+      await sendAudioResponse(sock, targetJid, audioResult.buffer, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTSv65 Error]:", error);

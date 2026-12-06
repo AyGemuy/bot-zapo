@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import {
   decodeJid,
   extractNum,
@@ -24,7 +23,7 @@ export default {
   group: true,
   admin: false,
   example: ".totalchat",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
         return ctx.msg("group");
@@ -35,15 +34,7 @@ export default {
         ? rawGroupId
         : `${rawGroupId.split("@")[0]}@g.us`;
       const groupNumId = groupId.split("@")[0].replace(/\D/g, "");
-      const rawQuoted =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg?.key
-              ? msg
-              : undefined;
-      const quotedMsg = cleanQuotedForTarget(rawQuoted, groupId);
+      const quotedMsg = cleanQuotedForTarget(msg, groupId);
       const botContext = app.config?.utils?.contextInfo || {};
       const cachedMeta = app.caches.group?.get(groupId)?.data;
       const groupData = app.db?.group?.[groupId];

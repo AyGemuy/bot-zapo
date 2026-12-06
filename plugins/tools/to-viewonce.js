@@ -8,7 +8,7 @@ export default {
   description: "Ubah pesan atau media apapun menjadi pesan sekali lihat (View Once).",
   category: "Tools",
   example: "Reply pesan dengan .tovo atau ketik .tovo <teks>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let targetJid = ctx.chat || ctx.id;
       if (!ctx.isGroup && targetJid?.endsWith("@lid")) {

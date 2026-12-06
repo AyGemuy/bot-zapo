@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: fixart cat with sunglasses\n• Image-to-Image: Reply gambar dengan caption fixart add hat\n• Lanjut Edit: fixart add sunglasses --state <state_token>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • FixArt AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *F I X A R T  A I*
 
@@ -44,7 +42,7 @@ Layanan render visual dan rekayasa foto berbasis kecerdasan buatan dengan fitur 
 └  ◦  *Lanjut Sesi / Edit State* :
    └ \`${prefix}fixart add sunglasses --state <state_token>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -123,7 +121,7 @@ Proses olah visual berhasil diselesaikan.
           title: "– FIXART AI –",
           subtitle: `Mode: ${mode}`,
           media: resultImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -135,7 +133,7 @@ Proses olah visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

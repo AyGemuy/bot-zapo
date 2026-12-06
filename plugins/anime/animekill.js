@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekill`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -53,11 +52,10 @@ export default {
   limit: true,
   example:
     "• Cari: .donghua Battle Through The Heavens\n• Detail: .donghua --id walking-the-way-all-alone\n• Streaming: .donghua --id walking-the-way-all-alone -e 1\n• Beranda Populer: .donghua --popular",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Donghua Stream Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -147,7 +145,7 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -156,7 +154,7 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
           return await ctx.reply(
             `${bodyText}\n\n🔗 *Link Video:* ${indoServer?.decodeUrl || "Direct Link"}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -268,7 +266,7 @@ Pilih episode pada menu di bawah untuk menonton.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -283,7 +281,7 @@ Pilih episode pada menu di bawah untuk menonton.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -352,14 +350,14 @@ Rekomendasi Donghua & Anime Asia teratas di Animekill:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -457,7 +455,7 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -472,7 +470,7 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

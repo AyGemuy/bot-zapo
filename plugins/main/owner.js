@@ -1,17 +1,15 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "owner",
   aliases: ["creator", "developer", "dev"],
   description: "Menampilkan kartu kontak resmi dan tombol interaktif Owner / Developer Bot",
   category: "Main",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawOwners = [
         ...(Array.isArray(app.config?.owner)
           ? app.config.owner.flat(Infinity)
@@ -31,7 +29,7 @@ export default {
         return [num, ownerName];
       });
       await ctx.send.contact(contactsData, {
-        quoted: quotedMsg
+        quoted: msg
       });
       const bodyText = `Hi ${userName}!
 Berikut adalah informasi kontak resmi dari pengembang sistem *${botName}*.
@@ -114,13 +112,13 @@ _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

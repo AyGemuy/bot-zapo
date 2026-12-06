@@ -9,7 +9,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".anticall on | off | block | unblock | status",
-  async execute(sock, ctx) {
+  async run({ sock, ctx }) {
     const a = String(ctx.args?.[0] || "status").toLowerCase();
     const c = app.config;
     if (["on", "aktif", "1"].includes(a)) c.anticall = true;

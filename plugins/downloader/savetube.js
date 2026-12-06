@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
 const API_URL = `${app.config?.api?.wudysoft}/api/download/savetube/v1`;
@@ -27,11 +26,10 @@ export default {
   category: "Downloader",
   limit: true,
   example: "savetube <link yt> atau savetube <link yt> mp3 atau savetube <link yt> 720",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawArgs = ctx.args || [];
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • SaveTube Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
@@ -114,7 +112,7 @@ Silakan masukkan tautan YouTube yang valid.
               fileName: `${info.titleSlug || "audio"}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -127,7 +125,7 @@ Silakan masukkan tautan YouTube yang valid.
               caption: directCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -214,7 +212,7 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
               mediaType: "image"
             }
           : {}),
-        quoted: quotedMsg
+        quoted: msg
       });
       if (downloadUrl) {
         const defaultCaption = `–  *Y O U T U B E*
@@ -231,7 +229,7 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
             caption: defaultCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

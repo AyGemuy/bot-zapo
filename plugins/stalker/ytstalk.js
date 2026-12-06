@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/youtube",
   TIMEOUT: 3e4,
@@ -14,14 +13,13 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ytstalk wonaaay",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • YouTube Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *Y O U T U B E  S T A L K*\n\n` +
@@ -109,7 +107,7 @@ ${latestSection}`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
@@ -127,7 +125,7 @@ ${latestSection}`;
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -137,7 +135,7 @@ ${latestSection}`;
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

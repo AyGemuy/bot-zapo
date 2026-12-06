@@ -1,17 +1,15 @@
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tonikawa",
   aliases: ["tonikawaframe", "tonikawamaker"],
   description: "Membuat gambar dengan frame anime Tonikawa",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *T O N I K A W A  F R A M E*
 
@@ -58,7 +56,7 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

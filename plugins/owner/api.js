@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 let openapiCache = null;
 let lastCacheTime = 0;
 async function getOpenApiSpec() {
@@ -54,7 +53,7 @@ export default {
   aliases: ["runapi", "wudysoft", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
   category: "Owner",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const input = (ctx.args?.join(" ") || ctx.text || "").trim();
       if (!input) {
@@ -69,7 +68,6 @@ export default {
         );
       }
       await ctx.react("⏳");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const firstSpaceIdx = input.search(/\s/);
       let endpoint = "";
       let rest = "";
@@ -149,7 +147,7 @@ export default {
             image: bufferData
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -162,7 +160,7 @@ export default {
             mimetype: contentType
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -176,7 +174,7 @@ export default {
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -194,7 +192,7 @@ export default {
             fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.bin`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -209,7 +207,7 @@ export default {
             fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.${contentType.includes("json") ? "json" : "txt"}`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -223,7 +221,7 @@ export default {
             text: `\`\`\`${beautifiedJson}\`\`\``
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } catch {
@@ -233,7 +231,7 @@ export default {
             text: textResponse
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

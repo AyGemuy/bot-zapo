@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/myinstants`;
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -50,11 +49,10 @@ export default {
   category: "Fun",
   limit: true,
   example: "myinstants bruh atau myinstants --trending atau myinstants --id tuturu_1",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -117,7 +115,7 @@ export default {
             text: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await sock.sendMessage(
@@ -131,7 +129,7 @@ export default {
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -180,7 +178,7 @@ export default {
           `└ ◦ *Action* : Pilih kategori efek suara pada menu di bawah\n\n` +
           `${footer}`;
         await ctx.send.cta(catBody, `${botName} • Categories`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
         await ctx.react("✅");
         return;
@@ -321,7 +319,7 @@ export default {
       }
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • MyInstants`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         let fallback = `– *M Y  I N S T A N T S*\n\n`;

@@ -1,19 +1,13 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
-import {
-  parseMention,
-  decodeJid,
-  extractNum,
-  safeSendMessage
-} from "../../src/client/serialize.js";
+import { parseMention, decodeJid, extractNum } from "../../src/client/serialize.js";
 export default {
   name: "afk",
   aliases: ["away"],
   description: "Mengaktifkan mode AFK (Away From Keyboard) dengan alasan",
   category: "Main",
   example: ".afk Sedang makan / tidur",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     let inputReason = (ctx.query || "").trim();
     if (!inputReason && ctx.quoted?.senderNumber) {
       inputReason = `Ada urusan dengan @${ctx.quoted.senderNumber}`;
@@ -24,7 +18,6 @@ export default {
           .replace(/(^|\s)([0-9]{8,20})(?=\s|$)/g, "$1@$2")
       : "Tanpa alasan";
     const reason = parsedReason;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const userJid = ctx.userPhoneJid || ctx.sender;
     const senderNumber = ctx.senderNumber || extractNum(userJid);
     if (typeof db?.ensureUser === "function") {
@@ -81,7 +74,7 @@ Sistem akan otomatis memberitahu siapa saja yang menandai kamu.`;
     sock.presenceSubscribe(ctx.chat).catch(() => {});
     if (userJid) sock.presenceSubscribe(userJid).catch(() => {});
     return await ctx.reply(text, {
-      quoted: quotedMsg,
+      quoted: msg,
       mentions: cleanMentions
     });
   }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 
 function initDB(jid = null, name = "") {
@@ -912,14 +911,13 @@ export default {
       console.error("[BINGO BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanOldSess(chatId);
@@ -974,7 +972,7 @@ export default {
             text: "🚪 Sesi Bingo telah dibersihkan secara tuntas.",
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return ctx.reply("❌ Tidak ada sesi Bingo yang sedang aktif.");
@@ -1002,7 +1000,7 @@ export default {
         return await sendCTA(sock, ctx, chatId, {
           text: "💡 *Mode Multiplayer (2-4 Pemain) membutuhkan Grup.*\nNamun kamu bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
@@ -1171,7 +1169,7 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[BINGO EXECUTE ERROR]:", err);

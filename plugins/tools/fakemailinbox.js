@@ -1,17 +1,15 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "fakemailinbox",
   aliases: ["mailinbox"],
   description: "Cek inbox fake mail",
   category: "Tools",
   example: "fakemailinbox <mail_id>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const mailId = (ctx.query || ctx.args?.[0] || "").trim();
       if (!mailId) {
@@ -70,7 +68,7 @@ export default {
           text: text
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

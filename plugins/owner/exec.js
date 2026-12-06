@@ -1,7 +1,6 @@
 import { exec } from "child_process";
 import { promisify, format } from "util";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = promisify(exec);
 
 function getSafeQuoted(target, fallbackMsg) {
@@ -36,11 +35,10 @@ export default {
   description: "Menjalankan perintah terminal (Teks, Reply Dokumen/Script, & URL)",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     let rawCommand = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
-    const rawQuoted = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const safeQuoted = getSafeQuoted(rawQuoted, msg);
+    const safeQuoted = getSafeQuoted(msg, msg);
     async function safeSendMessage(text, customQuoted = safeQuoted) {
       try {
         return await sock.sendMessage(

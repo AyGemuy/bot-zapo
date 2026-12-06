@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -406,7 +405,7 @@ export default {
       console.error("[WEREWOLF BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -414,7 +413,6 @@ export default {
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const args = ctx?.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       initDB(senderJid, senderName);
@@ -475,7 +473,7 @@ _Minimal 4 pemain untuk memulai. Ketik \`${prefix}ww start\` jika sudah siap!_`;
             mentions: [senderJid]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -593,7 +591,7 @@ _Ketuk tombol Join di bawah atau ketik \`${prefix}ww join\` untuk bergabung!_`;
         lobbyText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         [senderJid],
         buffer,
         url

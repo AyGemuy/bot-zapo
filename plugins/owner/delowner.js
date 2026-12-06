@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { makeJid } from "../../src/core/tools.js";
 import db from "../../src/db/index.js";
 
@@ -46,7 +45,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "delowner -l atau delowner 628xxx atau delowner -d 628xxx atau delowner -s 628",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -67,7 +66,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Owner Manager`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
       const { flags, cleanPrompt } = parseFlags(rawText);
       const hasQuotedTarget = Boolean(ctx.quoted?.sender);
@@ -208,7 +206,7 @@ Pilih nomor dari menu di bawah untuk mencabut status owner.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);

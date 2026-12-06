@@ -27,14 +27,7 @@ function detectMedia(mtype = "", mime = "") {
   if (mtype.includes("audio") || mime.startsWith("audio/")) return "audio";
   return null;
 }
-async function sendGrpStoryMention(
-  sock,
-  targetJid,
-  mediaType,
-  buffer,
-  caption,
-  memberJids = []
-) {
+async function sendGrpStoryMention(sock, targetJid, mediaType, buffer, caption, memberJids = []) {
   const content = {};
   if (mediaType === "image") content.image = buffer;
   else if (mediaType === "video") content.video = buffer;
@@ -117,7 +110,7 @@ export default {
   description: "Upload status grup dengan mention seluruh member",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";

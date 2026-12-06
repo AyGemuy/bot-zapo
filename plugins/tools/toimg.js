@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { isAnimatedWebp, webpToPNG, webpToMP4 } from "../../src/media/media.js";
 export default {
   name: "toimg",
@@ -7,12 +6,11 @@ export default {
   description: "Ubah stiker menjadi gambar PNG (statis), video MP4, atau animasi GIF WhatsApp.",
   category: "Tools",
   example: "Reply stiker dengan .toimg, .tovid, atau .togif",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const isSticker =
         ctx.mediaType === "sticker" ||
@@ -70,7 +68,7 @@ export default {
             gifAttribution: Math.floor(2 * Math.random()) + 1
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isForceVid || (!isForceImg && isAnim)) {
@@ -97,7 +95,7 @@ export default {
             mimetype: "video/mp4"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -115,7 +113,7 @@ export default {
             mimetype: "image/png"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

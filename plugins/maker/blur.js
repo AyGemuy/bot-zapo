@@ -1,17 +1,15 @@
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "blur",
   aliases: ["makeblur", "blureffect"],
   description: "Memberikan efek blur pada gambar",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *B L U R  E F F E C T*
 
@@ -58,7 +56,7 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

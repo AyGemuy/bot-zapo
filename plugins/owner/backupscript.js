@@ -3,7 +3,6 @@ import path from "path";
 import { exec } from "child_process";
 import util from "util";
 import { createReadStream } from "fs";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = util.promisify(exec);
 export default {
   name: "backupscript",
@@ -11,7 +10,7 @@ export default {
   description: "Backup semua file script bot",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const root = process.cwd();
       const timestamp = Date.now();
@@ -36,7 +35,7 @@ export default {
           caption: `📦 *Script Backup*\n⏰ ${new Date(timestamp).toLocaleString("id-ID")}`
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
       ctx.react("✅");

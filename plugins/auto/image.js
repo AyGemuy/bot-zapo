@@ -6,7 +6,7 @@ export default {
   description:
     "Mendeteksi dan menghapus foto/gambar yang dikirim di dalam grup jika fitur diaktifkan",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

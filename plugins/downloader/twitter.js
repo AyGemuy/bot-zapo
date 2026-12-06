@@ -1,12 +1,11 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "twitterdl",
   aliases: ["twitter", "twtdl", "twdl", "x", "xdl"],
   description: "Download video atau foto dari Twitter / X dengan detail & CTA",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(twitter\.com|x\.com)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
@@ -32,7 +31,6 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
       }
       const tweet = json.tweet;
       const author = tweet.author || {};
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const videos = tweet.media?.videos || [];
       const photos = tweet.media?.photos || [];
       const listSections = [];
@@ -115,11 +113,11 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
           title: `✦ Twitter / X Downloader ✦`,
           subtitle: `@${author.screen_name || "Twitter"} Post`,
           media: topThumbnail,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const mediaCaption = `–  *T W I T T E R*
@@ -136,7 +134,7 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
             caption: mediaCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -152,7 +150,7 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
               caption: mediaCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

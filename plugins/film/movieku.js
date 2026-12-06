@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/movieku`,
   TIMEOUT: 45e3,
@@ -51,7 +50,7 @@ export default {
   aliases: ["mku", "moviekufit", "nontonmovieku"],
   description: "Cari film/series, dapatkan link streaming & download langsung dari Movieku",
   category: "Film",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -67,7 +66,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Movieku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *M O V I E K U*
@@ -167,7 +165,7 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -181,7 +179,7 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -234,7 +232,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumb,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -248,7 +246,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -326,7 +324,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -340,7 +338,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

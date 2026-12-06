@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -97,12 +96,7 @@ async function executeMemberAction(sock, chatId, targets, action, adminJid = "")
   try {
     const isAdd = action === "add";
     const botContext = app.config?.utils?.contextInfo || {};
-    const results = await safeGrpPartsUpd(
-      sock,
-      chatId,
-      targets,
-      isAdd ? "add" : "remove"
-    );
+    const results = await safeGrpPartsUpd(sock, chatId, targets, isAdd ? "add" : "remove");
     const successList = [];
     const failedList = [];
     if (Array.isArray(results)) {
@@ -191,7 +185,7 @@ export default {
       console.error("[MEMBER BEFORE TIMER ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";

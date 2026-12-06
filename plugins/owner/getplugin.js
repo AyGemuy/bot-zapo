@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -144,13 +143,12 @@ export default {
   category: "Owner",
   owner: true,
   example: "gfp\ngfp tts/tts-rich\ngfp -p 2",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const pluginsDir = path.join(process.cwd(), "plugins");
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -248,7 +246,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -266,7 +264,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
           targetJid,
           fullTargetPath,
           exactMatch,
-          quotedMsg,
+          msg,
           botFooter,
           Boolean(flags.textonly)
         );
@@ -317,7 +315,7 @@ Pilih file yang ingin kamu unduh di bawah ini:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -334,7 +332,7 @@ Pilih file yang ingin kamu unduh di bawah ini:`;
           targetJid,
           fullTargetPath,
           targetFile,
-          quotedMsg,
+          msg,
           botFooter,
           Boolean(flags.textonly)
         );

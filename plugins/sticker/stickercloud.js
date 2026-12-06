@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 import { writeExif } from "../../src/media/exif.js";
 const CONFIG = {
@@ -72,7 +71,7 @@ export default {
     "stickercloud --slug chubbyquby\n" +
     "stickercloud spongebob --page 2\n" +
     "Reply chat dengan .stickercloud",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -100,7 +99,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const authorName = app.config?.author?.name || "StickerCloud";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query && !flags.slug) {
         return ctx.reply(
           `☁️ *STICKERCLOUD PACK DOWNLOADER*\n\n` +
@@ -161,7 +159,7 @@ export default {
               sticker: stickerBuf
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           return ctx.react("✅");
@@ -194,7 +192,7 @@ export default {
           name: pack.title,
           publisher: pack.author?.username || authorName,
           description: `Stickers from Stickers.cloud (${pack.slug})`,
-          quoted: quotedMsg
+          quoted: msg
         });
         return ctx.react("✅");
       }
@@ -261,7 +259,7 @@ export default {
         }
         await ctx.send.cta(bodyText, `${botName} • StickerCloud`, buttons, {
           image: bannerImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         let listMsg = `${bodyText}\n\n`;

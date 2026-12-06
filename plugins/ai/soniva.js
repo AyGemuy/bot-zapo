@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -15,11 +14,10 @@ export default {
   limit: true,
   example:
     "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text) {
         const guideText = `–  *S O N I V A  A I  M U S I C*
 
@@ -37,7 +35,7 @@ Layanan komposisi lagu dan musik vokal berbasis kecerdasan buatan.
 └  ◦  *Cek Library Musik* :
    └ \`${prefix}soniva --library <user_id>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -101,7 +99,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
               caption: caption.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -119,7 +117,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
               ptt: false
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -227,7 +225,7 @@ Komposisi audio berhasil dibuat.
               caption: caption.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -244,7 +242,7 @@ Komposisi audio berhasil dibuat.
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -264,7 +262,7 @@ Gunakan perintah di bawah ini untuk mengambil hasil musik:
             text: info.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

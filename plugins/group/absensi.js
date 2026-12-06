@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -408,15 +407,9 @@ export default {
       console.error("[ABSEN BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.msg("group");
@@ -480,7 +473,7 @@ export default {
           helpText,
           sections,
           "🚀 MULAI PRESENSI",
-          quotedMsg
+          msg
         );
       }
       if (action === "vote") {
@@ -524,7 +517,7 @@ export default {
           ? {
               key: absen.pollKey
             }
-          : quotedMsg;
+          : msg;
         if (typeof ctx?.react === "function") await ctx.react("🔒");
         return sock.sendMessage(
           chatId,
@@ -564,7 +557,7 @@ export default {
           ? {
               key: absen.pollKey
             }
-          : quotedMsg;
+          : msg;
         if (typeof ctx?.react === "function") await ctx.react("📋");
         return sock.sendMessage(
           chatId,
@@ -632,7 +625,7 @@ export default {
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

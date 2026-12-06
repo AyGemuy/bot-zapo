@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 const yts = lazyRequire("yt-search");
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "ytsearch",
@@ -9,11 +8,10 @@ export default {
   category: "Search",
   limit: true,
   example: "yts alan walker faded",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
@@ -118,7 +116,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • YouTube Search`, buttons, {
           media: topVideo.thumbnail,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -130,7 +128,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

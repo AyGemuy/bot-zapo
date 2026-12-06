@@ -6,7 +6,7 @@ export default {
   aliases: ["main", "help", "list"],
   description: "Menu utama bot (tampilan diatur dari dashboard)",
   category: "Main",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, { kind: "main" });

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/alqanime`,
   TIMEOUT: 45e3,
@@ -55,7 +54,7 @@ export default {
   aliases: ["alq", "alqa", "nime", "animeindo"],
   description: "Streaming info & unduh batch anime subtitle Indonesia dari Alqanime",
   category: "Anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -71,7 +70,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Alqanime`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *A L Q A N I M E  S T U D I O*
@@ -187,7 +185,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -201,7 +199,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -245,11 +243,11 @@ Ditemukan *${list.length}* anime yang sedang berlangsung (Ongoing).
 Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -296,7 +294,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -310,7 +308,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -389,7 +387,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -403,7 +401,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -482,7 +480,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tau
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -496,7 +494,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tau
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

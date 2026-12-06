@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const pendingOffers = new Map();
 const FOOD_MENU = [
   {
@@ -121,7 +120,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       console.error("[Adopsi Before Error]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -132,12 +131,6 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
@@ -159,7 +152,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -171,7 +164,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

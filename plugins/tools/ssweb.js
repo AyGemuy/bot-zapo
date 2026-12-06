@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { decodeJid } from "../../src/client/serialize.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
@@ -195,13 +194,11 @@ export default {
   category: "Tools",
   limit: true,
   example: "ssweb github.com atau ssweb https://google.com -v v26 --full",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg =
-      typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg?.key ? msg : undefined;
     let targetJid = ctx.chat || ctx.id;
     if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
       targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
@@ -358,7 +355,7 @@ export default {
               button_title: "Pilih Engine"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(
@@ -475,7 +472,7 @@ export default {
             button_title: "Ganti Provider"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx
@@ -488,7 +485,7 @@ export default {
                 caption: caption
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           });
@@ -500,7 +497,7 @@ export default {
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,5 +1,4 @@
 import { getMessagePayload } from "../../src/client/serialize.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function getFullText(m) {
   if (!m) return "";
@@ -32,7 +31,7 @@ export default {
   description: "Upload status WhatsApp langsung pada akun Bot (status@broadcast)",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const rawText = (ctx.text || ctx.body || "").trim();
@@ -103,14 +102,13 @@ export default {
         `│  ◦  *Tipe Konten* : ${(mediaType || "TEXT").toUpperCase()}\n` +
         `│  ◦  *Teks Salinan* : ${previewText}\n` +
         `└  ◦  *Mentioned* : ${mentionedJids.length ? `${mentionedJids.length} Kontak` : "Semua Kontak"}`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       await sock.sendMessage(
         ctx.id,
         {
           text: resText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (error) {

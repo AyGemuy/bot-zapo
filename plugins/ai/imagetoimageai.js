@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: imagetoimageai a cute cat in the garden --ratio 16:9\n• Image-to-Image: Reply gambar dengan caption imagetoimageai add sunglasses",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • ImageToImageAI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *I M A G E  T O  I M A G E  A I*
 
@@ -47,7 +45,7 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
    ├ \`--resolution <1k | 2k | 4k>\`
    └ \`--state <state_token>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -168,7 +166,7 @@ Proses olah visual berhasil diselesaikan.
           title: "– IMAGE TO IMAGE AI –",
           subtitle: `Model: ${usedModel} • Time: ${costTime}`,
           media: imageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -180,7 +178,7 @@ Proses olah visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

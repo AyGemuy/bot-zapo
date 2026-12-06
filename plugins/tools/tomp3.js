@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { toMP3 } from "../../src/media/audio.js";
 export default {
   name: "tomp3",
@@ -7,12 +6,11 @@ export default {
   description: "Ubah video atau voice note (PTT) menjadi file audio MP3 murni.",
   category: "Tools",
   example: "Reply video / vn / audio dengan .tomp3",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const isMedia =
         ctx.mediaType === "video" ||
@@ -50,7 +48,7 @@ export default {
           ptt: false
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

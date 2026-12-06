@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { copyNForward } from "../../src/client/serialize.js";
 import db from "../../src/db/index.js";
 
@@ -131,7 +130,7 @@ export default {
       console.error("[ANONYMOUS CHAT RELAY ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const userJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -153,7 +152,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Anonymous Service`;
       const p = ctx?.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const subCommand = (ctx?.args?.[0] || ctx?.query || "").trim().toLowerCase();
       const buttonsDefault = [
         {
@@ -184,15 +182,7 @@ export default {
 └  ◦  *Status* : Pencarian Dibatalkan
 
 Kamu telah berhasil keluar dari antrean pencarian partner.`;
-          return await sendAnonCta(
-            sock,
-            ctx,
-            userJid,
-            cancelMsg,
-            botFooter,
-            buttonsDefault,
-            quotedMsg
-          );
+          return await sendAnonCta(sock, ctx, userJid, cancelMsg, botFooter, buttonsDefault, msg);
         }
         const partnerJid = app.db.anonymous.rooms[userJid];
         if (partnerJid) {
@@ -206,7 +196,7 @@ Kamu telah berhasil keluar dari antrean pencarian partner.`;
 └  ◦  *Status* : Obrolan Terputus
 
 Sesi obrolan selesai. Kamu telah memutuskan sambungan dengan partner.`;
-          await sendAnonCta(sock, ctx, userJid, userStopMsg, botFooter, buttonsDefault, quotedMsg);
+          await sendAnonCta(sock, ctx, userJid, userStopMsg, botFooter, buttonsDefault, msg);
           const partnerBtns = [
             {
               name: "quick_reply",
@@ -344,15 +334,7 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
 
 Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
           ctx?.react?.("✅");
-          await sendAnonCta(
-            sock,
-            ctx,
-            userJid,
-            userTextNotif,
-            botFooter,
-            connectedButtons,
-            quotedMsg
-          );
+          await sendAnonCta(sock, ctx, userJid, userTextNotif, botFooter, connectedButtons, msg);
           return await sendAnonCta(
             sock,
             ctx,
@@ -380,15 +362,7 @@ Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
 └  ◦  *Antrean* : ${app.db.anonymous.queue.length} Menunggu
 
 Mohon tunggu sebentar, sistem sedang menghubungkanmu dengan pengguna lain.`;
-        return await sendAnonCta(
-          sock,
-          ctx,
-          userJid,
-          waitingMsg,
-          botFooter,
-          waitingButtons,
-          quotedMsg
-        );
+        return await sendAnonCta(sock, ctx, userJid, waitingMsg, botFooter, waitingButtons, msg);
       }
       const isChatting = Boolean(app.db.anonymous.rooms[userJid]);
       const isQueued = app.db.anonymous.queue.includes(userJid);
@@ -410,7 +384,7 @@ Format penggunaan:
 
 Layanan obrolan rahasia secara anonim tanpa menampilkan nomor asli.`;
       ctx?.react?.("✅");
-      await sendAnonCta(sock, ctx, userJid, statusMsg, botFooter, buttonsDefault, quotedMsg);
+      await sendAnonCta(sock, ctx, userJid, statusMsg, botFooter, buttonsDefault, msg);
     } catch (e) {
       console.error("[ANONYMOUS ERROR]:", e);
       ctx?.react?.("❌");

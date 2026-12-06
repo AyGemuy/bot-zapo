@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/wanted/v2`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
@@ -41,11 +40,10 @@ export default {
   category: "Maker",
   limit: true,
   example: "wanted (diri sendiri) atau wanted @user atau reply foto dengan .wanted",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanText } = parseFlags(rawQuery);
@@ -166,7 +164,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(caption, `${botName} • Wanted Maker`, buttons, {
           image: posterBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -176,7 +174,7 @@ export default {
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

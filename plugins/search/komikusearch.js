@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "komikusearch",
@@ -9,11 +8,10 @@ export default {
   description: "Mencari manga dan komik online di Komiku",
   category: "Search",
   example: "komikusearch one piece",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       if (!ctx.args.length) {
         const helpText =
@@ -76,12 +74,12 @@ export default {
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(caption, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         await ctx.react("✅");
@@ -136,12 +134,12 @@ export default {
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(caption, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

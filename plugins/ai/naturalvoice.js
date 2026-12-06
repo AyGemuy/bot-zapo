@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 import { upload } from "../../src/media/upload.js";
 
@@ -151,11 +150,10 @@ export default {
   example:
     'ttsv64 Hello I am Elon Musk --speaker "Elon Musk" atau ttsv64 Sugeng enjang --speaker "Agus"',
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Natural Voice AI";
     const botFooter = `${botName} • VoxLab Engine v64`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -332,13 +330,13 @@ export default {
           `_Pilih karakter tokoh melalui tombol menu di bawah:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -395,7 +393,7 @@ export default {
         const finalAudio = cloneData?.result?.audio_url;
         if (!finalAudio) throw new Error("Gagal memperoleh URL audio kloning.");
 
-        await sendAudioResponse(sock, targetJid, finalAudio, quotedMsg);
+        await sendAudioResponse(sock, targetJid, finalAudio, msg);
         await ctx.react("✨");
         return;
       }
@@ -422,7 +420,7 @@ export default {
           `├ ◦ *Info Pengaturan* :\n│   \`${prefix}ttsv64 --info\`\n` +
           `└ ◦ *Reset Pengaturan* :\n    \`${prefix}ttsv64 --reset\``;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 500) {
@@ -460,7 +458,7 @@ export default {
       const audioUrl = ttsData?.result?.audio_url;
       if (!audioUrl) throw new Error("Gagal memperoleh URL audio dari server Natural Voice.");
 
-      await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
+      await sendAudioResponse(sock, targetJid, audioUrl, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTSv64 Error]:", error);

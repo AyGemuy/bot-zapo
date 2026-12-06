@@ -1,18 +1,16 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "groupinfo",
   aliases: ["ginfo", "infogrup", "infogroup", "gcinfo"],
   description: "Menampilkan informasi detail grup lengkap dengan banner dan tombol salin link",
   category: "Group",
   example: "groupinfo (di dalam grup) atau groupinfo https://chat.whatsapp.com/xxx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Group Intelligence`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let targetJid = ctx.id;
       let inviteCode = "";
       let inviteInfo = null;
@@ -141,7 +139,7 @@ ${groupDesc}`;
           title: `✦ Group Info • ${subject} ✦`,
           subtitle: `Members: ${memberCount}`,
           media: groupPp,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (groupPp) {
         await sock.sendMessage(
@@ -153,7 +151,7 @@ ${groupDesc}`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -163,7 +161,7 @@ ${groupDesc}`;
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

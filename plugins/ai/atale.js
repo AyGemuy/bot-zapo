@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/atale`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -189,7 +188,7 @@ export default {
       console.error("[ATALE BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -202,7 +201,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -240,7 +238,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
    ├ \`--botid <id_karakter>\`
    └ \`--sessionid <session_id>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -282,7 +280,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
               caption: txt.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -331,7 +329,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
       let sentMsg;
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -340,7 +338,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

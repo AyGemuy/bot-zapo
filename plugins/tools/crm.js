@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function serializePureRawToJs(obj, indent = 2) {
   if (!obj || typeof obj !== "object") return String(obj);
@@ -52,12 +51,11 @@ export default {
   aliases: ["extractmsg", "relayextract", "msgrelay", "compilemsg"],
   description: "Ekstrak 100% full real struktur pesan asli murni ke format sock.relayMessage",
   category: "Tools",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Relay Message`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const chatId = ctx.chat || ctx.id;
       if (!ctx.quoted) {
         await ctx.react?.("❓");
@@ -116,7 +114,7 @@ Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
               button_title: "Buka Panduan"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react?.("⏳");
@@ -143,18 +141,18 @@ Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
           ai.addCode("javascript", relayCode);
           ai.setFooter("Struktur 100% murni tanpa modifikasi.");
           await ai.send(chatId, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (typeof ctx.send.code === "function") {
           await ctx.send.code(relayCode, "javascript", {
             disclaimerText: "CRM PURE RAW CODE",
             textBefore: "–  *C R M  S N I P P E T*",
             textAfter: "\n_Struktur 100% murni tanpa modifikasi._",
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply("```javascript\n" + relayCode + "\n```", {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return await ctx.react?.("✅");
@@ -177,7 +175,7 @@ Klik tombol di bawah untuk menyalin kode relay ke clipboard.`;
         ];
         await ctx.send.cta(copyBody, botFooter, ctaButtons, {
           title: `✦ Relay Code • ${q?.mtype || "Message"} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
         return await ctx.react?.("✅");
       }
@@ -200,7 +198,7 @@ Struktur asli murni sesuai payload relayMessage zapo.`;
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       return await ctx.react?.("✅");

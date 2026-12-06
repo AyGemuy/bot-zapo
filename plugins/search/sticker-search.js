@@ -1,18 +1,16 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 export default {
   name: "sticker-search",
   aliases: ["ssearch"],
   description: "Cari & unduh sticker pack dari Combot langsung jadi WhatsApp Sticker Pack",
   category: "Search",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const query = (ctx.query || ctx.args?.join(" ") || "").trim();
     if (!query) {
       const helpText =
@@ -105,7 +103,7 @@ export default {
         name: packTitle,
         publisher: authorName,
         description: `Combot Sticker Search: ${query}`,
-        quoted: quotedMsg
+        quoted: msg
       });
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {

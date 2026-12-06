@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -209,7 +208,7 @@ export default {
       console.error("[AIBOT BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const isGroup = Boolean(ctx.isGroup || ctx.group);
@@ -230,7 +229,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
         if (app.db.aiBot?.[chatId]) {
           delete app.db.aiBot[chatId];
@@ -270,7 +268,7 @@ export default {
         await ctx.react("✅");
         const setInfoText = `–  *A I  B O T*\n\n┌  ◦  *Bot Aktif* : ${bot.name}\n├  ◦  *JID* : \`${bot.jid.split("@")[0]}\`\n└  ◦  *Deskripsi* : ${bot.description}\n\n_Ketik \`${prefix}aibot <pesan>\` untuk mulai mengobrol._`;
         await ctx.reply(setInfoText, {
-          quoted: quotedMsg
+          quoted: msg
         });
         if (!rawText) return;
       }
@@ -316,7 +314,7 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
               button_title: "Buka Daftar Bot"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);

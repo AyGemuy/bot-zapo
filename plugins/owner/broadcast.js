@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -82,9 +81,8 @@ export default {
   category: "Owner",
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
     const inAppButtons = [`📋 Menu|${prefix}menu`, `📖 Contoh|${prefix}bc gc Halo semua`];
@@ -106,7 +104,7 @@ export default {
               mentions: [ctx.sender]
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (_) {
@@ -170,7 +168,7 @@ export default {
           `❌ Silakan sertakan teks siaran atau *reply pesan* (stiker, foto, video, polling, audio, dll.) yang ingin di-broadcast.\n` +
             `Contoh: \`${prefix}bc ${targetScope} Halo semua!\` atau reply pesan lalu ketik \`${prefix}bc ${targetScope}\``,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -208,7 +206,7 @@ export default {
           `_Metode: copyNForward (forward: false)_\n` +
           `_Estimasi waktu: ~${totalDelaySec} detik._`,
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       let successCount = 0;

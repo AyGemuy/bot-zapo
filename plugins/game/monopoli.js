@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const BOARD_TILES = [
   {
@@ -1254,14 +1253,13 @@ export default {
       console.error("[MONOPOLY BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanOldSess(chatId);
@@ -1300,7 +1298,7 @@ export default {
             text: "🚪 Sesi permainan Monopoli telah dibersihkan.",
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return ctx.reply("❌ Tidak ada sesi Monopoli yang sedang aktif.");
@@ -1344,7 +1342,7 @@ export default {
         return await sendCTA(sock, ctx, chatId, {
           text: "💡 *Mode Multiplayer Monopoli membutuhkan Grup.*\nNamun kamu bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
@@ -1515,7 +1513,7 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[MONOPOLY EXECUTE ERROR]:", err);

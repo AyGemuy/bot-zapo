@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/quotes/anime`,
   TIMEOUT: 3e4,
@@ -113,7 +112,7 @@ export default {
   limit: true,
   example:
     "animequote\nanimequote -v v2\nanimequote -v v3\nanimequote -v v4 -i 2\nanimequote -v v2 -i 1 --tr\nanimequote -v v2 -i 1 --tts",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -131,7 +130,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Anime Quotes`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       let selectedVersion = null;
@@ -188,7 +186,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -199,7 +197,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -278,7 +276,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
               button_title: "Pilih Quotes"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.react === "function") await ctx.react("✅");
         if (typeof ctx.send.cta === "function") {
@@ -290,7 +288,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -319,7 +317,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
             ptt: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -380,7 +378,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (imageUrl) {
         options.image = imageUrl;
@@ -398,7 +396,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
               caption: formattedText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -408,7 +406,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
               text: formattedText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

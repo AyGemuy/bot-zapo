@@ -1,19 +1,17 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "img2img",
   aliases: ["editgambar", "aiimage", "image2image"],
   description: "Edit / transformasi gambar dengan AI menggunakan prompt bebas",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prompt = (ctx.args?.join(" ") || ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia || !prompt) {
         return ctx.reply(`–  *I M G 2 I M G  A I*
 
@@ -80,7 +78,7 @@ Silakan kirim atau balas gambar dengan menyertakan prompt deskripsi perubahan.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

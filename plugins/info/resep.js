@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/resep/v4`;
 
 function formatImageUrl(path) {
@@ -49,12 +48,11 @@ export default {
   category: "Info",
   limit: true,
   example: "resep cilok atau resep --slug cilok-21 atau resep --trending",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -82,7 +80,7 @@ Cari panduan memasak, takaran bahan, dan inspirasi menu harian nusantara.
 
 ${footer}`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🍳");
@@ -111,7 +109,7 @@ ${footer}`;
               `└  ◦  *Status* : Resep tidak ditemukan.\n\n` +
               `${footer}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -186,7 +184,7 @@ ${footer}`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, {
             media: bannerImage || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (bannerImage) {
           await sock.sendMessage(
@@ -198,7 +196,7 @@ ${footer}`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -208,7 +206,7 @@ ${footer}`;
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -266,7 +264,7 @@ ${footer}`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footer, buttons, {
             media: firstCover || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let fallbackMsg = `${bodyText}\n\n`;
@@ -331,7 +329,7 @@ ${footer}`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footer, buttons, {
             media: firstCover || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let fallbackMsg = `${bodyText}\n\n`;
@@ -367,7 +365,7 @@ ${footer}`;
             `└  ◦  *Status* : Resep masakan tidak ditemukan.\n\n` +
             `${footer}`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -408,7 +406,7 @@ ${footer}`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footer, buttons, {
           media: firstCover || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         let fallbackMsg = `${bodyText}\n\n`;

@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 async function getFilteredGroupList(sock) {
   const dbGroups = app.db?.group || db?.group || {};
@@ -47,13 +46,12 @@ export default {
   description: "Menampilkan daftar seluruh grup yang diikuti bot (Real-time zapo-js)",
   category: "Group",
   example: ".grouplist",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Group Directory`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const groupList = await getFilteredGroupList(sock);
       if (groupList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
@@ -149,7 +147,7 @@ export default {
             button_title: "Lihat Daftar Grup"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -162,7 +160,7 @@ export default {
           });
         }
         await ctx.reply(fallbackText.trimEnd(), {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("✅");

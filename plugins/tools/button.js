@@ -32,7 +32,7 @@ export default {
     "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
   category: "Tools",
   example: ".button Mau lanjut? // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com",
-  async execute(sock, ctx) {
+  async run({ sock, ctx }) {
     const p = ctx.prefix || ".";
     const raw = String(ctx.query || (ctx.args || []).join(" ") || "").trim();
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));

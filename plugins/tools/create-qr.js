@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/qr/v2`;
 const themes = {
   1: {
@@ -99,7 +98,7 @@ export default {
   limit: true,
   example:
     "• Standar: .qr https://google.com\n• Custom: .qr Halo Dunia --theme 3 --eye frame13 --size 1000",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -112,7 +111,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • QR Engine`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
       const targetData = flags.data || cleanPrompt || quotedText;
@@ -252,7 +250,7 @@ Pembuatan barcode QR berhasil diproses.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(captionText, botFooter, buttons, options);
@@ -264,7 +262,7 @@ Pembuatan barcode QR berhasil diproses.
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

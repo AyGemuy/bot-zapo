@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import path from "path";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const http = axios.create({
   maxRedirects: 10,
   validateStatus() {
@@ -64,11 +63,10 @@ export default {
   description: "HTTP Client gaya CLI (Mendukung GET, POST, Header, Params, Body & Media)",
   category: "Tools",
   example: ".get --POST https://api.com -H 'Auth: 123' -d '{\"key\":\"val\"}'",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const rawInput = (ctx.query || "").trim();
     const cli = parseCli(rawInput);
     const url = cli.url || ctx.quoted?.text?.match(/https?:\/\/[^\s]+/i)?.[0];
@@ -184,7 +182,7 @@ export default {
           };
       }
       await sock.sendMessage(ctx.id, messagePayload, {
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function formatDuration(duration) {
   if (!duration || isNaN(duration)) return "-";
@@ -31,11 +30,10 @@ export default {
   category: "Downloader",
   limit: false,
   example: "soundcloud https://soundcloud.com/artist/track-name",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
       const scUrl = extSoundcloudUrl(rawText);
@@ -124,7 +122,7 @@ Audio sedang dikirimkan ke chat.`;
         await ctx.send.cta(infoText, botFooter, buttons, {
           title: `✦ SoundCloud Music • ${audioData.title} ✦`,
           media: audioData.thumbnail || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (audioData.thumbnail) {
         await sock.sendMessage(
@@ -136,12 +134,12 @@ Audio sedang dikirimkan ke chat.`;
             caption: infoText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(infoText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await sock.sendMessage(
@@ -155,7 +153,7 @@ Audio sedang dikirimkan ke chat.`;
           ptt: false
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       return await ctx.react("✅");

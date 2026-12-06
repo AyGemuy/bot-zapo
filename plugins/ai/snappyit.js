@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "snappyit",
   aliases: ["snappy", "snappyai"],
@@ -10,7 +9,7 @@ export default {
   limit: true,
   example:
     "Reply/kirim gambar dengan caption `snappyit [--vibe soft] [--count 1] [--token <token>]`",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -27,7 +26,6 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(
           `📸 *SNAPPYIT AI IMAGE PROCESSOR*\n\n` +
@@ -133,7 +131,7 @@ export default {
           title: `乂 SNAPPYIT AI 乂`,
           subtitle: `Vibe: ${undressVibe} • Credits: ${creditsLeft}`,
           media: resultUrls[0],
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -145,7 +143,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -158,7 +156,7 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

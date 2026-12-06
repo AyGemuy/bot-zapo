@@ -181,6 +181,7 @@ export class CommandLoader {
           command: cmd.command || null,
           before: beforeFn,
           execute: executeFn,
+          obj: !cmd.execute && typeof cmd.run === "function" && cmd.run.length <= 1, // gaya baru: run({ sock, ctx, msg, ... })
           _raw: cmd,
           filePath: filePath
         }

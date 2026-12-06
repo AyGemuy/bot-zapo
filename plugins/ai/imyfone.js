@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/misc/voice/imyfone`;
 const DEFAULT_VOICE_ID = "0001";
 
@@ -87,11 +86,10 @@ export default {
   category: "AI",
   limit: true,
   example: "imyfone --text 'Halo selamat pagi' atau imyfone --search naruto",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -191,7 +189,7 @@ export default {
               botJid: "0@bot"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, `${botName} • iMyFone VoxBox`, buttons, options);
@@ -286,7 +284,7 @@ export default {
           ptt: true
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

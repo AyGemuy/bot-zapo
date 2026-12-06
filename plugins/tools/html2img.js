@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import { renderViaApi } from "../../src/render/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "html2img",
   aliases: ["htmltoimg", "renderhtml", "htmlrender"],
@@ -9,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "html2img <h1>Halo Dunia</h1> [--v 5] [--width 800] [--height 600]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -132,7 +131,6 @@ export default {
             `${footer}`
         );
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isFallback = versionMatch ? usedVersion !== requestedVersion : false;
       const overrideKeys = Object.keys(restPayload);
       let overrideInfo = "";
@@ -157,7 +155,7 @@ export default {
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

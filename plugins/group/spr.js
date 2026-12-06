@@ -10,7 +10,7 @@ export default {
     "Reply pesan target: .spr Pesan rahasia untukmu",
     "Sembunyikan dari target (kirim ke semua anggota lain): .spr --exclude @tag Pesan untuk semua orang selain target"
   ].join("\n"),
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");

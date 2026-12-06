@@ -8,7 +8,7 @@ export default {
   aliases: ["pollresp", "onpoll"],
   description: "Merespons dan mengeksekusi pilihan vote polling WhatsApp secara otomatis",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(m, { sock, ctx, cmd }) {
     try {
       // zapo-js sudah mendekripsi vote: nama opsi tersedia langsung di m.pollUpdates

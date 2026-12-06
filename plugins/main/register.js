@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import crypto from "crypto";
 import axios from "axios";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 async function genSecurityCard(avatarUrl) {
   const defaultBg =
@@ -101,7 +100,7 @@ export default {
   category: "Main",
   example:
     "register\nregister Davi\nregister Davi.20.cowok\nregister Davi.muda.cewek\nunregister [sn]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const cmd = (ctx.command || ctx.cmd || "register").toLowerCase();
@@ -111,12 +110,6 @@ export default {
       const channelUrl =
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       const senderNum = ctx.sender.split("@")[0];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       let profilePic = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
       try {
         profilePic = await sock.profilePictureUrl(ctx.sender, "image");
@@ -179,7 +172,7 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
               }
             },
             contextInfo: baseContextInfo,
-            quoted: quotedMsg
+            quoted: msg
           };
           if (typeof ctx.send.cta === "function") {
             return await ctx.send.cta(bodyUnregConfirm, botFooter, buttonsUnreg, optionsUnreg);
@@ -212,7 +205,7 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
             `_Ketik \`${prefix}register\` kapan saja jika kamu ingin mendaftar kembali._`,
           {
             mentions: [ctx.sender],
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -317,7 +310,7 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyAlready, botFooter, buttonsAlready, optionsAlready);
@@ -334,7 +327,7 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
               caption: bodyAlready
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -380,7 +373,7 @@ Selamat datang di sistem pendaftaran anggota *${botName}*.
 _Silakan ketik perintah di atas untuk mendaftarkan akun kamu._`;
         return ctx.reply(helpText, {
           mentions: [ctx.sender],
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let finalName = "";
@@ -404,14 +397,14 @@ _Silakan ketik perintah di atas untuk mendaftarkan akun kamu._`;
       }
       if (!finalName || finalName.length < 3 || finalName.length > 20) {
         return ctx.reply("❌ Panjang nama minimal 3 dan maksimal 20 karakter.", {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (!/^[a-zA-Z0-9_ ]+$/.test(finalName)) {
         return ctx.reply(
           "❌ Nama hanya boleh mengandung huruf, angka, spasi, dan garis bawah (_).",
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -512,7 +505,7 @@ Silakan tentukan *Gender* dan *Kategori Umur* Kamu dari menu pilihan di bawah un
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(promptText, botFooter, buttons, options);
@@ -525,7 +518,7 @@ Silakan tentukan *Gender* dan *Kategori Umur* Kamu dari menu pilihan di bawah un
               `• \`${prefix}register ${finalName}.20.rahasia\``,
             {
               mentions: [ctx.sender],
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -644,7 +637,7 @@ Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodySuccess, botFooter, buttonsSuccess, optionsSuccess);
@@ -661,7 +654,7 @@ Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
             caption: bodySuccess
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

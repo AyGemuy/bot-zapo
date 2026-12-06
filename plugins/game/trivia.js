@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/trivia-maker`;
@@ -761,7 +760,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
       console.error("[TRIVIA BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -770,7 +769,6 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -813,7 +811,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
                 caption: surrenderMsg
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -823,7 +821,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
               text: surrenderMsg
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -840,19 +838,10 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
           "QUESTION"
         );
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendTriviaCtaMsg(
-          sock,
-          ctx,
-          chatId,
-          session,
-          quotedMsg,
-          prefix,
-          buffer,
-          url
-        );
+        return await sendTriviaCtaMsg(sock, ctx, chatId, session, msg, prefix, buffer, url);
       }
       if (!rawText) {
-        return await sendTopicSelectionMenu(sock, ctx, chatId, quotedMsg, prefix);
+        return await sendTopicSelectionMenu(sock, ctx, chatId, msg, prefix);
       }
       await ctx.react("⏳");
       const topic = rawText;
@@ -929,7 +918,7 @@ _Memuat pertanyaan berikutnya..._`;
         ctx,
         chatId,
         app.db.trivia[chatId],
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl

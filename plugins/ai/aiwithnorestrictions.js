@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aiwithnorestrictions`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -251,7 +250,7 @@ export default {
       console.error("[NO RESTRICTIONS BEFORE ERROR]:", e?.message || e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -273,7 +272,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "AI";
       const botFooter = `${botName} • Unrestricted AI Engine`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
@@ -307,7 +305,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
    ├ \`--state <token>\` (Token state sesi)
    └ \`--reset\` (Hapus riwayat obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -375,7 +373,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           image: uploadedMediaUrl || undefined,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -389,7 +387,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

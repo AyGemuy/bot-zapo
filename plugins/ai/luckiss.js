@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -48,7 +47,7 @@ export default {
   category: "AI",
   limit: true,
   example: "luckiss remove hat --model Base --aspect_ratio match_input_image",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -60,7 +59,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia || !text) {
         const guideText = `–  *L U C K I S S  A I*
 
@@ -76,7 +74,7 @@ Layanan manipulasi dan modifikasi gambar dengan Luckiss AI Engine.
 └  ◦  *Override Flags* :
    └ \`${prefix}luckiss remove hat --model Base --aspect_ratio 1:1\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -145,7 +143,7 @@ Proses manipulasi gambar berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

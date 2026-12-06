@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback, similarity } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
@@ -658,7 +657,7 @@ ${updatedBoard}`;
       console.error("[FAMILY 100 BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -667,7 +666,6 @@ ${updatedBoard}`;
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -716,7 +714,7 @@ Sesi Family 100 telah dihentikan.
                 mentions: mentions
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -727,7 +725,7 @@ Sesi Family 100 telah dihentikan.
               mentions: mentions
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -749,7 +747,7 @@ Sesi Family 100 telah dihentikan.
           chatId,
           session,
           boardText,
-          quotedMsg,
+          msg,
           prefix,
           buffer,
           url
@@ -766,7 +764,7 @@ Sesi Family 100 telah dihentikan.
           chatId,
           session,
           boardText,
-          quotedMsg,
+          msg,
           prefix,
           buffer,
           url
@@ -850,7 +848,7 @@ Waktu survei Family 100 telah habis! ⌛
         chatId,
         app.db.family100[chatId],
         initialBoard,
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl

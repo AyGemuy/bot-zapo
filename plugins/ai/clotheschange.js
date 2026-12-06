@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "clothes_change_ai",
   TIMEOUT: 12e4,
@@ -56,7 +55,7 @@ export default {
   limit: true,
   example:
     "• Ganti Baju: Reply gambar dengan caption `clotheschange red hoodie`\n• Custom Style: `clotheschange woman in garden --clothes red wedding dress --ar 9:16 --res hd`",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -72,7 +71,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *C L O T H E S  C H A N G E*
 
@@ -92,7 +90,7 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
    ├ \`--count <1-4>\` : Jumlah gambar hasil (output)
    └ \`--model <nama_model>\` : Model AI (Default: \`${CONFIG.DEFAULT_MODEL}\`)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -168,7 +166,7 @@ Proses ganti pakaian berhasil diselesaikan.
             caption: i === 0 ? caption.trim() : ""
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

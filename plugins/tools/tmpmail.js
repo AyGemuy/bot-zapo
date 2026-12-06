@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import { lazyRequire } from "../../src/core/util.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/mails/v40`;
 function formatSize(bytes) {
@@ -16,7 +15,7 @@ export default {
   aliases: ["tmail", "tempemail"],
   description: "Layanan Temp Mail (Buat Email Kustom & Cek Kotak Masuk)",
   category: "Tools",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -26,12 +25,6 @@ export default {
       app.config?.media?.banner1 ||
       app.config?.media?.thumb ||
       "https://picsum.photos/seed/email/800/400";
-    const quotedMsg =
-      typeof metaQuoted === "function"
-        ? metaQuoted(ctx)
-        : typeof simpleQuoted === "function"
-          ? simpleQuoted(ctx)
-          : msg;
     const baseContextInfo = {
       mentionedJid: [ctx.sender],
       ...(app.config?.utils?.contextInfo || {
@@ -153,7 +146,7 @@ export default {
               }
             },
             contextInfo: baseContextInfo,
-            quoted: quotedMsg
+            quoted: msg
           };
           await ctx.send.cta(readBody, footer, readButtons, readOptions);
           await ctx.react("✅");
@@ -207,7 +200,7 @@ export default {
               }
             },
             contextInfo: baseContextInfo,
-            quoted: quotedMsg
+            quoted: msg
           };
           await ctx.send.cta(emptyBody, footer, emptyButtons, emptyOptions);
           return;
@@ -271,7 +264,7 @@ export default {
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.send.cta(listBody, footer, listButtons, listOptions);
         await ctx.react("✅");
@@ -352,7 +345,7 @@ export default {
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.send.cta(createBody, footer, createButtons, createOptions);
       await ctx.react("✅");

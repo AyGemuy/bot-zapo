@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -175,14 +174,7 @@ Waktu hitung mundur telah habis, sekarang hanya admin yang dapat mengirim pesan 
     console.error("[Execute Group DB Timer Error]:", err);
   }
 }
-async function sendGrpActionMsg(
-  sock,
-  ctx,
-  chatId,
-  textContent,
-  buttons = [],
-  quotedMsg = null
-) {
+async function sendGrpActionMsg(sock, ctx, chatId, textContent, buttons = [], quotedMsg = null) {
   const botName = app.config?.name || "Wudysoft";
   const footerText = app.config?.footer || "– Wudysoft • Multi-Device";
   const botContext = app.config?.utils?.contextInfo || {};
@@ -263,7 +255,24 @@ async function sendGrpActionMsg(
 }
 export default {
   name: "group",
-  aliases: ["close", "buka", "tutup", "promote", "demote", "lock", "unlock", "setname", "setsubject", "setdesc", "linkgc", "linkgroup", "revoke", "resetlink", "leavegc", "aigroup"],
+  aliases: [
+    "close",
+    "buka",
+    "tutup",
+    "promote",
+    "demote",
+    "lock",
+    "unlock",
+    "setname",
+    "setsubject",
+    "setdesc",
+    "linkgc",
+    "linkgroup",
+    "revoke",
+    "resetlink",
+    "leavegc",
+    "aigroup"
+  ],
   description: "Kelola grup dengan automatic AI Group fallback & Database timer",
   category: "Group",
   example: ".buka 3s | .promote @user | .kick @user | .lock | .setname Nama Baru",
@@ -280,15 +289,9 @@ export default {
       console.error("[GROUP BEFORE TIMER CHECK ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       if (!ctx.isGroup && !["aigroup"].includes(ctx.cmd || ctx.command)) {
@@ -338,7 +341,7 @@ export default {
           `✅ Berhasil me-${cmd} ${mentioned} ${cmd === "promote" ? "menjadi *Admin*" : "menjadi *Member Biasa*"}.`,
           {
             mentions: targets,
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -359,7 +362,7 @@ export default {
         await safeGrpPartsUpd(sock, chatId, targets, "remove");
         if (typeof ctx?.react === "function") await ctx.react("✅");
         return ctx.reply("✅ Peserta berhasil dikeluarkan dari grup.", {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (cmd === "add") {
@@ -379,7 +382,7 @@ export default {
         await safeGrpPartsUpd(sock, chatId, targets, "add");
         if (typeof ctx?.react === "function") await ctx.react("✅");
         return ctx.reply("✅ Permintaan penambahan peserta selesai dikirim.", {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (cmd === "setname" || cmd === "setsubject") {
@@ -443,7 +446,7 @@ export default {
         }
         const code = await safeGroupInviteCode(sock, chatId);
         return ctx.reply(`–  *L I N K  G R U P*\n\nhttps://chat.whatsapp.com/${code}`, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (cmd === "revoke" || cmd === "resetlink") {
@@ -574,7 +577,7 @@ Atau ubah akses pesan langsung melalui tombol di bawah:`;
             id: `${prefix}group cancel`
           });
         }
-        return await sendGrpActionMsg(sock, ctx, chatId, statusText, buttons, quotedMsg);
+        return await sendGrpActionMsg(sock, ctx, chatId, statusText, buttons, msg);
       }
       if (typeof ctx?.react === "function") await ctx.react("⏳");
       const durationMs = parseDuration(rawDuration);
@@ -612,7 +615,7 @@ Jadwal buka grup otomatis telah disimpan ke sistem database.`;
               id: `${prefix}group cancel`
             }
           ];
-          return await sendGrpActionMsg(sock, ctx, chatId, delayNotice, buttons, quotedMsg);
+          return await sendGrpActionMsg(sock, ctx, chatId, delayNotice, buttons, msg);
         }
         await safeGrpSetUpd(sock, chatId, "not_announcement");
         groupDb.announce = false;
@@ -633,7 +636,7 @@ Semua anggota sekarang dapat mengirim pesan kembali ke grup ini.`;
           }
         ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return await sendGrpActionMsg(sock, ctx, chatId, openNowText, buttons, quotedMsg);
+        return await sendGrpActionMsg(sock, ctx, chatId, openNowText, buttons, msg);
       } else if (action === "close") {
         if (durationMs > 0) {
           const targetTimestamp = Date.now() + durationMs;
@@ -668,7 +671,7 @@ Jadwal tutup grup otomatis telah disimpan ke sistem database.`;
               id: `${prefix}group cancel`
             }
           ];
-          return await sendGrpActionMsg(sock, ctx, chatId, delayNotice, buttons, quotedMsg);
+          return await sendGrpActionMsg(sock, ctx, chatId, delayNotice, buttons, msg);
         }
         await safeGrpSetUpd(sock, chatId, "announcement");
         groupDb.announce = true;
@@ -689,7 +692,7 @@ Sekarang hanya admin yang dapat mengirim pesan ke grup ini.`;
           }
         ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return await sendGrpActionMsg(sock, ctx, chatId, closeNowText, buttons, quotedMsg);
+        return await sendGrpActionMsg(sock, ctx, chatId, closeNowText, buttons, msg);
       }
     } catch (error) {
       console.error("[GROUP MANAGEMENT Error]:", error);

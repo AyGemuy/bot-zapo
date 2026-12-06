@@ -3,7 +3,6 @@ import fs from "fs";
 import path from "path";
 import chalk from "chalk";
 import { decodeJid } from "../../src/client/serialize.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
@@ -83,13 +82,12 @@ export default {
   category: "Owner",
   owner: true,
   example: ".fixsession (langsung di grup) | .fixsession all",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Group Session Doctor`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const argsText = (ctx.args?.join(" ") || "").trim();
       async function recoverGroupDeep(jid) {
         try {
@@ -270,7 +268,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
             button_title: "Pilih Grup"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -278,7 +276,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
         await ctx.reply(
           `${bodyText}\n\nKetik:\n• \`${prefix}fixsession all\` (Semua Grup)\n• \`${prefix}fixsession <JID_GRUP>\` (Spesifik)`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

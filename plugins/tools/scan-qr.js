@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/scanqr/v2`;
 
 function parseFlags(input = "") {
@@ -38,11 +37,10 @@ export default {
   limit: true,
   example:
     "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Barcode & QR Reader`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const rawText = (ctx.query || ctx.text || "").trim();
@@ -83,7 +81,7 @@ Pindai dan ekstrak data dari gambar QR Code atau Barcode.
 
 _Mendukung berbagai format barcode seperti QR Code, Data Matrix, Aztec, UPC, EAN, dan Code128._`;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react?.("⏳");
@@ -149,7 +147,7 @@ Pemindaian barcode/QR code berhasil diselesaikan.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -160,7 +158,7 @@ Pemindaian barcode/QR code berhasil diselesaikan.
             text: `${bodyText}\n\n_${botFooter}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

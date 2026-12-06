@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { upload } from "../../src/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
@@ -10,11 +9,10 @@ export default {
     "Konversi berkas apa saja secara otomatis via Zamzar Cloud API (Mendukung Reply Media & URL Langsung)",
   category: "Tools",
   example: "zamzar pdf / balas berkas / zamzar pdf https://site.com/file.docx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const chatId = ctx.chat || ctx.id;
     const rawText = ctx?.text || ctx?.body || (ctx?.args || []).join(" ");
     const isFromButton = rawText.includes("|");
@@ -182,7 +180,7 @@ export default {
               button_title: "Pilih Format"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, footer, buttons, options);
@@ -234,7 +232,7 @@ export default {
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (["mp3", "wav", "m4a", "ogg", "aac", "flac"].includes(targetExt)) {
@@ -246,7 +244,7 @@ export default {
             fileName: outputFileName
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (["mp4", "3gp", "avi", "mkv", "mov", "webm"].includes(targetExt)) {
@@ -258,7 +256,7 @@ export default {
             mimetype: `video/${targetExt}`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -271,7 +269,7 @@ export default {
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

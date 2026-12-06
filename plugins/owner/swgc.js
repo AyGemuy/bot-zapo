@@ -89,7 +89,7 @@ export default {
   description: "Upload status grup WhatsApp (CTA Select / All / Ini)",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";

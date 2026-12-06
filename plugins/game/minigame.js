@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import { getMiniGames } from "../../src/game/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -49,7 +48,7 @@ export default {
   category: "Game",
   limit: false,
   example: "minigame atau minigame 1 atau minigame -i 5 atau minigame -r atau minigame -s flappy",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -68,7 +67,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Mini Game Hub`;
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
       const targetJid = ctx.id || msg.key?.remoteJid;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const rawList = typeof getMiniGames === "function" ? getMiniGames() : [];
       if (!rawList.length) {
@@ -101,7 +99,7 @@ export default {
           return await ctx.send.html({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
             html: gameItem.html,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           return ctx.reply(
@@ -230,7 +228,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -247,7 +245,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
             caption: fallback
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

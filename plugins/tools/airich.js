@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "airich",
   aliases: ["richmsg", "aiui", "codeblock", "tablemsg", "latex"],
@@ -7,15 +6,9 @@ export default {
     "Membuat pesan interaktif AI Rich (Code, Table, LaTeX, Cards, Progress, Imagine) via zapo-js",
   category: "Tools",
   example: ".airich code js console.log('hello')\n.airich table\n.airich task\n.airich latex",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
       const botContext = app.config?.utils?.contextInfo || {};
@@ -49,7 +42,7 @@ export default {
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -83,7 +76,7 @@ export default {
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -178,7 +171,7 @@ _${botFooter}_`;
           contextInfo: botContext
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/paste/v1`;
 
 function parseCli(rawInput = "") {
@@ -72,11 +71,10 @@ export default {
   category: "Tools",
   limit: true,
   example: ".pastecode --list -p 2 | .pastecode --search query | .pastecode -t 'Judul' -b 'kode'",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let quotedText = (ctx.quoted?.text || ctx.quoted?.caption || ctx.quoted?.body || "").trim();
       if (!quotedText && (ctx.isMedia || ctx.quoted?.isMedia)) {
@@ -161,7 +159,7 @@ export default {
         ];
         await ctx.react("✅");
         return await ctx.send.cta(bodyText, `${botName} • Pastebin Reader`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (cli.action === "delete") {
@@ -204,7 +202,7 @@ export default {
         ];
         await ctx.react("✅");
         return await ctx.send.cta(bodyText, `${botName} • Delete Paste`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (cli.action === "clear") {
@@ -313,7 +311,7 @@ export default {
         }
         await ctx.react("✅");
         return await ctx.send.cta(bodyText, `${botName} • Snippet Manager`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let content = cli.body || quotedText || cli.freeArgs.join(" ").trim();
@@ -349,7 +347,7 @@ export default {
           }
         ];
         return await ctx.send.cta(helpText, `${botName} • Pastebin Helper`, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -419,7 +417,7 @@ export default {
       ];
       await ctx.react("✅");
       return await ctx.send.cta(bodyText, `${botName} • Paste Created`, buttons, {
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (error) {
       await ctx.react("❌");

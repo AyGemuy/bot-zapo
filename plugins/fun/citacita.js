@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sound/windah`,
@@ -15,10 +14,9 @@ export default {
   category: "Fun",
   limit: true,
   example: "citacita",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const targetJid = ctx.chat || ctx.id;
       const res = await axios.get(CONFIG.API_URL, {
         responseType: "arraybuffer",
@@ -38,7 +36,7 @@ export default {
           }
         } catch {}
       }
-      await sendPTT(sock, targetJid, audioSource, quotedMsg);
+      await sendPTT(sock, targetJid, audioSource, msg);
       await ctx.react("✅");
     } catch (error) {
       console.error("[Cita-Cita Sound Error]:", error?.message || error);

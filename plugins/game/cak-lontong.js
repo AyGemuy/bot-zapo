@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
@@ -519,7 +518,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
       console.error("[CAK LONTONG BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -528,7 +527,6 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -571,7 +569,7 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -581,7 +579,7 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -604,7 +602,7 @@ Berikut adalah petunjuk huruf untuk teka-teki saat ini.
 └  ◦  *Clue* : [ ${clueText} ] (${session.jawaban.length} Karakter)
 
 _Balas (reply) langsung pesan ini dengan jawaban logikamu!_`;
-        return await sendNeoxrCaklontong(sock, ctx, chatId, session, clueMsg, quotedMsg, prefix);
+        return await sendNeoxrCaklontong(sock, ctx, chatId, session, clueMsg, msg, prefix);
       }
       if (app.db.caklontong[chatId]) {
         const session = app.db.caklontong[chatId];
@@ -618,7 +616,7 @@ Masih ada kuis Cak Lontong yang belum terpecahkan.
 └  ◦  *Clue* : [ ${clueText} ] (${session.jawaban.length} Karakter)
 
 _Balas pesan kuis sebelumnya langsung untuk menebak._`;
-        return await sendNeoxrCaklontong(sock, ctx, chatId, session, activeMsg, quotedMsg, prefix);
+        return await sendNeoxrCaklontong(sock, ctx, chatId, session, activeMsg, msg, prefix);
       }
       await ctx.react("⏳");
       const { data } = await axios.get(API_URL, {
@@ -711,7 +709,7 @@ _Balas (reply) pesan ini langsung dengan jawaban logikamu!_`;
         chatId,
         app.db.caklontong[chatId],
         questionMsg,
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl

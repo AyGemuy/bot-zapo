@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -57,7 +56,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "soundinstants bruh atau soundinstants --trending atau soundinstants --id <sound_id>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -80,7 +79,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       let actionType = "trending";
       if (flags.popular) actionType = "popular";
@@ -138,7 +136,7 @@ export default {
             text: detailCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await sock.sendMessage(
@@ -152,7 +150,7 @@ export default {
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -315,7 +313,7 @@ export default {
             botJid: "0@bot"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);

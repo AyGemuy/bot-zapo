@@ -1,12 +1,11 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "sfiledl",
   aliases: ["sfile", "sfilemobi", "sfiled"],
   description: "Download file dari Sfile.co / Sfile.mobi dengan detail & CTA",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -30,7 +29,6 @@ Silakan masukkan tautan berkas Sfile yang valid.
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Gagal mendapatkan tautan unduhan atau berkas tidak ditemukan.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const trendingRows = (data.trending || []).slice(0, 10).map((item, i) => ({
         title: `[#${i + 1}] ${item.name.slice(0, 24)}`,
         id: `${prefix}sfile ${item.link}`,
@@ -84,11 +82,11 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
         await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Sfile Downloader • ${data.name} ✦`,
           subtitle: data.size || "-",
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const docCaption = `–  *S F I L E*
@@ -106,7 +104,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
           caption: docCaption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

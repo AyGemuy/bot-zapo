@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/info/primbon`;
 const CONFIG = {
   TIMEOUT: 25e3,
@@ -123,10 +122,9 @@ export default {
   limit: false,
   example:
     "• Arti Nama: primbon artinama Budi\n• Weton: primbon weton 17-08-1945\n• Zodiak: primbon zodiak leo",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (
@@ -201,7 +199,7 @@ Silakan pilih opsi instan di bawah atau ketik perintah di atas:`;
           menuText,
           `${botName} • Kitab Primbon Jawa`,
           buttons,
-          quotedMsg
+          msg
         );
       }
       await ctx.react("🔮");

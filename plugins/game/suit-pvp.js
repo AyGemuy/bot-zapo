@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const SUIT_CHOICES = {
   batu: {
@@ -603,7 +602,7 @@ export default {
       console.error("[SUIT BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -611,7 +610,6 @@ export default {
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const args = ctx?.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
@@ -734,7 +732,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
               id: `${prefix}suit tolak`
             }
           ],
-          quotedMsg,
+          msg,
           [game.player1.jid, game.player2.jid],
           buffer,
           url
@@ -874,7 +872,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
               id: `${prefix}suit tolak`
             }
           ],
-          quotedMsg,
+          msg,
           [senderJid],
           buffer,
           url
@@ -945,7 +943,7 @@ _Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
         challengeText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         mentions,
         buffer,
         url

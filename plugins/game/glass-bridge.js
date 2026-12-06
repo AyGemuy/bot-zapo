@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const TOTAL_STEPS = 8;
 function renderHtmlToImage(html) {
@@ -428,10 +427,7 @@ ${noticeText}
 └  ◦  *Timeout Giliran* : 60 Detik
 
 _Ketuk tombol di bawah atau balas chat dengan *kiri* atau *kanan* untuk melompat!_`;
-  const canvasHtml = buildGlassBridge(
-    game,
-    `STEP #${Math.min(game.currentStep + 1, TOTAL_STEPS)}`
-  );
+  const canvasHtml = buildGlassBridge(game, `STEP #${Math.min(game.currentStep + 1, TOTAL_STEPS)}`);
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = activePlayer.jid !== "BOT" ? [activePlayer.jid] : [];
   return await sendNeoxrGlassBridge(
@@ -560,20 +556,19 @@ export default {
       if (!game || game.status !== "PLAYING") return;
       const activePlayer = game.players[game.activePlayerIndex];
       if (!activePlayer || activePlayer.jid !== senderJid) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["kiri", "left", "l", "1"].includes(cleanText)) {
-        await handleStepJump(sock, ctx, chatId, "LEFT", senderJid, quotedMsg);
+        await handleStepJump(sock, ctx, chatId, "LEFT", senderJid, msg);
         return true;
       }
       if (["kanan", "right", "r", "2"].includes(cleanText)) {
-        await handleStepJump(sock, ctx, chatId, "RIGHT", senderJid, quotedMsg);
+        await handleStepJump(sock, ctx, chatId, "RIGHT", senderJid, msg);
         return true;
       }
     } catch (err) {
       console.error("[GLASS BRIDGE BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
@@ -581,7 +576,6 @@ export default {
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
       if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
@@ -599,7 +593,7 @@ export default {
             text: `Hi ${senderName}!\nPermainan Squid Game: Glass Bridge telah dihentikan oleh VIP.\n\n–  *S U R R E N D E R*\n\n_Ketik \`${prefix}glassbridge\` untuk membuka sesi baru._`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -638,7 +632,7 @@ export default {
             mentions: [senderJid]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -659,7 +653,7 @@ export default {
           chatId,
           game,
           `Permainan dimulai! Peserta #1 @${game.players[0].jid.split("@")[0]} melangkah ke deret kaca pertama.`,
-          quotedMsg
+          msg
         );
       }
       if (app.db.glassbridge[chatId]) {
@@ -699,7 +693,7 @@ export default {
           chatId,
           app.db.glassbridge[chatId],
           `Mode Solo Squid Game aktif! Kamu adalah pelari pertama. Pilih kaca KIRI atau KANAN!`,
-          quotedMsg
+          msg
         );
       }
       let betAmount = 0;
@@ -786,7 +780,7 @@ _Klik tombol di bawah atau ketik \`${prefix}glassbridge join\` untuk mengambil r
         inviteText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         [senderJid],
         buffer,
         url

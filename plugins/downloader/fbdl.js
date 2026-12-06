@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -78,7 +77,7 @@ export default {
   aliases: ["fb", "fbdl", "facebookdl"],
   description: "Download video atau foto postingan Facebook",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {
@@ -92,7 +91,6 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
     if (!/(facebook\.com|fb\.watch|fb\.com)/i.test(url)) {
       return ctx.reply("❌ Tautan Facebook tidak valid. Pastikan link berasal dari Facebook.");
     }
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
@@ -142,7 +140,7 @@ ${desc}`;
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -172,7 +170,7 @@ ${desc}`;
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -182,7 +180,7 @@ ${desc}`;
           }));
           await sendSmartAlbum(sock, targetChat, medias, {
             caption: caption,
-            quoted: quotedMsg,
+            quoted: msg,
             albumDelay: 1500
           });
         }

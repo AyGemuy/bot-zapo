@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
 export default {
@@ -10,11 +9,10 @@ export default {
   category: "Info",
   example:
     "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.text || "").toLowerCase().trim();
       let type = "auto";
       if (
@@ -204,7 +202,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
         title: titleHeader,
         subtitle: subtitleHeader,
         media: mediaUrl,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

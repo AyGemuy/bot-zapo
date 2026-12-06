@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DEFAULT_MODEL: "NANO_BANANA",
   TIMEOUT: 9e4,
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: aienhancer futuristic cyberpunk city --ar 16:9\n• Image-to-Image: Reply gambar dengan caption: aienhancer anime style",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -60,7 +59,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!rawText && !isMedia) {
         const guideText = `–  *A I  E N H A N C E R*
@@ -77,7 +75,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
    ├ \`--model <nama_model>\` (Default: \`${CONFIG.DEFAULT_MODEL}\`)
    └ \`--ar <1:1 | 16:9 | 9:16 | 4:3 | 3:4>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -149,7 +147,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

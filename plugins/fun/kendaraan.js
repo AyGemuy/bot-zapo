@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const activeRaids = new Map();
 const VEHICLE_CATALOG = [
   {
@@ -105,7 +104,18 @@ function getUserExp(jid) {
 }
 export default {
   name: "kendaraan",
-  aliases: ["garasi", "belimotor", "belimobil", "bikinsim", "isibensin", "knalpotbrong", "balap", "dragrace", "razia", "pakaikendaraan"],
+  aliases: [
+    "garasi",
+    "belimotor",
+    "belimobil",
+    "bikinsim",
+    "isibensin",
+    "knalpotbrong",
+    "balap",
+    "dragrace",
+    "razia",
+    "pakaikendaraan"
+  ],
   description:
     "Simulasi Otomotif & Satlantas: Koleksi kendaraan, pasang knalpot mberr, ujian SIM, dan razia polisi! (Full DB & Interactive CTA)",
   category: "Fun",
@@ -165,7 +175,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       console.error("[Kendaraan Before Error]:", err.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -176,12 +186,6 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       const myGarage = app.db.garages[senderJid];
       const mySim = app.db.licenses[senderJid];
@@ -205,7 +209,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -217,7 +221,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/kbbi/v4`;
@@ -188,12 +187,11 @@ export default {
   category: "Info",
   limit: true,
   example: "kbbi ubi\nkbbi merdeka --audio\nkbbi ada ubi ada talas --card",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -216,7 +214,7 @@ Cari arti kata resmi, peribahasa, kelas kata, hingga audio pelafalan lisan.
 
 ${footer}`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("📖");
@@ -238,7 +236,7 @@ ${footer}`;
             `└  ◦  *Status* : Leksikon tidak ditemukan di KBBI.\n\n` +
             `${footer}`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -311,7 +309,7 @@ ${footer}`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(output, "", buttons, {
           media: canvasUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (canvasBuffer) {
         await sock.sendMessage(
@@ -321,7 +319,7 @@ ${footer}`;
             caption: output
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -331,14 +329,14 @@ ${footer}`;
             text: output
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const audioUrl = targetItem.audio?.url_alternatif_tts;
       if ((flags.is_audio || flags.vn) && audioUrl) {
         try {
-          await sendPTT(sock, targetJid, audioUrl, quotedMsg);
+          await sendPTT(sock, targetJid, audioUrl, msg);
         } catch (audioErr) {
           console.error("[KBBI Audio Error]:", audioErr.message);
         }

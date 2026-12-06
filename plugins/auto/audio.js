@@ -5,7 +5,7 @@ export default {
   name: "antiaudio",
   description: "Mendeteksi dan menghapus audio/voice note yang dikirim di dalam grup",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

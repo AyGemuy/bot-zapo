@@ -1,6 +1,5 @@
 // Teks → stiker. ttp = statis, attp = animasi warna berganti (ffmpeg, tanpa API).
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { ttp, attp, parseColor } from "../../src/media/textsticker.js";
 
 function parse(raw = "") {
@@ -19,7 +18,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "ttp halo dunia --warna merah  |  attp halo dunia",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const p = ctx.prefix || ".";
     const cmd = (ctx.command || "").toLowerCase();
     const animated = cmd === "attp";
@@ -39,8 +38,10 @@ export default {
         packname: pack || app.config?.name || "Wudysoft Bot",
         author: author || app.config?.author?.name || "Text Sticker"
       };
-      const sticker = animated ? await attp(text, { meta }) : await ttp(text, { color: color || "#ffffff", meta });
-      await sock.sendMessage(ctx.id, { sticker }, { quoted: simpleQuoted(ctx) || msg });
+      const sticker = animated
+        ? await attp(text, { meta })
+        : await ttp(text, { color: color || "#ffffff", meta });
+      await sock.sendMessage(ctx.id, { sticker }, { quoted: msg });
       await ctx.react("✅");
     } catch (e) {
       console.error("[ttp]", e?.message || e);

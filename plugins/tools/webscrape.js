@@ -1,17 +1,15 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "webscrape",
   aliases: ["scrapeweb", "webscraping"],
   description: "Scrape konten dari URL situs web",
   category: "Tools",
   example: "webscrape https://example.com [--text]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const rawText = (ctx.query || "").trim();
       const args = rawText.split(/\s+/);
@@ -63,7 +61,7 @@ export default {
           text: resultText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

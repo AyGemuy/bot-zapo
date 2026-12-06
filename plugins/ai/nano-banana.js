@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: nanobanana a cute cat in the sky moon\n• Image-to-Image: Reply gambar dengan caption nanobanana transform into anime style\n• Override Payload: nanobanana a futuristic city --aspect_ratio 16:9 --style cyberpunk",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -31,7 +30,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *N A N O  B A N A N A  A I*
 
@@ -46,7 +44,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
 └  ◦  *Custom Payload Override* :
    └ \`${prefix}nanobanana futuristic city --aspect_ratio 16:9 --style cyberpunk\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -124,7 +122,7 @@ Proses olah visual berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "remini",
   aliases: ["reminiai", "unblur"],
@@ -9,11 +8,10 @@ export default {
   category: "Maker",
   limit: true,
   example: "reply gambar dengan .remini",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *R E M I N I  A I*
 
@@ -63,7 +61,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan kualitasnya.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

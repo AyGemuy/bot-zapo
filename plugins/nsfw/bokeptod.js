@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/nsfw/bokeptod`,
   TIMEOUT: 4e4,
@@ -83,11 +82,10 @@ export default {
     "bokeptod --tag bocil --page 2\n" +
     "bokeptod --home\n" +
     "bokeptod --detail <link_video>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -183,7 +181,7 @@ export default {
           });
           await ctx.send.cta(detailCaption, `${botName} • Bokeptod`, buttons, {
             image: thumbUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -195,7 +193,7 @@ export default {
               caption: detailCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -277,7 +275,7 @@ export default {
           }
           await ctx.send.cta(bodyText, `${botName} • Bokeptod`, buttons, {
             image: bannerImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let listMsg = `${bodyText}\n\n`;
@@ -362,7 +360,7 @@ export default {
           }
           await ctx.send.cta(bodyText, `${botName} • Bokeptod`, buttons, {
             image: bannerImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let listMsg = `${bodyText}\n\n`;
@@ -447,7 +445,7 @@ export default {
         }
         await ctx.send.cta(bodyText, `${botName} • Bokeptod`, buttons, {
           image: bannerImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         let listMsg = `${bodyText}\n\n`;

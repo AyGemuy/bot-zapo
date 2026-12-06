@@ -1,6 +1,5 @@
 import { CFC } from "../../src/core/cfc.js";
 import { getMessagePayload } from "../../src/client/serialize.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function normalizeJid(input = "") {
   const clean = input.trim();
@@ -24,7 +23,7 @@ export default {
   description: "Tes kirim custom group history (CFC-CCH) ke member grup",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -137,14 +136,13 @@ export default {
         `│  ◦  *Timestamp* : \`${baseTs}\`\n` +
         `└  ◦  *Isi Bundle* : Text + Quoted + Reaction${hasImage ? " + Image" : ""}`;
 
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       await sock.sendMessage(
         ctx.id,
         {
           text: resText,
           mentions: [targetJid]
         },
-        { quoted: quotedMsg }
+        { quoted: msg }
       );
     } catch (error) {
       console.error("[CFCTES Error]:", error);

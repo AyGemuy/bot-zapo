@@ -7,7 +7,6 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import db from "../../src/db/index.js";
 import { writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/dadu");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -223,12 +222,11 @@ export default {
   description: "Bermain dadu 3D dengan hasil stiker bergerak / video (Tampilan Neoxr)",
   category: "Game",
   example: ".dice | .dice 1000 | .dice solo 2000 | .dice --settheme <nama>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const chatId = ctx.id;
     const sender = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid;
     const senderName = ctx.pushName || "Player";
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const rawText = (ctx.query || "").trim();
     initDB(sender, senderName);
     if (rawText.startsWith("--settheme") || rawText.startsWith("--tema")) {
@@ -299,7 +297,7 @@ export default {
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -309,7 +307,7 @@ export default {
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -349,7 +347,7 @@ export default {
         text: resultText,
         buttons: replayButtons,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     const activeLobby = app.db.dice[chatId];
@@ -400,7 +398,7 @@ export default {
         text: joinText,
         buttons: buttons,
         mentions: activeLobby.players.map(p => p.id),
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     if (rawText.toLowerCase() === "roll" || rawText.toLowerCase() === "mulai") {
@@ -445,7 +443,7 @@ export default {
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -455,7 +453,7 @@ export default {
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -482,7 +480,7 @@ export default {
         text: boardText,
         buttons: endButtons,
         mentions: players.map(p => p.id),
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     if (["batal", "stop", "cancel"].includes(rawText.toLowerCase())) {
@@ -539,7 +537,7 @@ export default {
       text: lobbyText,
       buttons: lobbyButtons,
       mentions: [sender],
-      quoted: quotedMsg
+      quoted: msg
     });
   }
 };

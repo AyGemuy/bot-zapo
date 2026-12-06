@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 12e4,
   USER_AGENT:
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• T2I: pixnova a cute cat wearing sunglasses\n• I2I: Reply foto dengan caption pixnova remove hat\n• Auto I2I: Reply foto dengan caption pixnova - --tool photo2anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *P I X N O V A  A I*
 
@@ -80,7 +78,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
 └  ◦  *Daftar Tool* :
    \`text2image\`, \`image2image\`, \`image-editor\`, \`photo2anime\`, \`cloth-change\`, \`change-hair\`, \`ai-body\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -162,7 +160,7 @@ Proses olah visual berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const MAX_HP = 4;
 const ITEMS_POOL = [
@@ -558,25 +557,24 @@ export default {
       const currentTurnJid =
         game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
       if (senderJid !== currentTurnJid) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["tembak", "shoot", "lawan", "dealer"].includes(cleanText)) {
-        await handleShootAction(sock, ctx, chatId, "OPPONENT", senderJid, quotedMsg);
+        await handleShootAction(sock, ctx, chatId, "OPPONENT", senderJid, msg);
         return true;
       }
       if (["diri", "self", "tembakdiri"].includes(cleanText)) {
-        await handleShootAction(sock, ctx, chatId, "SELF", senderJid, quotedMsg);
+        await handleShootAction(sock, ctx, chatId, "SELF", senderJid, msg);
         return true;
       }
       if (cleanText.startsWith("item") || cleanText.startsWith("pakai")) {
         const itemArg = cleanText.replace("item", "").replace("pakai", "").trim();
-        await handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quotedMsg);
+        await handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, msg);
         return true;
       }
     } catch (err) {
       console.error("[BUCKSHOT BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
@@ -584,7 +582,6 @@ export default {
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
       if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
@@ -612,7 +609,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
             text: surrenderText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -666,7 +663,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
           chatId,
           game,
           `Bunker dibuka! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
-          quotedMsg
+          msg
         );
       }
       if (app.db.buckshot[chatId]) {
@@ -707,7 +704,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
           chatId,
           app.db.buckshot[chatId],
           `Masuk ke ruang bunker bawah tanah! Hadapi The Dealer dan tentukan tembakanmu.`,
-          quotedMsg
+          msg
         );
       }
       const mentioned = ctx?.mentionedJid || [];
@@ -799,7 +796,7 @@ _Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
         inviteText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         mentions,
         buffer,
         url

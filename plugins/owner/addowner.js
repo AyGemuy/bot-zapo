@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { makeJid, ensureUser } from "../../src/core/tools.js";
 import db from "../../src/db/index.js";
 export default {
@@ -8,9 +7,8 @@ export default {
   description: "Menambahkan nomor ke daftar owner",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const raw = ctx.args[0]?.replace(/\D/g, "") || "";
       const jid = raw ? makeJid(raw) : ctx.quoted?.sender;
@@ -48,7 +46,7 @@ Nomor tersebut telah berhasil diberikan hak akses penuh sebagai owner bot.`;
           mentions: [jid]
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/volmax`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -229,7 +228,7 @@ export default {
       console.error("[VOLMAX BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -244,7 +243,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -284,7 +282,7 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
    ├ \`--media <image_url>\` (Sertakan URL gambar eksplisit)
    └ \`--reset\` (Hapus riwayat obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -336,7 +334,7 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, `_Model: ${botModel}_`, buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
         sentMsg = await sock.sendMessage(
@@ -348,7 +346,7 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -358,7 +356,7 @@ Asisten cerdas performa tinggi dengan arsitektur Azure OpenAI GPT-4o-mini.
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

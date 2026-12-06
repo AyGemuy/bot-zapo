@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/thebetter`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -233,7 +232,7 @@ export default {
       console.error("[THEBETTER BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -252,7 +251,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -388,7 +386,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -438,7 +436,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
    ├ \`--theme <theme_id>\` (Gunakan tema face-swap)
    └ \`--reset\` (Hapus riwayat sesi)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🎨");
@@ -489,7 +487,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
       if (typeof ctx.send.cta === "function" && finalUrl) {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: finalUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -499,7 +497,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

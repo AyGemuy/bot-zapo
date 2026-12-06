@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/kaze/v1`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -241,7 +240,7 @@ export default {
       console.error("[KAZE BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -254,7 +253,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
         if (app.db.kaze[chatId]) {
           delete app.db.kaze[chatId];
@@ -287,7 +285,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
    ├ \`--token <jwt_token>\`
    └ \`--media <url>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -354,7 +352,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
                 caption: caption.trim()
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           } else {
@@ -367,7 +365,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
                 caption: caption.trim()
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -382,7 +380,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
         ];
         if (typeof ctx.send.cta === "function") {
           sentMsg = await ctx.send.cta(bodyText, "", buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           sentMsg = await sock.sendMessage(
@@ -391,7 +389,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

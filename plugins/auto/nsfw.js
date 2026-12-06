@@ -72,7 +72,7 @@ export default {
   name: "antinsfw",
   description: "Mendeteksi dan menghapus stiker, gambar, dan video NSFW yang dikirim di dalam grup",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

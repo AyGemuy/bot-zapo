@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_URL_STATIC = `${app.config?.api?.wudysoft}/api/maker/brat/v1`;
 const BASE_URL_VIDEO = `${app.config?.api?.wudysoft}/api/maker/brat/video`;
 
@@ -48,10 +47,9 @@ export default {
   category: "Maker",
   limit: true,
   example: "brat text kamu atau brat text kamu --video atau brat text --host 2",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
       let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!rawQuery && ctx.quoted?.text) {
@@ -116,7 +114,7 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
             sticker: stickerBuffer
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -147,7 +145,7 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
             sticker: stickerBuffer
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

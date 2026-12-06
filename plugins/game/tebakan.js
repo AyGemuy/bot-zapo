@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const GAME_TYPES = {
@@ -40,14 +39,7 @@ function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
-function buildTebakShowcase(
-  gameName,
-  rawImage,
-  clue,
-  question,
-  status = "QUESTION",
-  answer = ""
-) {
+function buildTebakShowcase(gameName, rawImage, clue, question, status = "QUESTION", answer = "") {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -517,11 +509,10 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       console.error("[TEBAK BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = `${app.config?.footer || botName}`;
@@ -551,7 +542,7 @@ Berikut petunjuk untuk ${session.gameName}.
 _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
           return await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${session.gameName} • Hint ✦`,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (
@@ -594,7 +585,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -604,7 +595,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -635,7 +626,7 @@ _Gunakan tombol di bawah jika kamu memerlukan petunjuk atau ingin menyerah._`;
         ];
         return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${session.gameName} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let selectedKey = null;
@@ -701,7 +692,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
         return await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ ${botName} • Mini Games ✦`,
           subtitle: "Pilihan Kategori Kuis Visual",
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -793,7 +784,7 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
         chatId,
         bodyText,
         buttons,
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl
@@ -862,7 +853,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
               ptt: true
             },
             {
-              quoted: sentMsg || quotedMsg
+              quoted: sentMsg || msg
             }
           );
         }

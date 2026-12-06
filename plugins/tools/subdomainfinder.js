@@ -1,17 +1,15 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "subdomainfinder",
   aliases: ["subdomain", "findsubdomain"],
   description: "Cari subdomain via crt.sh",
   category: "Tools",
   example: "subdomainfinder example.com",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const domainInput = (ctx.query || ctx.args?.[0] || "").trim().toLowerCase();
       if (!domainInput) {
@@ -70,7 +68,7 @@ export default {
           text: resultText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chattide`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const MAX_HISTORY = 10;
@@ -218,7 +217,7 @@ export default {
       console.error("[CHATTIDE BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -233,7 +232,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
         if (app.db.chattide[chatId]) {
           delete app.db.chattide[chatId];
@@ -264,7 +262,7 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
    ├ \`--model <nama_model>\` (Opsional ubah model)
    └ \`--image <url>\` (Sertakan tautan gambar)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -312,7 +310,7 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
       ];
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(answerText, "", buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -321,7 +319,7 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
             text: answerText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

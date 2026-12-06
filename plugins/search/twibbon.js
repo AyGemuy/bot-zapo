@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "twibbon-search",
   aliases: ["frame", "caritwibbon"],
@@ -9,7 +8,7 @@ export default {
   category: "Search",
   limit: true,
   example: "twibbon <keyword>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
@@ -51,7 +50,6 @@ export default {
       if (!frameImage) {
         throw new Error("URL gambar frame tidak ditemukan pada respon.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bodyText =
         `🖼️ *${title}*\n\n` +
         `👤 *Creator:* ${creatorName}\n` +
@@ -84,7 +82,7 @@ export default {
       await ctx.send.cta(bodyText, footerText, buttons, {
         title: `Twibbon: ${title}`,
         media: frameImage,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

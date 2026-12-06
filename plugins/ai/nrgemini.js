@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -227,7 +226,7 @@ export default {
       console.error("[NR-GEMINI BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -244,7 +243,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • NaturalReaders Gemini`;
       if (
@@ -293,7 +291,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
    ├ \`--context <teks>\` (Konteks acuan / instruksi sistem)
    └ \`--reset\` (Hapus sesi aktif di chat)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -327,7 +325,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
       let sentMsg;
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -336,7 +334,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

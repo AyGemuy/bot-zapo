@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -230,7 +229,7 @@ export default {
       console.error("[STORYCHAT BEFORE ERROR]:", e?.message || e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -243,7 +242,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
       const botFooter = `${app.config?.name || "StoryChat"} • Immersive AI`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
@@ -300,7 +298,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topBanner,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let fallbackText = `${bodyText}\n\n`;
@@ -311,7 +309,7 @@ export default {
           });
           fallbackText += `Ketik: \`${prefix}storychat --id <ID> <pesan>\``;
           await ctx.reply(fallbackText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -363,7 +361,7 @@ export default {
         const bodyText = `Ditemukan *${charactersList.length}* karakter untuk pencarian \`${querySearch}\`.\nSilakan pilih salah satu dari menu di bawah:`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           let fallback = `${bodyText}\n\n`;
@@ -374,7 +372,7 @@ export default {
           });
           fallback += `\nKetik: \`${prefix}storychat --id <ID> <pesan>\``;
           await ctx.reply(fallback, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -406,7 +404,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
    ├ \`--id <character_id>\` (Pilih ID karakter)
    └ \`--reset\` (Hapus memori cerita)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("📖");
@@ -455,7 +453,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
       let sentMsg;
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -464,7 +462,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

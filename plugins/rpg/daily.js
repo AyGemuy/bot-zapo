@@ -278,7 +278,7 @@ export default {
   description: "Klaim hadiah harian (Uang, EXP, Potion, Umpan & Crate) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

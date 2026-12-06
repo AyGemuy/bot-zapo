@@ -165,7 +165,7 @@ export default {
   limit: true,
   example:
     'nhentai -q "big breasts" -p 1 | nhentai -i 608785 | nhentai --random | nhentai --popular | nhentai -t 683',
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {

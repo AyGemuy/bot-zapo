@@ -455,7 +455,7 @@ export default {
       console.error("[USE BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

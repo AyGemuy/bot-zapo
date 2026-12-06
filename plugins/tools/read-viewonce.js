@@ -6,7 +6,7 @@ export default {
     "Buka pesan sekali lihat (View Once) apa adanya langsung dikirim tanpa tanda diteruskan.",
   category: "Tools",
   example: "Reply pesan view once dengan .rvo",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.quoted) {
         return ctx.reply("❌ Harap reply pesan sekali lihat (View Once) yang ingin dibuka!");

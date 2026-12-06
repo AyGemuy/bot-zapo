@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
 import { getMessagePayload } from "../../src/client/serialize.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
@@ -119,7 +118,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".cleansession all | .cleansession main | .cleansession",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const args = ctx.args || [];
@@ -137,12 +136,6 @@ export default {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       if (cancelId) {
         ctx.react?.("🗑️");
         return ctx.reply(
@@ -320,14 +313,14 @@ export default {
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
           mentions: [senderJid],
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       ctx.react?.("✅");

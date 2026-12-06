@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -231,7 +230,7 @@ export default {
       console.error("[BOOKWITCH BEFORE ERROR]:", e?.message || e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -246,7 +245,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "BookWitch";
       const botFooter = `${botName} • BookWitch AI Assistant`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
@@ -279,7 +277,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
    ├ \`--media <url>\` (Sertakan gambar dari URL)
    └ \`--reset\` (Hapus sesi chat aktif)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -339,7 +337,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           image: uploadedMediaUrl || undefined,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -353,7 +351,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/toonap`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -15,7 +14,7 @@ export default {
   category: "AI",
   limit: true,
   example: "• Reply gambar: toonap --style cosplay-cartoon\n• Cek style: toonap --styles",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -31,7 +30,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *T O O N  A P P  A I*
 
@@ -44,7 +42,7 @@ Layanan transformasi foto potret menjadi karakter kartun dan anime 2D/3D.
 └  ◦  *Daftar Style Tersedia* :
    └ \`${prefix}toonap --styles\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const lowerText = text.toLowerCase();
@@ -84,7 +82,7 @@ Layanan transformasi foto potret menjadi karakter kartun dan anime 2D/3D.
             text: styleList.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -153,7 +151,7 @@ Transformasi kartun visual berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

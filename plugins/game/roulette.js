@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -452,18 +451,17 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         .toLowerCase();
       const prefix = ctx?.prefix || ".";
       if (userText.startsWith(prefix)) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["tembak", "tarik", "shoot", "fire", "dor"].includes(userText)) {
-        return await handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg);
+        return await handlePullTrigger(sock, ctx, groupId, senderJid, msg);
       }
       if (["putar", "spin", "kocok"].includes(userText)) {
-        return await handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg);
+        return await handleSpinCylinder(sock, ctx, groupId, senderJid, msg);
       }
     } catch (err) {
       console.error("[ROULETTE BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -475,7 +473,6 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushName || ctx?.pushname || "Koboi";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(senderJid, senderName);
       const userData = app.db.user[senderJid];
       const args = ctx?.args || [];
@@ -555,7 +552,7 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
           startDuelText,
           footerText,
           buttons,
-          quotedMsg,
+          msg,
           [game.player1.jid, game.player2.jid, game.turnJid],
           buffer,
           url
@@ -565,13 +562,13 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
           return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
         }
-        return await handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg);
+        return await handlePullTrigger(sock, ctx, groupId, senderJid, msg);
       }
       if (["spin", "putar"].includes(subCommand)) {
         if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
           return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
         }
-        return await handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg);
+        return await handleSpinCylinder(sock, ctx, groupId, senderJid, msg);
       }
       if (["batal", "cancel", "surrender", "nyerah"].includes(subCommand)) {
         if (!app.db.roulette[groupId]) {
@@ -677,11 +674,7 @@ Tantangan maut Russian Roulette telah dilemparkan!
 
 _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyawa!_`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildRouletteHtml(
-        app.db.roulette[groupId],
-        "WAITING OPPONENT",
-        "16.7%"
-      );
+      const canvasHtml = buildRouletteHtml(app.db.roulette[groupId], "WAITING OPPONENT", "16.7%");
       const { buffer, url } = await renderHtmlToImage(canvasHtml);
       await sendNeoxrRoulette(
         sock,
@@ -690,7 +683,7 @@ _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyaw
         inviteText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         mentions,
         buffer,
         url

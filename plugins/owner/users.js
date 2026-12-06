@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function resolveTargetUser(ctx, msg) {
   let target = null;
@@ -19,22 +18,34 @@ function resolveTargetUser(ctx, msg) {
 }
 export default {
   name: "user",
-  aliases: ["checkwa", "checkstatus", "bio", "setnamebot", "ppbot", "block", "unblock", "blocklist", "username", "setusername", "delusername", "findusername", "suggestusername", "bizprofile", "reportuser", "reportspam", "setpin"],
+  aliases: [
+    "checkwa",
+    "checkstatus",
+    "bio",
+    "setnamebot",
+    "ppbot",
+    "block",
+    "unblock",
+    "blocklist",
+    "username",
+    "setusername",
+    "delusername",
+    "findusername",
+    "suggestusername",
+    "bizprofile",
+    "reportuser",
+    "reportspam",
+    "setpin"
+  ],
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
   category: "Owner",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       async function replyWithContext(text, options = {}) {
         return await sock.sendMessage(
           ctx.id,
@@ -47,7 +58,7 @@ export default {
             ...options
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -129,7 +140,7 @@ export default {
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

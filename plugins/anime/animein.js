@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animein`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -52,11 +51,10 @@ export default {
   limit: true,
   example:
     "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Animein Stream Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -136,7 +134,7 @@ Pilih kualitas pemutaran video di bawah ini:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -151,7 +149,7 @@ Pilih kualitas pemutaran video di bawah ini:`;
               caption: `${bodyText}\n\n🔗 *Link Video:* ${bestServer?.link || servers[0]?.link}`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -239,7 +237,7 @@ Pilih episode di bawah untuk mulai memutar video.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -254,7 +252,7 @@ Pilih episode di bawah untuk mulai memutar video.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -309,14 +307,14 @@ Berikut adalah anime terpopuler yang sedang banyak ditonton di Animein:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -378,14 +376,14 @@ Cuplikan momen anime favorit dari komunitas:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -477,7 +475,7 @@ Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -492,7 +490,7 @@ Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

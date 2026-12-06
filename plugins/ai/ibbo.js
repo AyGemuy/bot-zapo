@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ibbo`;
 const AVAILABLE_MODELS = [
   "nano-banana-lite",
@@ -76,7 +75,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: ibbo futuristic cyberpunk car --model gptimage2 --ar 16:9 --res 2K\n• Image-to-Image: Reply gambar dengan caption ibbo turn into cyberpunk style",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -90,7 +89,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Ibbo AI Studio`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(text);
       if (!cleanPrompt && !isMedia) {
         const guideText = `–  *I B B O  A I  S T U D I O*
@@ -112,7 +110,7 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
    ├ \`--format\` : png / jpeg / webp
    └ \`--variant\` : flare / sunburst`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -212,7 +210,7 @@ Proses render visual berhasil diselesaikan.
           title: "– IBBO AI STUDIO –",
           subtitle: `Model: ${usedModel}`,
           media: resultImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -224,7 +222,7 @@ Proses render visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

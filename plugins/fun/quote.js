@@ -4,7 +4,6 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/quotes-html");
@@ -185,7 +184,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "quotes\nquotes bucin\nquotes --list\nquotes --settheme linear\nquotes --theme island",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB(chatId);
@@ -215,7 +214,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Neoxr Bot";
       const botFooter = app.config?.footer || `${botName} • Daily Quotes`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (flags.reset || ["--reset", "reset", "--clear"].includes(rawText.toLowerCase())) {
         if (app.db.quotesHtml[chatId]) {
           delete app.db.quotesHtml[chatId];
@@ -340,7 +338,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, listButtons, options);
@@ -434,7 +432,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(formattedText, botFooter, buttons, options);
@@ -446,7 +444,7 @@ export default {
             caption: formattedText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -456,7 +454,7 @@ export default {
             text: formattedText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
@@ -407,18 +406,8 @@ function genBjTableHTML(session, gameData) {
 </body>
 </html>`;
 }
-async function tellBjTable(
-  sock,
-  ctx,
-  chatId,
-  session,
-  gameData,
-  extraNote = "",
-  prefix = "."
-) {
-  const { buffer: imgBuffer } = await renderHtmlToImage(
-    genBjTableHTML(session, gameData)
-  );
+async function tellBjTable(sock, ctx, chatId, session, gameData, extraNote = "", prefix = ".") {
+  const { buffer: imgBuffer } = await renderHtmlToImage(genBjTableHTML(session, gameData));
   const isGameOver = gameData.status !== "active" && session.state !== "PLAYING";
   const buttons = [];
   if (!isGameOver) {
@@ -588,7 +577,7 @@ export default {
       console.error("[BLACKJACK BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;

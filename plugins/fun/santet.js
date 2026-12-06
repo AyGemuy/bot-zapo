@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const CURSE_TYPES = {
   tuyul: {
     id: "tuyul",
@@ -110,7 +109,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       console.error("[Santet Before Error]:", err.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -121,12 +120,6 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
@@ -148,7 +141,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -160,7 +153,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

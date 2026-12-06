@@ -127,7 +127,7 @@ export default {
       console.error("[CLAN BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       initClanDB();
       db.ensureUser(ctx.sender, ctx.pushname);

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -69,7 +68,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Kirim atau balas foto soal dengan .jawabsoal",
-  async execute(sock, ctx, msg, extra = {}) {
+  async run({ sock, ctx, msg, ...extra }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -90,7 +89,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "Bot";
       const botFooter = app.config?.footer || `${botName} • AI Homework Solver`;
       const targetChat = ctx.id || ctx.chat;
@@ -106,7 +104,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
 ├  ◦  *Balas Foto*  : Reply foto soal yang ada dengan \`${prefix}jawabsoal\`
 └  ◦  *Pakai Link*  : \`${prefix}jawabsoal https://example.com/soal.jpg\``,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -158,11 +156,11 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
                 height: item.height || 60
               });
             }
-            if (typeof builder.setQuoted === "function" && quotedMsg) {
-              builder.setQuoted(quotedMsg);
+            if (typeof builder.setQuoted === "function" && msg) {
+              builder.setQuoted(msg);
             }
             await builder.send(targetChat, {
-              quoted: quotedMsg
+              quoted: msg
             });
             if (typeof ctx.react === "function") await ctx.react("✨");
             return;
@@ -195,7 +193,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: targetImageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -207,7 +205,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

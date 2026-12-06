@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";
 
@@ -310,11 +309,10 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
       console.error("[AKINATOR BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Mini Games`;
@@ -338,7 +336,7 @@ Permainan Akinator telah dihentikan.`;
               text: surrenderMsg
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -389,7 +387,7 @@ Apakah tebakan Akinator tepat sasaran?`;
                 caption: winMessage
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           } else {
@@ -399,7 +397,7 @@ Apakah tebakan Akinator tepat sasaran?`;
                 text: winMessage
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -426,7 +424,7 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
               });
             }
           }, 180 * 1e3);
-          await sendAkiQ(sock, ctx, chatId, session, quotedMsg, prefix);
+          await sendAkiQ(sock, ctx, chatId, session, msg, prefix);
           await ctx.react("✅");
           return;
         }
@@ -466,7 +464,7 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
         ];
         return await ctx.send.cta(warningBody, botFooter, warningButtons, {
           title: `✦ Akinator Active • #${(session.step || 0) + 1} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -512,7 +510,7 @@ Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
           });
         }
       }, TIMEOUT_SECONDS * 1e3);
-      await sendAkiQ(sock, ctx, chatId, app.db.akinator[chatId], quotedMsg, prefix);
+      await sendAkiQ(sock, ctx, chatId, app.db.akinator[chatId], msg, prefix);
       await ctx.react("🧞‍♂️");
     } catch (error) {
       console.error("[Akinator Execute Error]:", error);

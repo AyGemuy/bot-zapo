@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "chatops",
   aliases: [
@@ -18,18 +17,12 @@ export default {
   category: "Owner",
   owner: true,
   example: ".pinchat | .mutechat 8h | .archive | .markread",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       if (!ctx.isOwner) {
         return ctx.reply(botMsg.owner || "–  *A C C E S S  D E N I E D*");
       }

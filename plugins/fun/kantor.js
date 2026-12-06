@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import { badwordList } from "../../src/media/badword.js";
 const CAREER_LADDER = {
   intern: {
@@ -86,7 +85,18 @@ function getKpiBar(score) {
 }
 export default {
   name: "kantor",
-  aliases: ["kerja", "clockin", "clockout", "lembur", "gajian", "lamar", "promosi", "gosip", "cuti", "profilkerja"],
+  aliases: [
+    "kerja",
+    "clockin",
+    "clockout",
+    "lembur",
+    "gajian",
+    "lamar",
+    "promosi",
+    "gosip",
+    "cuti",
+    "profilkerja"
+  ],
   description:
     "Simulasi Kehidupan Korporat: Meniti karir, jam kerja kantor, kejar KPI, dan hindari surat peringatan SP! (Full DB & Interactive CTA)",
   category: "Fun",
@@ -124,7 +134,7 @@ export default {
       console.error("[Kantor Before Error]:", err.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -135,12 +145,6 @@ export default {
       const userName = ctx.pushname || senderNum;
       const command = (ctx.command || "").toLowerCase();
       const mentioned = ctx.mentionedJid || [];
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       initDB(senderJid);
       async function sendInteractive(body, footer, buttons, extra = {}) {
         const baseContextInfo = {
@@ -162,7 +166,7 @@ export default {
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
@@ -174,7 +178,7 @@ export default {
               mentions: extra.mentions || []
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

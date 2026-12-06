@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/emoji`,
@@ -101,12 +100,11 @@ export default {
   limit: true,
   example:
     "emoji 😭\nReply pesan dengan .emoji\nReply pesan dengan .emoji --vendor apple\nemoji 🐱 🚀 (Kitchen)\nemoji 😭 --all",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const authorName = app.config?.author?.name || "Emoji Downloader";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -191,7 +189,7 @@ export default {
               sticker: sticker
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -226,7 +224,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -273,7 +271,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -343,7 +341,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -374,7 +372,7 @@ export default {
             sticker: sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -415,7 +413,7 @@ export default {
           name: `${emojiData.title} (${emojiData.code})`,
           publisher: authorName,
           description: `All Vendors Emoji Pack for ${emojiData.title}`,
-          quoted: quotedMsg
+          quoted: msg
         });
         await ctx.react("✅");
         return;
@@ -514,7 +512,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Emoji Suite`, buttons, options);
@@ -528,7 +526,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

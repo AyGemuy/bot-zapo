@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi hijau natural, emerald green, segar, realistis, detail tinggi 4k, pencahayaan alami";
 export default {
@@ -10,11 +9,10 @@ export default {
   description: "Mengubah warna objek/karakter pada gambar menjadi hijau natural via AI",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *H I J A U K A N  A I*
 
@@ -80,7 +78,7 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hijau natural
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

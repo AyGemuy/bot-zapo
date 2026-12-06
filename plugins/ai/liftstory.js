@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
 const CONFIG = {
@@ -67,7 +66,7 @@ export default {
   limit: true,
   example:
     "• Pilih Template: liftstory --template Lego\n• Apply Foto: Reply gambar dengan caption liftstory --template Cyberpunk",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -85,7 +84,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • LiftStory AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const isListReq =
         flags.list ||
@@ -163,7 +161,7 @@ Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID templat
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -196,7 +194,7 @@ Layanan transformasi gaya visual foto menggunakan ratusan template artistik terk
    ├ \`--imageUrl <url>\`
    └ \`--body <json_string>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let templateId = DEFAULT_TEMPLATE;
@@ -247,7 +245,7 @@ Silakan kirim atau balas (reply) foto dengan perintah:
         ];
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(infoBody, botFooter, infoButtons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           return ctx.reply(infoBody);
@@ -346,7 +344,7 @@ Transformasi visual template berhasil diselesaikan.
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -356,7 +354,7 @@ Transformasi visual template berhasil diselesaikan.
             caption: resultCaption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

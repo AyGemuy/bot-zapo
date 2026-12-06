@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/maker/carbon`;
 const THEMES = {
   v1: ["seti", "dracula", "monokai", "solarized", "nord", "panda"],
@@ -97,12 +96,11 @@ export default {
   limit: true,
   example:
     "carbon console.log('Hello World') atau reply teks/file kode dengan .carbon --theme dracula",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || `_${botName}_`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
       let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanCode } = parseCarbonFlags(rawQuery);
@@ -172,7 +170,7 @@ export default {
               button_title: "Buka Daftar Tema"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footer, buttons, options);
@@ -304,7 +302,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(caption, `${botName} • Code Studio`, buttons, {
           image: imageBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -314,7 +312,7 @@ export default {
             caption: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

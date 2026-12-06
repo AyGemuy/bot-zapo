@@ -5,7 +5,6 @@ import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/typo-html");
@@ -152,7 +151,7 @@ export default {
   category: "Tools",
   example:
     ".typo --settheme summer-dream\n.typo --list\n.typo --top Tokyo --bottom Vibe (Reply Gambar)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `typo_${stamp}.png`);
@@ -170,7 +169,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
         if (app.db.typo[chatId]) {
           delete app.db.typo[chatId];
@@ -276,7 +274,7 @@ export default {
               button_title: `Daftar Tema (Hal ${page})`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -351,7 +349,7 @@ export default {
           caption: `🖼️ *${tplName.toUpperCase()}*\n• Title: *${bottomTitle}*`
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✨");

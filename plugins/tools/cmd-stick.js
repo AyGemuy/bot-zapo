@@ -233,7 +233,7 @@ export default {
       return true;
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       initDB();
       const alias = (ctx.cmd || ctx.command || "stickercmd").toLowerCase();

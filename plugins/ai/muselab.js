@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/muselab`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -307,7 +306,7 @@ export default {
       console.error("[MUSELAB BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -322,7 +321,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -493,7 +491,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -539,7 +537,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
    ├ \`--claim\` (Klaim koin gratis)
    └ \`--reset\` (Hapus sesi obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🎨");
@@ -607,7 +605,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
       if (typeof ctx.send.cta === "function" && !isVideo) {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: outputUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (isVideo) {
         sentMsg = await sock.sendMessage(
@@ -619,7 +617,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -632,7 +630,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

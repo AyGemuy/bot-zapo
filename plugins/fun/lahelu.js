@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { writeExifImg, writeExifVid } from "../../src/media/exif.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/lahelu`,
@@ -173,11 +172,10 @@ export default {
     "lahelu --id P3hLe7Tq4\n" +
     "lahelu minecraft --sticker\n" +
     "lahelu --user wolvies",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -201,7 +199,7 @@ export default {
       const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
       const query = initialPrompt || quotedText;
       if (flags.help || query.toLowerCase() === "help" || query.toLowerCase() === "bantuan") {
-        return await sendLaheluHelpMenu(sock, ctx, ctx.id, quotedMsg, prefix);
+        return await sendLaheluHelpMenu(sock, ctx, ctx.id, msg, prefix);
       }
       await ctx.react("⏳");
       if (flags.user) {
@@ -259,7 +257,7 @@ export default {
             caption: userMsg.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -345,7 +343,7 @@ export default {
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -362,7 +360,7 @@ export default {
             mimetype: "video/mp4"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -375,7 +373,7 @@ export default {
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -419,7 +417,7 @@ export default {
             `└ ◦ *Action* : Pilih meme lainnya pada tombol di bawah\n\n` +
             `${footer}`;
           await ctx.send.cta(listCaption, `${botName} • Lahelu Meme`, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }

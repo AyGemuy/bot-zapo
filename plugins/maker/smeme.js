@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
 import { writeExifImg } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { webpToPNG } from "../../src/media/media.js";
 const BASE_API = app.config?.api?.wudysoft || "";
 const PRIMARY_API = `${BASE_API}/api/maker/memegen/v1`;
@@ -63,12 +62,11 @@ export default {
   category: "Maker",
   limit: true,
   example: "smeme atas|bawah atau reply stiker/gambar dengan caption .smeme teks atas|teks bawah",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { rest, cleanText } = parseFlags(rawText);
       let topText = "";
       let bottomText = "";
@@ -194,7 +192,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
           sticker: stickerBuffer
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

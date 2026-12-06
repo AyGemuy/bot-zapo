@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
 function renderHtmlToImage(html) {
@@ -364,14 +363,13 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
       console.error("[BRAINROT BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -401,7 +399,7 @@ _Gunakan perintah \`${prefix}brainrot\` untuk memulai game baru._`;
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -436,7 +434,7 @@ _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
               text: winMessage
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -448,7 +446,7 @@ _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
               text: `Hi ${userName}!\nPilihanmu [${rawText}] *${chosenChar.name}* salah. Coba dengarkan audio dan pilih opsi lain!`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -474,11 +472,11 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(warningBody, footerText, warningButtons, {
             title: `✦ ${botName} • Game Sedang Berjalan ✦`,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return ctx.reply(warningBody, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -566,7 +564,7 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg = null;
       if (typeof ctx.send.cta === "function") {
@@ -584,12 +582,12 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
             caption: `${bodyText}\n\n_${footerText}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         sentMsg = await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const questionMsgId = sentMsg?.key?.id;
@@ -605,7 +603,7 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
               ptt: true
             },
             {
-              quoted: sentMsg || quotedMsg
+              quoted: sentMsg || msg
             }
           );
         }

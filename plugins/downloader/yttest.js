@@ -1,6 +1,5 @@
 import axios from "axios";
 import { randomUUID } from "crypto";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -157,10 +156,9 @@ export default {
   category: "Downloader",
   limit: true,
   example: "yttest https://youtu.be/xxxxx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanPrompt } = parseFlags(rawText);
       const targetUrl =
@@ -266,7 +264,7 @@ export default {
               ptt: false
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (audioErr) {
@@ -292,7 +290,7 @@ export default {
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (videoErr) {

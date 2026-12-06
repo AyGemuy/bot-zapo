@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v4`,
@@ -37,11 +36,10 @@ export default {
   category: "AI",
   limit: true,
   example: "tts halo semuanya\ntts konnichiwa --lang ja\ntts good morning --lang en",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       let rawText = (ctx.query || "").trim();
@@ -79,7 +77,7 @@ export default {
         }
       );
       const audioBuffer = Buffer.from(response.data);
-      await sendPTT(sock, targetJid, audioBuffer, quotedMsg);
+      await sendPTT(sock, targetJid, audioBuffer, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTS Error]:", error);

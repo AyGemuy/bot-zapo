@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
@@ -370,7 +369,7 @@ export default {
       console.error("[LYRICS BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -389,7 +388,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -449,7 +447,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           sentMsg = await ctx.send.cta(bodyText, `_Genius Music Canvas_`, buttons, {
             media: thumbUrl || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (canvasBuffer) {
           sentMsg = await sock.sendMessage(
@@ -459,7 +457,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else if (thumbUrl) {
@@ -472,7 +470,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -482,7 +480,7 @@ export default {
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -512,7 +510,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
    ├ \`--page <nomor>\` (Navigasi halaman)
    └ \`--reset\` (Hapus sesi obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🔍");
@@ -590,7 +588,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
             button_title: `Buka Hal ${page}`
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg;
       if (typeof ctx.send.cta === "function") {

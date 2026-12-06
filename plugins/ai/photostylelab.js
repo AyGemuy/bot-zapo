@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v7`;
 const DEFAULT_STYLE = "Turn My Photo Into Studio Ghibli";
 const DEFAULT_TYPE = "creative";
@@ -52,7 +51,7 @@ export default {
   limit: true,
   example:
     "• Custom Style: photostylelab --style Cyberpunk --prompt add glasses\n• Reply Foto: Reply gambar dengan caption photostylelab Turn My Photo Into Anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -64,7 +63,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *P H O T O  S T Y L E  L A B*
 
@@ -81,7 +79,7 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
    ├ \`--imageUrl <url>\`
    └ \`--body <json_string>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -177,7 +175,7 @@ Transformasi visual foto berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

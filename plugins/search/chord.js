@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
@@ -325,7 +324,7 @@ export default {
       console.error("[CHORD BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -346,7 +345,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -405,7 +403,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           sentMsg = await ctx.send.cta(bodyText, `_Chord Guitar Canvas_`, buttons, {
             media: canvasUrl || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (canvasBuffer) {
           sentMsg = await sock.sendMessage(
@@ -415,7 +413,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -425,7 +423,7 @@ export default {
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -460,7 +458,7 @@ Cari kunci gitar lagu lengkap dengan visual canvas card & tombol salin otomatis.
 
 ${footer}`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🔍");
@@ -541,7 +539,7 @@ ${footer}`;
             button_title: `Buka Hal ${page}`
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg;
       if (typeof ctx.send.cta === "function") {

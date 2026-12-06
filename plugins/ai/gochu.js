@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/gochu`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -251,7 +250,7 @@ export default {
       console.error("[GOCHU BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -268,7 +267,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -391,7 +389,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -437,7 +435,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
    ├ \`--media <image_url>\` (Kirim URL gambar eksplisit)
    └ \`--reset\` (Hapus sesi percakapan aktif)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -484,7 +482,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, `_Karakter: ${targetCharName}_`, buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
         sentMsg = await sock.sendMessage(
@@ -496,7 +494,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -506,7 +504,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

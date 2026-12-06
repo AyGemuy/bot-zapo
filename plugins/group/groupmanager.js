@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { metaQuoted, simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "groupmanage",
   aliases: ["setgrup", "gset", "gadmin", "groupsecurity", "grup"],
@@ -7,15 +6,9 @@ export default {
   category: "Group",
   example:
     ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
@@ -31,7 +24,7 @@ export default {
             ...options
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,16 +1,14 @@
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "fakeytcomment",
   aliases: ["fakeyt", "ytcomment", "ytc"],
   description: "Membuat gambar fake komentar YouTube",
   category: "Maker",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const comment = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!comment) {
         return ctx.reply(`–  *F A K E  Y O U T U B E  C O M M E N T*
 
@@ -54,7 +52,7 @@ Silakan masukkan teks komentar yang ingin dibuat.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

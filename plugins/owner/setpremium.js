@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import { makeJid, ensureUser } from "../../src/core/tools.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 
 function parseDuration(durationStr = "") {
@@ -97,7 +96,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setprem 628xxx 30hari atau setprem -u 628xxx -d 1bulan atau setprem --del 628xxx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -116,7 +115,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Premium Subscription Manager`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
@@ -253,14 +251,14 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
             isForwarded: true,
             mentionedJid: [targetJid]
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
             mentions: [targetJid],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -298,7 +296,7 @@ Akses fitur premium pada pengguna tersebut telah resmi dinonaktifkan.`;
             mentions: [targetJid]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -340,7 +338,7 @@ Pengguna di atas telah berhasil diberikan akses penuh ke seluruh fitur premium b
           mentions: [targetJid]
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

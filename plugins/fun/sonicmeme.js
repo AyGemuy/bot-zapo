@@ -1,13 +1,11 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "sonicmeme",
   aliases: ["sonic", "memesonic"],
   description: "Mengirim meme Sonic the Hedgehog acak",
   category: "Fun",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const botName = app.config?.name || "Wudysoft";
     const botFooter = app.config?.footer || `${botName} • Sonic Meme Generator`;
     try {
@@ -42,7 +40,7 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(captionText, botFooter, buttons, options);
@@ -56,7 +54,7 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const GRID_SIZE = 5;
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -473,21 +472,19 @@ export default {
       const currentTurnJid =
         game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
       if (senderJid !== currentTurnJid) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      await handleFireTorpedo(sock, ctx, chatId, rowIndex, colIndex, senderJid, quotedMsg);
+      await handleFireTorpedo(sock, ctx, chatId, rowIndex, colIndex, senderJid, msg);
       return true;
     } catch (err) {
       console.error("[BATTLESHIP BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant;
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const args = ctx.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
@@ -515,7 +512,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
             text: surrenderText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -570,7 +567,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
           chatId,
           game,
           `Pertempuran laut dimulai! @${game.player1.jid.split("@")[0]} meluncurkan torpedo pertama.`,
-          quotedMsg
+          msg
         );
       }
       if (app.db.battleship[chatId]) {
@@ -617,7 +614,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
           chatId,
           app.db.battleship[chatId],
           `Mode Sonar Solo vs AI Bot aktif! Tembakkan torpedo pertamamu (misal: A1).`,
-          quotedMsg
+          msg
         );
       }
       const mentioned = ctx?.mentionedJid || [];
@@ -710,7 +707,7 @@ _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`
         inviteText,
         footerText,
         buttons,
-        quotedMsg,
+        msg,
         mentions,
         buffer,
         url
@@ -757,10 +754,7 @@ async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) 
       rewardText = `+Rp 4.500 & +60 EXP`;
     }
     saveDB();
-    const canvasHtml = buildShipHtml(
-      game,
-      `FLEET DESTROYED! ${winnerName.toUpperCase()} WINS!`
-    );
+    const canvasHtml = buildShipHtml(game, `FLEET DESTROYED! ${winnerName.toUpperCase()} WINS!`);
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const winText = `Hi Survivors!
 Seluruh armada kapal lawan telah ditenggelamkan ke dasar laut! 💥🚢

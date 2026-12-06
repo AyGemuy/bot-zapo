@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/otakudesu/v1`,
   TIMEOUT: 45e3,
@@ -61,7 +60,7 @@ export default {
   aliases: ["otaku", "odesu", "otkd"],
   description: "Streaming, download episode & batch anime Sub Indo dari Otakudesu",
   category: "Anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -75,7 +74,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Otakudesu`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *O T A K U D E S U*
@@ -195,11 +193,11 @@ Layanan streaming & unduh anime Subtitle Indonesia (Single Episode & Batch).
 Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -265,7 +263,7 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -279,7 +277,7 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -377,7 +375,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -391,7 +389,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -439,11 +437,11 @@ Jadwal rilis episode anime mingguan di Otakudesu.
 Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -513,7 +511,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -527,7 +525,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -602,7 +600,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -616,7 +614,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

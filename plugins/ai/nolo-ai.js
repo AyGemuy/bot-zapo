@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/nolo-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -221,7 +220,7 @@ export default {
       console.error("[NOLO-AI BEFORE ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -235,7 +234,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -269,7 +267,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
    ├ \`--reset\` (Hapus sesi aktif)
    └ \`--state <token>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -341,7 +339,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedImageUrl) {
         sentMsg = await sock.sendMessage(
@@ -353,7 +351,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -363,7 +361,7 @@ Layanan asisten percakapan cerdas multimodal dengan memori sesi DB dan analisis 
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

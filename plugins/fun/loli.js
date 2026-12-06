@@ -1,11 +1,10 @@
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "loli",
   aliases: ["randomloli"],
   description: "Mengirim gambar loli random",
   category: "Fun",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const res = await axios.get("https://api.nekolabs.web.id/random/loli", {
         responseType: "arraybuffer"
@@ -17,7 +16,7 @@ export default {
           caption: "┏━━━〔 RANDOM LOLI 〕━━━┓\n┃            🎀            ┃\n┗━━━━━━━━━━━━━━━━━━━━┛"
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
     } catch (error) {

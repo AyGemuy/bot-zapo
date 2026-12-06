@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { decodeJid, extractNum } from "../../src/client/serialize.js";
 export default {
   name: "accjoin",
@@ -11,11 +10,10 @@ export default {
   admin: true,
   botAdmin: true,
   example: ".accjoin (atau .accjoin all / .accjoin reject <nomor>)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const chatId = ctx.chat;
     try {
       await ctx.react("⏳");
@@ -199,7 +197,7 @@ export default {
         contextInfo: {
           mentionedJid: requestList.map(r => r.jid)
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Join Manager`, buttons, options);
@@ -211,7 +209,7 @@ export default {
         fallbackText += `\n_Ketik \`${prefix}accjoin all\` untuk menyetujui semua._`;
         await ctx.reply(fallbackText, {
           mentions: requestList.map(r => r.jid),
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

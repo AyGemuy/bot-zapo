@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -48,7 +47,7 @@ export default {
   category: "AI",
   limit: true,
   example: "photoeditorai remove hat --mask_blur 5",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -64,7 +63,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia || !text) {
         const guideText = `–  *P H O T O  E D I T O R  A I*
 
@@ -80,7 +78,7 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
 └  ◦  *Override Flags* :
    └ \`${prefix}photoeditorai remove hat --mode inpaint --strength 0.8\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -149,7 +147,7 @@ Proses manipulasi gambar berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

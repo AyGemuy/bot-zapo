@@ -81,7 +81,7 @@ export default {
       console.error("[CustomMsg Before Error]:", err?.message || err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const alias = (ctx.cmd || ctx.command || "custommsg").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();

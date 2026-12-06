@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload, formatBytes } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 function safeFormatBytes(bytes) {
   if (typeof formatBytes === "function") return formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
@@ -16,11 +15,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik mconverter <target_extension> (contoh: mconverter webp)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
@@ -105,7 +103,7 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isImage) {
@@ -118,7 +116,7 @@ export default {
             caption: caption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isVideo) {
@@ -132,7 +130,7 @@ export default {
             gifPlayback: ext === "gif"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isAudio) {
@@ -146,7 +144,7 @@ export default {
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -161,7 +159,7 @@ export default {
             caption: caption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

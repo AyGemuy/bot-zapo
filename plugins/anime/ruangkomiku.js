@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/ruangkomiku`,
   TIMEOUT: 45e3,
@@ -48,7 +47,7 @@ export default {
   aliases: ["rkomik", "manga"],
   description: "Cari, lihat detail info, dan baca manga/manhwa dari Ruangkomiku",
   category: "Anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -66,7 +65,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Ruangkomiku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -161,7 +159,7 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: previewImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -175,7 +173,7 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -278,7 +276,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: comic.cover_url,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -292,7 +290,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -340,7 +338,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -354,7 +352,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -409,7 +407,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat detail & chap
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -423,7 +421,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat detail & chap
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

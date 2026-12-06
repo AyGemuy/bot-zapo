@@ -5,7 +5,7 @@ export default {
   name: "antivideo",
   description: "Mendeteksi dan menghapus video yang dikirim di dalam grup",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

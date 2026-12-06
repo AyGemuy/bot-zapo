@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function formatDuration(ms = 0) {
   const totalSeconds = Math.floor(ms / 1e3);
@@ -17,11 +16,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio/voice note dengan perintah .recognize atau ketik .recognize <url_audio>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const targetQuoted = ctx.quoted || ctx;
       const isAudioOrVideo =
@@ -201,7 +199,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Music Identifier`, buttons, options);

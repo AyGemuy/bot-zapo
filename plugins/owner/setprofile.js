@@ -1,4 +1,3 @@
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "setprofile",
   aliases: ["setbotname", "setbio", "setppbot", "delppbot"],
@@ -6,9 +5,8 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setbotname Bot Baru | .setbio Available 24/7 | .setppbot (reply foto)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const cmd = ctx.command?.toLowerCase();
     const text = (ctx.query || ctx.args?.join(" ") || "").trim();
     try {
@@ -33,7 +31,7 @@ Silakan masukkan nama baru untuk bot.
 
 Nama tampilan bot telah berhasil diperbarui.`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -57,7 +55,7 @@ Silakan masukkan teks bio/status baru untuk bot.
 
 Status/tentang bot telah berhasil diperbarui.`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -92,7 +90,7 @@ Silakan balas (reply) gambar atau kirim gambar dengan caption perintah.
 
 Foto profil bot telah berhasil diperbarui.`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -112,7 +110,7 @@ Foto profil bot telah berhasil diperbarui.`,
 
 Foto profil bot telah berhasil dihapus.`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -127,7 +125,7 @@ Silakan pilih opsi pengaturan profil bot yang ingin kamu gunakan:
 │  ◦  *Ganti Foto* : \`${prefix}setppbot\` (reply foto)
 └  ◦  *Hapus Foto* : \`${prefix}delppbot\``,
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (e) {

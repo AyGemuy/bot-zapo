@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 12e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: deepspicy a beautiful girl in kimono --ar 16:9\n• Image-to-Image: Reply gambar dengan caption deepspicy realistic style",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • DeepSpicy AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *D E E P S P I C Y  A I*
 
@@ -48,7 +46,7 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
    ├ \`--count <1-4>\` (Jumlah output)
    └ \`--token <token_jwt>\` (Token sesi)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -163,7 +161,7 @@ Proses render visual berhasil diselesaikan.
           title: "– DEEPSPICY AI –",
           subtitle: `Mode: ${mode}`,
           media: results[0],
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -175,7 +173,7 @@ Proses render visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -188,7 +186,7 @@ Proses render visual berhasil diselesaikan.
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

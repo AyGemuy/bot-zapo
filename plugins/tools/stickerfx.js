@@ -89,7 +89,7 @@ export default {
   aliases: ["stikerefek", "editstiker"],
   description: "Pembuat Stiker dengan Filter Eksklusif via lib/exif Engine",
   category: "Tools",
-  async execute(sock, ctx, msg, { args, prefix, query }) {
+  async run({ sock, ctx, msg, args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;

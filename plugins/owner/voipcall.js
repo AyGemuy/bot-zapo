@@ -145,7 +145,7 @@ export default {
     "Panggilan suara & video WhatsApp: bot menelepon (banyak nomor/panggilan sekaligus), panggilan grup, join/keluar/jawab/tolak multi-call, kontrol mute/video.",
   category: "Owner",
   limit: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const voip = getVoip(sock);
     const chatId = ctx.from || msg.key?.remoteJid;
     const command = (ctx.command || "").toLowerCase();

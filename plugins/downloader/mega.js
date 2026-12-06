@@ -1,12 +1,11 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "megadl",
   aliases: ["mega", "meganz", "meganzdl"],
   description: "Download file dari Mega.nz dengan detail & CTA",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawArgs = ctx.args || [];
     const url =
       rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
@@ -43,7 +42,6 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.reply("❌ Gagal mengunduh berkas Mega atau tautan tidak valid.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const fileName = info.fileName || "mega_download_file";
       const mimeType = info.mimeType || "application/octet-stream";
       const fileSize =
@@ -86,11 +84,11 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
         await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Mega Downloader • ${fileName} ✦`,
           subtitle: fileSize,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const filePayload = data.base64
@@ -115,7 +113,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
           caption: docCaption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

@@ -1,16 +1,14 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "tiktoksearch",
   aliases: ["ttsearch"],
   description: "Mencari video di TikTok",
   category: "Search",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -70,7 +68,7 @@ export default {
           caption: caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

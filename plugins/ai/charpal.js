@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/charpal`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -302,7 +301,7 @@ export default {
       console.error("[CHARPAL BEFORE ERROR]:", e?.message || e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -319,7 +318,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botFooter = `${app.config?.name || "CharPal"} • Roleplay AI Engine`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -387,7 +385,7 @@ export default {
 
 _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!\``,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -475,12 +473,12 @@ _Mulai cerita: \`${prefix}charpal --char ${found.alias} <pesan>\`_`;
               caption: infoCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           return ctx.reply(infoCaption, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -500,7 +498,7 @@ _Mulai cerita: \`${prefix}charpal --char ${found.alias} <pesan>\`_`;
         listText += `├  ◦  *Bikin Karakter* : \`${prefix}charpal --create --alias <id> --name "<nama>"\`\n`;
         listText += `└  ◦  *Hapus Karakter* : \`${prefix}charpal --delete <alias>\``;
         return ctx.reply(listText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase()) || flags.reset) {
@@ -554,11 +552,11 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(guideText, botFooter, buttons, {
             image: PRESET_CHARACTERS[0].image_url,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           return ctx.reply(guideText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -621,7 +619,7 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, `${charData.name} • CharPal AI`, buttons, {
           image: charData.image_url,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         sentMsg = await sock.sendMessage(
@@ -635,7 +633,7 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

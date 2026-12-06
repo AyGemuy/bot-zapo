@@ -1,12 +1,11 @@
 import { getMessagePayload } from "../../src/client/serialize.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
   description: "Mention / Tag seluruh member grup (Support Teks, Foto, Video, VN, Stiker, Dokumen)",
   category: "Group",
   example: ".hidetag Pengumuman | Reply media/chat dengan .hidetag",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -70,9 +69,8 @@ export default {
           mentions: participantJids
         };
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       await sock.sendMessage(ctx.id, payload, {
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {

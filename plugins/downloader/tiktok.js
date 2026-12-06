@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -89,7 +88,7 @@ export default {
   aliases: ["tt", "ttdl", "tiktokdl"],
   description: "Download video atau foto slide TikTok tanpa watermark",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {
@@ -103,7 +102,6 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
     if (!/(tiktok\.com|vt\.tiktok\.com)/i.test(url)) {
       return ctx.reply("❌ Tautan TikTok tidak valid. Pastikan link diawali dengan tiktok.com");
     }
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
@@ -160,13 +158,13 @@ ${desc}`;
               caption: fullCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await sendSmartAlbum(sock, targetChat, medias, {
             caption: fullCaption,
-            quoted: quotedMsg,
+            quoted: msg,
             albumDelay: 1500
           });
         }
@@ -185,7 +183,7 @@ ${desc}`;
             caption: fullCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -202,7 +200,7 @@ ${desc}`;
               fileName: `${musicTitle}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } catch (_) {}

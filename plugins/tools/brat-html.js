@@ -8,7 +8,6 @@ import { fileURLToPath } from "url";
 import db from "../../src/db/index.js";
 import { writeExifVid } from "../../src/media/exif.js";
 import { bratVideo } from "../../src/render/fallback.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/brat-html");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -264,7 +263,7 @@ export default {
   category: "Tools",
   example:
     ".brathtml Hello World 🍎\n.brathtml --settheme fire\n.brathtml --list\n.brathtml --t neon Halo Dunia 🔥",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const rawFile = path.join(tmpDir, `brat_raw_${stamp}.mp4`);
@@ -287,7 +286,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -407,7 +405,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
@@ -455,7 +453,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
    ├ \`--video\` (Kirim stiker animasi sebagai format video)
    └ \`--reset\` (Kembalikan tema obrolan ke default)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (text.length > MAX_TEXT_LEN) {
@@ -479,7 +477,9 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         rawBuf = await renderHtml(html);
         if (!rawBuf || rawBuf.length < 2e3) throw new Error("Hasil render kosong atau data rusak.");
       } catch (renderErr) {
-        console.log(`[ BRAT ] html2vid gagal (${renderErr?.message || renderErr}) → fallback ffmpeg`);
+        console.log(
+          `[ BRAT ] html2vid gagal (${renderErr?.message || renderErr}) → fallback ffmpeg`
+        );
         rawBuf = await bratVideo(text);
       }
       fs.writeFileSync(rawFile, rawBuf);
@@ -494,7 +494,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -511,7 +511,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

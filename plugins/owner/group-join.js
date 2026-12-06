@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 const LINK_REGEX = /(?:https?:\/\/)?chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 export default {
@@ -8,17 +7,11 @@ export default {
   description: "Memasukkan bot ke dalam grup WhatsApp melalui tautan undangan",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Group Manager`;
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const input = (ctx.args?.[0] || ctx.query || "").trim();
       const match = input.match(LINK_REGEX);
       if (!match) {
@@ -52,11 +45,11 @@ Silakan masukkan tautan undangan grup WhatsApp yang valid.
               mentionedJid: [ctx.sender],
               isForwarded: true
             },
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return await ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -172,14 +165,14 @@ Bot telah aktif dan siap digunakan di grup tersebut.`;
         ];
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(successText, botFooter, successButtons, {
-            quoted: quotedMsg,
+            quoted: msg,
             contextInfo: {
               mentionedJid: [ctx.sender]
             }
           });
         } else {
           await ctx.reply(successText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         await ctx.react("✅");

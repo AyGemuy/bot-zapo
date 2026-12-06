@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExifImg, writeExifVid, writeExif } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import stickerAudioPlugin, { hasActiveSession } from "../sticker/stickeraudio.js";
 
 // Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
@@ -104,7 +103,7 @@ export default {
   category: "Tools",
   example:
     ".s https://example.com/foto.jpg --nobg atau reply media dengan .s Packname | Author atau .s --audio untuk stiker bersuara",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
@@ -131,7 +130,7 @@ export default {
             command: cmdLabel
           }
         );
-        return stickerAudioPlugin.execute(sock, audioCtx, msg);
+        return stickerAudioPlugin.run({ ...audioCtx, sock, ctx: audioCtx, msg });
       }
 
       const { flags, cleanText: textAfterFlags } = parseStickerInput(rawQuery);
@@ -276,14 +275,13 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
         await ctx.react("❌");
         return ctx.reply("❌ Gagal memproses konversi stiker.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       await sock.sendMessage(
         ctx.id,
         {
           sticker: stickerBuffer
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

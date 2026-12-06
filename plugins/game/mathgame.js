@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 import { wrongFeedback } from "../../src/ui/game-feedback.js";
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
@@ -528,14 +527,7 @@ function genAdvBoardHTML(currentTile, lastSolverName = "", lastMoveText = "") {
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
-async function genSendNextQ(
-  sock,
-  ctx,
-  chatId,
-  session,
-  extraNote = "",
-  mentions = []
-) {
+async function genSendNextQ(sock, ctx, chatId, session, extraNote = "", mentions = []) {
   const currentTile = session.position || 1;
   const cat = getTileCategory(currentTile);
   const prefix = ctx?.prefix || ".";
@@ -696,7 +688,7 @@ export default {
       console.error("[MATH ADVENTURE BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -707,7 +699,6 @@ export default {
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(sender, senderName);
       if (rawText === "reset" || rawText === "nyerah" || rawText === "stop") {
         if (app.db.mathAdventure?.[chatId]) {
@@ -725,7 +716,7 @@ export default {
             text: `🏳️ Ekspedisi matematika dihentikan karena @${sender.split("@")[0]} menyerah / mereset permainan. Peta telah dibersihkan!`,
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return ctx.reply("❌ Tidak ada ekspedisi matematika yang sedang berlangsung.");
@@ -736,14 +727,9 @@ export default {
           return ctx.reply(
             `❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`
           );
-        return await genSendNextQ(
-          sock,
-          ctx,
-          chatId,
-          session,
-          "Peta perjalanan diperbarui.",
-          [sender]
-        );
+        return await genSendNextQ(sock, ctx, chatId, session, "Peta perjalanan diperbarui.", [
+          sender
+        ]);
       }
       if (app.db.mathAdventure?.[chatId]) {
         const session = app.db.mathAdventure[chatId];

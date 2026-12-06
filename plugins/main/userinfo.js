@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { makeJid } from "../../src/core/tools.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 
 function createProgressBar(current, max, length = 8) {
@@ -18,7 +17,7 @@ export default {
   aliases: ["profil", "profile", "info", "me"],
   description: "Lihat informasi profil user via Interactive ID Card Maker & CTA Sheet",
   category: "Main",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -123,12 +122,6 @@ export default {
       } catch (err) {
         console.warn("[Userinfo ID Card Fail, using Avatar fallback]:", err.message);
       }
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const bodyText = `Hi ${userName}!
 Berikut adalah informasi profil dan status karakter kamu di dalam sistem.
 
@@ -229,7 +222,7 @@ Gunakan menu di bawah untuk membuka aksi karakter atau meningkatkan status.`;
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);
@@ -246,7 +239,7 @@ Gunakan menu di bawah untuk membuka aksi karakter atau meningkatkan status.`;
             mentions: [targetJid]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

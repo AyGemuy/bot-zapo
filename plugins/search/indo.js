@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   DATA_URL: "https://pastebin.com/raw/j9Hrx7V4",
   TIMEOUT: 3e4,
@@ -139,7 +138,7 @@ export default {
   category: "Search",
   limit: true,
   example: "cecan\ncecan indonesia\ncecan korea\ncecan hijaber\ncecan -c jeni\ncecan acak",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -153,7 +152,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       let categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();
       const cecanDb = await fetchCecanData();
       if (!cecanDb || typeof cecanDb !== "object") {
@@ -216,7 +214,7 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -227,7 +225,7 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -300,7 +298,7 @@ Tekan tombol di bawah untuk meminta foto lainnya:`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -314,7 +312,7 @@ Tekan tombol di bawah untuk meminta foto lainnya:`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

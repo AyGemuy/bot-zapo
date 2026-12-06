@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const STATS_MAP = {
   cp: {
@@ -231,13 +230,12 @@ export default {
   category: "RPG",
   example: ".lb atau .lb money atau .lb cp -p 2",
   register: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react?.("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • RPG Engine`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const rawInput = (ctx.args?.join(" ") || ctx.text || "").trim();
       const pageMatch = rawInput.match(/(?:--page|-p)\s+(\d+)/i);
@@ -375,7 +373,7 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -389,7 +387,7 @@ export default {
           mentions: [ctx.sender]
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {

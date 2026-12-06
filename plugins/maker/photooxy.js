@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const DEFAULT_THEME_URL =
   "https://photooxy.com/create-blackpink-style-logo-effects-online-for-free-417.html";
 export default {
@@ -10,11 +9,10 @@ export default {
   category: "Maker",
   limit: true,
   example: "photooxy <teks> [--url <link_photooxy>]",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         return ctx.reply(`–  *P H O T O  O X Y*
 
@@ -77,7 +75,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");

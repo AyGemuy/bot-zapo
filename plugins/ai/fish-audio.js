@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 import { upload } from "../../src/media/upload.js";
 
@@ -163,11 +162,10 @@ export default {
   limit: true,
   example: "ttsv61 Hello America --voice 5196af35f6ff4a0dbf541793fc9f2157",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Vocalis AI";
     const botFooter = `${botName} • Fish Audio v61`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -328,13 +326,13 @@ export default {
           `_Pilih karakter suara melalui menu di bawah:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -372,7 +370,7 @@ export default {
             `┌ ◦ *Hasil Transkripsi* :\n` +
             `"${textResult}"\n\n` +
             `${botFooter}`,
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
       }
 
@@ -410,7 +408,7 @@ export default {
 
         if (!clonedAudio?.buffer) throw new Error("Gagal mendapatkan audio hasil kloning.");
 
-        await sendAudioResponse(sock, targetJid, clonedAudio.buffer, quotedMsg);
+        await sendAudioResponse(sock, targetJid, clonedAudio.buffer, msg);
         await ctx.react("✨");
         return;
       }
@@ -436,7 +434,7 @@ export default {
           `├ ◦ *Transkripsi Audio (STT)* :\n│   Balas audio dengan: \`${prefix}ttsv61 --transcribe\`\n` +
           `└ ◦ *Reset Suara* :\n    \`${prefix}ttsv61 --reset\``;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 1000) {
@@ -457,7 +455,7 @@ export default {
 
       if (!audioResult?.buffer) throw new Error("Gagal memperoleh data audio hasil generate.");
 
-      await sendAudioResponse(sock, targetJid, audioResult.buffer, quotedMsg);
+      await sendAudioResponse(sock, targetJid, audioResult.buffer, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTSv61 Error]:", error);

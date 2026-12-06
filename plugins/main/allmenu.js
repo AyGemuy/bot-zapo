@@ -6,7 +6,7 @@ export default {
   aliases: ["all", "helpall"],
   description: "Semua perintah atau satu kategori",
   category: "Main",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, {

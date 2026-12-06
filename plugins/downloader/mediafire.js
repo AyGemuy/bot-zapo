@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
 function formatNumber(num) {
@@ -87,7 +86,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "mediafire https://www.mediafire.com/file/xxxx/contoh.zip/file",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -101,7 +100,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • MediaFire Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const targetUrl =
         flags.url ||
@@ -153,7 +151,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
             text: infoCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         try {
@@ -169,7 +167,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
               mimetype: mime
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -192,11 +190,11 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
             await ctx.send.cta(fallbackText, botFooter, fallbackButtons, {
               title: `✦ MediaFire • Direct Link ✦`,
               subtitle: fileName,
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
             await ctx.reply(`${fallbackText}\n\n🔗 ${downloadUrl}`, {
-              quoted: quotedMsg
+              quoted: msg
             });
           }
           await ctx.react("⚠️");
@@ -308,7 +306,7 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
               button_title: "Buka List Folder & File"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, options);

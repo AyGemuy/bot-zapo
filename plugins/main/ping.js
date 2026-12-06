@@ -7,7 +7,6 @@ import util from "util";
 import axios from "axios";
 import { performance } from "perf_hooks";
 import { runtime } from "../../src/core/tools.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 const execPromise = util.promisify(exec);
 const SPEEDTEST_SCRIPT_URL =
   "https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py";
@@ -182,18 +181,12 @@ export default {
   aliases: ["speed", "p", "botinfo", "system", "benchmark"],
   description: "Live Realtime Server Benchmark with Auto-Running Speedtest & Modern Vector UI",
   category: "Main",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || "Wudysoft • System Monitor";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       const oldTime = performance.now();
       const [{ data: speedData, imageB64: speedImgB64 }, diskInfo] = await Promise.all([
         runAutoSpeedtest(),
@@ -671,7 +664,7 @@ export default {
         return await ctx.send.html({
           title: `⚡ ${botName} Performance Benchmark`,
           html: richHtml,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const fallbackText = `–  *S Y S T E M  I N F O*
@@ -713,7 +706,7 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -722,7 +715,7 @@ export default {
             text: fallbackText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

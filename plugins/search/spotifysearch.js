@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { Buffer } from "buffer";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 function convertMs(ms) {
   const m = Math.floor(ms / 6e4);
@@ -41,11 +40,10 @@ export default {
   aliases: ["spsearch"],
   description: "Mencari lagu di Spotify dengan tampilan Swipe Carousel",
   category: "Search",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -135,7 +133,7 @@ export default {
           `${prefix}spotify ${artists}`
         );
       }
-      await carousel.run(ctx.id, sock, quotedMsg);
+      await carousel.run(ctx.id, sock, msg);
       await ctx.react("✅");
     } catch (error) {
       console.error("[Spotify Search Error]:", error);

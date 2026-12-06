@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/tiktok",
   TIMEOUT: 3e4,
@@ -14,14 +13,13 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ttstalk fitya_taa",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • TikTok Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *T I K T O K  S T A L K*\n\n` +
@@ -98,7 +96,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
@@ -116,7 +114,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -126,7 +124,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

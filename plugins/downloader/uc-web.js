@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/ucweb`,
   API_TIMEOUT: 6e4,
@@ -128,7 +127,7 @@ export default {
   aliases: ["ucweb", "ucshare", "ucdl", "uc"],
   description: "Download file/video dari UCWeb / UC-Share dengan pagination & session cache",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -144,7 +143,6 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • UCWeb Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags } = parseFlags(rawText);
@@ -229,7 +227,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -244,7 +242,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -273,7 +271,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -288,7 +286,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -394,7 +392,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
@@ -410,7 +408,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

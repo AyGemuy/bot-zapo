@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 const WIRE_COLORS = [
   {
@@ -560,24 +559,14 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         );
         if (!matchedWire) return;
         const senderName = ctx?.pushname || ctx?.pushName || "Penjinak";
-        const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-        await handleCutWire(
-          sock,
-          ctx,
-          groupId,
-          matchedWire.id,
-          senderJid,
-          senderName,
-          prefix,
-          quotedMsg
-        );
+        await handleCutWire(sock, ctx, groupId, matchedWire.id, senderJid, senderName, prefix, msg);
         return true;
       }
     } catch (err) {
       console.error("[BOMB BEFORE ERROR]:", err);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -585,7 +574,6 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       const prefix = ctx?.prefix || ".";
       const senderJid = ctx?.sender || msg?.key?.participant;
       const senderName = ctx?.pushname || ctx?.pushName || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const args = ctx?.args || [];
       const subCommand = (args[0] || "").trim().toLowerCase();
       initDB(senderJid, senderName);
@@ -619,7 +607,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
           senderJid,
           senderName,
           prefix,
-          quotedMsg
+          msg
         );
       }
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
@@ -724,7 +712,7 @@ _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
           mentions: mentions
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (e) {

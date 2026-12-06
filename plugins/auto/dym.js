@@ -19,7 +19,7 @@ export default {
   description:
     "Mendeteksi salah ketik perintah satu kata dengan rekomendasi hingga 5 pilihan (Full DB)",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx, cmd }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;

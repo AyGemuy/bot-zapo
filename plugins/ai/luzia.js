@@ -356,7 +356,7 @@ export default {
     }
   },
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();

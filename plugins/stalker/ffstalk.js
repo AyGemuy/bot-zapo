@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   TIMEOUT: 2e4,
   USER_AGENT:
@@ -37,13 +36,12 @@ export default {
   category: "Stalker",
   limit: true,
   example: "stalkff 12345678",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const text = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Free Fire Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const uidMatch = text.match(/\b\d{6,12}\b/);
       const uid = uidMatch ? uidMatch[0] : null;
       if (!uid) {
@@ -169,7 +167,7 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(caption, botFooter, buttons, options);
@@ -180,7 +178,7 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
             text: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

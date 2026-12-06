@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const BASE_API = `${app.config?.api?.wudysoft}/api/anime/waifu`;
 
 function parseFlags(input) {
@@ -45,7 +44,7 @@ export default {
   category: "Anime",
   example:
     "waifu atau waifu --v1 --pageSize 10 atau waifu --v6 --mode sfw --type hug atau waifu --v7",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const { version, flags, cleanPrompt } = parseFlags(rawText);
       let bodyPayload = {};
@@ -177,7 +175,7 @@ ${modeList}
 └  ◦  *Example* : \`${prefix}waifu --v6 --mode ${data.mode || "sfw"} --type ${data.result[0]}\``;
           if (typeof ctx.react === "function") await ctx.react("✅");
           return ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         bannerImage = data.result;
@@ -284,7 +282,7 @@ Gambar waifu acak berhasil dimuat.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function" && bannerImage) {
         await ctx.send.cta(bodyText, footerText, buttons, options);
@@ -298,7 +296,7 @@ Gambar waifu acak berhasil dimuat.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -308,7 +306,7 @@ Gambar waifu acak berhasil dimuat.`;
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

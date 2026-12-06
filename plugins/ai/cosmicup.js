@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/cosmicup`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -45,13 +44,12 @@ export default {
   category: "AI",
   limit: true,
   example: "cosmicup Mobil antik di kota --mode image --image_resolution 1:1",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Cosmicup AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         const helpText = `–  *C O S M I C U P  A I*
 
@@ -74,7 +72,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
    ├ \`--token <token>\`
    └ \`--<custom_key> <value>\``;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -134,7 +132,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("🎶");
@@ -168,7 +166,7 @@ ${returnedMsg}`;
             title: "– COSMICUP AI –",
             subtitle: `Model: ${resObj.model || bodyPayload.model}`,
             media: finalImageUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -180,7 +178,7 @@ ${returnedMsg}`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -189,7 +187,7 @@ ${returnedMsg}`;
           await ctx.send.cta(bodyText, botFooter, buttons, {
             title: "– COSMICUP AI –",
             subtitle: `Mode: ${bodyPayload.mode.toUpperCase()}`,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -198,7 +196,7 @@ ${returnedMsg}`;
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

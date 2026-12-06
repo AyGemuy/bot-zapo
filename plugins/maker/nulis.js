@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -63,12 +62,11 @@ export default {
   category: "Maker",
   limit: true,
   example: "nulis teks tugas panjang di sini atau reply teks tugas dengan .nulis",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const quotedText = ctx.quoted?.text || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { rest, cleanText } = parseBodyFlags(rawText);
       let fullText = cleanText || (quotedText ? quotedText.trim() : "");
       if (rest.text) fullText = String(rest.text);
@@ -130,7 +128,7 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
             caption: captionText
           },
           {
-            quoted: pageIndex === 1 ? quotedMsg : undefined
+            quoted: pageIndex === 1 ? msg : undefined
           }
         );
         if (pages.length > 1) {

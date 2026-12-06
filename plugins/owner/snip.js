@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript", options = {}) {
   const { header = "", footer = "", title = "Code Snippet", quoted = null } = options;
   if (typeof sock?.sendCodeBlockV2 === "function") {
@@ -78,7 +77,7 @@ export default {
   aliases: ["snippet", "highlight", "codesnippet", "js"],
   description: "Format dan tampilkan blok kode dengan syntax highlighting (NOVA / Meta AI)",
   category: "Owner",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -158,7 +157,6 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
         .trim();
       const lineCount = codeContent.split("\n").length;
       const charCount = codeContent.length;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const targetJid = ctx.chat || ctx.id;
       const headerText = `–  *${language.toUpperCase()}  S N I P P E T*
 
@@ -169,7 +167,7 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
         title: `${language.toUpperCase()} Code Snippet`,
         header: headerText,
         footer: `💡 ${botFooter}`,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react?.("✨");
     } catch (error) {

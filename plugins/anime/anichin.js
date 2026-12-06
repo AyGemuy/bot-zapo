@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/anichin/v1`,
   TIMEOUT: 45e3,
@@ -57,7 +56,7 @@ export default {
   aliases: ["donghua", "achin", "anichinmoe"],
   description: "Streaming & unduh Donghua (Anime China) Subtitle Indonesia dari Anichin",
   category: "Anime",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -73,7 +72,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Anichin`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *A N I C H I N  D O N G H U A*
@@ -197,11 +195,11 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
 Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navigasi & download episode.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -297,7 +295,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -311,7 +309,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -359,11 +357,11 @@ Jadwal tayang rilis Donghua Subtitle Indonesia setiap minggunya.
 Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis per hari!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -436,7 +434,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -450,7 +448,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -529,7 +527,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -543,7 +541,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

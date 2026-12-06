@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -48,11 +47,10 @@ export default {
   limit: true,
   nsfw: true,
   example: "nekopoi overflow atau nekopoi --home atau nekopoi --id <slug_id>",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -157,7 +155,7 @@ export default {
               button_title: "Opsi Nonton"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(caption, `${botName} • NekoPoi`, buttons, options);
@@ -171,12 +169,12 @@ export default {
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(caption, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         await ctx.react("✅");
@@ -346,7 +344,7 @@ export default {
             button_title: "Lihat Daftar"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • NekoPoi`, buttons, options);

@@ -2,7 +2,6 @@ import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chat-box`;
 const SESSION_TIMEOUT = 25 * 60 * 1000; // 25 Menit
@@ -331,7 +330,9 @@ export default {
 
       let sentMsg;
       if (typeof ctx.send.cta === "function") {
-        sentMsg = await ctx.send.cta(formattedReply, "ChatBox AI • Reply", buttons, { quoted: msg });
+        sentMsg = await ctx.send.cta(formattedReply, "ChatBox AI • Reply", buttons, {
+          quoted: msg
+        });
       } else {
         sentMsg = await sock.sendMessage(ctx.id, { text: formattedReply }, { quoted: msg });
       }
@@ -348,7 +349,7 @@ export default {
     }
   },
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -363,7 +364,6 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "ChatBox";
       const botFooter = app.config?.footer || `${botName} • Wudysoft Engine`;
 
@@ -383,7 +383,7 @@ export default {
           listText += `*${i + 1}.* \`${f.name}\`${bStr}\n`;
         });
         listText += `\n*Format Perintah*:\nKirim/balas foto dengan: \`${prefix}chatbox --mode filter <NAMA_FILTER>\``;
-        return ctx.reply(listText, { quoted: quotedMsg });
+        return ctx.reply(listText, { quoted: msg });
       }
 
       // 2. Reset Sesi Obrolan
@@ -449,9 +449,9 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
    └ \`--reset\` (Hapus sesi)`;
 
         if (typeof ctx.send.cta === "function") {
-          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: quotedMsg });
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: msg });
         }
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       await ctx.react("💭");
@@ -537,7 +537,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
             image: { url: imgUrl },
             caption: caption.trim()
           },
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
@@ -593,7 +593,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
           if (typeof ctx.send.cta === "function") {
             await ctx.send.cta(bodySelect, botFooter, buttons, {
               image: targetMedia,
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
             let fallbackList = `${bodySelect}\n\n`;
@@ -601,7 +601,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
               fallbackList += `• \`${f.name}\`\n`;
             });
             fallbackList += `\nKetik: \`${prefix}chatbox --mode filter <NAMA_FILTER>\``;
-            await ctx.reply(fallbackList, { quoted: quotedMsg });
+            await ctx.reply(fallbackList, { quoted: msg });
           }
 
           if (typeof ctx.react === "function") await ctx.react("✅");
@@ -648,7 +648,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
             image: { url: filterImg },
             caption: caption.trim()
           },
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
@@ -700,9 +700,9 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
 
       let sentMsg;
       if (typeof ctx.send.cta === "function") {
-        sentMsg = await ctx.send.cta(responseText, botFooter, buttons, { quoted: quotedMsg });
+        sentMsg = await ctx.send.cta(responseText, botFooter, buttons, { quoted: msg });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, { text: responseText }, { quoted: quotedMsg });
+        sentMsg = await sock.sendMessage(ctx.id, { text: responseText }, { quoted: msg });
       }
 
       const sentMsgId = sentMsg?.key?.id;

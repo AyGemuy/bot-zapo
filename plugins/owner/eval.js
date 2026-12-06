@@ -6,7 +6,6 @@ import { dirname } from "path";
 import { createRequire } from "module";
 import * as Wa from "../../src/client/wa/index.js";
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 class CustomArray extends Array {
@@ -44,11 +43,10 @@ export default {
     "Menjalankan kode JavaScript (Teks, Auto-Return, Reply File Dokumen .js, & URL). Akses langsung: app (state aplikasi), db (= app.db), Wa, sock/ctx/msg.",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     let rawCode = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
-    const rawQuoted = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const safeQuoted = getSafeQuoted(rawQuoted, msg);
+    const safeQuoted = getSafeQuoted(msg, msg);
     async function safeSendMessage(text, customQuoted = safeQuoted) {
       try {
         return await sock.sendMessage(

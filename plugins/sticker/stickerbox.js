@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { stickerPack } from "../../src/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerbox`,
@@ -133,7 +132,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "sbox cat atau sbox --categories atau sbox --recommendations",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -148,7 +147,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Stickerbox Engine`;
       const authorName = app.config?.author?.name || "Stickerbox";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -244,7 +242,7 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -391,7 +389,7 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
@@ -405,7 +403,7 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

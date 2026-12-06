@@ -5,7 +5,6 @@ import path from "path";
 import os from "os";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
@@ -382,11 +381,10 @@ export default {
     "ttsrich Halo semua, ini demo visualizer\n" +
     "ttsrich --anime Konnichiwa minna!\n" +
     "ttsrich --voice Kore --lang indonesian Selamat pagi",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const stamp = Date.now();
     const inFile = path.join(os.tmpdir(), `ttsrich_${stamp}_in.bin`);
@@ -515,7 +513,7 @@ export default {
         await ctx.send.html({
           title: richTitle,
           html: html,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -529,7 +527,7 @@ export default {
               `_${textToSpeak.slice(0, 120)}${textToSpeak.length > 120 ? "..." : ""}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

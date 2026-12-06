@@ -8,7 +8,7 @@ export default {
   admin: true,
   group: true,
   example: ".autolevelup on / .autolevelup off",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const opt = (ctx.args[0] || "").toLowerCase();
     const prefix = ctx.prefix || ".";
     const senderNum = (ctx.sender || "").split("@")[0];

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/dracinema`,
   TIMEOUT: 45e3,
@@ -56,7 +55,7 @@ export default {
   aliases: ["draci", "dracin", "dramabox", "shortdrama"],
   description: "Cari, lihat daftar episode, dan streaming Drama Asia/Short Drama dari Dracinema",
   category: "Film",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -74,7 +73,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Dracinema`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *D R A C I N E M A*
@@ -178,11 +176,11 @@ ${res.synopsis ? (res.synopsis.length > 250 ? res.synopsis.slice(0, 250) + "..."
 Gunakan tombol di bawah untuk memutar video atau berpindah episode.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -262,7 +260,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming!`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -276,7 +274,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -322,7 +320,7 @@ Silakan klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topPoster,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -336,7 +334,7 @@ Silakan klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -391,7 +389,7 @@ Silakan klik tombol *PILIH HASIL DRAMA* di bawah untuk melihat detail episode & 
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topCover,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -405,7 +403,7 @@ Silakan klik tombol *PILIH HASIL DRAMA* di bawah untuk melihat detail episode & 
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

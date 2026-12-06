@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { renderHtml } from "../../src/render/index.js";
 
 function initDB(jid = null, name = "") {
@@ -815,7 +814,7 @@ export default {
       console.error("[ARENA BEFORE ERROR]:", e);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -826,7 +825,6 @@ export default {
       const senderName = ctx.pushName || "Gladiator";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanExpiredArena(chatId);
@@ -855,7 +853,7 @@ export default {
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi arena pertempuran telah dibersihkan secara tuntas.",
             buttons: restartButtons,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return ctx.reply("❌ Tidak ada arena bertarung yang sedang aktif.");
@@ -1035,7 +1033,7 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[ARENA EXECUTE ERROR]:", err);

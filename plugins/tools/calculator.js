@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/math`;
 export default {
   name: "math",
@@ -9,12 +8,11 @@ export default {
   category: "Tools",
   limit: false,
   example: "math 25 * 4 + sqrt(144) atau reply chat dengan .math",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || `_${botName}_`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (
         ctx?.quoted?.text ||
@@ -90,7 +88,7 @@ export default {
           forwardingScore: 0,
           isForwarded: false
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx?.send?.cta === "function") {
         try {
@@ -131,7 +129,7 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -143,7 +141,7 @@ export default {
           text: output
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

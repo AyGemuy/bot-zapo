@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/eporner`;
 
 function parseFlags(input = "") {
@@ -43,11 +42,10 @@ export default {
   limit: true,
   nsfw: true,
   example: "eporner cosplay atau eporner --url https://www.eporner.com/video-...",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -112,7 +110,7 @@ export default {
               mimetype: "video/mp4"
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -135,11 +133,11 @@ export default {
           if (typeof ctx.send.cta === "function") {
             await ctx.send.cta(fallbackText, `${botName} • Eporner Downloader`, buttons, {
               image: image || undefined,
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
             await ctx.reply(fallbackText, {
-              quoted: quotedMsg
+              quoted: msg
             });
           }
           await ctx.react("⚠️");
@@ -250,7 +248,7 @@ export default {
             button_title: "Lihat Video"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Eporner`, buttons, options);

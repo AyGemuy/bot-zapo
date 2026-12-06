@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { enhanceHDVideo, normalizeVideo } from "../../src/media/video.js";
 export default {
   name: "hdvid",
@@ -9,11 +8,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "Kirim / reply video dengan .hdvid",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const mediaType = ctx.mediaType || ctx.quoted?.mediaType || "";
@@ -74,7 +72,7 @@ export default {
           caption: caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

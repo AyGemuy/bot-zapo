@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/roblox",
   TIMEOUT: 3e4,
@@ -14,13 +13,12 @@ export default {
   category: "Stalker",
   limit: true,
   example: "robloxstalk lelia_liyaa",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const username = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Roblox Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *R O B L O X  S T A L K*\n\n` +
@@ -94,7 +92,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
@@ -112,7 +110,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
               caption: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -122,7 +120,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

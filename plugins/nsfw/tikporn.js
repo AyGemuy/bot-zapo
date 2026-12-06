@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/tik-porn`;
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -102,7 +101,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "tikporn jasmine atau tikporn --random atau tikporn --id 508005",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -114,7 +113,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       async function sendVideoResult(video) {
         const videoUrl = video.mp4_url || video.download_url;
@@ -161,7 +159,7 @@ export default {
               mimetype: "video/mp4"
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
@@ -192,12 +190,12 @@ export default {
                     button_title: "Putar Video"
                   }
                 },
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           } else {
             await ctx.reply(fallbackText, {
-              quoted: quotedMsg
+              quoted: msg
             });
           }
           await ctx.react("⚠️");
@@ -406,7 +404,7 @@ export default {
             button_title: "Lihat Video"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);

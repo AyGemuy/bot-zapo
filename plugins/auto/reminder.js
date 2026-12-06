@@ -254,7 +254,7 @@ _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
       }
     } catch (_) {}
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     initDB(ctx.chat);
     const targetChat = ctx.chat || ctx.id;
     const prefix = ctx.prefix || ".";

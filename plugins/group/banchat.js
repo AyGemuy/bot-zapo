@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import db from "../../src/db/index.js";
-import { simpleQuoted, metaQuoted } from "../../src/media/quoted.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -192,15 +191,9 @@ export default {
       console.error("[BANCHAT BEFORE CHECK ERROR]:", e.message);
     }
   },
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       if (!ctx.isGroup) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
         return ctx.msg("group");
@@ -300,7 +293,7 @@ Atau ubah secara langsung melalui tombol aksi cepat di bawah:`;
             id: `${prefix}banchat cancel`
           });
         }
-        return await sendActionMessage(sock, ctx, chatId, statusText, buttons, quotedMsg);
+        return await sendActionMessage(sock, ctx, chatId, statusText, buttons, msg);
       }
       if (typeof ctx?.react === "function") await ctx.react("⏳");
       const durationMs = parseDuration(rawDuration);
@@ -339,7 +332,7 @@ Bot tidak akan merespon perintah di grup ini hingga batas waktu berakhir.`;
               id: `${prefix}unbanchat`
             }
           ];
-          return await sendActionMessage(sock, ctx, chatId, noticeText, buttons, quotedMsg);
+          return await sendActionMessage(sock, ctx, chatId, noticeText, buttons, msg);
         }
         groupDb.bans = true;
         groupDb.banTimer = null;
@@ -359,7 +352,7 @@ Bot tidak akan merespon perintah apapun dari anggota grup ini sampai di-unban ol
           }
         ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return await sendActionMessage(sock, ctx, chatId, banText, buttons, quotedMsg);
+        return await sendActionMessage(sock, ctx, chatId, banText, buttons, msg);
       } else if (action === "unban") {
         groupDb.bans = false;
         groupDb.banTimer = null;
@@ -379,7 +372,7 @@ Semua anggota sekarang dapat menggunakan bot kembali di dalam grup ini.`;
           }
         ];
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return await sendActionMessage(sock, ctx, chatId, unbanText, buttons, quotedMsg);
+        return await sendActionMessage(sock, ctx, chatId, unbanText, buttons, msg);
       }
     } catch (error) {
       console.error("[BANCHAT Error]:", error);

@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import db from "../../src/db/index.js";
 
 function parseFlags(input = "") {
@@ -49,7 +48,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setchat ban atau setchat unban atau setchat --list atau setchat -a ban -t 123456@g.us",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -68,7 +67,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Chat Access & Ban Manager`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
@@ -196,7 +194,7 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footerText, buttons, options);
@@ -207,7 +205,7 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
               "*Daftar Ter-ban:*\n" + bannedJids.map((j, i) => `${i + 1}. \`${j}\``).join("\n");
           }
           await ctx.reply(listText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -244,7 +242,7 @@ Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
             text: banText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -266,7 +264,7 @@ Bot telah diaktifkan kembali dan dapat merespon perintah seperti biasa.`;
             text: unbanText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");

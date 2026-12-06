@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
 export default {
@@ -8,7 +7,7 @@ export default {
   aliases: ["yt", "youtube"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
@@ -44,7 +43,6 @@ Silakan masukkan tautan video YouTube yang valid.
         await ctx.react("❌");
         return ctx.reply("❌ Gagal memproses video YouTube dari server.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (reqFormat || reqQuality) {
         const isAudio = reqFormat === "mp3" || reqFormat === "m4a";
         if (isAudio) {
@@ -59,7 +57,7 @@ Silakan masukkan tautan video YouTube yang valid.
               fileName: `${data.title}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -77,7 +75,7 @@ Silakan masukkan tautan video YouTube yang valid.
               caption: directCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -160,7 +158,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui me
         title: `✦ YouTube Downloader • ${data.title} ✦`,
         subtitle: `Duration: ${data.duration || "-"}`,
         media: data.thumbnail || null,
-        quoted: quotedMsg
+        quoted: msg
       });
       const playableVideo = data.selected?.hasAudio
         ? data.selected
@@ -179,7 +177,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui me
             caption: defaultCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { apiBase } from "../../src/render/api-base.js";
 function getApiUrl() {
   return `${apiBase()}/api/game/chess`;
@@ -503,11 +502,10 @@ Tantangan catur diterima, permainan dimulai!
       console.error("[CHESS BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async run({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const senderName = ctx.pushname || "Pemain";
@@ -563,7 +561,7 @@ Tantangan catur diterima, permainan dimulai!
 
 ┌  ◦  *Turn* : ${turnColor} (${currentName})
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
-        return await sendChessBoard(sock, ctx, chatId, session, boardMsg, quotedMsg);
+        return await sendChessBoard(sock, ctx, chatId, session, boardMsg, msg);
       }
       if (rawText.includes("bot") || rawText.includes("ai")) {
         if (app.db.chess[chatId]) {
@@ -620,14 +618,7 @@ Permainan catur melawan Bot telah dimulai!
 ┌  ◦  *Player* : ⚪ ${senderName}
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
         if (typeof ctx?.react === "function") await ctx.react("♟️");
-        return await sendChessBoard(
-          sock,
-          ctx,
-          chatId,
-          app.db.chess[chatId],
-          botStartCaption,
-          quotedMsg
-        );
+        return await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], botStartCaption, msg);
       }
       if (rawText.includes("join") || rawText.includes("terima")) {
         if (!app.db.chess[chatId])
@@ -663,7 +654,7 @@ Tantangan catur diterima, permainan dimulai!
 
 ┌  ◦  *Player* : ⚪ ${session.white.name} (Putih)
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
-        return await sendChessBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
+        return await sendChessBoard(sock, ctx, chatId, session, startCaption, msg);
       }
       const moveMatch = rawText.match(MOVE_REGEX);
       if (app.db.chess[chatId] && moveMatch) {
@@ -678,7 +669,7 @@ Tantangan catur diterima, permainan dimulai!
           moveMatch[1],
           moveMatch[2],
           moveMatch[3] || "",
-          quotedMsg
+          msg
         );
       }
       if (app.db.chess[chatId]) {
@@ -690,7 +681,7 @@ Tantangan catur diterima, permainan dimulai!
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === botJid) {
         ctx.query = "bot";
-        return this.execute(sock, ctx, msg);
+        return this.run({ ...ctx, sock, ctx, msg });
       }
       if (targetJid && targetJid === senderJid) {
         return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
@@ -736,7 +727,7 @@ Tantangan catur 2 pemain telah dibuka.
 └  ◦  *Mode* : ${targetJid ? "PvP Spesifik" : "PvP Terbuka / Bisa Lawan Bot"}
 
 _Gunakan tombol di bawah untuk bergabung sebagai pion hitam atau bermain melawan Bot._`;
-      await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], lobbyCaption, quotedMsg);
+      await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], lobbyCaption, msg);
       if (typeof ctx?.react === "function") await ctx.react("♟️");
     } catch (error) {
       if (typeof ctx?.react === "function") await ctx.react("❌");

@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deepfakemaker/gen`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -46,7 +45,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: deepfakemaker cybernetic samurai portrait\n• Image-to-Image: Reply gambar dengan caption: deepfakemaker add hat and sunglasses",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -58,7 +57,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *D E E P F A K E  M A K E R*
 
@@ -75,7 +73,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
    ├ \`--mode <mode>\` (Contoh: \`--mode img2img\`)
    └ \`--body <json_string>\` (Override payload JSON penuh)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -155,7 +153,7 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

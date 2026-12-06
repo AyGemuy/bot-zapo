@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -46,11 +45,10 @@ export default {
     "Mengatasi lag/pesan tertimbun di grup WhatsApp dengan penimbunan pesan dan pembersihan store",
   category: "Group",
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const targetMatch = rawQuery.match(/--to=([0-9\-_]+@g\.us)/i);
@@ -125,13 +123,13 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, `${botName} • Fix Chat`, buttons, options);
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return typeof ctx.react === "function" ? await ctx.react("✅") : null;
@@ -210,7 +208,7 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, `${botName} • Fix FC`, buttons, options);
@@ -218,7 +216,7 @@ export default {
           await ctx.reply(
             `${bodyText}\n\nKetik: \`${prefix}fixbug --to=${targetJid} --count=10\``,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -258,7 +256,7 @@ export default {
       if (typeof ctx.react === "function") await ctx.react("✅");
       const resultReport = `– *F I X  B U G*\n\n┌ ◦ *Target* : ${groupMeta?.subject || targetJid}\n│ ◦ *Bot Role* : ${isBotAdmin ? "Admin Grup" : "Bukan Admin"}\n│ ◦ *Deleted* : ${deletedCount} / ${count} Pesan\n└ ◦ *Sent* : ${sentCount} / ${count} Pesan Penimbun\n\n_Pesan obrolan telah dibersihkan & ditimbun. Obrolan grup kembali lancar._\n\n${footer}`;
       return ctx.reply(resultReport, {
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (error) {
       console.error("[FIXBUG Error]:", error);

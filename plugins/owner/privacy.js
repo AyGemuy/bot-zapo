@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 function formatValue(val) {
   const map = {
     all: "Everyone (Semua Orang)",
@@ -22,13 +21,12 @@ export default {
     "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
   category: "Owner",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Privacy & Security Engine`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const typeMatch = rawQuery.match(/--type=([a-zA-Z0-9_-]+)/i);
       const valMatch = rawQuery.match(/--val=([^]+)/i);
@@ -329,13 +327,13 @@ Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

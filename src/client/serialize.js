@@ -2770,6 +2770,11 @@ export async function SerializeMessage(sock, msg) {
       if (options.selectableCount !== undefined) {
         pollBuilder.setSelectable(Number(options.selectableCount));
       }
+      if (options.hideParticipantName) pollBuilder.setHideVoter(true); // suara anonim
+      if (options.allowAddOption) pollBuilder.setCanAddOption(true); // peserta boleh menambah opsi
+      if (options.endDate) pollBuilder.setEndDate(options.endDate); // Date | epoch ms: poll otomatis ditutup
+      if (options.quiz) pollBuilder.setQuiz(String(options.quiz)); // nama opsi yang benar → mode kuis
+      if (options.announcement) pollBuilder.setAnnouncementGroup(true);
       return await pollBuilder.send(targetJid, {
         quoted: options.quoted || (msg?.key ? msg : undefined),
         ...options
@@ -2797,23 +2802,19 @@ export async function SerializeMessage(sock, msg) {
   };
   /** Poll dengan gambar: WhatsApp tidak punya header gambar pada poll, jadi gambar dikirim lebih dulu lalu poll di-reply ke gambar itu.
    *  options.commands=true → opsi "Label|.perintah" dijalankan saat dipilih (ctx.pollMenu). */
+  // Poll bergambar: gambar (Buffer | URL | array → album) dikirim dulu, poll membalas gambar itu.
+  // Opsi poll: selectableCount, commands, hideParticipantName, allowAddOption, endDate, quiz, announcement.
   ctx.sendPollImage = async (image, name, values = [], options = {}) => {
-    const src = Buffer.isBuffer(image) ? image : typeof image === "string" ? { url: image } : image;
-    const img = await safeSendMessage(
-      sock,
-      ctx.chat,
-      { image: src, caption: options.caption ?? name },
-      { quoted: msg }
-    );
-    const opts = {
-      quoted: img?.key ? img : msg,
-      selectableCount: options.selectableCount ?? 1,
-      allowAddOption: options.allowAddOption,
-      hideParticipantName: options.hideParticipantName
-    };
-    const poll = options.commands
-      ? await ctx.pollMenu(name, values, opts)
-      : await ctx.send.poll(name, values, opts);
+    const one = i => (Buffer.isBuffer(i) ? i : typeof i === "string" ? { url: i } : i);
+    const list = (Array.isArray(image) ? image : [image]).filter(Boolean);
+    let img;
+    if (list.length > 1 && typeof sock.album === "function")
+      img = await sock.album(ctx.chat, list.map(i => ({ image: one(i) })), { quoted: msg, caption: options.caption ?? name });
+    else
+      img = await safeSendMessage(sock, ctx.chat, { image: one(list[0]), caption: options.caption ?? name }, { quoted: msg });
+    const { commands, caption, ...pollOpts } = options;
+    const opts = { quoted: img?.key ? img : msg, selectableCount: 1, ...pollOpts };
+    const poll = commands ? await ctx.pollMenu(name, values, opts) : await ctx.send.poll(name, values, opts);
     return { image: img, poll };
   };
   /** Poll yang pilihannya menjalankan perintah: options = ["Label|.perintah", "Label"|{ label, cmd }]. Suara dibaca handler → dieksekusi. */
@@ -3423,6 +3424,46 @@ export async function SerializeMessage(sock, msg) {
   // Jawaban AI/teks panjang: markdown → blok rich (kode, tabel, judul), saran lanjutan & tombol tautan.
   ctx.answer = (text, options = {}) =>
     ctx.card({ text: String(text ?? ""), title: options.title, suggest: options.suggest, links: options.links, sources: options.sources, tip: options.tip, footer: options.footer }, options);
+  // Kirim aman ke jid mana pun (retry otomatis): ctx.send.to(jid, content, options)
+  ctx.safeSend = (jid, content, options = {}) => safeSendMessage(sock, jid, content, options);
+  // Kartu musik rich: sampul, info lagu (tabel), saran/tautan, lalu audio asli yang bisa diputar.
+  // spec: { title, artist, album, duration, year, cover, audio (URL|Buffer), links, suggest, tip, noAudio }
+  ctx.sendMusic = async (spec = {}, options = {}) => {
+    const fields = [
+      ["Judul", spec.title],
+      ["Artis", spec.artist],
+      ["Album", spec.album],
+      ["Durasi", spec.duration],
+      ["Rilis", spec.year]
+    ].filter(([, v]) => v);
+    const card = await ctx.send.card(
+      {
+        title: spec.title ? `🎵 ${spec.title}` : "🎵 Musik",
+        images: spec.cover ? [spec.cover] : undefined,
+        fields,
+        tip: spec.tip || "Putar audio di bawah. Ketuk saran untuk lagu berikutnya.",
+        suggest: spec.suggest,
+        links: spec.links,
+        footer: spec.footer
+      },
+      options
+    );
+    let audio = null;
+    if (spec.audio && !spec.noAudio) {
+      const src = Buffer.isBuffer(spec.audio) ? spec.audio : { url: String(spec.audio) };
+      audio = await safeSendMessage(
+        sock,
+        options.jid || ctx.chat,
+        {
+          audio: src,
+          mimetype: "audio/mpeg",
+          fileName: `${[spec.artist, spec.title].filter(Boolean).join(" - ") || "musik"}.mp3`
+        },
+        { quoted: card?.key ? card : msg }
+      );
+    }
+    return { card, audio };
+  };
   ctx.sendContact = async (targetJidOrData, maybeData = null, maybeQuoted = null, options = {}) => {
     let jid = ctx.chat;
     let data = targetJidOrData;
@@ -3625,7 +3666,9 @@ export async function SerializeMessage(sock, msg) {
     html: "sendRich",
     doc: "replyDocument",
     card: "card",
-    answer: "answer"
+    answer: "answer",
+    music: "sendMusic",
+    to: "safeSend"
   };
   ctx.send = {};
   for (const [short, long] of Object.entries(SEND))

@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -62,11 +61,10 @@ export default {
   limit: true,
   example:
     "• Cari: .animeku Solo Leveling\n• Detail & Episode: .animeku -u <url_anime>\n• Stream/Download: .animeku -d <url_episode>\n• Jadwal Rilis: .animeku --schedule\n• Sedang Tayang: .animeku --ongoing",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • AnimeKuIndo Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -157,7 +155,7 @@ ${dlListText}
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -166,7 +164,7 @@ ${dlListText}
           return await ctx.reply(
             `${bodyText}\n\n🔗 *URL:* ${streams[0]?.url || dlLinks[0]?.link || epUrl}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -248,7 +246,7 @@ Pilih episode pada menu di bawah untuk menonton video.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
@@ -263,7 +261,7 @@ Pilih episode pada menu di bawah untuk menonton video.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -313,14 +311,14 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -393,14 +391,14 @@ Daftar anime kategori ${label} (Halaman ${page}):
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -463,14 +461,14 @@ Update anime terbaru dan paling populer saat ini di AnimeKuIndo:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -565,7 +563,7 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
       if (typeof ctx.send.cta === "function") {
@@ -580,7 +578,7 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

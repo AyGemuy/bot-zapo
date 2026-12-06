@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v37`,
@@ -80,11 +79,10 @@ export default {
   category: "AI",
   limit: true,
   example: "playvoice --search american\nplayvoice halo kawan\nplayvoice --info\nplayvoice --reset",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const senderId =
@@ -246,7 +244,7 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, footer, buttons, options);
@@ -299,7 +297,7 @@ export default {
           timeout: CONFIG.TIMEOUT
         }
       );
-      await sendPTT(sock, targetJid, Buffer.from(res.data), quotedMsg);
+      await sendPTT(sock, targetJid, Buffer.from(res.data), msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[PlayVoice Error]:", error);

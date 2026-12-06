@@ -1,12 +1,11 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 export default {
   name: "igdl",
   aliases: ["ig", "instagram", "instagramdownloader"],
   description: "Download media Instagram dengan detail & CTA",
   category: "Downloader",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -30,7 +29,6 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
         return ctx.reply("❌ Media tidak ditemukan atau akun bersifat privat.");
       }
       const firstItem = data.result[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const igPostUrl = firstItem.shortcode
         ? `https://www.instagram.com/p/${firstItem.shortcode}/`
         : url;
@@ -89,11 +87,11 @@ ${captionText}`;
           title: `✦ Instagram Downloader ✦`,
           subtitle: firstItem.shortcode ? `@${firstItem.shortcode}` : "Instagram Media",
           media: thumb || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       for (let i = 0; i < data.result.length; i++) {
@@ -112,7 +110,7 @@ ${captionText}`;
               caption: mediaCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else if (item.image_url) {
@@ -125,7 +123,7 @@ ${captionText}`;
               caption: mediaCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }

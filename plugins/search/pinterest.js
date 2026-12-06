@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/pinterest/v1`;
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
@@ -123,10 +122,9 @@ export default {
   category: "Search",
   limit: true,
   example: "pinterest anime aesthetic atau pinterest --url https://pin.it/xxx",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanPrompt, urlFromPrompt } = parseFlags(rawText);
       const pinUrl =
@@ -184,7 +182,7 @@ export default {
                 mimetype: "video/mp4"
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           } else {
@@ -197,7 +195,7 @@ export default {
                 caption: captionText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -247,7 +245,7 @@ export default {
               caption: profileText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -321,7 +319,7 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
             caption: singleCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -334,7 +332,7 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
 └  ◦  *Showing* : ${medias.length} Images`;
       await sendSmartAlbum(sock, ctx.chat, medias, {
         caption: albumCaption,
-        quoted: quotedMsg,
+        quoted: msg,
         albumDelay: 1500
       });
       await ctx.react("✅");

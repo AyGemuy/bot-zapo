@@ -6,7 +6,7 @@ export default {
   description: "Reset limit semua user (Owner)",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       const defaultLimit = app.config?.defaultLimit || 20;
       const count = db.resetAllLimits(defaultLimit);

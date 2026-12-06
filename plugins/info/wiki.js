@@ -1,6 +1,5 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wiki`,
   TIMEOUT: 35e3,
@@ -66,7 +65,7 @@ export default {
   category: "Info",
   limit: true,
   example: "wiki Prabowo Subianto\nwiki Albert Einstein --full\nReply chat dengan .wiki",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -93,7 +92,6 @@ export default {
       const query = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!query) {
         return ctx.reply(
           `📚 *WIKIPEDIA ENSIKLOPEDIA INDONESIA*\n\n` +
@@ -186,7 +184,7 @@ export default {
           ];
           await ctx.send.cta(bodyCaption, `${botName} • Wikipedia`, buttons, {
             image: thumbUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await sock.sendMessage(
@@ -198,7 +196,7 @@ export default {
               caption: bodyCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -225,7 +223,7 @@ export default {
             }
           ];
           await ctx.send.cta(bodyCaption, `${botName} • Wikipedia`, buttons, {
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyCaption);

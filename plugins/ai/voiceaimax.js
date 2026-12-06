@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 
 const CONFIG = {
@@ -152,11 +151,10 @@ export default {
   limit: true,
   example: "ttsv66 Halo semuanya, selamat datang! --speed 1.0",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "VoiceAiMax";
     const botFooter = `${botName} • Speech 2.8 HD v66`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -348,13 +346,13 @@ export default {
           `_Pilih karakter suara melalui tombol menu di bawah:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -382,7 +380,7 @@ export default {
           `├ ◦ *Cek Info & Kredit* :\n│   \`${prefix}ttsv66 --info\`\n` +
           `└ ◦ *Reset Pengaturan* :\n    \`${prefix}ttsv66 --reset\``;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 500) {
@@ -417,7 +415,7 @@ export default {
       const audioUrl = ttsData?.result?.audio_url;
       if (!audioUrl) throw new Error("Gagal memperoleh tautan audio dari server VoiceAiMax.");
 
-      await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
+      await sendAudioResponse(sock, targetJid, audioUrl, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTSv66 Error]:", error);

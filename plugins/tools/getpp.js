@@ -1,5 +1,4 @@
 import { app } from "../../src/core/state.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { decodeJid, extractNum, resolveLidToJid } from "../../src/client/serialize.js";
 export default {
   name: "getpp",
@@ -7,9 +6,8 @@ export default {
   description: "Mengambil foto profil pengguna dari tag, reply, atau nomor (Multi-User Supported)",
   category: "Tools",
   example: ".getpp @user1 @user2\n.getpp (reply pesan)\n.getpp me",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const prefix = ctx.prefix || ".";
       let targets = [];
       if (Array.isArray(ctx.mentionedJid) && ctx.mentionedJid.length > 0) {
@@ -54,7 +52,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
 └  ◦  *Ambil PP Akun Sendiri* :
    └ \`${prefix}getpp me\` atau tag akun sendiri`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -109,7 +107,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
                 mentions: [jid]
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
             successCount++;
@@ -118,7 +116,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
               `❌ Tidak dapat mengambil PP untuk @${userNum} (Privasi / Tidak ada foto)`,
               {
                 mentions: [jid],
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }

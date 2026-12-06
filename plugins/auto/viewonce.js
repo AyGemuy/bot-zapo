@@ -7,7 +7,7 @@ export default {
   aliases: ["antivo", "antisekalilihat", "vo"],
   description: "Mendeteksi dan meneruskan kembali pesan sekali lihat (View-Once) secara otomatis",
   category: "Auto",
-  async execute() {},
+  async run() {},
   async before(msg, { sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;

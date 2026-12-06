@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import { upload } from "../../src/media/upload.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -48,7 +47,7 @@ export default {
   limit: true,
   example:
     "• Reply/Kirim gambar: photokit cyberpunk style --strength 0.8 --cutout true --seed 12345",
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -62,7 +61,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • PhotoKit Studio`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(text);
       if (!isMedia || !cleanPrompt) {
         const guideText = `–  *P H O T O K I T  S T U D I O*
@@ -81,7 +79,7 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
    ├ \`--cutout, -c\`   : Ekstraksi latar/objek (true / false, Default: true)
    └ \`--seed\`         : Nilai seed rendering (Angka acak / opsional)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -155,7 +153,7 @@ Proses editing visual berhasil diselesaikan.
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(captionText, botFooter, buttons, {
           media: responseBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await sock.sendMessage(
@@ -165,7 +163,7 @@ Proses editing visual berhasil diselesaikan.
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

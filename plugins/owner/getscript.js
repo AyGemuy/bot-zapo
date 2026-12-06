@@ -3,7 +3,6 @@ import path from "path";
 import { exec } from "child_process";
 import util from "util";
 import { createReadStream } from "fs";
-import { simpleQuoted } from "../../src/media/quoted.js";
 const execAsync = util.promisify(exec);
 
 // File/folder yang TIDAK ikut dizip: node_modules (biar kecil & "siap install" via `npm install`),
@@ -29,7 +28,7 @@ export default {
     "Rapikan seluruh source code (beautify) lalu kirim sebagai zip siap-install (tanpa node_modules).",
   category: "Owner",
   owner: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const root = process.cwd();
     const timestamp = Date.now();
     const zipPath = path.join(root, "tmp", `wudysoft-sc-${timestamp}.zip`);
@@ -73,7 +72,7 @@ export default {
             `2. \`npm install\`\n` +
             `3. \`npm start\` (atau \`node index.js\`)`
         },
-        { quoted: simpleQuoted(ctx) }
+        { quoted: msg }
       );
       await ctx.react("✅");
     } catch (e) {

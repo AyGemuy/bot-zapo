@@ -110,7 +110,7 @@ export default {
   description: "Menambang mineral dan bijih berharga di dalam gua",
   category: "RPG",
   register: true,
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];

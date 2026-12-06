@@ -1,7 +1,6 @@
 import { app } from "../../src/core/state.js";
 import axios from "axios";
 import db from "../../src/db/index.js";
-import { simpleQuoted } from "../../src/media/quoted.js";
 import { sendPTT } from "../../src/media/audio.js";
 
 const CONFIG = {
@@ -148,11 +147,10 @@ export default {
   limit: true,
   example: "ttsv62 สวัสดีครับ --speaker 8 atau ttsv62 Hello world --speaker 4 --speed 1.2",
 
-  async execute(sock, ctx, msg) {
+  async run({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Botnoi AI";
     const botFooter = `${botName} • Botnoi Voice v62`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
@@ -329,13 +327,13 @@ export default {
           `_Pilih karakter suara melalui tombol menu di bawah:_`;
 
         if (typeof ctx.send.cta === "function") {
-          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: quotedMsg });
+          await ctx.send.cta(bodyList, botFooter, buttons, { quoted: msg });
         } else {
           let textFallback = `${bodyList}\n\n`;
           rows.forEach(r => {
             textFallback += `• *${r.title}*\n  Perintah: \`${r.id}\`\n\n`;
           });
-          await ctx.reply(textFallback.trim(), { quoted: quotedMsg });
+          await ctx.reply(textFallback.trim(), { quoted: msg });
         }
 
         await ctx.react("✅");
@@ -362,7 +360,7 @@ export default {
           `├ ◦ *Cek Info Status* :\n│   \`${prefix}ttsv62 --info\`\n` +
           `└ ◦ *Reset Suara* :\n    \`${prefix}ttsv62 --reset\``;
 
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (textToSpeak.length > 500) {
@@ -396,7 +394,7 @@ export default {
       const audioUrl = ttsData?.result?.audio_url;
       if (!audioUrl) throw new Error("Gagal menerima URL audio dari server Botnoi.");
 
-      await sendAudioResponse(sock, targetJid, audioUrl, quotedMsg);
+      await sendAudioResponse(sock, targetJid, audioUrl, msg);
       await ctx.react("🎙️");
     } catch (error) {
       console.error("[TTSv62 Error]:", error);
