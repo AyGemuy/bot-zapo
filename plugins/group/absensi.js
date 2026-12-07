@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -250,7 +249,7 @@ async function sendAbsenCtaHelper(
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         viewOnceMessage: {
@@ -274,7 +273,7 @@ async function sendAbsenCtaHelper(
       }
     );
   } catch (e) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         text: textContent
@@ -329,7 +328,7 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
     : undefined;
   if (absen.boardKey) {
     try {
-      await sock.sendMessage(chatId, {
+      await ctx.send.to(chatId, {
         ...messagePayload,
         edit: absen.boardKey
       });
@@ -337,7 +336,7 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
     } catch (e) {}
   }
   try {
-    const sentBoard = await sock.sendMessage(chatId, messagePayload, {
+    const sentBoard = await ctx.send.to(chatId, messagePayload, {
       quoted: pollQuotedMsg
     });
     if (sentBoard?.key) {
@@ -355,7 +354,7 @@ export default {
     "Presensi grup berbasis polling WhatsApp (Single Select) lengkap dengan Tidak Hadir, Izin, dan Sakit",
   category: "Group",
   example: ".absen (helper) / .absen --start Rapat / .absen --stop",
-  async before(m, { sock, ctx }) {
+  async before({ msg: m, sock, ctx }) {
     try {
       const chatId = ctx?.chat || ctx?.id || m?.key?.remoteJid;
       if (chatId && chatId.endsWith("@g.us")) {
@@ -368,7 +367,7 @@ export default {
           const groupName = groupDb.subject || "Grup WhatsApp";
           const summaryText = `–  *T I M E  O U T*\n\nWaktu presensi untuk agenda *"${absen.title}"* telah ditutup otomatis.\n\n${renderAbsenBoard(absen, groupName)}`;
           const mentions = getMentionsList(absen.list);
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: summaryText,
             mentions: mentions,
             contextInfo: {
@@ -407,7 +406,7 @@ export default {
       console.error("[ABSEN BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       if (!ctx.isGroup) {
@@ -488,7 +487,7 @@ export default {
         }
         if (!absen || !absen.active) {
           if (typeof ctx?.react === "function") await ctx.react("⚠️");
-          return ctx.reply("⚠️ Sedang tidak ada sesi absensi yang aktif.");
+          return ctx.warn("Sedang tidak ada sesi absensi yang aktif.");
         }
         absen.active = false;
         if (absen.pollId && app.sessions.pollMappings?.[absen.pollId]) {
@@ -502,8 +501,8 @@ export default {
           `Sesi presensi resmi ditutup oleh Admin (@${tagNumber}).\n\n` +
           renderAbsenBoard(absen, groupName);
         if (absen.boardKey) {
-          await sock
-            .sendMessage(chatId, {
+          await ctx.send
+            .to(chatId, {
               text: renderAbsenBoard(absen, groupName),
               edit: absen.boardKey,
               mentions: allMentions,
@@ -519,7 +518,7 @@ export default {
             }
           : msg;
         if (typeof ctx?.react === "function") await ctx.react("🔒");
-        return sock.sendMessage(
+        return ctx.send.to(
           chatId,
           {
             text: finalBoard,
@@ -559,7 +558,7 @@ export default {
             }
           : msg;
         if (typeof ctx?.react === "function") await ctx.react("📋");
-        return sock.sendMessage(
+        return ctx.send.to(
           chatId,
           {
             text: boardText,
@@ -580,8 +579,8 @@ export default {
         }
         if (absen && absen.active) {
           if (typeof ctx?.react === "function") await ctx.react("⚠️");
-          return ctx.reply(
-            `⚠️ Masih ada sesi absensi yang aktif (*${absen.title}*).\nKetik *${prefix}absen --stop* terlebih dahulu.`
+          return ctx.warn(
+            `Masih ada sesi absensi yang aktif (*${absen.title}*).\nKetik *${prefix}absen --stop* terlebih dahulu.`
           );
         }
         let words = args.slice(1);
@@ -613,7 +612,7 @@ export default {
           }
         }
         if (!sentPoll || !sentPoll.key?.id) {
-          sentPoll = await sock.sendMessage(
+          sentPoll = await ctx.send.to(
             chatId,
             {
               poll: {
@@ -671,11 +670,11 @@ export default {
         ctx.react?.("✅");
         return;
       }
-      return ctx.reply(`⚠️ Flag tidak dikenali. Ketik *${prefix}absen* untuk melihat panduan.`);
+      return ctx.warn(`Flag tidak dikenali. Ketik *${prefix}absen* untuk melihat panduan.`);
     } catch (error) {
       console.error("[ABSEN COMMAND ERROR]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import { getMessagePayload } from "../../src/client/serialize.js";
-import db from "../../src/db/index.js";
+import { getMessagePayload } from "@/client/serialize.js";
+import db from "@/db/index.js";
 function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
@@ -118,7 +117,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".cleansession all | .cleansession main | .cleansession",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const args = ctx.args || [];
@@ -138,14 +137,14 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
       if (cancelId) {
         ctx.react?.("🗑️");
-        return ctx.reply(
-          `✅ Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`
+        return ctx.ok(
+          `Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`
         );
       }
       if (subCommand === "all" || subCommand === "semua") {
         const sessionDirs = getAvailableSessionDirs();
         if (!sessionDirs.length)
-          return ctx.reply("❌ Tidak ada direktori session aktif yang terdeteksi.");
+          return ctx.fail("Tidak ada direktori session aktif yang terdeteksi.");
         ctx.react?.("⏳");
         await ctx.reply(`🔄 *Memproses pembersihan menyeluruh (${sessionDirs.length} Sesi)...*`);
         let totalDeleted = 0;
@@ -175,7 +174,7 @@ export default {
       if (["main", "utama", "self"].includes(subCommand)) {
         const sessionDirs = getAvailableSessionDirs();
         const main = sessionDirs.find(d => d.id === "main");
-        if (!main) return ctx.reply("❌ Folder sesi utama tidak ditemukan.");
+        if (!main) return ctx.fail("Folder sesi utama tidak ditemukan.");
         ctx.react?.("⏳");
         const res = cleanDirectorySess(main.path, false);
         ctx.react?.("✅");
@@ -195,7 +194,7 @@ export default {
         const target = sessionDirs.find(d => d.id === targetId);
         if (!target) {
           ctx.react?.("❌");
-          return ctx.reply("❌ Direktori target sesi tidak ditemukan atau sudah tidak aktif.");
+          return ctx.fail("Direktori target sesi tidak ditemukan atau sudah tidak aktif.");
         }
         const res = cleanDirectorySess(target.path, true);
         ctx.react?.("✅");
@@ -208,7 +207,7 @@ export default {
           `│  ◦  *Ruang Dihemat* : ${formatSize(res.freed)}\n` +
           `└  ◦  *Status* : Optimal & Bersih ✅\n\n` +
           `Pemeliharaan folder session selesai tanpa memutuskan koneksi bot.`;
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: successText
@@ -222,7 +221,7 @@ export default {
       const sessionDirs = getAvailableSessionDirs();
       if (!sessionDirs.length) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Tidak ada folder sesi yang dapat dikelola.");
+        return ctx.fail("Tidak ada folder sesi yang dapat dikelola.");
       }
       const generatedId = "cs_" + Math.random().toString(36).substring(2, 7);
       const hours = new Date().getHours();
@@ -327,7 +326,7 @@ export default {
     } catch (error) {
       console.error("[CleanSession Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal memproses pembersihan session: ${error?.message || error}`);
+      ctx.fail(`Gagal memproses pembersihan session: ${error?.message || error}`);
     }
   }
 };

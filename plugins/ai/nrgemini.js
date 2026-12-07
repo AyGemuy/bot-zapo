@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -47,37 +47,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["m"].includes(key)) key = "model";
-    if (["ctx", "c"].includes(key)) key = "context";
-    if (["temp", "t"].includes(key)) key = "temperature";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestNrGemini(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -151,7 +120,7 @@ export default {
   limit: true,
   example:
     "nrgemini Jelaskan lubang hitam\nnrgemini --model 25flash-default Buatkan puisi\nBalas/reply pesan bot untuk melanjutkan percakapan",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -208,7 +177,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -226,7 +195,7 @@ export default {
       console.error("[NR-GEMINI BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -295,7 +264,9 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { model: ["m"], context: ["ctx", "c"], temperature: ["temp", "t"] }
+      });
       const existingSession = app.db.nrGemini[chatId];
       const modelToUse = flags.model || existingSession?.model || CONFIG.DEFAULT_MODEL;
       const bodyPayload = {
@@ -307,7 +278,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         temperature: flags.temperature ? Number(flags.temperature) : 0.7
       };
       if (!bodyPayload.prompt) {
-        return ctx.reply("❌ Masukkan pertanyaan atau instruksi teks.");
+        return ctx.fail("Masukkan pertanyaan atau instruksi teks.");
       }
       const data = await requestNrGemini(bodyPayload);
       const result = data?.result || {};
@@ -328,7 +299,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -349,7 +320,7 @@ Layanan asisten cerdas Gemini via NaturalReaders Engine dengan memori percakapan
         error.response?.data?.error ||
         error.message ||
         "Gagal memproses permintaan ke Natural Gemini.";
-      ctx.reply(`❌ Terjadi kesalahan pada Natural Gemini: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Natural Gemini: ${errMsg}`);
     }
   }
 };

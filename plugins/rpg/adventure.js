@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -224,7 +223,7 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
   if (typeof ctx.send.cta === "function") {
     return await ctx.send.cta(text, botFooter, buttons, options);
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: {
@@ -243,7 +242,7 @@ export default {
   description: "Menjelajahi dungeon bersesi dan bertarung dengan monster (database session)",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -308,14 +307,12 @@ Kamu berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
             user.hp = Math.min(user.hpMax, user.hp + healVal);
             log += `🧪 Kamu mengonsumsi bekal dan memulihkan *+${healVal} HP*! `;
           } else {
-            return ctx.reply(`❌ kamu tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
+            return ctx.fail(`kamu tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
           }
         }
         if (action === "sihir" || action === "magic") {
           if (user.mana < 20) {
-            return ctx.reply(
-              "❌ Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)"
-            );
+            return ctx.fail("Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)");
           }
           user.mana -= 20;
           const magicDmg = Math.max(15, Math.floor(totalAtk * 1.7 + Math.random() * 25));
@@ -409,7 +406,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
           if (typeof ctx.send.cta === "function") {
             return await ctx.send.cta(winText, botFooter, winButtons, options);
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -456,7 +453,7 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
       console.error("[Adventure Session Error]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -525,7 +522,7 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       );
     } catch (err) {
       console.error("[Adventure Exec Error]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/tools/transcribe/v10`,
@@ -9,42 +9,13 @@ const CONFIG = {
 // Cache state session WisprFlow agar tidak perlu selalu register akun baru
 let cachedState = null;
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-
-    if (["lang", "l", "language", "bahasa"].includes(key)) key = "lang";
-    if (["url", "u", "link", "audio"].includes(key)) key = "url";
-
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return { flags, cleanPrompt };
-}
-
 export default {
   name: "wisprflow",
   aliases: ["transcribe", "stt", "voicetotext", "audiototext", "wispr"],
   description:
     "Transkripsi rekaman suara, voice note, atau file audio menjadi teks dengan WisprFlow AI",
   category: "Tools",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -60,7 +31,10 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        raw: true,
+        alias: { lang: ["lang", "l", "language", "bahasa"], url: ["url", "u", "link", "audio"] }
+      });
 
       // Cari input audio (dari URL, Quoted Media, atau Media Langsung)
       let audioPayload = null;
@@ -169,8 +143,8 @@ _Contoh:_
 
       if (!data?.status || !transcriptionText) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mentranskripsi audio: ${data?.error || "Suara tidak terdengar jelas atau format audio tidak didukung."}`
+        return ctx.fail(
+          `Gagal mentranskripsi audio: ${data?.error || "Suara tidak terdengar jelas atau format audio tidak didukung."}`
         );
       }
 
@@ -208,7 +182,7 @@ _Contoh:_
         } catch {}
       }
 
-      ctx.reply(`❌ Terjadi kesalahan pada WisprFlow: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada WisprFlow: ${errMsg}`);
     }
   }
 };

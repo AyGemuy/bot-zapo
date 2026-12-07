@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
-import { wrongFeedback } from "../../src/ui/game-feedback.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/trivia-maker`;
 const QUESTION_TIMEOUT = 45;
 const PRESET_TOPICS = [
@@ -388,7 +387,7 @@ _Pilih salah satu topik populer melalui menu di bawah atau ketik topik kustommu!
   if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     return await ctx.send.cta(bodyText, botFooter, buttons, options);
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     chatId,
     {
       text: bodyText,
@@ -508,7 +507,7 @@ async function sendTriviaCtaMsg(
               }
             }
           : {};
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -539,7 +538,7 @@ async function sendTriviaCtaMsg(
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           image: imageBuffer || {
@@ -552,7 +551,7 @@ async function sendTriviaCtaMsg(
         }
       );
     } else {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           text: `${bodyText}\n\n_${botFooter}_`
@@ -600,7 +599,7 @@ Kuis trivia telah selesai seluruhnya! 🏆
 
 ${scoreRows}
 _Terima kasih telah berpartisipasi! Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
-    return await sock.sendMessage(chatId, {
+    return await ctx.send.to(chatId, {
       text: scoreboard.trim(),
       mentions: mentions
     });
@@ -631,14 +630,14 @@ Waktu menjawab soal #${activeSession.currentIndex + 1} telah habis! ⌛
 
 _Memuat pertanyaan berikutnya..._`;
       if (buffer || url) {
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           image: buffer || {
             url: url
           },
           caption: timeoutMsg
         });
       } else {
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           text: timeoutMsg
         });
       }
@@ -663,7 +662,7 @@ export default {
   category: "Game",
   limit: true,
   example: "trivia tech atau trivia anime",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -723,7 +722,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
 
 ┌  ◦  *Penebak* : @${senderJid.split("@")[0]}
 └  ◦  *Jawaban Tepat* : [ ${correctLetter} ] ${currentQ.correctAnswer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: winNotif,
@@ -745,7 +744,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
           name: senderName
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -760,7 +759,7 @@ Tebakanmu tepat sekali! (+Rp 2.500 | +100 EXP)
       console.error("[TRIVIA BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -802,7 +801,7 @@ Sesi kuis trivia telah dihentikan.
 
 _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
@@ -815,7 +814,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderMsg
@@ -825,7 +824,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi Kuis Trivia yang sedang aktif di grup ini.");
+        return ctx.fail("Tidak ada sesi Kuis Trivia yang sedang aktif di grup ini.");
       }
       if (app.db.trivia[chatId]) {
         const session = app.db.trivia[chatId];
@@ -857,8 +856,8 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
       const questions = data?.questions || [];
       if (!Array.isArray(questions) || questions.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memuat kuis trivia untuk topik "${topic}".\nKetik *${prefix}trivia* untuk melihat daftar topik populer.`
+        return ctx.fail(
+          `Gagal memuat kuis trivia untuk topik "${topic}".\nKetik *${prefix}trivia* untuk melihat daftar topik populer.`
         );
       }
       app.db.trivia[chatId] = {
@@ -896,14 +895,14 @@ Waktu menjawab soal #${activeSession.currentIndex + 1} telah habis! ⌛
 
 _Memuat pertanyaan berikutnya..._`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               image: buffer || {
                 url: url
               },
               caption: timeoutMsg
             });
           } else {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutMsg
             });
           }
@@ -932,7 +931,7 @@ _Memuat pertanyaan berikutnya..._`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Trivia Game Error: ${errMsg}`);
+      ctx.fail(`Trivia Game Error: ${errMsg}`);
     }
   }
 };

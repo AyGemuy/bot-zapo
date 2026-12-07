@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const STATS_MAP = {
   cp: {
     icon: "⚡",
@@ -230,7 +229,7 @@ export default {
   category: "RPG",
   example: ".lb atau .lb money atau .lb cp -p 2",
   register: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react?.("⏳");
       const prefix = ctx.prefix || ".";
@@ -254,7 +253,7 @@ export default {
       const allUsers = Object.entries(usersData).filter(([, u]) => u && typeof u === "object");
       if (allUsers.length === 0) {
         await ctx.react?.("❌");
-        return ctx.reply("❌ Belum ada data pemain yang tersimpan di database.");
+        return ctx.fail("Belum ada data pemain yang tersimpan di database.");
       }
       const sorted = allUsers
         .map(([jid, u]) => {
@@ -379,7 +378,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -393,7 +392,7 @@ export default {
     } catch (err) {
       console.error("[LEADERBOARD ERROR]", err);
       await ctx.react?.("❌");
-      ctx.reply(`❌ Terjadi kendala saat memuat peringkat: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat memuat peringkat: ${err.message}`);
     }
   }
 };

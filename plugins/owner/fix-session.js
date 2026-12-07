@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
 import chalk from "chalk";
-import { decodeJid } from "../../src/client/serialize.js";
+import { decodeJid } from "@/client/serialize.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
@@ -82,7 +81,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".fixsession (langsung di grup) | .fixsession all",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -102,12 +101,12 @@ export default {
           if (!meta) return false;
           try {
             await sock.sendPresenceUpdate("composing", cleanId).catch(() => {});
-            const handshakeMsg = await sock.sendMessage(cleanId, {
+            const handshakeMsg = await ctx.send.to(cleanId, {
               text: `_🔄 Resyncing session keys (Index Mode)... [${Date.now()}]_`
             });
             if (handshakeMsg?.key) {
-              await sock
-                .sendMessage(cleanId, {
+              await ctx.send
+                .to(cleanId, {
                   delete: handshakeMsg.key
                 })
                 .catch(() => {});
@@ -144,8 +143,8 @@ export default {
           );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            "❌ Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung."
+          return ctx.fail(
+            "Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung."
           );
         }
       }
@@ -157,7 +156,7 @@ export default {
         const groupKeys = Array.from(participatingGroups.keys());
         if (!groupKeys.length) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Bot saat ini tidak terdeteksi di grup manapun.");
+          return ctx.fail("Bot saat ini tidak terdeteksi di grup manapun.");
         }
         let successCount = 0;
         let failCount = 0;
@@ -208,8 +207,8 @@ export default {
           );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`
+          return ctx.fail(
+            `Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`
           );
         }
       }
@@ -217,7 +216,7 @@ export default {
       const activeGroupEntries = Array.from(participatingGroups.entries());
       if (!activeGroupEntries.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Bot saat ini tidak berada di grup manapun.");
+        return ctx.fail("Bot saat ini tidak berada di grup manapun.");
       }
       const sections = [
         {
@@ -284,7 +283,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
     } catch (error) {
       console.error("[FIXSESSION GROUP ERROR]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

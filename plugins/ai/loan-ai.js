@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -99,7 +98,7 @@ export default {
   category: "AI",
   limit: true,
   example: "loanai jelaskan apa itu black hole\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -164,7 +163,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -188,7 +187,7 @@ export default {
       console.error("[LOAN-AI BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -273,7 +272,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -300,7 +299,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Loan AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Loan AI: ${errMsg}`);
     }
   }
 };

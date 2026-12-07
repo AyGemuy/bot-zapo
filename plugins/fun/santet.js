@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const CURSE_TYPES = {
   tuyul: {
     id: "tuyul",
@@ -62,7 +61,7 @@ export default {
     "Klinik Dukun Warga: Kirim santet tuyul, pasang pagar gaib, atau ruqyah kawanmu! (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -78,7 +77,7 @@ export default {
         const endText = `–  *C U R S E  E N D E D*
 
 Kutukan gaib pada @${senderJid.split("@")[0]} telah habis dan sirna.`;
-        return await sock.sendMessage(chatId, {
+        return await ctx.send.to(chatId, {
           text: endText,
           mentions: [senderJid]
         });
@@ -94,7 +93,7 @@ Kutukan gaib pada @${senderJid.split("@")[0]} telah habis dan sirna.`;
           const tuyulText = `–  *T U Y U L*
 
 Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari @${senderJid.split("@")[0]}!`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: tuyulText,
             mentions: [curse.casterJid, senderJid]
           });
@@ -109,7 +108,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
       console.error("[Santet Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -146,7 +145,7 @@ Tuyul peliharaan @${curse.casterJid.split("@")[0]} berhasil mencuri 15 EXP dari 
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -382,7 +381,7 @@ Pilih layanan spiritual atau katalog kutukan melalui menu di bawah.`;
           });
         }
         if (target === senderJid) {
-          return ctx.reply("❌ kamu tidak dapat menyantet diri kamu sendiri.");
+          return ctx.fail("kamu tidak dapat menyantet diri kamu sendiri.");
         }
         const curseArg = (ctx.args?.[1] || "").toLowerCase();
         if (!curseArg || !CURSE_TYPES[curseArg]) {
@@ -522,7 +521,7 @@ ${selectedCurse.desc}`;
       }
     } catch (err) {
       console.error("[Santet System Error]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

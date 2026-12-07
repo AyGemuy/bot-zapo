@@ -1,12 +1,13 @@
-import { app } from "../../src/core/state.js";
-import { areJidsSameUser } from "../../src/client/wa/index.js";
 import chalk from "chalk";
+
+import { areJidsSameUser } from "@/client/wa/index.js";
+
 export default {
   name: "antiaudio",
   description: "Mendeteksi dan menghapus audio/voice note yang dikirim di dalam grup",
   category: "Auto",
-  async run() {},
-  async before(msg, { sock, ctx }) {
+  async execute() {},
+  async before({ msg, sock, ctx, app }) {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;

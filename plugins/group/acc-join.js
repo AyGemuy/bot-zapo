@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { decodeJid, extractNum } from "../../src/client/serialize.js";
+import * as serialize from "@/client/serialize.js";
 export default {
   name: "accjoin",
   aliases: ["approvejoin", "acclist", "listjoin", "joinreq", "acc", "approve"],
@@ -10,7 +9,7 @@ export default {
   admin: true,
   botAdmin: true,
   example: ".accjoin (atau .accjoin all / .accjoin reject <nomor>)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -72,7 +71,7 @@ export default {
         } else if (targetArg) {
           const cleanNum = targetArg.replace(/\D/g, "");
           targetJid =
-            requestList.find(r => extractNum(r.jid) === cleanNum)?.jid ||
+            requestList.find(r => serialize.extractNum(r.jid) === cleanNum)?.jid ||
             `${cleanNum}@s.whatsapp.net`;
         } else if (ctx.mentionedJid?.length > 0) {
           targetJid = ctx.mentionedJid[0];
@@ -90,7 +89,7 @@ export default {
         return ctx.reply(
           `– *A C C  J O I N*\n\n` +
             `┌ ◦ *Action* : Setujui (Approve)\n` +
-            `│ ◦ *Target* : @${extractNum(targetJid)}\n` +
+            `│ ◦ *Target* : @${serialize.extractNum(targetJid)}\n` +
             `└ ◦ *Status* : Berhasil disetujui bergabung\n\n` +
             `${footer}`,
           {
@@ -109,7 +108,7 @@ export default {
         } else if (targetArg) {
           const cleanNum = targetArg.replace(/\D/g, "");
           targetJid =
-            requestList.find(r => extractNum(r.jid) === cleanNum)?.jid ||
+            requestList.find(r => serialize.extractNum(r.jid) === cleanNum)?.jid ||
             `${cleanNum}@s.whatsapp.net`;
         } else if (ctx.mentionedJid?.length > 0) {
           targetJid = ctx.mentionedJid[0];
@@ -127,7 +126,7 @@ export default {
         return ctx.reply(
           `– *A C C  J O I N*\n\n` +
             `┌ ◦ *Action* : Tolak (Reject)\n` +
-            `│ ◦ *Target* : @${extractNum(targetJid)}\n` +
+            `│ ◦ *Target* : @${serialize.extractNum(targetJid)}\n` +
             `└ ◦ *Status* : Permintaan gabung ditolak\n\n` +
             `${footer}`,
           {
@@ -137,7 +136,7 @@ export default {
       }
       const rows = [];
       requestList.slice(0, 20).forEach((item, index) => {
-        const num = extractNum(item.jid);
+        const num = serialize.extractNum(item.jid);
         const reqTime = item.request_time
           ? new Date(Number(item.request_time) * 1e3).toLocaleString("id-ID", {
               timeZone: "Asia/Jakarta"
@@ -204,7 +203,7 @@ export default {
       } else {
         let fallbackText = `${bodyText}\n\n*DAFTAR PERMINTAAN:*\n`;
         requestList.forEach((r, i) => {
-          fallbackText += `${i + 1}. @${extractNum(r.jid)} (Ketik: \`${prefix}accjoin approve ${i + 1}\`)\n`;
+          fallbackText += `${i + 1}. @${serialize.extractNum(r.jid)} (Ketik: \`${prefix}accjoin approve ${i + 1}\`)\n`;
         });
         fallbackText += `\n_Ketik \`${prefix}accjoin all\` untuk menyetujui semua._`;
         await ctx.reply(fallbackText, {

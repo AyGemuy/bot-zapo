@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "NANO_BANANA",
   TIMEOUT: 9e4,
@@ -48,7 +47,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: aienhancer futuristic cyberpunk city --ar 16:9\n• Image-to-Image: Reply gambar dengan caption: aienhancer anime style",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -87,13 +86,13 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari gambar yang dikirim/direply.");
+          return ctx.fail("Gagal mengunduh media dari gambar yang dikirim/direply.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -123,8 +122,8 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         resObj?.output || (typeof resObj === "string" ? resObj : null) || data?.output;
       if (!data || (data.status !== "success" && data.status !== true) || !outputUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`
         );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -138,7 +137,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -159,7 +158,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada server AI Enhancer: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada server AI Enhancer: ${errMsg}`);
     }
   }
 };

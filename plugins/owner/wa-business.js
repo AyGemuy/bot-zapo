@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "bizedit",
@@ -7,14 +7,14 @@ export default {
   category: "Owner",
   owner: true,
   example: '.bizedit edit {"description":"Toko kami"} | balas gambar → .bizedit sampul',
-  async run({ sock, ctx }) {
-    return runSub(sock, ctx, {
+  async execute({ sock, ctx }) {
+    return subcmd.runSub(sock, ctx, {
       title: "Profil Bisnis",
       usage: "bizedit",
       table: {
         edit: {
           help: "Ubah profil (JSON zapo)",
-          run: a => sock.businessEditProfile(asJson(a.text, {}))
+          run: a => sock.businessEditProfile(subcmd.asJson(a.text, {}))
         },
         sampul: {
           help: "Pasang sampul dari gambar yang dibalas/dikirim",

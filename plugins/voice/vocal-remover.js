@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/vocal-remover`;
 function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";
@@ -16,7 +15,7 @@ export default {
   category: "Voice",
   limit: true,
   example: "reply audio/lagu dengan .vocalremover atau .vocalremover <link_audio>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -125,7 +124,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: infoText
@@ -141,7 +140,7 @@ export default {
             responseType: "arraybuffer",
             timeout: 6e4
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: Buffer.from(vocalBuffer),
@@ -162,7 +161,7 @@ export default {
             responseType: "arraybuffer",
             timeout: 6e4
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: Buffer.from(instBuffer),

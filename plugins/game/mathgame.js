@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
-import { wrongFeedback } from "../../src/ui/game-feedback.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
 const BLUE_TILES = [6, 13, 20, 25, 34, 38];
 const RED_TILES = [2, 12, 23, 26, 40, 43];
@@ -600,7 +599,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".mathgame",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -672,7 +671,7 @@ export default {
           name: ctx?.pushName || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text,
@@ -688,7 +687,7 @@ export default {
       console.error("[MATH ADVENTURE BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -719,14 +718,12 @@ export default {
             quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada ekspedisi matematika yang sedang berlangsung.");
+        return ctx.fail("Tidak ada ekspedisi matematika yang sedang berlangsung.");
       }
       if (rawText === "board" || rawText === "peta") {
         const session = app.db.mathAdventure?.[chatId];
         if (!session)
-          return ctx.reply(
-            `❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`
-          );
+          return ctx.fail(`Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`);
         return await genSendNextQ(sock, ctx, chatId, session, "Peta perjalanan diperbarui.", [
           sender
         ]);
@@ -763,7 +760,7 @@ export default {
       );
     } catch (err) {
       console.error("[MATHGAME ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala: ${err.message}`);
+      ctx.fail(`Terjadi kendala: ${err.message}`);
     }
   }
 };

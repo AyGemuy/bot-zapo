@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -48,7 +47,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setchat ban atau setchat unban atau setchat --list atau setchat -a ban -t 123456@g.us",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -212,8 +211,8 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
         return;
       }
       if (!targetJid) {
-        return ctx.reply(
-          "❌ Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup."
+        return ctx.fail(
+          "Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup."
         );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -236,7 +235,7 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
 └  ◦  *Otoritas* : Owner Level
 
 Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: banText
@@ -258,7 +257,7 @@ Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
 └  ◦  *Otoritas* : Owner Level
 
 Bot telah diaktifkan kembali dan dapat merespon perintah seperti biasa.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: unbanText
@@ -270,13 +269,11 @@ Bot telah diaktifkan kembali dan dapat merespon perintah seperti biasa.`;
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
-      return ctx.reply(
-        `❌ Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`
-      );
+      return ctx.fail(`Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`);
     } catch (e) {
       console.error("[SetChat Error]:", e?.message || e);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ SetChat Error: ${e?.message || e}`);
+      ctx.fail(`SetChat Error: ${e?.message || e}`);
     }
   }
 };

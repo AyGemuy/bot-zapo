@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const activeTrials = new Map();
 const DEFAULT_CRIMES = [
   {
@@ -64,7 +63,7 @@ export default {
     "Sidang Pengadilan Rakyat: Seret teman ke meja hijau & seluruh grup jadi jurinya! (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -89,12 +88,12 @@ export default {
       }
       if (text === "#bersalah" || text === "#bebas") {
         if (senderJid === sidang.defendant) {
-          return ctx.reply(
-            "❌ Terdakwa tidak memiliki hak suara dalam menentukan vonis perkaranya sendiri."
+          return ctx.fail(
+            "Terdakwa tidak memiliki hak suara dalam menentukan vonis perkaranya sendiri."
           );
         }
         if (sidang.voters.has(senderJid)) {
-          return ctx.reply("⚠️ kamu sudah menggunakan hak suara sebagai Dewan Juri.");
+          return ctx.warn("kamu sudah menggunakan hak suara sebagai Dewan Juri.");
         }
         sidang.voters.add(senderJid);
         if (text === "#bersalah") {
@@ -113,7 +112,7 @@ Kotak suara sementara dewan juri:
 ┌  ◦  *Guilty* : ${sidang.guiltyVotes.length} Suara
 │  ◦  *Innocent* : ${sidang.innocentVotes.length} Suara
 └  ◦  *Total Votes* : ${totalVotes} Juri`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: tallyText
           });
         }
@@ -122,7 +121,7 @@ Kotak suara sementara dewan juri:
       console.error("[Sidang Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -159,7 +158,7 @@ Kotak suara sementara dewan juri:
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -173,7 +172,7 @@ Kotak suara sementara dewan juri:
       }
       if (command === "batalinsidang") {
         if (!activeTrials.has(chatId)) {
-          return ctx.reply("❌ Tidak ada sidang yang sedang berlangsung di grup ini.");
+          return ctx.fail("Tidak ada sidang yang sedang berlangsung di grup ini.");
         }
         const s = activeTrials.get(chatId);
         if (s.accuser !== senderJid) {
@@ -202,12 +201,12 @@ Tidak ada sidang yang sedang berlangsung saat ini.
         const sidang = activeTrials.get(chatId);
         const choice = (ctx.args?.[0] || "").toLowerCase();
         if (senderJid === sidang.defendant) {
-          return ctx.reply(
-            "❌ Terdakwa tidak memiliki hak suara dalam menentukan nasib perkaranya sendiri."
+          return ctx.fail(
+            "Terdakwa tidak memiliki hak suara dalam menentukan nasib perkaranya sendiri."
           );
         }
         if (sidang.voters.has(senderJid)) {
-          return ctx.reply("⚠️ kamu sudah menggunakan hak suara sebagai Dewan Juri.");
+          return ctx.warn("kamu sudah menggunakan hak suara sebagai Dewan Juri.");
         }
         if (!["bersalah", "guilty", "bebas", "innocent"].includes(choice)) {
           return ctx.reply(`–  *V E R D I C T*
@@ -287,7 +286,7 @@ Pelajari pasal pelanggaran perkara melalui menu di bawah.`;
         });
       }
       if (target === senderJid) {
-        return ctx.reply("❌ kamu tidak bisa menuntut diri kamu sendiri.");
+        return ctx.fail("kamu tidak bisa menuntut diri kamu sendiri.");
       }
       const rawCrimeArg = ctx.args?.slice(1).join(" ")?.trim();
       if (!rawCrimeArg) {
@@ -340,7 +339,7 @@ Pilih dakwaan melalui menu di bawah untuk membuka sidang.`;
           verdictText = `–  *D I S M I S S E D*
 
 Sidang gugur karena kuorum dewan juri kosong. Terdakwa @${finalData.defendant.split("@")[0]} dinyatakan bebas demi hukum.`;
-          return await sock.sendMessage(chatId, {
+          return await ctx.send.to(chatId, {
             text: verdictText,
             mentions: [finalData.defendant]
           });
@@ -373,7 +372,7 @@ Tuduhan dinyatakan fitnah dan terdakwa dinyatakan bebas murni.
 │  ◦  *Defamation Fine* : -80 EXP
 └  ◦  *Votes* : ${totalInnocent} Bebas vs ${totalGuilty} Bersalah`;
         }
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           text: verdictText,
           mentions: [finalData.defendant, finalData.accuser, ...finalData.guiltyVotes]
         });
@@ -432,7 +431,7 @@ Seluruh anggota grup berhak memberikan suara sebagai Dewan Juri.`;
       });
     } catch (err) {
       console.error("[Sidang System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala teknis: ${err.message}`);
+      ctx.fail(`Terjadi kendala teknis: ${err.message}`);
     }
   }
 };

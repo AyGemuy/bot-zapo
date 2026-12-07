@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 export default {
   name: "clothoff",
   aliases: ["undress", "clothai", "removeclothes"],
@@ -8,7 +7,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Reply/kirim gambar dengan caption `clothoff`",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!isMedia) {
@@ -23,14 +22,12 @@ export default {
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const response = await axios.post(
         `${app.config?.api?.wudysoft}/api/ai/clothoff`,
@@ -52,18 +49,18 @@ export default {
           const parsed = JSON.parse(imageBuffer.toString("utf-8"));
           if (parsed && (!parsed.status || parsed.error || parsed.message)) {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`
+            return ctx.fail(
+              `Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`
             );
           }
         } catch {}
       }
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses gambar dari server.");
+        return ctx.fail("Gagal memproses gambar dari server.");
       }
       const caption = `✅ *Clothoff AI Selesai*`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -83,7 +80,7 @@ export default {
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Clothoff Error: ${errorMessage}`);
+      ctx.fail(`Clothoff Error: ${errorMessage}`);
     }
   }
 };

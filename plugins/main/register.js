@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import crypto from "crypto";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 async function genSecurityCard(avatarUrl) {
   const defaultBg =
     app.config?.media?.banner1 ||
@@ -100,7 +99,7 @@ export default {
   category: "Main",
   example:
     "register\nregister Davi\nregister Davi.20.cowok\nregister Davi.muda.cewek\nunregister [sn]",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const cmd = (ctx.command || ctx.cmd || "register").toLowerCase();
@@ -127,8 +126,8 @@ export default {
       if (isUnregCommand) {
         if (!isRegistered) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Akun kamu belum terdaftar di sistem bot. Ketik \`${prefix}register\` untuk memulai pendaftaran.`
+          return ctx.fail(
+            `Akun kamu belum terdaftar di sistem bot. Ketik \`${prefix}register\` untuk memulai pendaftaran.`
           );
         }
         let inputSn = ctx.args?.[0]?.toLowerCase() === "unreg" ? ctx.args[1] : ctx.args[0];
@@ -184,8 +183,8 @@ Tekan tombol konfirmasi di bawah untuk melanjutkan:`;
         }
         if (inputSn !== String(user.sn || "").toUpperCase() && inputSn !== senderNum) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Serial Key (SN) yang kamu masukkan salah!\nKetik \`${prefix}register\` untuk melihat SN akun kamu.`
+          return ctx.fail(
+            `Serial Key (SN) yang kamu masukkan salah!\nKetik \`${prefix}register\` untuk melihat SN akun kamu.`
           );
         }
         user.registered = false;
@@ -315,7 +314,7 @@ Gunakan tombol navigasi di bawah untuk membuka menu atau daftar ulang.`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyAlready, botFooter, buttonsAlready, optionsAlready);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image:
@@ -642,7 +641,7 @@ Gunakan menu di bawah untuk mulai menjelajahi fitur bot.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodySuccess, botFooter, buttonsSuccess, optionsSuccess);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image:

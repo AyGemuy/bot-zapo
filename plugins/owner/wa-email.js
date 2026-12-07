@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "waemail",
@@ -7,8 +7,8 @@ export default {
   category: "Owner",
   owner: true,
   example: ".waemail status | .waemail set nama@mail.com | .waemail verify 123456",
-  async run({ sock, ctx }) {
-    return runSub(sock, ctx, {
+  async execute({ sock, ctx }) {
+    return subcmd.runSub(sock, ctx, {
       title: "Email Akun",
       usage: "waemail",
       table: {
@@ -16,7 +16,7 @@ export default {
         set: { help: "Atur email", run: a => sock.emailSet(a.args[0]) },
         kode: {
           help: "Minta kode verifikasi (JSON opsional)",
-          run: a => sock.emailRequestCode(asJson(a.text, {}))
+          run: a => sock.emailRequestCode(subcmd.asJson(a.text, {}))
         },
         verify: { help: "Verifikasi kode", run: a => sock.emailVerify(a.args[0]) },
         confirm: { help: "Konfirmasi perubahan", run: a => sock.emailConfirm(a.args[0]) }

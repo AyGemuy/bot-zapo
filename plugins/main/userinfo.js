@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { makeJid } from "../../src/core/tools.js";
-import db from "../../src/db/index.js";
+import { makeJid } from "@/core/tools.js";
+import db from "@/db/index.js";
 
 function createProgressBar(current, max, length = 8) {
   const safeCurrent = Math.max(0, current);
@@ -17,7 +16,7 @@ export default {
   aliases: ["profil", "profile", "info", "me"],
   description: "Lihat informasi profil user via Interactive ID Card Maker & CTA Sheet",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -31,7 +30,7 @@ export default {
         const isOwner =
           owners.includes(cleanSender) || app.db?.user?.[ctx.sender]?.ownerAcces === true;
         if (!isOwner) {
-          return ctx.reply("❌ Kamu tidak memiliki izin untuk melihat profil pengguna lain!");
+          return ctx.fail("Kamu tidak memiliki izin untuk melihat profil pengguna lain!");
         }
         targetJid = ctx.mentionedJid?.[0] || makeJid(ctx.args[0]);
       }
@@ -227,7 +226,7 @@ Gunakan menu di bawah untuk membuka aksi karakter atau meningkatkan status.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: Buffer.isBuffer(mediaOutput)
@@ -247,7 +246,7 @@ Gunakan menu di bawah untuk membuka aksi karakter atau meningkatkan status.`;
     } catch (e) {
       console.error("[USERINFO ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memuat profil: ${e.message}`);
+      ctx.fail(`Gagal memuat profil: ${e.message}`);
     }
   }
 };

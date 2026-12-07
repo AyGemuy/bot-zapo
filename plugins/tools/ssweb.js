@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { decodeJid } from "../../src/client/serialize.js";
+import { decodeJid } from "@/client/serialize.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
   TIMEOUT: 6e4,
@@ -194,7 +193,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "ssweb github.com atau ssweb https://google.com -v v26 --full",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -478,7 +477,7 @@ export default {
         await ctx
           .sendCta(caption, `${botName} • Web Capture`, resultButtons, resultOptions)
           .catch(async () => {
-            await sock.sendMessage(
+            await ctx.send.to(
               targetJid,
               {
                 image: imageBuffer,
@@ -490,7 +489,7 @@ export default {
             );
           });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             image: imageBuffer,

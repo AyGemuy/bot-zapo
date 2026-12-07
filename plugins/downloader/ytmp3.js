@@ -1,9 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
 import axios from "axios";
-const execAsync = promisify(exec);
+import { toPTT } from "@/media/audio.js";
 
 function extractYtId(input) {
   const match = String(input || "").match(
@@ -58,7 +56,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "ytmp3 <url> atau ytmp3 voice <url>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args || !ctx.args.length) {
       return ctx.reply(`–  *Y T M P 3*
@@ -73,8 +71,8 @@ Silakan masukkan tautan audio YouTube yang valid.
     const rawUrl = ctx.args[isVoice ? 1 : 0] || "";
     const ytUrl = extractYtId(rawUrl);
     if (!ytUrl || !ytUrl.startsWith("http")) {
-      return ctx.reply(
-        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      return ctx.fail(
+        "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
     let statusMsg = null;
@@ -83,7 +81,7 @@ Silakan masukkan tautan audio YouTube yang valid.
         if (!statusMsg) {
           statusMsg = await ctx.reply(text);
         } else {
-          await sock.sendMessage(ctx.id, {
+          await ctx.send.to(ctx.id, {
             text: text,
             edit: statusMsg.key
           });
@@ -109,14 +107,11 @@ Silakan masukkan tautan audio YouTube yang valid.
       fs.writeFileSync(mp3Path, mp3Buf);
       if (isVoice) {
         await upd("🔄 Mengonversi audio ke format Voice Note...");
-        const oggPath = path.join(tmpDir, `${time}.ogg`);
-        await execAsync(
-          `ffmpeg -i "${mp3Path}" -avoid_negative_ts make_zero -ac 1 -c:a libopus "${oggPath}"`
-        );
-        await sock.sendMessage(
+        const ogg = await toPTT(mp3Buf); // ffmpeg dulu, gagal → API
+        await ctx.send.to(
           ctx.id,
           {
-            audio: fs.readFileSync(oggPath),
+            audio: ogg,
             mimetype: "audio/ogg; codecs=opus",
             ptt: true
           },
@@ -124,13 +119,12 @@ Silakan masukkan tautan audio YouTube yang valid.
             quoted: msg
           }
         );
-        if (fs.existsSync(oggPath)) fs.unlinkSync(oggPath);
       } else {
         const caption = `–  *Y O U T U B E*
 
 ┌  ◦  *Title* : ${result.title || "YouTube Audio"}
 └  ◦  *Link* : ${ytUrl}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: mp3Buf,

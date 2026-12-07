@@ -1,37 +1,9 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/wanted/v2`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["image", "img", "imageurl", "url", "u"].includes(key)) key = "imageUrl";
-    if (["help", "h"].includes(key)) key = "help";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      flags[key] = rawVal;
-    } else {
-      flags[key] = val;
-    }
-  }
-  const cleanText = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanText: cleanText
-  };
-}
 export default {
   name: "wanted",
   aliases: ["wantedposter", "buronan", "dpo"],
@@ -40,13 +12,16 @@ export default {
   category: "Maker",
   limit: true,
   example: "wanted (diri sendiri) atau wanted @user atau reply foto dengan .wanted",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const { flags, cleanText } = parseFlags(rawQuery);
+      const { flags, cleanText } = parseFlags(rawQuery, {
+        raw: true,
+        alias: { imageUrl: ["image", "img", "imageurl", "url", "u"], help: ["help", "h"] }
+      });
       if (flags.help) {
         const helpText =
           `– *W A N T E D*\n\n` +
@@ -167,7 +142,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: posterBuffer,

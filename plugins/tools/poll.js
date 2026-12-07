@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "poll",
   aliases: ["polling", "vote", "quizpoll"],
@@ -6,7 +5,7 @@ export default {
   category: "Tools",
   example:
     ".poll Siapa karakter favoritmu? | Arlecchino | Furina | Nahida\n.poll quiz Ibukota Indonesia? | Jakarta | IKN | Bandung | 2",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botFooter = app.config?.footer || "– Wudysoft • Multi-Device";
@@ -43,7 +42,7 @@ Contoh:
             .hideVoter()
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               poll: {
@@ -86,7 +85,7 @@ Contoh:
             .hideParticipantName()
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               poll: {
@@ -130,7 +129,7 @@ _${botFooter}_`);
       if (typeof sock.poll === "function") {
         await sock.poll().name(question).options(options).multiSelect(1).send(ctx.id);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             poll: {
@@ -149,7 +148,7 @@ _${botFooter}_`);
     } catch (err) {
       console.error("[POLL Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal membuat polling: ${err?.message || err}`);
+      ctx.fail(`Gagal membuat polling: ${err?.message || err}`);
     }
   }
 };

@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const WIRE_COLORS = [
   {
     id: "merah",
@@ -369,7 +368,7 @@ async function sendNeoxrBomb(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -400,7 +399,7 @@ async function sendNeoxrBomb(
     console.error("[sendNeoxrBomb native interactive error]:", e.message);
   }
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -414,7 +413,7 @@ async function sendNeoxrBomb(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -437,7 +436,7 @@ async function applyWireSetup(sock, ctx, groupId, wireInput) {
       wireInput.includes(w.name.toLowerCase())
   );
   if (!matchedWire) {
-    return ctx.reply("⚠️ Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
+    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
   }
   game.detonateWire = matchedWire.id;
   const remainingWires = WIRE_COLORS.filter(w => w.id !== matchedWire.id);
@@ -466,7 +465,7 @@ export default {
   description: "Pasang bom rahasia dengan tema Neoxr dan visual canvas realistis",
   category: "Game",
   limit: false,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -566,7 +565,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       console.error("[BOMB BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -583,7 +582,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
             ([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid
           );
           if (!setupEntry) {
-            return ctx.reply("❌ Sesi penyetelan kabel tidak ditemukan atau sudah kedaluwarsa.");
+            return ctx.fail("Sesi penyetelan kabel tidak ditemukan atau sudah kedaluwarsa.");
           }
           const [groupId] = setupEntry;
           const targetWire = (args[1] || "").trim().toLowerCase();
@@ -596,7 +595,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       if (subCommand === "cut" || subCommand === "potong") {
         const game = app.db.bombs[groupId];
         if (!game || game.status !== "ARMED") {
-          return ctx.reply("⚠️ Tidak ada bom aktif yang siap dijinakkan di grup ini.");
+          return ctx.warn("Tidak ada bom aktif yang siap dijinakkan di grup ini.");
         }
         const targetWire = (args[1] || "").trim().toLowerCase();
         return await handleCutWire(
@@ -612,11 +611,11 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       }
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
         if (!app.db.bombs[groupId]) {
-          return ctx.reply("⚠️ Tidak ada sesi bom yang aktif saat ini.");
+          return ctx.warn("Tidak ada sesi bom yang aktif saat ini.");
         }
         const game = app.db.bombs[groupId];
         if (game.planterJid !== senderJid) {
-          return ctx.reply("❌ Hanya pemasang bom yang berhak membatalkan sesi ini.");
+          return ctx.fail("Hanya pemasang bom yang berhak membatalkan sesi ini.");
         }
         delete app.db.bombs[groupId];
         saveDB();
@@ -632,7 +631,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
             }
           );
         }
-        return ctx.reply("⚠️ Masih ada bom aktif di grup ini! Segera jinakkan sebelum meledak.");
+        return ctx.warn("Masih ada bom aktif di grup ini! Segera jinakkan sebelum meledak.");
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
@@ -647,8 +646,8 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       if (betAmount > 0) {
         const pMoney = Number(userData.money) || 0;
         if (pMoney < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uangmu tidak mencukupi untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
+          return ctx.fail(
+            `Saldo uangmu tidak mencukupi untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
           );
         }
       }
@@ -670,7 +669,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         if (app.db.bombs[groupId]?.status === "SETTING_UP") {
           delete app.db.bombs[groupId];
           saveDB();
-          await sock.sendMessage(groupId, {
+          await ctx.send.to(groupId, {
             text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
             mentions: [senderJid]
           });
@@ -705,7 +704,7 @@ ${targetJid ? `│  ◦  *Target* : @${targetJid.split("@")[0]}\n` : ""}\
 
 _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
       const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sock.sendMessage(
+      await ctx.send.to(
         groupId,
         {
           text: groupAnnounce,
@@ -718,7 +717,7 @@ _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
     } catch (e) {
       console.error("[BOMB ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };
@@ -786,7 +785,7 @@ async function handleCutWire(
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
   if (defuserJid === game.planterJid) {
-    return ctx.reply("❌ Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
+    return ctx.fail("Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
   }
   if (game.targetJid && game.targetJid !== defuserJid) {
     return ctx.reply(
@@ -804,12 +803,12 @@ async function handleCutWire(
       wireInput.includes(w.name.toLowerCase())
   );
   if (!matched) {
-    return ctx.reply("⚠️ Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
+    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
   }
   const wireId = matched.id;
   if (game.cutWires.includes(wireId)) {
-    return ctx.reply(
-      `⚠️ Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
+    return ctx.warn(
+      `Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
     );
   }
   game.cutWires.push(wireId);

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const UPSCALE_VERSIONS = [
   {
     version: "v38",
@@ -81,7 +80,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar dengan .upscale atau .upscale --v 38",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -91,8 +90,8 @@ export default {
       const isImage =
         mediaType === "image" || mediaType === "sticker" || mimetype.startsWith("image/");
       if (isMedia && !isImage) {
-        return ctx.reply(
-          "❌ Fitur ini hanya menerima file *Gambar/Foto* atau *Dokumen Gambar* (JPG, PNG, WEBP)."
+        return ctx.fail(
+          "Fitur ini hanya menerima file *Gambar/Foto* atau *Dokumen Gambar* (JPG, PNG, WEBP)."
         );
       }
       if (!fullText && !isImage && !ctx.mentionedJid?.length) {
@@ -115,12 +114,12 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
         const buffer = await ctx.download?.().catch(() => null);
         if (!buffer || !Buffer.isBuffer(buffer)) {
           ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh file gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh file gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           ctx.react?.("❌");
-          return ctx.reply(`❌ Gagal upload media: ${uploadRes?.message || "Upload error"}`);
+          return ctx.fail(`Gagal upload media: ${uploadRes?.message || "Upload error"}`);
         }
         primaryImage = uploadRes.url;
       } else {
@@ -135,8 +134,8 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
       }
       if (!primaryImage) {
         ctx.react?.("❌");
-        return ctx.reply(
-          "❌ Gambar tidak ditemukan. Silakan kirim atau balas file gambar/dokumen foto!"
+        return ctx.fail(
+          "Gambar tidak ditemukan. Silakan kirim atau balas file gambar/dokumen foto!"
         );
       }
       const result = await processUpscale(primaryImage, targetVersion);
@@ -144,7 +143,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
 
 ┌  ◦  *Engine* : \`${result.version.toUpperCase()}\`
 └  ◦  *Kualitas* : Enhanced / Ultra HD`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -165,7 +164,7 @@ Silakan kirim atau balas gambar yang ingin ditingkatkan resolusinya.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Upscale Error: ${errMsg}`);
+      ctx.fail(`Upscale Error: ${errMsg}`);
     }
   }
 };

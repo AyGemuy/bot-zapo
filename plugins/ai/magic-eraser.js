@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: magiceraser cyberpunk anime girl\n• Image-to-Image: Reply gambar dengan caption magiceraser filter anime style",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -50,13 +49,13 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         params.image = uploadRes.url;
@@ -73,8 +72,8 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         : data?.result || data?.image;
       if (!data || data.status !== true || !resultImage) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const mode = data?.type
@@ -102,7 +101,7 @@ Proses olah visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -124,7 +123,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada MagicEraser: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada MagicEraser: ${errMsg}`);
     }
   }
 };

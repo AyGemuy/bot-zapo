@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "calllink",
   aliases: ["buattelpon", "callroom", "videocalllink", "voicelink"],
   description: "Buat link tautan panggilan suara / video call resmi WhatsApp",
   category: "Tools",
   example: ".calllink video atau .calllink audio",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

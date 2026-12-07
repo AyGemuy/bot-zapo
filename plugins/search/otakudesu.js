@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "otakudesu-search",
@@ -6,7 +5,7 @@ export default {
   description: "Mencari anime di Otakudesu",
   category: "Search",
   example: "otakudesu Naruto",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -51,7 +50,7 @@ export default {
         `└ ◦ *Link* : ${a.url}\n\n` +
         `${footer}`;
       if (a.cover) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

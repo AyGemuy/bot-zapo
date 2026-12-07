@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
-import { badwordList } from "../../src/media/badword.js";
+import db from "@/db/index.js";
+import { badwordList } from "@/media/badword.js";
 const CAREER_LADDER = {
   intern: {
     id: "intern",
@@ -101,7 +100,7 @@ export default {
     "Simulasi Kehidupan Korporat: Meniti karir, jam kerja kantor, kejar KPI, dan hindari surat peringatan SP! (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { ctx }) {
+  async before({ msg, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -134,7 +133,7 @@ export default {
       console.error("[Kantor Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -171,7 +170,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -349,12 +348,12 @@ Pilih aktivitas kerja atau kelola karir kamu melalui menu di bawah.`;
       }
       if (command === "clockin" || command === "absen") {
         if (emp.status === "WORKING") {
-          return ctx.reply(
-            "⚠️ kamu sedang dalam jam kerja aktif. Ketik *.clockout* jika shift sudah selesai."
+          return ctx.warn(
+            "kamu sedang dalam jam kerja aktif. Ketik *.clockout* jika shift sudah selesai."
           );
         }
         if (emp.status === "LEMBUR") {
-          return ctx.reply("⚠️ kamu masih berada dalam sesi lembur malam.");
+          return ctx.warn("kamu masih berada dalam sesi lembur malam.");
         }
         emp.status = "WORKING";
         emp.clockIn = Date.now();
@@ -392,7 +391,7 @@ Ketik pesan di grup secara sopan untuk menaikkan skor KPI kerjamu.`;
       }
       if (command === "clockout" || command === "pulang") {
         if (emp.status === "OFFLINE") {
-          return ctx.reply("❌ kamu belum melakukan absen masuk hari ini.");
+          return ctx.fail("kamu belum melakukan absen masuk hari ini.");
         }
         const workedMinutes = Math.floor((Date.now() - (emp.clockIn || Date.now())) / 6e4);
         emp.status = "OFFLINE";
@@ -433,7 +432,7 @@ Selamat beristirahat dari penatnya dunia korporat.`;
       }
       if (command === "lembur") {
         if (emp.status === "LEMBUR") {
-          return ctx.reply("⚠️ kamu sudah berada di meja kerja lembur.");
+          return ctx.warn("kamu sudah berada di meja kerja lembur.");
         }
         emp.status = "LEMBUR";
         emp.kpi = Math.min(100, emp.kpi + 3);
@@ -582,7 +581,7 @@ Kejadian rehat di pojok pantri kantor:
       }
       if (command === "cuti") {
         if ((emp.leaveQuota || 0) <= 0) {
-          return ctx.reply("❌ Jatah cuti tahunan kamu telah habis (0 Hari tersisa).");
+          return ctx.fail("Jatah cuti tahunan kamu telah habis (0 Hari tersisa).");
         }
         emp.leaveQuota -= 1;
         emp.status = "CUTI";
@@ -627,8 +626,8 @@ Ketik *${prefix}clockin* saat ingin kembali bekerja.`;
           );
         }
         if (emp.spLevel > 0) {
-          return ctx.reply(
-            `❌ Promosi ditolak. Kamu masih memiliki catatan sanksi *SP-${emp.spLevel}*.`
+          return ctx.fail(
+            `Promosi ditolak. Kamu masih memiliki catatan sanksi *SP-${emp.spLevel}*.`
           );
         }
         if (emp.kpi < currentRole.minKpiToPromote) {
@@ -677,8 +676,8 @@ Selamat atas pencapaian karir cemerlang kamu!`;
       }
       if (command === "sp") {
         if (!currentRole.canGiveSp) {
-          return ctx.reply(
-            `❌ Jabatan kamu (${currentRole.title}) belum memiliki wewenang memberikan sanksi SP kepada bawahan.`
+          return ctx.fail(
+            `Jabatan kamu (${currentRole.title}) belum memiliki wewenang memberikan sanksi SP kepada bawahan.`
           );
         }
         const target = mentioned[0];
@@ -691,11 +690,11 @@ Tag bawahan yang ingin kamu beri surat peringatan.
 └  ◦  *Example* : ${prefix}sp @user Sering bolos rapat`);
         }
         if (target === senderJid) {
-          return ctx.reply("❌ kamu tidak bisa melayangkan SP ke diri kamu sendiri.");
+          return ctx.fail("kamu tidak bisa melayangkan SP ke diri kamu sendiri.");
         }
         initDB(target);
         if (!app.db.employees[target]) {
-          return ctx.reply("❌ Orang tersebut belum terdaftar sebagai karyawan perusahaan.");
+          return ctx.fail("Orang tersebut belum terdaftar sebagai karyawan perusahaan.");
         }
         const targetEmp = app.db.employees[target];
         const reason = ctx.args?.slice(1).join(" ") || "Melanggar tata tertib dan disiplin kantor";
@@ -713,7 +712,7 @@ Surat Pemutusan Hubungan Kerja (PHK) resmi dikeluarkan.
 └  ◦  *Reason* : ${reason} (Akumulasi SP-3)
 
 Status kepegawaian resmi dicabut dari PT Grup WhatsApp Tbk.`;
-          return await sock.sendMessage(chatId, {
+          return await ctx.send.to(chatId, {
             text: phkText,
             mentions: [target, senderJid]
           });
@@ -782,7 +781,7 @@ Pertahankan skor KPI di atas 80 untuk bonus performa dan promosi karir.`;
       }
     } catch (err) {
       console.error("[Kantor System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala sistem kepegawaian: ${err.message}`);
+      ctx.fail(`Terjadi kendala sistem kepegawaian: ${err.message}`);
     }
   }
 };

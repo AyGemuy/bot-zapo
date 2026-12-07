@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const RECIPES = {
   sword_stone: {
     name: "Stone Sword",
@@ -353,8 +352,8 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
     const owned = getNestedValue(user.inventory || {}, matKey);
     if (owned < qty) {
       const matName = matKey.split(".")[1].toUpperCase();
-      return ctx.reply(
-        `❌ Bahan tidak cukup untuk membuat *${recipe.name}*!\nButuh: *${qty}x ${matName}* (Milikmu: ${owned}).`
+      return ctx.fail(
+        `Bahan tidak cukup untuk membuat *${recipe.name}*!\nButuh: *${qty}x ${matName}* (Milikmu: ${owned}).`
       );
     }
   }
@@ -423,7 +422,7 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
   };
   if (typeof ctx.send.cta === "function")
     return await ctx.send.cta(successText, "Wudysoft • Workshop", buttons, options);
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -442,7 +441,7 @@ export default {
     "Menempa senjata, zirah pelindung, beliung tambang, dan joran pancing dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -461,7 +460,7 @@ export default {
       console.error("[CRAFT BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -541,7 +540,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(bodyText, "Wudysoft • Workshop", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -554,7 +553,7 @@ export default {
       );
     } catch (err) {
       console.error("[CRAFT ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala di workshop: ${err.message}`);
+      ctx.fail(`Terjadi kendala di workshop: ${err.message}`);
     }
   }
 };

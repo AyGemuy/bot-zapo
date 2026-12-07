@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function getRankTitle(level) {
   if (level >= 100) return "🌟 Mythic Overlord";
@@ -18,7 +17,7 @@ export default {
   aliases: ["ceklimit", "checklimit", "rank"],
   description: "Cek sisa limit, statistik karakter, dan kartu rank RPG kamu",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react?.("⏳");
       const chatId = ctx.id || ctx.from;
@@ -208,7 +207,7 @@ Ketik *${prefix}levelup* jika EXP kamu sudah mencapai target.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             image: Buffer.isBuffer(mediaOutput)
@@ -227,7 +226,7 @@ Ketik *${prefix}levelup* jika EXP kamu sudah mencapai target.`;
       await ctx.react?.("✅");
     } catch (e) {
       await ctx.react?.("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

@@ -1,2 +1,5 @@
 // Titik masuk tipis: seluruh kode bot ada di src/ (lihat README → "Struktur folder").
-import "./src/app.js";
+// Alias `@/` harus terdaftar sebelum graf modul dimuat, jadi app dimuat lewat import dinamis satu-satunya ini.
+import "./alias.js";
+
+await import("./src/app.js");

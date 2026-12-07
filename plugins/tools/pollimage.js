@@ -1,6 +1,6 @@
 // .pollimage Judul | opsi 1 | opsi 2 …  → gambar (kirim/balas, atau --img=URL, banyak URL dipisah koma = album) + poll.
 // Opsi "Label>.perintah" menjalankan perintah saat dipilih. Flag di judul: --multi --anon --add --kuis=<opsi benar> --tutup=<menit>
-import { flagsOf } from "../../src/core/subcmd.js";
+import { parseFlags } from "@/core/flags.js";
 
 const USAGE = p =>
   `Format: *${p}pollimage Judul | opsi 1 | opsi 2*\nKirim/balas gambar, atau tambah \`--img=https://…jpg\` (beberapa URL dipisah koma → album).\n\nFlag di judul:\n◦ \`--multi\` pilihan ganda\n◦ \`--anon\` suara anonim\n◦ \`--add\` peserta boleh menambah opsi\n◦ \`--kuis=Opsi benar\` mode kuis\n◦ \`--tutup=60\` tutup otomatis (menit)\n◦ Opsi \`Ping>.ping\` menjalankan perintah`;
@@ -12,8 +12,8 @@ export default {
     "Poll dengan gambar/album: multi-pilih, anonim, tambah opsi, kuis, tutup otomatis, opsi perintah",
   category: "Tools",
   example: ".pollimage Pilih menu --anon | Ping>.ping | Menu>.menu | Santai",
-  async run({ sock, ctx }) {
-    const { flags, rest } = flagsOf(String(ctx.query || ctx.text || ""));
+  async execute({ sock, ctx }) {
+    const { flags, rest } = parseFlags(String(ctx.query || ctx.text || ""), { raw: true });
     const parts = rest
       .split("|")
       .map(s => s.trim())
@@ -42,12 +42,12 @@ export default {
           "❌ Kirim/balas *gambar*, atau pakai `--img=URL`.\n\n" + USAGE(ctx.prefix || ".")
         );
       const buf = await holder.download();
-      if (!buf) return ctx.reply("❌ Gagal mengunduh gambar.");
+      if (!buf) return ctx.fail("Gagal mengunduh gambar.");
       images = [buf];
     }
     const kuis = typeof flags.kuis === "string" ? flags.kuis : "";
     if (kuis && !values.map(v => v.split("|")[0].trim().toLowerCase()).includes(kuis.toLowerCase()))
-      return ctx.reply("❌ Opsi benar pada `--kuis` harus sama dengan salah satu opsi.");
+      return ctx.fail("Opsi benar pada `--kuis` harus sama dengan salah satu opsi.");
     const minutes = Number(flags.tutup);
     await ctx.react("⏳");
     try {
@@ -63,7 +63,7 @@ export default {
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      return ctx.reply(`❌ Poll gagal: ${e?.message || e}`);
+      return ctx.fail(`Poll gagal: ${e?.message || e}`);
     }
   }
 };

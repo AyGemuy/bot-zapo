@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "grouptools",
@@ -8,12 +8,12 @@ export default {
   category: "Group",
   admin: true,
   example: ".grouptools join https://chat.whatsapp.com/xxx | .grouptools linkmode admin_link",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const gid = () => {
       if (!ctx.isGroup) throw new Error("Jalankan di dalam grup.");
       return ctx.chat;
     };
-    return runSub(sock, ctx, {
+    return subcmd.runSub(sock, ctx, {
       title: "Alat Grup",
       usage: "grouptools",
       table: {
@@ -31,7 +31,7 @@ export default {
         },
         share: {
           help: "Bagikan riwayat grup ke anggota baru (JSON zapo)",
-          run: a => sock.shareGroupHistory(gid(), asJson(a.text, {}))
+          run: a => sock.shareGroupHistory(gid(), subcmd.asJson(a.text, {}))
         },
         batal: {
           help: "Batalkan permintaan gabung (nomor/jid)",
@@ -44,7 +44,7 @@ export default {
         internal: { help: "Apakah grup internal WhatsApp", run: () => sock.groupIsInternal(gid()) },
         banding: {
           help: "Ajukan banding suspensi grup (JSON opsi)",
-          run: a => sock.groupSuspensionAppeal(gid(), asJson(a.text, {}))
+          run: a => sock.groupSuspensionAppeal(gid(), subcmd.asJson(a.text, {}))
         },
         cache: { help: "Metadata grup dari cache bot", run: () => sock.cachedGroupMetadata(gid()) }
       }

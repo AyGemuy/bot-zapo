@@ -1,5 +1,3 @@
-import { app } from "../../src/core/state.js";
-
 function serializePureRawToJs(obj, indent = 2) {
   if (!obj || typeof obj !== "object") return String(obj);
   const bufferTokens = [];
@@ -51,7 +49,7 @@ export default {
   aliases: ["extractmsg", "relayextract", "msgrelay", "compilemsg"],
   description: "Ekstrak 100% full real struktur pesan asli murni ke format sock.relayMessage",
   category: "Tools",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -127,7 +125,7 @@ Balas (reply) pesan yang ingin diekstrak dengan salah satu opsi di atas.`;
         ctx.quoted?.message;
       if (!rawTargetMessage) {
         await ctx.react?.("❌");
-        return ctx.reply("❌ Gagal membaca struktur pesan yang dibalas.");
+        return ctx.fail("Gagal membaca struktur pesan yang dibalas.");
       }
       const formattedJson = serializePureRawToJs(rawTargetMessage, 2);
       const relayCode = `await sock.relayMessage(\n  ctx.id,\n  ${formattedJson},\n  {}\n);`;
@@ -189,7 +187,7 @@ Klik tombol di bawah untuk menyalin kode relay ke clipboard.`;
 └  ◦  *Size* : ${(fileBuffer.length / 1024).toFixed(2)} KB
 
 Struktur asli murni sesuai payload relayMessage zapo.`;
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           document: fileBuffer,
@@ -205,7 +203,7 @@ Struktur asli murni sesuai payload relayMessage zapo.`;
     } catch (e) {
       console.error("[CRM Error]:", e);
       await ctx.react?.("❌");
-      return ctx.reply(`❌ Gagal mengekstrak pesan: ${e.message}`);
+      return ctx.fail(`Gagal mengekstrak pesan: ${e.message}`);
     }
   }
 };

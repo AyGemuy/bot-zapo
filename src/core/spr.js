@@ -14,7 +14,7 @@
 // `sock.relayMessage`/`sock.sendMessage` resmi zapo-js (end-to-end terenkripsi seperti biasa), lalu — kalau
 // dipanggil dari grup — opsional kirim notice tanpa isi ke grup supaya anggota lain tahu ada relay tanpa bisa
 // membaca isinya sama sekali.
-import { decodeJid } from "../client/serialize.js";
+import { decodeJid } from "@/client/serialize.js";
 
 /**
  * @param {object} sock
@@ -27,7 +27,7 @@ import { decodeJid } from "../client/serialize.js";
  * @param {boolean} [opts.notice=true] - kirim notice tanpa isi ke grup setelah relay.
  * @param {string} [opts.noticeText]
  */
-export async function sPR(sock, groupJid, content, opts = {}) {
+async function sPR(sock, groupJid, content, opts = {}) {
   const mode = opts.mode === "exclude" ? "exclude" : "include";
   const explicit = [...new Set((opts.target || []).map(decodeJid).filter(Boolean))];
   if (!explicit.length)
@@ -72,3 +72,5 @@ export async function sPR(sock, groupJid, content, opts = {}) {
   return { mode, targets, sent };
 }
 export default sPR;
+
+export { sPR };

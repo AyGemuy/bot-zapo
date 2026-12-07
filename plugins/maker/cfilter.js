@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const VALID_TYPES = [
   "affect",
   "batslap",
@@ -19,7 +18,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "reply gambar dengan .cfilter --affect atau .cfilter --batslap --image <link>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || "").trim();
@@ -73,12 +72,12 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
         const buffer = await ctx.download().catch(() => null);
         if (!buffer || !Buffer.isBuffer(buffer)) {
           ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           ctx.react?.("❌");
-          return ctx.reply(`❌ Gagal upload media: ${uploadRes?.message || "Upload error"}`);
+          return ctx.fail(`Gagal upload media: ${uploadRes?.message || "Upload error"}`);
         }
         primaryImage = uploadRes.url;
       } else {
@@ -115,7 +114,7 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
       );
       if (!response.data) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal memproses gambar dari server.");
+        return ctx.fail("Gagal memproses gambar dari server.");
       }
       const resultBuffer = Buffer.from(response.data);
       const caption =
@@ -125,7 +124,7 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
         (intensity ? `\n│  ◦  *Intensity* : \`${intensity}\`` : "") +
         (secondaryImage ? `\n│  ◦  *Image 2* : Terpasang` : "") +
         `\n└  ◦  *Status* : Sukses`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: resultBuffer,
@@ -143,7 +142,7 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Filter Error: ${errMsg}`);
+      ctx.fail(`Filter Error: ${errMsg}`);
     }
   }
 };

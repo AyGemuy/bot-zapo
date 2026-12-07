@@ -1,8 +1,11 @@
 // Thumbnail & mimetype untuk fake quote dokumen/gambar (agar kutipan punya preview gambar + ekstensi yang pas).
 // Pembuatan JPEG bersifat async (jimp) tetapi pembangun kutipan sinkron → thumbnail dibuat saat start (warm) lalu
 // diambil dari cache; sebelum siap dipakai JPEG abu-abu kecil sebagai cadangan.
-import { app } from "../core/state.js";
-export const EXT_INFO = {
+
+import { Jimp } from "jimp";
+
+import { app } from "@/core/state.js";
+const EXT_INFO = {
   pdf: { mime: "application/pdf", color: [229, 57, 53], pages: true },
   docx: {
     mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -24,14 +27,14 @@ export const EXT_INFO = {
   mp3: { mime: "audio/mpeg", color: [142, 36, 170] },
   mp4: { mime: "video/mp4", color: [30, 136, 229] }
 };
-export const EXTS = Object.keys(EXT_INFO);
-export function cleanExt(e) {
+const EXTS = Object.keys(EXT_INFO);
+function cleanExt(e) {
   const x = String(e || "")
     .toLowerCase()
     .replace(/^\./, "");
   return EXT_INFO[x] ? x : "pdf";
 }
-export function mimeForExt(e) {
+function mimeForExt(e) {
   return (
     EXT_INFO[
       String(e || "")
@@ -40,7 +43,7 @@ export function mimeForExt(e) {
     ]?.mime || "application/octet-stream"
   );
 }
-export function extOfName(name) {
+function extOfName(name) {
   return (String(name || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
 }
 
@@ -51,7 +54,7 @@ const FALLBACK = Buffer.from(
 );
 const cache = new Map(); // "ext:pdf" | "url:https://…" → Buffer
 async function jimp() {
-  return (await import("jimp")).Jimp;
+  return Jimp;
 }
 async function gradient(ext) {
   const [r, g, b] = EXT_INFO[ext].color;
@@ -82,7 +85,7 @@ async function fromUrl(url, size = 240) {
   return img.getBuffer("image/jpeg", { quality: 72 });
 }
 /** Siapkan thumbnail bawaan semua ekstensi (+ gambar thumb bot). Aman dipanggil berulang; tidak pernah melempar. */
-export async function warmThumbs() {
+async function warmThumbs() {
   for (const ext of EXTS) {
     if (cache.has(`ext:${ext}`)) continue;
     try {
@@ -91,20 +94,33 @@ export async function warmThumbs() {
   }
   await warmThumbUrl(app.config?.media?.thumb);
 }
-export async function warmThumbUrl(url) {
+async function warmThumbUrl(url) {
   if (!url || !/^https?:\/\//i.test(url) || cache.has(`url:${url}`)) return;
   try {
     cache.set(`url:${url}`, await fromUrl(url));
   } catch {}
 }
 /** Sinkron: thumbnail untuk ekstensi, atau gambar dari URL bila sudah siap (cache), jika tidak cadangan. */
-export function thumbFor(ext, url) {
+function thumbFor(ext, url) {
   return (url && cache.get(`url:${url}`)) || cache.get(`ext:${cleanExt(ext)}`) || FALLBACK;
 }
 /** Gambar pratinjau bot (config.media.thumb) bila sudah siap; kalau belum, warna ekstensi. */
-export function botThumb(ext) {
+function botThumb(ext) {
   return thumbFor(ext, app.config?.media?.thumb);
 }
-export function isReady() {
+function isReady() {
   return cache.size >= EXTS.length;
 }
+
+export {
+  EXT_INFO,
+  EXTS,
+  cleanExt,
+  mimeForExt,
+  extOfName,
+  warmThumbs,
+  warmThumbUrl,
+  thumbFor,
+  botThumb,
+  isReady
+};

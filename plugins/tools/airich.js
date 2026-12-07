@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "airich",
   aliases: ["richmsg", "aiui", "codeblock", "tablemsg", "latex"],
@@ -6,7 +5,7 @@ export default {
     "Membuat pesan interaktif AI Rich (Code, Table, LaTeX, Cards, Progress, Imagine) via zapo-js",
   category: "Tools",
   example: ".airich code js console.log('hello')\n.airich table\n.airich task\n.airich latex",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
@@ -31,7 +30,7 @@ export default {
             .addCode(lang, codeInput)
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               aiRich: {
@@ -67,7 +66,7 @@ export default {
             .addSuggest(["Upgrade Premium", "Hubungi Owner"])
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               aiRich: {
@@ -164,7 +163,7 @@ Rancang pesan interaktif kaya fitur langsung via zapo-js:
 └  ◦  *Imagine AI Card* : \`${prefix}airich imagine <prompt>\`
 
 _${botFooter}_`;
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           text: help,
@@ -177,7 +176,7 @@ _${botFooter}_`;
     } catch (err) {
       console.error("[AIRICH Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${err?.message || err}`);
+      ctx.fail(`Gagal: ${err?.message || err}`);
     }
   }
 };

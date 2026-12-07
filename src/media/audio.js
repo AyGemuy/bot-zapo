@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import axios from "axios";
+import { fallbackOrThrow } from "./fallback-api.js";
 import { runFfmpeg } from "./ffmpeg.js";
 const TMP_DIR = path.resolve("./tmp/audio");
 async function ensureTmpDir() {
@@ -15,7 +16,7 @@ async function ensureTmpDir() {
     throw new Error(`Gagal membuat direktori temporary: ${err?.message || err}`);
   }
 }
-export const EIGHT_D_OPTIONS = [
+const EIGHT_D_OPTIONS = [
   "-af",
   "apulsator=hz=0.125:mode=sine:width=1,extrastereo=m=1.2",
   "-vn",
@@ -26,7 +27,7 @@ export const EIGHT_D_OPTIONS = [
   "-b:a",
   "192k"
 ];
-export async function fetchAudioBuffer(url) {
+async function fetchAudioBuffer(url) {
   try {
     const { data } = await axios.get(url, {
       responseType: "arraybuffer",
@@ -44,7 +45,7 @@ export async function fetchAudioBuffer(url) {
     throw new Error(`Gagal mengunduh audio dari URL: ${err?.message || err}`);
   }
 }
-export async function toPTT(buffer) {
+async function toPTT(buffer) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -56,7 +57,30 @@ export async function toPTT(buffer) {
     inputPath = path.join(TMP_DIR, `${time}_ptt_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_ptt_out.ogg`);
     await fs.promises.writeFile(inputPath, buffer);
-    await runFfmpeg(["-i", inputPath, "-vn", "-af", "aresample=async=1:first_pts=0", "-c:a", "libopus", "-b:a", "48k", "-vbr", "on", "-compression_level", "10", "-ar", "48000", "-ac", "1", "-avoid_negative_ts", "make_zero", "-f", "ogg", outputPath]);
+    await runFfmpeg([
+      "-i",
+      inputPath,
+      "-vn",
+      "-af",
+      "aresample=async=1:first_pts=0",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "48k",
+      "-vbr",
+      "on",
+      "-compression_level",
+      "10",
+      "-ar",
+      "48000",
+      "-ac",
+      "1",
+      "-avoid_negative_ts",
+      "make_zero",
+      "-f",
+      "ogg",
+      outputPath
+    ]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -64,7 +88,7 @@ export async function toPTT(buffer) {
     throw new Error("FFmpeg tidak menghasilkan file PTT OGG");
   } catch (err) {
     console.error("[toPTT Error]:", err?.message || err);
-    throw err;
+    return await fallbackOrThrow(err, buffer, "ogg", "toPTT"); // ffmpeg dulu, gagal → API
   } finally {
     await Promise.allSettled([
       inputPath ? fs.promises.unlink(inputPath).catch(() => {}) : Promise.resolve(),
@@ -72,7 +96,7 @@ export async function toPTT(buffer) {
     ]);
   }
 }
-export async function toMP3(buffer) {
+async function toMP3(buffer) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -84,7 +108,24 @@ export async function toMP3(buffer) {
     inputPath = path.join(TMP_DIR, `${time}_mp3_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_mp3_out.mp3`);
     await fs.promises.writeFile(inputPath, buffer);
-    await runFfmpeg(["-i", inputPath, "-vn", "-map", "0:a:0?", "-af", "aresample=async=1:first_pts=0", "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", "-ac", "2", outputPath]);
+    await runFfmpeg([
+      "-i",
+      inputPath,
+      "-vn",
+      "-map",
+      "0:a:0?",
+      "-af",
+      "aresample=async=1:first_pts=0",
+      "-c:a",
+      "libmp3lame",
+      "-q:a",
+      "2",
+      "-ar",
+      "44100",
+      "-ac",
+      "2",
+      outputPath
+    ]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -92,7 +133,7 @@ export async function toMP3(buffer) {
     throw new Error("FFmpeg tidak menghasilkan output MP3");
   } catch (err) {
     console.error("[toMP3 Error]:", err?.message || err);
-    throw err;
+    return await fallbackOrThrow(err, buffer, "mp3", "toMP3");
   } finally {
     await Promise.allSettled([
       inputPath ? fs.promises.unlink(inputPath).catch(() => {}) : Promise.resolve(),
@@ -100,7 +141,7 @@ export async function toMP3(buffer) {
     ]);
   }
 }
-export async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
+async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -128,7 +169,7 @@ export async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
     ]);
   }
 }
-export async function applyAudioFilter(buffer, filterType = "bassboost") {
+async function applyAudioFilter(buffer, filterType = "bassboost") {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -150,7 +191,20 @@ export async function applyAudioFilter(buffer, filterType = "bassboost") {
       filter = "flanger=delay=10:depth=10:regen=50:width=100:speed=0.5";
     }
     await fs.promises.writeFile(inputPath, buffer);
-    await runFfmpeg(["-i", inputPath, "-vn", "-map", "0:a:0?", "-af", filter, "-c:a", "libmp3lame", "-b:a", "192k", outputPath]);
+    await runFfmpeg([
+      "-i",
+      inputPath,
+      "-vn",
+      "-map",
+      "0:a:0?",
+      "-af",
+      filter,
+      "-c:a",
+      "libmp3lame",
+      "-b:a",
+      "192k",
+      outputPath
+    ]);
     if (fs.existsSync(outputPath)) {
       const result = await fs.promises.readFile(outputPath);
       if (result.length > 0) return result;
@@ -166,7 +220,7 @@ export async function applyAudioFilter(buffer, filterType = "bassboost") {
     ]);
   }
 }
-export async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = null) {
+async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = null) {
   try {
     let rawBuffer;
     if (Buffer.isBuffer(audioBufferOrUrl)) {
@@ -211,3 +265,5 @@ export async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = nul
     throw err;
   }
 }
+
+export { EIGHT_D_OPTIONS, fetchAudioBuffer, toPTT, toMP3, to8DAudio, applyAudioFilter, sendPTT };

@@ -1,17 +1,16 @@
-import { app } from "../../src/core/state.js";
-import { makeJid, ensureUser } from "../../src/core/tools.js";
-import db from "../../src/db/index.js";
+import * as tools from "@/core/tools.js";
+import db from "@/db/index.js";
 export default {
   name: "addowner",
   aliases: ["tambahowner"],
   description: "Menambahkan nomor ke daftar owner",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     try {
       const raw = ctx.args[0]?.replace(/\D/g, "") || "";
-      const jid = raw ? makeJid(raw) : ctx.quoted?.sender;
+      const jid = raw ? tools.makeJid(raw) : ctx.quoted?.sender;
       if (!jid) {
         return ctx.reply(`–  *A D D  O W N E R*
 
@@ -22,7 +21,7 @@ Silakan tentukan nomor target atau reply pesan pengguna yang ingin dijadikan own
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const noJid = jid.split("@")[0];
-      ensureUser(jid, noJid);
+      tools.ensureUser(jid, noJid);
       if (!app.db.user[jid]) app.db.user[jid] = {};
       app.db.user[jid].ownerAcces = true;
       if (!app.config.owner) app.config.owner = [];
@@ -39,7 +38,7 @@ Silakan tentukan nomor target atau reply pesan pengguna yang ingin dijadikan own
 └  ◦  *Akses* : Owner Level Granted
 
 Nomor tersebut telah berhasil diberikan hak akses penuh sebagai owner bot.`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: successText,
@@ -52,7 +51,7 @@ Nomor tersebut telah berhasil diberikan hak akses penuh sebagai owner bot.`;
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

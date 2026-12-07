@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { sendPTT } from "../../src/media/audio.js";
-import { renderHtml } from "../../src/render/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { renderHtml } from "@/render/index.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/kbbi/v4`;
 const ITEMS_PER_PAGE = 6;
 const CONFIG = {
@@ -9,37 +9,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["q", "kata", "word"].includes(key)) key = "query";
-    if (["vn", "audio", "suara"].includes(key)) key = "is_audio";
-    if (["card", "img", "image"].includes(key)) key = "is_canvas";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -187,7 +156,7 @@ export default {
   category: "Info",
   limit: true,
   example: "kbbi ubi\nkbbi merdeka --audio\nkbbi ada ubi ada talas --card",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -201,7 +170,13 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          query: ["q", "kata", "word"],
+          is_audio: ["vn", "audio", "suara"],
+          is_canvas: ["card", "img", "image"]
+        }
+      });
       const query = flags.query || cleanPrompt;
       if (!query) {
         const guideText = `–  *K B B I  E D I T I O N*
@@ -312,7 +287,7 @@ ${footer}`;
           quoted: msg
         });
       } else if (canvasBuffer) {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             image: canvasBuffer,
@@ -323,7 +298,7 @@ ${footer}`;
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             text: output

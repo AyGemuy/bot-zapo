@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerbox`,
   TIMEOUT: 3e4,
@@ -112,13 +111,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -132,7 +131,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "sbox cat atau sbox --categories atau sbox --recommendations",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -183,8 +182,8 @@ Silakan tentukan kata kunci pencarian stiker atau gunakan opsi flag.
           const searchTitle = String(flags.search || "").trim();
           if (!searchTitle) {
             await ctx.react("❌");
-            return ctx.reply(
-              "❌ Sticker Pack tidak ditemukan dalam cache sesi. Harap cari ulang atau sertakan judul dengan flag `-s <judul>`."
+            return ctx.fail(
+              "Sticker Pack tidak ditemukan dalam cache sesi. Harap cari ulang atau sertakan judul dengan flag `-s <judul>`."
             );
           }
           const { data } = await axios.post(
@@ -203,7 +202,7 @@ Silakan tentukan kata kunci pencarian stiker atau gunakan opsi flag.
         }
         if (!targetPack || !targetPack.stickerItems?.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Sticker Pack dengan kode *"${stickerCode}"* tidak ditemukan.`);
+          return ctx.fail(`Sticker Pack dengan kode *"${stickerCode}"* tidak ditemukan.`);
         }
         const downloadedStickers = [];
         const processLimit = Math.min(targetPack.stickerItems.length, CONFIG.MAX_LIMIT);
@@ -230,7 +229,7 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh berkas gambar stiker.");
+          return ctx.fail("Gagal mengunduh berkas gambar stiker.");
         }
         await sendSmartStickerPack(
           sock,
@@ -262,7 +261,7 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
       if (action === "categories") {
         if (!Array.isArray(data) || !data.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat daftar kategori stiker.");
+          return ctx.fail("Gagal memuat daftar kategori stiker.");
         }
         const categoryLines = data
           .map((cat, idx) => {
@@ -289,7 +288,7 @@ ${categoryLines}`;
       }
       if (!stickers.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Tidak ditemukan sticker pack untuk kriteria tersebut.");
+        return ctx.fail("Tidak ditemukan sticker pack untuk kriteria tersebut.");
       }
       if (!sboxCache.has(senderId)) {
         sboxCache.set(senderId, new Map());
@@ -394,7 +393,7 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -421,7 +420,7 @@ Pilih sticker pack pada menu di bawah untuk mengunduh seluruh isi paket stiker.`
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
@@ -86,7 +85,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "mediafire https://www.mediafire.com/file/xxxx/contoh.zip/file",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -119,8 +118,8 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
       const data = await fetchMediafire(targetUrl);
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik."
+        return ctx.fail(
+          "Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik."
         );
       }
       if (
@@ -145,7 +144,7 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
 └  ◦  *Mime* : ${mime}
 
 _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: infoCaption
@@ -159,7 +158,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
             responseType: "arraybuffer",
             timeout: 12e4
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: Buffer.from(fileBuffer),
@@ -341,7 +340,7 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
       if (error.response?.data) {
         errMsg = error.response.data?.message || error.response.data?.error || errMsg;
       }
-      ctx.reply(`❌ MediaFire Error: ${errMsg}`);
+      ctx.fail(`MediaFire Error: ${errMsg}`);
     }
   }
 };

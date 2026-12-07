@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
-import { wrongFeedback } from "../../src/ui/game-feedback.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
 const GAME_TYPES = {
   gambar: {
     name: "Tebak Gambar",
@@ -331,7 +330,7 @@ async function sendNeoxrTebak(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         ...mediaPayload,
@@ -360,7 +359,7 @@ async function sendNeoxrTebak(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         image: imageBuffer || {
@@ -373,7 +372,7 @@ async function sendNeoxrTebak(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     chatId,
     {
       text: `${textContent}\n\n_${footerText}_`
@@ -391,7 +390,7 @@ export default {
   category: "Game",
   limit: true,
   example: "tebak --gambar atau tebak --hewan atau tebak --heroml",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -458,7 +457,7 @@ Tebakan visual kamu benar sekali!
 
 ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.prefix || "."}tebak\` untuk mencoba kategori lainnya._`;
         if (buffer || url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: buffer || {
@@ -472,7 +471,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winMessage.trim(),
@@ -494,7 +493,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -509,7 +508,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       console.error("[TEBAK BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
@@ -576,7 +575,7 @@ Permainan ${gameName} telah dihentikan.
 
 _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
@@ -589,7 +588,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
@@ -708,7 +707,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       });
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat soal kuis dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memuat soal kuis dari server. Silakan coba lagi.");
       }
       let question = "";
       let answer = "";
@@ -829,14 +828,14 @@ Waktu menjawab kuis telah habis! ⌛
 
 _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               image: buffer || {
                 url: url
               },
               caption: timeoutMsg
             });
           } else {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutMsg
             });
           }
@@ -845,7 +844,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
       if (rawAudioUrl) {
         const audioBuffer = await fetchMediaBuffer(rawAudioUrl);
         if (audioBuffer) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               audio: audioBuffer,
@@ -867,7 +866,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Tebak Game Error: ${errMsg}`);
+      ctx.fail(`Tebak Game Error: ${errMsg}`);
     }
   }
 };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "newsletter",
   aliases: ["saluran", "channel", "ch"],
@@ -6,14 +5,14 @@ export default {
   category: "Group",
   example:
     ".ch info <Link/JID>\n.ch post <JID> Teks\n.ch update name <Nama Baru>\n.ch bulkreact ❤️ 10 <MsgID>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Channel Manager v3.0";
       async function replyWithContext(text, options = {}) {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: text,
@@ -829,7 +828,7 @@ _${footer}_`;
     } catch (err) {
       console.error("[NEWSLETTER Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${err?.message || err}`);
+      ctx.fail(`Gagal: ${err?.message || err}`);
     }
   }
 };

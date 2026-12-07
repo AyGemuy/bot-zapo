@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
 function formatNumber(num) {
@@ -47,7 +46,7 @@ export default {
   limit: true,
   nsfw: true,
   example: "nekopoi overflow atau nekopoi --home atau nekopoi --id <slug_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -160,7 +159,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(caption, `${botName} • NekoPoi`, buttons, options);
         } else if (cover) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {

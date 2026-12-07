@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/nsfw/bokeptod`,
   TIMEOUT: 4e4,
@@ -7,46 +7,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      tag: ["t", "kategori", "category"],
-      home: ["h", "latest", "terbaru"],
-      detail: ["d", "url", "link"],
-      page: ["p", "pg"],
-      version: ["v", "ver", "versi"],
-      v1: ["1"],
-      v2: ["2"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function callBokeptodApi(action, payload = {}, version = "v1") {
   const targetVersion = ["v1", "v2"].includes(String(version).toLowerCase())
     ? String(version).toLowerCase()
@@ -82,7 +42,7 @@ export default {
     "bokeptod --tag bocil --page 2\n" +
     "bokeptod --home\n" +
     "bokeptod --detail <link_video>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -184,7 +144,7 @@ export default {
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {

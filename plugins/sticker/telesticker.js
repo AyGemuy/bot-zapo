@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid, getWebpUrl } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/telegram/v1`,
   TIMEOUT: 3e4,
@@ -123,13 +122,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -144,7 +143,7 @@ export default {
   limit: true,
   example:
     "telesticker -u https://t.me/addstickers/MrCat atau telesticker <url> --all atau telesticker <url> -i 1",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -211,12 +210,12 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           const stickerResults = data?.result || [];
           if (!stickerResults.length) {
             await ctx.react("❌");
-            return ctx.reply("❌ Stiker pada nomor index tersebut tidak ditemukan.");
+            return ctx.fail("Stiker pada nomor index tersebut tidak ditemukan.");
           }
           item = stickerResults[0];
           setName = item.set_name || "Telegram Pack";
         }
-        const downloadUrl = await getWebpUrl(item.file_url);
+        const downloadUrl = await exifMod.getWebpUrl(item.file_url);
         const buffer = await fetchBuffer(downloadUrl);
         const exif = {
           packname: setName,
@@ -224,7 +223,7 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
           categories: [item.emoji || "🤖"]
         };
         const sticker = await buildStickerBuffer(buffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -260,7 +259,7 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
         }
         if (!stickerResults.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat stiker dari pack Telegram tersebut.");
+          return ctx.fail("Gagal memuat stiker dari pack Telegram tersebut.");
         }
         const setName = stickerResults[0]?.set_name || "Telegram Pack";
         const processLimit = flags.limit
@@ -270,7 +269,7 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
         for (let i = 0; i < processLimit; i++) {
           try {
             const item = stickerResults[i];
-            const downloadUrl = await getWebpUrl(item.file_url);
+            const downloadUrl = await exifMod.getWebpUrl(item.file_url);
             const rawBuffer = await fetchBuffer(downloadUrl);
             const exif = {
               packname: setName,
@@ -288,7 +287,7 @@ Silakan masukkan tautan paket stiker Telegram yang valid.
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh dan memproses berkas stiker.");
+          return ctx.fail("Gagal mengunduh dan memproses berkas stiker.");
         }
         await ctx.reply(`–  *P R O C E S S I N G*
 
@@ -340,7 +339,7 @@ Sedang merakit ${downloadedStickers.length} stiker Telegram ke dalam format Stic
       }
       if (!stickerResults.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat pack stiker Telegram tersebut.");
+        return ctx.fail("Gagal memuat pack stiker Telegram tersebut.");
       }
       const topItem = stickerResults[0];
       const setName = topItem.set_name || "Telegram Pack";
@@ -451,7 +450,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -478,7 +477,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

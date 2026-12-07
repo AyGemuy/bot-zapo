@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/kwai`,
@@ -73,7 +72,7 @@ export default {
     "kwai Jedag Jedug\n" +
     "kwai --user snapdouyin\n" +
     "kwai --home",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -145,7 +144,7 @@ export default {
           `└ ◦ *Description* : ${res.caption || "-"}\n\n` +
           `${footer}`;
         if (flags.audio) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -160,7 +159,7 @@ export default {
           );
           return ctx.react("✅");
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -246,7 +245,7 @@ export default {
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {

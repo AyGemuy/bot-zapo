@@ -1,4 +1,4 @@
-export const badwordList = [
+const badwordList = [
   "anjim",
   "anjing",
   "anjir",
@@ -133,3 +133,5 @@ export const badwordList = [
   "yateam",
   "yatim"
 ];
+
+export { badwordList };

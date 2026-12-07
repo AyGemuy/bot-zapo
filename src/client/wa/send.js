@@ -1,16 +1,11 @@
-import { mapReaction } from "../../ui/reactions.js";
-import { stripForwardBranding } from "../../ui/brand.js";
-import { registerStyler } from "../../core/util.js";
+import { mapReaction } from "@/ui/reactions.js";
+import { stripForwardBranding } from "@/ui/brand.js";
+import { registerStyler } from "@/core/util.js";
 // Penerjemah sendMessage -> zapo-js.
 import { proto } from "./proto.js";
-import { isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser, jidDecode } from "./jid.js";
-import { generateMessageIDV2, delay } from "./utils.js";
-import {
-  generateForwardMessageContent,
-  prepareWAMessageMedia,
-  resolveMediaSource,
-  DEFAULT_MIME
-} from "./messages.js";
+import * as jidMod from "./jid.js";
+import * as utils from "./utils.js";
+import * as messages from "./messages.js";
 
 const MEDIA = ["image", "video", "audio", "document", "sticker"];
 const CONTROL = new Set([
@@ -96,13 +91,13 @@ function isRawProto(c) {
   );
 }
 
-export function toList(...arrs) {
+function toList(...arrs) {
   return [
     ...new Set(
       arrs
         .flat()
         .filter(Boolean)
-        .map(j => jidNormalizedUser(String(j)) || String(j))
+        .map(j => jidMod.jidNormalizedUser(String(j)) || String(j))
     )
   ];
 }
@@ -125,16 +120,16 @@ function splitContext(content, options) {
 }
 
 /* ---------- saluran pengiriman bersama ---------- */
-export async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
+async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
   const client = sock.client;
-  if (isJidStatusBroadcast(jid)) {
+  if (jidMod.isJidStatusBroadcast(jid)) {
     return client.status.send({
       content: zcontent,
       recipients: toList(extra.statusJidList || []),
       options: zopts
     });
   }
-  if (isJidNewsletter(jid)) {
+  if (jidMod.isJidNewsletter(jid)) {
     const r = await client.newsletter.send(jid, zcontent);
     return { id: r?.id ?? zopts.id, ...r };
   }
@@ -142,7 +137,7 @@ export async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
 }
 
 /* ---------- membangun Proto.IMessage mentah (untuk status grup / album) ---------- */
-export async function buildRaw(sock, content, options = {}) {
+async function buildRaw(sock, content, options = {}) {
   const { raw, mentions } = splitContext(content, options);
   const ci =
     raw || mentions.length
@@ -150,7 +145,7 @@ export async function buildRaw(sock, content, options = {}) {
       : undefined;
   const kind = MEDIA.find(k => content[k] != null);
   if (kind) {
-    const m = await prepareWAMessageMedia(content, { client: sock.client });
+    const m = await messages.prepareWAMessageMedia(content, { client: sock.client });
     if (ci) m[`${kind}Message`].contextInfo = ci;
     return m;
   }
@@ -189,15 +184,15 @@ function buildContacts(c, ci) {
 // dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
 // Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
 let quoteResolver = null;
-export function setQuoteResolver(fn) {
+function setQuoteResolver(fn) {
   quoteResolver = typeof fn === "function" ? fn : null;
 }
 let textStyler = null;
-export function setTextStyler(fn) {
+function setTextStyler(fn) {
   textStyler = typeof fn === "function" ? fn : null;
   registerStyler(fn); // pesan tombol (msg-builder) memakai penata yang sama
 }
-export function buildQuote(q, jid) {
+function buildQuote(q, jid) {
   if (quoteResolver) q = quoteResolver(q, jid);
   if (!q || typeof q !== "object") return undefined;
   const key = { ...(q.key || {}) };
@@ -223,8 +218,8 @@ export function buildQuote(q, jid) {
 }
 
 /* ---------- translator utama ---------- */
-export async function translate(sock, jid, content, options) {
-  const id = options.messageId || generateMessageIDV2(sock.user?.id);
+async function translate(sock, jid, content, options) {
+  const id = options.messageId || utils.generateMessageIDV2(sock.user?.id);
   if (textStyler && !options.noStyle && !content.noStyle) {
     // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
     const st = textStyler;
@@ -309,7 +304,7 @@ export async function translate(sock, jid, content, options) {
     return res;
   }
   if (content.forward) {
-    res.zcontent = generateForwardMessageContent(content.forward, content.force);
+    res.zcontent = messages.generateForwardMessageContent(content.forward, content.force);
     delete zopts.quote;
     return res;
   }
@@ -351,12 +346,12 @@ export async function translate(sock, jid, content, options) {
   }
   const kind = MEDIA.find(k => content[k] != null);
   if (kind) {
-    const r = await resolveMediaSource(content[kind]);
+    const r = await messages.resolveMediaSource(content[kind]);
     cleanups.push(r.cleanup);
     const mimetype =
       content.mimetype ||
       r.mimetype ||
-      (kind === "audio" && content.ptt ? "audio/ogg; codecs=opus" : DEFAULT_MIME[kind]);
+      (kind === "audio" && content.ptt ? "audio/ogg; codecs=opus" : messages.DEFAULT_MIME[kind]);
     const z = {
       type: content.ptv && kind === "video" ? "ptv" : kind,
       media: r.media,
@@ -408,7 +403,7 @@ export async function translate(sock, jid, content, options) {
 }
 
 /* ---------- WebMessageInfo hasil kirim ---------- */
-export function toWebMessageInfo(sock, jid, id, message, result) {
+function toWebMessageInfo(sock, jid, id, message, result) {
   return {
     key: { remoteJid: jid, fromMe: true, id, participant: undefined },
     message: message || {},
@@ -422,7 +417,7 @@ export function toWebMessageInfo(sock, jid, id, message, result) {
   };
 }
 
-export async function sendMessage(sock, jid, content, options = {}) {
+async function sendMessage(sock, jid, content, options = {}) {
   if (typeof content === "string") content = { text: content };
   if (!content || typeof content !== "object") throw new Error("sendMessage: konten kosong");
   if (content.react) {
@@ -443,25 +438,25 @@ export async function sendMessage(sock, jid, content, options = {}) {
   }
 }
 
-export async function relayMessage(sock, jid, message, opts = {}) {
+async function relayMessage(sock, jid, message, opts = {}) {
   const to = normalizeTarget(jid);
-  const id = opts.messageId || generateMessageIDV2(sock.user?.id);
+  const id = opts.messageId || utils.generateMessageIDV2(sock.user?.id);
   const body = message?.message && message?.key ? message.message : message;
   const result = await dispatch(sock, to, body, { id }, { statusJidList: opts.statusJidList });
   return result?.id || id;
 }
 
-export function normalizeTarget(jid) {
+function normalizeTarget(jid) {
   if (!jid) throw new Error("jid tujuan kosong");
   const s = String(jid);
   if (!s.includes("@")) return `${s.replace(/\D/g, "")}@s.whatsapp.net`;
-  const d = jidDecode(s);
+  const d = jidMod.jidDecode(s);
   if (d && s.includes(":") && !s.endsWith("@g.us")) return `${d.user}@${d.server}`;
   return s;
 }
 
 /* ---------- album ---------- */
-export async function sendAlbum(sock, jid, items, options = {}) {
+async function sendAlbum(sock, jid, items, options = {}) {
   const to = normalizeTarget(jid);
   const list = (items || []).filter(Boolean);
   const imgs = list.filter(i => i.image).length,
@@ -490,7 +485,22 @@ export async function sendAlbum(sock, jid, items, options = {}) {
       return null;
     });
     if (msg) out.push(msg);
-    await delay(options.albumDelay ?? 300);
+    await utils.delay(options.albumDelay ?? 300);
   }
   return out;
 }
+
+export {
+  toList,
+  dispatch,
+  buildRaw,
+  setQuoteResolver,
+  setTextStyler,
+  buildQuote,
+  translate,
+  toWebMessageInfo,
+  sendMessage,
+  relayMessage,
+  normalizeTarget,
+  sendAlbum
+};

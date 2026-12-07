@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "blist",
@@ -8,14 +8,14 @@ export default {
   owner: true,
   example:
     '.blist set {"id":"a1","name":"Promo","recipients":["628xxx@s.whatsapp.net"]} | .blist kirim <listJid> teks',
-  async run({ sock, ctx }) {
-    return runSub(sock, ctx, {
+  async execute({ sock, ctx }) {
+    return subcmd.runSub(sock, ctx, {
       title: "Daftar Siaran",
       usage: "blist",
       table: {
         set: {
           help: "Buat/ubah daftar (JSON zapo)",
-          run: a => sock.broadcastListSet(asJson(a.text, {}))
+          run: a => sock.broadcastListSet(subcmd.asJson(a.text, {}))
         },
         hapus: { help: "Hapus daftar by id", run: a => sock.broadcastListRemove(a.args[0]) },
         kirim: {

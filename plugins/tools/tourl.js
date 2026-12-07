@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 export default {
   name: "tourl",
   aliases: ["upload", "tolink", "phototourl", "uploadlink"],
@@ -7,7 +6,7 @@ export default {
   category: "Tools",
   example: "reply gambar/video/stiker/audio dengan .tourl",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
@@ -25,13 +24,13 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan WhatsApp.");
+        return ctx.fail("Gagal mengunduh media dari pesan WhatsApp.");
       }
       const res = await upload(buffer);
       if (!res?.status || !res?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Upload gagal: ${res?.message || "Terjadi kesalahan saat mengunggah berkas."}`
+        return ctx.fail(
+          `Upload gagal: ${res?.message || "Terjadi kesalahan saat mengunggah berkas."}`
         );
       }
       await ctx.react("✅");
@@ -66,7 +65,7 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: responseText
@@ -78,7 +77,7 @@ Kirim atau balas (reply) media yang ingin diunggah ke server CDN.
       }
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

@@ -1,25 +1,24 @@
+import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import crypto from "crypto";
 import { Readable } from "stream";
+
 import axios from "axios";
+import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
+import { Jimp } from "jimp";
 import { downloadMediaMessage } from "zapo-js";
+
 import { proto } from "./proto.js";
-import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, jidNormalizedUser } from "./jid.js";
-import {
-  generateMessageIDV2,
-  getContentType,
-  normalizeMessageContent,
-  unixTimestampSeconds
-} from "./utils.js";
+import * as jidMod from "./jid.js";
+import * as utils from "./utils.js";
 
 /* ---------------- registri klien aktif ---------------- */
 let activeClient = null;
-export function setActiveClient(c) {
+function setActiveClient(c) {
   activeClient = c;
 }
-export function getActiveClient() {
+function getActiveClient() {
   return activeClient;
 }
 function clientOf(opts) {
@@ -34,11 +33,10 @@ function isHttp(s) {
 
 async function sniffMime(input) {
   try {
-    const ft = await import("file-type");
     const r =
       Buffer.isBuffer(input) || input instanceof Uint8Array
-        ? await ft.fileTypeFromBuffer(input)
-        : await ft.fileTypeFromFile(input);
+        ? await fileTypeFromBuffer(input)
+        : await fileTypeFromFile(input);
     return r?.mime;
   } catch {
     return undefined;
@@ -46,7 +44,7 @@ async function sniffMime(input) {
 }
 
 /** Mengubah berbagai bentuk input media menjadi input yang diterima zapo. */
-export async function resolveMediaSource(src) {
+async function resolveMediaSource(src) {
   const out = { media: null, mimetype: undefined, cleanup() {} };
   if (src == null) throw new Error("media source kosong");
   if (src instanceof ArrayBuffer) src = Buffer.from(src);
@@ -102,7 +100,7 @@ export async function resolveMediaSource(src) {
   return out;
 }
 
-export const DEFAULT_MIME = {
+const DEFAULT_MIME = {
   image: "image/jpeg",
   video: "video/mp4",
   audio: "audio/mpeg",
@@ -114,7 +112,6 @@ const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker", "ptv"];
 
 async function thumb(buf) {
   try {
-    const { Jimp } = await import("jimp");
     const img = await Jimp.read(buf);
     img.scaleToFit({ w: 96, h: 96 });
     return await img.getBuffer("image/jpeg");
@@ -127,7 +124,7 @@ async function thumb(buf) {
  * Setara prepareWAMessageMedia: mengunggah media dan mengembalikan Proto.IMessage
  * berisi `imageMessage` / `videoMessage` / ... lengkap dengan kunci enkripsi.
  */
-export async function prepareWAMessageMedia(message, options = {}) {
+async function prepareWAMessageMedia(message, options = {}) {
   const kind = MEDIA_KINDS.find(k => message?.[k] != null);
   if (!kind) throw new Error("Invalid media type");
   const client = clientOf(options);
@@ -192,12 +189,18 @@ export async function prepareWAMessageMedia(message, options = {}) {
   }
 }
 
-export function generateWAMessageFromContent(jid, message, options = {}) {
-  const ts = unixTimestampSeconds(options.timestamp || new Date());
-  const inner = normalizeMessageContent(message);
-  const key = getContentType(inner);
+function generateWAMessageFromContent(jid, message, options = {}) {
+  const ts = utils.unixTimestampSeconds(options.timestamp || new Date());
+  const inner = utils.normalizeMessageContent(message);
+  const key = utils.getContentType(inner);
   const { quoted, userJid } = options;
-  if (quoted?.key && !isJidNewsletter(jid) && key && inner[key] && typeof inner[key] === "object") {
+  if (
+    quoted?.key &&
+    !jidMod.isJidNewsletter(jid) &&
+    key &&
+    inner[key] &&
+    typeof inner[key] === "object"
+  ) {
     const participant = quoted.key.fromMe
       ? userJid
       : quoted.participant ||
@@ -206,14 +209,14 @@ export function generateWAMessageFromContent(jid, message, options = {}) {
         quoted.key.participantJid ||
         quoted.key.participantLid ||
         quoted.key.remoteJid;
-    const qm = normalizeMessageContent(quoted.message);
-    const qt = getContentType(qm);
+    const qm = utils.normalizeMessageContent(quoted.message);
+    const qt = utils.getContentType(qm);
     if (qt) {
       const qc = { ...(qm[qt] && typeof qm[qt] === "object" ? qm[qt] : {}) };
       const quotedMessage =
         qt === "conversation" ? { conversation: qm[qt] } : { [qt]: (delete qc.contextInfo, qc) };
       const ci = inner[key].contextInfo || {};
-      ci.participant = jidNormalizedUser(participant);
+      ci.participant = jidMod.jidNormalizedUser(participant);
       ci.stanzaId = quoted.key.id || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
       ci.quotedMessage = quotedMessage;
       if (jid !== quoted.key.remoteJid) ci.remoteJid = quoted.key.remoteJid;
@@ -225,7 +228,7 @@ export function generateWAMessageFromContent(jid, message, options = {}) {
     key &&
     key !== "protocolMessage" &&
     key !== "ephemeralMessage" &&
-    !isJidNewsletter(jid) &&
+    !jidMod.isJidNewsletter(jid) &&
     inner[key] &&
     typeof inner[key] === "object"
   ) {
@@ -235,20 +238,24 @@ export function generateWAMessageFromContent(jid, message, options = {}) {
     };
   }
   return proto.WebMessageInfo.create({
-    key: { remoteJid: jid, fromMe: true, id: options.messageId || generateMessageIDV2(userJid) },
+    key: {
+      remoteJid: jid,
+      fromMe: true,
+      id: options.messageId || utils.generateMessageIDV2(userJid)
+    },
     message: { ...message },
     messageTimestamp: ts,
     messageStubParameters: [],
-    participant: isJidGroup(jid) || isJidStatusBroadcast(jid) ? userJid : undefined,
+    participant: jidMod.isJidGroup(jid) || jidMod.isJidStatusBroadcast(jid) ? userJid : undefined,
     status: 1
   });
 }
-export async function generateWAMessage(jid, content, options = {}) {
+async function generateWAMessage(jid, content, options = {}) {
   return generateWAMessageFromContent(jid, content, options);
 }
 
-export function generateForwardMessageContent(message, forceForward) {
-  let content = normalizeMessageContent(message.message);
+function generateForwardMessageContent(message, forceForward) {
+  let content = utils.normalizeMessageContent(message.message);
   if (!content) throw new Error("no content in message");
   content = { ...content };
   let key = Object.keys(content)[0];
@@ -266,15 +273,28 @@ export function generateForwardMessageContent(message, forceForward) {
 }
 
 /* ---------------- unduh media ---------------- */
-export async function downloadContentFromMessage(downloadable, type) {
+async function downloadContentFromMessage(downloadable, type) {
   const name = type === "ptv" ? "ptvMessage" : `${type}Message`;
   return downloadMediaMessage({ [name]: downloadable });
 }
-export async function downloadMediaMessageCompat(m, type = "buffer") {
+async function downloadMediaMessageCompat(m, type = "buffer") {
   const stream = await downloadMediaMessage(m.message || m);
   if (type === "stream") return stream;
   const chunks = [];
   for await (const c of stream) chunks.push(Buffer.from(c));
   return Buffer.concat(chunks);
 }
-export { downloadMediaMessageCompat as downloadMediaMessage };
+
+export {
+  setActiveClient,
+  getActiveClient,
+  resolveMediaSource,
+  DEFAULT_MIME,
+  prepareWAMessageMedia,
+  generateWAMessageFromContent,
+  generateWAMessage,
+  generateForwardMessageContent,
+  downloadContentFromMessage,
+  downloadMediaMessageCompat,
+  downloadMediaMessageCompat as downloadMediaMessage
+};

@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deeparena`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -29,37 +29,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["state", "session", "sess", "session_id"].includes(key)) key = "state";
-    if (["image", "img", "media"].includes(key)) key = "media";
-    if (["reasoning", "think", "thought"].includes(key)) key = "reasoning";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestDeepArena(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -132,7 +101,7 @@ export default {
   category: "AI",
   limit: true,
   example: "deeparena Jelaskan cara kerja mobil listrik atau reply pesan bot untuk melanjutkan",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -209,7 +178,7 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -222,7 +191,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -244,7 +213,7 @@ export default {
       console.error("[DEEPARENA BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -299,7 +268,13 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          state: ["state", "session", "sess", "session_id"],
+          media: ["image", "img", "media"],
+          reasoning: ["reasoning", "think", "thought"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -365,7 +340,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -378,7 +353,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -403,7 +378,7 @@ Layanan perbandingan dua model AI secara bersamaan (Dual Battle) dengan memori p
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada DeepArena: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada DeepArena: ${errMsg}`);
     }
   }
 };

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/lupin-ai`;
 const CONFIG = {
   DEFAULT_MODEL: "fal-ai/nano-banana",
@@ -16,7 +15,7 @@ export default {
   limit: true,
   example:
     "• Generate: lupinai drone view of neon tokyo --model fal-ai/sora-2/text-to-video\n• Cek Status: lupinai --status <task_id> --token <token>\n• List Model: lupinai --models",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -68,7 +67,7 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
         );
         if (!data || !data.models || !data.models.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil daftar model.");
+          return ctx.fail("Gagal mengambil daftar model.");
         }
         let modelList = `–  *L U P I N  A I  M O D E L S*\n\n`;
         data.models.forEach(m => {
@@ -77,7 +76,7 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
           modelList += `│  ◦  *Durasi/Tipe* : ${m.seconds || "Auto"} (Koin: ${m.coins})\n`;
           modelList += `└  ◦  *Deskripsi* : ${m.description || "-"}\n\n`;
         });
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: modelList.trim()
@@ -96,8 +95,8 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
         const token = tokenMatch ? tokenMatch[1] : "";
         if (!token) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan token autentikasi!\nContoh: \`${prefix}lupinai --status ${taskId} --token <token_jwt>\``
+          return ctx.fail(
+            `Masukkan token autentikasi!\nContoh: \`${prefix}lupinai --status ${taskId} --token <token_jwt>\``
           );
         }
         const { data: statusRes } = await axios.post(
@@ -137,7 +136,7 @@ Tugas rendering masih diproses di server antrean.
               quoted: msg
             });
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 text: pendingText
@@ -163,7 +162,7 @@ Proses rendering telah selesai.
 
 “${statusRes.prompt || "-"}”`;
         if (isPhoto) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -176,7 +175,7 @@ Proses rendering telah selesai.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -231,7 +230,7 @@ Proses rendering telah selesai.
       });
       if (!genRes || genRes.code === "ERROR" || !genRes.task_id) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal memulai render Lupin AI: ${genRes?.message || "Server error"}`);
+        return ctx.fail(`Gagal memulai render Lupin AI: ${genRes?.message || "Server error"}`);
       }
       const taskId = genRes.task_id;
       const returnedToken = genRes.token || customToken || "";
@@ -268,7 +267,7 @@ Proses rendering telah ditambahkan ke antrean antarmuka server.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -287,7 +286,7 @@ Proses rendering telah ditambahkan ke antrean antarmuka server.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Lupin AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Lupin AI: ${errMsg}`);
     }
   }
 };

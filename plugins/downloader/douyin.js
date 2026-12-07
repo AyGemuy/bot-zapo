@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/douyin`,
@@ -66,7 +65,7 @@ export default {
     "douyin jedag jedug --audio\n" +
     "douyin anime dance -i 2\n" +
     "Reply chat dengan .douyin",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -151,7 +150,7 @@ export default {
         aweme.music?.extra?.original_song_url || aweme.music?.play_url?.url_list?.[0] || null;
       if (flags.audio) {
         const audioDownloadUrl = musicUrl || videoUrl;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -175,7 +174,7 @@ export default {
         `│ ◦ *ID* : ${aweme.aweme_id || "-"}\n` +
         `└ ◦ *Description* : ${desc}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           video: {

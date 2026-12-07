@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const BASE_STATS = {
   sword_stone: {
     name: "Stone Sword",
@@ -461,7 +460,7 @@ async function sendForgeCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -487,7 +486,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   if (action === "select" || action === "pilih") {
     const newItem = parts[2]?.toLowerCase();
     if (!BASE_STATS[newItem]) {
-      return ctx.reply("❌ Jenis item tersebut tidak dapat ditempa.");
+      return ctx.fail("Jenis item tersebut tidak dapat ditempa.");
     }
     session.selectedItem = newItem;
     saveDB();
@@ -540,14 +539,14 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const targetLvl = curLvl + 1;
     const tier = FORGE_TIERS[targetLvl];
     if (user.money < tier.cost) {
-      return ctx.reply(
-        `❌ Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`
+      return ctx.fail(
+        `Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`
       );
     }
     for (const [ore, needed] of Object.entries(tier.ores)) {
       if ((user.inventory.ores[ore] || 0) < needed) {
-        return ctx.reply(
-          `❌ Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`
+        return ctx.fail(
+          `Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`
         );
       }
     }
@@ -636,7 +635,7 @@ export default {
     "Menempa senjata dan baju zirah ke +1 hingga +10 dengan Dynamic Realistic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -655,7 +654,7 @@ export default {
       console.error("[FORGE BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -732,7 +731,7 @@ export default {
       });
     } catch (err) {
       console.error("[FORGE EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala di bengkel pandai besi: ${err.message}`);
+      ctx.fail(`Terjadi kendala di bengkel pandai besi: ${err.message}`);
     }
   }
 };

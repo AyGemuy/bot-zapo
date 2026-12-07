@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "subdomainfinder",
@@ -6,7 +5,7 @@ export default {
   description: "Cari subdomain via crt.sh",
   category: "Tools",
   example: "subdomainfinder example.com",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -62,7 +61,7 @@ export default {
         `└ ◦ *Showing* : ${limited.length} Data\n\n` +
         limited.map((v, i) => `${i + 1}. ${v}`).join("\n") +
         `\n\n${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultText

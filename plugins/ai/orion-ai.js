@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/orion-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -29,40 +29,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["chatmodel", "model_chat"].includes(key)) key = "chatModel";
-    if (["imagemodel", "model_img", "imgmodel"].includes(key)) key = "imageModel";
-    if (["chat_id", "cid"].includes(key)) key = "chatId";
-    if (["aspect", "ar"].includes(key)) key = "aspectRatio";
-    if (["img", "image", "draw", "generate"].includes(key)) key = "gen";
-    if (["list", "model"].includes(key) && rawVal === undefined) key = "models";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestOrion(payload) {
   const res = await axios.post(API_URL, payload, {
     headers: {
@@ -109,7 +75,7 @@ export default {
   limit: true,
   example:
     "• Chat: orionai apa kabar bang\n• Gambar: orionai buatkan gambar kucing --gen\n• Daftar Model: orionai --models",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -185,7 +151,7 @@ export default {
       ];
       let sentMsg;
       if (attImages.length > 0) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -203,7 +169,7 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -216,7 +182,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -240,7 +206,7 @@ export default {
       console.error("[ORION BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -327,7 +293,15 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          chatModel: ["chatmodel", "model_chat"],
+          imageModel: ["imagemodel", "model_img", "imgmodel"],
+          chatId: ["chat_id", "cid"],
+          aspectRatio: ["aspect", "ar"],
+          gen: ["img", "image", "draw", "generate"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -365,7 +339,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
         const images = dataGen.images || [];
         const captionText = (dataGen.text || genPayload.prompt).trim();
         if (images.length > 0 && images[0].url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -434,7 +408,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
       ];
       let sentMsg;
       if (attImages.length > 0) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -452,7 +426,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -465,7 +439,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -492,7 +466,7 @@ Layanan asisten AI multi-model mutakhir untuk percakapan teks, penulisan kode, d
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Orion AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Orion AI: ${errMsg}`);
     }
   }
 };

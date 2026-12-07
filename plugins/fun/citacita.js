@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { sendPTT } from "../../src/media/audio.js";
+import { sendPTT } from "@/media/audio.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sound/windah`,
   TIMEOUT: 3e4,
@@ -14,7 +13,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "citacita",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const targetJid = ctx.chat || ctx.id;
@@ -41,7 +40,7 @@ export default {
     } catch (error) {
       console.error("[Cita-Cita Sound Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memuat sound cita-cita: ${error?.message || error}`);
+      ctx.fail(`Gagal memuat sound cita-cita: ${error?.message || error}`);
     }
   }
 };

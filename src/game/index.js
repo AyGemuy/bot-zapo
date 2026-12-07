@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const gameFolderPath = path.join(__dirname, "minigames");
-export function getMiniGames() {
+function getMiniGames() {
   try {
     if (!fs.existsSync(gameFolderPath)) {
       fs.mkdirSync(gameFolderPath, {
@@ -30,3 +30,5 @@ export function getMiniGames() {
     return [];
   }
 }
+
+export { getMiniGames };

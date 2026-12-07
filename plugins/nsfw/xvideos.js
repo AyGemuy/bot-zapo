@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/xvideos`;
 
@@ -41,7 +40,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "xvideos japanese atau xvideos --url https://www.xvideos.com/video...",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -63,7 +62,7 @@ export default {
         if (qualityPref === "high" && detail.high) videoUrl = detail.high;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ File video MP4 tidak ditemukan atau telah dihapus.");
+          return ctx.fail("File video MP4 tidak ditemukan atau telah dihapus.");
         }
         const title = detail.title || "Xvideos Video";
         const duration = detail.duration || "N/A";
@@ -90,7 +89,7 @@ export default {
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: Buffer.from(videoBuffer),
@@ -161,7 +160,7 @@ export default {
         );
         if (!res || res.error || (!res.high && !res.low && !res.hls)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat data video XVideos. Pastikan tautan video valid.");
+          return ctx.fail("Gagal memuat data video XVideos. Pastikan tautan video valid.");
         }
         return await sendVideoResult(res);
       }
@@ -193,7 +192,7 @@ export default {
       const videoList = searchResults?.data || (Array.isArray(searchResults) ? searchResults : []);
       if (!videoList.length || videoList[0]?.error) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan video XVideos untuk: *"${searchQuery}"*`);
+        return ctx.fail(`Tidak ditemukan video XVideos untuk: *"${searchQuery}"*`);
       }
       const firstThumbnail = videoList[0]?.thumb;
       const videoRows = videoList.slice(0, 15).map(v => {
@@ -251,7 +250,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`❌ XVideos Error: ${errMsg}`);
+      ctx.fail(`XVideos Error: ${errMsg}`);
     }
   }
 };

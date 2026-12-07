@@ -5,22 +5,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import chalk from "chalk";
-import { app } from "../core/state.js";
-import { logBus, getLogs } from "../ui/logger.js";
+import { app } from "@/core/state.js";
+import * as logger from "@/ui/logger.js";
 import * as api from "./api.js";
 import { HttpError } from "./api.js";
-import {
-  resolveToken,
-  checkToken,
-  checkCredential,
-  isPrivateIp,
-  isAuthed,
-  cookieHeader,
-  clearCookieHeader,
-  loginAllowed,
-  loginFailed,
-  loginOk
-} from "./auth.js";
+import * as auth from "./auth.js";
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web");
 const PAGES = {
@@ -175,16 +164,16 @@ function handleSse(req, res) {
   });
   res.write("retry: 3000\n\n");
   const since = +new URL(req.url, "http://x").searchParams.get("since") || 0;
-  for (const e of getLogs({ since, limit: 300 }))
+  for (const e of logger.getLogs({ since, limit: 300 }))
     res.write(`id: ${e.id}\ndata: ${JSON.stringify(e)}\n\n`);
   function onLog(e) {
     return res.write(`id: ${e.id}\ndata: ${JSON.stringify(e)}\n\n`);
   }
-  logBus.on("log", onLog);
+  logger.logBus.on("log", onLog);
   const ping = setInterval(() => res.write(": ping\n\n"), 20e3);
   req.on("close", () => {
     clearInterval(ping);
-    logBus.off("log", onLog);
+    logger.logBus.off("log", onLog);
   });
 }
 
@@ -192,7 +181,7 @@ function handleSse(req, res) {
 function autoLoginAllowed(req) {
   const mode = app.config?.web?.autoLogin ?? "local";
   if (mode === false || !api.hasIdentity()) return false;
-  return mode === true || isPrivateIp(clientIp(req));
+  return mode === true || auth.isPrivateIp(clientIp(req));
 }
 
 async function route(req, res) {
@@ -224,19 +213,19 @@ async function route(req, res) {
   }
   if (p === "/api/login" && req.method === "POST") {
     const ip = clientIp(req);
-    if (!loginAllowed(ip))
+    if (!auth.loginAllowed(ip))
       return sendJson(res, 429, { error: "Terlalu banyak percobaan. Coba lagi 10 menit lagi." });
     const body = await readBody(req);
-    if (!checkCredential(body.number ?? body.token, api.botNumbers())) {
-      loginFailed(ip);
+    if (!auth.checkCredential(body.number ?? body.token, api.botNumbers())) {
+      auth.loginFailed(ip);
       return sendJson(res, 401, {
         error: api.botNumbers().size
           ? "Nomor bot salah."
           : "Nomor bot belum diatur. Isi pairing.number di src/core/config.js."
       });
     }
-    loginOk(ip);
-    return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookieHeader() });
+    auth.loginOk(ip);
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.cookieHeader() });
   }
   // Info untuk halaman login (tanpa autentikasi): hanya nomor tersamar & apakah auto-login berlaku untuk klien ini
   if (p === "/api/login-info") {
@@ -253,13 +242,13 @@ async function route(req, res) {
       return sendJson(res, 403, { error: "Header X-Requested-With wajib." });
     if (!autoLoginAllowed(req))
       return sendJson(res, 403, { error: "Auto-login tidak berlaku untuk klien ini." });
-    return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookieHeader() });
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.cookieHeader() });
   }
   if (p === "/api/logout" && req.method === "POST")
-    return sendJson(res, 200, { ok: true }, { "Set-Cookie": clearCookieHeader() });
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.clearCookieHeader() });
 
   if (PAGES[p]) {
-    if (p !== "/login" && !isAuthed(req)) {
+    if (p !== "/login" && !auth.isAuthed(req)) {
       res.writeHead(302, { Location: "/login" });
       return res.end();
     }
@@ -270,7 +259,7 @@ async function route(req, res) {
     res.writeHead(404, SECURITY);
     return res.end("Not found");
   }
-  if (!isAuthed(req)) return sendJson(res, 401, { error: "Belum login." });
+  if (!auth.isAuthed(req)) return sendJson(res, 401, { error: "Belum login." });
   if (p === "/api/logs/stream") return handleSse(req, res);
   if (req.method !== "GET" && req.headers["x-requested-with"] !== "webui")
     return sendJson(res, 403, { error: "Header X-Requested-With wajib." });
@@ -304,12 +293,12 @@ async function route(req, res) {
 }
 
 let server = null;
-export function resolvePort() {
+function resolvePort() {
   const n = +(process.env.PORT || process.env.SERVER_PORT || app.config?.web?.port || 3000);
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : 3000;
 }
 
-export async function startWebServer() {
+async function startWebServer() {
   if (server) return server;
   const cfg = app.config?.web || {};
   if (cfg.enabled === false || process.env.WEB_ENABLED === "false") {
@@ -318,7 +307,7 @@ export async function startWebServer() {
   }
   api.loadRuntimeSettings();
   api.startStatsSampler();
-  const token = resolveToken(cfg.token);
+  const token = auth.resolveToken(cfg.token);
   const port = resolvePort();
   const host = process.env.HOST || cfg.host || "0.0.0.0";
 
@@ -359,7 +348,7 @@ export async function startWebServer() {
   return server;
 }
 
-export function stopWebServer() {
+function stopWebServer() {
   api.stopStatsSampler();
   return new Promise(r =>
     server
@@ -370,4 +359,5 @@ export function stopWebServer() {
       : r()
   );
 }
-export { server as webServer };
+
+export { resolvePort, startWebServer, stopWebServer, server as webServer };

@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const WEAPON_DATA = {
   sword_stone: {
     name: "Stone Sword",
@@ -331,7 +330,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "unequip" || action === "lepas") {
     if (target === "weapon" || target === "senjata") {
-      if (!user.equipped.weapon) return ctx.reply("⚠️ Kamu sedang tidak memasang senjata apapun.");
+      if (!user.equipped.weapon) return ctx.warn("Kamu sedang tidak memasang senjata apapun.");
       const old = user.equipped.weapon;
       user.equipped.weapon = null;
       db.write(app.db);
@@ -345,7 +344,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       );
     }
     if (target === "armor" || target === "zirah") {
-      if (!user.equipped.armor) return ctx.reply("⚠️ Kamu sedang tidak memakai baju zirah apapun.");
+      if (!user.equipped.armor) return ctx.warn("Kamu sedang tidak memakai baju zirah apapun.");
       const old = user.equipped.armor;
       user.equipped.armor = null;
       db.write(app.db);
@@ -366,8 +365,8 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
   if (action === "equip" || action === "pasang") {
     if (WEAPON_DATA[target]) {
       if ((user.inventory?.weapon?.[target] || 0) <= 0) {
-        return ctx.reply(
-          `❌ Kamu tidak memiliki *${WEAPON_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
+        return ctx.fail(
+          `Kamu tidak memiliki *${WEAPON_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
         );
       }
       user.equipped.weapon = target;
@@ -425,7 +424,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: hud.buffer,
@@ -439,8 +438,8 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
     }
     if (ARMOR_DATA[target]) {
       if ((user.inventory?.armor?.[target] || 0) <= 0) {
-        return ctx.reply(
-          `❌ Kamu tidak memiliki *${ARMOR_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
+        return ctx.fail(
+          `Kamu tidak memiliki *${ARMOR_DATA[target].name}* di dalam tas. Tempa di *${prefix}craft*!`
         );
       }
       user.equipped.armor = target;
@@ -498,7 +497,7 @@ async function handleEquipAction(sock, ctx, msg, sender, rawText) {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(text, "Wudysoft • Armory", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: hud.buffer,
@@ -519,7 +518,7 @@ export default {
     "Memasang dan melepas senjata atau zirah dengan sinkronisasi Refine Forge & Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -538,7 +537,7 @@ export default {
       console.error("[EQUIP BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -657,7 +656,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(bodyText, "Wudysoft • Armory Management", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: hud.buffer,
@@ -670,7 +669,7 @@ export default {
       );
     } catch (err) {
       console.error("[EQUIP ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala pada armory: ${err.message}`);
+      ctx.fail(`Terjadi kendala pada armory: ${err.message}`);
     }
   }
 };

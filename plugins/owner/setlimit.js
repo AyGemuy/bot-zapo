@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { makeJid } from "../../src/core/tools.js";
-import db from "../../src/db/index.js";
+import { makeJid } from "@/core/tools.js";
+import db from "@/db/index.js";
 
 export default {
   name: "setlimit",
@@ -8,7 +7,7 @@ export default {
   description: "Set limit user ke nilai tertentu (Owner)",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.args || ctx.args.length < 2) {
         return ctx.reply(`–  *S E T  L I M I T*
@@ -18,7 +17,7 @@ export default {
       }
       const jid = makeJid(ctx.args[0]);
       const amount = parseInt(ctx.args[1], 10);
-      if (isNaN(amount) || amount < 0) return ctx.reply("❌ Jumlah limit tidak valid.");
+      if (isNaN(amount) || amount < 0) return ctx.fail("Jumlah limit tidak valid.");
       db.ensureUser(jid, jid.split("@")[0]);
       app.db.user[jid].limit = amount;
       await db.write(app.db).catch(() => {});
@@ -31,7 +30,7 @@ export default {
         mentions: [jid]
       });
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

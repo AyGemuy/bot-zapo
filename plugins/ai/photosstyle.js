@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
 const VALID_TEMPLATES = [
   "photo-to-ghibli-anime",
@@ -79,7 +78,7 @@ export default {
   limit: true,
   example:
     "• Pilih Style: photosstyle --template gta\n• Apply Foto: Reply gambar dengan caption photosstyle --template rick-and-morty",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -248,16 +247,16 @@ Silakan kirim atau balas (reply) foto kamu dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        return ctx.fail(
+          "Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
         );
       }
       let bodyOverride = {};
@@ -299,7 +298,7 @@ Silakan kirim atau balas (reply) foto kamu dengan perintah:
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const resultCaption = `–  *P H O T O S  S T Y L E*
 
@@ -332,7 +331,7 @@ Transformasi visual foto berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
@@ -357,7 +356,7 @@ Transformasi visual foto berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ PhotosStyle Error: ${errorMessage}`);
+      ctx.fail(`PhotosStyle Error: ${errorMessage}`);
     }
   }
 };

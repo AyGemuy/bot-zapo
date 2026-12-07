@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/sinonim`;
 export default {
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: false,
   example: "sinonim angkat atau reply kata dengan .sinonim",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -105,7 +104,7 @@ ${footer}`;
       }
       if (imageMedia) {
         try {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetJid,
             {
               image: {
@@ -121,7 +120,7 @@ ${footer}`;
           return;
         } catch {}
       }
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           text: output

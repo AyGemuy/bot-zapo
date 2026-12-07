@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 12e4,
   USER_AGENT:
@@ -48,7 +47,7 @@ export default {
   limit: true,
   example:
     "• T2I: pixnova a cute cat wearing sunglasses\n• I2I: Reply foto dengan caption pixnova remove hat\n• Auto I2I: Reply foto dengan caption pixnova - --tool photo2anime",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -94,8 +93,8 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -104,8 +103,8 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       delete flags.tool;
       if (!imageUrl && selectedTool !== "text2image" && selectedTool !== "ai-body") {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`
+        return ctx.fail(
+          `Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`
         );
       }
       const finalPrompt = rawPrompt || "-";
@@ -127,8 +126,8 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       const resData = response.data;
       if (!resData?.success || !resData?.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`
         );
       }
       const resultUrl = resData.result;
@@ -153,7 +152,7 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -177,7 +176,7 @@ Proses olah visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Pixnova AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Pixnova AI: ${errorMessage}`);
     }
   }
 };

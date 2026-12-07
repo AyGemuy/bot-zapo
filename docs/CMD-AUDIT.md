@@ -1,6 +1,7 @@
 # Audit cmd
 
 ## Alias dihapus
+
 - plugins/ai/ai-seek.js: "ai-seek" (duplikat/varian)
 - plugins/ai/alle-ai.js: "alle-ai" (duplikat/varian)
 - plugins/ai/atale.js: "ataleai" (duplikat/varian)
@@ -115,6 +116,7 @@
 - plugins/tools/iloveimg.js: "upscale" (name milik plugins/maker/upscale.js)
 
 ## Alias dipangkas (batas 5)
+
 - plugins/general/cmd-stick.js: "cmdsticker"
 - plugins/general/kantor.js: "projek"
 - plugins/general/kantor.js: "pecat"
@@ -130,6 +132,7 @@
 - plugins/tools/vocal-remover.js: "stem"
 
 ## Name diganti
+
 - plugins/search/otakudesu.js: name "otakudesu" → "otakudesu-search" (bentrok dengan plugins/anime/otakudesu.js)
 - plugins/search/twibbon.js: name "twibbon" → "twibbon-search" (bentrok dengan plugins/maker/twibbon.js)
 - plugins/rpg/pet.js: name "forge" → "forge-rpg" (bentrok dengan plugins/rpg/forge.js)

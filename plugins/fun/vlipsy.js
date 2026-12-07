@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/fun/vlipsy`;
 
@@ -49,7 +48,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "vlipsy spongebob atau vlipsy --category memes --page 2 atau vlipsy --url <clip_url>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -93,7 +92,7 @@ export default {
           clipDetail?.content_url || clipDetail?.contentUrl || clipDetail?.video_sources?.[0]?.src;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil file video dari tautan tersebut.");
+          return ctx.fail("Gagal mengambil file video dari tautan tersebut.");
         }
         const captionText =
           `🎬 *VLIPSY MEME CLIP*\n\n` +
@@ -102,7 +101,7 @@ export default {
           `• *Sumber:* ${clipDetail.about?.name || clipDetail.from || "-"}\n` +
           `• *Transkrip:* _"${clipDetail.transcript || "-"}"_\n\n` +
           `📝 *Deskripsi:*\n_${clipDetail.description || "Tidak ada deskripsi."}_`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -158,8 +157,8 @@ export default {
       const categoryList = data?.result?.categories || [];
       if (!clipList.length) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tidak ditemukan klip video untuk: *"${searchKeyword || categoryName || "Home"}"*`
+        return ctx.fail(
+          `Tidak ditemukan klip video untuk: *"${searchKeyword || categoryName || "Home"}"*`
         );
       }
       const itemsPerPage = 10;
@@ -284,7 +283,7 @@ export default {
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Vlipsy Error: ${errorMessage}`);
+      ctx.fail(`Vlipsy Error: ${errorMessage}`);
     }
   }
 };

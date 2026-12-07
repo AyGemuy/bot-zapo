@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   SEARCH_URL: `${app.config?.api?.wudysoft}/api/search/spotify/v3`,
@@ -18,7 +17,7 @@ export default {
   aliases: ["spot", "sp", "spotidl", "spotifydl"],
   description: "Cari lagu atau unduh audio MP3 dari Spotify (Auto Link / Query)",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -67,7 +66,7 @@ Silakan masukkan judul lagu atau tautan Spotify.
         const duration = formatDuration(meta.duration_ms || 0);
         if (!dlUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mendapatkan tautan unduhan audio.");
+          return ctx.fail("Gagal mendapatkan tautan unduhan audio.");
         }
         const fullCaption = `–  *S P O T I F Y*
 
@@ -78,7 +77,7 @@ Silakan masukkan judul lagu atau tautan Spotify.
 
 _⏳ Tunggu sebentar, audio sedang dikirim..._`;
         if (coverUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               image: {
@@ -99,7 +98,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
           timeout: 9e4
         });
         const audioBuffer = Buffer.from(audioRes.data);
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             audio: audioBuffer,
@@ -123,7 +122,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
       const trackItems = data?.data?.tracks?.items || [];
       if (!data.status || trackItems.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Lagu tidak ditemukan untuk kata kunci: "${rawText}"`);
+        return ctx.fail(`Lagu tidak ditemukan untuk kata kunci: "${rawText}"`);
       }
       const listTracks = trackItems.slice(0, 10);
       const topTrack = listTracks[0];
@@ -184,7 +183,7 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
           fallbackText += `*${i + 1}.* ${tName} - ${tArtist}\n↳ ${t.external_urls?.spotify}\n\n`;
         });
         fallbackText += `Ketik: \`${prefix}spotify <link>\` untuk mendownload lagu.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: bannerMedia
@@ -213,7 +212,7 @@ Silakan klik menu *PILIH LAGU* di bawah untuk langsung mengunduh audionya.`;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

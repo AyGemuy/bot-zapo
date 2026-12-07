@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -165,7 +164,7 @@ export default {
   limit: true,
   example:
     'nhentai -q "big breasts" -p 1 | nhentai -i 608785 | nhentai --random | nhentai --popular | nhentai -t 683',
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -234,7 +233,7 @@ Halo ${userName}, berikut cara penggunaan:
         const results = data?.result || [];
         if (!results.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada gallery yang ditemukan.");
+          return ctx.fail("Tidak ada gallery yang ditemukan.");
         }
         const page = Number(params.page || 1);
         const perPage = data.per_page || results.length || 25;
@@ -341,7 +340,7 @@ Pilih gallery lewat menu di bawah.
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -431,7 +430,7 @@ Pilih gallery lewat menu di bawah.
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else if (cover) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -480,7 +479,7 @@ Pilih gallery lewat menu di bawah.
         const comments = data?.result || [];
         if (!comments.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada komentar pada gallery ini.");
+          return ctx.fail("Tidak ada komentar pada gallery ini.");
         }
         let body = `–  *N H E N T A I  C O M M E N T S*\n\n`;
         body += `Gallery ID: ${flags.id}\n`;
@@ -500,7 +499,7 @@ Pilih gallery lewat menu di bawah.
         const tags = data?.result || [];
         if (!tags.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tag tidak ditemukan.");
+          return ctx.fail("Tag tidak ditemukan.");
         }
         let body = `–  *N H E N T A I  T A G S*\n\n`;
         body += `Query: ${query || "(default)"}\n\n`;
@@ -572,7 +571,7 @@ Pilih gallery lewat menu di bawah.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      return ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      return ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

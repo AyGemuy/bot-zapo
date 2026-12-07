@@ -1,8 +1,9 @@
-import { app } from "../../src/core/state.js";
 import { performance } from "perf_hooks";
+
+import db from "@/db/index.js";
+import { lazyRequire } from "@/core/util.js";
+
 const createClient = lazyRequire("@libsql/client", "createClient");
-import db from "../../src/db/index.js";
-import { lazyRequire } from "../../src/core/util.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -59,7 +60,7 @@ export default {
   description: "Kelola, pantau, dan manipulasi database bot (Turso Cloud SQLite)",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -82,7 +83,7 @@ export default {
           })} WIB\n\n` +
           `_Berkas cadangan basis data berhasil diekspor._\n\n` +
           `${footer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: buffer,

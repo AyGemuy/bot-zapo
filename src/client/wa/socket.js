@@ -1,20 +1,21 @@
-import { app } from "../../core/state.js";
-// Fasad "sock" di atas WaClient (zapo-js).
 import { EventEmitter } from "events";
 import fs from "fs";
 import path from "path";
+
+import { createSqliteStore } from "@zapo-js/store-sqlite";
+import { voipPlugin } from "@zapo-js/voip";
 import { WaClient, createStore, createNoopLogger } from "zapo-js";
-import { jidNormalizedUser, isLidUser, isJidGroup, jidDecode } from "./jid.js";
+
+import { app } from "@/core/state.js";
+import { downloadMediaMessage } from "./messages.js";
+import * as jidMod from "./jid.js";
 import { generateMessageIDV2 } from "./utils.js";
-import {
-  setActiveClient,
-  getActiveClient,
-  resolveMediaSource,
-  prepareWAMessageMedia
-} from "./messages.js";
-import { sendMessage, relayMessage, sendAlbum, buildRaw, normalizeTarget } from "./send.js";
+import * as messages from "./messages.js";
+import * as send from "./send.js";
 import { attachEvents } from "./events.js";
 import { installExtras } from "./extras.js";
+
+// Fasad "sock" di atas WaClient (zapo-js).
 
 /* ---------------- store ---------------- */
 const DOMAINS = [
@@ -28,9 +29,8 @@ const DOMAINS = [
   "privacyToken"
 ];
 
-export async function createZapoStore({ file, cacheLayer = true } = {}) {
+async function createZapoStore({ file, cacheLayer = true } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const { createSqliteStore } = await import("@zapo-js/store-sqlite");
   const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
   Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
   return createStore({
@@ -86,8 +86,8 @@ class LidMapping extends EventEmitter {
     const added = [];
     for (const { lid, pn } of pairs || []) {
       if (!lid || !pn) continue;
-      const l = jidNormalizedUser(lid),
-        p = jidNormalizedUser(pn);
+      const l = jidMod.jidNormalizedUser(lid),
+        p = jidMod.jidNormalizedUser(pn);
       if (this.lid2pn.get(l) === p) continue;
       this.lid2pn.set(l, p);
       this.pn2lid.set(p, l);
@@ -103,10 +103,10 @@ class LidMapping extends EventEmitter {
     }
   }
   async getPNForLID(lid) {
-    return this.lid2pn.get(jidNormalizedUser(lid)) || null;
+    return this.lid2pn.get(jidMod.jidNormalizedUser(lid)) || null;
   }
   async getLIDForPN(pn) {
-    const p = jidNormalizedUser(pn);
+    const p = jidMod.jidNormalizedUser(pn);
     if (this.pn2lid.has(p)) return this.pn2lid.get(p);
     try {
       const [r] = await this.sock.client.profile.getLidsByPhoneNumbers([p.split("@")[0]]);
@@ -125,12 +125,12 @@ function unsupported(name) {
   };
 }
 
-export function mapGroupMetadata(m) {
+function mapGroupMetadata(m) {
   if (!m) return m;
   const parts = (m.participants || []).map(p => ({
     id: p.jid,
-    lid: p.lid || (isLidUser(p.jid) ? p.jid : undefined),
-    phoneNumber: p.phoneNumber || (!isLidUser(p.jid) ? p.jid : undefined),
+    lid: p.lid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
+    phoneNumber: p.phoneNumber || (!jidMod.isLidUser(p.jid) ? p.jid : undefined),
     admin: p.isSuperAdmin ? "superadmin" : p.isAdmin ? "admin" : null,
     username: p.username
   }));
@@ -170,7 +170,7 @@ const PRIV = {
   groupadd: "groupAdd"
 };
 
-export class WaSocket {
+class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
     this.client = client;
     this.sessionId = sessionId;
@@ -288,7 +288,7 @@ export class WaSocket {
       id: c.meJid,
       lid: c.meLid,
       name: c.pushName || c.meDisplayName || this.user?.name,
-      jid: jidNormalizedUser(c.meJid)
+      jid: jidMod.jidNormalizedUser(c.meJid)
     });
   }
   async connect() {
@@ -318,24 +318,24 @@ export class WaSocket {
     };
 
     /* -------- pengiriman -------- */
-    def("sendMessage", (jid, content, options) => sendMessage(S, jid, content, options || {}));
-    def("relayMessage", (jid, message, opts) => relayMessage(S, jid, message, opts || {}));
-    def("album", (jid, items, o) => sendAlbum(S, jid, items, o || {}));
-    def("sendAlbumMessage", (jid, items, o) => sendAlbum(S, jid, items, o || {}));
+    def("sendMessage", (jid, content, options) => send.sendMessage(S, jid, content, options || {}));
+    def("relayMessage", (jid, message, opts) => send.relayMessage(S, jid, message, opts || {}));
+    def("album", (jid, items, o) => send.sendAlbum(S, jid, items, o || {}));
+    def("sendAlbumMessage", (jid, items, o) => send.sendAlbum(S, jid, items, o || {}));
     def("sendStatusMentions", (content, jids = []) =>
-      sendMessage(S, "status@broadcast", content, { statusJidList: jids })
+      send.sendMessage(S, "status@broadcast", content, { statusJidList: jids })
     );
     def("sendGroupStatusMessage", (jid, content, o) =>
-      sendMessage(S, jid, { groupStatus: content }, o || {})
+      send.sendMessage(S, jid, { groupStatus: content }, o || {})
     );
     def("sendPresenceUpdate", async (type, jid) => {
       if (type === "available" || type === "unavailable") return c.presence.send(type);
       if (!jid) return;
-      return c.presence.sendChatstate(normalizeTarget(jid), {
+      return c.presence.sendChatstate(send.normalizeTarget(jid), {
         state: type === "paused" ? "paused" : type === "recording" ? "recording" : "composing"
       });
     });
-    def("presenceSubscribe", jid => c.presence.subscribe(normalizeTarget(jid)));
+    def("presenceSubscribe", jid => c.presence.subscribe(send.normalizeTarget(jid)));
     def("readMessages", async keys => {
       const groups = new Map();
       for (const k of keys || []) {
@@ -357,7 +357,7 @@ export class WaSocket {
         ...(participant ? { participant } : {})
       })
     );
-    def("downloadMediaMessage", m => import("./messages.js").then(x => x.downloadMediaMessage(m)));
+    def("downloadMediaMessage", m => downloadMediaMessage(m));
 
     /* -------- grup -------- */
     async function gm(jid) {
@@ -470,7 +470,7 @@ export class WaSocket {
     def("communityLeave", jid => c.group.leaveGroup([jid]));
     // fungsi zapo-js lain yang belum punya padanan baileys (status, privasi, profil, bisnis, email, bot, siaran, low-level)
     installExtras(def, c, async media => {
-      const r = await resolveMediaSource(media);
+      const r = await messages.resolveMediaSource(media);
       try {
         return typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
       } finally {
@@ -500,17 +500,17 @@ export class WaSocket {
       return r?.url;
     });
     def("updateProfilePicture", async (jid, content) => {
-      const r = await resolveMediaSource(content);
+      const r = await messages.resolveMediaSource(content);
       try {
         const bytes = typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
         // zapo-js mendukung foto grup lewat targetJid; tanpa targetJid = foto profil akun sendiri
-        await c.profile.setProfilePicture(bytes, isJidGroup(jid) ? jid : undefined);
+        await c.profile.setProfilePicture(bytes, jidMod.isJidGroup(jid) ? jid : undefined);
       } finally {
         r.cleanup();
       }
     });
     def("removeProfilePicture", jid =>
-      c.profile.deleteProfilePicture(isJidGroup(jid) ? jid : undefined)
+      c.profile.deleteProfilePicture(jidMod.isJidGroup(jid) ? jid : undefined)
     );
     def("updateProfileStatus", s => c.profile.setStatus(s));
     def("updateProfileName", n => c.profile.setPushName(n));
@@ -561,7 +561,7 @@ export class WaSocket {
     def("onWhatsApp", async (...jids) => {
       const nums = jids
         .flat()
-        .filter(j => !isLidUser(j))
+        .filter(j => !jidMod.isLidUser(j))
         .map(j => String(j).split("@")[0].replace(/\D/g, ""))
         .filter(Boolean);
       if (!nums.length) return [];
@@ -645,7 +645,7 @@ export class WaSocket {
     def("newsletterUpdateName", (j, name) => nl.update(j, { name }));
     def("newsletterUpdateDescription", (j, description) => nl.update(j, { description }));
     def("newsletterUpdatePicture", async (j, content) => {
-      const r = await resolveMediaSource(content);
+      const r = await messages.resolveMediaSource(content);
       try {
         return await nl.update(j, {
           picture: typeof r.media === "string" ? fs.readFileSync(r.media) : r.media
@@ -730,12 +730,12 @@ export class WaSocket {
         console.warn(`[wa] rejectCall gagal: ${e?.message || e}`);
       }
     });
-    def("buildRaw", (content, options) => buildRaw(S, content, options || {}));
+    def("buildRaw", (content, options) => send.buildRaw(S, content, options || {}));
   }
 }
 
 /** Membuat client zapo + fasad. Tidak otomatis connect(). */
-export async function makeWASocket({
+async function makeWASocket({
   store,
   sessionId = "default",
   logger,
@@ -746,7 +746,6 @@ export async function makeWASocket({
   let plugins = [];
   if (config.voip !== false) {
     try {
-      const { voipPlugin } = await import("@zapo-js/voip");
       plugins = [voipPlugin({ maxConcurrentCalls: config.voipMaxCalls ?? 5, logLevel: "warn" })];
     } catch (e) {
       (logger || console).warn?.(`[wa] @zapo-js/voip tidak aktif: ${e?.message || e}`);
@@ -798,7 +797,9 @@ export async function makeWASocket({
     logger || createNoopLogger()
   );
   const sock = new WaSocket(client, { logger, sessionId, store });
-  if (!getActiveClient()) setActiveClient(client);
+  if (!messages.getActiveClient()) messages.setActiveClient(client);
   globalThis.__zapoOnSocket?.(sock);
   return sock;
 }
+
+export { createZapoStore, mapGroupMetadata, WaSocket, makeWASocket };

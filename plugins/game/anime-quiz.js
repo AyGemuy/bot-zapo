@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
 function renderHtmlToImage(html) {
@@ -401,7 +400,7 @@ async function sendAnimeQuizMsg(
               url: imageUrl || rawImageUrl
             }
           };
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -431,7 +430,7 @@ async function sendAnimeQuizMsg(
     } catch (e) {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(
+    sentMsg = await ctx.send.to(
       chatId,
       {
         image: imageBuffer || {
@@ -462,7 +461,7 @@ export default {
   category: "Game",
   limit: true,
   example: "animequiz atau animequiz --nyerah",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -537,7 +536,7 @@ Tebakan karakter animemu tepat sekali! (+Rp 3.000 | +150 EXP)
 └  ◦  *Tambahan Skor* : +${resultData.stats?.added_score || 100} Poin
 
 _Memuat pertanyaan level berikutnya..._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: winNotif,
@@ -558,7 +557,7 @@ _Memuat pertanyaan level berikutnya..._`;
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutText
             });
           }
@@ -583,7 +582,7 @@ Seluruh nyawa kuis telah habis! 💀
 └  ◦  *Level Terakhir* : Level ${resultData?.stats?.level || session.data.stats?.level || 1}
 
 _Ketik \`${ctx?.prefix || "."}animequiz\` untuk mencoba tantangan baru._`;
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: gameOverText
@@ -606,7 +605,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
 
 ┌  ◦  *Sisa Nyawa* : ❤️ ${remainingLives}/3
 └  ◦  *Aksi* : Silakan tebak pilihan karakter lainnya!`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: wrongText
@@ -621,7 +620,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutText
             });
           }
@@ -632,7 +631,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
       console.error("[ANIME QUIZ BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -658,7 +657,7 @@ Sesi Anime Quiz telah dihentikan oleh pemain.
 –  *S U R R E N D E R*
 
 _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderMsg
@@ -668,7 +667,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
+        return ctx.fail("Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
       }
       if (app.db.animeQuiz[chatId]) {
         const session = app.db.animeQuiz[chatId];
@@ -680,7 +679,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
       const initialData = await callAnimeQuizApi();
       if (!initialData?.quiz?.choices || !initialData.quiz?.image) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat data Anime Quiz dari server. Silakan coba sesaat lagi.");
+        return ctx.fail("Gagal memuat data Anime Quiz dari server. Silakan coba sesaat lagi.");
       }
       const timeLimit = initialData.time_limit || DEFAULT_TIMEOUT;
       app.db.animeQuiz[chatId] = {
@@ -698,7 +697,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
           delete app.db.animeQuiz[chatId];
           saveDB();
           const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: timeoutText
           });
         }
@@ -724,7 +723,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Anime Quiz Error: ${errMsg}`);
+      ctx.fail(`Anime Quiz Error: ${errMsg}`);
     }
   }
 };

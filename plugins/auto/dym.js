@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import similarity from "similarity";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB() {
   if (!app.db) app.db = {};
@@ -19,8 +18,8 @@ export default {
   description:
     "Mendeteksi salah ketik perintah satu kata dengan rekomendasi hingga 5 pilihan (Full DB)",
   category: "Auto",
-  async run() {},
-  async before(msg, { sock, ctx, cmd }) {
+  async execute() {},
+  async before({ msg, sock, ctx, cmd }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const rawText = (ctx.text || ctx.body || "").trim();

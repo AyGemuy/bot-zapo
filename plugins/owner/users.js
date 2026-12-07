@@ -1,5 +1,3 @@
-import { app } from "../../src/core/state.js";
-
 function resolveTargetUser(ctx, msg) {
   let target = null;
   if (ctx.quoted?.sender) {
@@ -40,14 +38,14 @@ export default {
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
   category: "Owner",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       async function replyWithContext(text, options = {}) {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: text,
@@ -126,7 +124,7 @@ export default {
         }
         body += `└  ◦  *Tipe Akun* : ${bizData ? "WhatsApp Business 💼" : "Personal User 👤"}`;
         if (ppUrl) {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {

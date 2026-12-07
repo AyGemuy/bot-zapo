@@ -1,13 +1,16 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import fs from "fs";
-import path from "path";
 import os from "os";
-import { spawn } from "child_process";
+import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../src/db/index.js";
-import { writeExifVid } from "../../src/media/exif.js";
-import { bratVideo } from "../../src/render/fallback.js";
+
+import axios from "axios";
+
+import db from "@/db/index.js";
+import { writeExifVid } from "@/media/exif.js";
+import { bratVideo } from "@/render/fallback.js";
+import { parseFlags } from "@/core/flags.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/brat-html");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -37,45 +40,10 @@ function saveDB() {
   }
 }
 
-function run(cmd, args, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, {
-      stdio: ["ignore", "pipe", "pipe"],
-      ...opts
-    });
-    let stdout = "";
-    let stderr = "";
-    p.stdout.on("data", d => (stdout += d));
-    p.stderr.on("data", d => (stderr += d));
-    p.on("error", err => reject(new Error(`Gagal menjalankan ${cmd}: ${err.message}`)));
-    p.on("close", code => {
-      if (code === 0)
-        resolve({
-          stdout: stdout,
-          stderr: stderr
-        });
-      else reject(new Error(`${cmd} exit ${code}\n${stderr.slice(-800)}`));
-    });
-  });
-}
 async function probeSize(file) {
-  const { stdout } = await run("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-show_entries",
-    "stream=width,height",
-    "-of",
-    "json",
-    file
-  ]);
-  const s = JSON.parse(stdout).streams?.[0];
-  if (!s) throw new Error("Tidak ada video stream di file hasil render");
-  return {
-    width: s.width,
-    height: s.height
-  };
+  const size = await ffmpeg.probeSize(file);
+  if (!size.width || !size.height) throw new Error("Stream video tidak ditemukan");
+  return size;
 }
 async function cropTo512(input, output) {
   const { width, height } = await probeSize(input);
@@ -85,25 +53,13 @@ async function cropTo512(input, output) {
   } else {
     vf = `scale=${OUT_SIZE}:${OUT_SIZE}:force_original_aspect_ratio=increase,crop=${OUT_SIZE}:${OUT_SIZE}`;
   }
-  await run("ffmpeg", [
-    "-y",
-    "-i",
-    input,
-    "-vf",
-    vf,
-    "-c:v",
-    "libx264",
-    "-preset",
-    "fast",
-    "-crf",
-    "18",
-    "-pix_fmt",
-    "yuv420p",
-    "-an",
-    "-movflags",
-    "+faststart",
-    output
-  ]);
+  await ffmpeg.runEncode(
+    enc => ["-i", input, "-vf", vf, ...enc, "-an", "-movflags", "+faststart", output],
+    {
+      crf: 18,
+      quality: "fast"
+    }
+  );
   const out = await probeSize(output);
   if (out.width !== OUT_SIZE || out.height !== OUT_SIZE) {
     throw new Error(`Output bukan ${OUT_SIZE}x${OUT_SIZE}: ${out.width}x${out.height}`);
@@ -166,49 +122,6 @@ function loadTemplate(name) {
   return fs.readFileSync(file, "utf-8");
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex =
-    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["t", "template", "tmp", "tpl", "theme", "tema"].includes(key)) key = "template";
-    if (["settheme", "settema", "st"].includes(key)) key = "settheme";
-    if (["d", "duration", "dur", "length"].includes(key)) key = "duration";
-    if (["v", "video", "vid", "gif"].includes(key)) key = "video";
-    if (["ls", "list", "listtpl", "daftartema"].includes(key)) key = "list";
-    if (["q", "query", "cari", "search"].includes(key)) key = "search";
-    if (["p", "page", "halaman", "hal"].includes(key)) key = "page";
-    if (["h", "help", "bantuan"].includes(key)) key = "help";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  let cleanPrompt = input.replace(flagRegex, "").trim();
-  const pageMatch = cleanPrompt.match(/^(?:➡️|⬅️)?\s*(?:hal(?:aman)?|page)\s*(\d+)$/i);
-  if (pageMatch) {
-    flags.list = true;
-    flags.page = Number(pageMatch[1]);
-    cleanPrompt = "";
-  }
-  return {
-    flags: flags,
-    cleanText: cleanPrompt
-  };
-}
 async function renderHtml(html) {
   const res = await axios.post(
     API_URL,
@@ -263,7 +176,7 @@ export default {
   category: "Tools",
   example:
     ".brathtml Hello World 🍎\n.brathtml --settheme fire\n.brathtml --list\n.brathtml --t neon Halo Dunia 🔥",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const rawFile = path.join(tmpDir, `brat_raw_${stamp}.mp4`);
@@ -299,13 +212,24 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada pengaturan tema kustom pada obrolan ini.");
       }
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          template: ["t", "template", "tmp", "tpl", "theme", "tema"],
+          settheme: ["settheme", "settema", "st"],
+          duration: ["d", "duration", "dur", "length"],
+          video: ["v", "video", "vid", "gif"],
+          list: ["ls", "list", "listtpl", "daftartema"],
+          search: ["q", "query", "cari", "search"],
+          page: ["p", "page", "halaman", "hal"],
+          help: ["h", "help", "bantuan"]
+        }
+      });
       if (flags.settheme) {
         const chosenTheme = String(flags.settheme).toLowerCase().trim();
         const availableTemplates = listTemplates();
         if (!availableTemplates.includes(chosenTheme)) {
-          return ctx.reply(
-            `❌ Tema *"${chosenTheme}"* tidak ditemukan!\n\n_Ketik \`${prefix}brathtml --list\` untuk melihat daftar tema._`
+          return ctx.fail(
+            `Tema *"${chosenTheme}"* tidak ditemukan!\n\n_Ketik \`${prefix}brathtml --list\` untuk melihat daftar tema._`
           );
         }
         if (!app.db.bratHtml[chatId]) app.db.bratHtml[chatId] = {};
@@ -325,7 +249,7 @@ export default {
         const allTemplates = listTemplates();
         if (!allTemplates.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ada template .html di folder template.`);
+          return ctx.fail(`Tidak ada template .html di folder template.`);
         }
         let searchQuery = flags.search || "";
         if (!searchQuery && !flags.page && cleanText && !/^(?:hal|page|\d+)$/i.test(cleanText)) {
@@ -338,7 +262,7 @@ export default {
         }
         if (!matchedTemplates.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tema tidak ditemukan dengan kata kunci "${searchQuery}".`);
+          return ctx.fail(`Tema tidak ditemukan dengan kata kunci "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedTemplates.length / ITEMS_PER_PAGE) || 1;
@@ -457,8 +381,8 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         });
       }
       if (text.length > MAX_TEXT_LEN) {
-        return ctx.reply(
-          `❌ Teks terlalu panjang (maksimum ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
+        return ctx.fail(
+          `Teks terlalu panjang (maksimum ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
         );
       }
       await ctx.react("⏳");
@@ -486,7 +410,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
       await cropTo512(rawFile, cropFile);
       const finalBuf = fs.readFileSync(cropFile);
       if (flags.video) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: finalBuf,
@@ -505,7 +429,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
         };
         const stickerBuf = await writeExifVid(finalBuf, exif, {});
         if (!stickerBuf) throw new Error("Gagal konversi video ke stiker.");
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuf
@@ -519,7 +443,7 @@ Generator stiker teks Brat animasi berbasis HTML5 & FFmpeg.
     } catch (error) {
       console.error("[brathtml Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal render brat: ${error?.message || error}`);
+      ctx.fail(`Gagal render brat: ${error?.message || error}`);
     } finally {
       unlinkSafe(rawFile);
       unlinkSafe(cropFile);

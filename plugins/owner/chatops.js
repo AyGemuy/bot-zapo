@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "chatops",
   aliases: [
@@ -17,7 +16,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".pinchat | .mutechat 8h | .archive | .markread",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
@@ -37,8 +36,8 @@ export default {
           chatId
         );
         ctx.react?.("✅");
-        return ctx.reply(
-          `✅ Obrolan berhasil ${isPin ? "disematkan (Pinned) 📌" : "dilepas sematan (Unpinned)"}.`
+        return ctx.ok(
+          `Obrolan berhasil ${isPin ? "disematkan (Pinned) 📌" : "dilepas sematan (Unpinned)"}.`
         );
       }
       if (["archive", "unarchive"].includes(cmd)) {
@@ -51,8 +50,8 @@ export default {
           chatId
         );
         ctx.react?.("✅");
-        return ctx.reply(
-          `✅ Obrolan berhasil ${isArchive ? "diarsipkan 🗄️" : "dikeluarkan dari arsip"}.`
+        return ctx.ok(
+          `Obrolan berhasil ${isArchive ? "diarsipkan 🗄️" : "dikeluarkan dari arsip"}.`
         );
       }
       if (["mutechat", "unmutechat"].includes(cmd)) {
@@ -89,9 +88,7 @@ export default {
           chatId
         );
         ctx.react?.("✅");
-        return ctx.reply(
-          `✅ Obrolan ditandai sebagai *${isRead ? "Sudah Dibaca" : "Belum Dibaca"}*.`
-        );
+        return ctx.ok(`Obrolan ditandai sebagai *${isRead ? "Sudah Dibaca" : "Belum Dibaca"}*.`);
       }
       if (cmd === "clearchat") {
         await sock.chatModify(
@@ -112,7 +109,7 @@ export default {
     } catch (err) {
       console.error("[CHATOPS Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${err?.message || err}`);
+      ctx.fail(`Gagal: ${err?.message || err}`);
     }
   }
 };

@@ -1,9 +1,13 @@
 import fs from "fs";
 import path from "path";
+
 import axios from "axios";
+import sharp from "sharp";
+
 import { upload } from "./upload.js";
 import { convert } from "./exif.js";
-import { runFfmpeg, webpFps } from "./ffmpeg.js";
+import * as ffmpeg from "./ffmpeg.js";
+
 const TMP_DIR = path.resolve("./tmp/media");
 async function ensureTmpDir() {
   try {
@@ -17,7 +21,7 @@ async function ensureTmpDir() {
     throw new Error(`Gagal membuat direktori temporary: ${err?.message || err}`);
   }
 }
-export function isAnimatedWebp(buffer) {
+function isAnimatedWebp(buffer) {
   try {
     if (!Buffer.isBuffer(buffer) || buffer.length < 30) return false;
     return buffer.includes(Buffer.from("ANIM")) || buffer.includes(Buffer.from("ANMF"));
@@ -61,7 +65,7 @@ function cleanWebpBuffer(buffer) {
     return buffer;
   }
 }
-export async function webpToPNG(buffer) {
+async function webpToPNG(buffer) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -75,7 +79,7 @@ export async function webpToPNG(buffer) {
     outputPath = path.join(TMP_DIR, `${time}_out.png`);
     await fs.promises.writeFile(inputPath, cleanBuffer);
     try {
-      await runFfmpeg(["-i", inputPath, "-frames:v", "1", "-c:v", "png", outputPath]);
+      await ffmpeg.runFfmpeg(["-i", inputPath, "-frames:v", "1", "-c:v", "png", outputPath]);
       if (fs.existsSync(outputPath)) {
         const resultBuf = await fs.promises.readFile(outputPath);
         if (resultBuf.length > 0) return resultBuf;
@@ -129,19 +133,38 @@ export async function webpToPNG(buffer) {
 }
 /** Ekstrak frame WebP animasi dengan sharp lalu susun jadi MP4 (frame-rate asli). */
 async function framesToMp4(buf, outputPath, fps) {
-  const { default: sharp } = await import("sharp");
   const meta = await sharp(buf, { animated: true }).metadata();
   const n = meta.pages || 1;
   const dir = await fs.promises.mkdtemp(path.join(TMP_DIR, "fr_"));
   try {
     for (let i = 0; i < n; i++)
-      await sharp(buf, { page: i }).flatten({ background: "#000000" }).png().toFile(path.join(dir, `${String(i).padStart(4, "0")}.png`));
-    await runFfmpeg(["-framerate", String(fps), "-i", path.join(dir, "%04d.png"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,format=yuv420p", "-r", String(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", outputPath]);
+      await sharp(buf, { page: i })
+        .flatten({ background: "#000000" })
+        .png()
+        .toFile(path.join(dir, `${String(i).padStart(4, "0")}.png`));
+    await ffmpeg.runEncode(
+      enc => [
+        "-framerate",
+        String(fps),
+        "-i",
+        path.join(dir, "%04d.png"),
+        "-vf",
+        `${ffmpeg.evenScale()},format=yuv420p`,
+        "-r",
+        String(fps),
+        ...enc,
+        "-an",
+        "-movflags",
+        "+faststart",
+        outputPath
+      ],
+      { crf: 20, quality: "fast" }
+    );
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }
 }
-export async function webpToMP4(buffer) {
+async function webpToMP4(buffer) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -157,20 +180,58 @@ export async function webpToMP4(buffer) {
     await fs.promises.writeFile(inputPath, cleanBuffer);
     try {
       if (isAnim) {
-        const fps = webpFps(cleanBuffer);
-        const vf = `scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,fps=${fps},format=yuv420p`;
-        const enc = ["-vf", vf, "-r", String(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", outputPath];
+        const fps = ffmpeg.webpFps(cleanBuffer);
+        const vf = `${ffmpeg.evenScale()},fps=${fps},format=yuv420p`;
+        const encode = (pre = []) =>
+          ffmpeg.runEncode(
+            enc => [
+              ...pre,
+              ...ffmpeg.SMOOTH_INPUT,
+              "-i",
+              inputPath,
+              "-vf",
+              vf,
+              "-r",
+              String(fps),
+              ...enc,
+              "-an",
+              "-movflags",
+              "+faststart",
+              outputPath
+            ],
+            { crf: 20, quality: "fast" }
+          );
+
         try {
-          await runFfmpeg(["-c:v", "libwebp_anim", "-i", inputPath, ...enc]);
+          await encode(["-c:v", "libwebp_anim"]);
         } catch {
           try {
-            await runFfmpeg(["-i", inputPath, ...enc]);
+            await encode();
           } catch {
             await framesToMp4(cleanBuffer, outputPath, fps); // ffmpeg tanpa dekoder WebP animasi → ekstrak frame via sharp
           }
         }
       } else {
-        await runFfmpeg(["-loop", "1", "-i", inputPath, "-t", "3", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,format=yuv420p", "-r", "25", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", outputPath]);
+        await ffmpeg.runEncode(
+          enc => [
+            "-loop",
+            "1",
+            "-i",
+            inputPath,
+            "-t",
+            "3",
+            "-vf",
+            `${ffmpeg.evenScale()},format=yuv420p`,
+            "-r",
+            "25",
+            ...enc,
+            "-an",
+            "-movflags",
+            "+faststart",
+            outputPath
+          ],
+          { crf: 20, quality: "fast" }
+        );
       }
       if (fs.existsSync(outputPath)) {
         const resultBuf = await fs.promises.readFile(outputPath);
@@ -223,7 +284,7 @@ export async function webpToMP4(buffer) {
     ]);
   }
 }
-export async function webpToGIF(buffer) {
+async function webpToGIF(buffer) {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -237,12 +298,22 @@ export async function webpToGIF(buffer) {
     outputPath = path.join(TMP_DIR, `${time}_anim.gif`);
     await fs.promises.writeFile(inputPath, cleanBuffer);
     try {
-      const gf = Math.min(25, webpFps(cleanBuffer));
+      const gf = Math.min(25, ffmpeg.webpFps(cleanBuffer));
       const vf = `fps=${gf},scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos,split[s0][s1];[s0]palettegen=reserve_transparent=1[p];[s1][p]paletteuse=alpha_threshold=128`;
       try {
-        await runFfmpeg(["-c:v", "libwebp_anim", "-i", inputPath, "-vf", vf, "-loop", "0", outputPath]);
+        await ffmpeg.runFfmpeg([
+          "-c:v",
+          "libwebp_anim",
+          "-i",
+          inputPath,
+          "-vf",
+          vf,
+          "-loop",
+          "0",
+          outputPath
+        ]);
       } catch {
-        await runFfmpeg(["-i", inputPath, "-vf", vf, "-loop", "0", outputPath]);
+        await ffmpeg.runFfmpeg(["-i", inputPath, "-vf", vf, "-loop", "0", outputPath]);
       }
       if (fs.existsSync(outputPath)) {
         const resultBuf = await fs.promises.readFile(outputPath);
@@ -295,3 +366,5 @@ export async function webpToGIF(buffer) {
     ]);
   }
 }
+
+export { isAnimatedWebp, webpToPNG, webpToMP4, webpToGIF };

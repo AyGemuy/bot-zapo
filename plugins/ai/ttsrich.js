@@ -1,10 +1,11 @@
-import { app } from "../../src/core/state.js";
-import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
+import { parseFlags } from "@/core/flags.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
+import { fallbackOrThrow } from "@/media/fallback-api.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
@@ -35,26 +36,6 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function parseFlags(rawStr = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(rawStr)) !== null) {
-    const key = match[1].toLowerCase();
-    let val = match[2] ? match[2].trim() : true;
-    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    flags[key] = val;
-  }
-  const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
-    .trim();
-  return {
-    flags: flags,
-    cleanText: cleanText
-  };
-}
 async function requestTTS(payload) {
   const res = await axios.post(CONFIG.API_URL, payload, {
     headers: {
@@ -105,16 +86,7 @@ function ffmpegConvert(inputPath, outputPath, opts = {}) {
       "+bitexact",
       outputPath
     ];
-    const proc = spawn("ffmpeg", args, {
-      stdio: ["ignore", "ignore", "pipe"]
-    });
-    let stderr = "";
-    proc.stderr.on("data", d => (stderr += d.toString()));
-    proc.on("error", reject);
-    proc.on("close", code => {
-      if (code === 0) resolve(outputPath);
-      else reject(new Error(`ffmpeg exit ${code}: ${stderr.slice(-300)}`));
-    });
+    ffmpeg.runFfmpeg(args).then(() => resolve(outputPath), reject);
   });
 }
 
@@ -381,7 +353,7 @@ export default {
     "ttsrich Halo semua, ini demo visualizer\n" +
     "ttsrich --anime Konnichiwa minna!\n" +
     "ttsrich --voice Kore --lang indonesian Selamat pagi",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -404,7 +376,7 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.anyToSpeech[senderId] || null;
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, { raw: true });
       const isAnime =
         flags.anime !== undefined
           ? flags.anime === true || String(flags.anime) === "true"
@@ -480,9 +452,14 @@ export default {
         ffPreset = {};
       }
       await ctx.react("🎛️");
-      await ffmpegConvert(inFile, outFile, ffPreset);
-      const buf = fs.readFileSync(outFile);
-      if (!buf.length) throw new Error("Hasil konversi ffmpeg kosong.");
+      let buf;
+      try {
+        await ffmpegConvert(inFile, outFile, ffPreset); // ffmpeg dulu
+        buf = fs.readFileSync(outFile);
+        if (!buf.length) throw new Error("Hasil konversi ffmpeg kosong.");
+      } catch (e) {
+        buf = await fallbackOrThrow(e, fs.readFileSync(inFile), "ogg", "ttsrich"); // gagal → API
+      }
       const base64 = buf.toString("base64");
       const sizeKb = (buf.length / 1024).toFixed(1);
       if (!app.db.anyToSpeech[senderId]) {
@@ -516,7 +493,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             document: Buffer.from(html, "utf-8"),

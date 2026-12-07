@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/iloveimg`;
 const MODE_MAP = {
   removebg: "remove-background",
@@ -36,7 +35,7 @@ export default {
     "Pengolah gambar pintar (Upscale HD, Hapus Background, Kompres, Blur Face) via iLoveIMG API",
   category: "Tools",
   example: "iloveimg upscale / balas gambar dengan .removebg",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -184,7 +183,7 @@ export default {
         `│ ◦ *Server* : ${data.info?.server || "api"}\n` +
         `└ ◦ *Task ID* : ${data.info?.taskId?.slice(0, 16) || "-"}...\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: {

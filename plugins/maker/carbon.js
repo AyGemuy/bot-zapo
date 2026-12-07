@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const BASE_API = `${app.config?.api?.wudysoft}/api/maker/carbon`;
 const THEMES = {
@@ -96,7 +95,7 @@ export default {
   limit: true,
   example:
     "carbon console.log('Hello World') atau reply teks/file kode dengan .carbon --theme dracula",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -305,7 +304,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,

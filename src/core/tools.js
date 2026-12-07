@@ -1,16 +1,19 @@
-import axios from "axios";
-import { app } from "./state.js";
 import { createRequire } from "module";
+
+import axios from "axios";
+
+import { app } from "./state.js";
 import { lazyRequire } from "./util.js";
+
 const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
-export function getRandom(arr) {
+function getRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
-export function delay(ms) {
+function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
-export function Stringify(data, { space = 2, sort = false, filter = null } = {}) {
+function Stringify(data, { space = 2, sort = false, filter = null } = {}) {
   let cache = new Set();
   try {
     return JSON.stringify(
@@ -41,7 +44,7 @@ export function Stringify(data, { space = 2, sort = false, filter = null } = {})
     cache.clear();
   }
 }
-export function getTime(timezone = "Asia/Jakarta", format = {}) {
+function getTime(timezone = "Asia/Jakarta", format = {}) {
   try {
     return new Date().toLocaleString("id-ID", {
       timeZone: timezone,
@@ -58,7 +61,7 @@ export function getTime(timezone = "Asia/Jakarta", format = {}) {
     return "Invalid Timezone";
   }
 }
-export function runtime(seconds) {
+function runtime(seconds) {
   seconds = Number(seconds);
   let d = Math.floor(seconds / (3600 * 24));
   let h = Math.floor((seconds % (3600 * 24)) / 3600);
@@ -68,7 +71,7 @@ export function runtime(seconds) {
     .filter(Boolean)
     .join(" ");
 }
-export async function getBuffer(url, options = {}) {
+async function getBuffer(url, options = {}) {
   try {
     let res = await axios({
       method: "get",
@@ -85,7 +88,7 @@ export async function getBuffer(url, options = {}) {
     throw new Error("Failed to fetch buffer");
   }
 }
-export async function imgResize(input, width, height) {
+async function imgResize(input, width, height) {
   let regexUrl = /(https?:\/\/[^\s]+)/i;
   let buffer;
   if (typeof input === "string" && regexUrl.test(input)) {
@@ -100,7 +103,7 @@ export async function imgResize(input, width, height) {
   let resize = img.resize(width, height);
   return await resize.getBufferAsync(Jimp.MIME_JPEG);
 }
-export function ucword(text = "") {
+function ucword(text = "") {
   let fontMp = {
     ǫ: "q",
     ᴡ: "w",
@@ -163,7 +166,7 @@ export function ucword(text = "") {
     })
     .join("");
 }
-export function font(text = "", type = "smallcaps") {
+function font(text = "", type = "smallcaps") {
   const fonts = {
     smallcaps: {
       a: "𝗔",
@@ -287,7 +290,7 @@ export function font(text = "", type = "smallcaps") {
     })
     .join("");
 }
-export function newUserTemplate(name) {
+function newUserTemplate(name) {
   return {
     name: name || "User",
     ownerAcces: false,
@@ -404,11 +407,11 @@ export function newUserTemplate(name) {
     createdAt: Date.now()
   };
 }
-export function makeJid(input) {
+function makeJid(input) {
   const clean = input.replace(/\D/g, "").replace(/^0/, "62");
   return clean.includes("@s.whatsapp.net") ? clean : `${clean}@s.whatsapp.net`;
 }
-export function ensureUser(jid, name) {
+function ensureUser(jid, name) {
   if (!app.db) return;
   if (!app.db.user[jid]) {
     app.db.user[jid] = newUserTemplate(name);
@@ -429,6 +432,22 @@ export function ensureUser(jid, name) {
       rest: 0
     };
 }
-export function getExpNeeded(level) {
+function getExpNeeded(level) {
   return Math.floor(100 * Math.pow(1.5, level - 1));
 }
+
+export {
+  getRandom,
+  delay,
+  Stringify,
+  getTime,
+  runtime,
+  getBuffer,
+  imgResize,
+  ucword,
+  font,
+  newUserTemplate,
+  makeJid,
+  ensureUser,
+  getExpNeeded
+};

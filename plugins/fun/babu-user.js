@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const pendingOffers = new Map();
 const FOOD_MENU = [
   {
@@ -79,7 +78,7 @@ export default {
     "Fitur adopsi teman jadi babu/peliharaan interaktif di grup (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -103,7 +102,7 @@ export default {
 
 Peliharaan @${senderJid.split("@")[0]} lemas kelaparan!
 Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "."}kasihmakan*).`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: starveText,
             mentions: [senderJid, petData.ownerJid]
           });
@@ -120,7 +119,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
       console.error("[Adopsi Before Error]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -157,7 +156,7 @@ Majikan @${petData.ownerJid.split("@")[0]} tolong beri makan (*${ctx.prefix || "
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -268,7 +267,7 @@ Silakan tag teman yang ingin kamu jadikan babu/peliharaan.
 └  ◦  *Example* : ${prefix}adopsi @user Kucing Garong`);
         }
         if (target === senderJid) {
-          return ctx.reply("❌ kamu tidak bisa mengadopsi diri kamu sendiri.");
+          return ctx.fail("kamu tidak bisa mengadopsi diri kamu sendiri.");
         }
         if (app.db.pets[target]) {
           const owner = app.db.pets[target].ownerJid;
@@ -289,7 +288,7 @@ Silakan tag teman yang ingin kamu jadikan babu/peliharaan.
             const expireText = `–  *E X P I R E D*
 
 Tawaran adopsi dari @${senderNum} kepada @${target.split("@")[0]} telah kedaluwarsa.`;
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: expireText,
               mentions: [senderJid, target]
             });
@@ -346,7 +345,7 @@ Pilihan di bawah khusus ditujukan untuk @${target.split("@")[0]}.`;
               mentions: [activePet]
             });
           }
-          return ctx.reply("❌ Tidak ada proposal adopsi yang ditujukan kepada kamu.");
+          return ctx.fail("Tidak ada proposal adopsi yang ditujukan kepada kamu.");
         }
         const offer = pendingOffers.get(senderJid);
         clearTimeout(offer.timer);
@@ -407,7 +406,7 @@ Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
               mentions: [activePet]
             });
           }
-          return ctx.reply("❌ Tidak ada kontrak adopsi aktif yang dapat kamu tolak.");
+          return ctx.fail("Tidak ada kontrak adopsi aktif yang dapat kamu tolak.");
         }
         const offer = pendingOffers.get(senderJid);
         clearTimeout(offer.timer);
@@ -416,7 +415,7 @@ Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
         const rejectText = `–  *R E J E C T E D*
 
 @${senderNum} menolak keras tawaran adopsi dari @${offer.ownerJid.split("@")[0]} (-25 EXP Calon Majikan).`;
-        return await sock.sendMessage(chatId, {
+        return await ctx.send.to(chatId, {
           text: rejectText,
           mentions: [senderJid, offer.ownerJid]
         });
@@ -431,10 +430,10 @@ Majikan wajib memberi makan berkala (*${prefix}kasihmakan*).`;
         }
         if (!targetPetJid) {
           if (app.db.pets[senderJid]) {
-            return ctx.reply("❌ kamu berstatus sebagai peliharaan. Minta makan ke majikanmu!");
+            return ctx.fail("kamu berstatus sebagai peliharaan. Minta makan ke majikanmu!");
           }
-          return ctx.reply(
-            `❌ kamu belum memiliki peliharaan di grup ini. Ketik *${prefix}adopsi @user* terlebih dahulu.`
+          return ctx.fail(
+            `kamu belum memiliki peliharaan di grup ini. Ketik *${prefix}adopsi @user* terlebih dahulu.`
           );
         }
         const petData = app.db.pets[targetPetJid];
@@ -538,11 +537,9 @@ Kedua belah pihak mendapatkan bonus EXP interaksi.`;
         }
         if (!targetPetJid) {
           if (app.db.pets[senderJid]) {
-            return ctx.reply(
-              "❌ kamu adalah peliharaan. Hanya majikan yang berhak memerintah kerja!"
-            );
+            return ctx.fail("kamu adalah peliharaan. Hanya majikan yang berhak memerintah kerja!");
           }
-          return ctx.reply("❌ kamu belum memiliki peliharaan untuk diperintah kerja.");
+          return ctx.fail("kamu belum memiliki peliharaan untuk diperintah kerja.");
         }
         const petData = app.db.pets[targetPetJid];
         if (petData.hunger < 25) {
@@ -588,7 +585,7 @@ Peliharaan berhasil diperintahkan kerja bakti membersihkan grup.
       }
       if (command === "gigit") {
         if (!app.db.pets[senderJid]) {
-          return ctx.reply("❌ kamu bukan peliharaan siapa pun.");
+          return ctx.fail("kamu bukan peliharaan siapa pun.");
         }
         const petData = app.db.pets[senderJid];
         const ownerJid = petData.ownerJid;
@@ -604,7 +601,7 @@ Gigitan maut berhasil! @${senderNum} menggigit paha majikan @${ownerJid.split("@
 
 ┌  ◦  *Stolen* : +40 EXP
 └  ◦  *Loyalty* : ${petData.loyalty}%`;
-          return await sock.sendMessage(chatId, {
+          return await ctx.send.to(chatId, {
             text: biteSuccess,
             mentions: [senderJid, ownerJid]
           });
@@ -613,7 +610,7 @@ Gigitan maut berhasil! @${senderNum} menggigit paha majikan @${ownerJid.split("@
           const biteFail = `–  *B I T E*
 
 Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 EXP).`;
-          return await sock.sendMessage(chatId, {
+          return await ctx.send.to(chatId, {
             text: biteFail,
             mentions: [senderJid, ownerJid]
           });
@@ -621,7 +618,7 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
       }
       if (command === "kabur") {
         if (!app.db.pets[senderJid]) {
-          return ctx.reply("❌ kamu bukan peliharaan siapa pun.");
+          return ctx.fail("kamu bukan peliharaan siapa pun.");
         }
         const petData = app.db.pets[senderJid];
         const ownerJid = petData.ownerJid;
@@ -662,8 +659,8 @@ Gigitan gagal! @${senderNum} dihadiahi tendangan sandal jepit dari majikan (-20 
           petData = app.db.pets[senderJid];
         }
         if (!petData) {
-          return ctx.reply(
-            `❌ kamu belum terdaftar sebagai majikan maupun peliharaan. Ketik *${prefix}adopsi @user*.`
+          return ctx.fail(
+            `kamu belum terdaftar sebagai majikan maupun peliharaan. Ketik *${prefix}adopsi @user*.`
           );
         }
         const body = `–  *P E T  S T A T U S*
@@ -715,7 +712,7 @@ Peliharaan kelaparan (< 15%) akan lemas di obrolan grup.`;
       }
     } catch (err) {
       console.error("[Adopsi System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala teknis: ${err.message}`);
+      ctx.fail(`Terjadi kendala teknis: ${err.message}`);
     }
   }
 };

@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v66`,
@@ -38,54 +38,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[TTSv66 saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(rawStr = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(rawStr)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["v", "voice", "voice_id", "speaker", "id", "model_id"].includes(key)) key = "voice";
-      if (["s", "search", "q", "query"].includes(key)) key = "search";
-      if (["p", "page", "hal"].includes(key)) key = "page";
-      if (["l", "lang", "language"].includes(key)) key = "lang";
-      if (["spd", "speed", "tempo"].includes(key)) key = "speed";
-      if (["pt", "pitch"].includes(key)) key = "pitch";
-      if (["vol", "volume"].includes(key)) key = "vol";
-      if (["m", "model"].includes(key)) key = "model";
-      if (["credit", "kredit", "saldo"].includes(key)) key = "credit";
-      if (["set", "setvoice"].includes(key)) key = "setvoice";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanText = rawStr
-      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
-      .trim();
-    return { flags, cleanText };
-  } catch (err) {
-    console.error("[TTSv66 parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanText: rawStr };
   }
 }
 
@@ -151,7 +103,7 @@ export default {
   limit: true,
   example: "ttsv66 Halo semuanya, selamat datang! --speed 1.0",
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "VoiceAiMax";
     const botFooter = `${botName} • Speech 2.8 HD v66`;
@@ -166,7 +118,20 @@ export default {
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
       const userSession = app.db.voiceaimax[senderId] || {};
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          voice: ["v", "voice", "voice_id", "speaker", "id", "model_id"],
+          search: ["s", "search", "q", "query"],
+          page: ["p", "page", "hal"],
+          lang: ["l", "lang", "language"],
+          speed: ["spd", "speed", "tempo"],
+          pitch: ["pt", "pitch"],
+          vol: ["vol", "volume"],
+          model: ["m", "model"],
+          credit: ["credit", "kredit", "saldo"],
+          setvoice: ["set", "setvoice"]
+        }
+      });
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
@@ -276,8 +241,8 @@ export default {
         const voices = voiceData?.result?.voices || [];
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || selectedLang}".`
+          return ctx.fail(
+            `Tidak ditemukan model suara untuk kata kunci "${searchQuery || selectedLang}".`
           );
         }
 
@@ -384,7 +349,7 @@ export default {
       }
 
       if (textToSpeak.length > 500) {
-        return ctx.reply(`❌ Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
+        return ctx.fail(`Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
       }
 
       await ctx.react("⏳");
@@ -421,7 +386,7 @@ export default {
       console.error("[TTSv66 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.message || "Terjadi kesalahan saat memproses audio.";
-      ctx.reply(`❌ *Kendala VoiceAiMax TTS v66*: ${errMsg}`);
+      ctx.fail(`*Kendala VoiceAiMax TTS v66*: ${errMsg}`);
     }
   }
 };

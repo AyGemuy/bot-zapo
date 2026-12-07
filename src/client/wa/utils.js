@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { jidDecode } from "./jid.js";
 
-export const DisconnectReason = {
+const DisconnectReason = {
   connectionClosed: 428,
   connectionLost: 408,
   connectionReplaced: 440,
@@ -13,7 +13,7 @@ export const DisconnectReason = {
   forbidden: 403,
   unavailableService: 503
 };
-export const Browsers = {
+const Browsers = {
   ubuntu(b) {
     return ["Ubuntu", b, "22.04.4"];
   },
@@ -30,7 +30,7 @@ export const Browsers = {
     return ["Ubuntu", b, "22.04.4"];
   }
 };
-export const BufferJSON = {
+const BufferJSON = {
   replacer(_, v) {
     return v?.type === "Buffer" && Array.isArray(v.data)
       ? { type: "Buffer", data: Buffer.from(v.data).toString("base64") }
@@ -46,14 +46,14 @@ export const BufferJSON = {
         : v;
   }
 };
-export function delay(ms) {
+function delay(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
-export function unixTimestampSeconds(d = new Date()) {
+function unixTimestampSeconds(d = new Date()) {
   return Math.floor(d.getTime() / 1000);
 }
 
-export function generateMessageIDV2(userId) {
+function generateMessageIDV2(userId) {
   const data = Buffer.alloc(8 + 20 + 16);
   data.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000)));
   if (userId) {
@@ -63,11 +63,11 @@ export function generateMessageIDV2(userId) {
   crypto.randomBytes(16).copy(data, 28);
   return "3EB0" + crypto.createHash("sha256").update(data).digest("hex").slice(0, 18).toUpperCase();
 }
-export function generateMessageID() {
+function generateMessageID() {
   return "3EB0" + crypto.randomBytes(18).toString("hex").toUpperCase();
 }
 
-export function getDevice(id) {
+function getDevice(id) {
   return /^3A.{18}$/.test(id)
     ? "ios"
     : /^3E.{20}$/.test(id)
@@ -87,7 +87,7 @@ const WRAPPERS = [
   "viewOnceMessageV2Extension",
   "editedMessage"
 ];
-export function normalizeMessageContent(content) {
+function normalizeMessageContent(content) {
   if (!content) return undefined;
   for (let i = 0; i < 5; i++) {
     const inner = WRAPPERS.map(k => content?.[k]).find(Boolean);
@@ -96,7 +96,7 @@ export function normalizeMessageContent(content) {
   }
   return content;
 }
-export function extractMessageContent(content) {
+function extractMessageContent(content) {
   function pick(c) {
     c = normalizeMessageContent(c);
     if (c?.buttonsMessage)
@@ -111,7 +111,7 @@ export function extractMessageContent(content) {
   }
   return pick(content);
 }
-export function getContentType(content) {
+function getContentType(content) {
   if (!content) return undefined;
   return Object.keys(content).find(
     k =>
@@ -120,13 +120,13 @@ export function getContentType(content) {
       content[k] != null
   );
 }
-export async function toBuffer(stream) {
+async function toBuffer(stream) {
   if (Buffer.isBuffer(stream)) return stream;
   const chunks = [];
   for await (const c of stream) chunks.push(Buffer.from(c));
   return Buffer.concat(chunks);
 }
-export function getAggregateVotesInPollMessage({ message, pollUpdates }) {
+function getAggregateVotesInPollMessage({ message, pollUpdates }) {
   const opts =
     (
       message?.pollCreationMessage ||
@@ -146,3 +146,19 @@ export function getAggregateVotesInPollMessage({ message, pollUpdates }) {
   }
   return [...map.values()];
 }
+
+export {
+  DisconnectReason,
+  Browsers,
+  BufferJSON,
+  delay,
+  unixTimestampSeconds,
+  generateMessageIDV2,
+  generateMessageID,
+  getDevice,
+  normalizeMessageContent,
+  extractMessageContent,
+  getContentType,
+  toBuffer,
+  getAggregateVotesInPollMessage
+};

@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/charpal`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -70,52 +70,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[CharPal saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(input = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-    let match;
-    while ((match = flagRegex.exec(input)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-      if (["char", "character", "c", "role"].includes(key)) key = "character";
-      if (["restart", "reset", "clear"].includes(key)) key = "reset";
-      if (["add", "create", "new"].includes(key)) key = "create";
-      if (["edit", "update", "ubah"].includes(key)) key = "edit";
-      if (["del", "delete", "remove", "hapus"].includes(key)) key = "delete";
-      if (["info", "detail", "view"].includes(key)) key = "info";
-      if (["img", "image", "avatar", "foto"].includes(key)) key = "image";
-      if (["greet", "greeting", "intro"].includes(key)) key = "greeting";
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-    const cleanPrompt = input.replace(flagRegex, "").trim();
-    return {
-      flags: flags,
-      cleanPrompt: cleanPrompt
-    };
-  } catch (err) {
-    console.error("[CharPal parseFlags Error]:", err?.message || err);
-    return {
-      flags: {},
-      cleanPrompt: input
-    };
   }
 }
 
@@ -205,7 +159,7 @@ export default {
   limit: true,
   example:
     "charpal --char liam halo sayang atau charpal --create --alias gojo --name 'Gojo Satoru'",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -281,7 +235,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             text: bodyText
@@ -301,7 +255,7 @@ export default {
       console.error("[CHARPAL BEFORE ERROR]:", e?.message || e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -320,7 +274,18 @@ export default {
       const prefix = ctx.prefix || ".";
       const botFooter = `${app.config?.name || "CharPal"} • Roleplay AI Engine`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          character: ["char", "character", "c", "role"],
+          reset: ["restart", "reset", "clear"],
+          create: ["add", "create", "new"],
+          edit: ["edit", "update", "ubah"],
+          delete: ["del", "delete", "remove", "hapus"],
+          info: ["info", "detail", "view"],
+          image: ["img", "image", "avatar", "foto"],
+          greeting: ["greet", "greeting", "intro"]
+        }
+      });
       let uploadedMediaUrl = flags.image || null;
       if (isMedia) {
         try {
@@ -348,13 +313,13 @@ export default {
           .toString()
           .trim();
         if (!alias) {
-          return ctx.reply(
-            `❌ Masukkan alias id karakter unik!\n\n*Format*:\n\`${prefix}charpal --create --alias <id_alias> --name "<Nama Lengkap>" --greeting "<Intro/Sapaan>"\`\n\n*Contoh*:\n\`${prefix}charpal --create --alias gojo --name "Satoru Gojo" --greeting "Yowai mo! Ada apa memanggilku?"\``
+          return ctx.fail(
+            `Masukkan alias id karakter unik!\n\n*Format*:\n\`${prefix}charpal --create --alias <id_alias> --name "<Nama Lengkap>" --greeting "<Intro/Sapaan>"\`\n\n*Contoh*:\n\`${prefix}charpal --create --alias gojo --name "Satoru Gojo" --greeting "Yowai mo! Ada apa memanggilku?"\``
           );
         }
         if (PRESET_CHARACTERS.some(p => p.alias === alias)) {
-          return ctx.reply(
-            `❌ Alias \`${alias}\` sudah digunakan oleh karakter preset sistem! Gunakan alias lain.`
+          return ctx.fail(
+            `Alias \`${alias}\` sudah digunakan oleh karakter preset sistem! Gunakan alias lain.`
           );
         }
         app.db.charpal_characters[alias] = {
@@ -397,8 +362,8 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
           .toLowerCase()
           .trim();
         if (!targetAlias || !app.db.charpal_characters[targetAlias]) {
-          return ctx.reply(
-            `❌ Karakter kustom dengan alias \`${targetAlias || "-"}\` tidak ditemukan di database.`
+          return ctx.fail(
+            `Karakter kustom dengan alias \`${targetAlias || "-"}\` tidak ditemukan di database.`
           );
         }
         const charItem = app.db.charpal_characters[targetAlias];
@@ -410,8 +375,8 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
         charItem.updatedAt = Date.now();
         saveDB();
         await ctx.react("✅");
-        return ctx.reply(
-          `✅ *Karakter [${charItem.name}] Berhasil Diperbarui!*\n\nKetik \`${prefix}charpal --info ${targetAlias}\` untuk melihat profil terbaru.`
+        return ctx.ok(
+          `*Karakter [${charItem.name}] Berhasil Diperbarui!*\n\nKetik \`${prefix}charpal --info ${targetAlias}\` untuk melihat profil terbaru.`
         );
       }
       if (flags.delete) {
@@ -424,12 +389,12 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
           .toLowerCase()
           .trim();
         if (PRESET_CHARACTERS.some(p => p.alias === targetAlias)) {
-          return ctx.reply(
-            `❌ Karakter \`${targetAlias}\` adalah karakter bawaan sistem dan tidak dapat dihapus.`
+          return ctx.fail(
+            `Karakter \`${targetAlias}\` adalah karakter bawaan sistem dan tidak dapat dihapus.`
           );
         }
         if (!app.db.charpal_characters[targetAlias]) {
-          return ctx.reply(`❌ Karakter kustom \`${targetAlias}\` tidak ditemukan.`);
+          return ctx.fail(`Karakter kustom \`${targetAlias}\` tidak ditemukan.`);
         }
         const deletedName = app.db.charpal_characters[targetAlias].name;
         delete app.db.charpal_characters[targetAlias];
@@ -464,7 +429,7 @@ _Mulai bermain sekarang dengan ketik:_\n\`${prefix}charpal --char ${alias} Halo!
 
 _Mulai cerita: \`${prefix}charpal --char ${found.alias} <pesan>\`_`;
         if (found.image_url) {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               image: {
@@ -622,7 +587,7 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: charData.image_url
@@ -647,7 +612,7 @@ Bermain peran secara mendalam dengan AI. Kamu juga bisa *membuat karakter kustom
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg =
         error.response?.data?.result?.error_message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Kendala CharPal Roleplay: ${errMsg}`);
+      ctx.fail(`Kendala CharPal Roleplay: ${errMsg}`);
     }
   }
 };

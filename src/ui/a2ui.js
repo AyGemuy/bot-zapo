@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { generateWAMessageFromContent, prepareWAMessageMedia } from "../client/wa/index.js";
+import * as wa from "@/client/wa/index.js";
 function getBizBinaryNode(message) {
   let content = message;
   for (let i = 0; i < 5 && content; i++) {
@@ -386,12 +386,14 @@ async function sendA2UIWidget(
       : {}),
     hasMediaAttachment: !!headerMediaData,
     ...(headerMediaData
-      ? await prepareWAMessageMedia(headerMediaData, {
-          upload: client.waUploadToServer
-        }).catch(e => {
-          if (String(e).includes("Invalid media type")) return headerMediaData;
-          throw e;
-        })
+      ? await wa
+          .prepareWAMessageMedia(headerMediaData, {
+            upload: client.waUploadToServer
+          })
+          .catch(e => {
+            if (String(e).includes("Invalid media type")) return headerMediaData;
+            throw e;
+          })
       : {})
   };
   const interactiveMessage = singleScreen
@@ -444,7 +446,7 @@ async function sendA2UIWidget(
             }
           : {})
       };
-  const msg = generateWAMessageFromContent(
+  const msg = wa.generateWAMessageFromContent(
     jid,
     {
       messageContextInfo: {

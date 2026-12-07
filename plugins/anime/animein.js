@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animein`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -7,42 +7,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      search: ["s", "q", "query"],
-      id: ["movie", "animeid", "i"],
-      stream: ["ep", "episode", "eps"],
-      popular: ["pop", "home"],
-      explore: ["exp", "genre"],
-      fyp: ["clip", "cuplikan"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "animein",
   aliases: ["anime", "ani", "anistream", "animedl"],
@@ -51,7 +15,7 @@ export default {
   limit: true,
   example:
     "• Cari: .anime One Piece\n• Detail & Episode: .anime --id 426\n• Stream Episode: .anime --stream 312514\n• Populer: .anime --popular\n• Cuplikan FYP: .anime --fyp",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Animein Stream Engine`;
@@ -65,7 +29,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, { raw: true });
       const query = flags.search || cleanPrompt;
       if (flags.stream) {
         const epId = String(flags.stream).trim();
@@ -85,7 +49,7 @@ export default {
         const servers = res?.server || [];
         if (!episode || !servers.length) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Link streaming untuk episode ID *#${epId}* tidak ditemukan.`);
+          return ctx.fail(`Link streaming untuk episode ID *#${epId}* tidak ditemukan.`);
         }
         const serverRows = servers.map(srv => ({
           title: `▶️ Kualitas ${srv.quality || "Default"}`,
@@ -140,7 +104,7 @@ Pilih kualitas pemutaran video di bawah ini:`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -171,7 +135,7 @@ Pilih kualitas pemutaran video di bawah ini:`;
         const episodes = data?.result?.episodes || [];
         if (!movie) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Anime dengan ID *#${movieId}* tidak ditemukan.`);
+          return ctx.fail(`Anime dengan ID *#${movieId}* tidak ditemukan.`);
         }
         const cleanSynopsis = (movie.synopsis || "Tidak ada sinopsis.")
           .replace(/\r\n/g, "\n")
@@ -243,7 +207,7 @@ Pilih episode di bawah untuk mulai memutar video.`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -273,7 +237,7 @@ Pilih episode di bawah untuk mulai memutar video.`;
         const popularList = data?.result?.movie || [];
         if (!popularList.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat daftar anime populer.");
+          return ctx.fail("Gagal memuat daftar anime populer.");
         }
         const popularRows = popularList.map((m, i) => ({
           title: `[#${i + 1}] ${m.title}`.slice(0, 24),
@@ -332,7 +296,7 @@ Berikut adalah anime terpopuler yang sedang banyak ditonton di Animein:
         const fypList = data?.result?.fyp || [];
         if (!fypList.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat cuplikan klip FYP.");
+          return ctx.fail("Gagal memuat cuplikan klip FYP.");
         }
         const topFyp = fypList[0];
         const fypRows = fypList.slice(0, 10).map((clip, idx) => ({
@@ -420,7 +384,7 @@ Akses streaming & database anime terlengkap Subtitle Indonesia.
       const movies = data?.result?.movie || [];
       if (!movies.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan anime untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan anime untuk kata kunci: *"${query}"*`);
       }
       const topAnime = movies[0];
       const searchRows = movies.slice(0, 10).map((item, idx) => ({
@@ -481,7 +445,7 @@ Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -498,7 +462,7 @@ Pilih anime dari daftar di bawah untuk melihat rincian dan daftar episode.`;
       console.error("[Animein Error]:", error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada Animein Engine: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Animein Engine: ${errMsg}`);
     }
   }
 };

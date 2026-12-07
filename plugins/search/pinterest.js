@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/pinterest/v1`;
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
@@ -122,7 +121,7 @@ export default {
   category: "Search",
   limit: true,
   example: "pinterest anime aesthetic atau pinterest --url https://pin.it/xxx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -157,7 +156,7 @@ export default {
         );
         if (!data || !data.status || !data.result) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari link Pinterest tersebut.");
+          return ctx.fail("Gagal mengunduh media dari link Pinterest tersebut.");
         }
         const res = data.result;
         const mediaUrl = res.media_urls?.[0]?.url || res.media_urls?.[1]?.url;
@@ -172,7 +171,7 @@ export default {
         await ctx.react("✅");
         if (mediaUrl) {
           if (isVideo) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               ctx.chat,
               {
                 video: {
@@ -186,7 +185,7 @@ export default {
               }
             );
           } else {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               ctx.chat,
               {
                 image: {
@@ -221,7 +220,7 @@ export default {
         );
         if (!data || !data.status || !data.result) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat data profil Pinterest.");
+          return ctx.fail("Gagal memuat data profil Pinterest.");
         }
         const p = data.result;
         const profileText = `–  *P R O F I L E*
@@ -236,7 +235,7 @@ export default {
         await ctx.react("✅");
         const avatarUrl = p.image?.original || p.image?.large || p.image?.medium;
         if (avatarUrl) {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.chat,
             {
               image: {
@@ -285,7 +284,7 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
       );
       if (!data || !data.status || !data.result?.pins || data.result.pins.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan gambar untuk kata kunci: *"${searchKeyword}"*`);
+        return ctx.fail(`Tidak ditemukan gambar untuk kata kunci: *"${searchKeyword}"*`);
       }
       const pins = data.result.pins;
       const medias = [];
@@ -303,14 +302,14 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
       }
       if (medias.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat gambar dari hasil pencarian Pinterest.");
+        return ctx.fail("Gagal memuat gambar dari hasil pencarian Pinterest.");
       }
       if (medias.length === 1) {
         const singleCaption = `–  *P I N T E R E S T*
 
 ┌  ◦  *Query* : ${searchKeyword}
 └  ◦  *Found* : ${pins.length} Pins`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.chat,
           {
             image: {
@@ -348,7 +347,7 @@ Silakan tentukan kata kunci pencarian, link pin, atau username profil.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Pinterest Error: ${errorMessage}`);
+      ctx.fail(`Pinterest Error: ${errorMessage}`);
     }
   }
 };

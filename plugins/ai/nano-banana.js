@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: nanobanana a cute cat in the sky moon\n• Image-to-Image: Reply gambar dengan caption nanobanana transform into anime style\n• Override Payload: nanobanana a futuristic city --aspect_ratio 16:9 --style cyberpunk",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -66,7 +65,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
             imageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Upload error"}`);
+            return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Upload error"}`);
           }
         }
       }
@@ -97,8 +96,8 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
         data?.url;
       if (!outputImageUrl || typeof outputImageUrl !== "string") {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`
+        return ctx.fail(
+          `Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`
         );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -113,7 +112,7 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt || "-"}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -134,7 +133,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Nano Banana: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Nano Banana: ${errMsg}`);
     }
   }
 };

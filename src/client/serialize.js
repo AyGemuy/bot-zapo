@@ -1,16 +1,19 @@
-import { app } from "../core/state.js";
-import { sendButtons, parseButton, tidyButtons } from "../ui/buttons.js";
-import { reactionKey, getReactions, WAIT_KEYS } from "../ui/reactions.js";
-import { startLoading, finishLoading } from "../ui/loading.js";
-import { ctaToSpec, sendRich, buildRich } from "../ui/rich.js";
-import { brandSettings, stripForwardBranding } from "../ui/brand.js";
-import * as Wa from "./wa/index.js";
 import crypto from "crypto";
+import fs from "fs";
+import { createRequire } from "module";
+import path from "path";
+
 import axios from "axios";
 import chalk from "chalk";
-import fs from "fs";
-import path from "path";
-import { createRequire } from "module";
+
+import { app } from "@/core/state.js";
+import * as buttonsMod from "@/ui/buttons.js";
+import * as reactions from "@/ui/reactions.js";
+import * as loading from "@/ui/loading.js";
+import * as richMod from "@/ui/rich.js";
+import * as brand from "@/ui/brand.js";
+import * as template from "@/ui/template.js";
+import * as Wa from "@/client/wa/index.js";
 import {
   Button,
   ButtonV2,
@@ -22,7 +25,8 @@ import {
   sendA2UIWidget,
   MESSAGE_BUILDER_VERSION
 } from "./msg-builder.js";
-import { lazyRequire } from "../core/util.js";
+import { lazyRequire } from "@/core/util.js";
+
 const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
 const {
@@ -76,7 +80,7 @@ if (!Button.prototype.addList) {
     return this;
   };
 }
-export class CustomCarousel extends BuilderCarousel {
+class CustomCarousel extends BuilderCarousel {
   #client;
   constructor(client) {
     super(client);
@@ -173,22 +177,9 @@ export class CustomCarousel extends BuilderCarousel {
     return await this.send(jid, actualOptions);
   }
 }
-export {
-  Button,
-  ButtonV2,
-  CustomCarousel as Carousel,
-  AIRich,
-  Poll,
-  Toolkit,
-  A2UI,
-  sendA2UIWidget,
-  MESSAGE_BUILDER_VERSION,
-  AIRich as LeafRich,
-  AIRich as LeafReach
-};
-export const CtaButtonBuilder = Button;
-export const CarouselCard = Button;
-export function decodeJid(jid = "") {
+const CtaButtonBuilder = Button;
+const CarouselCard = Button;
+function decodeJid(jid = "") {
   if (!jid || typeof jid !== "string") return "";
   if (/:\d+@/gi.test(jid)) {
     const decode = jidDecode(jid) || {};
@@ -196,18 +187,13 @@ export function decodeJid(jid = "") {
   }
   return jid;
 }
-export function cleanId(id) {
+function cleanId(id) {
   return id ? id.split("@")[0].split(":")[0] + "@" + (id.split("@")[1] || "s.whatsapp.net") : "";
 }
-export function extractNum(id) {
+function extractNum(id) {
   return id ? String(id).split("@")[0].split(":")[0].replace(/\D/g, "") : "";
 }
-export async function resolveLidProactively(
-  sock,
-  lid,
-  cache = app.caches.lidToPhone,
-  timeoutMs = 5e3
-) {
+async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, timeoutMs = 5e3) {
   if (!sock || !lid)
     return {
       status: "skipped",
@@ -321,12 +307,7 @@ export async function resolveLidProactively(
   inFlightLidLookups.set(cleanLid, lookupPromise);
   return await lookupPromise;
 }
-export async function resolveLidToJid(
-  targetJid = "",
-  sock = null,
-  altJid = null,
-  groupParticipants = []
-) {
+async function resolveLidToJid(targetJid = "", sock = null, altJid = null, groupParticipants = []) {
   if (!targetJid && !altJid) return "";
   const rawTarget = String(targetJid || "").trim();
   const rawAlt = String(altJid || "").trim();
@@ -437,7 +418,7 @@ export async function resolveLidToJid(
   }
   return cleanTarget;
 }
-export function lidToJid(targetJid = "", sock = null, altJid = null, groupParticipants = []) {
+function lidToJid(targetJid = "", sock = null, altJid = null, groupParticipants = []) {
   if (!targetJid && !altJid) return "";
   const rawTarget = String(targetJid || "").trim();
   const rawAlt = String(altJid || "").trim();
@@ -453,7 +434,7 @@ export function lidToJid(targetJid = "", sock = null, altJid = null, groupPartic
   if (app.caches.lidToPhone?.has(cleanTarget)) return app.caches.lidToPhone.get(cleanTarget);
   return cleanTarget;
 }
-export async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg") {
+async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg") {
   if (!input) return null;
   let buffer = null;
   try {
@@ -492,7 +473,7 @@ export async function resizeImage(input, width = 300, height = 220, mime = "imag
     return buffer || input;
   }
 }
-export async function processThumbnails(obj, depth = 0) {
+async function processThumbnails(obj, depth = 0) {
   if (!obj || typeof obj !== "object" || depth > 8) return obj;
   async function ensureCompressed(target) {
     if (!target) return null;
@@ -568,7 +549,7 @@ export async function processThumbnails(obj, depth = 0) {
   }
   return obj;
 }
-export async function safeRelayInteractive(sock, jid, message, options = {}, retries = 2) {
+async function safeRelayInteractive(sock, jid, message, options = {}, retries = 2) {
   const targetJid = decodeJid(jid);
   try {
     let msgPayload = message;
@@ -733,7 +714,7 @@ export async function safeRelayInteractive(sock, jid, message, options = {}, ret
     throw err;
   }
 }
-export async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
+async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
   const targetJid = decodeJid(jid);
   try {
     if (typeof content === "string")
@@ -837,7 +818,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
     if (!isControl && content && typeof content === "object") {
       const botCfg = app.config || {};
       const botUtils = botCfg.utils || {};
-      const brandOpts = brandSettings();
+      const brandOpts = brand.brandSettings();
       if (brandOpts.title) {
         if (content.title === undefined && botUtils.title) content.title = botUtils.title;
         if (content.subtitle === undefined && botUtils.subtitle)
@@ -859,7 +840,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
         content.interactiveButtons = customButtons;
       }
       content.contextInfo = {
-        ...stripForwardBranding(botUtils.contextInfo || {}),
+        ...brand.stripForwardBranding(botUtils.contextInfo || {}),
         ...(content.contextInfo || {}),
         ...(options.contextInfo || {}),
         mentionedJid: finalMentions
@@ -1018,7 +999,7 @@ export async function safeSendMessage(sock, jid, content, options = {}, retries 
     throw err;
   }
 }
-export function cleanQuotedForTarget(quoted, targetJid) {
+function cleanQuotedForTarget(quoted, targetJid) {
   if (!quoted || !quoted.key) return quoted;
   const isTargetGroup = String(targetJid).endsWith("@g.us");
   let participant = quoted.key.participant || quoted.participant;
@@ -1046,7 +1027,7 @@ export function cleanQuotedForTarget(quoted, targetJid) {
   }
   return sanitized;
 }
-export async function autoFixGroupSession(sock, groupJid) {
+async function autoFixGroupSession(sock, groupJid) {
   try {
     const cleanId = decodeJid(groupJid);
     if (!cleanId.endsWith("@g.us")) return;
@@ -1155,7 +1136,7 @@ const PROTOCOL_KEYS = new Set([
   "botMetadata",
   "key"
 ]);
-export function unwrapMessage(msg) {
+function unwrapMessage(msg) {
   if (!msg || typeof msg !== "object") return msg;
   let cur = msg;
   let guard = 0;
@@ -1254,7 +1235,7 @@ export function unwrapMessage(msg) {
   }
   return cur;
 }
-export function getMessagePayload(m) {
+function getMessagePayload(m) {
   if (!m)
     return {
       mtype: "conversation",
@@ -1307,7 +1288,7 @@ export function getMessagePayload(m) {
     msg: payload
   };
 }
-export function extractMessageText(message) {
+function extractMessageText(message) {
   if (!message) return "";
   const m = unwrapMessage(message) || message;
   if (typeof m === "string") return m.trim();
@@ -1396,13 +1377,13 @@ export function extractMessageText(message) {
   }
   return "";
 }
-export const getBody = extractMessageText;
-export function parseMention(text = "") {
+const getBody = extractMessageText;
+function parseMention(text = "") {
   if (typeof text !== "string") return [];
   const matches = [...text.matchAll(/@([0-9]{5,20})(?:@s\.whatsapp\.net)?/g)];
   return matches.map(v => `${v[1]}@s.whatsapp.net`);
 }
-export function extractMentions(message, sock = null) {
+function extractMentions(message, sock = null) {
   if (!message) return [];
   const m = unwrapMessage(message) || message;
   const mentions = [];
@@ -1424,16 +1405,16 @@ export function extractMentions(message, sock = null) {
   }
   return [...new Set(mentions.map(j => lidToJid(decodeJid(j), sock)).filter(Boolean))];
 }
-export function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
+function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
   if (!builder || !Array.isArray(buttons)) return;
-  if (!opts.raw) buttons = tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
+  if (!opts.raw) buttons = buttonsMod.tidyButtons(buttons, { fold: !opts.sheet }); // dedupe, label ringkas, tombol berlebih dilipat jadi satu daftar
   for (let b of buttons) {
     if (!b) continue;
     if (opts.raw && b.name === "") {
       builder.addButton("", ""); // tombol berisi nama kosong (ikon bawaan WA), seperti pesan menu contoh
       continue;
     }
-    if (typeof b === "string") b = parseButton(b); // singkatan: "Ya|.ya", "url:Web|https://…", "list:…"
+    if (typeof b === "string") b = buttonsMod.parseButton(b); // singkatan: "Ya|.ya", "url:Web|https://…", "list:…"
     if (b.name && b.buttonParamsJson) {
       builder.addButton(b.name, b.buttonParamsJson);
     } else if (Array.isArray(b)) {
@@ -1603,7 +1584,7 @@ function resolveMediaType(node) {
     return "document";
   return "document";
 }
-export async function downloadMediaNode(target, customType = null) {
+async function downloadMediaNode(target, customType = null) {
   try {
     if (!target) return null;
     if (Buffer.isBuffer(target)) return target;
@@ -1681,7 +1662,7 @@ export async function downloadMediaNode(target, customType = null) {
     return null;
   }
 }
-export function detectDevice(id = "") {
+function detectDevice(id = "") {
   if (!id) return "unknown";
   if (typeof Wa.getDevice === "function") {
     const dev = Wa.getDevice(id);
@@ -1693,14 +1674,14 @@ export function detectDevice(id = "") {
   if (/^.{18}$/.test(id)) return "desktop";
   return "unknown";
 }
-export function detectForeignBot(id = "") {
+function detectForeignBot(id = "") {
   if (!id) return false;
   const foreignPrefixes = ["BAE", "B1E", "3EB0", "WA"];
   const foreignLengths = [12, 16, 20, 22, 40];
   return foreignPrefixes.some(pfx => id.startsWith(pfx)) || foreignLengths.includes(id.length);
 }
-export const extractIE = Toolkit.extractIE;
-export async function appendTextMessage(sock, message, text, chatUpdate = {}) {
+const extractIE = Toolkit.extractIE;
+async function appendTextMessage(sock, message, text, chatUpdate = {}) {
   const targetJid = decodeJid(message.chat || message.key?.remoteJid);
   const senderJid = decodeJid(message.sender || message.key?.participant || targetJid);
   const isGroup = isJidGroup(targetJid) || targetJid.endsWith("@g.us");
@@ -1730,7 +1711,7 @@ export async function appendTextMessage(sock, message, text, chatUpdate = {}) {
   };
   sock.ev.emit("messages.upsert", msgObj);
 }
-export async function copyNForward(
+async function copyNForward(
   sock,
   jid,
   message,
@@ -1960,7 +1941,7 @@ function buildQuotedObj(
   };
 }
 
-export async function SerializeMessage(sock, msg) {
+async function SerializeMessage(sock, msg) {
   if (!msg) return null;
   if (msg.key?.id) {
     app.caches.messages.set(msg.key.id, {
@@ -2644,17 +2625,20 @@ export async function SerializeMessage(sock, msg) {
       });
     });
   };
+  // Template balasan standar: ctx.ok / fail / warn / info / usage / wait (gaya diatur lewat .settemplate)
+  for (const kind of Object.keys(template.KINDS))
+    ctx[kind] = (text, options = {}) => ctx.reply(template.render(kind, text), options);
   ctx.react = (emoji, key = null) => {
-    const k = reactionKey(emoji);
-    if (k && !WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
-    if (getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
+    const k = reactions.reactionKey(emoji);
+    if (k && !reactions.WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
+    if (reactions.getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
     // Mode "edit": status pada pesan perintah diganti pesan loading yang di-edit (core/loading.js)
-    if (k && !key && getReactions().mode === "edit") {
-      if (WAIT_KEYS.includes(k)) {
-        startLoading(ctx, k);
+    if (k && !key && reactions.getReactions().mode === "edit") {
+      if (reactions.WAIT_KEYS.includes(k)) {
+        loading.startLoading(ctx, k);
         return Promise.resolve(null);
       }
-      if (ctx._loader) return finishLoading(ctx, k).then(() => null); // loading sudah dipakai: tutup, tak ada reaksi
+      if (ctx._loader) return loading.finishLoading(ctx, k).then(() => null); // loading sudah dipakai: tutup, tak ada reaksi
     }
     return ctx._react(emoji, key);
   };
@@ -2809,12 +2793,23 @@ export async function SerializeMessage(sock, msg) {
     const list = (Array.isArray(image) ? image : [image]).filter(Boolean);
     let img;
     if (list.length > 1 && typeof sock.album === "function")
-      img = await sock.album(ctx.chat, list.map(i => ({ image: one(i) })), { quoted: msg, caption: options.caption ?? name });
+      img = await sock.album(
+        ctx.chat,
+        list.map(i => ({ image: one(i) })),
+        { quoted: msg, caption: options.caption ?? name }
+      );
     else
-      img = await safeSendMessage(sock, ctx.chat, { image: one(list[0]), caption: options.caption ?? name }, { quoted: msg });
+      img = await safeSendMessage(
+        sock,
+        ctx.chat,
+        { image: one(list[0]), caption: options.caption ?? name },
+        { quoted: msg }
+      );
     const { commands, caption, ...pollOpts } = options;
     const opts = { quoted: img?.key ? img : msg, selectableCount: 1, ...pollOpts };
-    const poll = commands ? await ctx.pollMenu(name, values, opts) : await ctx.send.poll(name, values, opts);
+    const poll = commands
+      ? await ctx.pollMenu(name, values, opts)
+      : await ctx.send.poll(name, values, opts);
     return { image: img, poll };
   };
   /** Poll yang pilihannya menjalankan perintah: options = ["Label|.perintah", "Label"|{ label, cmd }]. Suara dibaca handler → dieksekusi. */
@@ -3060,18 +3055,12 @@ export async function SerializeMessage(sock, msg) {
     ) {
       jid = ctx.userPhoneJid;
     }
-    const richSpec = ctaToSpec(body, footer, buttons, options);
+    const richSpec = richMod.ctaToSpec(body, footer, buttons, options);
     if (richSpec) {
-      const sent = await sendRich(
-        AIRich,
-        sock,
-        jid,
-        richSpec,
-        {
-          quoted: cleanQuotedForTarget(options.quoted || (msg?.key ? msg : undefined), jid),
-          contextInfo: options.contextInfo
-        }
-      );
+      const sent = await richMod.sendRich(AIRich, sock, jid, richSpec, {
+        quoted: cleanQuotedForTarget(options.quoted || (msg?.key ? msg : undefined), jid),
+        contextInfo: options.contextInfo
+      });
       if (sent) return sent;
     }
     try {
@@ -3172,7 +3161,8 @@ export async function SerializeMessage(sock, msg) {
   };
   // Tombol ringkas: ctx.buttons("Pilih:", ["Ya|.ya", "url:Web|https://x.id", "copy:Salin|KODE", "call:Telp|+62812…", "list:Menu|A>Satu=.a,Dua=.b"], { footer, image })
   //   atau ctx.buttons({ text, footer, title, image, buttons: [...] })
-  ctx.buttons = (textOrOpts, items, opts = {}) => sendButtons(ctx, textOrOpts, items, opts);
+  ctx.buttons = (textOrOpts, items, opts = {}) =>
+    buttonsMod.sendButtons(ctx, textOrOpts, items, opts);
   ctx.sendButton = async (text = "", footer = "", media = null, buttons = [], options = {}) => {
     return await ctx.send.cta(text, footer, buttons, {
       media: media,
@@ -3413,17 +3403,34 @@ export async function SerializeMessage(sock, msg) {
   };
   // Kartu rich siap pakai: ctx.card({ title, text, fields, table, code, images, tip, suggest, links, ... }).
   ctx.card = async (spec = {}, options = {}) => {
-    const sent = await sendRich(AIRich, sock, options.jid || ctx.chat, spec, {
+    const sent = await richMod.sendRich(AIRich, sock, options.jid || ctx.chat, spec, {
       quoted: options.quoted || (msg?.key ? msg : undefined),
       contextInfo: options.contextInfo
     });
     if (sent) return sent;
-    const lines = [spec.title && `*${spec.title}*`, spec.text, ...(spec.fields || []).map(([k, v]) => `◦ *${k}* : ${v}`), spec.tip && `_${spec.tip}_`, spec.footer && `_${spec.footer}_`];
+    const lines = [
+      spec.title && `*${spec.title}*`,
+      spec.text,
+      ...(spec.fields || []).map(([k, v]) => `◦ *${k}* : ${v}`),
+      spec.tip && `_${spec.tip}_`,
+      spec.footer && `_${spec.footer}_`
+    ];
     return ctx.reply(lines.filter(Boolean).join("\n\n") || "-");
   };
   // Jawaban AI/teks panjang: markdown → blok rich (kode, tabel, judul), saran lanjutan & tombol tautan.
   ctx.answer = (text, options = {}) =>
-    ctx.card({ text: String(text ?? ""), title: options.title, suggest: options.suggest, links: options.links, sources: options.sources, tip: options.tip, footer: options.footer }, options);
+    ctx.card(
+      {
+        text: String(text ?? ""),
+        title: options.title,
+        suggest: options.suggest,
+        links: options.links,
+        sources: options.sources,
+        tip: options.tip,
+        footer: options.footer
+      },
+      options
+    );
   // Kirim aman ke jid mana pun (retry otomatis): ctx.send.to(jid, content, options)
   ctx.safeSend = (jid, content, options = {}) => safeSendMessage(sock, jid, content, options);
   // Kartu musik rich: sampul, info lagu (tabel), saran/tautan, lalu audio asli yang bisa diputar.
@@ -3668,7 +3675,13 @@ export async function SerializeMessage(sock, msg) {
     card: "card",
     answer: "answer",
     music: "sendMusic",
-    to: "safeSend"
+    to: "safeSend",
+    ok: "ok",
+    fail: "fail",
+    warn: "warn",
+    info: "info",
+    usage: "usage",
+    wait: "wait"
   };
   ctx.send = {};
   for (const [short, long] of Object.entries(SEND))
@@ -3676,3 +3689,46 @@ export async function SerializeMessage(sock, msg) {
   ctx.rich = () => new AIRich(sock);
   return ctx;
 }
+
+export {
+  CustomCarousel,
+  CtaButtonBuilder,
+  CarouselCard,
+  decodeJid,
+  cleanId,
+  extractNum,
+  resolveLidProactively,
+  resolveLidToJid,
+  lidToJid,
+  resizeImage,
+  processThumbnails,
+  safeRelayInteractive,
+  safeSendMessage,
+  cleanQuotedForTarget,
+  autoFixGroupSession,
+  unwrapMessage,
+  getMessagePayload,
+  extractMessageText,
+  getBody,
+  parseMention,
+  extractMentions,
+  applyButtonsToBuilder,
+  downloadMediaNode,
+  detectDevice,
+  detectForeignBot,
+  extractIE,
+  appendTextMessage,
+  copyNForward,
+  SerializeMessage,
+  Button,
+  ButtonV2,
+  CustomCarousel as Carousel,
+  AIRich,
+  Poll,
+  Toolkit,
+  A2UI,
+  sendA2UIWidget,
+  MESSAGE_BUILDER_VERSION,
+  AIRich as LeafRich,
+  AIRich as LeafReach
+};

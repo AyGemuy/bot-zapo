@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/searchemoji`,
   TIMEOUT: 3e4,
@@ -60,13 +59,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifImg(buffer, exif);
+      return await exifMod.writeExifImg(buffer, exif);
     } catch {
       try {
-        return await writeExifVid(buffer, exif);
+        return await exifMod.writeExifVid(buffer, exif);
       } catch {
         return buffer;
       }
@@ -94,7 +93,7 @@ export default {
   limit: true,
   example:
     "searchemoji 😀\nsearchemoji 😀 --vendor apple\nsearchemoji 😀 --all\nReply pesan dengan .searchemoji",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -146,7 +145,7 @@ export default {
         const apiRes = await callSearchEmojiApi(targetEmoji);
         if (!apiRes?.status || !apiRes?.result) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal menemukan data emoji untuk "${targetEmoji}".`);
+          return ctx.fail(`Gagal menemukan data emoji untuk "${targetEmoji}".`);
         }
         emojiData = apiRes.result;
         if (emojiCache.size > 50) emojiCache.clear();
@@ -155,9 +154,7 @@ export default {
       const vendors = emojiData?.vendors || [];
       if (!vendors.length) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tidak ada platform vendor yang ditemukan untuk emoji "${targetEmoji}".`
-        );
+        return ctx.fail(`Tidak ada platform vendor yang ditemukan untuk emoji "${targetEmoji}".`);
       }
       if (flags.vendor) {
         const vQuery = String(flags.vendor).toLowerCase().trim();
@@ -166,8 +163,8 @@ export default {
         );
         if (!found || !found.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Vendor "${flags.vendor}" tidak ditemukan.\nVendor yang tersedia: ${vendors.map(v => v.vendor).join(", ")}`
+          return ctx.fail(
+            `Vendor "${flags.vendor}" tidak ditemukan.\nVendor yang tersedia: ${vendors.map(v => v.vendor).join(", ")}`
           );
         }
         const rawBuffer = await fetchBuffer(found.url);
@@ -177,7 +174,7 @@ export default {
           categories: [emojiData.character || "✨"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -193,7 +190,7 @@ export default {
         const found = vendors[targetIdx];
         if (!found || !found.url) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Vendor pada index #${flags.index} tidak ditemukan.`);
+          return ctx.fail(`Vendor pada index #${flags.index} tidak ditemukan.`);
         }
         const rawBuffer = await fetchBuffer(found.url);
         const exif = {
@@ -202,7 +199,7 @@ export default {
           categories: [emojiData.character || "✨"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -240,7 +237,7 @@ export default {
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal merakit stiker pack vendor emoji.");
+          return ctx.fail("Gagal merakit stiker pack vendor emoji.");
         }
         ctx.reply(
           `⏳ Sedang membuat Sticker Pack dari ${downloadedStickers.length} platform vendor...`
@@ -350,7 +347,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • SearchEmoji Suite`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -377,7 +374,7 @@ export default {
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

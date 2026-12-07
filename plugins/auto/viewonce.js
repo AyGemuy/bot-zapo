@@ -1,14 +1,15 @@
-import { app } from "../../src/core/state.js";
-import { areJidsSameUser } from "../../src/client/wa/index.js";
-import { decodeJid, copyNForward } from "../../src/client/serialize.js";
 import chalk from "chalk";
+
+import { areJidsSameUser } from "@/client/wa/index.js";
+import * as serialize from "@/client/serialize.js";
+
 export default {
   name: "antiviewonce",
   aliases: ["antivo", "antisekalilihat", "vo"],
   description: "Mendeteksi dan meneruskan kembali pesan sekali lihat (View-Once) secara otomatis",
   category: "Auto",
-  async run() {},
-  async before(msg, { sock, ctx }) {
+  async execute() {},
+  async before({ msg, sock, ctx, app }) {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;
@@ -54,11 +55,11 @@ export default {
         )
       );
       let targetJid = ctx.chat || ctx.id || msg?.key?.remoteJid;
-      targetJid = decodeJid(targetJid);
+      targetJid = serialize.decodeJid(targetJid);
       if (!targetJid) return;
       const senderNum = senderJid ? senderJid.split("@")[0] : "User";
-      await sock
-        .sendMessage(
+      await ctx.send
+        .to(
           targetJid,
           {
             text: `–  *A N T I - V I E W - O N C E*\n\nTerdeteksi media sekali lihat dari @${senderNum}:`,
@@ -69,11 +70,11 @@ export default {
           }
         )
         .catch(() => {});
-      const forwardFn = copyNForward || app.runtime.copyNForward || sock.copyNForward;
+      const forwardFn = serialize.copyNForward || app.runtime.copyNForward || sock.copyNForward;
       if (typeof forwardFn === "function") {
         await forwardFn(sock, targetJid, rawMsgObj, false, {}, msg);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             forward: rawMsgObj

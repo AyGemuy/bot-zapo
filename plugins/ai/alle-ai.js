@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/alle-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -29,39 +29,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["session", "session_id", "conversation_session", "conv"].includes(key))
-      key = "conversation";
-    if (["web", "websearch"].includes(key)) key = "web_search";
-    if (["token_jwt"].includes(key)) key = "token";
-    if (["models"].includes(key)) key = "model";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestAlleAi(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -114,7 +81,7 @@ export default {
   category: "AI",
   limit: true,
   example: "alleai Jelaskan gambar ini --web_search --compare",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -210,7 +177,7 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -223,7 +190,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -250,7 +217,7 @@ export default {
       console.error("[ALLE-AI BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -309,7 +276,14 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          conversation: ["session", "session_id", "conversation_session", "conv"],
+          web_search: ["web", "websearch"],
+          token: ["token_jwt"],
+          model: ["models"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -417,7 +391,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -430,7 +404,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -460,7 +434,7 @@ Layanan ensemble multi-model AI dengan kemampuan pencarian web real-time, kompar
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Alle AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Alle AI: ${errMsg}`);
     }
   }
 };

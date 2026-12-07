@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/shinigami`,
@@ -12,76 +12,12 @@ const CONFIG = {
 
 const shiniCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-
-    if (["detail", "d", "manga", "komik", "id"].includes(key)) key = "detail";
-    if (["read", "baca", "chapter", "ch", "r"].includes(key)) key = "read";
-    if (["pdf", "download", "dl"].includes(key)) key = "pdf";
-    if (["chapters", "listchapter", "ep"].includes(key)) key = "chapters";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["top", "popular", "pop", "t"].includes(key)) key = "top";
-    if (["latest", "baru", "l", "new"].includes(key)) key = "latest";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (["filter", "f"].includes(key)) key = "filter";
-
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-
-  // Deteksi otomatis URL atau UUID Shinigami
-  if (!flags.detail && !flags.read && !flags.pdf) {
-    const chUrlMatch = cleanPrompt.match(
-      /https?:\/\/[^\s]*shinigami[^\s]*\/chapter\/([a-zA-Z0-9-]+)/i
-    );
-    const mangaUrlMatch = cleanPrompt.match(
-      /https?:\/\/[^\s]*shinigami[^\s]*\/series\/([a-zA-Z0-9-]+)/i
-    );
-    const uuidMatch = cleanPrompt.match(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    );
-
-    if (chUrlMatch) {
-      flags.read = chUrlMatch[1];
-    } else if (mangaUrlMatch) {
-      flags.detail = mangaUrlMatch[1];
-    } else if (uuidMatch) {
-      flags.detail = uuidMatch[0];
-    }
-  }
-
-  return {
-    flags,
-    cleanPrompt
-  };
-}
-
 export default {
   name: "shinigami",
   aliases: ["shngm", "shini"],
   description: "Cari manhwa/manga, baca chapter & download PDF komik di Shinigami",
   category: "Anime",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -97,7 +33,19 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Shinigami ID`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
 
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "manga", "komik", "id"],
+          read: ["read", "baca", "chapter", "ch", "r"],
+          pdf: ["pdf", "download", "dl"],
+          chapters: ["chapters", "listchapter", "ep"],
+          search: ["search", "s", "query", "q"],
+          top: ["top", "popular", "pop", "t"],
+          latest: ["latest", "baru", "l", "new"],
+          page: ["page", "p", "pg"],
+          filter: ["filter", "f"]
+        }
+      });
 
       // ==========================================
       // MENU BANTUAN
@@ -143,8 +91,8 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
 
         if (!chapterId) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan Chapter ID atau link chapter yang ingin diunduh ke PDF!\nContoh: \`${prefix}shinigami --pdf <chapter_id>\``
+          return ctx.fail(
+            `Masukkan Chapter ID atau link chapter yang ingin diunduh ke PDF!\nContoh: \`${prefix}shinigami --pdf <chapter_id>\``
           );
         }
 
@@ -170,7 +118,7 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
 
         if (!readData?.status || images.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat gambar chapter untuk dikonversi.");
+          return ctx.fail("Gagal memuat gambar chapter untuk dikonversi.");
         }
 
         const chapterData = res.chapter || {};
@@ -194,7 +142,7 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
 
         if (!pdfResponse?.data) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal membuat berkas PDF dari server converter.");
+          return ctx.fail("Gagal membuat berkas PDF dari server converter.");
         }
 
         const cleanTitle = mangaTitle
@@ -204,7 +152,7 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
         const fileName = `${cleanTitle}_Ch_${chapterNumber}.pdf`;
 
         // 3. Kirim berkas PDF sebagai Document
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: Buffer.from(pdfResponse.data),
@@ -246,9 +194,7 @@ _Chapter berhasil dikonversi ke format PDF._`
         const res = data?.result?.data || data?.result;
         if (!data?.status || !res || typeof res === "string") {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            "❌ Gagal memuat chapter komik. Chapter ID tidak ditemukan atau invalid."
-          );
+          return ctx.fail("Gagal memuat chapter komik. Chapter ID tidak ditemukan atau invalid.");
         }
 
         const chapterData = res.chapter || {};
@@ -305,7 +251,7 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: coverImage ? { url: coverImage } : undefined,
@@ -344,7 +290,7 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
 
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply("❌ Rincian komik tidak ditemukan.");
+            return ctx.fail("Rincian komik tidak ditemukan.");
           }
           mangaDetail = data.result?.data || data.result;
           shiniCache.set(mangaId, mangaDetail);
@@ -464,7 +410,7 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage ? { url: posterImage } : undefined,
@@ -506,7 +452,7 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
             : [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada data komik populer saat ini.");
+          return ctx.fail("Tidak ada data komik populer saat ini.");
         }
 
         const rows = list.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
@@ -559,7 +505,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topImage ? { url: topImage } : undefined,
@@ -600,7 +546,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
             : [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada update komik terbaru.");
+          return ctx.fail("Tidak ada update komik terbaru.");
         }
 
         const rows = list.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
@@ -652,7 +598,7 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topImage ? { url: topImage } : undefined,
@@ -672,8 +618,8 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}shinigami solo leveling\``
+        return ctx.fail(
+          `Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}shinigami solo leveling\``
         );
       }
 
@@ -700,7 +646,7 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
 
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Komik dengan judul "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Komik dengan judul "${querySearch}" tidak ditemukan.`);
       }
 
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
@@ -757,7 +703,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & daf
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topImage ? { url: topImage } : undefined,
@@ -783,7 +729,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & daf
         } catch {}
       }
 
-      ctx.reply(`❌ Terjadi kesalahan pada Shinigami: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Shinigami: ${errMsg}`);
     }
   }
 };

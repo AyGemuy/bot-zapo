@@ -1,10 +1,9 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "owner",
   aliases: ["creator", "developer", "dev"],
   description: "Menampilkan kartu kontak resmi dan tombol interaktif Owner / Developer Bot",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";
@@ -20,7 +19,7 @@ export default {
         ...new Set(rawOwners.map(v => String(v).replace(/\D/g, "")).filter(Boolean))
       ];
       if (!uniqueOwners.length) {
-        return ctx.reply("❌ Daftar nomor owner belum dikonfigurasi di `app.config.owner`.");
+        return ctx.fail("Daftar nomor owner belum dikonfigurasi di `app.config.owner`.");
       }
       const mainOwnerNum = uniqueOwners[0];
       const ownerNameTag = app.config?.author?.name || `${botName} Developer`;
@@ -125,7 +124,7 @@ _Dilarang melakukan spam atau panggilan suara/video tanpa izin._`;
     } catch (e) {
       console.error("[OWNER CMD ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengirim kontak owner: ${e.message}`);
+      ctx.fail(`Gagal mengirim kontak owner: ${e.message}`);
     }
   }
 };

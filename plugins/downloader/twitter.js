@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "twitterdl",
   aliases: ["twitter", "twtdl", "twdl", "x", "xdl"],
   description: "Download video atau foto dari Twitter / X dengan detail & CTA",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(twitter\.com|x\.com)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
@@ -27,7 +26,7 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
       const json = res.data;
       if (!json || json.code !== 200 || !json.tweet) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media atau tweet tidak ditemukan.");
+        return ctx.fail("Gagal mengunduh media atau tweet tidak ditemukan.");
       }
       const tweet = json.tweet;
       const author = tweet.author || {};
@@ -125,7 +124,7 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
 ┌  ◦  *Author* : @${author.screen_name || "Twitter"}
 └  ◦  *Status* : Downloaded`;
       if (topVideoUrl) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -141,7 +140,7 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
       if (photos.length > 0) {
         for (const photo of photos) {
           const photoUrl = photo.url || photo;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -158,7 +157,7 @@ ${tweet.text ? tweet.text.trim() : "-"}`;
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Twitter Download Error: ${e.message}`);
+      ctx.fail(`Twitter Download Error: ${e.message}`);
     }
   }
 };

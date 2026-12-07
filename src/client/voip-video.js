@@ -2,11 +2,12 @@
 // Terpisah dari plugin agar bisa diuji tanpa WhatsApp. Sumber: file video, gambar diam, atau latar polos bila kosong.
 import { spawn } from "node:child_process";
 import chalk from "chalk";
+import * as ffmpegMod from "@/media/ffmpeg.js";
 
 const IMG_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
 
 /** Pemisah access unit Annex-B: tiap AUD (NAL tipe 9) memulai unit baru. Mengembalikan { units, rest }. */
-export function splitAccessUnits(buf) {
+function splitAccessUnits(buf) {
   const starts = [];
   for (let i = 0; i + 4 < buf.length; i++) {
     if (buf[i] !== 0 || buf[i + 1] !== 0) continue;
@@ -25,13 +26,7 @@ export function splitAccessUnits(buf) {
 }
 
 /** Argumen ffmpeg: keluaran H.264 baseline, AUD + SPS/PPS di tiap keyframe, tanpa B-frame (latensi rendah). */
-export function buildFfmpegArgs({
-  file,
-  fps = 15,
-  width = 480,
-  loop = false,
-  realtime = true
-} = {}) {
+function buildFfmpegArgs({ file, fps = 15, width = 480, loop = false, realtime = true } = {}) {
   const w = Math.max(160, Math.min(1280, Math.round(width / 2) * 2));
   const vf = `scale=${w}:-2:force_original_aspect_ratio=decrease,fps=${fps},format=yuv420p`;
   const src = !file
@@ -77,14 +72,14 @@ export function buildFfmpegArgs({
  * Mulai mengirim video ke panggilan. Mengembalikan { stop(), stats() }.
  * feed(data, timestampUs) → jumlah paket terkirim; dipakai apa adanya dari voip.feedLiveVideo.
  */
-export function startVideoFeed({
+function startVideoFeed({
   feed,
   file,
   fps = 15,
   width = 480,
   loop = false,
   onEnd,
-  ffmpeg = "ffmpeg"
+  ffmpeg = ffmpegMod.ffmpegPathSync()
 } = {}) {
   let proc = null,
     rest = Buffer.alloc(0),
@@ -143,3 +138,5 @@ export function startVideoFeed({
     stats: () => ({ frames, sent })
   };
 }
+
+export { splitAccessUnits, buildFfmpegArgs, startVideoFeed };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript", options = {}) {
   const { header = "", footer = "", title = "Code Snippet", quoted = null } = options;
   if (typeof sock?.sendCodeBlockV2 === "function") {
@@ -35,7 +34,7 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
     } catch (_) {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       jid,
       {
         aiRich: {
@@ -62,7 +61,7 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
     } catch (_) {}
   }
   const fallbackText = `${header ? `${header}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${footer ? `\n\n_${footer}_` : ""}`;
-  return await sock.sendMessage(
+  return await ctx.send.to(
     jid,
     {
       text: fallbackText
@@ -77,7 +76,7 @@ export default {
   aliases: ["snippet", "highlight", "codesnippet", "js"],
   description: "Format dan tampilkan blok kode dengan syntax highlighting (NOVA / Meta AI)",
   category: "Owner",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -173,7 +172,7 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
     } catch (error) {
       console.error("[Code Command Error]:", error);
       await ctx.react?.("❌");
-      await ctx.reply(`❌ Code Highlighter Error: ${error?.message || error}`);
+      await ctx.fail(`Code Highlighter Error: ${error?.message || error}`);
     }
   }
 };

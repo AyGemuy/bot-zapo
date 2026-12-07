@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/anonymousai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -30,38 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["t"].includes(key)) key = "tool";
-    if (["think", "reason"].includes(key)) key = "thinking";
-    if (["web", "browsing"].includes(key)) key = "search";
-    if (["img", "image", "doc"].includes(key)) key = "media";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestAnonymousAi(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -111,7 +79,7 @@ export default {
   limit: true,
   example:
     "anonai Apa perbedaan let dan const di JavaScript?\nanonai --tool bug-fixer <masukkan kode error>\nanonai Analisis diagram ini (kirim/balas gambar)\nBalas pesan bot untuk melanjutkan obrolan.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -184,7 +152,7 @@ export default {
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -197,7 +165,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -215,7 +183,7 @@ export default {
       console.error("[ANON-AI BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -303,7 +271,14 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          tool: ["t"],
+          thinking: ["think", "reason"],
+          search: ["web", "browsing"],
+          media: ["img", "image", "doc"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -353,7 +328,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -366,7 +341,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -387,7 +362,7 @@ Asisten AI serba bisa dengan dukungan 130+ tools khusus, vision, dan web search 
         error.response?.data?.message ||
         error.message ||
         "Gagal memproses permintaan ke Anonymous AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

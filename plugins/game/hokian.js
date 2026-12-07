@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const processedMsgIds = new Set();
 
 function isDuplicateMessage(msgId) {
@@ -594,7 +593,7 @@ async function sendCTA(
     } catch (e) {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         ...(image
@@ -627,7 +626,7 @@ async function sendCTA(
     );
   } catch (e) {
     if (image) {
-      return await sock.sendMessage(
+      return await ctx.send.to(
         destJid,
         {
           image: image,
@@ -639,7 +638,7 @@ async function sendCTA(
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
@@ -728,7 +727,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".hokian (Buat room), .hokian solo (Main sendiri), atau .hokian buka <nomor>",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -765,7 +764,7 @@ export default {
       console.error("[HOKIAN BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const chatId = ctx.id;
@@ -779,7 +778,7 @@ export default {
         if (isDuplicateMessage(msgId)) return;
         const session = app.db.hokian[chatId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi game hoki aktif di chat ini.");
+          return ctx.fail("Tidak ada sesi game hoki aktif di chat ini.");
         }
         const boxNum = parseInt(rawText.replace(/[^0-9]/g, ""), 10);
         return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
@@ -788,7 +787,7 @@ export default {
         if (isDuplicateMessage(msgId)) return;
         const session = app.db.hokian[chatId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi game aktif.");
+          return ctx.fail("Tidak ada sesi game aktif.");
         }
         return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
       }
@@ -797,13 +796,13 @@ export default {
           clearSession(chatId);
           return ctx.reply("🛑 Sesi permainan Kotak Misteri berhasil dibatalkan dan dibersihkan.");
         }
-        return ctx.reply("❌ Tidak ada sesi yang sedang berlangsung.");
+        return ctx.fail("Tidak ada sesi yang sedang berlangsung.");
       }
       if (rawText === "solo" || !isGroup) {
         const existing = app.db.hokian[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset."
+          return ctx.warn(
+            "Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset."
           );
         }
         const totalBoxes = 16;
@@ -839,13 +838,13 @@ export default {
       const activeSession = app.db.hokian[chatId];
       if (rawText === "join" || rawText === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang sedang terbuka. Buat dengan `.hokian`");
+          return ctx.fail("Tidak ada lobi yang sedang terbuka. Buat dengan `.hokian`");
         }
         if (activeSession.players.some(p => p.id === sender)) {
-          return ctx.reply("⚠️ Kamu sudah terdaftar di lobi ini!");
+          return ctx.warn("Kamu sudah terdaftar di lobi ini!");
         }
         if (activeSession.players.length >= 6) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 6 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 6 pemain)!");
         }
         activeSession.players.push({
           id: sender,
@@ -892,7 +891,7 @@ export default {
       }
       if (rawText === "start" || rawText === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang menunggu dimulai.");
+          return ctx.fail("Tidak ada lobi yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -918,8 +917,8 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`."
+          return ctx.warn(
+            "Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`."
           );
         }
         let lobbyText = `📢 *LOBBY KOTAK MISTERI MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/6):*\n`;
@@ -1020,7 +1019,7 @@ export default {
       });
     } catch (err) {
       console.error("[HOKIAN EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala: ${err.message}`);
+      ctx.fail(`Terjadi kendala: ${err.message}`);
     }
   }
 };
@@ -1033,10 +1032,10 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
   }
   const box = session.boxes.find(b => b.id === boxNum);
   if (!box) {
-    return ctx.reply("❌ Nomor kotak tidak valid!");
+    return ctx.fail("Nomor kotak tidak valid!");
   }
   if (box.opened) {
-    return ctx.reply(`⚠️ Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
+    return ctx.warn(`Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
   }
   box.opened = true;
   box.openedBy = sender;
@@ -1171,7 +1170,7 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
 async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
   const player = session.players.find(p => p.id === sender);
   if (!player || player.status !== "PLAYING") {
-    return ctx.reply("❌ Kamu tidak memiliki poin aktif untuk diklaim!");
+    return ctx.fail("Kamu tidak memiliki poin aktif untuk diklaim!");
   }
   const claimedMoney = player.accumulatedMoney;
   const claimedExp = player.accumulatedExp;

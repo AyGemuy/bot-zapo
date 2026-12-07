@@ -1,13 +1,13 @@
-import { mimeForExt, extOfName } from "../media/fake-thumb.js";
+import * as fakeThumb from "@/media/fake-thumb.js";
 // Mesin menu terpusat (dipakai plugin menu & allmenu + pratinjau dashboard).
 // Satu sumber untuk: data pengguna, teks bertema, header (gambar/dokumen/lokasi/offer/a2ui), tombol, dan pengiriman.
-import { app } from "../core/state.js";
-import { apiBase } from "../render/api-base.js";
-import { cardUrl } from "../render/fallback.js";
-import * as custom from "../core/custom.js";
-import { styleText, FONT_IDS } from "./style.js";
-import { runtime } from "../core/tools.js";
-import { simpleQuoted, metaQuoted } from "../media/quoted.js";
+import { app } from "@/core/state.js";
+import { apiBase } from "@/render/api-base.js";
+import { cardUrl } from "@/render/fallback.js";
+import * as custom from "@/core/custom.js";
+import * as style from "./style.js";
+import { runtime } from "@/core/tools.js";
+import * as quotedMod from "@/media/quoted.js";
 
 function API() {
   return apiBase();
@@ -18,7 +18,7 @@ function upper(s) {
 }
 
 /* ---------- data ---------- */
-export function greeting(h = new Date().getHours()) {
+function greeting(h = new Date().getHours()) {
   return h < 4
     ? "Selamat Malam"
     : h < 11
@@ -29,7 +29,7 @@ export function greeting(h = new Date().getHours()) {
           ? "Selamat Sore"
           : "Selamat Malam";
 }
-export function userInfo(ctx) {
+function userInfo(ctx) {
   const num = String(ctx.sender || "")
     .split("@")[0]
     .split(":")[0];
@@ -48,7 +48,7 @@ export function userInfo(ctx) {
     name: ctx.pushname || num
   };
 }
-export function botInfo() {
+function botInfo() {
   return {
     name: app.config?.name || "Wudysoft",
     version: app.config?.versions || app.config?.version || "2.0.0",
@@ -68,14 +68,14 @@ function catCmd(c) {
 }
 
 /** Bangun tema+font efektif untuk menu (override khusus menu, atau ikut tema/font global). */
-export function resolveStyle(cfg = custom.getMenu()) {
+function resolveStyle(cfg = custom.getMenu()) {
   const th = (cfg.theme && custom.themeById(cfg.theme)) || custom.activeTheme();
-  const font = FONT_IDS.includes(cfg.font) ? cfg.font : custom.getStyle().font;
+  const font = style.FONT_IDS.includes(cfg.font) ? cfg.font : custom.getStyle().font;
   return {
     th,
     font,
     sty(t) {
-      return styleText(t, { theme: null, font });
+      return style.styleText(t, { theme: null, font });
     }
   };
 }
@@ -93,10 +93,10 @@ function catBlock(cat, cmds, { prefix, cfg, th }) {
     return `${custom.heading(cat, th)}\n${items.map(i => `${th.bullet || "•"} ${i}`).join("\n")}`;
   return `${custom.heading(cat, th)}\n\n${custom.lines(items, th)}`;
 }
-export function mainText({ vars, cfg, th }) {
+function mainText({ vars, cfg, th }) {
   return custom.fill(cfg.template || custom.defaultMenuTemplate(th), vars);
 }
-export function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
+function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
   function q(s) {
     return custom.quote(s, th);
   }
@@ -173,7 +173,7 @@ export function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
 }
 
 /* ---------- header & tombol ---------- */
-export function bannerUrl({ cfg, user, bot, total, label }) {
+function bannerUrl({ cfg, user, bot, total, label }) {
   if (cfg.bannerUrl) return cfg.bannerUrl;
   const p = new URLSearchParams({
     header: "NEBULA MECHA",
@@ -212,7 +212,7 @@ function sel(title, sections, icon = "DEFAULT") {
     params: { title: NUL, sections: [{ title, rows: sections }], icon }
   };
 }
-export function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
+function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   if (kind === "cat") {
     const rows = (cats[cat] || []).map(catCmd).map(c => ({
       title:
@@ -289,7 +289,7 @@ function section(title, highlight, rows) {
   };
 }
 /** Tombol menu utama dari layout: [tombol kosong] + daftar kategori + daftar tambahan + tombol URL/balas-cepat/salin. */
-export function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
+function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   function f(t, row) {
     return sty(fx(t, vars, row));
   }
@@ -354,7 +354,7 @@ export function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   return out;
 }
 /** Anotasi chip musik pada media header (bentuk sama dengan pesan contoh). */
-export function musicAnnotation({ title, author }) {
+function musicAnnotation({ title, author }) {
   return [
     {
       polygonVertices: [],
@@ -372,7 +372,7 @@ export function musicAnnotation({ title, author }) {
   ];
 }
 /** Kutipan produk palsu (kartu produk) untuk gaya menu "product". */
-export function productQuote({ title, body, url }) {
+function productQuote({ title, body, url }) {
   return {
     key: { participant: "0@s.whatsapp.net", remoteJid: "status@broadcast" },
     message: {
@@ -393,7 +393,7 @@ export function productQuote({ title, body, url }) {
 }
 
 /** Rangkai seluruh tampilan menu (tanpa mengirim) — dipakai pengiriman nyata dan pratinjau dashboard. */
-export function composeMenu({
+function composeMenu({
   kind = "main",
   cat = "",
   cats,
@@ -458,7 +458,7 @@ export function composeMenu({
 }
 
 /* ---------- pengiriman ---------- */
-export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
+async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
     prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
   const cats = app.runtime.loader?.getCommandsByCategory?.() || {};
@@ -471,10 +471,10 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
     return resolveStyle(cfg).sty(t);
   }
   const quoted =
-    typeof metaQuoted === "function"
-      ? metaQuoted(ctx)
-      : typeof simpleQuoted === "function"
-        ? simpleQuoted(ctx)
+    typeof quotedMod.metaQuoted === "function"
+      ? quotedMod.metaQuoted(ctx)
+      : typeof quotedMod.simpleQuoted === "function"
+        ? quotedMod.simpleQuoted(ctx)
         : msg;
   if (mc.mode === "text" && mc.kind === "main")
     return ctx.reply(mc.text, { mentions: [ctx.sender] });
@@ -491,16 +491,16 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
   }
   const img = await cardUrl(
     bannerUrl({
-    cfg,
-    user,
-    bot: mc.bot,
-    total: mc.total,
-    label: mc.matched
-      ? `CAT: ${upper(mc.matched)}`
-      : kind === "all"
-        ? `${mc.bot.name} CATALOG`
-        : undefined
-  })
+      cfg,
+      user,
+      bot: mc.bot,
+      total: mc.total,
+      label: mc.matched
+        ? `CAT: ${upper(mc.matched)}`
+        : kind === "all"
+          ? `${mc.bot.name} CATALOG`
+          : undefined
+    })
   );
   const L = mc.layout;
   function lf(t) {
@@ -610,7 +610,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
     case "document":
       opts.document = img;
       opts.docOpts = {
-        mimetype: mimeForExt(extOfName(cfg.docName) || "pdf"), // .docx/.xlsx/.pptx/.zip… ikut ekstensi nama file
+        mimetype: fakeThumb.mimeForExt(fakeThumb.extOfName(cfg.docName) || "pdf"), // .docx/.xlsx/.pptx/.zip… ikut ekstensi nama file
         fileName: cfg.docName,
         pageCount: 2026,
         fileLength: 99999999999
@@ -649,7 +649,7 @@ export async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {})
 }
 
 /** Pratinjau dashboard: komposisi nyata (tema+font+header+tombol) dari draf konfigurasi, dengan data contoh. */
-export function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
+function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
   const cfg = { ...custom.cleanMenu(draft) };
   const cats = Object.fromEntries(
     Object.entries(SAMPLE_CATS).map(([k, v]) => [
@@ -707,3 +707,20 @@ export function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
     kind: mc.kind
   };
 }
+
+export {
+  greeting,
+  userInfo,
+  botInfo,
+  resolveStyle,
+  mainText,
+  allText,
+  bannerUrl,
+  buildButtons,
+  layoutButtons,
+  musicAnnotation,
+  productQuote,
+  composeMenu,
+  sendMenu,
+  previewMenu
+};

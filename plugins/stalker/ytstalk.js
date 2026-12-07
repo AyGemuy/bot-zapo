@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/youtube",
@@ -13,7 +12,7 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ytstalk wonaaay",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
@@ -40,7 +39,7 @@ export default {
       );
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Channel YouTube dengan handle *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Channel YouTube dengan handle *"${username}"* tidak ditemukan.`);
       }
       const d = data.data;
       const ch = d.channel || {};
@@ -116,7 +115,7 @@ ${latestSection}`;
         await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -129,7 +128,7 @@ ${latestSection}`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
@@ -144,8 +143,8 @@ ${latestSection}`;
     } catch (error) {
       console.error("[YouTube Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`
       );
     }
   }

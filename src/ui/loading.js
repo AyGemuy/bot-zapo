@@ -3,9 +3,9 @@
 //   ▰▰▰▰▱▱▱▱▱▱ 40%              ← bar bergaya pilihan, persen perkiraan
 // Dikirim & di-edit lewat sock.sendMessage → client.message.send zapo-js (editKey / revoke native), jadi tema + font
 // dashboard (core/wa/send.js → textStyler) ikut berlaku. Semua pengaturan: app.config.react.loading / dashboard › Reaksi.
-import { getReactions, WAIT_KEYS } from "./reactions.js";
+import * as reactions from "./reactions.js";
 
-export const BAR_STYLES = {
+const BAR_STYLES = {
   block: ["▰", "▱"],
   solid: ["█", "░"],
   shade: ["▓", "░"],
@@ -21,7 +21,7 @@ export const BAR_STYLES = {
   blue: ["🟦", "⬜"],
   red: ["🟥", "⬜"]
 };
-export const BAR_STYLE_IDS = [...Object.keys(BAR_STYLES), "custom"];
+const BAR_STYLE_IDS = [...Object.keys(BAR_STYLES), "custom"];
 function clamp(n, a, b) {
   return Math.max(a, Math.min(b, Number.isFinite(+n) ? +n : a));
 }
@@ -32,7 +32,7 @@ function glyphs(L) {
   return [f || base[0], e || base[1]];
 }
 /** Bar teks: pct 0–100, lebar `width`. */
-export function makeBar(pct, L = {}) {
+function makeBar(pct, L = {}) {
   const w = clamp(L.width ?? 10, 4, 30);
   const [f, e] = glyphs(L);
   const n = Math.round((w * clamp(pct, 0, 100)) / 100);
@@ -44,7 +44,7 @@ function estimate(sec) {
 }
 const DOTS = ["", ".", "..", "..."];
 /** Teks pesan loading dari konfigurasi `L` (getReactions().loading). */
-export function renderLoading(L, { key = "wait", sec = 0, pct, tick = 0, icon = "⏳" } = {}) {
+function renderLoading(L, { key = "wait", sec = 0, pct, tick = 0, icon = "⏳" } = {}) {
   const p = pct ?? estimate(sec);
   const text = L.texts?.[key] || L.text;
   return String(L.template || "")
@@ -70,7 +70,7 @@ class Loader {
     this.edits = 0;
     this.busy = Promise.resolve();
     this.done = false;
-    const rx = getReactions();
+    const rx = reactions.getReactions();
     this.rx = rx;
     const L = rx.loading;
     this.sentKey = null;
@@ -130,14 +130,24 @@ class Loader {
 }
 
 /** Mulai loading untuk perintah ini (sekali; panggilan berikutnya diabaikan selama masih aktif). */
-export function startLoading(ctx, key = "wait") {
+function startLoading(ctx, key = "wait") {
   if (ctx._loader && !ctx._loader.done) return ctx._loader;
-  return (ctx._loader = new Loader(ctx, WAIT_KEYS.includes(key) ? key : "wait"));
+  return (ctx._loader = new Loader(ctx, reactions.WAIT_KEYS.includes(key) ? key : "wait"));
 }
 /** Tutup loading (status: success | error | warn | info | deny). Aman dipanggil tanpa loading aktif. */
-export function finishLoading(ctx, kind = "success") {
+function finishLoading(ctx, kind = "success") {
   return ctx._loader && !ctx._loader.done ? ctx._loader.finish(kind) : Promise.resolve();
 }
-export function loadingActive(ctx) {
+function loadingActive(ctx) {
   return Boolean(ctx._loader && !ctx._loader.done);
 }
+
+export {
+  BAR_STYLES,
+  BAR_STYLE_IDS,
+  makeBar,
+  renderLoading,
+  startLoading,
+  finishLoading,
+  loadingActive
+};

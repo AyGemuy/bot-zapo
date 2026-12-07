@@ -1,74 +1,23 @@
-import { botMsg, brandFooter, normalizeFooter, stripForwardBranding } from "../ui/brand.js";
-import { getReactions } from "../ui/reactions.js";
-import { finishLoading } from "../ui/loading.js";
-import { card, paint, badge, CARD_MARK } from "../ui/cards.js";
-import { runWithStyle } from "../ui/style.js";
+import chalk from "chalk";
+
+import * as brand from "@/ui/brand.js";
+import { getReactions } from "@/ui/reactions.js";
+import { finishLoading } from "@/ui/loading.js";
+import * as cards from "@/ui/cards.js";
+import { runWithStyle } from "@/ui/style.js";
 import { isDisabled as isFeatureDisabled } from "./custom.js";
 import { app } from "./state.js";
-import { apiBase } from "../render/api-base.js";
-import { cardUrl } from "../render/fallback.js";
-import chalk from "chalk";
-import {
-  jidNormalizedUser,
-  areJidsSameUser,
-  getAggregateVotesInPollMessage
-} from "../client/wa/index.js";
+import { apiBase } from "@/render/api-base.js";
+import { cardUrl } from "@/render/fallback.js";
+import * as wa from "@/client/wa/index.js";
 import { getExpNeeded } from "./tools.js";
-import { contactQuoted, metaQuoted, simpleQuoted as buildSimpleQuoted } from "../media/quoted.js";
-import { badwordList } from "../media/badword.js";
-import db from "../db/index.js";
-import {
-  extractMessageText,
-  getBody,
-  resolveLidToJid,
-  decodeJid,
-  extractNum,
-  safeSendMessage,
-  applyButtonsToBuilder,
-  Button,
-  ButtonV2,
-  Carousel,
-  AIRich,
-  Poll,
-  A2UI
-} from "../client/serialize.js";
+import * as quotedMod from "@/media/quoted.js";
+import { badwordList } from "@/media/badword.js";
+import db from "@/db/index.js";
+import { msgTypeLabel } from "./msgtype.js";
+import * as serialize from "@/client/serialize.js";
+
 const cooldowns = new Map();
-// Peta nama tipe pesan mentah (ctx.msgType, mis. "conversation"/"imageMessage") → label ringkas Bahasa Indonesia
-// untuk ditampilkan di kartu log. Tidak lengkap sengaja — fallback di bawah mengubah sisanya jadi Title Case.
-const MSG_TYPE_LABEL = {
-  conversation: "Teks",
-  extendedTextMessage: "Teks",
-  imageMessage: "Gambar",
-  videoMessage: "Video",
-  ptvMessage: "Video Bundar",
-  stickerMessage: "Stiker",
-  audioMessage: "Audio",
-  documentMessage: "Dokumen",
-  documentWithCaptionMessage: "Dokumen",
-  contactMessage: "Kontak",
-  contactsArrayMessage: "Kontak",
-  locationMessage: "Lokasi",
-  liveLocationMessage: "Lokasi Langsung",
-  pollCreationMessage: "Poll",
-  pollCreationMessageV3: "Poll",
-  pollUpdateMessage: "Vote Poll",
-  buttonsResponseMessage: "Balasan Tombol",
-  listResponseMessage: "Balasan List",
-  templateButtonReplyMessage: "Balasan Tombol",
-  interactiveResponseMessage: "Balasan Interaktif",
-  reactionMessage: "Reaksi",
-  albumMessage: "Album",
-  protocolMessage: "Sistem",
-  groupInviteMessage: "Undangan Grup",
-  editedMessage: "Edit Pesan"
-};
-function msgTypeLabel(raw) {
-  const t = String(raw || "").trim();
-  if (MSG_TYPE_LABEL[t]) return MSG_TYPE_LABEL[t];
-  if (!t) return "Teks";
-  const bare = t.replace(/Message$/, "");
-  return bare.charAt(0).toUpperCase() + bare.slice(1);
-}
 app.caches.avatar = app.caches.avatar || new Map();
 const AVATAR_CACHE_TTL = 30 * 60 * 1e3;
 function withTimeout(promise, ms = 2e3) {
@@ -82,7 +31,7 @@ function withTimeout(promise, ms = 2e3) {
 }
 async function getCachedAvatar(sock, jid, fallback = null) {
   if (!jid) return fallback;
-  let clean = decodeJid(jid);
+  let clean = serialize.decodeJid(jid);
   if (clean.endsWith("@lid")) {
     const rawNum = clean.split("@")[0].split(":")[0];
     const mapped = app.caches.lidToPhone?.get(rawNum);
@@ -128,7 +77,7 @@ function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
-    .map(j => decodeJid(String(j).trim()))
+    .map(j => serialize.decodeJid(String(j).trim()))
     .filter(j => j.endsWith("@s.whatsapp.net") && !j.endsWith("@lid"));
 }
 
@@ -191,10 +140,10 @@ async function sendUiViewOnce(
   { title = "", subtitle = "", body = "", footer = "", media = null, buttons = [], mentions = [] },
   quoted = undefined
 ) {
-  const cleanJid = decodeJid(jid);
+  const cleanJid = serialize.decodeJid(jid);
   const isGroup = cleanJid.endsWith("@g.us");
   const safeMentions = sanitizeMentions(mentions);
-  const botContext = stripForwardBranding({
+  const botContext = brand.stripForwardBranding({
     ...app.config?.utils?.contextInfo,
     mentionedJid: safeMentions,
     forwardingScore: 999,
@@ -202,13 +151,13 @@ async function sendUiViewOnce(
   });
   const safeQuoted = quoted ? sanitizeQuotedMsg(quoted, cleanJid, isGroup) : undefined;
   try {
-    const btn = new Button(sock);
+    const btn = new serialize.Button(sock);
     if (body) btn.setBody(body);
     if (footer) btn.setFooter(footer);
     if (title) btn.setTitle(title);
     if (subtitle) btn.setSubtitle(subtitle);
     if (media) btn.setImage(media);
-    applyButtonsToBuilder(btn, buttons);
+    serialize.applyButtonsToBuilder(btn, buttons);
     btn.setContextInfo(botContext);
     return await btn.send(cleanJid, {
       quoted: safeQuoted,
@@ -226,7 +175,7 @@ async function sendUiViewOnce(
                 url: media
               }
             : media;
-        return await safeSendMessage(
+        return await serialize.safeSendMessage(
           sock,
           cleanJid,
           {
@@ -240,7 +189,7 @@ async function sendUiViewOnce(
           }
         );
       }
-      return await safeSendMessage(
+      return await serialize.safeSendMessage(
         sock,
         cleanJid,
         {
@@ -253,27 +202,29 @@ async function sendUiViewOnce(
         }
       );
     } catch (_) {
-      return await safeSendMessage(
-        sock,
-        cleanJid,
-        {
-          text: fallbackCaption.replace(/@\d+/g, "")
-        },
-        {
-          quoted: safeQuoted
-        }
-      ).catch(() => {});
+      return await serialize
+        .safeSendMessage(
+          sock,
+          cleanJid,
+          {
+            text: fallbackCaption.replace(/@\d+/g, "")
+          },
+          {
+            quoted: safeQuoted
+          }
+        )
+        .catch(() => {});
     }
   }
 }
 async function normalizeLidCtx(ctx, sock = null) {
   const groupPtcp = ctx.participants || [];
-  const botLid = sock?.user?.lid ? decodeJid(sock.user.lid) : null;
-  const botJid = sock?.user?.id ? jidNormalizedUser(decodeJid(sock.user.id)) : null;
+  const botLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
+  const botJid = sock?.user?.id ? wa.jidNormalizedUser(serialize.decodeJid(sock.user.id)) : null;
   const [newSender, newChat, newUserPhone] = await Promise.all([
     (async () => {
       if (ctx.sender?.endsWith("@lid")) {
-        if (botLid && areJidsSameUser(ctx.sender, botLid)) return botJid;
+        if (botLid && wa.areJidsSameUser(ctx.sender, botLid)) return botJid;
         return resolveLidFast(ctx.sender, sock, ctx.senderAlt || ctx.userPhoneJid, groupPtcp);
       }
       return ctx.sender;
@@ -299,15 +250,15 @@ async function normalizeLidCtx(ctx, sock = null) {
   }
   if (newUserPhone !== ctx.userPhoneJid) {
     ctx.userPhoneJid = newUserPhone;
-    ctx.senderNumber = extractNum(newUserPhone);
+    ctx.senderNumber = serialize.extractNum(newUserPhone);
   }
   if (ctx.botId && !ctx.botId.endsWith("@lid")) {
-    ctx.botJid = jidNormalizedUser(ctx.botId);
+    ctx.botJid = wa.jidNormalizedUser(ctx.botId);
   }
   if (ctx.quoted) {
     const rawBotId = sock?.user?.id || sock?.user?.jid || ctx.botId || "";
-    const activeBotJid = rawBotId ? jidNormalizedUser(decodeJid(rawBotId)) : botJid;
-    const activeBotLid = sock?.user?.lid ? decodeJid(sock.user.lid) : ctx.botLid || null;
+    const activeBotJid = rawBotId ? wa.jidNormalizedUser(serialize.decodeJid(rawBotId)) : botJid;
+    const activeBotLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : ctx.botLid || null;
     ctx.quoted.chat = ctx.chat;
     ctx.quoted.from = ctx.chat;
     const validQuotedId = String(
@@ -325,10 +276,12 @@ async function normalizeLidCtx(ctx, sock = null) {
           validQuotedId.startsWith("3EB0") ||
           validQuotedId.startsWith("BAE5") ||
           quotedIsFromMe ||
-          (activeBotLid && quotedParticipant && areJidsSameUser(quotedParticipant, activeBotLid)) ||
-          (activeBotJid && quotedParticipant && areJidsSameUser(quotedParticipant, activeBotJid))
+          (activeBotLid &&
+            quotedParticipant &&
+            wa.areJidsSameUser(quotedParticipant, activeBotLid)) ||
+          (activeBotJid && quotedParticipant && wa.areJidsSameUser(quotedParticipant, activeBotJid))
         );
-        if (isBotMsg || !quotedParticipant || areJidsSameUser(quotedParticipant, ctx.sender)) {
+        if (isBotMsg || !quotedParticipant || wa.areJidsSameUser(quotedParticipant, ctx.sender)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
         } else {
@@ -338,16 +291,16 @@ async function normalizeLidCtx(ctx, sock = null) {
       }
     } else {
       if (quotedParticipant) {
-        if (activeBotLid && areJidsSameUser(quotedParticipant, activeBotLid)) {
+        if (activeBotLid && wa.areJidsSameUser(quotedParticipant, activeBotLid)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
-        } else if (activeBotJid && areJidsSameUser(quotedParticipant, activeBotJid)) {
+        } else if (activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
         } else if (quotedParticipant.endsWith("@lid")) {
           quotedParticipant = await resolveLidFast(quotedParticipant, sock, null, groupPtcp);
           quotedIsFromMe = Boolean(
-            activeBotJid && areJidsSameUser(quotedParticipant, activeBotJid)
+            activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid)
           );
         }
       } else {
@@ -355,11 +308,12 @@ async function normalizeLidCtx(ctx, sock = null) {
       }
     }
     ctx.quoted.sender = quotedParticipant;
-    ctx.quoted.senderNumber = extractNum(quotedParticipant);
+    ctx.quoted.senderNumber = serialize.extractNum(quotedParticipant);
     ctx.quoted.isFromMe = quotedIsFromMe;
     ctx.quoted.fromMe = quotedIsFromMe;
     ctx.quoted.isBot =
-      quotedIsFromMe || Boolean(activeBotJid && areJidsSameUser(quotedParticipant, activeBotJid));
+      quotedIsFromMe ||
+      Boolean(activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid));
     if (ctx.quoted.key) {
       ctx.quoted.key.remoteJid = ctx.chat;
       ctx.quoted.key.id = validQuotedId || ctx.quoted.key.id;
@@ -436,7 +390,7 @@ const LID_TIMEOUT = 2e3;
 
 function _lidToPhone(jid) {
   if (!jid) return null;
-  const clean = decodeJid(jid);
+  const clean = serialize.decodeJid(jid);
   if (!clean.endsWith("@lid")) return clean;
   const lidNum = clean.split("@")[0].split(":")[0];
   const cached = app.caches.lidToPhone?.get(lidNum);
@@ -444,13 +398,13 @@ function _lidToPhone(jid) {
 }
 async function resolveLidFast(jid, sock, alt = null, participants = []) {
   if (!jid) return jid;
-  const clean = decodeJid(jid);
+  const clean = serialize.decodeJid(jid);
   if (!clean.endsWith("@lid")) return clean;
   const cached = _lidToPhone(clean);
   if (cached) return cached;
   if (alt && !alt.endsWith("@lid")) {
-    const altClean = decodeJid(alt);
-    const num = extractNum(altClean);
+    const altClean = serialize.decodeJid(alt);
+    const num = serialize.extractNum(altClean);
     if (num) {
       app.caches.lidToPhone.set(clean.split("@")[0].split(":")[0], num);
       return altClean;
@@ -459,22 +413,22 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
   if (Array.isArray(participants) && participants.length) {
     const lidKey = clean.split("@")[0].split(":")[0];
     for (const p of participants) {
-      const pLid = p?.lid ? decodeJid(p.lid) : null;
+      const pLid = p?.lid ? serialize.decodeJid(p.lid) : null;
       const pPhone = p?.phoneNumber || p?.id || p?.jid;
       if (!pLid || !pPhone || pPhone.endsWith("@lid")) continue;
       const pLidKey = pLid.split("@")[0].split(":")[0];
-      const pNum = extractNum(pPhone);
+      const pNum = serialize.extractNum(pPhone);
       if (pLidKey && pNum) app.caches.lidToPhone.set(pLidKey, pNum);
-      if (pLidKey === lidKey && pNum) return decodeJid(pPhone);
+      if (pLidKey === lidKey && pNum) return serialize.decodeJid(pPhone);
     }
   }
   try {
     const resolved = await Promise.race([
-      resolveLidToJid(clean, sock, alt, participants),
+      serialize.resolveLidToJid(clean, sock, alt, participants),
       new Promise((_, rej) => setTimeout(() => rej(new Error("lid_timeout")), LID_TIMEOUT))
     ]);
     if (resolved && !resolved.endsWith("@lid")) {
-      app.caches.lidToPhone.set(clean.split("@")[0].split(":")[0], extractNum(resolved));
+      app.caches.lidToPhone.set(clean.split("@")[0].split(":")[0], serialize.extractNum(resolved));
       return resolved;
     }
   } catch (_) {}
@@ -482,7 +436,7 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
 }
 const USAGE_RE = /(usage|cara pakai|penggunaan|contoh|example|format)/i;
 /** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi tombol: coba contoh + menu. */
-export function withUsageButtons(ctx, command) {
+function withUsageButtons(ctx, command) {
   const raw = String(command?.example || "")
     .split("\n")[0]
     .trim();
@@ -520,7 +474,7 @@ async function refreshAdminData(sock, ctx, chatId) {
     await ctx.getAdminStatus();
   } catch {}
 }
-export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
+async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   if (!ctx || !msg) return;
   app.runtime.loader = cmd;
   app.runtime.loader = cmd;
@@ -536,7 +490,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       message: msg.message || ctx.rawMessage,
       sender: ctx.sender || msg.key?.participant || msg.key?.remoteJid,
       chat: ctx.id || ctx.chat || msg.key?.remoteJid,
-      text: ctx.text || extractMessageText(msg.message || msg) || "",
+      text: ctx.text || serialize.extractMessageText(msg.message || msg) || "",
       isEdited: Boolean(ctx.isEdited),
       isFromMe: Boolean(msg.key?.fromMe || ctx.isFromMe),
       quoted: ctx.quoted || null,
@@ -549,9 +503,9 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   }
   const rawSender = ctx.sender || msg.key?.participant || msg.key?.remoteJid;
   const rawSenderAlt = msg.key?.participantAlt || msg.key?.remoteJidAlt || ctx.senderAlt;
-  let sender = await resolveLidFast(decodeJid(rawSender), sock, rawSenderAlt);
-  const senderAlt = rawSenderAlt ? decodeJid(rawSenderAlt) : null;
-  const rawChatId = decodeJid(ctx.id || ctx.chat || msg.key?.remoteJid);
+  let sender = await resolveLidFast(serialize.decodeJid(rawSender), sock, rawSenderAlt);
+  const senderAlt = rawSenderAlt ? serialize.decodeJid(rawSenderAlt) : null;
+  const rawChatId = serialize.decodeJid(ctx.id || ctx.chat || msg.key?.remoteJid);
   const isGroup = rawChatId?.endsWith("@g.us") || Boolean(ctx.group || ctx.isGroup);
   if (!sender || sender === "status@broadcast" || sender.endsWith("@newsletter")) return;
   const userPhoneJid = !sender.endsWith("@lid")
@@ -559,7 +513,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     : senderAlt && !senderAlt.endsWith("@lid")
       ? senderAlt
       : sender;
-  const senderNumber = extractNum(userPhoneJid);
+  const senderNumber = serialize.extractNum(userPhoneJid);
   if (isGroup && msg.key) {
     if (msg.key.participant && msg.key.participant.endsWith("@lid")) {
       msg.key.participant = userPhoneJid;
@@ -574,15 +528,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       : sender;
   const msgId = String(keyId || msg.key?.id || ctx.key?.id || "");
   const isFromMe = Boolean(msg.key?.fromMe || ctx.isFromMe);
-  const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
-  const botLid = sock.user?.lid ? decodeJid(sock.user.lid) : null;
-  const botJid = jidNormalizedUser(botId || "");
+  const botId = serialize.decodeJid(sock.user?.id || sock.user?.jid || "");
+  const botLid = sock.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
+  const botJid = wa.jidNormalizedUser(botId || "");
   const isBotMyself = Boolean(
     isFromMe ||
-    areJidsSameUser(sender, botJid) ||
-    (botLid && areJidsSameUser(sender, botLid)) ||
-    (senderAlt && areJidsSameUser(senderAlt, botJid)) ||
-    (senderAlt && botLid && areJidsSameUser(senderAlt, botLid))
+    wa.areJidsSameUser(sender, botJid) ||
+    (botLid && wa.areJidsSameUser(sender, botLid)) ||
+    (senderAlt && wa.areJidsSameUser(senderAlt, botJid)) ||
+    (senderAlt && botLid && wa.areJidsSameUser(senderAlt, botLid))
   );
   const rawOwners = [
     ...(Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner]),
@@ -599,12 +553,12 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   }
   function checkIsOwner(candidates = []) {
     return candidates.filter(Boolean).some(cand => {
-      const cleanCand = decodeJid(cand);
-      const candNum = extractNum(cleanCand);
+      const cleanCand = serialize.decodeJid(cand);
+      const candNum = serialize.extractNum(cleanCand);
       return (
         ownerJids.has(cleanCand) ||
         ownerNumbers.has(candNum) ||
-        ownerJids.has(jidNormalizedUser(cleanCand))
+        ownerJids.has(wa.jidNormalizedUser(cleanCand))
       );
     });
   }
@@ -636,12 +590,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       /^(3EB0.{16}|3EB0.{18})$/.test(msgId))
   );
   app.runtime.jidPool = app.runtime.jidPool || new Set();
-  const cleanTargetJid = decodeJid(userPhoneJid);
+  const cleanTargetJid = serialize.decodeJid(userPhoneJid);
   const targetUserDb = app.db?.user?.[cleanTargetJid];
   if (isOwner || isBotMyself || isRealUserDevice) {
-    if (app.runtime.jidPool.has(cleanTargetJid) || app.runtime.jidPool.has(decodeJid(sender))) {
+    if (
+      app.runtime.jidPool.has(cleanTargetJid) ||
+      app.runtime.jidPool.has(serialize.decodeJid(sender))
+    ) {
       app.runtime.jidPool.delete(cleanTargetJid);
-      app.runtime.jidPool.delete(decodeJid(sender));
+      app.runtime.jidPool.delete(serialize.decodeJid(sender));
     }
     if (targetUserDb && targetUserDb.isBot === true && !isBotMyself) {
       targetUserDb.isBot = false;
@@ -655,13 +612,13 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     !isRealUserDevice &&
     (isForeignBot ||
       ctx.isBot ||
-      app.runtime.jidPool.has(decodeJid(sender)) ||
+      app.runtime.jidPool.has(serialize.decodeJid(sender)) ||
       app.runtime.jidPool.has(cleanTargetJid))
   );
   const isBot = isBotMyself || isExternalBot;
   function autoEnsureUserDb(jid, name) {
     if (!jid) return null;
-    const clean = decodeJid(jid);
+    const clean = serialize.decodeJid(jid);
     db.ensureUser?.(clean, name);
     if (!app.db) app.db = {};
     if (!app.db.user) app.db.user = {};
@@ -674,7 +631,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     if (typeof u.limit !== "number")
       u.limit = app.config?.limit?.free || app.config?.defaultLimit || 20;
     if (typeof u.registered !== "boolean") u.registered = false;
-    if (!u.name) u.name = name || extractNum(clean);
+    if (!u.name) u.name = name || serialize.extractNum(clean);
     if (isBotMyself) {
       u.isBot = false;
       u.isOfficialBot = true;
@@ -779,16 +736,18 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       const pollCreation = ctx.quoted?.message || ctx.quoted?.rawMessage;
       if (pollCreation) {
         const userJid = sock?.user?.lid
-          ? jidNormalizedUser(sock.user.lid)
-          : jidNormalizedUser(sock?.user?.id || "");
-        const aggregate = getAggregateVotesInPollMessage(
+          ? wa.jidNormalizedUser(sock.user.lid)
+          : wa.jidNormalizedUser(sock?.user?.id || "");
+        const aggregate = wa.getAggregateVotesInPollMessage(
           {
             message: pollCreation,
             pollUpdates: pUpdates
           },
           userJid
         );
-        const chosen = aggregate.find(opt => opt.voters?.some(v => areJidsSameUser(v, ctx.sender)));
+        const chosen = aggregate.find(opt =>
+          opt.voters?.some(v => wa.areJidsSameUser(v, ctx.sender))
+        );
         if (chosen?.name) textBody = chosen.name;
       }
     }
@@ -798,7 +757,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       ctx.selectedId ||
       ctx.selectedRowId ||
       (typeof ctx.text === "string" && ctx.text.trim()) ||
-      getBody(ctx.rawMessage || msg?.message || msg) ||
+      serialize.getBody(ctx.rawMessage || msg?.message || msg) ||
       ""
     ).trim();
   }
@@ -864,15 +823,20 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   }
   if (ctx.mentionedJid?.length > 0) {
     for (const jid of ctx.mentionedJid) {
-      let phoneJid = await resolveLidFast(decodeJid(jid), sock, null, ctx.participants || []);
+      let phoneJid = await resolveLidFast(
+        serialize.decodeJid(jid),
+        sock,
+        null,
+        ctx.participants || []
+      );
       const targetUser = app.db?.user?.[phoneJid];
       const targetAfkTime = Number(targetUser?.afk?.afkTime || targetUser?.afk?.time || 0);
       if (targetUser?.afk && targetAfkTime > 0 && Date.now() - targetAfkTime > 5e3) {
         const afkDuration = formatDuration(Date.now() - targetAfkTime);
         await ctx.reply(
           `–  *A F K  -  M O D E*\n\n` +
-            `Ssstt! Jangan tag @${extractNum(phoneJid)}, pengguna ini sedang AFK!\n\n` +
-            `┌  ◦  *User* : @${extractNum(phoneJid)}\n` +
+            `Ssstt! Jangan tag @${serialize.extractNum(phoneJid)}, pengguna ini sedang AFK!\n\n` +
+            `┌  ◦  *User* : @${serialize.extractNum(phoneJid)}\n` +
             `│  ◦  *Reason* : ${targetUser.afk.reason || "Tanpa alasan"}\n` +
             `└  ◦  *Since* : ${afkDuration} yang lalu`,
           {
@@ -919,11 +883,11 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   if (isGroup && groupData?.mute === true && !isOwner && !ctx.isAdmin) return;
   if (app.config?.self === true && !isOwner) return;
   if (app.config?.maintenance === true && !isOwner) {
-    return ctx.reply(botMsg("maintenance"));
+    return ctx.reply(brand.botMsg("maintenance"));
   }
   if (userData?.banned === true && !isOwner) {
     return ctx.reply(
-      botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
+      brand.botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
     );
   }
   let command = null;
@@ -995,27 +959,29 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const beforeHandlers = cmd?.getBeforeHandlers?.() || [];
   if (beforeHandlers.length) {
     const results = await Promise.all(
-      beforeHandlers.map(({ fn }) =>
-        typeof fn === "function"
+      beforeHandlers.map(({ fn }) => {
+        const hookCtx = {
+          sock,
+          ctx,
+          msg,
+          app,
+          cmd,
+          db: { data: app.db?.cmd || {} },
+          isOwner,
+          isROwner,
+          isPremium
+        };
+        // gaya baru before({ sock, ctx, msg, ... }); gaya lama before(msg, { ... }) tetap jalan
+        return typeof fn === "function"
           ? Promise.race([
-              fn(msg, {
-                sock: sock,
-                ctx: ctx,
-                cmd: cmd,
-                db: {
-                  data: app.db?.cmd || {}
-                },
-                isOwner: isOwner,
-                isROwner: isROwner,
-                isPremium: isPremium
-              }),
+              fn.length >= 2 ? fn(msg, hookCtx) : fn(hookCtx),
               new Promise(r => setTimeout(() => r(false), 2e3))
             ]).catch(e => {
               console.error(chalk.red("[BEFORE HANDLER ERROR]"), e.message);
               return false;
             })
-          : Promise.resolve(false)
-      )
+          : Promise.resolve(false);
+      })
     );
     if (results.some(Boolean)) return;
   }
@@ -1040,16 +1006,18 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       try {
         return await ctx.reply(cooldownText);
       } catch (_) {
-        return await safeSendMessage(
-          sock,
-          chatId,
-          {
-            text: cooldownText
-          },
-          {
-            quoted: msg
-          }
-        ).catch(() => null);
+        return await serialize
+          .safeSendMessage(
+            sock,
+            chatId,
+            {
+              text: cooldownText
+            },
+            {
+              quoted: msg
+            }
+          )
+          .catch(() => null);
       }
     }
   }
@@ -1077,23 +1045,23 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const bodyLen = String(ctx.text || ctx.body || ctx.query || "").length;
   const fromBot = Boolean(ctx.fromMe);
   console.log(
-    CARD_MARK +
-      card({
+    cards.CARD_MARK +
+      cards.card({
         time: time.replace(/\./g, ":"),
         tag: isGroup ? "GROUP" : "PRIVATE",
         color: isGroup ? "blue" : "magenta",
         rows: [
           {
-            ansi: `${ctx.isEdited ? paint("✎ EDIT ", "yellow", "1;") : ""}${paint("➔", "gray")} ${commandText}  ${paint("oleh", "gray")} ${userText}`
+            ansi: `${ctx.isEdited ? cards.paint("✎ EDIT ", "yellow", "1;") : ""}${cards.paint("➔", "gray")} ${commandText}  ${cards.paint("oleh", "gray")} ${userText}`
           },
           {
-            ansi: `${paint("di", "gray")} ${chatText}  ${paint("·", "gray")} ${paint(dayName, "gray")}`
+            ansi: `${cards.paint("di", "gray")} ${chatText}  ${cards.paint("·", "gray")} ${cards.paint(dayName, "gray")}`
           },
           {
-            ansi: `${badge(typeLabel, "cyan")} ${badge(`${bodyLen} karakter`, "gray")} ${badge(fromBot ? "BOT" : "USER", fromBot ? "yellow" : "green")}`
+            ansi: `${cards.badge(typeLabel, "cyan")} ${cards.badge(`${bodyLen} karakter`, "gray")} ${cards.badge(fromBot ? "BOT" : "USER", fromBot ? "yellow" : "green")}`
           },
           {
-            ansi: `${paint("Total Pesan", "gray")} ${badge(`Global #${app.db.totalMessages}`, "magenta")} ${badge(`User #${userData.totalMessages}`, "blue")}`
+            ansi: `${cards.paint("Total Pesan", "gray")} ${cards.badge(`Global #${app.db.totalMessages}`, "magenta")} ${cards.badge(`User #${userData.totalMessages}`, "blue")}`
           }
         ]
       })
@@ -1114,7 +1082,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     "LIMIT EXCEEDED": [`📊 Cek Limit|${P}limit`, `👤 Hubungi Owner|${P}owner`]
   };
   async function replyInApp(text, title = "A C C E S S  D E N I E D") {
-    const footerText = brandFooter();
+    const footerText = brand.brandFooter();
     try {
       // judul sudah ada di badan pesan (ikut tema) → jangan dipasang lagi sebagai header tombol
       return await ctx.reply(text, {
@@ -1125,40 +1093,42 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     } catch (_) {
       const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
       try {
-        return await safeSendMessage(
-          sock,
-          ctx.chat || ctx.id,
-          {
-            text: fallback,
-            mentions: sanitizeMentions([ctx.sender])
-          },
-          {
-            quoted: msg
-          }
-        ).catch(() => null);
+        return await serialize
+          .safeSendMessage(
+            sock,
+            ctx.chat || ctx.id,
+            {
+              text: fallback,
+              mentions: sanitizeMentions([ctx.sender])
+            },
+            {
+              quoted: msg
+            }
+          )
+          .catch(() => null);
       } catch (_) {
         return null;
       }
     }
   }
   if (command.owner && !isOwner) {
-    return await replyInApp(botMsg("owner"), "OWNER ONLY");
+    return await replyInApp(brand.botMsg("owner"), "OWNER ONLY");
   }
   if (command.premium && !isPremium) {
-    return await replyInApp(botMsg("premium", { prefix: P }), "PREMIUM ONLY");
+    return await replyInApp(brand.botMsg("premium", { prefix: P }), "PREMIUM ONLY");
   }
   if (command.register && !isOwner) {
     const isRegistered =
       userData?.registered === true || (userData?.name && userData.name !== senderNumber);
     if (!isRegistered) {
-      return await replyInApp(botMsg("unreg", { prefix: P }), "REGISTRATION");
+      return await replyInApp(brand.botMsg("unreg", { prefix: P }), "REGISTRATION");
     }
   }
   if (command.group && !isGroup) {
-    return await replyInApp(botMsg("group"), "GROUP ONLY");
+    return await replyInApp(brand.botMsg("group"), "GROUP ONLY");
   }
   if (command.private && isGroup) {
-    return await replyInApp(botMsg("private"), "PRIVATE ONLY");
+    return await replyInApp(brand.botMsg("private"), "PRIVATE ONLY");
   }
   // Data admin bisa basi (bot baru dijadikan admin) → sebelum menolak, ambil metadata grup segar satu kali (dibatasi 5 dtk/grup).
   if (
@@ -1168,18 +1138,18 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     await refreshAdminData(sock, ctx, chatId);
   }
   if (command.admin && !ctx.isAdmin && !isOwner) {
-    return await replyInApp(botMsg("admin"), "ADMIN ONLY");
+    return await replyInApp(brand.botMsg("admin"), "ADMIN ONLY");
   }
   if (command.botAdmin && !ctx.isBotAdmin) {
-    return await replyInApp(botMsg("botAdmin"), "BOT NOT ADMIN");
+    return await replyInApp(brand.botMsg("botAdmin"), "BOT NOT ADMIN");
   }
   if (command.nsfw && isGroup && groupData?.nsfw !== true && !isOwner) {
-    return await replyInApp(botMsg("nsfw"), "NSFW RESTRICTION");
+    return await replyInApp(brand.botMsg("nsfw"), "NSFW RESTRICTION");
   }
   if (command.limit && !isOwner && !isPremium) {
     const userLimit = userData?.limit ?? 0;
     if (userLimit <= 0) {
-      return await replyInApp(botMsg("limit"), "LIMIT EXCEEDED");
+      return await replyInApp(brand.botMsg("limit"), "LIMIT EXCEEDED");
     }
     userData.limit = userLimit - 1;
     db.write(app.db).catch(() => {});
@@ -1195,7 +1165,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     (typeof command === "function" ? command : null);
   if (!execFn || typeof execFn !== "function") {
     console.error(chalk.redBright(`[EXEC ERROR] Command "${ctx.cmd}" tidak punya handler valid.`));
-    return ctx.reply(botMsg("invalid", { cmd: ctx.cmd })).catch(() => null);
+    return ctx.reply(brand.botMsg("invalid", { cmd: ctx.cmd })).catch(() => null);
   }
   // Auto-inject ke ctx — plugin tidak perlu lagi `import { app } from "../../core/state.js"`,
   // `import db from "../../data/db.js"`, atau `import { simpleQuoted } from "../../lib/quoted.js"` satu-satu.
@@ -1206,10 +1176,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   ctx.app = app;
   ctx.raw = msg; // pesan asli (kutipan: pakai `quoted: msg`, mode fake/random dari setquote diterapkan otomatis saat kirim)
   // Pesan standar bot (config.msg): ctx.msg("admin"), ctx.msg("banned", { reason })
-  ctx.msg = (key, vars = {}) => botMsg(key, { prefix: ctx.prefix || ".", ...vars });
+  ctx.msg = (key, vars = {}) => brand.botMsg(key, { prefix: ctx.prefix || ".", ...vars });
   ctx.dbModule = db;
   ctx.saveDb = () => db.write(app.db).catch(() => {});
-  ctx.simpleQuoted = () => buildSimpleQuoted(ctx) || msg;
+  ctx.simpleQuoted = () => quotedMod.simpleQuoted(ctx) || msg;
   let _presenceTimer = null;
   let _presenceJid = null;
   // Log proses penuh per perintah (mulai → selesai/gagal + durasi), bukan cuma error — bisa dimatikan lewat
@@ -1241,22 +1211,22 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       isAdmin: ctx.isAdmin,
       isBotAdmin: ctx.isBotAdmin,
       a2ui() {
-        return new A2UI(sock);
+        return new serialize.A2UI(sock);
       },
       button() {
-        return new Button(sock).setJid(ctx.chat);
+        return new serialize.Button(sock).setJid(ctx.chat);
       },
       buttonV2() {
-        return new ButtonV2(sock);
+        return new serialize.ButtonV2(sock);
       },
       carousel() {
-        return new Carousel(sock);
+        return new serialize.Carousel(sock);
       },
       aiRich() {
-        return new AIRich(sock);
+        return new serialize.AIRich(sock);
       },
       poll() {
-        return new Poll(sock);
+        return new serialize.Poll(sock);
       },
       album() {
         return typeof sock.album === "function" ? sock.album() : null;
@@ -1327,7 +1297,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     const fence = "```";
     try {
       return await ctx
-        .reply(`${botMsg("error")}\n\n${fence}${safeMsg}${fence}`, {
+        .reply(`${brand.botMsg("error")}\n\n${fence}${safeMsg}${fence}`, {
           interactiveButtons: [
             `🔄 Coba Lagi|${ctx.prefix || "."}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(
               0,
@@ -1336,11 +1306,13 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             `👤 Lapor Owner|${ctx.prefix || "."}owner`
           ]
         })
-        .catch(() => ctx.reply(`${botMsg("error")}\n\n${fence}${safeMsg}${fence}`));
+        .catch(() => ctx.reply(`${brand.botMsg("error")}\n\n${fence}${safeMsg}${fence}`));
     } catch (_) {
-      return await safeSendMessage(sock, chatId, {
-        text: `Error: ${safeMsg}`
-      }).catch(() => null);
+      return await serialize
+        .safeSendMessage(sock, chatId, {
+          text: `Error: ${safeMsg}`
+        })
+        .catch(() => null);
     }
   } finally {
     if (_presenceTimer) {
@@ -1372,10 +1344,10 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         userData.hp = userData.hpMax;
         userData.mana = userData.manaMax;
         const quotedMsg =
-          typeof metaQuoted === "function"
-            ? metaQuoted(ctx)
-            : typeof contactQuoted === "function"
-              ? contactQuoted(ctx)
+          typeof quotedMod.metaQuoted === "function"
+            ? quotedMod.metaQuoted(ctx)
+            : typeof quotedMod.contactQuoted === "function"
+              ? quotedMod.contactQuoted(ctx)
               : msg?.key
                 ? sanitizeQuotedMsg(msg, chatId, isGroup)
                 : undefined;
@@ -1455,13 +1427,15 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           }
         ];
         const userPic = await getCachedAvatar(sock, userPhoneJid, null);
-        const bannerImageUrl = await cardUrl(generateLevelUpCard({
-          avatar: userPic,
-          username: userName,
-          currentLevel: oldLevel,
-          nextLevel: newLevel,
-          userData: userData
-        }));
+        const bannerImageUrl = await cardUrl(
+          generateLevelUpCard({
+            avatar: userPic,
+            username: userName,
+            currentLevel: oldLevel,
+            nextLevel: newLevel,
+            userData: userData
+          })
+        );
         // Tombol biasa (bukan a2ui): bodi ikut tema aktif, footer ikut merek, tombol dirapikan oleh tidyButtons
         await sendUiViewOnce(
           sock,
@@ -1469,7 +1443,7 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           {
             title: `– ${botName} • Level Up (Lv. ${newLevel})`,
             body: bodyText,
-            footer: brandFooter("RPG System"),
+            footer: brand.brandFooter("RPG System"),
             media: bannerImageUrl,
             buttons,
             mentions: [userPhoneJid]
@@ -1486,4 +1460,6 @@ export async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     }
   }
 }
-export const __test = { refreshAdminData, withUsageButtons };
+const __test = { refreshAdminData, withUsageButtons };
+
+export { withUsageButtons, UpsertMsgHandle, __test };

@@ -1,5 +1,5 @@
-import * as Wa from "../../src/client/wa/index.js";
-import { decodeJid } from "../../src/client/serialize.js";
+import * as Wa from "@/client/wa/index.js";
+import { decodeJid } from "@/client/serialize.js";
 const { proto, generateWAMessageFromContent } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
@@ -8,7 +8,7 @@ export default {
   description: "Ubah pesan atau media apapun menjadi pesan sekali lihat (View Once).",
   category: "Tools",
   example: "Reply pesan dengan .tovo atau ketik .tovo <teks>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let targetJid = ctx.chat || ctx.id;
       if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
@@ -29,9 +29,7 @@ export default {
         };
       }
       if (!innerMessage) {
-        return ctx.reply(
-          "❌ Reply pesan yang ingin dijadikan View Once, atau ketik: `.tovo <teks>`!"
-        );
+        return ctx.fail("Reply pesan yang ingin dijadikan View Once, atau ketik: `.tovo <teks>`!");
       }
       await ctx.react("⏳");
       const viewOnceContent = proto.Message.fromObject({
@@ -50,7 +48,7 @@ export default {
     } catch (error) {
       console.error("[toViewOnce Error]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengubah ke View Once: ${error?.message || error}`);
+      ctx.fail(`Gagal mengubah ke View Once: ${error?.message || error}`);
     }
   }
 };

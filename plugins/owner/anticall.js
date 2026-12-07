@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 // .anticall on|off|block|unblock|status — atur penolakan panggilan otomatis (config runtime; tidak menyentuh sesi)
 export default {
@@ -9,7 +8,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".anticall on | off | block | unblock | status",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx, app }) {
     const a = String(ctx.args?.[0] || "status").toLowerCase();
     const c = app.config;
     if (["on", "aktif", "1"].includes(a)) c.anticall = true;

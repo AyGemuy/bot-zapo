@@ -1,12 +1,14 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import fs from "fs";
-import path from "path";
 import os from "os";
-import { spawn } from "child_process";
+import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../src/db/index.js";
-import { writeExifVid } from "../../src/media/exif.js";
+
+import axios from "axios";
+
+import db from "@/db/index.js";
+import { writeExifVid } from "@/media/exif.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/dadu");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
@@ -34,45 +36,10 @@ function saveDB() {
   }
 }
 
-function run(cmd, args, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, {
-      stdio: ["ignore", "pipe", "pipe"],
-      ...opts
-    });
-    let stdout = "";
-    let stderr = "";
-    p.stdout.on("data", d => (stdout += d));
-    p.stderr.on("data", d => (stderr += d));
-    p.on("error", err => reject(new Error(`Gagal menjalankan ${cmd}: ${err.message}`)));
-    p.on("close", code => {
-      if (code === 0)
-        resolve({
-          stdout: stdout,
-          stderr: stderr
-        });
-      else reject(new Error(`${cmd} exit ${code}\n${stderr.slice(-800)}`));
-    });
-  });
-}
 async function probeSize(file) {
-  const { stdout } = await run("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-show_entries",
-    "stream=width,height",
-    "-of",
-    "json",
-    file
-  ]);
-  const s = JSON.parse(stdout).streams?.[0];
-  if (!s) throw new Error("Stream video tidak ditemukan");
-  return {
-    width: s.width,
-    height: s.height
-  };
+  const size = await ffmpeg.probeSize(file);
+  if (!size.width || !size.height) throw new Error("Stream video tidak ditemukan");
+  return size;
 }
 async function cropTo512(input, output) {
   const { width, height } = await probeSize(input);
@@ -82,25 +49,13 @@ async function cropTo512(input, output) {
   } else {
     vf = `scale=${OUT_SIZE}:${OUT_SIZE}:force_original_aspect_ratio=increase,crop=${OUT_SIZE}:${OUT_SIZE}`;
   }
-  await run("ffmpeg", [
-    "-y",
-    "-i",
-    input,
-    "-vf",
-    vf,
-    "-c:v",
-    "libx264",
-    "-preset",
-    "fast",
-    "-crf",
-    "18",
-    "-pix_fmt",
-    "yuv420p",
-    "-an",
-    "-movflags",
-    "+faststart",
-    output
-  ]);
+  await ffmpeg.runEncode(
+    enc => ["-i", input, "-vf", vf, ...enc, "-an", "-movflags", "+faststart", output],
+    {
+      crf: 18,
+      quality: "fast"
+    }
+  );
 }
 
 function unlinkSafe(p) {
@@ -209,7 +164,7 @@ async function sendCTA(
   if (typeof ctx.send.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   } else {
-    return await sock.sendMessage(targetId, {
+    return await ctx.send.to(targetId, {
       text: text,
       mentions: mentions,
       ...options
@@ -222,7 +177,7 @@ export default {
   description: "Bermain dadu 3D dengan hasil stiker bergerak / video (Tampilan Neoxr)",
   category: "Game",
   example: ".dice | .dice 1000 | .dice solo 2000 | .dice --settheme <nama>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const chatId = ctx.id;
     const sender = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid;
     const senderName = ctx.pushName || "Player";
@@ -290,7 +245,7 @@ export default {
       const htmlContent = loadInjectTpl(currentTheme, playerDice);
       const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, currentTheme);
       if (asVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: videoBuf,
@@ -301,7 +256,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             sticker: stickerBuf
@@ -436,7 +391,7 @@ export default {
       delete app.db.dice[chatId];
       saveDB();
       if (asVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: videoBuf,
@@ -447,7 +402,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             sticker: stickerBuf

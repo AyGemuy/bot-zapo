@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const COMMODITIES = {
   stone: {
     name: "Batu Alam",
@@ -124,7 +123,7 @@ export default {
   description: "Pasar komoditas fluktuatif untuk menjual mineral dan ikan hasil panen",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -141,7 +140,7 @@ export default {
         const itemKey = (parts[2] || "").toLowerCase();
         const qty = parts[3]?.toLowerCase() === "all" ? "all" : parseInt(parts[3]) || 1;
         if (!COMMODITIES[itemKey]) {
-          return ctx.reply(`❌ Komoditas *${itemKey}* tidak terdaftar di bursa.`);
+          return ctx.fail(`Komoditas *${itemKey}* tidak terdaftar di bursa.`);
         }
         db.ensureUser(sender, ctx.pushName);
         const user = app.db.user[sender];
@@ -150,8 +149,8 @@ export default {
         const owned = user.inventory?.[itemInfo.cat]?.[itemKey] || 0;
         const sellQty = qty === "all" ? owned : qty;
         if (sellQty <= 0 || owned < sellQty) {
-          return ctx.reply(
-            `❌ Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`
+          return ctx.fail(
+            `Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`
           );
         }
         const totalPrice = prices[itemKey].price * sellQty;
@@ -166,7 +165,7 @@ export default {
       console.error("[MARKET BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -213,7 +212,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(text, "Wudysoft • Commodity Exchange", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -224,7 +223,7 @@ export default {
         }
       );
     } catch (err) {
-      ctx.reply(`❌ Error: ${err.message}`);
+      ctx.fail(`Error: ${err.message}`);
     }
   }
 };

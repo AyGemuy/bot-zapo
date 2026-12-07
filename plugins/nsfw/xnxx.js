@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/xnxx`;
 
@@ -41,7 +40,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "xnxx jepang atau xnxx --url https://www.xnxx.com/video-...",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -62,7 +61,7 @@ export default {
         if (qualityPref === "high" && files.high) videoUrl = files.high;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ File video MP4 tidak ditemukan atau telah dihapus.");
+          return ctx.fail("File video MP4 tidak ditemukan atau telah dihapus.");
         }
         const title = detail.title || "XNXX Video";
         const duration = detail.duration || "N/A";
@@ -81,7 +80,7 @@ export default {
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: Buffer.from(videoBuffer),
@@ -152,7 +151,7 @@ export default {
         );
         if (!res || !res.files) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat data video XNXX. Pastikan URL video valid.");
+          return ctx.fail("Gagal memuat data video XNXX. Pastikan URL video valid.");
         }
         return await sendVideoResult(res);
       }
@@ -184,7 +183,7 @@ export default {
       const videoList = Array.isArray(searchResults) ? searchResults : searchResults?.result || [];
       if (!videoList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan video XNXX untuk: *"${searchQuery}"*`);
+        return ctx.fail(`Tidak ditemukan video XNXX untuk: *"${searchQuery}"*`);
       }
       const firstThumbnail = videoList[0]?.thumbnail;
       const videoRows = videoList.slice(0, 15).map(v => {
@@ -242,7 +241,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`❌ XNXX Error: ${errMsg}`);
+      ctx.fail(`XNXX Error: ${errMsg}`);
     }
   }
 };

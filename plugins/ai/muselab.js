@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/muselab`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -32,40 +32,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["video", "i2v", "tovideo"].includes(key)) key = "is_video";
-    if (["tpl", "template"].includes(key)) key = "unique_id";
-    if (["ratio", "ar"].includes(key)) key = "aspect_ratio";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["dur", "time"].includes(key)) key = "duration";
-    if (["res"].includes(key)) key = "resolution";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestMuseLab(params = {}, chatId = null) {
   let session = chatId && app.db.muselabAi?.[chatId] ? app.db.muselabAi[chatId] : null;
   let currentState = params.state || session?.state || undefined;
@@ -167,7 +133,7 @@ export default {
   limit: true,
   example:
     "muselab anime cyberpunk --video (Kirim/balas gambar)\nBalas/reply media hasil bot untuk mentransformasi ulang.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -212,7 +178,16 @@ export default {
       }
       const inputImage = uploadedMediaUrl || sessionData.last_media;
       if (!inputImage) return;
-      const { flags, cleanPrompt } = parseFlags(userText);
+      const { flags, cleanPrompt } = parseFlags(userText, {
+        alias: {
+          is_video: ["video", "i2v", "tovideo"],
+          unique_id: ["tpl", "template"],
+          aspect_ratio: ["ratio", "ar"],
+          media: ["img", "image"],
+          duration: ["dur", "time"],
+          resolution: ["res"]
+        }
+      });
       const isVideoGen = flags.is_video === true || String(flags.is_video) === "true";
       const targetTemplate =
         flags.unique_id || (!cleanPrompt && !isVideoGen ? sessionData.template_id : null);
@@ -265,7 +240,7 @@ export default {
           quoted: msg
         });
       } else if (isVideo) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -278,7 +253,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -306,7 +281,7 @@ export default {
       console.error("[MUSELAB BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -336,7 +311,16 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          is_video: ["video", "i2v", "tovideo"],
+          unique_id: ["tpl", "template"],
+          aspect_ratio: ["ratio", "ar"],
+          media: ["img", "image"],
+          duration: ["dur", "time"],
+          resolution: ["res"]
+        }
+      });
       const existingSession = app.db.muselabAi[chatId];
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
         await ctx.react("⏳");
@@ -422,7 +406,7 @@ export default {
         }
         if (!matchedTemplates.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Template tidak ditemukan dengan kata kunci "${searchQuery}".`);
+          return ctx.fail(`Template tidak ditemukan dengan kata kunci "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedTemplates.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -554,7 +538,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
       const inputImage = uploadedMediaUrl || flags.media || null;
       if (!inputImage) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses atau mengunggah file media gambar.");
+        return ctx.fail("Gagal memproses atau mengunggah file media gambar.");
       }
       const isVideoGen = flags.is_video === true || String(flags.is_video) === "true";
       const chosenTemplate =
@@ -608,7 +592,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
           quoted: msg
         });
       } else if (isVideo) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -621,7 +605,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -652,7 +636,7 @@ Generator visual canggih untuk Restyle Foto, Animasi Video & AI Templates.
         error.response?.data?.message ||
         error.message ||
         "Gagal memproses MuseLab AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

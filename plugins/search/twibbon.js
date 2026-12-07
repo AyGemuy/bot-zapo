@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "twibbon-search",
@@ -8,7 +7,7 @@ export default {
   category: "Search",
   limit: true,
   example: "twibbon <keyword>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
@@ -34,7 +33,7 @@ export default {
       );
       if (!data || !data.results || data.results.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan twibbon untuk kata kunci: *${query}*`);
+        return ctx.fail(`Tidak ditemukan twibbon untuk kata kunci: *${query}*`);
       }
       const total = String(data.total || data.results.length);
       const topResult = data.results[0];
@@ -87,7 +86,7 @@ export default {
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      ctx.reply(`❌ Twibbon Error: ${error.response?.data?.message || error.message}`);
+      ctx.fail(`Twibbon Error: ${error.response?.data?.message || error.message}`);
     }
   }
 };

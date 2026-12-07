@@ -2,7 +2,8 @@
 // dan kompres. Semua lewat runFfmpeg → argumen array (aman dari quoting), timeout, opsi sesuai versi ffmpeg.
 import fs from "fs";
 import path from "path";
-import { runFfmpeg, probeMedia, fpsModeArgs } from "./ffmpeg.js";
+import { fallbackOrThrow } from "./fallback-api.js";
+import * as ffmpeg from "./ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/video");
 async function ensureTmpDir() {
@@ -21,7 +22,7 @@ function tmpName(tag) {
   };
 }
 /** Jalankan satu proses file→file dengan pembersihan otomatis. build(input, output, info) → argumen ffmpeg. */
-async function processVideo(buffer, tag, build) {
+async function processVideo(buffer, tag, build, encOpts = {}) {
   let paths = null;
   try {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0)
@@ -29,15 +30,16 @@ async function processVideo(buffer, tag, build) {
     await ensureTmpDir();
     paths = tmpName(tag);
     await fs.promises.writeFile(paths.input, buffer);
-    const info = await probeMedia(paths.input);
-    const args = await build(paths.input, paths.output, info);
-    await runFfmpeg(args);
+    const info = await ffmpeg.probeMedia(paths.input);
+    // encoder otomatis (GPU bila ada, kalau gagal ulang di CPU); build menerima argumen encoder terpilih
+    await ffmpeg.runEncode(enc => build(paths.input, paths.output, info, enc), encOpts);
     const out = await fs.promises.readFile(paths.output).catch(() => null);
     if (out?.length) return out;
     throw new Error(`FFmpeg tidak menghasilkan file video (${tag})`);
   } catch (error) {
     console.error(`[video:${tag} Error]:`, error?.message || error);
-    throw error;
+    if (!Buffer.isBuffer(buffer) || !buffer.length) throw error;
+    return await fallbackOrThrow(error, buffer, "mp4", `video:${tag}`); // ffmpeg dulu, gagal → API (konversi ke MP4)
   } finally {
     if (paths)
       await Promise.allSettled([
@@ -47,14 +49,18 @@ async function processVideo(buffer, tag, build) {
   }
 }
 
-// Opsi HD (filter di-escape untuk argumen langsung, bukan untuk shell).
-export const HD_VIDEO_OPTIONS = [
+// Filter HD (di-escape untuk argumen langsung, bukan untuk shell).
+const HD_FILTER =
+  "hqdn3d=1.5:1.5:4:4,unsharp=5:5:0.8:5:5:0.0,eq=brightness=0.03:contrast=1.12:saturation=1.2,scale=min(1920\\,trunc(iw*1.2/2)*2):-2:flags=lanczos,format=yuv420p";
+const AUDIO_SYNC = "aresample=async=1:first_pts=0";
+// Opsi HD bawaan (CPU, libx264) — tetap diekspor untuk pemakai lama; jalur utama memakai encoder otomatis.
+const HD_VIDEO_OPTIONS = [
   "-map",
   "0:v:0",
   "-map",
   "0:a?",
   "-vf",
-  "hqdn3d=1.5:1.5:4:4,unsharp=5:5:0.8:5:5:0.0,eq=brightness=0.03:contrast=1.12:saturation=1.2,scale=min(1920\\,trunc(iw*1.2/2)*2):-2:flags=lanczos,format=yuv420p",
+  HD_FILTER,
   "-c:v",
   "libx264",
   "-profile:v",
@@ -66,7 +72,7 @@ export const HD_VIDEO_OPTIONS = [
   "-crf",
   "21",
   "-af",
-  "aresample=async=1:first_pts=0",
+  AUDIO_SYNC,
   "-fps_mode",
   "passthrough",
   "-c:a",
@@ -76,12 +82,43 @@ export const HD_VIDEO_OPTIONS = [
   "-movflags",
   "+faststart"
 ];
-export async function enhanceHDVideo(buffer, customOptions = HD_VIDEO_OPTIONS) {
-  return processVideo(buffer, "hd", (input, output) => ["-i", input, ...customOptions, output]);
+async function enhanceHDVideo(buffer, customOptions) {
+  if (customOptions)
+    return processVideo(buffer, "hd", (input, output) => ["-i", input, ...customOptions, output]);
+  const fps = await ffmpeg.fpsModeArgs("passthrough");
+  return processVideo(
+    buffer,
+    "hd",
+    (input, output, info, enc) => [
+      ...ffmpeg.SMOOTH_INPUT,
+      "-i",
+      input,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a?",
+      "-map_metadata",
+      "0",
+      "-vf",
+      HD_FILTER,
+      ...fps,
+      ...enc,
+      "-af",
+      AUDIO_SYNC,
+      "-c:a",
+      "aac",
+      "-b:a",
+      "160k",
+      "-movflags",
+      "+faststart",
+      output
+    ],
+    { crf: 21, quality: "fast" }
+  );
 }
 
 /** Apakah video sudah "aman" disalin apa adanya ke MP4 (H.264 yuv420p + AAC/tanpa audio)? */
-export function canRemux(info) {
+function canRemux(info) {
   const v = info?.video;
   if (!v || v.codec !== "h264" || (v.pixFmt && v.pixFmt !== "yuv420p")) return false;
   if (v.width % 2 || v.height % 2) return false;
@@ -92,62 +129,74 @@ export function canRemux(info) {
  * H.264+AAC → salin langsung (tanpa re-encode, tanpa penurunan kualitas, sangat cepat) + faststart;
  * selain itu di-encode ulang visually-lossless (CRF 16, yuv420p, sisi genap) dengan audio AAC 192k.
  */
-export async function normalizeVideo(buffer, { crf = 17, preset = "veryfast" } = {}) {
-  return processVideo(buffer, "asli", async (input, output, info) => {
-    const base = ["-i", input, "-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0"];
-    if (canRemux(info)) return [...base, "-c", "copy", "-movflags", "+faststart", output];
-    const even = info?.video && (info.video.width % 2 || info.video.height % 2);
-    return [
-      ...base,
-      ...(even ? ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"] : []),
-      ...(await fpsModeArgs("passthrough")),
-      "-c:v",
-      "libx264",
-      "-preset",
-      preset,
-      "-crf",
-      String(crf),
-      "-pix_fmt",
-      "yuv420p",
+async function normalizeVideo(buffer, { crf = 17, quality = "fast" } = {}) {
+  const fps = await ffmpeg.fpsModeArgs("passthrough");
+  return processVideo(
+    buffer,
+    "asli",
+    (input, output, info, enc) => {
+      const base = [
+        ...ffmpeg.SMOOTH_INPUT,
+        "-i",
+        input,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a?",
+        "-map_metadata",
+        "0"
+      ];
+      if (canRemux(info)) return [...base, "-c", "copy", "-movflags", "+faststart", output];
+      const even = info?.video && (info.video.width % 2 || info.video.height % 2);
+      return [
+        ...base,
+        ...(even ? ["-vf", ffmpeg.evenScale()] : []),
+        ...fps,
+        ...enc,
+        "-af",
+        AUDIO_SYNC,
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-movflags",
+        "+faststart",
+        output
+      ];
+    },
+    { crf, quality }
+  );
+}
+
+async function compressVideo(buffer, targetCrf = 28) {
+  const fps = await ffmpeg.fpsModeArgs("passthrough");
+  return processVideo(
+    buffer,
+    "comp",
+    (input, output, info, enc) => [
+      ...ffmpeg.SMOOTH_INPUT,
+      "-i",
+      input,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a?",
+      "-vf",
+      `${ffmpeg.evenScale({ maxWidth: 720, flags: "bicubic" })},format=yuv420p`,
+      ...fps,
+      ...enc,
       "-af",
-      "aresample=async=1:first_pts=0",
+      AUDIO_SYNC,
       "-c:a",
       "aac",
       "-b:a",
-      "192k",
+      "96k",
       "-movflags",
       "+faststart",
       output
-    ];
-  });
+    ],
+    { crf: targetCrf, quality: "fast" }
+  );
 }
 
-export async function compressVideo(buffer, targetCrf = 28) {
-  return processVideo(buffer, "comp", (input, output) => [
-    "-i",
-    input,
-    "-map",
-    "0:v:0",
-    "-map",
-    "0:a?",
-    "-c:v",
-    "libx264",
-    "-crf",
-    String(targetCrf),
-    "-preset",
-    "veryfast",
-    "-af",
-    "aresample=async=1:first_pts=0",
-    "-fps_mode",
-    "passthrough",
-    "-vf",
-    "scale=min(720\\,trunc(iw/2)*2):-2:flags=bicubic,format=yuv420p",
-    "-c:a",
-    "aac",
-    "-b:a",
-    "96k",
-    "-movflags",
-    "+faststart",
-    output
-  ]);
-}
+export { HD_VIDEO_OPTIONS, enhanceHDVideo, canRemux, normalizeVideo, compressVideo };

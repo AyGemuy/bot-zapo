@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const VALID_MODELS = [
   "flux",
   "tamarin",
@@ -25,7 +24,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: mjai cute cybernetic cat --model anime --size 16:9\n• Image-to-Image: Reply gambar dengan caption: mjai turn into anime character",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -92,13 +91,13 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -121,8 +120,8 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
       });
       if (!data || (data.state !== "success" && !data.result?.length)) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const results = data.result || [];
@@ -141,7 +140,7 @@ Proses olah visual berhasil diselesaikan.
 
 “${data.prompt || prompt}”`;
       for (const imgUrl of results) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -163,7 +162,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Midjourney AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Midjourney AI: ${errMsg}`);
     }
   }
 };

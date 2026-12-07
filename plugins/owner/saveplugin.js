@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -164,7 +163,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "sfp\nsfp tts/tts-rich (Reply kode)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
@@ -332,11 +331,11 @@ ${code ? "Klik salah satu file di bawah untuk langsung menimpa kode target:" : "
         );
       }
       await ctx.react("❌");
-      return ctx.reply(`❌ Balas *(reply)* kode teks atau dokumen \`.js\` terlebih dahulu.`);
+      return ctx.fail(`Balas *(reply)* kode teks atau dokumen \`.js\` terlebih dahulu.`);
     } catch (err) {
       console.error("[SavePlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

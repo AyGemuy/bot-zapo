@@ -1,6 +1,5 @@
 // Teks → stiker. ttp = statis, attp = animasi warna berganti (ffmpeg, tanpa API).
-import { app } from "../../src/core/state.js";
-import { ttp, attp, parseColor } from "../../src/media/textsticker.js";
+import * as textsticker from "@/media/textsticker.js";
 
 function parse(raw = "") {
   let color = null;
@@ -18,7 +17,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "ttp halo dunia --warna merah  |  attp halo dunia",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const p = ctx.prefix || ".";
     const cmd = (ctx.command || "").toLowerCase();
     const animated = cmd === "attp";
@@ -29,9 +28,9 @@ export default {
         `–  *T T P  /  A T T P*\n\n┌  ◦  *Statis* : ${p}ttp <teks> [--warna merah|#ff0000]\n│  ◦  *Animasi* : ${p}attp <teks>\n└  ◦  *Watermark* : ${p}ttp <teks> | <pack> | <author>`
       );
     }
-    if (text.length > 200) return ctx.reply("❌ Teks terlalu panjang (maks 200 karakter).");
-    if (color && !parseColor(color))
-      return ctx.reply("❌ Warna tidak dikenal. Pakai nama (merah, biru, …) atau hex (#ff0000).");
+    if (text.length > 200) return ctx.fail("Teks terlalu panjang (maks 200 karakter).");
+    if (color && !textsticker.parseColor(color))
+      return ctx.fail("Warna tidak dikenal. Pakai nama (merah, biru, …) atau hex (#ff0000).");
     try {
       await ctx.react("⏳");
       const meta = {
@@ -39,14 +38,14 @@ export default {
         author: author || app.config?.author?.name || "Text Sticker"
       };
       const sticker = animated
-        ? await attp(text, { meta })
-        : await ttp(text, { color: color || "#ffffff", meta });
-      await sock.sendMessage(ctx.id, { sticker }, { quoted: msg });
+        ? await textsticker.attp(text, { meta })
+        : await textsticker.ttp(text, { color: color || "#ffffff", meta });
+      await ctx.send.to(ctx.id, { sticker }, { quoted: msg });
       await ctx.react("✅");
     } catch (e) {
       console.error("[ttp]", e?.message || e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal membuat stiker teks: ${e?.message || e}`);
+      ctx.fail(`Gagal membuat stiker teks: ${e?.message || e}`);
     }
   }
 };

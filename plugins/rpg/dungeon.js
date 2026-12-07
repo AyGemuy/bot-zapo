@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -413,7 +412,7 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
   };
   if (typeof ctx.send.cta === "function")
     return await ctx.send.cta(text, "Wudysoft • Dungeon Raid", buttons, options);
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -432,7 +431,7 @@ export default {
     "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx, app }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -478,12 +477,12 @@ export default {
             user.hp = Math.min(user.hpMax || 100, (user.hp || 0) + healVal);
             log = `🧪 Kamu mengonsumsi perbekalan dan memulihkan *+${healVal} HP*!`;
           } else {
-            return ctx.reply("❌ Kamu tidak memiliki potion atau makanan pemulih di tas!");
+            return ctx.fail("Kamu tidak memiliki potion atau makanan pemulih di tas!");
           }
         }
         if (action === "sihir" || action === "magic") {
           if ((user.mana || 0) < 20) {
-            return ctx.reply("❌ Mana tidak cukup untuk merapal mantra! (Butuh minimal 20 MP)");
+            return ctx.fail("Mana tidak cukup untuk merapal mantra! (Butuh minimal 20 MP)");
           }
           user.mana -= 20;
           const magicDmg = Math.max(
@@ -540,7 +539,7 @@ export default {
               })
             }
           ];
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               text: winText
@@ -575,7 +574,7 @@ export default {
       console.error("[Dungeon Before Error]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -596,8 +595,8 @@ export default {
         }
       }
       if ((user.hp || 100) < 30) {
-        return ctx.reply(
-          `❌ Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`
+        return ctx.fail(
+          `Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`
         );
       }
       const COOLDOWN = 2 * 60 * 1e3;
@@ -633,7 +632,7 @@ export default {
       );
     } catch (err) {
       console.error("[Dungeon Execute Error]:", err);
-      ctx.reply(`❌ Terjadi kendala di dungeon: ${err.message}`);
+      ctx.fail(`Terjadi kendala di dungeon: ${err.message}`);
     }
   }
 };

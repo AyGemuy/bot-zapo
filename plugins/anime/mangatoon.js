@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/mangatoon`;
 const CONFIG = {
@@ -51,7 +50,7 @@ export default {
   limit: true,
   example:
     "• Cari: .mangatoon Demon Slayer\n• Pilih Bab: .mangatoon --id 6307265\n• Baca Bab: .mangatoon --id 6307265 -e 1\n• Kirim Dokumen: .mangatoon --id 6307265 -e 1 --doc",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • MangaToon Reader`;
@@ -83,9 +82,7 @@ export default {
         const chapters = data?.result || [];
         if (!data?.status || !chapters.length) {
           await ctx.react?.("❌");
-          return ctx.reply(
-            `❌ Novel dengan ID *#${novelId}* tidak ditemukan atau belum memiliki bab.`
-          );
+          return ctx.fail(`Novel dengan ID *#${novelId}* tidak ditemukan atau belum memiliki bab.`);
         }
         const topEp = chapters[0]?.data || {};
         const novelTitle = topEp.content_title || "MangaToon Novel";
@@ -98,8 +95,8 @@ export default {
             chapters[0];
           if (!chapterItem?.data) {
             await ctx.react?.("❌");
-            return ctx.reply(
-              `❌ Bab ${targetWeight} tidak ditemukan. Total bab yang tersedia: ${chapters.length}.`
+            return ctx.fail(
+              `Bab ${targetWeight} tidak ditemukan. Total bab yang tersedia: ${chapters.length}.`
             );
           }
           const epData = chapterItem.data;
@@ -136,7 +133,7 @@ export default {
             const docBuffer = Buffer.from(storyText, "utf-8");
             const docFileName = `${novelTitle} - ${epTitle}.txt`.replace(/[\\/:*?"<>|]/g, "");
             await ctx.react?.("📖");
-            return await sock.sendMessage(
+            return await ctx.send.to(
               targetChat,
               {
                 document: docBuffer,
@@ -235,7 +232,7 @@ Pilih bab pada menu di bawah untuk langsung mulai membaca:`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -281,7 +278,7 @@ Layanan pencarian dan pembaca novel online resmi dari MangaToon.
       const results = data?.result || [];
       if (!data?.status || !results.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan novel MangaToon untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan novel MangaToon untuk kata kunci: *"${query}"*`);
       }
       const topNovel = results[0];
       const searchRows = results.slice(0, 15).map((item, idx) => ({
@@ -345,7 +342,7 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -362,7 +359,7 @@ Pilih cerita di bawah untuk membuka daftar bab dan mulai membaca:`;
       console.error("[MangaToon Error]:", error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada MangaToon Engine: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada MangaToon Engine: ${errMsg}`);
     }
   }
 };

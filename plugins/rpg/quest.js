@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const GUILD_RANKS = [
   {
     rank: "F",
@@ -446,7 +445,7 @@ async function sendQuestCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -463,17 +462,17 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "claim" || action === "klaim") {
     if (isNaN(targetIndex) || targetIndex < 0 || targetIndex >= user.guild.activeQuests.length) {
-      return ctx.reply("❌ Pilihan nomor misi tidak valid.");
+      return ctx.fail("Pilihan nomor misi tidak valid.");
     }
     const questSession = user.guild.activeQuests[targetIndex];
     if (questSession.claimed) {
-      return ctx.reply("⚠️ Misi ini sudah pernah kamu klaim hari ini.");
+      return ctx.warn("Misi ini sudah pernah kamu klaim hari ini.");
     }
     const questData = QUEST_POOL.find(q => q.id === questSession.id);
-    if (!questData) return ctx.reply("❌ Misi kadaluarsa.");
+    if (!questData) return ctx.fail("Misi kadaluarsa.");
     if (!questData.check(user)) {
-      return ctx.reply(
-        `❌ Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`
+      return ctx.fail(
+        `Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`
       );
     }
     questData.consume(user);
@@ -560,7 +559,7 @@ export default {
   description: "Papan Misi Guild Petualang yang menghubungkan seluruh aktivitas RPG",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -579,7 +578,7 @@ export default {
       console.error("[QUEST BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -619,7 +618,7 @@ export default {
       });
     } catch (err) {
       console.error("[QUEST EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala pada papan guild: ${err.message}`);
+      ctx.fail(`Terjadi kendala pada papan guild: ${err.message}`);
     }
   }
 };

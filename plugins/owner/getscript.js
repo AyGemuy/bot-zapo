@@ -28,7 +28,7 @@ export default {
     "Rapikan seluruh source code (beautify) lalu kirim sebagai zip siap-install (tanpa node_modules).",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const root = process.cwd();
     const timestamp = Date.now();
     const zipPath = path.join(root, "tmp", `wudysoft-sc-${timestamp}.zip`);
@@ -50,13 +50,13 @@ export default {
       await execAsync(`cd "${root}" && zip -rq "${zipPath}" . -x ${excludeArgs}`, {
         timeout: 5 * 60 * 1000
       });
-      if (!fs.existsSync(zipPath)) return ctx.reply("❌ Gagal membuat arsip zip.");
+      if (!fs.existsSync(zipPath)) return ctx.fail("Gagal membuat arsip zip.");
 
       const sizeMB = (fs.statSync(zipPath).size / 1048576).toFixed(1);
       const chunks = [];
       for await (const chunk of createReadStream(zipPath)) chunks.push(chunk);
 
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: Buffer.concat(chunks),
@@ -77,7 +77,7 @@ export default {
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     } finally {
       await fs.promises.rm(zipPath, { force: true }).catch(() => {});
     }

@@ -35,13 +35,13 @@ export default {
   description: "Menjalankan perintah terminal (Teks, Reply Dokumen/Script, & URL)",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     let rawCommand = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const safeQuoted = getSafeQuoted(msg, msg);
     async function safeSendMessage(text, customQuoted = safeQuoted) {
       try {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: text
@@ -51,7 +51,7 @@ export default {
           }
         );
       } catch (err) {
-        return await sock.sendMessage(chatId, {
+        return await ctx.send.to(chatId, {
           text: text
         });
       }
@@ -107,9 +107,7 @@ export default {
         rawCommand = typeof res.data === "string" ? res.data.trim() : JSON.stringify(res.data);
       }
       if (!rawCommand) {
-        return ctx.reply(
-          "❌ Masukkan perintah terminal, reply file shell/script, atau kirim link."
-        );
+        return ctx.fail("Masukkan perintah terminal, reply file shell/script, atau kirim link.");
       }
       await ctx.react?.("⏳");
       let stdout = "";
@@ -134,7 +132,7 @@ export default {
       }
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: fileBuffer,

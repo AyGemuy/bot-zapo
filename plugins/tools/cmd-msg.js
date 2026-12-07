@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { copyNForward, decodeJid } from "../../src/client/serialize.js";
-import db from "../../src/db/index.js";
+import * as serialize from "@/client/serialize.js";
+import db from "@/db/index.js";
 app.db = app.db || {};
 app.db.customMsg = app.db.customMsg || {};
 
@@ -18,7 +17,7 @@ export default {
   description: "Simpan semua jenis pesan/media dan panggil kembali secara otomatis via kata kunci",
   category: "Tools",
   example: "Reply pesan/media dengan .addmsg <kata_kunci> | .delmsg <kata_kunci> | .listmsg",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return;
       const customMsgDb = app.db?.customMsg || {};
@@ -48,12 +47,12 @@ export default {
           if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
             targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
           }
-          targetJid = decodeJid(targetJid);
+          targetJid = serialize.decodeJid(targetJid);
           try {
-            if (typeof copyNForward === "function") {
-              await copyNForward(sock, targetJid, item.message, false, {}, msg);
+            if (typeof serialize.copyNForward === "function") {
+              await serialize.copyNForward(sock, targetJid, item.message, false, {}, msg);
             } else {
-              await sock.sendMessage(
+              await ctx.send.to(
                 targetJid,
                 {
                   forward: item.message,
@@ -66,7 +65,7 @@ export default {
             }
           } catch (fwdErr) {
             try {
-              await sock.sendMessage(targetJid, {
+              await ctx.send.to(targetJid, {
                 forward: item.message,
                 force: false
               });
@@ -81,7 +80,7 @@ export default {
       console.error("[CustomMsg Before Error]:", err?.message || err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const alias = (ctx.cmd || ctx.command || "custommsg").toLowerCase();
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
@@ -105,20 +104,20 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
         }
         const item = app.db.customMsg[targetKeyword];
         if (!item || !item.message) {
-          return ctx.reply(
-            `❌ Pesan dengan kata kunci *"${targetKeyword}"* tidak ditemukan di database.`
+          return ctx.fail(
+            `Pesan dengan kata kunci *"${targetKeyword}"* tidak ditemukan di database.`
           );
         }
         let targetJid = ctx.chat || ctx.id;
         if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
           targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
         }
-        targetJid = decodeJid(targetJid);
+        targetJid = serialize.decodeJid(targetJid);
         try {
-          if (typeof copyNForward === "function") {
-            await copyNForward(sock, targetJid, item.message, false, {}, msg);
+          if (typeof serialize.copyNForward === "function") {
+            await serialize.copyNForward(sock, targetJid, item.message, false, {}, msg);
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               targetJid,
               {
                 forward: item.message,
@@ -130,7 +129,7 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
             );
           }
         } catch (_) {
-          await sock.sendMessage(targetJid, {
+          await ctx.send.to(targetJid, {
             forward: item.message,
             force: false
           });
@@ -296,8 +295,8 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
         }
         if (!ctx.quoted) {
           if (typeof ctx.react === "function") await ctx.react("⚠️");
-          return ctx.reply(
-            "⚠️ Silakan balas (reply) pesan, stiker, gambar, video, atau audio yang ingin disimpan."
+          return ctx.warn(
+            "Silakan balas (reply) pesan, stiker, gambar, video, atau audio yang ingin disimpan."
           );
         }
         if (typeof ctx.react === "function") await ctx.react("⏳");

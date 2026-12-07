@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -45,7 +44,7 @@ export default {
     "Mengatasi lag/pesan tertimbun di grup WhatsApp dengan penimbunan pesan dan pembersihan store",
   category: "Group",
   example: ".fixbug (atau .fixbug --to=xxx@g.us --count=10)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -231,7 +230,7 @@ export default {
         const targetKeysToDelete = groupSavedMessages.slice(-count);
         for (const key of targetKeysToDelete) {
           try {
-            await sock.sendMessage(targetJid, {
+            await ctx.send.to(targetJid, {
               delete: key
             });
             deletedCount++;
@@ -244,7 +243,7 @@ export default {
       let sentCount = 0;
       for (let i = 1; i <= count; i++) {
         try {
-          await sock.sendMessage(targetJid, {
+          await ctx.send.to(targetJid, {
             text: INVISIBLE_PAYLOAD
           });
           sentCount++;

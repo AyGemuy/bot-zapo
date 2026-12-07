@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "megadl",
   aliases: ["mega", "meganz", "meganzdl"],
   description: "Download file dari Mega.nz dengan detail & CTA",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
     const url =
       rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
@@ -40,7 +39,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
       const info = data.info || {};
       if (!data.base64 && !info.downloadUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh berkas Mega atau tautan tidak valid.");
+        return ctx.fail("Gagal mengunduh berkas Mega atau tautan tidak valid.");
       }
       const fileName = info.fileName || "mega_download_file";
       const mimeType = info.mimeType || "application/octet-stream";
@@ -104,7 +103,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
 
 ┌  ◦  *File* : ${fileName}
 └  ◦  *Size* : ${fileSize}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           ...filePayload,
@@ -119,7 +118,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Mega Download Error: ${e.message}`);
+      ctx.fail(`Mega Download Error: ${e.message}`);
     }
   }
 };

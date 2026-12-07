@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(communityId = null) {
   if (!app.db) app.db = {};
@@ -25,14 +24,14 @@ export default {
   category: "Group",
   example:
     ".comm create Nama Komunitas | Deskripsi\n.comm link <GroupJID>\n.comm unlink <GroupJID>\n.comm info",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Community Manager";
       async function replyWithContext(text, options = {}) {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: text,
@@ -162,7 +161,7 @@ _${footer}_`;
     } catch (err) {
       console.error("[COMMUNITY Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

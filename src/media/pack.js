@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import https from "https";
-import { lazyRequire } from "../core/util.js";
+import { lazyRequire } from "@/core/util.js";
 const JSZip = lazyRequire("jszip");
 const httpsAgent = new https.Agent({
   keepAlive: true,
@@ -29,7 +29,7 @@ function toB64Url(buffer) {
     throw err;
   }
 }
-export function isWebP(buffer) {
+function isWebP(buffer) {
   try {
     return (
       Buffer.isBuffer(buffer) &&
@@ -41,7 +41,7 @@ export function isWebP(buffer) {
     return false;
   }
 }
-export function isAnimatedWebP(buffer) {
+function isAnimatedWebP(buffer) {
   try {
     if (!isWebP(buffer)) return false;
     let offset = 12;
@@ -191,7 +191,7 @@ async function uploadToServer(
     throw err;
   }
 }
-export async function stickerPack(sock, jid, stickers = [], options = {}) {
+async function stickerPack(sock, jid, stickers = [], options = {}) {
   try {
     if (!sock || typeof sock.relayMessage !== "function") {
       throw new Error("Parameter sock zapo tidak valid");
@@ -378,3 +378,5 @@ export default {
   isWebP: isWebP,
   isAnimatedWebP: isAnimatedWebP
 };
+
+export { isWebP, isAnimatedWebP, stickerPack };

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { writeExif } from "../../src/media/exif.js";
-import { downloadMediaNode } from "../../src/client/serialize.js";
+import { writeExif } from "@/media/exif.js";
+import { downloadMediaNode } from "@/client/serialize.js";
 app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
   circle: {
@@ -89,7 +88,7 @@ export default {
   aliases: ["stikerefek", "editstiker"],
   description: "Pembuat Stiker dengan Filter Eksklusif via lib/exif Engine",
   category: "Tools",
-  async run({ sock, ctx, msg, args, prefix, query }) {
+  async execute({ sock, ctx, msg, args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
@@ -204,7 +203,7 @@ export default {
         selected.opts
       );
       await ctx.react("✅");
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           sticker: stickerBuffer

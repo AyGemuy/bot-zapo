@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
 const CONFIG = {
@@ -66,7 +65,7 @@ export default {
   limit: true,
   example:
     "• Pilih Template: liftstory --template Lego\n• Apply Foto: Reply gambar dengan caption liftstory --template Cyberpunk",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -94,7 +93,7 @@ export default {
         const templates = await getTemplates();
         if (!templates.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil daftar template dari server.");
+          return ctx.fail("Gagal mengambil daftar template dari server.");
         }
         const uniqueTemplates = [];
         const seen = new Set();
@@ -261,16 +260,16 @@ Silakan kirim atau balas (reply) foto dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        return ctx.fail(
+          "Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
         );
       }
       let bodyOverride = {};
@@ -315,7 +314,7 @@ Silakan kirim atau balas (reply) foto dengan perintah:
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const resultCaption = `–  *L I F T S T O R Y  A I*
 
@@ -347,7 +346,7 @@ Transformasi visual template berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
@@ -372,7 +371,7 @@ Transformasi visual template berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ LiftStory Error: ${errorMessage}`);
+      ctx.fail(`LiftStory Error: ${errorMessage}`);
     }
   }
 };

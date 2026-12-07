@@ -1,61 +1,36 @@
-import { setTextStyler } from "./client/wa/index.js";
-import { parseButton } from "./ui/buttons.js";
-import { app, BoundedMap } from "./core/state.js";
-import { createNoopLogger, createPinoLogger } from "zapo-js";
-import qrcode from "qrcode-terminal";
-import axios from "axios";
 import fs from "fs";
-import path from "path";
 import os from "os";
-const JSZip = lazyRequire("jszip");
-import { attachVoipUI } from "./client/voip-ui.js";
-import { installLogCapture } from "./ui/logger.js";
-import { install as installCardFallback } from "./render/fallback.js";
-import { ui } from "./ui/ui.js";
-import { startWebServer } from "./server/index.js";
-import {
-  makeWASocket,
-  createZapoStore,
-  DisconnectReason,
-  proto,
-  jidNormalizedUser,
-  extractMessageContent,
-  isJidBroadcast,
-  setQuoteResolver
-} from "./client/wa/index.js";
+import path from "path";
 import util from "util";
+
+import { createMediaProcessor } from "@zapo-js/media-utils";
+import axios from "axios";
+import Database from "better-sqlite3";
 import chalk from "chalk";
-import "./core/config.js";
-import {
-  SerializeMessage,
-  decodeJid,
-  extractNum,
-  resolveLidToJid,
-  resolveLidProactively,
-  copyNForward,
-  unwrapMessage,
-  safeSendMessage,
-  applyButtonsToBuilder,
-  Button
-} from "./client/serialize.js";
-import { CommandLoader } from "./core/loader.js";
-import { UpsertMsgHandle } from "./core/handler.js";
-import {
-  initAllJadiBots,
-  getSharedStore,
-  setRegistered,
-  JADIBOT_DIR,
-  flushJadibotGroupCache
-} from "./client/jadibot.js";
-import db from "./db/index.js";
-import * as customCfg from "./core/custom.js";
-import {
-  sanitizeMentions,
-  buildGroupNotif,
-  generateWelcomeCard,
-  sendGroupCtaMessage
-} from "./ui/group-notif.js";
-import { lazyRequire } from "./core/util.js";
+import qrcode from "qrcode-terminal";
+import { createNoopLogger, createPinoLogger } from "zapo-js";
+
+import { setTextStyler } from "@/client/wa/index.js";
+import { parseButton } from "@/ui/buttons.js";
+import * as state from "@/core/state.js";
+import { attachVoipUI } from "@/client/voip-ui.js";
+import { installLogCapture } from "@/ui/logger.js";
+import { install as installCardFallback } from "@/render/fallback.js";
+import { ui } from "@/ui/ui.js";
+import { startWebServer } from "@/server/index.js";
+import * as wa from "@/client/wa/index.js";
+import "@/core/config.js";
+import * as serialize from "@/client/serialize.js";
+import { CommandLoader } from "@/core/loader.js";
+import { UpsertMsgHandle } from "@/core/handler.js";
+import * as jadibot from "@/client/jadibot.js";
+import db from "@/db/index.js";
+import * as customCfg from "@/core/custom.js";
+import * as groupNotif from "@/ui/group-notif.js";
+import { lazyRequire } from "@/core/util.js";
+import { msgTypeLabel } from "@/core/msgtype.js";
+
+const JSZip = lazyRequire("jszip");
 const _SUPPRESS_LOG_PREFIXES = [
   "Closing session",
   "Closing open session in favor of incoming prekey bundle",
@@ -84,12 +59,12 @@ console.error = (...a) => {
   _nativeError(...a);
 };
 const GROUP_NOTIF_MAX = 5;
-app.caches.messages = app.caches.messages || new BoundedMap(1500, 6 * 3600e3);
-app.caches.avatar = app.caches.avatar || new BoundedMap(500);
-app.caches.avatarTtlMs = 30 * 60 * 1e3;
-app.caches.lidToPhone = app.caches.lidToPhone || new BoundedMap(5000);
-app.caches.phoneToLid = app.caches.phoneToLid || new BoundedMap(5000);
-app.caches.group = app.caches.group || new BoundedMap(400, 30 * 60e3);
+state.app.caches.messages = state.app.caches.messages || new state.BoundedMap(1500, 6 * 3600e3);
+state.app.caches.avatar = state.app.caches.avatar || new state.BoundedMap(500);
+state.app.caches.avatarTtlMs = 30 * 60 * 1e3;
+state.app.caches.lidToPhone = state.app.caches.lidToPhone || new state.BoundedMap(5000);
+state.app.caches.phoneToLid = state.app.caches.phoneToLid || new state.BoundedMap(5000);
+state.app.caches.group = state.app.caches.group || new state.BoundedMap(400, 30 * 60e3);
 const GROUP_CACHE_FILE = path.join(process.cwd(), "data", "group-cache.json");
 const GROUP_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
@@ -121,11 +96,11 @@ function sweepTmp(maxAgeMs = 30 * 60 * 1e3) {
 function invalidateGroupCaches(...ids) {
   for (const raw of ids) {
     if (!raw) continue;
-    for (const k of new Set([raw, decodeJid(raw), jidNormalizedUser(raw)])) {
-      app.caches.group?.delete(k);
-      app.caches.groupMeta?.delete(k);
+    for (const k of new Set([raw, serialize.decodeJid(raw), wa.jidNormalizedUser(raw)])) {
+      state.app.caches.group?.delete(k);
+      state.app.caches.groupMeta?.delete(k);
       try {
-        delete app.runtime?.sock?.store?.groupMetadata?.[k];
+        delete state.app.runtime?.sock?.store?.groupMetadata?.[k];
       } catch {}
     }
   }
@@ -139,7 +114,7 @@ function loadGrpCacheDisk() {
     let loaded = 0;
     for (const item of arr) {
       if (item?.jid && item?.data && now - (item.time || 0) < GROUP_CACHE_TTL_MS) {
-        app.caches.group.set(item.jid, {
+        state.app.caches.group.set(item.jid, {
           data: item.data,
           time: item.time || now
         });
@@ -158,10 +133,10 @@ async function safeExit(signal) {
   try {
     flushGroupCacheToDisk();
     try {
-      flushJadibotGroupCache();
+      jadibot.flushJadibotGroupCache();
     } catch (_) {}
-    if (app.db && typeof db?.write === "function") {
-      await db.write(app.db);
+    if (state.app.db && typeof db?.write === "function") {
+      await db.write(state.app.db);
     }
     if (currentSock) {
       currentSock.ev?.removeAllListeners();
@@ -198,7 +173,7 @@ function flushGroupCacheToDisk() {
         recursive: true
       });
     const arr = [];
-    for (const [jid, entry] of app.caches.group.entries()) {
+    for (const [jid, entry] of state.app.caches.group.entries()) {
       arr.push({
         jid: jid,
         data: entry.data,
@@ -208,12 +183,12 @@ function flushGroupCacheToDisk() {
     fs.writeFileSync(GROUP_CACHE_FILE, JSON.stringify(arr));
   } catch (_) {}
 }
-app.caches.presence = app.caches.presence || new BoundedMap(1000, 10 * 60e3);
-app.runtime.startTime = Date.now();
-app.runtime.jidPool = app.runtime.jidPool || new Set();
-app.runtime.eventLocks = app.runtime.eventLocks || new Set();
-app.caches.authKeys = app.caches.authKeys || {};
-app.runtime.lastActivity = Date.now();
+state.app.caches.presence = state.app.caches.presence || new state.BoundedMap(1000, 10 * 60e3);
+state.app.runtime.startTime = Date.now();
+state.app.runtime.jidPool = state.app.runtime.jidPool || new Set();
+state.app.runtime.eventLocks = state.app.runtime.eventLocks || new Set();
+state.app.caches.authKeys = state.app.caches.authKeys || {};
+state.app.runtime.lastActivity = Date.now();
 let currentSock = null;
 let mainSock = null;
 let zapoStore = null;
@@ -266,20 +241,20 @@ function cleanupSessionFiles(sessionDir = path.join(process.cwd(), "session")) {
 function acquireTypedLock(type, identifier, ttlMs = 5e3) {
   if (!type || !identifier) return false;
   const lockKey = `${type}:${identifier}`;
-  if (app.runtime.eventLocks.has(lockKey)) return false;
-  app.runtime.eventLocks.add(lockKey);
-  setTimeout(() => app.runtime.eventLocks.delete(lockKey), ttlMs);
+  if (state.app.runtime.eventLocks.has(lockKey)) return false;
+  state.app.runtime.eventLocks.add(lockKey);
+  setTimeout(() => state.app.runtime.eventLocks.delete(lockKey), ttlMs);
   return true;
 }
 
 function registerBotToPool(jid) {
   if (!jid) return;
-  const clean = decodeJid(jid);
-  if (app.runtime.jidPool.size > 2000)
-    app.runtime.jidPool.delete(app.runtime.jidPool.values().next().value);
-  app.runtime.jidPool.add(clean);
-  const num = extractNum(clean);
-  if (num) app.runtime.jidPool.add(`${num}@s.whatsapp.net`);
+  const clean = serialize.decodeJid(jid);
+  if (state.app.runtime.jidPool.size > 2000)
+    state.app.runtime.jidPool.delete(state.app.runtime.jidPool.values().next().value);
+  state.app.runtime.jidPool.add(clean);
+  const num = serialize.extractNum(clean);
+  if (num) state.app.runtime.jidPool.add(`${num}@s.whatsapp.net`);
 }
 async function getAvatar(
   sock,
@@ -288,14 +263,14 @@ async function getAvatar(
   force = false
 ) {
   if (!id) return fallback;
-  let clean = decodeJid(id);
+  let clean = serialize.decodeJid(id);
   if (clean.endsWith("@lid")) {
     const rawNum = clean.split("@")[0].split(":")[0];
-    const mapped = app.caches.lidToPhone.get(rawNum);
+    const mapped = state.app.caches.lidToPhone.get(rawNum);
     if (mapped) clean = `${mapped}@s.whatsapp.net`;
   }
-  const cached = app.caches.avatar.get(clean);
-  if (!force && cached && Date.now() - cached.time < app.caches.avatarTtlMs) {
+  const cached = state.app.caches.avatar.get(clean);
+  if (!force && cached && Date.now() - cached.time < state.app.caches.avatarTtlMs) {
     return cached.url || fallback;
   }
   try {
@@ -304,13 +279,13 @@ async function getAvatar(
       new Promise(r => setTimeout(() => r(null), 1500))
     ]);
     const finalUrl = pUrl || fallback;
-    app.caches.avatar.set(clean, {
+    state.app.caches.avatar.set(clean, {
       url: finalUrl,
       time: Date.now()
     });
     return finalUrl;
   } catch {
-    app.caches.avatar.set(clean, {
+    state.app.caches.avatar.set(clean, {
       url: fallback,
       time: Date.now()
     });
@@ -320,10 +295,10 @@ async function getAvatar(
 
 function getUserName(sock, jid, fallbackNum) {
   if (!jid) return fallbackNum || "User";
-  const clean = decodeJid(jid);
-  const fromDb = app.db?.user?.[clean]?.name;
+  const clean = serialize.decodeJid(jid);
+  const fromDb = state.app.db?.user?.[clean]?.name;
   if (fromDb && fromDb !== fallbackNum) return fromDb;
-  const contact = sock?.contacts?.[clean] || app.db?.contacts?.[clean];
+  const contact = sock?.contacts?.[clean] || state.app.db?.contacts?.[clean];
   const fromContact = contact?.name || contact?.notify || contact?.verifiedName;
   if (fromContact) return fromContact;
   return fallbackNum || "User";
@@ -370,39 +345,6 @@ process.on("uncaughtException", (err, origin) => {
 process.on("unhandledRejection", (reason, promise) => {
   logDetailedCrash("Unhandled Promise Rejection", reason);
 });
-const MSG_LABELS = {
-  conversation: "TEKS",
-  extendedTextMessage: "TEKS",
-  imageMessage: "GAMBAR",
-  videoMessage: "VIDEO",
-  ptvMessage: "VIDEO NOTE",
-  audioMessage: "AUDIO",
-  stickerMessage: "STIKER",
-  documentMessage: "DOKUMEN",
-  documentWithCaptionMessage: "DOKUMEN",
-  contactMessage: "KONTAK",
-  contactsArrayMessage: "KONTAK",
-  locationMessage: "LOKASI",
-  liveLocationMessage: "LIVE LOKASI",
-  pollCreationMessage: "POLL",
-  pollCreationMessageV2: "POLL",
-  pollCreationMessageV3: "POLL",
-  pollUpdateMessage: "VOTE POLL",
-  reactionMessage: "REAKSI",
-  viewOnceMessage: "VIEW ONCE",
-  viewOnceMessageV2: "VIEW ONCE",
-  viewOnceMessageV2Extension: "VIEW ONCE",
-  albumMessage: "ALBUM",
-  eventMessage: "EVENT",
-  buttonsResponseMessage: "BALASAN TOMBOL",
-  listResponseMessage: "BALASAN LIST",
-  interactiveResponseMessage: "BALASAN INTERAKTIF",
-  templateButtonReplyMessage: "BALASAN TOMBOL",
-  stickerPackMessage: "PAKET STIKER",
-  groupInviteMessage: "UNDANGAN GRUP",
-  productMessage: "PRODUK",
-  orderMessage: "ORDER"
-};
 const PAIRING_NUMBER_FILE = path.resolve("data", "pairing-number.txt");
 function normPairingNum(v) {
   let n = String(v ?? "").replace(/\D/g, "");
@@ -411,7 +353,9 @@ function normPairingNum(v) {
 }
 function knownPairingNumber() {
   const fromCfg = normPairingNum(
-    process.env.PAIRING_NUMBER || app.config?.pairing?.number || app.config?.pairingNumber
+    process.env.PAIRING_NUMBER ||
+      state.app.config?.pairing?.number ||
+      state.app.config?.pairingNumber
   );
   if (fromCfg) return fromCfg;
   try {
@@ -451,12 +395,12 @@ function formatSize(bytes) {
 
 function replacePlaceholders(text = "", data = {}) {
   return String(text)
-    .replace(/@user/gi, data.user ? `@${extractNum(data.user)}` : "")
-    .replace(/{user}/gi, data.user ? `@${extractNum(data.user)}` : "")
+    .replace(/@user/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
+    .replace(/{user}/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
     .replace(/{group}/gi, data.group || "")
     .replace(/{desc}/gi, data.desc || "")
     .replace(/{total}/gi, String(data.total || 0))
-    .replace(/{admin}/gi, data.admin ? `@${extractNum(data.admin)}` : "")
+    .replace(/{admin}/gi, data.admin ? `@${serialize.extractNum(data.admin)}` : "")
     .replace(/{date}/gi, new Date().toLocaleDateString("id-ID"))
     .replace(
       /{time}/gi,
@@ -466,8 +410,8 @@ function replacePlaceholders(text = "", data = {}) {
     );
 }
 async function getFastGroupMetadata(sock, jid, force = false) {
-  const normId = decodeJid(jid);
-  const cached = app.caches.group.get(normId);
+  const normId = serialize.decodeJid(jid);
+  const cached = state.app.caches.group.get(normId);
   if (!force && cached && Date.now() - cached.time < 5 * 60 * 1e3) {
     return cached.data;
   }
@@ -476,7 +420,7 @@ async function getFastGroupMetadata(sock, jid, force = false) {
     3e3
   );
   if (meta) {
-    app.caches.group.set(normId, {
+    state.app.caches.group.set(normId, {
       data: meta,
       time: Date.now()
     });
@@ -485,7 +429,9 @@ async function getFastGroupMetadata(sock, jid, force = false) {
   return meta;
 }
 function getTargetOwnerJid(sock) {
-  let rawOwner = Array.isArray(app.config?.owner) ? app.config.owner[0] : app.config?.owner;
+  let rawOwner = Array.isArray(state.app.config?.owner)
+    ? state.app.config.owner[0]
+    : state.app.config?.owner;
   if (!rawOwner && sock.user?.jid) return sock.user.jid;
   if (!rawOwner) return null;
   let cleanNum = String(rawOwner).replace(/\D/g, "");
@@ -498,7 +444,6 @@ async function createSessionZip(sessionDir) {
     const file = path.join(sessionDir, "zapo.sqlite");
     if (!fs.existsSync(file)) return null;
     const tmp = path.join(os.tmpdir(), `zapo-backup-${Date.now()}.sqlite`);
-    const { default: Database } = await import("better-sqlite3");
     const src = new Database(file, { readonly: true, fileMustExist: true });
     try {
       await src.backup(tmp);
@@ -530,18 +475,18 @@ async function createSessionZip(sessionDir) {
       warn: console.warn
     }
   });
-  app.runtime.loader = loader;
+  state.app.runtime.loader = loader;
   await loader.loadAll();
   loader.watch();
   const total = Object.values(loader.getCommandsByCategory()).flat().length;
   console.log(
-    `[ BOOT ] ${app.config?.name || "Wudysoft"} v${app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
+    `[ BOOT ] ${state.app.config?.name || "Wudysoft"} v${state.app.config?.versions || "3.0.1"} · zapo-js · ${total} perintah · ${os.platform()}/${os.arch()} · Node ${process.versions.node}`
   );
   if (!process.stdout.isTTY) process.stdout.write(ui.banner() + "\n\n"); // banner sambutan juga di pm2/docker
   ui.step("web", "run", "menjalankan dashboard…");
   try {
     await startWebServer();
-    const w = app.runtime.web;
+    const w = state.app.runtime.web;
     ui.step("web", "ok", w ? `http://localhost:${w.port}` : "aktif");
   } catch (e) {
     console.log(chalk.red("[ WEB ] Gagal menjalankan server:"), e?.message || e);
@@ -549,7 +494,7 @@ async function createSessionZip(sessionDir) {
   ui.step("db", "run", "membaca database…");
   const saved = (await db.read()) || {};
   ui.step("db", "ok", `database siap (${db.status?.().mode || "lokal"})`);
-  app.db = {
+  state.app.db = {
     user: saved?.user || {},
     group: saved?.group || {},
     cmd: saved?.cmd || {},
@@ -565,7 +510,7 @@ async function createSessionZip(sessionDir) {
     totalHits: saved?.totalHits || 0
   };
   customCfg.applyProfileCfg();
-  setQuoteResolver(customCfg.resolveQuote);
+  wa.setQuoteResolver(customCfg.resolveQuote);
   customCfg.warmFakeThumbs(); // thumbnail fake dokumen/gambar disiapkan di latar belakang
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
@@ -583,20 +528,19 @@ async function createSessionZip(sessionDir) {
     }
     if (!mainSock) {
       let logger = createNoopLogger();
-      if (app.config?.debug)
+      if (state.app.config?.debug)
         logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => logger);
       if (!zapoStore)
-        zapoStore = await createZapoStore({ file: path.join(sessionDir, "zapo.sqlite") });
-      app.stores.zapo = zapoStore;
+        zapoStore = await wa.createZapoStore({ file: path.join(sessionDir, "zapo.sqlite") });
+      state.app.stores.zapo = zapoStore;
       let mediaProcessor;
       try {
-        const mu = await import("@zapo-js/media-utils");
-        mediaProcessor = mu.createMediaProcessor();
-        app.stores.mediaProcessor = mediaProcessor;
+        mediaProcessor = createMediaProcessor();
+        state.app.stores.mediaProcessor = mediaProcessor;
       } catch (e) {
         console.log(chalk.gray("[ MEDIA ] @zapo-js/media-utils tidak aktif: " + (e?.message || e)));
       }
-      mainSock = await makeWASocket({
+      mainSock = await wa.makeWASocket({
         store: zapoStore,
         sessionId: "main_session",
         logger,
@@ -605,16 +549,16 @@ async function createSessionZip(sessionDir) {
       });
     }
     const sock = mainSock;
-    app.runtime.conn = sock;
-    app.runtime.mainSock = sock;
+    state.app.runtime.conn = sock;
+    state.app.runtime.mainSock = sock;
     attachVoipUI(sock);
-    app.runtime.client = sock.client;
+    state.app.runtime.client = sock.client;
     const savedCreds = await zapoStore
       .session("main_session")
       .auth.load()
       .catch(() => null);
     const isRegistered = Boolean(savedCreds?.meJid);
-    app.runtime.pairing.registered = isRegistered;
+    state.app.runtime.pairing.registered = isRegistered;
     if (!sock._sessionLogged) {
       sock._sessionLogged = true;
       console.log(
@@ -630,18 +574,19 @@ async function createSessionZip(sessionDir) {
     if (!sock._webHooks) {
       sock._webHooks = true;
       sock.client.on("auth_pairing_required", () => {
-        app.runtime.pairing.required = true;
+        state.app.runtime.pairing.required = true;
       });
       sock.client.on("auth_pairing_code", ({ code }) => {
-        app.runtime.pairing.code = code;
-        app.runtime.pairing.codeAt = Date.now();
+        state.app.runtime.pairing.code = code;
+        state.app.runtime.pairing.codeAt = Date.now();
       });
     }
     // Prioritas login = PAIRING CODE (otomatis). QR hanya bila dipaksa: PAIRING_MODE=qr / config.pairing.mode="qr",
     // atau dipilih manual di dashboard (/start → tab QR).
     if (!isRegistered && selectedPairing === null) {
       const forceQr =
-        String(process.env.PAIRING_MODE || app.config?.pairing?.mode || "").toLowerCase() === "qr";
+        String(process.env.PAIRING_MODE || state.app.config?.pairing?.mode || "").toLowerCase() ===
+        "qr";
       selectedPairing = !forceQr;
       console.log(
         chalk.gray(`\n–  Konfigurasi Sambungan: `) +
@@ -649,7 +594,7 @@ async function createSessionZip(sessionDir) {
       );
     }
     const pairing = !isRegistered && (selectedPairing ?? false);
-    app.runtime.pairing.mode = isRegistered ? null : pairing ? "pair" : "qr";
+    state.app.runtime.pairing.mode = isRegistered ? null : pairing ? "pair" : "qr";
     currentSock = sock;
     const _origChatModify = sock.chatModify?.bind(sock);
     if (_origChatModify) {
@@ -675,8 +620,8 @@ async function createSessionZip(sessionDir) {
           if (update.lid && update.pn) {
             const lidNum = update.lid.split("@")[0].split(":")[0];
             const phoneNum = update.pn.split("@")[0].split(":")[0].replace(/[^\d]/g, "");
-            app.caches.lidToPhone.set(lidNum, phoneNum);
-            app.caches.phoneToLid.set(phoneNum, lidNum);
+            state.app.caches.lidToPhone.set(lidNum, phoneNum);
+            state.app.caches.phoneToLid.set(phoneNum, lidNum);
           }
         }
       });
@@ -685,8 +630,8 @@ async function createSessionZip(sessionDir) {
       for (const [lid, phoneNumber] of Object.entries(map || {})) {
         const lidClean = lid.split("@")[0].split(":")[0];
         const phoneClean = String(phoneNumber).split("@")[0].split(":")[0].replace(/[^\d]/g, "");
-        app.caches.lidToPhone.set(lidClean, phoneClean);
-        app.caches.phoneToLid.set(phoneClean, lidClean);
+        state.app.caches.lidToPhone.set(lidClean, phoneClean);
+        state.app.caches.phoneToLid.set(phoneClean, lidClean);
       }
     });
     function enrichSockUser() {
@@ -696,11 +641,11 @@ async function createSessionZip(sessionDir) {
         };
       if (sock.user) {
         const rawId = sock.user.id || "";
-        const cleanJid = decodeJid(rawId);
-        const cleanNum = extractNum(cleanJid);
-        const cleanLid = sock.user.lid ? decodeJid(sock.user.lid) : null;
+        const cleanJid = serialize.decodeJid(rawId);
+        const cleanNum = serialize.extractNum(cleanJid);
+        const cleanLid = sock.user.lid ? serialize.decodeJid(sock.user.lid) : null;
         const botName =
-          sock.user.name || sock.authState?.creds?.me?.name || app.config?.name || "Wudysoft";
+          sock.user.name || sock.authState?.creds?.me?.name || state.app.config?.name || "Wudysoft";
         sock.user.id = rawId;
         sock.user.jid = cleanJid;
         sock.user.phoneJid = cleanJid;
@@ -710,7 +655,7 @@ async function createSessionZip(sessionDir) {
         sock.user.name = botName;
         sock.user.pushname = botName;
         sock.user.pushName = botName;
-        if (cleanLid && cleanJid) app.caches.lidToPhone.set(cleanLid, cleanJid);
+        if (cleanLid && cleanJid) state.app.caches.lidToPhone.set(cleanLid, cleanJid);
         registerBotToPool(cleanJid);
         if (cleanLid) registerBotToPool(cleanLid);
       }
@@ -725,8 +670,8 @@ async function createSessionZip(sessionDir) {
       async function requestCode(number) {
         let code = await sock.requestPairingCode(number);
         code = code?.match(/.{1,4}/g)?.join("-") || code;
-        app.runtime.pairing.code = code;
-        app.runtime.pairing.codeAt = Date.now();
+        state.app.runtime.pairing.code = code;
+        state.app.runtime.pairing.codeAt = Date.now();
         saveKnownPairingNum(number);
         console.log(
           chalk.cyan(`\n┌  ◦  PAIRING CODE : `) +
@@ -742,9 +687,9 @@ async function createSessionZip(sessionDir) {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(async () => {
           if (
-            app.runtime.pairing.registered ||
+            state.app.runtime.pairing.registered ||
             refreshes >= 5 ||
-            app.runtime.connection?.status === "open"
+            state.app.runtime.connection?.status === "open"
           )
             return;
           refreshes++;
@@ -763,7 +708,11 @@ async function createSessionZip(sessionDir) {
         if (!number || sock._pairingAsked) return;
         sock._pairingAsked = true;
         const t0 = Date.now();
-        while (Date.now() - t0 < 30e3 && !app.runtime.pairing.registered && sock === currentSock) {
+        while (
+          Date.now() - t0 < 30e3 &&
+          !state.app.runtime.pairing.registered &&
+          sock === currentSock
+        ) {
           try {
             await requestCode(number);
             scheduleRefresh(number);
@@ -849,10 +798,10 @@ async function createSessionZip(sessionDir) {
       console.log(chalk.cyan(`[ SESSION ] Memulai pairing baru...`));
       mainSock = null;
       zapoStore = null;
-      app.stores.zapo = null;
+      state.app.stores.zapo = null;
       selectedPairing = null;
       authFailCount = 0;
-      Object.assign(app.runtime.pairing, {
+      Object.assign(state.app.runtime.pairing, {
         registered: false,
         qr: null,
         required: false,
@@ -861,7 +810,7 @@ async function createSessionZip(sessionDir) {
       isRestarting = false;
       return start();
     }
-    app.runtime.actions = {
+    state.app.runtime.actions = {
       reconnect() {
         return reconnect(500);
       },
@@ -875,20 +824,20 @@ async function createSessionZip(sessionDir) {
     let hasSentConnectNotice = false;
     async function onConnectionUpdate({ connection, lastDisconnect, qr }) {
       if (qr) {
-        app.runtime.pairing.qr = qr;
-        app.runtime.pairing.qrAt = Date.now();
+        state.app.runtime.pairing.qr = qr;
+        state.app.runtime.pairing.qrAt = Date.now();
       }
       if (connection) {
-        if (connection === "open") app.runtime.lastOpenAt = Date.now();
-        app.runtime.connection = {
+        if (connection === "open") state.app.runtime.lastOpenAt = Date.now();
+        state.app.runtime.connection = {
           status: connection,
           since: Date.now(),
           reason: lastDisconnect?.error?.reason || null,
           code: lastDisconnect?.error?.output?.statusCode ?? null
         };
         if (connection === "open") {
-          app.runtime.callAuthRetries = 0;
-          Object.assign(app.runtime.pairing, {
+          state.app.runtime.callAuthRetries = 0;
+          Object.assign(state.app.runtime.pairing, {
             qr: null,
             required: false,
             registered: true,
@@ -923,16 +872,16 @@ async function createSessionZip(sessionDir) {
               ` Ditutup — ${REASONS[reason] || "alasan tidak diketahui"} (kode ${reason ?? "-"}${why ? ", " + why : ""}); akan disambung ulang otomatis.`
             )
         );
-        if (reason === DisconnectReason.loggedOut || reason === 401) {
+        if (reason === wa.DisconnectReason.loggedOut || reason === 401) {
           const now = Date.now();
           // 401 tepat setelah panggilan dipakai/dihentikan = hampir pasti sementara; JANGAN pindahkan/hapus sesi
           if (
-            now - (app.runtime.lastCallAt || 0) < 120e3 &&
-            (app.runtime.callAuthRetries = (app.runtime.callAuthRetries || 0) + 1) <= 4
+            now - (state.app.runtime.lastCallAt || 0) < 120e3 &&
+            (state.app.runtime.callAuthRetries = (state.app.runtime.callAuthRetries || 0) + 1) <= 4
           ) {
             console.log(
               chalk.yellow(
-                `[ SESSION ] ${why || "401"} setelah aktivitas panggilan — dianggap sementara, sesi dipertahankan (percobaan ${app.runtime.callAuthRetries}/4).`
+                `[ SESSION ] ${why || "401"} setelah aktivitas panggilan — dianggap sementara, sesi dipertahankan (percobaan ${state.app.runtime.callAuthRetries}/4).`
               )
             );
             return reconnect(6e3);
@@ -952,7 +901,7 @@ async function createSessionZip(sessionDir) {
           console.log(chalk.red(`[ SESSION ] Sesi tidak valid / dikeluarkan (${why || "401"}).`));
           return repairSession();
         }
-        if (reason === DisconnectReason.restartRequired || reason === 515) {
+        if (reason === wa.DisconnectReason.restartRequired || reason === 515) {
           console.log(
             chalk.gray(
               `[ CONNECTION ] Server meminta restart; zapo-js menyambung ulang otomatis...`
@@ -972,8 +921,8 @@ async function createSessionZip(sessionDir) {
           process.exit(1);
         }
         if (
-          reason === DisconnectReason.connectionLost ||
-          reason === DisconnectReason.connectionClosed ||
+          reason === wa.DisconnectReason.connectionLost ||
+          reason === wa.DisconnectReason.connectionClosed ||
           reason === 408 ||
           reason === 428 ||
           reason === 503
@@ -987,17 +936,17 @@ async function createSessionZip(sessionDir) {
         reconnectAttempts = 0;
         isRestarting = false;
         enrichSockUser();
-        app.runtime.lastActivity = Date.now();
+        state.app.runtime.lastActivity = Date.now();
         const botPhone = sock.user?.number || sock.user?.jid?.split("@")[0] || "Unknown";
-        const botPushName = sock.user?.name || app.config?.name || "Bot";
+        const botPushName = sock.user?.name || state.app.config?.name || "Bot";
         {
-          const cats = app.runtime.loader?.getCommandsByCategory?.() || {};
+          const cats = state.app.runtime.loader?.getCommandsByCategory?.() || {};
           ui.setInfo({
             name: botPushName,
             number: botPhone,
             commands: Object.values(cats).flat().length,
             categories: Object.keys(cats).length,
-            web: app.runtime.web ? `http://localhost:${app.runtime.web.port}` : ""
+            web: state.app.runtime.web ? `http://localhost:${state.app.runtime.web.port}` : ""
           });
         }
         console.log(
@@ -1014,7 +963,7 @@ async function createSessionZip(sessionDir) {
           try {
             const allGroups = await sock.groupFetchAllParticipating();
             for (const [jid, meta] of Object.entries(allGroups || {})) {
-              app.caches.group.set(decodeJid(jid), {
+              state.app.caches.group.set(serialize.decodeJid(jid), {
                 data: meta,
                 time: Date.now()
               });
@@ -1026,9 +975,9 @@ async function createSessionZip(sessionDir) {
             );
           } catch (_) {}
         }, 5e3);
-        if (typeof initAllJadiBots === "function") {
+        if (typeof jadibot.initAllJadiBots === "function") {
           setTimeout(() => {
-            initAllJadiBots(sock).catch(e => {
+            jadibot.initAllJadiBots(sock).catch(e => {
               console.error(chalk.red("[JADIBOT INIT ERROR]"), e.message);
             });
           }, 6e3);
@@ -1055,7 +1004,7 @@ async function createSessionZip(sessionDir) {
               function row(k, v) {
                 return `│ ${k.padEnd(8)}: ${v}`;
               }
-              await safeSendMessage(sock, targetJid, {
+              await serialize.safeSendMessage(sock, targetJid, {
                 text: [
                   "✦ *B O T  O N L I N E*",
                   "_Sesi WhatsApp tersambung & siap dipakai_",
@@ -1083,7 +1032,7 @@ async function createSessionZip(sessionDir) {
               });
               const zipBuffer = await createSessionZip(sessionDir);
               if (zipBuffer) {
-                await safeSendMessage(sock, targetJid, {
+                await serialize.safeSendMessage(sock, targetJid, {
                   document: zipBuffer,
                   mimetype: "application/zip",
                   fileName: `creds_${botPhone}.zip`,
@@ -1104,11 +1053,11 @@ async function createSessionZip(sessionDir) {
     function onMessagingHistorySet({ contacts }) {
       if (Array.isArray(contacts)) {
         for (const c of contacts) {
-          const id = jidNormalizedUser(c.id);
-          if (c.lid && id) app.caches.lidToPhone.set(jidNormalizedUser(c.lid), id);
-          if (app.db.contacts) {
-            app.db.contacts[id] = {
-              ...(app.db.contacts[id] || {}),
+          const id = wa.jidNormalizedUser(c.id);
+          if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+          if (state.app.db.contacts) {
+            state.app.db.contacts[id] = {
+              ...(state.app.db.contacts[id] || {}),
               ...c,
               isContact: true
             };
@@ -1117,7 +1066,7 @@ async function createSessionZip(sessionDir) {
       }
     }
     async function onMessagesUpsert({ type, messages }) {
-      app.runtime.lastActivity = Date.now();
+      state.app.runtime.lastActivity = Date.now();
       if (type !== "notify" && type !== "append") return;
       for (const msg of messages) {
         const _jid = msg.key?.remoteJid;
@@ -1133,9 +1082,9 @@ async function createSessionZip(sessionDir) {
           sock.presenceSubscribe(jid).catch(() => {});
           if (!jid || !msgId) continue;
           if (jid === "status@broadcast" || jid.endsWith("@newsletter")) continue;
-          const rawMessageObj = msg.message || unwrapMessage?.(msg.message) || {};
+          const rawMessageObj = msg.message || serialize.unwrapMessage?.(msg.message) || {};
           if (!rawMessageObj) continue;
-          if (app.config?.autoRead && !msg.key.fromMe) {
+          if (state.app.config?.autoRead && !msg.key.fromMe) {
             setTimeout(
               () => {
                 sock.readMessages([msg.key]).catch(() => {});
@@ -1144,13 +1093,13 @@ async function createSessionZip(sessionDir) {
             );
           }
           const senderRaw = msg.key?.participant || msg.participant || jid;
-          const senderClean = decodeJid(senderRaw);
-          if (!msg.key.fromMe && app.runtime.jidPool.has(senderClean)) continue;
+          const senderClean = serialize.decodeJid(senderRaw);
+          if (!msg.key.fromMe && state.app.runtime.jidPool.has(senderClean)) continue;
           const isGroup = jid.endsWith("@g.us");
           const msgLockType = isGroup ? `msg_grp_${type}` : `msg_pvt_${type}`;
           if (!acquireTypedLock(msgLockType, `jid_${msgId}`, 3e3)) continue;
           if (rawMessageObj) {
-            app.caches.messages.set(msgId, {
+            state.app.caches.messages.set(msgId, {
               rawMessage: rawMessageObj,
               message: rawMessageObj,
               msg: msg,
@@ -1162,15 +1111,18 @@ async function createSessionZip(sessionDir) {
             const rawSender =
               msg.participant || msg.key.participantJid || msg.key.participantAlt || jid;
             if (rawSender && !rawSender.endsWith("@lid")) {
-              app.caches.lidToPhone.set(decodeJid(msg.key.participant), decodeJid(rawSender));
-            } else if (typeof resolveLidProactively === "function") {
-              resolveLidProactively(sock, msg.key.participant).catch(() => {});
+              state.app.caches.lidToPhone.set(
+                serialize.decodeJid(msg.key.participant),
+                serialize.decodeJid(rawSender)
+              );
+            } else if (typeof serialize.resolveLidProactively === "function") {
+              serialize.resolveLidProactively(sock, msg.key.participant).catch(() => {});
             }
           }
           let ctx = null;
           try {
             ctx = await Promise.race([
-              SerializeMessage(sock, msg),
+              serialize.SerializeMessage(sock, msg),
               new Promise((_, rej) => setTimeout(() => rej(new Error("serialize_timeout")), 6e3))
             ]);
           } catch (serErr) {
@@ -1179,35 +1131,32 @@ async function createSessionZip(sessionDir) {
           if (!ctx) continue;
           ctx.loader = loader;
           const _text = String(ctx.text || ctx.body || "").trim();
-          const _prefixes = Array.isArray(app.config?.prefix)
-            ? app.config.prefix
-            : typeof app.config?.prefix === "string"
-              ? [app.config.prefix]
+          const _prefixes = Array.isArray(state.app.config?.prefix)
+            ? state.app.config.prefix
+            : typeof state.app.config?.prefix === "string"
+              ? [state.app.config.prefix]
               : [".", "!", "/", "#"];
           const _hasPrefix = _text && _prefixes.some(p => _text.startsWith(p));
           const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() || "";
-          const _isNoprefix = Boolean(app.config?.noprefix && loader?.getCommand?.(_firstWord));
+          const _isNoprefix = Boolean(
+            state.app.config?.noprefix && loader?.getCommand?.(_firstWord)
+          );
           // Log SEMUA jenis pesan masuk (stiker, audio/VN, gambar, video, dokumen, kontak, lokasi, poll, dst.) — perintah dicatat oleh handler.
-          if (app.config?.logMessages !== false && !(_hasPrefix || _isNoprefix)) {
+          if (state.app.config?.logMessages !== false && !(_hasPrefix || _isNoprefix)) {
             try {
               const _t =
                 ctx.msgType ||
                 Object.keys(rawMessageObj || {}).find(k => k !== "messageContextInfo") ||
                 "unknown";
               const _inner = rawMessageObj?.[_t] || {};
-              const _label =
-                MSG_LABELS[_t] ||
-                String(_t)
-                  .replace(/Message(V\d+)?$/, "")
-                  .toUpperCase() ||
-                "PESAN";
+              const _label = msgTypeLabel(_t, { upper: true });
               const _tag =
                 _t === "audioMessage" && _inner.ptt
                   ? "VOICE NOTE"
                   : _t === "stickerMessage" && _inner.isAnimated
                     ? "STIKER GIF"
                     : _label;
-              const _num = String(decodeJid(senderRaw) || "")
+              const _num = String(serialize.decodeJid(senderRaw) || "")
                 .split("@")[0]
                 .split(":")[0];
               const _prev = _text
@@ -1225,7 +1174,7 @@ async function createSessionZip(sessionDir) {
               );
             } catch {}
           }
-          if ((_hasPrefix || _isNoprefix) && app.config?.autoTyping && !msg.key.fromMe) {
+          if ((_hasPrefix || _isNoprefix) && state.app.config?.autoTyping && !msg.key.fromMe) {
             sock.sendPresenceUpdate("composing", jid).catch(() => {});
             _presenceActive = true;
           }
@@ -1250,14 +1199,14 @@ async function createSessionZip(sessionDir) {
           const keyId = key?.id;
           const chatId = key?.remoteJid;
           if (!keyId || !chatId) continue;
-          const cached = app.caches.messages?.get(keyId);
+          const cached = state.app.caches.messages?.get(keyId);
           if (update?.pollUpdates) {
             continue;
           }
           const rawUpdate = update;
           const isStubEdit =
             rawUpdate?.messageStubType === 68 ||
-            rawUpdate?.messageStubType === proto.WebMessageInfo?.StubType?.MESSAGE_EDIT ||
+            rawUpdate?.messageStubType === wa.proto.WebMessageInfo?.StubType?.MESSAGE_EDIT ||
             rawUpdate?.stubType === 68;
           const isProtoEdit =
             rawUpdate?.message?.protocolMessage?.type === 14 ||
@@ -1311,13 +1260,13 @@ async function createSessionZip(sessionDir) {
                   Object.values(editedMsgPayload).find(v => v?.caption)?.caption ||
                   ""
               );
-              if (app.caches.editSeen.get(keyId) === editedText) continue;
-              app.caches.editSeen.set(keyId, editedText);
+              if (state.app.caches.editSeen.get(keyId) === editedText) continue;
+              state.app.caches.editSeen.set(keyId, editedText);
               if (cached) {
                 cached.message = editedMsgPayload;
                 cached.rawMessage = editedMsgPayload;
               }
-              const ctx = await SerializeMessage(sock, editMsg);
+              const ctx = await serialize.SerializeMessage(sock, editMsg);
               if (ctx) {
                 ctx.loader = loader;
                 ctx.isEdited = true;
@@ -1331,30 +1280,33 @@ async function createSessionZip(sessionDir) {
           const isRevoked =
             rawUpdate?.messageStubType === 68 && !isStubEdit
               ? false
-              : rawUpdate?.messageStubType === proto.WebMessageInfo?.StubType?.REVOKE ||
+              : rawUpdate?.messageStubType === wa.proto.WebMessageInfo?.StubType?.REVOKE ||
                 rawUpdate?.message === null ||
                 rawUpdate?.protocolMessage?.type === 0;
           if (isRevoked) {
             if (!acquireTypedLock("antidel_revoke", `${chatId}_${keyId}`, 8e3)) continue;
-            const groupCfg = app.db?.group?.[chatId];
+            const groupCfg = state.app.db?.group?.[chatId];
             if (cached && groupCfg?.antidelete === true && chatId?.endsWith("@g.us")) {
               let senderJid = cached.sender || cached.key?.participant || cached.participant;
               if (senderJid && senderJid.endsWith("@lid")) {
                 senderJid = await withTimeout(
-                  resolveLidToJid(senderJid, sock, null, []),
+                  serialize.resolveLidToJid(senderJid, sock, null, []),
                   2500
                 ).catch(() => senderJid);
               }
-              const senderNum = extractNum(senderJid) || senderJid?.split("@")[0] || "Unknown";
+              const senderNum =
+                serialize.extractNum(senderJid) || senderJid?.split("@")[0] || "Unknown";
               const deleteTime = new Date().toLocaleTimeString("id-ID", {
                 timeZone: "Asia/Jakarta"
               });
               const noticeText = `–  *A N T I - D E L E T E*\n\nTerdeteksi pesan yang baru saja dihapus oleh pengirim.\n\n┌  ◦  *Sender* : @${senderNum}\n└  ◦  *Time* : ${deleteTime} WIB\n\n_Pesan asli yang dihapus diteruskan di bawah ini:_`;
-              const safeMentions = sanitizeMentions([senderJid]);
-              const sentNotice = await safeSendMessage(sock, chatId, {
-                text: noticeText,
-                mentions: safeMentions
-              }).catch(() => null);
+              const safeMentions = groupNotif.sanitizeMentions([senderJid]);
+              const sentNotice = await serialize
+                .safeSendMessage(sock, chatId, {
+                  text: noticeText,
+                  mentions: safeMentions
+                })
+                .catch(() => null);
               const targetMsg = cached.fakeObj ||
                 cached.vM ||
                 cached.msg ||
@@ -1371,10 +1323,17 @@ async function createSessionZip(sessionDir) {
                 };
               if (targetMsg) {
                 try {
-                  await copyNForward(sock, chatId, targetMsg, false, {}, sentNotice || undefined);
+                  await serialize.copyNForward(
+                    sock,
+                    chatId,
+                    targetMsg,
+                    false,
+                    {},
+                    sentNotice || undefined
+                  );
                 } catch (_) {
                   if (cached.text || cached.body) {
-                    await safeSendMessage(
+                    await serialize.safeSendMessage(
                       sock,
                       chatId,
                       {
@@ -1395,18 +1354,20 @@ async function createSessionZip(sessionDir) {
     async function onGroupParticipantsUpdate({ id, author, participants, action }) {
       try {
         if (!["add", "remove", "promote", "demote"].includes(action)) return;
-        const cleanChatId = decodeJid(id);
+        const cleanChatId = serialize.decodeJid(id);
         const selfIds = new Set(
           [sock.user?.jid, sock.user?.lid, sock.user?.id]
             .filter(Boolean)
-            .map(j => extractNum(decodeJid(j)))
+            .map(j => serialize.extractNum(serialize.decodeJid(j)))
         );
         const botAdded =
           action === "add" &&
           (participants || []).some(p =>
             selfIds.has(
-              extractNum(
-                decodeJid(typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || "")
+              serialize.extractNum(
+                serialize.decodeJid(
+                  typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || ""
+                )
               )
             )
           );
@@ -1414,7 +1375,7 @@ async function createSessionZip(sessionDir) {
         // sehingga bot yang baru dijadikan admin tetap terbaca "bukan admin").
         invalidateGroupCaches(id, cleanChatId);
         if (typeof db.ensureGroup === "function") db.ensureGroup(cleanChatId);
-        const cfg = app.db?.group?.[cleanChatId] || {};
+        const cfg = state.app.db?.group?.[cleanChatId] || {};
         const enabled = botAdded
           ? cfg.botjoin !== false
           : action === "add"
@@ -1429,14 +1390,15 @@ async function createSessionZip(sessionDir) {
           .slice(0, GROUP_NOTIF_MAX);
         if (!jids.length) return;
         const defaultBackground =
-          app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-        const defaultAvatar = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+          state.app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const defaultAvatar =
+          state.app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
         const [metadata, groupPic] = await Promise.all([
           getFastGroupMetadata(sock, cleanChatId, false),
           getAvatar(sock, cleanChatId, defaultBackground)
         ]);
         if (!metadata) return;
-        app.caches.group.set(cleanChatId, {
+        state.app.caches.group.set(cleanChatId, {
           data: metadata,
           time: Date.now()
         });
@@ -1444,9 +1406,9 @@ async function createSessionZip(sessionDir) {
         const totalMember = metadata.participants?.length || 0;
         let actorJid = null;
         if (author) {
-          actorJid = decodeJid(author);
+          actorJid = serialize.decodeJid(author);
           if (actorJid.endsWith("@lid")) {
-            const resolvedActor = await resolveLidToJid(
+            const resolvedActor = await serialize.resolveLidToJid(
               actorJid,
               sock,
               null,
@@ -1455,12 +1417,12 @@ async function createSessionZip(sessionDir) {
             actorJid = resolvedActor.endsWith("@lid") ? null : resolvedActor;
           }
         }
-        const actorTag = actorJid ? `@${extractNum(actorJid)}` : "Sistem/Admin";
+        const actorTag = actorJid ? `@${serialize.extractNum(actorJid)}` : "Sistem/Admin";
         if (botAdded) {
           // Bot dimasukkan ke grup → satu sapaan khusus (bukan welcome member), tanpa menyapa bot sebagai "member baru".
           if (!acquireTypedLock("botjoin", cleanChatId, 3e4)) return;
           const n = customCfg.buildNotif("join", {
-            userNum: extractNum(sock.user?.jid || ""),
+            userNum: serialize.extractNum(sock.user?.jid || ""),
             userName: sock.user?.name,
             groupName,
             totalMember,
@@ -1479,22 +1441,22 @@ async function createSessionZip(sessionDir) {
             ]
               .filter(Boolean)
               .join("\n");
-            return void (await safeSendMessage(sock, cleanChatId, {
+            return void (await serialize.safeSendMessage(sock, cleanChatId, {
               text,
-              mentions: sanitizeMentions(mentions)
+              mentions: groupNotif.sanitizeMentions(mentions)
             }));
           }
           const img =
             n.image ||
             (n.card !== false
               ? await withTimeout(
-                  generateWelcomeCard({
+                  groupNotif.generateWelcomeCard({
                     group_avatar: groupPic,
                     group_name: groupName,
                     avatar: await getAvatar(sock, sock.user?.jid, defaultAvatar),
                     status: n.cardStatus,
                     title: n.canvasTitle,
-                    username: String(sock.user?.name || app.config?.name || "Wudysoft").slice(
+                    username: String(sock.user?.name || state.app.config?.name || "Wudysoft").slice(
                       0,
                       15
                     ),
@@ -1504,7 +1466,7 @@ async function createSessionZip(sessionDir) {
                   4e3
                 ).catch(() => null)
               : null);
-          return void (await sendGroupCtaMessage(sock, cleanChatId, {
+          return void (await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
             title: n.title,
             subtitle: n.subtitle,
             body: n.bodyText,
@@ -1516,9 +1478,9 @@ async function createSessionZip(sessionDir) {
         }
         const prepared = await Promise.all(
           jids.map(async rawUser => {
-            let cleanUserJid = decodeJid(rawUser);
+            let cleanUserJid = serialize.decodeJid(rawUser);
             if (cleanUserJid.endsWith("@lid")) {
-              const resolvedUser = await resolveLidToJid(
+              const resolvedUser = await serialize.resolveLidToJid(
                 cleanUserJid,
                 sock,
                 null,
@@ -1526,7 +1488,7 @@ async function createSessionZip(sessionDir) {
               );
               cleanUserJid = resolvedUser;
             }
-            const userNum = extractNum(cleanUserJid) || cleanUserJid.split("@")[0];
+            const userNum = serialize.extractNum(cleanUserJid) || cleanUserJid.split("@")[0];
             const userName = getUserName(sock, cleanUserJid, userNum);
             let notif = null;
             try {
@@ -1540,7 +1502,7 @@ async function createSessionZip(sessionDir) {
               });
             } catch (e) {
               console.error(chalk.yellow("[ EVENT TEMPLATE ]"), e?.message || e);
-              notif = buildGroupNotif(action, userNum, groupName, totalMember, actorTag);
+              notif = groupNotif.buildGroupNotif(action, userNum, groupName, totalMember, actorTag);
             }
             if (!notif) return null; // event dimatikan lewat dashboard
             let bodyText = notif.bodyText;
@@ -1549,7 +1511,7 @@ async function createSessionZip(sessionDir) {
               group: groupName,
               desc: metadata.desc || "",
               total: totalMember,
-              admin: actorJid ? `@${extractNum(actorJid)}` : ""
+              admin: actorJid ? `@${serialize.extractNum(actorJid)}` : ""
             };
             if (action === "add" && typeof cfg.welcome === "string" && cfg.welcome.trim()) {
               bodyText = replacePlaceholders(cfg.welcome, ctxData);
@@ -1586,7 +1548,7 @@ async function createSessionZip(sessionDir) {
               p.notif.image ||
               (wantCard
                 ? await withTimeout(
-                    generateWelcomeCard({
+                    groupNotif.generateWelcomeCard({
                       group_avatar: groupPic,
                       group_name: groupName,
                       avatar: p.userPic,
@@ -1609,12 +1571,12 @@ async function createSessionZip(sessionDir) {
               ]
                 .filter(v => v !== undefined && v !== null && v !== false)
                 .join("\n");
-              return safeSendMessage(sock, cleanChatId, {
+              return serialize.safeSendMessage(sock, cleanChatId, {
                 text,
-                mentions: sanitizeMentions(p.mentions)
+                mentions: groupNotif.sanitizeMentions(p.mentions)
               });
             }
-            await sendGroupCtaMessage(sock, cleanChatId, {
+            await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
               title: p.notif.title,
               subtitle: p.notif.subtitle,
               body: p.bodyText,
@@ -1634,11 +1596,13 @@ async function createSessionZip(sessionDir) {
         try {
           const id = update.id;
           if (!id) continue;
-          const cleanChatId = decodeJid(id);
-          const normId = jidNormalizedUser(id);
+          const cleanChatId = serialize.decodeJid(id);
+          const normId = wa.jidNormalizedUser(id);
           const oldCachedMeta =
-            app.caches.group.get(normId)?.data || app.caches.group.get(cleanChatId)?.data || null;
-          const cfg = app.db?.group?.[cleanChatId] || app.db?.group?.[id] || {};
+            state.app.caches.group.get(normId)?.data ||
+            state.app.caches.group.get(cleanChatId)?.data ||
+            null;
+          const cfg = state.app.db?.group?.[cleanChatId] || state.app.db?.group?.[id] || {};
           const isDetect = cfg.detect !== false;
           let title = "",
             subtitle = "",
@@ -1736,31 +1700,34 @@ async function createSessionZip(sessionDir) {
               }
             : await getFastGroupMetadata(sock, cleanChatId, true);
           if (currentMeta) {
-            app.caches.group.set(normId, {
+            state.app.caches.group.set(normId, {
               data: currentMeta,
               time: Date.now()
             });
-            app.caches.group.set(cleanChatId, {
+            state.app.caches.group.set(cleanChatId, {
               data: currentMeta,
               time: Date.now()
             });
             saveGroupCacheToDisk();
           }
-          if (app.db?.group?.[cleanChatId]) {
-            if (update.subject) app.db.group[cleanChatId].subject = update.subject;
-            if (update.desc !== undefined) app.db.group[cleanChatId].desc = update.desc;
-            if (update.announce !== undefined) app.db.group[cleanChatId].announce = update.announce;
-            if (update.restrict !== undefined) app.db.group[cleanChatId].restrict = update.restrict;
-            if (typeof db?.write === "function") db.write(app.db);
+          if (state.app.db?.group?.[cleanChatId]) {
+            if (update.subject) state.app.db.group[cleanChatId].subject = update.subject;
+            if (update.desc !== undefined) state.app.db.group[cleanChatId].desc = update.desc;
+            if (update.announce !== undefined)
+              state.app.db.group[cleanChatId].announce = update.announce;
+            if (update.restrict !== undefined)
+              state.app.db.group[cleanChatId].restrict = update.restrict;
+            if (typeof db?.write === "function") db.write(state.app.db);
           }
           if (!isDetect || !title || !updateType) continue;
           if (!acquireTypedLock(`grp_meta_${updateType}`, `${cleanChatId}_${updateType}`, 6e3))
             continue;
           const groupName = currentMeta?.subject || update.subject || "Grup WhatsApp";
-          const defaultBg = app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+          const defaultBg =
+            state.app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
           const groupPic = await getAvatar(sock, cleanChatId, defaultBg);
           const bannerImage = await withTimeout(
-            generateWelcomeCard({
+            groupNotif.generateWelcomeCard({
               group_avatar: groupPic,
               group_name: groupName,
               avatar: groupPic,
@@ -1776,7 +1743,7 @@ async function createSessionZip(sessionDir) {
             }),
             4e3
           ).catch(() => null);
-          await sendGroupCtaMessage(sock, cleanChatId, {
+          await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
             title: title,
             subtitle: subtitle,
             body: body,
@@ -1795,25 +1762,31 @@ async function createSessionZip(sessionDir) {
     }
     async function onGroupJoinRequest({ id, participant, action }) {
       try {
-        const cleanChatId = decodeJid(id);
-        const cleanPart = decodeJid(participant);
+        const cleanChatId = serialize.decodeJid(id);
+        const cleanPart = serialize.decodeJid(participant);
         if (!acquireTypedLock(`joinreq_${action}`, `${cleanChatId}_${cleanPart}`, 8e3)) return;
-        const cfg = app.db?.group?.[id] || {};
+        const cfg = state.app.db?.group?.[id] || {};
         if (cfg.detect === false) return;
         if (action !== "created") return;
-        const defaultBg = app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
-        const defaultAvatar = app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
+        const defaultBg = state.app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
+        const defaultAvatar =
+          state.app.config?.media?.avatar || "https://files.catbox.moe/8ugr9a.jpg";
         const [metadata, groupPic, userPic] = await Promise.all([
           getFastGroupMetadata(sock, id, false),
           getAvatar(sock, id, defaultBg),
           getAvatar(sock, cleanPart, defaultAvatar)
         ]);
         const groupName = metadata?.subject || "Group WhatsApp";
-        const userJid = await resolveLidToJid(cleanPart, sock, null, metadata?.participants || []);
-        const userNum = extractNum(userJid) || userJid?.split("@")[0] || "User";
+        const userJid = await serialize.resolveLidToJid(
+          cleanPart,
+          sock,
+          null,
+          metadata?.participants || []
+        );
+        const userNum = serialize.extractNum(userJid) || userJid?.split("@")[0] || "User";
         const userName = getUserName(sock, userJid, userNum);
         const bannerImage = await withTimeout(
-          generateWelcomeCard({
+          groupNotif.generateWelcomeCard({
             group_avatar: groupPic,
             group_name: groupName,
             avatar: userPic,
@@ -1829,7 +1802,7 @@ async function createSessionZip(sessionDir) {
           `┌  ◦  *User* : @${userNum}\n` +
           `└  ◦  *Group* : *${groupName}*\n\n` +
           `_Harap admin meninjau permintaan bergabung ini._`;
-        await sendGroupCtaMessage(sock, id, {
+        await groupNotif.sendGroupCtaMessage(sock, id, {
           title: "–  J O I N  R E Q U E S T",
           subtitle: groupName,
           body: body,
@@ -1871,16 +1844,18 @@ async function createSessionZip(sessionDir) {
     async function onCall(calls) {
       try {
         for (const call of calls) {
-          app.runtime.lastCallAt = Date.now(); // dipakai penanganan 401: logout tepat setelah panggilan dianggap sementara
-          if (!app.config?.anticall) continue;
+          state.app.runtime.lastCallAt = Date.now(); // dipakai penanganan 401: logout tepat setelah panggilan dianggap sementara
+          if (!state.app.config?.anticall) continue;
           if (call.status === "offer") {
             const from = call.from;
             if (!acquireTypedLock("call_offer", `${from}_${call.id}`, 1e4)) continue;
             rejectCallSafe(call).catch(() => {});
-            safeSendMessage(sock, from, {
-              text: `–  *A N T I - C A L L*\n\nMohon maaf, bot tidak dapat menerima panggilan suara atau video.`
-            }).catch(() => {});
-            if (app.config?.anticallBlock) {
+            serialize
+              .safeSendMessage(sock, from, {
+                text: `–  *A N T I - C A L L*\n\nMohon maaf, bot tidak dapat menerima panggilan suara atau video.`
+              })
+              .catch(() => {});
+            if (state.app.config?.anticallBlock) {
               sock.updateBlockStatus(from, "block").catch(() => {});
             }
           }
@@ -1891,56 +1866,56 @@ async function createSessionZip(sessionDir) {
     }
     function onContactsUpsert(contacts) {
       for (const c of contacts) {
-        const id = jidNormalizedUser(c.id);
-        if (c.lid && id) app.caches.lidToPhone.set(jidNormalizedUser(c.lid), id);
-        if (app.db.contacts) {
-          app.db.contacts[id] = {
-            ...(app.db.contacts[id] || {}),
+        const id = wa.jidNormalizedUser(c.id);
+        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+        if (state.app.db.contacts) {
+          state.app.db.contacts[id] = {
+            ...(state.app.db.contacts[id] || {}),
             ...c,
             isContact: true
           };
         }
-        if (c.name && app.db?.user?.[id]) {
-          app.db.user[id].name = c.name;
+        if (c.name && state.app.db?.user?.[id]) {
+          state.app.db.user[id].name = c.name;
         }
       }
     }
     function onContactsUpdate(contacts) {
       for (const c of contacts) {
-        const id = jidNormalizedUser(c.id);
-        if (c.lid && id) app.caches.lidToPhone.set(jidNormalizedUser(c.lid), id);
-        if (app.db.contacts) {
-          app.db.contacts[id] = {
-            ...(app.db.contacts[id] || {}),
+        const id = wa.jidNormalizedUser(c.id);
+        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+        if (state.app.db.contacts) {
+          state.app.db.contacts[id] = {
+            ...(state.app.db.contacts[id] || {}),
             ...c
           };
         }
-        if (c.name && app.db?.user?.[id]) {
-          app.db.user[id].name = c.name;
+        if (c.name && state.app.db?.user?.[id]) {
+          state.app.db.user[id].name = c.name;
         }
       }
     }
     async function handleUserActivityAfk(chatJid, participantJid, activityType = "aktif") {
       try {
         if (!participantJid) return;
-        let cleanSender = decodeJid(participantJid);
+        let cleanSender = serialize.decodeJid(participantJid);
         if (cleanSender.endsWith("@lid")) {
           const rawLid = cleanSender.split("@")[0].split(":")[0];
-          const cachedPhone = app.caches.lidToPhone?.get(rawLid);
+          const cachedPhone = state.app.caches.lidToPhone?.get(rawLid);
           if (cachedPhone) {
             cleanSender = `${cachedPhone}@s.whatsapp.net`;
-          } else if (typeof resolveLidToJid === "function") {
-            cleanSender = await resolveLidToJid(cleanSender, sock, null, []).catch(
-              () => cleanSender
-            );
+          } else if (typeof serialize.resolveLidToJid === "function") {
+            cleanSender = await serialize
+              .resolveLidToJid(cleanSender, sock, null, [])
+              .catch(() => cleanSender);
           }
         }
-        const senderNumber = extractNum(cleanSender);
+        const senderNumber = serialize.extractNum(cleanSender);
         const userPhoneJid = senderNumber ? `${senderNumber}@s.whatsapp.net` : cleanSender;
-        let u = app.db?.user?.[userPhoneJid] || app.db?.user?.[cleanSender];
+        let u = state.app.db?.user?.[userPhoneJid] || state.app.db?.user?.[cleanSender];
         if (!u && senderNumber) {
-          for (const [key, val] of Object.entries(app.db?.user || {})) {
-            if (extractNum(key) === senderNumber) {
+          for (const [key, val] of Object.entries(state.app.db?.user || {})) {
+            if (serialize.extractNum(key) === senderNumber) {
               u = val;
               break;
             }
@@ -1952,15 +1927,15 @@ async function createSessionZip(sessionDir) {
           const afkDuration = formatRuntime(seconds);
           const reason = u.afk.reason || "Tanpa alasan";
           delete u.afk;
-          if (app.db?.user?.[userPhoneJid]) delete app.db.user[userPhoneJid].afk;
-          if (app.db?.user?.[cleanSender]) delete app.db.user[cleanSender].afk;
-          if (typeof db?.write === "function") db.write(app.db);
+          if (state.app.db?.user?.[userPhoneJid]) delete state.app.db.user[userPhoneJid].afk;
+          if (state.app.db?.user?.[cleanSender]) delete state.app.db.user[cleanSender].afk;
+          if (typeof db?.write === "function") db.write(state.app.db);
           let actionText = "berinteraksi di chat";
           if (activityType === "composing") actionText = "mengetik pesan";
           else if (activityType === "recording") actionText = "merekam audio";
           else if (activityType === "paused") actionText = "mengetik pesan";
           else if (activityType === "reaction") actionText = "memberi reaksi emoji";
-          const targetChat = chatJid ? decodeJid(chatJid) : userPhoneJid;
+          const targetChat = chatJid ? serialize.decodeJid(chatJid) : userPhoneJid;
           const lockKey = `afk_act_${targetChat}_${senderNumber}`;
           if (acquireTypedLock("afk_activity", lockKey, 15e3)) {
             console.log(
@@ -1968,14 +1943,16 @@ async function createSessionZip(sessionDir) {
                 `[ AFK STOPPED ] @${senderNumber} terdeteksi ${actionText} di ${targetChat}`
               )
             );
-            await safeSendMessage(sock, targetChat, {
-              text:
-                `–  *A F K  -  S T O P P E D*\n\n` +
-                `@${senderNumber} terdeteksi sedang *${actionText}*. Mode AFK telah dinonaktifkan.\n\n` +
-                `┌  ◦  *Alasan* : ${reason}\n` +
-                `└  ◦  *Lama AFK* : ${afkDuration}`,
-              mentions: [userPhoneJid]
-            }).catch(() => {});
+            await serialize
+              .safeSendMessage(sock, targetChat, {
+                text:
+                  `–  *A F K  -  S T O P P E D*\n\n` +
+                  `@${senderNumber} terdeteksi sedang *${actionText}*. Mode AFK telah dinonaktifkan.\n\n` +
+                  `┌  ◦  *Alasan* : ${reason}\n` +
+                  `└  ◦  *Lama AFK* : ${afkDuration}`,
+                mentions: [userPhoneJid]
+              })
+              .catch(() => {});
           }
         } else if (u?.afk && afkTime <= 0) {
           delete u.afk;
@@ -1986,20 +1963,20 @@ async function createSessionZip(sessionDir) {
       if (!presences) return;
       for (const [jid, data] of Object.entries(presences)) {
         const cleanNum = jid.split(":")[0].replace(/\D/g, "");
-        const formattedJid = cleanNum ? `${cleanNum}@s.whatsapp.net` : decodeJid(jid);
-        app.caches.presence.set(jid, {
+        const formattedJid = cleanNum ? `${cleanNum}@s.whatsapp.net` : serialize.decodeJid(jid);
+        state.app.caches.presence.set(jid, {
           ...data,
           timestamp: Date.now()
         });
         if (cleanNum) {
-          app.caches.presence.set(cleanNum, {
+          state.app.caches.presence.set(cleanNum, {
             ...data,
             timestamp: Date.now()
           });
         }
-        if (app.db?.user?.[formattedJid]) {
-          app.db.user[formattedJid].lastSeen = Date.now();
-          app.db.user[formattedJid].presence =
+        if (state.app.db?.user?.[formattedJid]) {
+          state.app.db.user[formattedJid].lastSeen = Date.now();
+          state.app.db.user[formattedJid].presence =
             data?.lastKnownPresence || data?.presence || "available";
         }
         const currentPresence = data?.lastKnownPresence || data?.presence || "";
@@ -2020,8 +1997,8 @@ async function createSessionZip(sessionDir) {
     });
     function onChatsSet({ chats }) {
       for (const chat of chats) {
-        if (chat.id?.endsWith("@g.us") && !app.caches.group.has(chat.id)) {
-          app.caches.group.set(chat.id, {
+        if (chat.id?.endsWith("@g.us") && !state.app.caches.group.has(chat.id)) {
+          state.app.caches.group.set(chat.id, {
             data: chat,
             time: Date.now()
           });
@@ -2030,9 +2007,9 @@ async function createSessionZip(sessionDir) {
     }
     function onChatsUpdate(updates) {
       for (const chat of updates) {
-        if (chat.id?.endsWith("@g.us") && app.caches.group.has(chat.id)) {
-          const cached = app.caches.group.get(chat.id);
-          app.caches.group.set(chat.id, {
+        if (chat.id?.endsWith("@g.us") && state.app.caches.group.has(chat.id)) {
+          const cached = state.app.caches.group.get(chat.id);
+          state.app.caches.group.set(chat.id, {
             data: {
               ...cached.data,
               ...chat
@@ -2044,14 +2021,14 @@ async function createSessionZip(sessionDir) {
     }
     function onChatsDelete(chatIds) {
       for (const id of chatIds) {
-        app.caches.group.delete(jidNormalizedUser(id));
+        state.app.caches.group.delete(wa.jidNormalizedUser(id));
       }
     }
     async function onMessagesReaction(reactions) {
       for (const r of reactions) {
         const keyId = r.key?.id;
-        if (keyId && app.caches.messages.has(keyId)) {
-          const cached = app.caches.messages.get(keyId);
+        if (keyId && state.app.caches.messages.has(keyId)) {
+          const cached = state.app.caches.messages.get(keyId);
           if (cached) cached.reaction = r.reaction;
         }
         if (r.reaction) {
@@ -2063,21 +2040,21 @@ async function createSessionZip(sessionDir) {
     function onMessageReceiptUpdate(receipts) {
       for (const receipt of receipts) {
         const keyId = receipt.key?.id;
-        if (keyId && app.caches.messages.has(keyId)) {
-          const cached = app.caches.messages.get(keyId);
+        if (keyId && state.app.caches.messages.has(keyId)) {
+          const cached = state.app.caches.messages.get(keyId);
           if (cached) cached.receipt = receipt.receipt;
         }
       }
     }
     function onBlocklistSet({ blocklist }) {
-      app.caches.blocklist = new Set(blocklist.map(decodeJid));
+      state.app.caches.blocklist = new Set(blocklist.map(serialize.decodeJid));
     }
     function onBlocklistUpdate({ blocklist, type }) {
-      app.caches.blocklist = app.caches.blocklist || new Set();
+      state.app.caches.blocklist = state.app.caches.blocklist || new Set();
       for (const jid of blocklist) {
-        const clean = decodeJid(jid);
-        if (type === "add") app.caches.blocklist.add(clean);
-        else app.caches.blocklist.delete(clean);
+        const clean = serialize.decodeJid(jid);
+        if (type === "add") state.app.caches.blocklist.add(clean);
+        else state.app.caches.blocklist.delete(clean);
       }
     }
     sock.ev.on("creds.update", onCredsUpdate);
@@ -2130,20 +2107,20 @@ async function createSessionZip(sessionDir) {
   let deadTicks = 0;
   setInterval(() => {
     try {
-      if (!currentSock || isRestarting || !app.runtime.lastOpenAt) return (deadTicks = 0);
+      if (!currentSock || isRestarting || !state.app.runtime.lastOpenAt) return (deadTicks = 0);
       const st = currentSock.client?.getState?.() || {};
       if (st.connected) {
         deadTicks = 0;
         // Probe ringan: bila 10 menit tanpa aktivitas, kirim presence agar koneksi basi ketahuan lebih cepat.
-        if (Date.now() - (app.runtime.lastActivity || 0) > 10 * 60e3) {
-          app.runtime.lastActivity = Date.now();
+        if (Date.now() - (state.app.runtime.lastActivity || 0) > 10 * 60e3) {
+          state.app.runtime.lastActivity = Date.now();
           currentSock.sendPresenceUpdate?.("available").catch(() => {
             if (!isRestarting) globalReconnect?.(2e3);
           });
         }
         return;
       }
-      const downFor = Date.now() - (app.runtime.connection?.since || 0);
+      const downFor = Date.now() - (state.app.runtime.connection?.since || 0);
       if (++deadTicks >= 3 && downFor > 90e3) {
         deadTicks = 0;
         console.log(
@@ -2157,27 +2134,32 @@ async function createSessionZip(sessionDir) {
   }, 30 * 1e3);
   setInterval(async () => {
     try {
-      if (app.db && typeof db?.write === "function") {
-        await db.write(app.db);
+      if (state.app.db && typeof db?.write === "function") {
+        await db.write(state.app.db);
       }
     } catch (_) {}
   }, 3e4);
   setInterval(
     () => {
       try {
-        if (app.caches.messages && app.caches.messages.size > 2e3) {
+        if (state.app.caches.messages && state.app.caches.messages.size > 2e3) {
           const threshold = Date.now() - 12 * 60 * 60 * 1e3;
-          for (const [k, v] of app.caches.messages.entries()) {
-            if (v.timestamp && v.timestamp < threshold) app.caches.messages.delete(k);
+          for (const [k, v] of state.app.caches.messages.entries()) {
+            if (v.timestamp && v.timestamp < threshold) state.app.caches.messages.delete(k);
           }
         }
-        if (app.caches.group && app.caches.group.size > 300) {
+        if (state.app.caches.group && state.app.caches.group.size > 300) {
           const threshold = Date.now() - 15 * 60 * 1e3;
-          for (const [k, v] of app.caches.group.entries()) {
-            if (v.time && v.time < threshold) app.caches.group.delete(k);
+          for (const [k, v] of state.app.caches.group.entries()) {
+            if (v.time && v.time < threshold) state.app.caches.group.delete(k);
           }
         }
-        for (const c of [app.caches.messages, app.caches.group, app.caches.presence]) c.prune?.();
+        for (const c of [
+          state.app.caches.messages,
+          state.app.caches.group,
+          state.app.caches.presence
+        ])
+          c.prune?.();
         sweepTmp();
         if (process.memoryUsage().rss > 300 * 1024 * 1024 && global.gc) {
           global.gc();
@@ -2195,9 +2177,11 @@ async function createSessionZip(sessionDir) {
   setInterval(
     async () => {
       try {
-        if (app.config?.autoBio && currentSock && currentSock.user) {
-          const uptime = formatRuntime(Math.floor((Date.now() - app.runtime.startTime) / 1e3));
-          const bioText = `– ${app.config?.name || "Wudysoft"} • Online: ${uptime} | Prefix: [ ${app.config?.noprefix ? "None" : "."} ]`;
+        if (state.app.config?.autoBio && currentSock && currentSock.user) {
+          const uptime = formatRuntime(
+            Math.floor((Date.now() - state.app.runtime.startTime) / 1e3)
+          );
+          const bioText = `– ${state.app.config?.name || "Wudysoft"} • Online: ${uptime} | Prefix: [ ${state.app.config?.noprefix ? "None" : "."} ]`;
           await currentSock.updateProfileStatus(bioText).catch(() => {});
         }
       } catch (_) {}
@@ -2210,7 +2194,7 @@ async function createSessionZip(sessionDir) {
     next.setHours(24, 0, 0, 0);
     setTimeout(async () => {
       try {
-        const defaultLimit = app.config?.defaultLimit || 20;
+        const defaultLimit = state.app.config?.defaultLimit || 20;
         if (typeof db.resetAllLimits === "function") db.resetAllLimits(defaultLimit);
       } catch (_) {}
       scheduleNextReset();

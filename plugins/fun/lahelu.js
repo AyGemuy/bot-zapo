@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid } from "../../src/media/exif.js";
+import * as exifMod from "@/media/exif.js";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/lahelu`,
   TIMEOUT: 3e4,
@@ -8,45 +8,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      user: ["u", "creator", "pengguna", "profile"],
-      fyp: ["f", "rec", "recommendation", "trending", "trend"],
-      sticker: ["s", "stiker", "wm"],
-      id: ["postid", "pid", "post"],
-      page: ["p", "pg"],
-      help: ["h", "bantuan", "guide", "?"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function callLaheluApi(action, params = {}) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
@@ -147,7 +108,7 @@ async function sendLaheluHelpMenu(sock, ctx, chatId, quotedMsg, prefix = ".") {
   if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     return await ctx.send.cta(guideText, `${botName} • Meme Center`, buttons, options);
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     chatId,
     {
       image: {
@@ -172,7 +133,7 @@ export default {
     "lahelu --id P3hLe7Tq4\n" +
     "lahelu minecraft --sticker\n" +
     "lahelu --user wolvies",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -248,7 +209,7 @@ export default {
         userMsg += `\n\n${footer}`;
         const avatar =
           userList[0]?.visual?.[0]?.value || userList[0]?.avatar || "https://lahelu.com/icon.png";
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -335,9 +296,9 @@ export default {
           author: `@${meme.userUsername || "Lahelu"}`
         };
         const stickerBuf = isVideo
-          ? await writeExifVid(mediaBuffer, exif)
-          : await writeExifImg(mediaBuffer, exif);
-        await sock.sendMessage(
+          ? await exifMod.writeExifVid(mediaBuffer, exif)
+          : await exifMod.writeExifImg(mediaBuffer, exif);
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuf
@@ -350,7 +311,7 @@ export default {
         return;
       }
       if (isVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -364,7 +325,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

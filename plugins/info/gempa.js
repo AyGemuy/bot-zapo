@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
@@ -9,7 +8,7 @@ export default {
   category: "Info",
   example:
     "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -208,7 +207,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
     } catch (error) {
       console.error("[Gempa Error]", error);
       await ctx.react("❌");
-      ctx.reply(`❌ *Gagal mengambil info gempa:* ${error?.message || error}`);
+      ctx.fail(`*Gagal mengambil info gempa:* ${error?.message || error}`);
     }
   }
 };

@@ -1,38 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/random/cerpen/v3`;
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["judul", "name"].includes(key)) key = "title";
-    if (["kategori", "cat"].includes(key)) key = "category";
-    if (["token_jwt"].includes(key)) key = "token";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "cerpen",
   aliases: ["ceritapendek", "story", "cerpenku"],
@@ -41,7 +10,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "cerpen atau cerpen PHP atau cerpen --category Drama",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -58,7 +27,9 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       if (typeof ctx.react === "function") await ctx.react("📖");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { title: ["judul", "name"], category: ["kategori", "cat"], token: ["token_jwt"] }
+      });
       const bodyPayload = {
         ...(cleanPrompt
           ? {
@@ -158,7 +129,7 @@ Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen l
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, footerText, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -177,7 +148,7 @@ Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen l
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Cerpen Error: ${errMsg}`);
+      ctx.fail(`Cerpen Error: ${errMsg}`);
     }
   }
 };

@@ -728,6 +728,14 @@ function brandHtml(name) {
   return `<a href="/" class="wd-brand" aria-label="${esc(name)} — Beranda"><span class="wd-icon"><svg viewBox="0 0 48 48" width="100%" height="100%"><defs><linearGradient id="wbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--a2)"/><stop offset="55%" stop-color="var(--a1)"/><stop offset="100%" stop-color="var(--a3)"/></linearGradient><linearGradient id="wbS" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fff" stop-opacity=".55"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="wbC"><rect x="5" y="5" width="38" height="38" rx="9"/></clipPath></defs><rect class="wd-tile" x="5" y="5" width="38" height="38" rx="9" fill="url(#wbG)"/><g clip-path="url(#wbC)"><rect class="wd-sheen" x="-30" y="0" width="24" height="48" fill="url(#wbS)" transform="skewX(-20)"/></g><rect class="wd-ring" x="3" y="3" width="42" height="42" rx="11" fill="none" stroke="url(#wbG)" stroke-width="1.5" stroke-linecap="round" pathLength="100" stroke-dasharray="26 74"/><g fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14v-3"/><rect x="14" y="14" width="20" height="16" rx="5"/><path d="M19.5 22v1.6M28.5 22v1.6"/><path d="M12 22v3M36 22v3"/></g><circle class="wd-dot" cx="38" cy="10" r="2.4" fill="#fff"/></svg></span><span class="wd-word" id="brand">${esc(name)}</span></a>`;
 }
 
+function crumbOf(path) {
+  for (const g of NAV) {
+    const it = g.items.find(x => x[0] === path);
+    if (it) return `<small>${esc(g.cap)} ›</small>${esc(it[1])}`;
+  }
+  return "";
+}
+
 function buildShell(main) {
   const name = "Bot Dashboard";
   const bgs = document.createElement("div");
@@ -738,7 +746,7 @@ function buildShell(main) {
   const here = curPath();
   const header = document.createElement("header");
   header.className = "top-header-wrap";
-  header.innerHTML = `<nav class="top-header-nav" aria-label="Navigasi utama"><div class="hd-side"><button class="hd-btn hd-menu" id="menuBtn" aria-label="Buka menu" aria-expanded="false" title="Menu">${ico("menu")}</button>${brandHtml(name)}</div>
+  header.innerHTML = `<nav class="top-header-nav" aria-label="Navigasi utama"><div class="hd-side"><button class="hd-btn hd-menu" id="menuBtn" aria-label="Buka menu" aria-expanded="false" title="Menu">${ico("menu")}</button>${brandHtml(name)}<span class="hd-crumb">${crumbOf(here)}</span></div>
     <button class="hd-search" id="searchBtn" aria-label="Cari" title="Cari (Ctrl/⌘ + K)">${ico("search")}<span class="hd-search-text">Cari halaman, perintah…</span><kbd class="hd-kbd">⌘K</kbd></button>
     <div class="hd-side hd-tools"><span class="hd-status" id="hdStatus"><i class="dot" id="dot"></i><span id="hdTxt">…</span></span><button class="hd-btn hd-primary" id="logoutTop" aria-label="Keluar" title="Keluar">${ico("logout")}</button></div></nav>`;
 
@@ -787,7 +795,7 @@ function buildShell(main) {
 
   const foot = document.createElement("div");
   foot.className = "wrap footer-wrap";
-  foot.innerHTML = `<div class="site-foot"><span id="ftL">Bot Dashboard</span><span>Midnight Aurora · Liquid Glass · Lenis + GSAP</span></div>`;
+  foot.innerHTML = `<div class="site-foot"><span id="ftL">Bot Dashboard</span><span>Dashboard zapo-js</span></div>`;
 
   const skip = document.createElement("a");
   skip.href = "#konten";

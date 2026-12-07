@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -668,7 +667,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   if (!targetChatId) targetChatId = ctx?.id || sender;
   const session = app.db.bingo[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Bingo aktif yang kamu ikuti.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Bingo aktif yang kamu ikuti.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -700,17 +699,17 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   if (action === "pick") {
     const num = parseInt(parts[2]);
     if (isNaN(num) || num < 1 || num > 25) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "❌ Angka yang dipilih tidak valid (1 - 25)!"
       });
     }
     if (session.turn !== sender) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "⏳ Bukan giliran kamu! Tunggu pemain lain memilih angka."
       });
     }
     if (session.calledNumbers.includes(num)) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: `⚠️ Angka #${num} sudah pernah dipanggil sebelumnya! Pilih angka lain.`
       });
     }
@@ -891,7 +890,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".bingo | .bingo bot | .bingo @user",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -911,7 +910,7 @@ export default {
       console.error("[BINGO BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
@@ -936,7 +935,7 @@ export default {
         }
         const session = app.db.bingo[activeCId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi permainan Bingo aktif yang kamu ikuti.");
+          return ctx.fail("Tidak ada sesi permainan Bingo aktif yang kamu ikuti.");
         }
         return await announceGroupBoard(sock, ctx, activeCId, session, "", prefix);
       }
@@ -975,13 +974,13 @@ export default {
             quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada sesi Bingo yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi Bingo yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu."
+          return ctx.warn(
+            "Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu."
           );
         }
         return await startBingoGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
@@ -1007,22 +1006,22 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Sedang ada permainan aktif. Ketik `.bingo stop` terlebih dahulu.");
+          return ctx.warn("Sedang ada permainan aktif. Ketik `.bingo stop` terlebih dahulu.");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
-        if (participants.length < 2) return ctx.reply("❌ Minimal butuh 2 pemain!");
+        if (participants.length < 2) return ctx.fail("Minimal butuh 2 pemain!");
         return await startBingoGame(sock, ctx, chatId, participants, false, prefix);
       }
       const activeSession = app.db.bingo[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada lobby Bingo yang sedang dibuka.`);
+          return ctx.fail(`Tidak ada lobby Bingo yang sedang dibuka.`);
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ kamu sudah terdaftar di lobi ini!");
+          return ctx.warn("kamu sudah terdaftar di lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -1062,7 +1061,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
+          return ctx.fail("Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -1073,15 +1072,15 @@ export default {
           );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(
-            "❌ Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot."
+          return ctx.fail(
+            "Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot."
           );
         }
         return await startBingoGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang aktif! Ketik `.bingo stop` untuk mereset.");
+          return ctx.warn("Permainan sedang aktif! Ketik `.bingo stop` untuk mereset.");
         }
         let lobbyText = `📢 *LOBBY BINGO 5x5 MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
@@ -1173,7 +1172,7 @@ export default {
       });
     } catch (err) {
       console.error("[BINGO EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

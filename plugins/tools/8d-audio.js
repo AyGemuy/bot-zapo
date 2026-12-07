@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { to8DAudio } from "../../src/media/audio.js";
+import { to8DAudio } from "@/media/audio.js";
 export default {
   name: "8d",
   aliases: ["8daudio", "8kaudio", "audio8d", "audio8k", "apulsator"],
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio / vn / video dengan .8d",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -41,7 +40,7 @@ export default {
         );
       }
       const eightDBuffer = await to8DAudio(buffer);
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           audio: eightDBuffer,

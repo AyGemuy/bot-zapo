@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid } from "../../src/media/exif.js";
+import * as exifMod from "@/media/exif.js";
 const BASE_URL_STATIC = `${app.config?.api?.wudysoft}/api/maker/brat/v1`;
 const BASE_URL_VIDEO = `${app.config?.api?.wudysoft}/api/maker/brat/video`;
 
@@ -47,7 +46,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "brat text kamu atau brat text kamu --video atau brat text --host 2",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
@@ -102,13 +101,13 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
         mediaBuffer = Buffer.from(res.data);
         if (!mediaBuffer || mediaBuffer.length === 0) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal membuat animasi Brat dari server.");
+          return ctx.fail("Gagal membuat animasi Brat dari server.");
         }
-        const stickerBuffer = await writeExifVid(mediaBuffer, exif, {
+        const stickerBuffer = await exifMod.writeExifVid(mediaBuffer, exif, {
           fps: flags.fps || 16,
           ...flags
         });
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuffer
@@ -136,10 +135,10 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
         mediaBuffer = Buffer.from(res.data);
         if (!mediaBuffer || mediaBuffer.length === 0) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal membuat gambar Brat dari server.");
+          return ctx.fail("Gagal membuat gambar Brat dari server.");
         }
-        const stickerBuffer = await writeExifImg(mediaBuffer, exif, flags);
-        await sock.sendMessage(
+        const stickerBuffer = await exifMod.writeExifImg(mediaBuffer, exif, flags);
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuffer
@@ -163,7 +162,7 @@ Silakan tentukan teks yang ingin dibuat stiker gaya Brat.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Brat Error: ${errorMessage}`);
+      ctx.fail(`Brat Error: ${errorMessage}`);
     }
   }
 };

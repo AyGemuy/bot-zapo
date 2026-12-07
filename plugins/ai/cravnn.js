@@ -1,8 +1,8 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/voice/cravnn`,
@@ -38,52 +38,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[Cravnn saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(rawStr = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(rawStr)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["v", "voice", "preset", "preset_id"].includes(key)) key = "preset";
-      if (["l", "lang", "language"].includes(key)) key = "lang";
-      if (["s", "search", "q", "query"].includes(key)) key = "search";
-      if (["p", "page", "hal"].includes(key)) key = "page";
-      if (["bal", "saldo", "coin"].includes(key)) key = "balance";
-      if (["c", "cloning"].includes(key)) key = "clone";
-      if (["m", "music", "lagu"].includes(key)) key = "song";
-      if (["lyr", "lirik"].includes(key)) key = "lyrics";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanText = rawStr
-      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
-      .trim();
-    return { flags, cleanText };
-  } catch (err) {
-    console.error("[Cravnn parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanText: rawStr };
   }
 }
 
@@ -124,7 +78,7 @@ export default {
   limit: true,
   example: "cravnn Halo semua --preset Santa atau cravnn --song lirik lagu pop",
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Cravnn AI";
     const botFooter = `${botName} • AI Voice & Audio Engine`;
@@ -139,7 +93,18 @@ export default {
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
       const userSession = app.db.cravnn[senderId] || {};
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          preset: ["v", "voice", "preset", "preset_id"],
+          lang: ["l", "lang", "language"],
+          search: ["s", "search", "q", "query"],
+          page: ["p", "page", "hal"],
+          balance: ["bal", "saldo", "coin"],
+          clone: ["c", "cloning"],
+          song: ["m", "music", "lagu"],
+          lyrics: ["lyr", "lirik"]
+        }
+      });
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
@@ -234,7 +199,7 @@ export default {
         const presets = listData?.result?.presets || [];
         if (!presets.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery}".`);
+          return ctx.fail(`Tidak ditemukan model suara untuk kata kunci "${searchQuery}".`);
         }
 
         const page = Math.max(1, Number(flags.page) || 1);
@@ -327,8 +292,8 @@ export default {
       if (flags.lyrics || flags.lyr) {
         const theme = cleanText || (typeof flags.lyrics === "string" ? flags.lyrics : "");
         if (!theme) {
-          return ctx.reply(
-            `❌ Masukkan tema lirik lagu yang ingin dibuat!\nContoh: \`${prefix}cravnn --lyrics perjalanan cinta di tepi pantai --genre pop\``
+          return ctx.fail(
+            `Masukkan tema lirik lagu yang ingin dibuat!\nContoh: \`${prefix}cravnn --lyrics perjalanan cinta di tepi pantai --genre pop\``
           );
         }
         await ctx.react("✍️");
@@ -353,8 +318,8 @@ export default {
       if (flags.song || flags.music) {
         const lyrics = cleanText || (typeof flags.song === "string" ? flags.song : "");
         if (!lyrics) {
-          return ctx.reply(
-            `❌ Masukkan lirik lagu yang ingin dinyanyikan!\nContoh: \`${prefix}cravnn --song [Verse] Hello world [Chorus] La la la --genre pop\``
+          return ctx.fail(
+            `Masukkan lirik lagu yang ingin dinyanyikan!\nContoh: \`${prefix}cravnn --song [Verse] Hello world [Chorus] La la la --genre pop\``
           );
         }
         await ctx.react("🎵");
@@ -377,8 +342,8 @@ export default {
       if (flags.clone || audioBuffer) {
         const textToClone = cleanText || flags.text;
         if (!textToClone) {
-          return ctx.reply(
-            `❌ Harap masukkan teks yang ingin diucapkan dengan suara kloning!\n\n*Format:*\nBalas VN/Audio dengan: \`${prefix}cravnn <teks>\``
+          return ctx.fail(
+            `Harap masukkan teks yang ingin diucapkan dengan suara kloning!\n\n*Format:*\nBalas VN/Audio dengan: \`${prefix}cravnn <teks>\``
           );
         }
 
@@ -391,8 +356,8 @@ export default {
         }
 
         if (!audioSource && !flags.audio && !flags.upload_id) {
-          return ctx.reply(
-            `❌ Harap lampirkan atau balas (*reply*) pesan suara/audio sebagai sampel suara.`
+          return ctx.fail(
+            `Harap lampirkan atau balas (*reply*) pesan suara/audio sebagai sampel suara.`
           );
         }
 
@@ -444,7 +409,7 @@ export default {
       }
 
       if (textToSpeak.length > 500) {
-        return ctx.reply(`❌ Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
+        return ctx.fail(`Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
       }
 
       await ctx.react("⏳");
@@ -473,7 +438,7 @@ export default {
       console.error("[Cravnn Voice Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.message || "Terjadi kesalahan pada pemrosesan audio.";
-      ctx.reply(`❌ *Kendala Cravnn Voice*: ${errMsg}`);
+      ctx.fail(`*Kendala Cravnn Voice*: ${errMsg}`);
     }
   }
 };

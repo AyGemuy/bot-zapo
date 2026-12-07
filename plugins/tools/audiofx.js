@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { ffmpeg } from "../../src/media/exif.js";
-import { downloadMediaNode } from "../../src/client/serialize.js";
+import { ffmpeg } from "@/media/exif.js";
+import { downloadMediaNode } from "@/client/serialize.js";
 app.sessions.audioFx = app.sessions.audioFx || new Map();
 const FILTERS = {
   slowreverb: {
@@ -84,7 +83,7 @@ export default {
   aliases: ["filteraudio", "vcedit"],
   description: "Audio Effect Studio & Voice Changer via Buffer FFmpeg Engine",
   category: "Tools",
-  async run({ sock, ctx, msg, args, prefix, query }) {
+  async execute({ sock, ctx, msg, args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
@@ -187,7 +186,7 @@ export default {
     try {
       const outBuffer = await ffmpeg(finalBuffer, selected.args);
       await ctx.react("✅");
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           audio: outBuffer,

@@ -1,7 +1,7 @@
 import axios from "axios";
 import FormData from "form-data";
 import { fileTypeFromBuffer } from "file-type";
-export function formatBytes(bytes) {
+function formatBytes(bytes) {
   try {
     if (!bytes || bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -12,7 +12,7 @@ export function formatBytes(bytes) {
     return "0 Bytes";
   }
 }
-export async function upload(buffer) {
+async function upload(buffer) {
   if (!Buffer.isBuffer(buffer)) {
     return {
       status: false,
@@ -83,3 +83,5 @@ export async function upload(buffer) {
   };
 }
 export default upload;
+
+export { formatBytes, upload };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 
 function parseFlags(input = "") {
@@ -49,7 +48,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "msgbox chatbot --title Setuju --buttons tidak;iy",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -87,7 +86,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
       const title = flags.title || "Message";
       const buttons = flags.buttons || "OK";
       if (!text) {
-        return ctx.reply("❌ Parameter teks/pesan tidak boleh kosong.");
+        return ctx.fail("Parameter teks/pesan tidak boleh kosong.");
       }
       await ctx.react?.("⏳");
       const payload = {
@@ -123,7 +122,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
 ┌  ◦  *Title* : ${title}
 │  ◦  *Message* : ${text}
 └  ◦  *Buttons* : ${String(buttons).split(";").join(" | ")}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(buffer),
@@ -145,7 +144,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
           errMsg = error.message;
         }
       }
-      ctx.reply(`❌ MsgBox Error: ${errMsg}`);
+      ctx.fail(`MsgBox Error: ${errMsg}`);
     }
   }
 };

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
   DEFAULT_RATIO: "16:9",
@@ -17,7 +16,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -82,7 +81,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         );
         if (!data || !data.status) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil daftar model dari server.");
+          return ctx.fail("Gagal mengambil daftar model dari server.");
         }
         let modelList = `–  *S E N Z I A  M O D E L S  (${type.toUpperCase()})*\n`;
         if (data.t2i?.models?.length > 0) {
@@ -155,13 +154,13 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         const buffer = await ctx.download();
         if (!buffer) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         body.image = uploadRes.url;
@@ -175,8 +174,8 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       });
       if (!data || !data.status || !data.resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const returnedState = data.state || "";
@@ -217,7 +216,7 @@ Proses olah visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -239,7 +238,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Senzia AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Senzia AI: ${errMsg}`);
     }
   }
 };

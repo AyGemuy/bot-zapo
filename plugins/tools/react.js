@@ -1,8 +1,8 @@
-import { app } from "../../src/core/state.js";
-import { prepareWAMessageMedia } from "../../src/client/wa/index.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid, writeExif } from "../../src/media/exif.js";
-import { downloadMediaNode, decodeJid } from "../../src/client/serialize.js";
+
+import { prepareWAMessageMedia } from "@/client/wa/index.js";
+import * as exifMod from "@/media/exif.js";
+import * as serialize from "@/client/serialize.js";
 
 function parseStickerInput(input = "") {
   const flags = {};
@@ -99,7 +99,7 @@ export default {
   description: "Memberikan reaksi emoji atau reaksi stiker ke pesan tertentu",
   category: "Tools",
   example: ".react 😂 (emoji biasa) atau reply pesan dengan kirim media & caption .react",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
@@ -134,8 +134,8 @@ export default {
       if (hasMediaForSticker) {
         // Harus reply pesan target
         if (!ctx.quoted) {
-          return ctx.reply(
-            "❌ Untuk memberikan reaksi stiker, Anda *harus me-reply pesan target* sambil mengirim media (gambar/video/stiker) beserta caption!"
+          return ctx.fail(
+            "Untuk memberikan reaksi stiker, Anda *harus me-reply pesan target* sambil mengirim media (gambar/video/stiker) beserta caption!"
           );
         }
 
@@ -164,12 +164,12 @@ export default {
           }
         } else {
           // Download media langsung dari pesan pengirim (bukan quoted)
-          buffer = await downloadMediaNode(ctx.rawMessage || ctx.message || ctx.msg);
+          buffer = await serialize.downloadMediaNode(ctx.rawMessage || ctx.message || ctx.msg);
         }
 
         if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media yang dilampirkan.");
+          return ctx.fail("Gagal mengunduh media yang dilampirkan.");
         }
 
         const detectedType = sniffMediaType(buffer, finalMime);
@@ -218,9 +218,9 @@ export default {
             flags.nobg
           );
           if (hasFilters) {
-            stickerBuffer = await writeExifImg(buffer, exif, flags);
+            stickerBuffer = await exifMod.writeExifImg(buffer, exif, flags);
           } else {
-            stickerBuffer = await writeExif(
+            stickerBuffer = await exifMod.writeExif(
               {
                 data: buffer,
                 mimetype: "image/webp"
@@ -230,14 +230,14 @@ export default {
             );
           }
         } else if (detectedType === "video" || ctx.isAnimated) {
-          stickerBuffer = await writeExifVid(buffer, exif, flags);
+          stickerBuffer = await exifMod.writeExifVid(buffer, exif, flags);
         } else {
-          stickerBuffer = await writeExifImg(buffer, exif, flags);
+          stickerBuffer = await exifMod.writeExifImg(buffer, exif, flags);
         }
 
         if (!stickerBuffer) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memproses konversi stiker.");
+          return ctx.fail("Gagal memproses konversi stiker.");
         }
 
         // Upload media ke server WhatsApp
@@ -253,7 +253,7 @@ export default {
         };
 
         if (ctx.isGroup && ctx.quoted.sender && !ctx.quoted.fromMe) {
-          parentKey.participant = decodeJid(ctx.quoted.sender);
+          parentKey.participant = serialize.decodeJid(ctx.quoted.sender);
         }
 
         // Kirim stiker reaksi menggunakan messageAssociation type 11
@@ -287,7 +287,7 @@ export default {
       const targetKey = ctx.quoted ? ctx.quoted.key : ctx.key;
 
       if (isReset) {
-        await sock.sendMessage(ctx.chat, {
+        await ctx.send.to(ctx.chat, {
           react: {
             text: "",
             key: targetKey
@@ -304,7 +304,7 @@ export default {
       if (matchEmoji) {
         // Ambil emoji dari argumen pertama
         const emoji = cleanInput.split(/\s+/)[0];
-        await sock.sendMessage(ctx.chat, {
+        await ctx.send.to(ctx.chat, {
           react: {
             text: emoji,
             key: targetKey
@@ -335,7 +335,7 @@ export default {
     } catch (error) {
       console.error("[React Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memberikan reaksi: ${error?.message || error}`);
+      ctx.fail(`Gagal memberikan reaksi: ${error?.message || error}`);
     }
   }
 };

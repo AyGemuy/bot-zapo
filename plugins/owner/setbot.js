@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -205,7 +204,7 @@ export default {
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
   category: "Owner",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
@@ -470,7 +469,7 @@ Opsi fitur pengaturan tidak ditemukan.
 └  ◦  *Keterangan* : ${item.desc}
 
 Pengaturan fitur bot berhasil diperbarui.`;
-      return sock.sendMessage(
+      return ctx.send.to(
         ctx.id,
         {
           text: successText
@@ -482,7 +481,7 @@ Pengaturan fitur bot berhasil diperbarui.`;
     } catch (err) {
       console.error("[SetBot Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      return ctx.reply(`❌ SetBot Error: ${err.message || err}`);
+      return ctx.fail(`SetBot Error: ${err.message || err}`);
     }
   }
 };

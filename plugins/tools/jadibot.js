@@ -1,14 +1,8 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import db from "../../src/db/index.js";
-import { runtime } from "../../src/core/tools.js";
-import {
-  startJadiBot,
-  deleteJadiBot,
-  getJadiBotsList,
-  cleanJadibotSession
-} from "../../src/client/jadibot.js";
+import db from "@/db/index.js";
+import { runtime } from "@/core/tools.js";
+import * as jadibot from "@/client/jadibot.js";
 app.jadibot.timers = app.jadibot.timers || new Map();
 
 function initDB(jid = null, name = "") {
@@ -72,7 +66,7 @@ export default {
   aliases: ["subbot", "listjadibot", "deljadibot", "stopjadibot", "infojadibot", "cleanbot"],
   description: "Manajemen Jadibot Full DB Interactive via CTA Single List",
   category: "Tools",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       initDB();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -90,7 +84,7 @@ export default {
         ["batal", "cancel", "stop", "exit"].includes(userText)
       ) {
         await clearJadibotSession(sock, senderNum, true);
-        await deleteJadiBot(senderNum);
+        await jadibot.deleteJadiBot(senderNum);
         if (typeof ctx?.react === "function") await ctx.react("🛑");
         await ctx.reply(
           `–  *C A N C E L L E D*\n\nSesi penautan Jadibot untuk @${senderNum} berhasil dibatalkan dan pesan pairing telah dibersihkan.`,
@@ -106,7 +100,7 @@ export default {
       return false;
     }
   },
-  async run({ sock, ctx, msg, ...opt }) {
+  async execute({ sock, ctx, msg, ...opt }) {
     initDB();
     const args = opt.args || ctx.args || [];
     const command = (opt.command || ctx.command || "jadibot").toLowerCase();
@@ -191,7 +185,7 @@ export default {
       });
     }
     if (command === "listjadibot" || subCmd === "list") {
-      const list = getJadiBotsList();
+      const list = jadibot.getJadiBotsList();
       if (!list.length) {
         const emptyText = `Hi @${myNum}!\n–  *J A D I B O T*\n\nSaat ini belum ada sub-bot yang terdaftar atau online.\n\n┌  ◦  *Total* : 0 Sub-Bot\n└  ◦  *Action* : Tautkan nomor Anda via menu di bawah`;
         const buttons = [
@@ -317,7 +311,7 @@ export default {
       });
     }
     if (command === "infojadibot" || subCmd === "info") {
-      const list = getJadiBotsList();
+      const list = jadibot.getJadiBotsList();
       const botData = list.find(b => b.number === targetNum);
       if (!botData) {
         return ctx.reply(
@@ -413,7 +407,7 @@ export default {
       }
       await clearJadibotSession(sock, targetNum, true);
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const success = await deleteJadiBot(targetNum);
+      const success = await jadibot.deleteJadiBot(targetNum);
       if (typeof ctx.react === "function") await ctx.react(success ? "✅" : "❌");
       if (success) {
         const bodyText = `–  *J A D I B O T*\n\nSesi sub-bot untuk nomor *@${targetNum}* telah diputus dan dibersihkan dari server.`;
@@ -491,12 +485,12 @@ export default {
           }
         );
       }
-      return await startJadiBot(sock, targetPrivateJid, {
+      return await jadibot.startJadiBot(sock, targetPrivateJid, {
         mode: "qr",
         async onQR(qrBuffer, attempt, max) {
           await clearJadibotSession(sock, targetNum, true);
           const caption = `–  *Q R  C O D E*\n\nArahkan kamera WhatsApp ke QR Code di atas.\n\n┌  ◦  *Target* : @${targetNum}\n│  ◦  *Attempt* : ${attempt} / ${max}\n│  ◦  *Expiry* : 30 Detik (Auto-Delete)\n└  ◦  *Cancel* : Balas pesan ini dengan kata "batal"\n\nBuka WhatsApp > Perangkat Tertaut > Tautkan Perangkat.`;
-          const sentMsg = await sock.sendMessage(targetPrivateJid, {
+          const sentMsg = await ctx.send.to(targetPrivateJid, {
             image: qrBuffer,
             caption: caption,
             mentions: [targetPrivateJid]
@@ -516,10 +510,10 @@ export default {
                 delete app.db.jadibot[targetNum];
                 saveDB();
                 if (attempt >= max) {
-                  await deleteJadiBot(targetNum);
+                  await jadibot.deleteJadiBot(targetNum);
                 }
                 try {
-                  await sock.sendMessage(targetPrivateJid, {
+                  await ctx.send.to(targetPrivateJid, {
                     delete: s.msgKey
                   });
                 } catch (_) {}
@@ -548,7 +542,7 @@ export default {
           }
         );
       }
-      return await startJadiBot(sock, targetPrivateJid, {
+      return await jadibot.startJadiBot(sock, targetPrivateJid, {
         mode: "pair",
         async onPairingCode(pairingCode, attempt, max) {
           await clearJadibotSession(sock, targetNum, true);
@@ -610,7 +604,7 @@ export default {
           if (typeof ctx.send.cta === "function") {
             sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, options);
           } else {
-            sentMsg = await sock.sendMessage(targetPrivateJid, {
+            sentMsg = await ctx.send.to(targetPrivateJid, {
               text: bodyText,
               mentions: [targetPrivateJid]
             });
@@ -631,10 +625,10 @@ export default {
                 delete app.db.jadibot[targetNum];
                 saveDB();
                 if (attempt >= max) {
-                  await deleteJadiBot(targetNum);
+                  await jadibot.deleteJadiBot(targetNum);
                 }
                 try {
-                  await sock.sendMessage(targetPrivateJid, {
+                  await ctx.send.to(targetPrivateJid, {
                     delete: s.msgKey
                   });
                 } catch (_) {}
@@ -646,7 +640,7 @@ export default {
         }
       });
     }
-    const list = getJadiBotsList();
+    const list = jadibot.getJadiBotsList();
     const myBot = list.find(b => b.number === myNum);
     const myBotStatus = myBot ? `Active (+${myBot.number})` : "Inactive";
     const bodyText = `Hi @${myNum}!\nSelamat datang di Jadibot Control Center.\n\n–  *C O N T R O L  H U B*\n\n┌  ◦  *User* : @${myNum}\n│  ◦  *Status Bot Anda* : ${myBotStatus}\n│  ◦  *Total Bots* : ${list.length} Sub-Bots\n└  ◦  *Engine* : Cloned Instance (Multi-Device)\n\n_Tips: Anda bisa tag/reply user lain untuk membuatkan sesi Jadibot (contoh: ${prefix}jadibot pair @user)._`;

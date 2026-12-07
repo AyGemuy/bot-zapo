@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_VERSION: "v53",
   TIMEOUT: 15e4,
@@ -14,7 +13,7 @@ export default {
   category: "AI",
   limit: true,
   example: "flixaritek <prompt> [--v53/--v52/--v50/--v49/--v48] [--video/--image]",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -74,14 +73,12 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
-          );
+          return ctx.fail(`Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`);
         }
         mediaUrl = uploadRes.url;
       }
@@ -124,8 +121,8 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const isSuccess = data?.status === "success" || data?.status === true;
       if (!isSuccess || !resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`
+        return ctx.fail(
+          `Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`
         );
       }
       const jobId = data?.result?.jobId || data?.jobId || data?.result?.video_id || "-";
@@ -142,7 +139,7 @@ Proses olah media berhasil diselesaikan.
 “${prompt}”`;
       const isVideoResult = outputMode === "video" || /\.(mp4|mov|webm)/i.test(resultUrl);
       if (isVideoResult) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -164,7 +161,7 @@ Proses olah media berhasil diselesaikan.
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -187,7 +184,7 @@ Proses olah media berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada FlixAritek AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada FlixAritek AI: ${errMsg}`);
     }
   }
 };

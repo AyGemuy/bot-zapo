@@ -1,14 +1,15 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+
+import { lazyRequire } from "@/core/util.js";
+
 const cheerio = lazyRequire("cheerio");
-import { lazyRequire } from "../../src/core/util.js";
 export default {
   name: "komikusearch",
   aliases: ["komiku", "mangasearch"],
   description: "Mencari manga dan komik online di Komiku",
   category: "Search",
   example: "komikusearch one piece",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -65,7 +66,7 @@ export default {
           `_${desk || "Tidak ada sinopsis yang tersedia."}_\n\n` +
           `${footer}`;
         if (img) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -125,7 +126,7 @@ export default {
         `_Ketik \`${prefix}komikusearch detail ${link}\` untuk melihat informasi lengkap._\n\n` +
         `${footer}`;
       if (img) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

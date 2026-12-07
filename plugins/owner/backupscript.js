@@ -10,7 +10,7 @@ export default {
   description: "Backup semua file script bot",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const root = process.cwd();
       const timestamp = Date.now();
@@ -23,10 +23,10 @@ export default {
       await execAsync(
         `cd "${root}" && zip -r "${zipPath}" . -x "node_modules/*" "session/*" ".git/*" "tmp/*" "*.log"`
       );
-      if (!fs.existsSync(zipPath)) return ctx.reply("❌ Backup gagal dibuat.");
+      if (!fs.existsSync(zipPath)) return ctx.fail("Backup gagal dibuat.");
       const chunks = [];
       for await (const chunk of createReadStream(zipPath)) chunks.push(chunk);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: Buffer.concat(chunks),
@@ -41,7 +41,7 @@ export default {
       ctx.react("✅");
       fs.unlinkSync(zipPath);
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

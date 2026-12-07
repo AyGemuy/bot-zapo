@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/ktp/v1`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
 
@@ -74,7 +73,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "ktp Joko Widodo atau ktp --nama 'Budi Santoso' --model 2 atau reply foto dengan .ktp",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -231,7 +230,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: ktpBuffer,

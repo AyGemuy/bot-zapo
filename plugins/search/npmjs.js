@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "npmjs",
@@ -7,7 +6,7 @@ export default {
   category: "Search",
   limit: true,
   example: "npmjs zapo-js\nnpmjs --download axios",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -89,7 +88,7 @@ export default {
           `└ ◦ *URL* : https://www.npmjs.com/package/${pkgData.name}\n\n` +
           `_Ekstrak arsip .tgz menggunakan WinRAR, 7-Zip, atau tar command._\n\n` +
           `${footer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             document: fileBuffer,

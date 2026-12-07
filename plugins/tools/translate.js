@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/translate/v11`;
 
@@ -41,7 +40,7 @@ export default {
   category: "Tools",
   limit: true,
   example: 'translate en Halo dunia atau translate --to en --text "Halo dunia"',
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -123,7 +122,7 @@ export default {
         `└ ◦ *To* : ${targetLang.toUpperCase()}\n\n` +
         `${translatedText}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           text: outputText

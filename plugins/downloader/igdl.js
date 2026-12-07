@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "igdl",
   aliases: ["ig", "instagram", "instagramdownloader"],
   description: "Download media Instagram dengan detail & CTA",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -26,7 +25,7 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
       const data = res.data;
       if (!data.status || !data.result?.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Media tidak ditemukan atau akun bersifat privat.");
+        return ctx.fail("Media tidak ditemukan atau akun bersifat privat.");
       }
       const firstItem = data.result[0];
       const igPostUrl = firstItem.shortcode
@@ -101,7 +100,7 @@ ${captionText}`;
             ? `–  *I N S T A G R A M*\n\n└  ◦  Slide : ${i + 1} / ${data.result.length}`
             : "";
         if (item.video_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -114,7 +113,7 @@ ${captionText}`;
             }
           );
         } else if (item.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -131,7 +130,7 @@ ${captionText}`;
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

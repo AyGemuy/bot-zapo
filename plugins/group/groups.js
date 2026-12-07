@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -212,7 +211,7 @@ async function sendGrpActionMsg(sock, ctx, chatId, textContent, buttons = [], qu
           id: b.id
         })
       }));
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           viewOnceMessage: {
@@ -239,7 +238,7 @@ async function sendGrpActionMsg(sock, ctx, chatId, textContent, buttons = [], qu
     } catch (e) {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(
+    sentMsg = await ctx.send.to(
       chatId,
       {
         text: `${textContent}\n\n_${footerText}_`,
@@ -276,7 +275,7 @@ export default {
   description: "Kelola grup dengan automatic AI Group fallback & Database timer",
   category: "Group",
   example: ".buka 3s | .promote @user | .kick @user | .lock | .setname Nama Baru",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -289,7 +288,7 @@ export default {
       console.error("[GROUP BEFORE TIMER CHECK ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
@@ -397,7 +396,7 @@ export default {
         if (!newName) return ctx.reply(`Contoh: \`${prefix + cmd} Nama Grup Baru\``);
         await safeGrpUpdSubject(sock, chatId, newName);
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return ctx.reply(`✅ Nama grup berhasil diperbarui menjadi: *${newName}*`);
+        return ctx.ok(`Nama grup berhasil diperbarui menjadi: *${newName}*`);
       }
       if (cmd === "setdesc") {
         if (!ctx.isBotAdmin) {
@@ -410,7 +409,7 @@ export default {
         const newDesc = ctx.args?.join(" ") || "";
         await sock.groupUpdateDescription(chatId, newDesc);
         if (typeof ctx?.react === "function") await ctx.react("✅");
-        return ctx.reply("✅ Deskripsi grup berhasil diperbarui.");
+        return ctx.ok("Deskripsi grup berhasil diperbarui.");
       }
       if (cmd === "lock" || cmd === "kunci") {
         if (!ctx.isBotAdmin) {

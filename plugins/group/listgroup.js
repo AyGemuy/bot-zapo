@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 async function getFilteredGroupList(sock) {
   const dbGroups = app.db?.group || db?.group || {};
   const listMap = new Map();
@@ -46,7 +45,7 @@ export default {
   description: "Menampilkan daftar seluruh grup yang diikuti bot (Real-time zapo-js)",
   category: "Group",
   example: ".grouplist",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -55,7 +54,7 @@ export default {
       const groupList = await getFilteredGroupList(sock);
       if (groupList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Bot saat ini tidak terdeteksi di grup manapun.");
+        return ctx.fail("Bot saat ini tidak terdeteksi di grup manapun.");
       }
       const seenGroupJids = new Set();
       const activeRows = [];
@@ -167,7 +166,7 @@ export default {
     } catch (error) {
       console.error("[GROUPLIST Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Gagal memuat daftar grup: ${error?.message || error}`);
+      ctx.fail(`Gagal memuat daftar grup: ${error?.message || error}`);
     }
   }
 };

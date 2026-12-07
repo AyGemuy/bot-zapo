@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { renderHtml } from "../../src/render/index.js";
+import { renderHtml } from "@/render/index.js";
 function formatDate(timestamp) {
   if (!timestamp) return "-";
   return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
@@ -331,7 +330,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "inspect (di grup) atau inspect https://chat.whatsapp.com/xxx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -387,7 +386,7 @@ export default {
       }
       if (!groupInfo) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mendapatkan informasi grup.");
+        return ctx.fail("Gagal mendapatkan informasi grup.");
       }
       const groupId = groupInfo.id || target || "-";
       const subject = groupInfo.subject || "Grup WhatsApp";
@@ -476,7 +475,7 @@ export default {
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      ctx.reply(`❌ Cek Group Gagal: ${error.message}`);
+      ctx.fail(`Cek Group Gagal: ${error.message}`);
     }
   }
 };

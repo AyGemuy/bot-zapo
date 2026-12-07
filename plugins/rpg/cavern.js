@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const VEIN_TYPES = [
   {
     id: "iron_cluster",
@@ -407,7 +406,7 @@ async function sendCavernCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -430,7 +429,7 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
   const toolMultiplier = hasDiaPickaxe ? 2.2 : hasIronPickaxe ? 1.5 : 1;
   if (action === "dig" || action === "gali") {
     if (isNaN(targetVein) || targetVein < 0 || targetVein > 2) {
-      return ctx.reply("❌ Pilih nomor urat yang valid (1, 2, atau 3).");
+      return ctx.fail("Pilih nomor urat yang valid (1, 2, atau 3).");
     }
     const vein = session.veins[targetVein];
     session.stamina = Math.max(0, session.stamina - 20);
@@ -499,8 +498,8 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
   if (action === "dynamite" || action === "ledakkan") {
     const coalOwned = user.inventory?.ores?.coal || 0;
     if (coalOwned < 2) {
-      return ctx.reply(
-        `❌ Batu bara tidak cukup! Butuh *2x Coal* untuk meracik dinamit (Milikmu: ${coalOwned}x).\nDapatkan batu bara dari tambang biasa via *${prefix}mine*!`
+      return ctx.fail(
+        `Batu bara tidak cukup! Butuh *2x Coal* untuk meracik dinamit (Milikmu: ${coalOwned}x).\nDapatkan batu bara dari tambang biasa via *${prefix}mine*!`
       );
     }
     user.inventory.ores.coal -= 2;
@@ -599,7 +598,7 @@ export default {
   description: "Menggali terowongan tambang bawah tanah interaktif dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -618,7 +617,7 @@ export default {
       console.error("[CAVERN BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -627,13 +626,13 @@ export default {
       cleanOldSess(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 20) {
-        return ctx.reply(
-          `❌ Darahmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Beristirahatlah dengan *${prefix}rest* sebelum masuk ke gua berbahaya!`
+        return ctx.fail(
+          `Darahmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Beristirahatlah dengan *${prefix}rest* sebelum masuk ke gua berbahaya!`
         );
       }
       if (app.db.cavern[sender]) {
-        return ctx.reply(
-          `⚠️ Kamu sedang berada di dalam gua tambang! Ketik *${prefix}cavern dig 1* untuk menggali atau *${prefix}cavern claim* untuk naik ke permukaan.`
+        return ctx.warn(
+          `Kamu sedang berada di dalam gua tambang! Ketik *${prefix}cavern dig 1* untuk menggali atau *${prefix}cavern claim* untuk naik ke permukaan.`
         );
       }
       app.db.cavern[sender] = {
@@ -687,7 +686,7 @@ export default {
       });
     } catch (err) {
       console.error("[CAVERN EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala saat memasuki gua: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat memasuki gua: ${err.message}`);
     }
   }
 };

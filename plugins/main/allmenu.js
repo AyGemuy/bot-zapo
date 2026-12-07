@@ -1,4 +1,4 @@
-import { sendMenu } from "../../src/ui/menu.js";
+import { sendMenu } from "@/ui/menu.js";
 
 // .allmenu → seluruh katalog · .allmenu <kategori> → daftar perintah kategori (tema/font/header sama dengan .menu)
 export default {
@@ -6,7 +6,7 @@ export default {
   aliases: ["all", "helpall"],
   description: "Semua perintah atau satu kategori",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, {
@@ -17,7 +17,7 @@ export default {
     } catch (e) {
       console.error("[ MENU ] gagal:", e?.message || e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal menampilkan menu: ${e.message}`);
+      ctx.fail(`Gagal menampilkan menu: ${e.message}`);
     }
   }
 };

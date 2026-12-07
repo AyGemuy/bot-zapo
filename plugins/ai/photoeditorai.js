@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -47,7 +46,7 @@ export default {
   category: "AI",
   limit: true,
   example: "photoeditorai remove hat --mask_blur 5",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -86,14 +85,12 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+        return ctx.fail("Gagal mengunduh media dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const body = {
         imageUrl: uploadRes.url,
@@ -114,12 +111,12 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
       const result = response.data;
       if (result?.error) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Error dari PhotoEditor AI: ${result.error}`);
+        return ctx.fail(`Error dari PhotoEditor AI: ${result.error}`);
       }
       const outputUrl = result?.output?.[0];
       if (!outputUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Tidak ada hasil gambar yang diterima dari server.");
+        return ctx.fail("Tidak ada hasil gambar yang diterima dari server.");
       }
       const imgRes = await axios.get(outputUrl, {
         responseType: "arraybuffer",
@@ -140,7 +137,7 @@ Proses manipulasi gambar berhasil diselesaikan.
 –  *I N S T R U K S I*
 
 “${prompt || text}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -164,7 +161,7 @@ Proses manipulasi gambar berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada PhotoEditor AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada PhotoEditor AI: ${errorMessage}`);
     }
   }
 };

@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const CLASSES = {
   warrior: {
     name: "Berserker Warrior",
@@ -113,7 +112,7 @@ export default {
   description: "Memilih spesialisasi Class karakter RPG untuk memperoleh buff stat masif",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx, app }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -133,12 +132,12 @@ export default {
         const user = app.db.user[sender];
         const prefix = ctx.prefix || ".";
         if (user.jobClass === target) {
-          return ctx.reply(`⚠️ Kamu sudah mengemban profesi *${CLASSES[target].name}*!`);
+          return ctx.warn(`Kamu sudah mengemban profesi *${CLASSES[target].name}*!`);
         }
         const cost = user.jobClass ? 1e5 : 0;
         if (user.money < cost) {
-          return ctx.reply(
-            `❌ Biaya ganti class adalah *Rp ${cost.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
+          return ctx.fail(
+            `Biaya ganti class adalah *Rp ${cost.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
           );
         }
         user.money -= cost;
@@ -153,7 +152,7 @@ export default {
       console.error("[CLASS BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -215,7 +214,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(text, "Wudysoft • Class System", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -227,7 +226,7 @@ export default {
         }
       );
     } catch (err) {
-      ctx.reply(`❌ Error: ${err.message}`);
+      ctx.fail(`Error: ${err.message}`);
     }
   }
 };

@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/beauty-js`;
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -8,39 +8,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      type: ["t", "filetype", "format"],
-      url: ["u", "link"],
-      doc: ["d", "document", "file"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "beauty",
   aliases: ["beautify", "beautyjs", "jsbeautify", "unminify"],
@@ -49,7 +16,7 @@ export default {
   limit: true,
   example:
     "• Teks langsung: .beauty const a=1;function b(){return a+2;}\n• Balas file/dokumen dengan .beauty\n• Balas file zip dengan .beauty",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Code Beautifier`;
@@ -67,7 +34,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, { raw: true });
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const quotedText = ctx.quoted?.text || ctx.quoted?.body || "";
       const inputCode = cleanPrompt || quotedText;
@@ -82,12 +49,12 @@ export default {
           const buffer = await ctx.download?.();
           if (!buffer || !Buffer.isBuffer(buffer)) {
             await ctx.react?.("❌");
-            return ctx.reply("❌ Gagal mengunduh file dokumen dari WhatsApp.");
+            return ctx.fail("Gagal mengunduh file dokumen dari WhatsApp.");
           }
           const uploadRes = await upload(buffer);
           if (!uploadRes?.status || !uploadRes?.url) {
             await ctx.react?.("❌");
-            return ctx.reply("❌ Gagal mengunggah berkas untuk diproses di server.");
+            return ctx.fail("Gagal mengunggah berkas untuk diproses di server.");
           }
           fileUrl = uploadRes.url;
         } else if (inputCode) {
@@ -96,7 +63,7 @@ export default {
           const uploadRes = await upload(codeBuffer);
           if (!uploadRes?.status || !uploadRes?.url) {
             await ctx.react?.("❌");
-            return ctx.reply("❌ Gagal mengunggah kode mentah ke server.");
+            return ctx.fail("Gagal mengunggah kode mentah ke server.");
           }
           fileUrl = uploadRes.url;
           originalFileName = `code.${flags.type || "js"}`;
@@ -136,7 +103,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
       const resultBuffer = Buffer.from(res.data);
       if (!resultBuffer || resultBuffer.length === 0) {
         await ctx.react?.("❌");
-        return ctx.reply("❌ Server tidak mengembalikan hasil formatting.");
+        return ctx.fail("Server tidak mengembalikan hasil formatting.");
       }
       const contentType = res.headers["content-type"] || "";
       const isZip =
@@ -145,7 +112,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         (resultBuffer.length > 4 && resultBuffer[0] === 80 && resultBuffer[1] === 75);
       if (isZip) {
         await ctx.react?.("✨");
-        return await sock.sendMessage(
+        return await ctx.send.to(
           targetChat,
           {
             document: resultBuffer,
@@ -190,7 +157,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(displayMessage, botFooter, buttons, options);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               text: `${displayMessage}\n\n_${botFooter}_`
@@ -209,7 +176,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         };
         const docMime = mimeMap[determinedExt] || "application/javascript";
         const docFileName = `beautified-${originalFileName.replace(/\.[^/.]+$/, "")}.${determinedExt}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             document: resultBuffer,
@@ -231,7 +198,7 @@ Format dan rapikan struktur kode minified (JS, HTML, CSS, ZIP).
         error.response?.data?.message ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Beautifier Error: ${errMsg}`);
+      ctx.fail(`Beautifier Error: ${errMsg}`);
     }
   }
 };

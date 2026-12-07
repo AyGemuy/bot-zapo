@@ -1,4 +1,4 @@
-import { getQuote, setQuote, QUOTE_MODES } from "../../src/core/custom.js";
+import * as custom from "@/core/custom.js";
 
 // .setquote normal|fake|random — atur gaya kutipan balasan bot (juga tersedia di dashboard › Tampilan)
 export default {
@@ -8,12 +8,12 @@ export default {
   category: "Owner",
   owner: true,
   example: ".setquote normal | fake | random | status",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const a = String(ctx.args?.[0] || "status").toLowerCase();
-    const cur = getQuote();
-    if (a in QUOTE_MODES) {
-      const q = setQuote({ ...cur, mode: a });
-      return ctx.reply(`✅ Mode reply: *${q.mode}* — ${QUOTE_MODES[q.mode]}`);
+    const cur = custom.getQuote();
+    if (a in custom.QUOTE_MODES) {
+      const q = custom.setQuote({ ...cur, mode: a });
+      return ctx.ok(`Mode reply: *${q.mode}* — ${custom.QUOTE_MODES[q.mode]}`);
     }
     const act =
       cur.fakes

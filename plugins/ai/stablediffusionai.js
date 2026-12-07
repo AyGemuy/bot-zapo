@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/stable-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -30,37 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["ratio", "ar"].includes(key)) key = "aspect_ratio";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["aid", "android"].includes(key)) key = "android_id";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestStableAi(params = {}) {
   const { data } = await axios.get(API_URL, {
     params: params,
@@ -114,7 +83,7 @@ export default {
   limit: true,
   example:
     "sdai anime cute cat in cyberpunk city --style Ghibli Anime\nBalas/reply gambar hasil bot untuk merestyled/transform ulang.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -196,7 +165,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -224,7 +193,7 @@ export default {
       console.error("[STABLE DIFFUSION BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -258,7 +227,13 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          aspect_ratio: ["ratio", "ar"],
+          media: ["img", "image"],
+          android_id: ["aid", "android"]
+        }
+      });
       const existingSession = app.db.stableAi[chatId];
       const activeAndroidId = flags.android_id || existingSession?.android_id || undefined;
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
@@ -327,7 +302,7 @@ export default {
           : data.text_to_image_styles || [];
         if (!rawList.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada data model/style dari server.");
+          return ctx.fail("Tidak ada data model/style dari server.");
         }
         const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matchedItems = rawList;
@@ -345,7 +320,7 @@ export default {
         }
         if (!matchedItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Data tidak ditemukan dengan query "${searchQuery}".`);
+          return ctx.fail(`Data tidak ditemukan dengan query "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedItems.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -517,7 +492,7 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -548,7 +523,7 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
         error.response?.data?.message ||
         error.message ||
         "Gagal memproses gambar.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

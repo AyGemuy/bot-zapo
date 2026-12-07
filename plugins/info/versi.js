@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { app } from "../../src/core/state.js";
 
 // .versi — info zapo-js yang SEDANG DIPAKAI bot (dibaca dari node_modules) + status update dari npm.
 // .versi npm | .versi <paket> — info lengkap sesuai registry npm.
@@ -60,7 +59,7 @@ function person(p) {
     : p?.name || "";
 }
 
-export function installedVersion(pkg, cwd = process.cwd()) {
+function installedVersion(pkg, cwd = process.cwd()) {
   try {
     return (
       JSON.parse(fs.readFileSync(path.join(cwd, "node_modules", pkg, "package.json"), "utf8"))
@@ -81,10 +80,7 @@ async function getJson(url, fetcher, timeout = 10000) {
   return r.json();
 }
 /** Ambil & rangkum metadata npm (dengan cache 10 menit). Unduhan bersifat opsional. */
-export async function fetchInfo(
-  pkg,
-  { fetcher = fetch, cwd = process.cwd(), noCache = false } = {}
-) {
+async function fetchInfo(pkg, { fetcher = fetch, cwd = process.cwd(), noCache = false } = {}) {
   const hit = cache.get(pkg);
   if (!noCache && hit && Date.now() - hit.at < TTL) return hit.data;
   const enc = pkg.replace("/", "%2f");
@@ -128,7 +124,7 @@ export async function fetchInfo(
   cache.set(pkg, { at: Date.now(), data });
   return data;
 }
-export function formatInfo(d, { prefix = ".", node = process.versions.node } = {}) {
+function formatInfo(d, { prefix = ".", node = process.versions.node } = {}) {
   const st = !d.installed
     ? "⚠️ belum terpasang"
     : cmpVer(d.installed, d.latest) === 0
@@ -220,7 +216,7 @@ function dirStats(dir) {
   walk(dir);
   return { size, files };
 }
-export function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
+function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
   const dir = path.join(cwd, "node_modules", pkg);
   let j;
   try {
@@ -258,7 +254,7 @@ export function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
     files: st.files
   };
 }
-export function formatLocal(
+function formatLocal(
   l,
   up,
   {
@@ -316,7 +312,7 @@ export default {
     "Info zapo-js yang sedang dipakai bot (versi, lisensi, dependensi, status update); .versi npm = info lengkap npm",
   category: "Info",
   example: ".versi | .versi npm | .versi @zapo-js/voip",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx, app }) {
     const tokens = String(ctx.query || (ctx.args || []).join(" ") || "")
       .trim()
       .toLowerCase()
@@ -330,7 +326,7 @@ export default {
       // Tanpa argumen → info zapo-js yang sedang dipakai bot (+ status update dari npm bila terjangkau).
       if (!arg || (arg === "zapo-js" && !tokens.includes("npm") && !tokens.includes("--npm"))) {
         const l = localInfo("zapo-js");
-        if (!l) return ctx.reply("❌ zapo-js tidak ditemukan di node_modules.");
+        if (!l) return ctx.fail("zapo-js tidak ditemukan di node_modules.");
         const up = await fetchInfo("zapo-js", { noCache: fresh }).catch(() => null);
         await ctx.reply(
           formatLocal(l, up, {
@@ -343,8 +339,8 @@ export default {
       const raw = arg === "npm" ? "zapo-js" : arg;
       const pkg = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/.test(raw) ? raw : null;
       if (!pkg)
-        return ctx.reply(
-          "❌ Nama paket tidak valid. Contoh: .versi, .versi npm, atau .versi @zapo-js/voip"
+        return ctx.fail(
+          "Nama paket tidak valid. Contoh: .versi, .versi npm, atau .versi @zapo-js/voip"
         );
       const d = await fetchInfo(pkg, { noCache: fresh });
       await ctx.reply(formatInfo(d, { prefix: ctx.prefix || "." }) + footer);
@@ -361,4 +357,6 @@ export default {
     }
   }
 };
-export const __test = { cmpVer, formatInfo, fetchInfo, localInfo, formatLocal };
+const __test = { cmpVer, formatInfo, fetchInfo, localInfo, formatLocal };
+
+export { installedVersion, fetchInfo, formatInfo, localInfo, formatLocal, __test };

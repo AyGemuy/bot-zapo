@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: imagetoimageai a cute cat in the garden --ratio 16:9\n• Image-to-Image: Reply gambar dengan caption imagetoimageai add sunglasses",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -83,8 +82,8 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
             imageUrlInput = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -169,7 +168,7 @@ Proses olah visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -191,7 +190,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada ImageToImageAI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada ImageToImageAI: ${errMsg}`);
     }
   }
 };

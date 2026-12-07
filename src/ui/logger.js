@@ -17,15 +17,15 @@ const SECRETS = [
   [/(Bearer\s+)[A-Za-z0-9_\-./+=]{12,}/gi, "$1[disembunyikan]"]
 ];
 
-export const logBus = new EventEmitter();
+const logBus = new EventEmitter();
 logBus.setMaxListeners(0);
 const buffer = [];
 let seq = 0;
 
-export function stripAnsi(s) {
+function stripAnsi(s) {
   return String(s).replace(ANSI, "");
 }
-export function redact(s) {
+function redact(s) {
   return SECRETS.reduce((t, [re, rep]) => t.replace(re, rep), String(s));
 }
 
@@ -38,7 +38,7 @@ function guessLevel(text, fallback) {
   return "info";
 }
 
-export function pushLog(level, args) {
+function pushLog(level, args) {
   let raw;
   try {
     raw = util.format(...args);
@@ -68,7 +68,7 @@ export function pushLog(level, args) {
 }
 
 let installed = false;
-export function installLogCapture() {
+function installLogCapture() {
   if (installed) return;
   installed = true;
   for (const [m, level] of [
@@ -95,7 +95,7 @@ export function installLogCapture() {
   }
 }
 
-export function getLogs({ since = 0, limit = 500, level, q } = {}) {
+function getLogs({ since = 0, limit = 500, level, q } = {}) {
   let list = buffer.filter(e => e.id > since);
   if (level && level !== "all") list = list.filter(e => e.level === level);
   if (q) {
@@ -104,9 +104,11 @@ export function getLogs({ since = 0, limit = 500, level, q } = {}) {
   }
   return list.slice(-limit);
 }
-export function clearLogs() {
+function clearLogs() {
   buffer.length = 0;
 }
-export function lastLogId() {
+function lastLogId() {
   return seq;
 }
+
+export { logBus, stripAnsi, redact, pushLog, installLogCapture, getLogs, clearLogs, lastLogId };

@@ -1,4 +1,4 @@
-import { sendMenu } from "../../src/ui/menu.js";
+import { sendMenu } from "@/ui/menu.js";
 
 // Tampilan (tema, font, header gambar/dokumen/lokasi/offer, mode daftar/tombol/teks) diatur di dashboard › Tampilan.
 export default {
@@ -6,7 +6,7 @@ export default {
   aliases: ["main", "help", "list"],
   description: "Menu utama bot (tampilan diatur dari dashboard)",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       await ctx.react("⏳");
       await sendMenu(sock, ctx, msg, { kind: "main" });
@@ -14,7 +14,7 @@ export default {
     } catch (e) {
       console.error("[ MENU ] gagal:", e?.message || e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal menampilkan menu: ${e.message}`);
+      ctx.fail(`Gagal menampilkan menu: ${e.message}`);
     }
   }
 };

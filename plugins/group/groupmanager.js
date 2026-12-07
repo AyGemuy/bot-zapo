@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "groupmanage",
   aliases: ["setgrup", "gset", "gadmin", "groupsecurity", "grup"],
@@ -6,14 +5,14 @@ export default {
   category: "Group",
   example:
     ".gset approval on/off\n.gset chat open/close\n.gset addbot\n.gset kick @user\n.gset link",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
       const footer = app.config?.footer || "– Wudysoft • Multi-Device v3.0";
       async function replyWithContext(text, options = {}) {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: text,
@@ -291,7 +290,7 @@ Target: *${adminOnly ? "Hanya Admin Grup 🔒" : "Seluruh Anggota Grup 👥"}*`)
             await sock.aiGroupToggleEphemeral(chatId, seconds);
           }
         } catch (_) {
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             disappearingMessagesInChat: seconds || false
           });
         }
@@ -411,7 +410,7 @@ _${footer}_`;
     } catch (error) {
       console.error("[GROUPMANAGE Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

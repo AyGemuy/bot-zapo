@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/qr/v2`;
 const themes = {
@@ -98,7 +97,7 @@ export default {
   limit: true,
   example:
     "• Standar: .qr https://google.com\n• Custom: .qr Halo Dunia --theme 3 --eye frame13 --size 1000",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -212,7 +211,7 @@ Hasilkan custom QR Code interaktif dengan desain dan warna khusus.
       }
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react?.("❌");
-        return ctx.reply("❌ Gagal menghasilkan QR Code dari server.");
+        return ctx.fail("Gagal menghasilkan QR Code dari server.");
       }
       const displayContent = targetData.length > 60 ? `${targetData.slice(0, 60)}...` : targetData;
       const captionText = `–  *Q R  C O D E  G E N E R A T O R*
@@ -255,7 +254,7 @@ Pembuatan barcode QR berhasil diproses.
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(captionText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
@@ -270,7 +269,7 @@ Pembuatan barcode QR berhasil diproses.
     } catch (error) {
       console.error("[QR Code Error]:", error?.message || error);
       await ctx.react?.("❌");
-      ctx.reply(`❌ Gagal membuat QR Code: ${error?.message || error}`);
+      ctx.fail(`Gagal membuat QR Code: ${error?.message || error}`);
     }
   }
 };

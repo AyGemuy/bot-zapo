@@ -1,12 +1,11 @@
-import { app } from "../../src/core/state.js";
-import { decodeJid, extractNum, resolveLidToJid } from "../../src/client/serialize.js";
+import * as serialize from "@/client/serialize.js";
 export default {
   name: "getpp",
   aliases: ["getpic", "getavatar", "pp"],
   description: "Mengambil foto profil pengguna dari tag, reply, atau nomor (Multi-User Supported)",
   category: "Tools",
   example: ".getpp @user1 @user2\n.getpp (reply pesan)\n.getpp me",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       let targets = [];
@@ -58,15 +57,15 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
       await ctx.react("⏳");
       const targetMap = new Map();
       for (let raw of targets) {
-        let clean = decodeJid(String(raw || "").trim());
+        let clean = serialize.decodeJid(String(raw || "").trim());
         if (!clean) continue;
         if (clean.endsWith("@lid")) {
           const lidNum = clean.split("@")[0].split(":")[0];
           const cached = app.caches.lidToPhone?.get(lidNum);
           if (cached) {
             clean = `${cached}@s.whatsapp.net`;
-          } else if (typeof resolveLidToJid === "function") {
-            clean = await resolveLidToJid(clean, sock);
+          } else if (typeof serialize.resolveLidToJid === "function") {
+            clean = await serialize.resolveLidToJid(clean, sock);
           }
         }
         const userKey = clean.split("@")[0].split(":")[0].replace(/\D/g, "") || clean.split("@")[0];
@@ -85,7 +84,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
       let successCount = 0;
       for (let jid of uniqueTargets) {
         try {
-          const userNum = extractNum(jid) || jid.split("@")[0];
+          const userNum = serialize.extractNum(jid) || jid.split("@")[0];
           let ppUrl =
             (await sock.profilePictureUrl(jid, "image").catch(() => null)) ||
             (await sock.profilePictureUrl(jid, "preview").catch(() => null));
@@ -97,7 +96,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
             if (ppUrl) jid = botJid;
           }
           if (ppUrl) {
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.from,
               {
                 image: {
@@ -128,7 +127,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
     } catch (error) {
       console.error("[GETPP CMD ERROR]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memproses: ${error?.message || error}`);
+      ctx.fail(`Gagal memproses: ${error?.message || error}`);
     }
   }
 };

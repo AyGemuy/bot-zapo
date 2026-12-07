@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
   SPADES: {
@@ -472,7 +471,7 @@ async function onBjAction(sock, ctx, msg, sender, rawText) {
     }
   }
   if (!sessionKey || !app.db.deck[sessionKey]) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Blackjack aktif. Mulai dengan `.deck`") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Blackjack aktif. Mulai dengan `.deck`") : null;
   }
   const session = app.db.deck[sessionKey];
   const targetChatId = session.chatId;
@@ -506,7 +505,7 @@ async function onBjAction(sock, ctx, msg, sender, rawText) {
     });
     if (data.error) {
       clearSession(sessionKey);
-      return ctx.reply(`⚠️ Terjadi kesalahan API: ${data.error}`);
+      return ctx.warn(`Terjadi kesalahan API: ${data.error}`);
     }
     session.lastData = data;
     session.expireTime = Date.now() + 18e4;
@@ -527,7 +526,7 @@ async function onBjAction(sock, ctx, msg, sender, rawText) {
     });
     clearSession(sessionKey);
     if (data.error) {
-      return ctx.reply(`⚠️ Terjadi kesalahan API: ${data.error}`);
+      return ctx.warn(`Terjadi kesalahan API: ${data.error}`);
     }
     session.state = data.status || "GAME_OVER";
     let note = "";
@@ -557,7 +556,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".deck | .deck hit | .deck stand",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -577,7 +576,7 @@ export default {
       console.error("[BLACKJACK BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
@@ -607,7 +606,7 @@ export default {
       });
       if (!data?.gameId) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal membuat meja kartu dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal membuat meja kartu dari server. Silakan coba lagi.");
       }
       const newSession = {
         sessionId: Date.now(),
@@ -653,7 +652,7 @@ export default {
       );
     } catch (err) {
       console.error("[BLACKJACK EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

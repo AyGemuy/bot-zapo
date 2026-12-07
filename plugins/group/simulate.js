@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
-import { decodeJid, extractNum } from "../../src/client/serialize.js";
+import db from "@/db/index.js";
+import * as serialize from "@/client/serialize.js";
 const SIMULATE_EVENTS = {
   welcome: {
     name: "Simulasi Welcome (Member Masuk)",
@@ -108,7 +107,7 @@ export default {
   admin: true,
   group: true,
   example: "simulate | simulate welcome @user | simulate leave | simulate close",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -209,7 +208,7 @@ Jenis simulasi event \`${subCmd}\` tidak dikenali.
       } else if (ctx.quoted?.sender) {
         targetUser = ctx.quoted.sender;
       }
-      targetUser = decodeJid(targetUser);
+      targetUser = serialize.decodeJid(targetUser);
       let warningNote = "";
       if (!groupData[targetEvent.dbKey]) {
         warningNote = `\n\n⚠️ *Perhatian:* Fitur \`${targetEvent.dbKey}\` saat ini berstatus *Nonaktif* di grup ini (\`${prefix}${targetEvent.dbKey} on\`).`;
@@ -228,10 +227,10 @@ Jenis simulasi event \`${subCmd}\` tidak dikenali.
 
 ┌  ◦  *Event* : ${targetEvent.name}
 │  ◦  *Action* : \`${targetEvent.action}\`
-└  ◦  *Target* : @${extractNum(targetUser)}${warningNote}
+└  ◦  *Target* : @${serialize.extractNum(targetUser)}${warningNote}
 
 Event simulasi berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(
+        return ctx.send.to(
           ctx.id,
           {
             text: successText,
@@ -263,7 +262,7 @@ Event simulasi berhasil ditembakkan ke sistem bot.`;
 └  ◦  *Status* : Dispatched Payload${warningNote}
 
 Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(
+        return ctx.send.to(
           ctx.id,
           {
             text: successText
@@ -285,10 +284,10 @@ Event simulasi perubahan grup berhasil ditembakkan ke sistem bot.`;
         const successText = `–  *S I M U L A T E*
 
 ┌  ◦  *Event* : ${targetEvent.name}
-└  ◦  *Pemohon* : @${extractNum(targetUser)}${warningNote}
+└  ◦  *Pemohon* : @${serialize.extractNum(targetUser)}${warningNote}
 
 Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(
+        return ctx.send.to(
           ctx.id,
           {
             text: successText,
@@ -337,11 +336,11 @@ Event simulasi permintaan gabung berhasil ditembakkan ke sistem bot.`;
         const successText = `–  *S I M U L A T E*
 
 ┌  ◦  *Event* : ${targetEvent.name}
-│  ◦  *Pengirim* : @${extractNum(targetUser)}
+│  ◦  *Pengirim* : @${serialize.extractNum(targetUser)}
 └  ◦  *Pesan Tiruan* : "${dummyMsgText}"${warningNote}
 
 Event simulasi penarikan pesan berhasil ditembakkan ke sistem bot.`;
-        return sock.sendMessage(
+        return ctx.send.to(
           ctx.id,
           {
             text: successText,
@@ -355,7 +354,7 @@ Event simulasi penarikan pesan berhasil ditembakkan ke sistem bot.`;
     } catch (err) {
       console.error("[Simulate Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      return ctx.reply(`❌ Simulate Error: ${err.message || err}`);
+      return ctx.fail(`Simulate Error: ${err.message || err}`);
     }
   }
 };

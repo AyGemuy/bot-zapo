@@ -4,12 +4,12 @@ export default {
   aliases: ["randomloli"],
   description: "Mengirim gambar loli random",
   category: "Fun",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const res = await axios.get("https://api.nekolabs.web.id/random/loli", {
         responseType: "arraybuffer"
       });
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(res.data),
@@ -20,7 +20,7 @@ export default {
         }
       );
     } catch (error) {
-      ctx.reply(`❌ Gagal mengambil gambar loli: ${error.message}`);
+      ctx.fail(`Gagal mengambil gambar loli: ${error.message}`);
     }
   }
 };

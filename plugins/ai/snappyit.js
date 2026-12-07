@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 export default {
   name: "snappyit",
   aliases: ["snappy", "snappyai"],
@@ -9,7 +8,7 @@ export default {
   limit: true,
   example:
     "Reply/kirim gambar dengan caption `snappyit [--vibe soft] [--count 1] [--token <token>]`",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -59,14 +58,12 @@ export default {
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const body = {
         image: uploadRes.url,
@@ -87,8 +84,8 @@ export default {
       });
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const resObj = data.result;
@@ -96,7 +93,7 @@ export default {
       const resultUrls = resObj.urls || (resObj.url ? [resObj.url] : []);
       if (resultUrls.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil tidak ditemukan pada respon API.");
+        return ctx.fail("Gambar hasil tidak ditemukan pada respon API.");
       }
       const undressVibe = resObj.setting?.undress_vibe || vibe;
       const imageCount = resObj.setting?.image_count || count;
@@ -134,7 +131,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -148,7 +145,7 @@ export default {
         );
       }
       for (let i = 1; i < resultUrls.length; i++) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -168,7 +165,7 @@ export default {
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ SnappyIt Error: ${errMsg}`);
+      ctx.fail(`SnappyIt Error: ${errMsg}`);
     }
   }
 };

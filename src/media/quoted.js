@@ -1,14 +1,14 @@
-import { app } from "../core/state.js";
-import "../core/config.js";
-import { EXT_INFO, cleanExt, mimeForExt, thumbFor, botThumb, warmThumbs } from "./fake-thumb.js";
-warmThumbs(); // siapkan thumbnail di latar belakang (tidak pernah melempar)
+import { app } from "@/core/state.js";
+import "@/core/config.js";
+import * as fakeThumb from "./fake-thumb.js";
+fakeThumb.warmThumbs(); // siapkan thumbnail di latar belakang (tidak pernah melempar)
 function getBaseKey() {
   return {
     participant: "13135550002@s.whatsapp.net",
     remoteJid: "status@broadcast"
   };
 }
-export function metaQuoted(ctx) {
+function metaQuoted(ctx) {
   const name = ctx?.pushname || ctx?.getName?.() || "User";
   return {
     key: {
@@ -23,7 +23,7 @@ export function metaQuoted(ctx) {
     }
   };
 }
-export function textQuoted(ctx) {
+function textQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -31,7 +31,7 @@ export function textQuoted(ctx) {
     }
   };
 }
-export function contactQuoted(ctx) {
+function contactQuoted(ctx) {
   const botName = app.config?.name || "Bot";
   const botNum = app.config?.author?.number || "628000000000";
   return {
@@ -45,7 +45,7 @@ export function contactQuoted(ctx) {
     }
   };
 }
-export function locationQuoted(ctx) {
+function locationQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -56,7 +56,7 @@ export function locationQuoted(ctx) {
     }
   };
 }
-export function extendedQuoted(ctx) {
+function extendedQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -83,8 +83,8 @@ function randSize() {
   return String(Math.floor(1.2e6 + Math.random() * 8e6));
 } // 1–9 MB
 /** Fake dokumen: ekstensi acak (pdf/docx/xlsx/pptx/zip/apk) dengan thumbnail berwarna sesuai jenis file. */
-export function documentQuoted(ctx, ext = pick(DOC_EXTS)) {
-  const e = cleanExt(ext);
+function documentQuoted(ctx, ext = pick(DOC_EXTS)) {
+  const e = fakeThumb.cleanExt(ext);
   const fileName = `${botName()} - ${pick(DOC_TITLES)}.${e}`;
   return {
     key: getBaseKey(),
@@ -92,17 +92,17 @@ export function documentQuoted(ctx, ext = pick(DOC_EXTS)) {
       documentMessage: {
         title: fileName,
         fileName,
-        mimetype: mimeForExt(e),
-        ...(EXT_INFO[e].pages ? { pageCount: 1 + Math.floor(Math.random() * 40) } : {}),
+        mimetype: fakeThumb.mimeForExt(e),
+        ...(fakeThumb.EXT_INFO[e].pages ? { pageCount: 1 + Math.floor(Math.random() * 40) } : {}),
         fileLength: randSize(),
-        jpegThumbnail: thumbFor(e)
+        jpegThumbnail: fakeThumb.thumbFor(e)
       }
     }
   };
 }
 /** Fake dokumen dengan PRATINJAU GAMBAR (gambar thumb bot) — tampil seperti file yang bisa dibuka. */
-export function documentImageQuoted(ctx, ext = pick(["pdf", "docx", "pptx"])) {
-  const e = cleanExt(ext);
+function documentImageQuoted(ctx, ext = pick(["pdf", "docx", "pptx"])) {
+  const e = fakeThumb.cleanExt(ext);
   const fileName = `${botName()} Preview.${e}`;
   return {
     key: getBaseKey(),
@@ -110,17 +110,17 @@ export function documentImageQuoted(ctx, ext = pick(["pdf", "docx", "pptx"])) {
       documentMessage: {
         title: fileName,
         fileName,
-        mimetype: mimeForExt(e),
+        mimetype: fakeThumb.mimeForExt(e),
         pageCount: 1 + Math.floor(Math.random() * 12),
         fileLength: randSize(),
         caption: `Halo ${ctx?.pushname || ctx?.getName?.() || "User"} 👋`,
-        jpegThumbnail: botThumb(e)
+        jpegThumbnail: fakeThumb.botThumb(e)
       }
     }
   };
 }
 /** Fake gambar: bubble foto dengan preview dan caption. */
-export function imageQuoted(ctx) {
+function imageQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -130,12 +130,12 @@ export function imageQuoted(ctx) {
         fileLength: randSize(),
         height: 720,
         width: 720,
-        jpegThumbnail: botThumb("pdf")
+        jpegThumbnail: fakeThumb.botThumb("pdf")
       }
     }
   };
 }
-export function orderQuoted(ctx) {
+function orderQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -155,7 +155,7 @@ export function orderQuoted(ctx) {
     }
   };
 }
-export function productQuoted(ctx) {
+function productQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -179,7 +179,7 @@ export function productQuoted(ctx) {
     }
   };
 }
-export function liveLocationQuoted(ctx) {
+function liveLocationQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -194,7 +194,7 @@ export function liveLocationQuoted(ctx) {
     }
   };
 }
-export function pollQuoted(ctx) {
+function pollQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -216,7 +216,7 @@ export function pollQuoted(ctx) {
     }
   };
 }
-export function simpleQuoted(ctx) {
+function simpleQuoted(ctx) {
   const quotedList = [
     metaQuoted,
     contactQuoted,
@@ -234,3 +234,19 @@ export function simpleQuoted(ctx) {
   const randomIndex = Math.floor(Math.random() * quotedList.length);
   return quotedList[randomIndex](ctx);
 }
+
+export {
+  metaQuoted,
+  textQuoted,
+  contactQuoted,
+  locationQuoted,
+  extendedQuoted,
+  documentQuoted,
+  documentImageQuoted,
+  imageQuoted,
+  orderQuoted,
+  productQuoted,
+  liveLocationQuoted,
+  pollQuoted,
+  simpleQuoted
+};

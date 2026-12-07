@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/kaze/v1`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -29,37 +29,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["session_id", "sess"].includes(key)) key = "session";
-    if (["token_jwt", "jwt"].includes(key)) key = "token";
-    if (["image", "img", "imageurl"].includes(key)) key = "media";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestKazeAI(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -104,7 +73,7 @@ export default {
   limit: true,
   example:
     "kaze buatkan gambar pemandangan cyberpunk atau reply pesan bot untuk melanjutkan percakapan",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -179,7 +148,7 @@ export default {
           const isVideo = mediaUrl.endsWith(".mp4");
           const caption = i === 0 ? bodyText : "";
           if (isVideo) {
-            sentMsg = await sock.sendMessage(
+            sentMsg = await ctx.send.to(
               ctx.id,
               {
                 video: {
@@ -192,7 +161,7 @@ export default {
               }
             );
           } else {
-            sentMsg = await sock.sendMessage(
+            sentMsg = await ctx.send.to(
               ctx.id,
               {
                 image: {
@@ -219,7 +188,7 @@ export default {
             quoted: msg
           });
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -240,7 +209,7 @@ export default {
       console.error("[KAZE BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -289,7 +258,13 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          session: ["session_id", "sess"],
+          token: ["token_jwt", "jwt"],
+          media: ["image", "img", "imageurl"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -343,7 +318,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
           const isVideo = mediaUrl.endsWith(".mp4");
           const caption = i === 0 ? bodyText : "";
           if (isVideo) {
-            sentMsg = await sock.sendMessage(
+            sentMsg = await ctx.send.to(
               ctx.id,
               {
                 video: {
@@ -356,7 +331,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
               }
             );
           } else {
-            sentMsg = await sock.sendMessage(
+            sentMsg = await ctx.send.to(
               ctx.id,
               {
                 image: {
@@ -383,7 +358,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
             quoted: msg
           });
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -407,7 +382,7 @@ Agen asisten cerdas multimodal (Text, Image Generation, Restyle Photo & Video).
         error.response?.data?.error ||
         error.response?.data?.message ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Kaze AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Kaze AI: ${errMsg}`);
     }
   }
 };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/tik-porn`;
 function formatNumber(num) {
@@ -101,7 +100,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "tikporn jasmine atau tikporn --random atau tikporn --id 508005",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -118,7 +117,7 @@ export default {
         const videoUrl = video.mp4_url || video.download_url;
         if (!video || !videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ Video tidak ditemukan atau link download telah kedaluwarsa.");
+          return ctx.fail("Video tidak ditemukan atau link download telah kedaluwarsa.");
         }
         const title =
           video.video_text?.meta_title?.default?.text ||
@@ -151,7 +150,7 @@ export default {
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: Buffer.from(videoBuffer),
@@ -240,7 +239,7 @@ export default {
         const list = res?.data || res?.results || [];
         if (!list.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mendapatkan rekomendasi video acak.");
+          return ctx.fail("Gagal mendapatkan rekomendasi video acak.");
         }
         const randomVideo = list[Math.floor(Math.random() * list.length)];
         return await sendVideoResult(randomVideo);
@@ -313,7 +312,7 @@ export default {
       }
       if (!videoList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan video untuk: *"${searchQuery || filterTitle}"*`);
+        return ctx.fail(`Tidak ditemukan video untuk: *"${searchQuery || filterTitle}"*`);
       }
       const firstPoster = videoList[0]?.poster_url || videoList[0]?.thumbnail_url;
       const videoRows = videoList.slice(0, 15).map(v => {
@@ -420,7 +419,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.message || error.response.data?.error || errMsg;
       }
-      ctx.reply(`❌ TikPorn Error: ${errMsg}`);
+      ctx.fail(`TikPorn Error: ${errMsg}`);
     }
   }
 };

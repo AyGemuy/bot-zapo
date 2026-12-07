@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/thebetter`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -30,37 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["mod", "m"].includes(key)) key = "mode";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["theme", "template", "tpl"].includes(key)) key = "theme_id";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestTheBetterAi(payload = {}, asBuffer = false) {
   const config = {
     headers: {
@@ -128,7 +97,7 @@ export default {
   limit: true,
   example:
     "thebetter --mode enhance (Kirim/balas foto)\nthebetter add sunglasses --mode chat-edit\nBalas/reply media bot untuk memproses transformasi ulang.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -173,7 +142,13 @@ export default {
       }
       const inputImage = uploadedMediaUrl || sessionData.last_media;
       if (!inputImage) return;
-      const { flags, cleanPrompt } = parseFlags(userText);
+      const { flags, cleanPrompt } = parseFlags(userText, {
+        alias: {
+          mode: ["mod", "m"],
+          media: ["img", "image"],
+          theme_id: ["theme", "template", "tpl"]
+        }
+      });
       const activeMode = flags.mode || (cleanPrompt ? "chat-edit" : sessionData.mode || "enhance");
       const queryParams = {
         action: "generate",
@@ -206,7 +181,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: resultMedia.buffer,
@@ -232,7 +207,7 @@ export default {
       console.error("[THEBETTER BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -266,7 +241,13 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          mode: ["mod", "m"],
+          media: ["img", "image"],
+          theme_id: ["theme", "template", "tpl"]
+        }
+      });
       const existingSession = app.db.thebetterAi[chatId];
       if (flags.settemplate || flags.settheme) {
         const themeId = String(flags.settemplate || flags.settheme).trim();
@@ -303,7 +284,7 @@ export default {
         const list = res?.result?.list || [];
         if (!list.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada template yang ditemukan.");
+          return ctx.fail("Tidak ada template yang ditemukan.");
         }
         const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matched = list;
@@ -317,7 +298,7 @@ export default {
         }
         if (!matched.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Template tidak ditemukan dengan kata kunci "${searchQuery}".`);
+          return ctx.fail(`Template tidak ditemukan dengan kata kunci "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matched.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -453,7 +434,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
       const inputImage = uploadedMediaUrl || flags.media || null;
       if (!inputImage) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses atau mengunggah gambar input.");
+        return ctx.fail("Gagal memproses atau mengunggah gambar input.");
       }
       const chosenMode =
         flags.mode ||
@@ -490,7 +471,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: resultMedia.buffer,
@@ -516,7 +497,7 @@ Solusi Ultra HD Photo Enhancement, Colorize, Face-Swap, dan AI Edit.
       await ctx.react("❌");
       const errMsg =
         error.response?.data?.error || error.message || "Gagal memproses gambar pada TheBetter AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

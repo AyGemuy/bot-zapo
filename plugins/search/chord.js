@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -30,40 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["q", "query", "cari"].includes(key)) key = "query";
-    if (["id", "chordid", "detail"].includes(key)) key = "id";
-    if (["singer", "artist", "penyanyi"].includes(key)) key = "singer_id";
-    if (["populer", "pop"].includes(key)) key = "popular";
-    if (["terbaru", "new"].includes(key)) key = "latest";
-    if (["rek", "rekomendasi"].includes(key)) key = "chord_rec";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -224,7 +190,7 @@ export default {
   limit: true,
   example:
     "chord Last Child\nchord --id 65fcd0dfcbaed95a8882bc98\nchord --populer atau chord --rekomendasi",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -294,7 +260,7 @@ export default {
             quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
@@ -305,7 +271,7 @@ export default {
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -324,7 +290,7 @@ export default {
       console.error("[CHORD BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -358,7 +324,16 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi pencarian chord aktif.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          query: ["q", "query", "cari"],
+          id: ["id", "chordid", "detail"],
+          singer_id: ["singer", "artist", "penyanyi"],
+          popular: ["populer", "pop"],
+          latest: ["terbaru", "new"],
+          chord_rec: ["rek", "rekomendasi"]
+        }
+      });
       if (flags.id || /^[a-f0-9]{24}$/i.test(cleanPrompt)) {
         await ctx.react("⏳");
         const chordId = flags.id || cleanPrompt;
@@ -406,7 +381,7 @@ export default {
             quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
@@ -417,7 +392,7 @@ export default {
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText

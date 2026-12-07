@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
 function formatNumber(num) {
@@ -56,7 +55,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "soundinstants bruh atau soundinstants --trending atau soundinstants --id <sound_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -108,7 +107,7 @@ export default {
         const sound = res?.data?.sound || res?.data || res?.result?.sound || res?.result;
         if (!sound || !sound.sound_url) {
           await ctx.react("❌");
-          return ctx.reply("❌ Detail suara tidak ditemukan atau file audio tidak tersedia.");
+          return ctx.fail("Detail suara tidak ditemukan atau file audio tidak tersedia.");
         }
         const title = sound.title || sound.id || "Sound Effect";
         const category = sound.category?.name || "Sound Effects";
@@ -130,7 +129,7 @@ export default {
           `• *Disukai:* ${likes} orang\n` +
           `• *Tags:* ${tags}\n\n` +
           `📝 *Deskripsi:*\n_${desc}_${protip}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: detailCaption
@@ -139,7 +138,7 @@ export default {
             quoted: msg
           }
         );
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -200,7 +199,7 @@ export default {
       const soundList = data?.data || data?.results || data?.result || [];
       if (!soundList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan efek suara untuk: *"${searchQuery || actionType}"*`);
+        return ctx.fail(`Tidak ditemukan efek suara untuk: *"${searchQuery || actionType}"*`);
       }
       const itemsPerPage = 10;
       const totalItems = soundList.length;
@@ -337,7 +336,7 @@ export default {
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ SoundInstants Error: ${errorMessage}`);
+      ctx.fail(`SoundInstants Error: ${errorMessage}`);
     }
   }
 };

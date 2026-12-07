@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/tiktok",
@@ -13,7 +12,7 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ttstalk fitya_taa",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
@@ -40,7 +39,7 @@ export default {
       );
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Akun TikTok dengan username *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Akun TikTok dengan username *"${username}"* tidak ditemukan.`);
       }
       const resData = data.data;
       const user = resData.user || {};
@@ -105,7 +104,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
         await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -118,7 +117,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
@@ -133,9 +132,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
     } catch (error) {
       console.error("[TikTok Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa akun: ${error?.message || "Internal Server Error"}`
-      );
+      ctx.fail(`Terjadi kendala saat memeriksa akun: ${error?.message || "Internal Server Error"}`);
     }
   }
 };

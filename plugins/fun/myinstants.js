@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/myinstants`;
 function formatNumber(num) {
@@ -49,7 +48,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "myinstants bruh atau myinstants --trending atau myinstants --id tuturu_1",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -109,7 +108,7 @@ export default {
           `└ ◦ *ID* : ${sound.slug || sound.id}\n\n` +
           `_Deskripsi: ${desc}_\n\n` +
           `${footer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: caption
@@ -118,7 +117,7 @@ export default {
             quoted: msg
           }
         );
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {

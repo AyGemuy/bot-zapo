@@ -1,47 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const codeCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      select: ["s", "sel", "pilih", "set"],
-      page: ["p", "pg", "halaman"],
-      limit: ["l", "perpage", "max"],
-      type: ["t", "mode", "sendtype"],
-      lang: ["languange", "bahasa"],
-      repo: ["repository", "r"],
-      path: ["dir", "folder"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function fetchFullRawCode(rawUrl, fallbackCode = "") {
   if (!rawUrl) return fallbackCode;
   try {
@@ -84,7 +44,7 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     `└ ◦ *Raw URL* : ${fileUrl}`;
   if (sendType === "doc" || sendType === "document") {
     const fileBuffer = Buffer.from(fullCode, "utf-8");
-    return await sock.sendMessage(
+    return await ctx.send.to(
       ctx.id,
       {
         document: fileBuffer,
@@ -98,7 +58,7 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     );
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       ctx.id,
       {
         aiRich: {
@@ -127,7 +87,7 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     });
   }
   const bodyText = `${headerText}\n\n\`\`\`${language}\n${fullCode}\n\`\`\`\n\n${footer}`;
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       text: bodyText
@@ -145,7 +105,7 @@ export default {
   category: "Search",
   limit: true,
   example: "codesearch aygemuy atau codesearch --select 1",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -171,8 +131,8 @@ export default {
         const selectedItem = userCached.results[selectIdx];
         if (!selectedItem) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`
+          return ctx.fail(
+            `File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`
           );
         }
         if (flags.type) {

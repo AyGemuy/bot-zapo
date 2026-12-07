@@ -1,4 +1,4 @@
-import { parseButtonSpec } from "../../src/ui/buttons.js";
+import { parseButtonSpec } from "@/ui/buttons.js";
 
 // .button — buat pesan tombol langsung dari chat (teks, gambar/video opsional, hingga 10 tombol).
 function HELP(p) {
@@ -32,7 +32,7 @@ export default {
     "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
   category: "Tools",
   example: ".button Mau lanjut? // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const p = ctx.prefix || ".";
     const raw = String(ctx.query || (ctx.args || []).join(" ") || "").trim();
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));
@@ -40,15 +40,15 @@ export default {
     try {
       spec = parseButtonSpec(raw);
     } catch (e) {
-      return ctx.reply(`❌ ${e.message}\n\nKetik *${p}button* untuk melihat format.`);
+      return ctx.fail(`${e.message}\n\nKetik *${p}button* untuk melihat format.`);
     }
     if (!spec.text)
-      return ctx.reply(`❌ Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
+      return ctx.fail(`Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
     if (!spec.buttons.length)
-      return ctx.reply(
-        `❌ Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`
+      return ctx.fail(
+        `Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`
       );
-    if (spec.buttons.length > 10) return ctx.reply("❌ Maksimal 10 tombol.");
+    if (spec.buttons.length > 10) return ctx.fail("Maksimal 10 tombol.");
     try {
       await ctx.react?.("⏳");
       const opts = { footer: spec.footer, title: spec.title };
@@ -66,7 +66,7 @@ export default {
       await ctx.react?.("✅");
     } catch (e) {
       await ctx.react?.("❌");
-      await ctx.reply(`❌ Gagal mengirim tombol: ${e?.message || e}`);
+      await ctx.fail(`Gagal mengirim tombol: ${e?.message || e}`);
     }
   }
 };

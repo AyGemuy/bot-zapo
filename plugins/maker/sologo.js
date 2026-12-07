@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/maker/sologo`,
@@ -60,7 +59,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "sologo chatbot --slogan 'AI Helper' --industry tech --idea 'modern bot' --all",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -135,7 +134,7 @@ Gunakan fitur ini untuk membuat desain logo profesional bertenaga AI.
         const logos = data?.logos || data?.result?.logos || (Array.isArray(data) ? data : null);
         if (!logos || !logos.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal membuat logo. Tidak ada hasil logo yang ditemukan dari API.");
+          return ctx.fail("Gagal membuat logo. Tidak ada hasil logo yang ditemukan dari API.");
         }
         logoData = logos;
         if (sologoCache.size > 50) sologoCache.clear();
@@ -152,7 +151,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
           const item = logoData[i];
           const mainThumb = item.thumb;
           if (mainThumb) {
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 image: {
@@ -169,7 +168,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
             for (let j = 0; j < item.style.length; j++) {
               const st = item.style[j];
               if (st.thumb) {
-                await sock.sendMessage(
+                await ctx.send.to(
                   ctx.id,
                   {
                     image: {
@@ -194,8 +193,8 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
         const selectedLogo = logoData[logoIdx];
         if (!selectedLogo) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Pilihan Logo #${flags.index} tidak ditemukan. Pilihan yang tersedia: 1 - ${logoData.length}`
+          return ctx.fail(
+            `Pilihan Logo #${flags.index} tidak ditemukan. Pilihan yang tersedia: 1 - ${logoData.length}`
           );
         }
         if (flags.style !== undefined) {
@@ -203,9 +202,9 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
           const selectedStyle = selectedLogo.style?.[styleIdx];
           if (!selectedStyle) {
             await ctx.react("❌");
-            return ctx.reply(`❌ Style #${flags.style} pada Logo #${flags.index} tidak ditemukan.`);
+            return ctx.fail(`Style #${flags.style} pada Logo #${flags.index} tidak ditemukan.`);
           }
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -226,7 +225,7 @@ Sedang mengunduh & mengirimkan seluruh variasi logo untuk *${title || userCached
           await ctx.react("✅");
           return;
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -317,7 +316,7 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -344,7 +343,7 @@ Pilih salah satu varian dari menu di bawah atau kirim seluruh hasil gambar sekal
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan saat memproses logo: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan saat memproses logo: ${errorMessage}`);
     }
   }
 };

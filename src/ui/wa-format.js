@@ -71,7 +71,7 @@ function isShout(s) {
   );
 }
 // huruf berspasi "J U D U L" → "Judul" (pola judul lama; dipakai juga bila tema memilih gaya polos)
-export function unspace(s) {
+function unspace(s) {
   return /^(\S )+\S?(  (\S )+\S?)*$/.test(s)
     ? s
         .split("  ")
@@ -145,7 +145,7 @@ function readable(t) {
  *  - teks panjang dibuat mudah dipindai (lihat readable)
  * Blok kode (``` ```), `kode`, dan URL tidak pernah disentuh.
  */
-export function tidyWaText(input) {
+function tidyWaText(input) {
   if (typeof input !== "string" || !input) return input;
   return outsideProtected(input.replace(/\r\n?/g, "\n"), t => {
     t = t
@@ -221,7 +221,7 @@ function box(rows) {
     .join("\n");
 }
 
-export function structureWaText(input) {
+function structureWaText(input) {
   if (typeof input !== "string") return input;
   const text = input.replace(/\r\n?/g, "\n").trim();
   if (!text || text.length > 700 || HAS_STRUCT.test(text)) return input;
@@ -267,3 +267,5 @@ export function structureWaText(input) {
   });
   return `${titleLine ? `–  *${spaced(titleLine)}*\n\n` : ""}${box(rows)}${tail ? "\n\n" + tail : ""}`;
 }
+
+export { unspace, tidyWaText, structureWaText };

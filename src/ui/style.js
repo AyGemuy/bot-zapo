@@ -1,12 +1,16 @@
 // Penata gaya teks terpusat: SEMUA balasan plugin (teks/caption) disesuaikan dengan tema aktif + gaya font dari dashboard,
 // tanpa perlu mengubah 400+ plugin. Dipasang sekali di lapisan kirim (core/wa/send.js → setTextStyler).
+
 import { AsyncLocalStorage } from "node:async_hooks";
+
+import * as waFormat from "./wa-format.js";
+
 const als = new AsyncLocalStorage();
 /** Jalankan fn dengan konteks gaya (kategori perintah) agar tema/font per-kategori bisa dipilih saat teks keluar. */
-export function runWithStyle(store, fn) {
+function runWithStyle(store, fn) {
   return als.run(store, fn);
 }
-export function currentStyle() {
+function currentStyle() {
   return als.getStore() || {};
 }
 function range(start, n = 26) {
@@ -23,7 +27,7 @@ function fromBase(U, L, D) {
   return mapFrom(range(U), range(L), D ? range(D, 10) : null);
 }
 const SMALLCAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
-export const FONTS = {
+const FONTS = {
   normal: { name: "Normal", map: null },
   bold: { name: "𝐁𝐨𝐥𝐝 Serif", map: fromBase(0x1d400, 0x1d41a, 0x1d7ce) },
   italic: {
@@ -73,11 +77,11 @@ export const FONTS = {
     })()
   }
 };
-export const FONT_IDS = Object.keys(FONTS);
+const FONT_IDS = Object.keys(FONTS);
 // Teks yang TIDAK boleh diubah: blok kode, URL, mention, perintah (.menu), placeholder, nomor/ID panjang, format JID.
 const PROTECT =
   /```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+|\S+@(?:s\.whatsapp\.net|g\.us|lid)\b|@\d+|[.!#/][a-zA-Z]\w*|\{\w+\}|\b[\w.-]+\.(?:jpe?g|png|webp|mp[34]|pdf|zip|js|json|txt)\b|\w*\d{6,}\w*/g;
-export function applyFont(text, fontId) {
+function applyFont(text, fontId) {
   const f = FONTS[fontId]?.map;
   if (!f || !text) return text;
   function conv(s) {
@@ -93,11 +97,11 @@ export function applyFont(text, fontId) {
   }
   return out + conv(text.slice(last));
 }
-import { unspace, tidyWaText, structureWaText } from "./wa-format.js";
 // ├ (cabang pohon) mengikuti tema: │→├  ┃→┣  ║→╠ ; karakter lain dipakai apa adanya
 const BRANCH = { "│": "├", "┃": "┣", "║": "╠", "┊": "┊", "▌": "▌" };
 function plainTitle(t) {
-  return unspace(t.trim())
+  return waFormat
+    .unspace(t.trim())
     .toLowerCase()
     .replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase());
 }
@@ -137,7 +141,7 @@ function themeSegment(text, th, mark, bul) {
       .replace(/^(\s*)•[ \t]+(?=\S)/gm, (_, sp) => `${sp}${th.bullet ? th.bullet + "  " : "• "}`)
   );
 }
-export function applyTheme(text, th) {
+function applyTheme(text, th) {
   if (!th || th.id === "classic" || !text) return text;
   const mark = {
     "┌": th.top,
@@ -152,11 +156,13 @@ export function applyTheme(text, th) {
     .map((seg, i) => (i % 2 ? seg : themeSegment(seg, th, mark, bul)))
     .join("");
 }
-export function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
+function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
   if (typeof text !== "string" || !text) return text;
-  const t = tidy ? tidyWaText(text) : text;
-  return applyFont(applyTheme(tidy && structure ? structureWaText(t) : t, theme), font);
+  const t = tidy ? waFormat.tidyWaText(text) : text;
+  return applyFont(applyTheme(tidy && structure ? waFormat.structureWaText(t) : t, theme), font);
 }
-export function sample(fontId) {
+function sample(fontId) {
   return applyFont("Wudysoft Bot • Menu 2026", fontId);
 }
+
+export { runWithStyle, currentStyle, FONTS, FONT_IDS, applyFont, applyTheme, styleText, sample };

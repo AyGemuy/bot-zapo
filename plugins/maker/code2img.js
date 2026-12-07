@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 
 function parseBodyFlags(rawText) {
@@ -38,7 +37,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "code2img --v6 --theme dracula console.log('Hello World')",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || `_${botName}_`;
@@ -91,7 +90,7 @@ export default {
         `${overrideInfo}` +
         `└ ◦ *Length* : ${codeText.length} Karakter\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: bufferImage,

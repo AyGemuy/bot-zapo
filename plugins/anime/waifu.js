@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const BASE_API = `${app.config?.api?.wudysoft}/api/anime/waifu`;
 
@@ -44,7 +43,7 @@ export default {
   category: "Anime",
   example:
     "waifu atau waifu --v1 --pageSize 10 atau waifu --v6 --mode sfw --type hug atau waifu --v7",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -106,7 +105,7 @@ export default {
         const items = data.data?.items || data.items || [];
         if (items.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada gambar waifu yang ditemukan.");
+          return ctx.fail("Tidak ada gambar waifu yang ditemukan.");
         }
         const firstItem = items[0];
         bannerImage = firstItem.url;
@@ -287,7 +286,7 @@ Gambar waifu acak berhasil dimuat.`;
       if (typeof ctx.send.cta === "function" && bannerImage) {
         await ctx.send.cta(bodyText, footerText, buttons, options);
       } else if (bannerImage) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -300,7 +299,7 @@ Gambar waifu acak berhasil dimuat.`;
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -319,7 +318,7 @@ Gambar waifu acak berhasil dimuat.`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Waifu Error: ${errMsg}`);
+      ctx.fail(`Waifu Error: ${errMsg}`);
     }
   }
 };

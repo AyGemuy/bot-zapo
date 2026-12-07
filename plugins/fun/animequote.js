@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/quotes/anime`,
   TIMEOUT: 3e4,
@@ -25,44 +25,6 @@ const CONFIG = {
 };
 const animeCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      version: ["v", "ver", "versi"],
-      index: ["i", "idx", "num"],
-      translate: ["tr", "tl", "terjemah", "arti"],
-      tts: ["audio", "vn", "voice", "suara"],
-      lang: ["l", "bahasa"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function fetchAnimeQuoteApi(version = "v2") {
   const ver = CONFIG.VERSIONS[version] ? version : "v2";
   const url = `${CONFIG.BASE_URL}/${ver}`;
@@ -112,7 +74,7 @@ export default {
   limit: true,
   example:
     "animequote\nanimequote -v v2\nanimequote -v v3\nanimequote -v v4 -i 2\nanimequote -v v2 -i 1 --tr\nanimequote -v v2 -i 1 --tts",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -191,7 +153,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -210,7 +172,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
         const apiRes = await fetchAnimeQuoteApi(versionKey);
         if (!apiRes) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengambil quotes anime versi ${versionKey.toUpperCase()}.`);
+          return ctx.fail(`Gagal mengambil quotes anime versi ${versionKey.toUpperCase()}.`);
         }
         quoteData = {
           version: versionKey,
@@ -222,7 +184,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
       const items = quoteData.items || [];
       if (!items.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Data quotes anime tidak ditemukan.");
+        return ctx.fail("Data quotes anime tidak ditemukan.");
       }
       if (CONFIG.VERSIONS[versionKey].type === "list" && flags.index === undefined) {
         const itemRows = items.map((item, idx) => {
@@ -282,7 +244,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -309,7 +271,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
           ttsText = await translateText(rawQuoteText, "id");
         }
         const audioBuffer = await fetchTTSBuffer(ttsText, langTarget);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: audioBuffer,
@@ -387,7 +349,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
         await ctx.send.cta(formattedText, botFooter, buttons, options);
       } else {
         if (imageUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -400,7 +362,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: formattedText
@@ -425,7 +387,7 @@ Silakan pilih karakter melalui menu tombol di bawah untuk membaca rinciannya.`;
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

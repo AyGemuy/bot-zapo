@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload, formatBytes } from "../../src/media/upload.js";
+import * as uploadMod from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/web2app/v6`;
 export default {
   name: "web2app",
@@ -9,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "web2app <url> [--name AppName] [--pkg com.app.name] atau web2app status <build_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -66,7 +65,7 @@ export default {
         const isReady = data.apk_ready;
         const workflowStatus = data.workflow_status || "in_progress";
         const conclusion = data.workflow_conclusion || "-";
-        const apkSize = data.apk_size ? formatBytes(data.apk_size) : "-";
+        const apkSize = data.apk_size ? uploadMod.formatBytes(data.apk_size) : "-";
         let statusText =
           `– *S T A T U S  B U I L D*\n\n` +
           `┌ ◦ *Build ID* : ${data.build_id || buildId}\n` +
@@ -84,7 +83,7 @@ export default {
             `_Proses build membutuhkan waktu 3-5 menit di GitHub Actions._\n\n` +
             `${footer}`;
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: statusText.trim()
@@ -129,7 +128,7 @@ export default {
       if (targetMedia && typeof targetMedia.download === "function") {
         const buffer = await targetMedia.download();
         if (buffer && Buffer.isBuffer(buffer)) {
-          const uploadRes = await upload(buffer);
+          const uploadRes = await uploadMod.upload(buffer);
           if (uploadRes?.status && uploadRes?.url) {
             iconUrl = uploadRes.url;
           }
@@ -178,7 +177,7 @@ export default {
         `└ ◦ *Workflow* : ${data.actions_url || data.github_url || "-"}\n\n` +
         `_Ketik ${prefix}web2app status ${buildId} secara berkala untuk memantau status._\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: responseText.trim()

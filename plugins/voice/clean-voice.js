@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/clean-voice`;
 export default {
   name: "cleanvoice",
@@ -10,7 +9,7 @@ export default {
   category: "Voice",
   limit: true,
   example: "reply voice note/audio dengan .cleanvoice atau .cleanvoice <link_audio>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || `_${botName}_`;
@@ -100,7 +99,7 @@ export default {
         `│ ◦ *Dead-air Trimmed* : ${deadAirCount} segmen\n` +
         `└ ◦ *Engine* : Cleanvoice AI\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: infoText
@@ -114,7 +113,7 @@ export default {
           responseType: "arraybuffer",
           timeout: 6e4
         });
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: Buffer.from(cleanBuffer),

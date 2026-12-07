@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const activeHeists = new Map();
 const HEIST_TARGETS = [
   {
@@ -87,7 +86,7 @@ export default {
     "Bentuk kru sindikat, ambil peran profesional, dan rampok brankas bersama grup! (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { ctx }) {
+  async before({ msg, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -109,7 +108,7 @@ export default {
       console.error("[Heist Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -144,7 +143,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -223,8 +222,8 @@ Pilih posisi spesialis melalui menu di bawah untuk bergabung.`;
       }
       if (command === "batalrampok") {
         if (!activeHeists.has(chatId)) {
-          return ctx.reply(
-            "❌ Tidak ada rencana operasi perampokan yang sedang disiapkan di grup ini."
+          return ctx.fail(
+            "Tidak ada rencana operasi perampokan yang sedang disiapkan di grup ini."
           );
         }
         const heist = activeHeists.get(chatId);
@@ -244,25 +243,25 @@ Operasi perampokan resmi dibatalkan oleh kapten sindikat.`);
       }
       if (command === "ambilrole") {
         if (!activeHeists.has(chatId)) {
-          return ctx.reply(
-            `❌ Belum ada lobi operasi. Ketik *${prefix}heist* untuk merencanakan perampokan.`
+          return ctx.fail(
+            `Belum ada lobi operasi. Ketik *${prefix}heist* untuk merencanakan perampokan.`
           );
         }
         const jailTime = app.db.user[senderJid]?.jail || 0;
         if (jailTime > Date.now()) {
           const sisaDetik = Math.ceil((jailTime - Date.now()) / 1e3);
-          return ctx.reply(
-            `❌ kamu masih berada di dalam sel tahanan selama *${sisaDetik} detik* lagi.`
+          return ctx.fail(
+            `kamu masih berada di dalam sel tahanan selama *${sisaDetik} detik* lagi.`
           );
         }
         const heist = activeHeists.get(chatId);
         const roleTarget = (ctx.args?.[0] || "").toLowerCase();
         if (!HEIST_ROLES[roleTarget]) {
-          return ctx.reply(`❌ Peran tidak valid. Pilihan: hacker, driller, muscle, atau driver.`);
+          return ctx.fail(`Peran tidak valid. Pilihan: hacker, driller, muscle, atau driver.`);
         }
         for (const [rKey, rUser] of Object.entries(heist.roster)) {
           if (rUser === senderJid) {
-            return ctx.reply(`⚠️ kamu sudah mengisi posisi sebagai *${HEIST_ROLES[rKey].name}*.`);
+            return ctx.warn(`kamu sudah mengisi posisi sebagai *${HEIST_ROLES[rKey].name}*.`);
           }
         }
         if (heist.roster[roleTarget]) {
@@ -284,7 +283,7 @@ Operasi perampokan resmi dibatalkan oleh kapten sindikat.`);
       }
       if (command === "gasrampok") {
         if (!activeHeists.has(chatId)) {
-          return ctx.reply("❌ Tidak ada operasi perampokan yang siap dieksekusi.");
+          return ctx.fail("Tidak ada operasi perampokan yang siap dieksekusi.");
         }
         const heist = activeHeists.get(chatId);
         if (heist.leader !== senderJid) {
@@ -307,7 +306,7 @@ Personil kru belum mencukupi standar target.
         }
         clearTimeout(heist.timer);
         activeHeists.delete(chatId);
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           text: `–  *E X E C U T I O N*
 
 Sindikat memasuki area target ${heist.target.name}!
@@ -377,7 +376,7 @@ Operasi perampokan gagal! Seluruh kru disergap aparat di pintu darurat!
 –  *P R I S O N E R S*
 
 ${prisonerLines}`;
-            return await sock.sendMessage(chatId, {
+            return await ctx.send.to(chatId, {
               text: failReport,
               mentions: allParticipants
             });
@@ -397,9 +396,7 @@ ${prisonerLines}`;
       const jailTime = app.db.user[senderJid]?.jail || 0;
       if (jailTime > Date.now()) {
         const remaining = Math.ceil((jailTime - Date.now()) / 1e3);
-        return ctx.reply(
-          `❌ kamu masih berada di dalam sel tahanan selama *${remaining} detik* lagi.`
-        );
+        return ctx.fail(`kamu masih berada di dalam sel tahanan selama *${remaining} detik* lagi.`);
       }
       const targetArg = (ctx.args?.[0] || "").toLowerCase();
       let chosenTarget = HEIST_TARGETS.find(t => t.id === targetArg);
@@ -459,7 +456,7 @@ Pilih lokasi sasaran operasi melalui menu di bawah.`;
           const timeoutText = `–  *T I M E  O U T*
 
 Waktu perekrutan kru 90 detik telah habis. Sindikat membubarkan diri.`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: timeoutText
           });
         }
@@ -484,7 +481,7 @@ Waktu perekrutan kru 90 detik telah habis. Sindikat membubarkan diri.`;
       });
     } catch (err) {
       console.error("[Heist System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala teknis: ${err.message}`);
+      ctx.fail(`Terjadi kendala teknis: ${err.message}`);
     }
   }
 };

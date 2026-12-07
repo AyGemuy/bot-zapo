@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/eporner`;
 
@@ -42,7 +41,7 @@ export default {
   limit: true,
   nsfw: true,
   example: "eporner cosplay atau eporner --url https://www.eporner.com/video-...",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -102,7 +101,7 @@ export default {
             timeout: 6e4,
             maxContentLength: 80 * 1024 * 1024
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: Buffer.from(videoBuffer),

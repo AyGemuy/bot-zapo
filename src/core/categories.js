@@ -1,5 +1,5 @@
 // Kategori perintah: normalisasi nama (alias → kanonik) + auto-detect bila kosong/ambigu (folder, flag, kata kunci).
-export const CATEGORIES = [
+const CATEGORIES = [
   "Main",
   "AI",
   "Voice",
@@ -20,7 +20,7 @@ export const CATEGORIES = [
   "NSFW",
   "Auto"
 ];
-export const CATEGORY_ICON = {
+const CATEGORY_ICON = {
   Main: "🏠",
   AI: "🤖",
   Voice: "🎙️",
@@ -117,23 +117,14 @@ const KEYWORDS = [
   [/\b(brat|maker|logo|meme|canvas|quote)\b/i, "Maker"]
 ];
 const GENERIC = new Set(["Main", "Tools", ""]);
-export function canonical(name) {
+function canonical(name) {
   const raw = String(name || "").trim();
   if (!raw) return "";
   const hit = CATEGORIES.find(c => c.toLowerCase() === raw.toLowerCase());
   return hit || ALIAS[raw.toLowerCase()] || "";
 }
 /** Kategori final untuk satu perintah. `declared` = nilai di plugin, `dir` = nama folder plugin. */
-export function detectCategory({
-  declared,
-  dir,
-  owner,
-  group,
-  admin,
-  nsfw,
-  name = "",
-  description = ""
-}) {
+function detectCategory({ declared, dir, owner, group, admin, nsfw, name = "", description = "" }) {
   let cat = canonical(declared);
   if (nsfw && cat !== "NSFW") cat = "NSFW";
   if (cat && !GENERIC.has(cat)) return cat;
@@ -149,3 +140,5 @@ export function detectCategory({
   for (const [rx, c] of KEYWORDS) if (rx.test(text)) return c;
   return byDir || (declared ? String(declared).trim() : "Main");
 }
+
+export { CATEGORIES, CATEGORY_ICON, canonical, detectCategory };

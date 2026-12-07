@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v37`,
   TIMEOUT: 9e4,
@@ -33,25 +33,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(rawStr = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(rawStr)) !== null) {
-    const key = match[1].toLowerCase();
-    let val = match[2] ? match[2].trim() : true;
-    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'")))
-      val = val.slice(1, -1);
-    flags[key] = val;
-  }
-  const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
-    .trim();
-  return {
-    flags: flags,
-    cleanText: cleanText
-  };
-}
 async function getVoiceList() {
   const now = Date.now();
   if (cachedVoices.list.length && now - cachedVoices.lastFetched < CONFIG.CACHE_TTL)
@@ -79,7 +60,7 @@ export default {
   category: "AI",
   limit: true,
   example: "playvoice --search american\nplayvoice halo kawan\nplayvoice --info\nplayvoice --reset",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -91,7 +72,7 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.playVoice[senderId] || null;
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, { raw: true });
       if (flags.reset || rawText === "--reset") {
         if (app.db.playVoice[senderId]) {
           delete app.db.playVoice[senderId];

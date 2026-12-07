@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { renderHtml } from "../../src/render/index.js";
+import { renderHtml } from "@/render/index.js";
 const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
 const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
 const ITEMS_PER_PAGE = 8;
@@ -321,7 +320,7 @@ export default {
   limit: true,
   example:
     "resi 11004324915349 (Pilih kurir via tombol)\nresi anteraja 11004324915349\nresi --list (Daftar ekspedisi)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -550,7 +549,7 @@ export default {
           quoted: msg
         });
       } else if (canvasBuffer) {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             image: canvasBuffer,
@@ -561,7 +560,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             text: bodyText

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "fakemailinbox",
@@ -6,7 +5,7 @@ export default {
   description: "Cek inbox fake mail",
   category: "Tools",
   example: "fakemailinbox <mail_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -62,7 +61,7 @@ export default {
         })
         .join("\n\n");
       text += `\n\n${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: text

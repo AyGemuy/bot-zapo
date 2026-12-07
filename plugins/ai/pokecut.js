@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: pokecut cute pikachu cyberpunk style\n• Image-to-Image: Reply gambar dengan caption pokecut add sunglasses and hat",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -55,8 +54,8 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -72,7 +71,7 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
       const imageBuffer = Buffer.from(response.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mendapatkan gambar dari server Pokecut.");
+        return ctx.fail("Gagal mendapatkan gambar dari server Pokecut.");
       }
       const mode = isI2I ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const caption = `–  *P O K E C U T  A I*
@@ -85,7 +84,7 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -106,7 +105,7 @@ Proses olah visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Pokecut AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Pokecut AI: ${errorMessage}`);
     }
   }
 };

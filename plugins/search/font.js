@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
@@ -16,44 +16,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 const fontCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      version: ["v", "ver", "type", "t", "provider"],
-      page: ["p", "pg"],
-      index: ["i", "idx"],
-      url: ["u", "link"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function resolveVersion(inputVer = "") {
   const v = String(inputVer).toLowerCase().trim().replace(/^v/i, "");
@@ -171,7 +133,7 @@ export default {
   limit: true,
   example:
     "font arial\nfont bebas -v v1\nfont vintage -v v3\nfont -u https://www.dafont.com/bebas-neue.font",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -286,7 +248,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, `${botName} • Font Suite`, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -332,7 +294,7 @@ export default {
           `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
           `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -350,7 +312,7 @@ export default {
         if (downloadUrl) {
           const zipBuffer = await fetchBuffer(downloadUrl);
           const fileName = `${fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: zipBuffer,
@@ -444,7 +406,7 @@ export default {
           `_Sedang mengirim berkas font (.zip)..._\n\n` +
           `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -461,7 +423,7 @@ export default {
         }
         const fileBuffer = await fetchBuffer(downloadUrl);
         const cleanName = fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_");
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: fileBuffer,
@@ -541,7 +503,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Font Downloader`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

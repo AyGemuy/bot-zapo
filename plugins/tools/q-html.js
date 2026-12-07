@@ -1,11 +1,15 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import fs from "fs";
-import path from "path";
 import os from "os";
+import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+
+import axios from "axios";
+
+import { downloadContentFromMessage } from "@/client/wa/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { parseFlags } from "@/core/flags.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/qhtml-html");
 const DEFAULT_TPL = "context-menu";
@@ -84,48 +88,6 @@ function loadTemplate(name) {
   return fs.readFileSync(file, "utf-8");
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex =
-    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["t", "template", "tmp", "tpl", "theme", "tema"].includes(key)) key = "template";
-    if (["settheme", "settema", "st"].includes(key)) key = "settheme";
-    if (["ls", "list", "listtpl", "daftartema"].includes(key)) key = "list";
-    if (["q", "query", "cari", "search"].includes(key)) key = "search";
-    if (["p", "page", "halaman", "hal"].includes(key)) key = "page";
-    if (["h", "help", "bantuan"].includes(key)) key = "help";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  let cleanPrompt = input.replace(flagRegex, "").trim();
-  const pageMatch = cleanPrompt.match(/^(?:➡️|⬅️)?\s*(?:hal(?:aman)?|page)\s*(\d+)$/i);
-  if (pageMatch) {
-    flags.list = true;
-    flags.page = Number(pageMatch[1]);
-    cleanPrompt = "";
-  }
-  return {
-    flags: flags,
-    cleanText: cleanPrompt
-  };
-}
-
 function extractText(cleanText, ctx) {
   if (cleanText) return cleanText;
   const q = ctx.quoted;
@@ -165,7 +127,6 @@ async function extractMediaBase64(ctx, msg) {
         target?.imageMessage ||
         target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
       if (imgMsg) {
-        const { downloadContentFromMessage } = await import("../../src/client/wa/index.js");
         const stream = await downloadContentFromMessage(imgMsg, "image");
         let chunks = [];
         for await (const chunk of stream) chunks.push(chunk);
@@ -268,7 +229,7 @@ export default {
   description: "Render template HTML dengan placeholder {{...}} menjadi gambar via html2img.",
   category: "Tools",
   example: ".qhtml Halo Dunia\n.qhtml (reply gambar)\n.qhtml --settheme neon",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `qhtml_${stamp}.png`);
@@ -294,13 +255,22 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada pengaturan tema kustom di obrolan ini.");
       }
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          template: ["t", "template", "tmp", "tpl", "theme", "tema"],
+          settheme: ["settheme", "settema", "st"],
+          list: ["ls", "list", "listtpl", "daftartema"],
+          search: ["q", "query", "cari", "search"],
+          page: ["p", "page", "halaman", "hal"],
+          help: ["h", "help", "bantuan"]
+        }
+      });
       if (flags.settheme) {
         const chosen = String(flags.settheme).toLowerCase().trim();
         const available = listTemplates();
         if (!available.includes(chosen)) {
-          return ctx.reply(
-            `❌ Tema *"${chosen}"* tidak ditemukan!\n\n_Ketik \`${prefix}qhtml --list\` untuk daftar tema._`
+          return ctx.fail(
+            `Tema *"${chosen}"* tidak ditemukan!\n\n_Ketik \`${prefix}qhtml --list\` untuk daftar tema._`
           );
         }
         if (!app.db.qhtml[chatId]) app.db.qhtml[chatId] = {};
@@ -317,7 +287,7 @@ export default {
         const all = listTemplates();
         if (!all.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada template .html di folder template.");
+          return ctx.fail("Tidak ada template .html di folder template.");
         }
         let searchQuery = flags.search || "";
         if (!searchQuery && !flags.page && cleanText && !/^(?:hal|page|\d+)$/i.test(cleanText)) {
@@ -330,7 +300,7 @@ export default {
         }
         if (!matched.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tema tidak ditemukan: "${searchQuery}"`);
+          return ctx.fail(`Tema tidak ditemukan: "${searchQuery}"`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matched.length / ITEMS_PER_PAGE) || 1;
@@ -426,8 +396,8 @@ export default {
         });
       }
       if (text.length > MAX_TEXT_LEN) {
-        return ctx.reply(
-          `❌ Teks terlalu panjang (max ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
+        return ctx.fail(
+          `Teks terlalu panjang (max ${MAX_TEXT_LEN} karakter, saat ini ${text.length}).`
         );
       }
       await ctx.react("⏳");
@@ -458,7 +428,7 @@ export default {
         throw new Error("Hasil render kosong atau data rusak.");
       }
       fs.writeFileSync(imgFile, finalBuffer);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: finalBuffer,
@@ -473,7 +443,7 @@ export default {
     } catch (error) {
       console.error("[qhtml Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal render: ${error?.message || error}`);
+      ctx.fail(`Gagal render: ${error?.message || error}`);
     } finally {
       try {
         if (fs.existsSync(imgFile)) fs.unlinkSync(imgFile);

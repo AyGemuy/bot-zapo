@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -340,7 +339,7 @@ async function sendNeoxrRoulette(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -369,7 +368,7 @@ async function sendNeoxrRoulette(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -383,7 +382,7 @@ async function sendNeoxrRoulette(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -401,7 +400,7 @@ export default {
     "Duel maut Russian Roulette bergantian menarik pelatuk revolver dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: false,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -461,7 +460,7 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
       console.error("[ROULETTE BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -479,16 +478,16 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
       const subCommand = (args[0] || "").trim().toLowerCase();
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.roulette[groupId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan duel aktif. Ketik \`${prefix}roulette\` untuk menantang seseorang!`
+          return ctx.warn(
+            `Tidak ada tantangan duel aktif. Ketik \`${prefix}roulette\` untuk menantang seseorang!`
           );
         }
         const game = app.db.roulette[groupId];
         if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Duel di grup ini sudah berjalan!");
+          return ctx.warn("Duel di grup ini sudah berjalan!");
         }
         if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa berduel melawan dirimu sendiri!");
+          return ctx.fail("Kamu tidak bisa berduel melawan dirimu sendiri!");
         }
         if (game.targetJid && game.targetJid !== senderJid) {
           return ctx.reply(`❌ Tantangan ini khusus untuk @${game.targetJid.split("@")[0]}!`, {
@@ -498,8 +497,8 @@ _Pemain terlalu takut menarik pelatuk dan dinyatakan gugur!_`;
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            return ctx.fail(
+              `Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
             );
           }
         }
@@ -560,31 +559,31 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       }
       if (["shoot", "tembak", "dor"].includes(subCommand)) {
         if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
-          return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
+          return ctx.warn("Tidak ada duel aktif saat ini.");
         }
         return await handlePullTrigger(sock, ctx, groupId, senderJid, msg);
       }
       if (["spin", "putar"].includes(subCommand)) {
         if (!app.db.roulette[groupId] || app.db.roulette[groupId].status !== "PLAYING") {
-          return ctx.reply("⚠️ Tidak ada duel aktif saat ini.");
+          return ctx.warn("Tidak ada duel aktif saat ini.");
         }
         return await handleSpinCylinder(sock, ctx, groupId, senderJid, msg);
       }
       if (["batal", "cancel", "surrender", "nyerah"].includes(subCommand)) {
         if (!app.db.roulette[groupId]) {
-          return ctx.reply("⚠️ Tidak ada sesi duel roulette yang aktif.");
+          return ctx.warn("Tidak ada sesi duel roulette yang aktif.");
         }
         const game = app.db.roulette[groupId];
         if (game.status === "WAITING") {
           if (game.player1.jid !== senderJid)
-            return ctx.reply("❌ Hanya penantang yang berhak membatalkan tantangan.");
+            return ctx.fail("Hanya penantang yang berhak membatalkan tantangan.");
           delete app.db.roulette[groupId];
           saveDB();
           return ctx.reply("🛑 Tantangan duel roulette dibatalkan.");
         }
         if (game.status === "PLAYING") {
           if (game.player1.jid !== senderJid && game.player2?.jid !== senderJid) {
-            return ctx.reply("❌ Kamu bukan peserta dalam duel ini!");
+            return ctx.fail("Kamu bukan peserta dalam duel ini!");
           }
           const winner = game.player1.jid === senderJid ? game.player2 : game.player1;
           const loser = game.player1.jid === senderJid ? game.player1 : game.player2;
@@ -595,12 +594,12 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         }
       }
       if (app.db.roulette[groupId]) {
-        return ctx.reply("⚠️ Masih ada duel roulette yang sedang berlangsung di grup ini!");
+        return ctx.warn("Masih ada duel roulette yang sedang berlangsung di grup ini!");
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri!");
       }
       let betAmount = 0;
       for (const arg of args) {
@@ -613,8 +612,8 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(
-            `❌ Saldo tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          return ctx.fail(
+            `Saldo tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
           );
         }
       }
@@ -643,7 +642,7 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         if (app.db.roulette[groupId]?.status === "WAITING") {
           delete app.db.roulette[groupId];
           saveDB();
-          await sock.sendMessage(groupId, {
+          await ctx.send.to(groupId, {
             text: `⌛ Waktu tantangan duel habis! Tidak ada yang berani menerima tantangan dari @${senderJid.split("@")[0]}.`,
             mentions: [senderJid]
           });
@@ -691,7 +690,7 @@ _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyaw
     } catch (e) {
       console.error("[ROULETTE ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };
@@ -800,11 +799,11 @@ async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
   const footerText = `${app.config?.footer || botName}`;
   const prefix = ctx?.prefix || ".";
   if (game.turnJid !== senderJid) {
-    return ctx.reply("⚠️ Bukan giliranmu untuk memutar silinder!");
+    return ctx.warn("Bukan giliranmu untuk memutar silinder!");
   }
   const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
   if (currentPlayer.hasSpun) {
-    return ctx.reply("❌ Kamu sudah pernah menggunakan hak 1x memutar silinder!");
+    return ctx.fail("Kamu sudah pernah menggunakan hak 1x memutar silinder!");
   }
   currentPlayer.hasSpun = true;
   const remaining = 6 - game.currentChamber;

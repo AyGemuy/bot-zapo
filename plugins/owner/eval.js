@@ -1,11 +1,13 @@
-import syntaxerror from "syntax-error";
-import { format } from "util";
-import axios from "axios";
-import { fileURLToPath } from "url";
-import { dirname } from "path";
 import { createRequire } from "module";
-import * as Wa from "../../src/client/wa/index.js";
-import { app } from "../../src/core/state.js";
+import { dirname } from "path";
+import { fileURLToPath } from "url";
+import { format } from "util";
+
+import axios from "axios";
+import syntaxerror from "syntax-error";
+
+import * as Wa from "@/client/wa/index.js";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 class CustomArray extends Array {
@@ -43,13 +45,13 @@ export default {
     "Menjalankan kode JavaScript (Teks, Auto-Return, Reply File Dokumen .js, & URL). Akses langsung: app (state aplikasi), db (= app.db), Wa, sock/ctx/msg.",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     let rawCode = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const safeQuoted = getSafeQuoted(msg, msg);
     async function safeSendMessage(text, customQuoted = safeQuoted) {
       try {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: text
@@ -59,7 +61,7 @@ export default {
           }
         );
       } catch (err) {
-        return await sock.sendMessage(chatId, {
+        return await ctx.send.to(chatId, {
           text: text
         });
       }
@@ -113,7 +115,7 @@ export default {
         rawCode = typeof res.data === "string" ? res.data.trim() : JSON.stringify(res.data);
       }
       if (!rawCode) {
-        return ctx.reply("❌ Masukkan kode JavaScript, reply file .js/dokumen, atau kirim link.");
+        return ctx.fail("Masukkan kode JavaScript, reply file .js/dokumen, atau kirim link.");
       }
       await ctx.react?.("⏳");
       let _return;
@@ -193,7 +195,7 @@ export default {
       let output = _syntax + format(_return);
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: fileBuffer,

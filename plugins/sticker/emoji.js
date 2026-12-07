@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/emoji`,
   TIMEOUT: 3e4,
@@ -68,13 +67,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifImg(buffer, exif);
+      return await exifMod.writeExifImg(buffer, exif);
     } catch {
       try {
-        return await writeExifVid(buffer, exif);
+        return await exifMod.writeExifVid(buffer, exif);
       } catch {
         return buffer;
       }
@@ -100,7 +99,7 @@ export default {
   limit: true,
   example:
     "emoji 😭\nReply pesan dengan .emoji\nReply pesan dengan .emoji --vendor apple\nemoji 🐱 🚀 (Kitchen)\nemoji 😭 --all",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const authorName = app.config?.author?.name || "Emoji Downloader";
@@ -183,7 +182,7 @@ export default {
             categories: [e1, e2]
           };
           const sticker = await buildStickerBuffer(rawBuffer, exif);
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               sticker: sticker
@@ -218,7 +217,7 @@ export default {
           categories: [cleanPrompt]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -265,7 +264,7 @@ export default {
           categories: ["✨"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -335,7 +334,7 @@ export default {
           categories: [emojiData.code]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -366,7 +365,7 @@ export default {
           categories: [emojiData.code]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -517,7 +516,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Emoji Suite`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { makeJid, ensureUser } from "../../src/core/tools.js";
-import db from "../../src/db/index.js";
+import * as tools from "@/core/tools.js";
+import db from "@/db/index.js";
 
 function parseDuration(durationStr = "") {
   const d = String(durationStr).toLowerCase().trim();
@@ -96,7 +95,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "setprem 628xxx 30hari atau setprem -u 628xxx -d 1bulan atau setprem --del 628xxx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -161,14 +160,16 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
       }
       const cleanNum = String(targetNumber).replace(/\D/g, "");
       if (!cleanNum || cleanNum.length < 5) {
-        return ctx.reply(
-          "❌ Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."
+        return ctx.fail(
+          "Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."
         );
       }
       const targetJid =
-        typeof makeJid === "function" ? makeJid(cleanNum) : `${cleanNum}@s.whatsapp.net`;
-      if (typeof ensureUser === "function") {
-        ensureUser(targetJid, cleanNum);
+        typeof tools.makeJid === "function"
+          ? tools.makeJid(cleanNum)
+          : `${cleanNum}@s.whatsapp.net`;
+      if (typeof tools.ensureUser === "function") {
+        tools.ensureUser(targetJid, cleanNum);
       }
       if (!durationInput && actionInput !== "remove") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -289,7 +290,7 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
 └  ◦  *Akses* : Premium Dicabut
 
 Akses fitur premium pada pengguna tersebut telah resmi dinonaktifkan.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: removeText,
@@ -331,7 +332,7 @@ Format durasi *"${durationInput}"* tidak valid.
 └  ◦  *Expired* : ${formatDate(userPremium.expiredAt)}
 
 Pengguna di atas telah berhasil diberikan akses penuh ke seluruh fitur premium bot.`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: successText,
@@ -345,7 +346,7 @@ Pengguna di atas telah berhasil diberikan akses penuh ke seluruh fitur premium b
     } catch (e) {
       console.error("[SetPremium Error]:", e?.message || e);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ SetPremium Error: ${e?.message || e}`);
+      ctx.fail(`SetPremium Error: ${e?.message || e}`);
     }
   }
 };

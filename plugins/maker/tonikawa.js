@@ -1,12 +1,12 @@
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 export default {
   name: "tonikawa",
   aliases: ["tonikawaframe", "tonikawamaker"],
   description: "Membuat gambar dengan frame anime Tonikawa",
   category: "Maker",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
@@ -22,14 +22,12 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
       const buffer = await ctx.download().catch(() => null);
       if (!buffer || !Buffer.isBuffer(buffer)) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const imageUrlInput = uploadRes.url;
       const response = await axios.get("https://some-random-api.com/canvas/misc/tonikawa", {
@@ -49,7 +47,7 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Proses* : Selesai`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
@@ -67,7 +65,7 @@ Silakan kirim atau balas gambar yang ingin diberi frame Tonikawa.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Tonikawa Maker Error: ${errMsg}`);
+      ctx.fail(`Tonikawa Maker Error: ${errMsg}`);
     }
   }
 };

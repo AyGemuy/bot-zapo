@@ -1,4 +1,4 @@
-import { runSub } from "../../src/core/subcmd.js";
+import { runSub } from "@/core/subcmd.js";
 
 export default {
   name: "communitytools",
@@ -8,7 +8,7 @@ export default {
   category: "Group",
   admin: true,
   example: ".communitytools saran | .communitytools pemilik 628xxx",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const cid = () => {
       if (!ctx.isGroup) throw new Error("Jalankan di grup komunitas.");
       return ctx.chat;

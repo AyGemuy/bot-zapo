@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/kiryuu/v3`,
   TIMEOUT: 45e3,
@@ -7,55 +7,12 @@ const CONFIG = {
 };
 const kiryuuCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "manga", "komik", "slug"].includes(key)) key = "detail";
-    if (["chapter", "c", "baca", "read", "ch"].includes(key)) key = "chapter";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["popular", "pop", "top"].includes(key)) key = "popular";
-    if (["latest", "updates", "l", "home", "h"].includes(key)) key = "home";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail && !flags.chapter) {
-    const chMatch = cleanPrompt.match(/https?:\/\/[^\s]*kiryuu\.[^\s]+\/[^\s]*chapter[^\s]*/i);
-    const mangaMatch = cleanPrompt.match(/https?:\/\/[^\s]*kiryuu\.[^\s]+\/manga\/[^\s]+/i);
-    if (chMatch) {
-      flags.chapter = chMatch[0];
-    } else if (mangaMatch) {
-      flags.detail = mangaMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "kiryuu",
   aliases: ["kiryu", "krymanga", "bacakiryuu"],
   description: "Cari & baca komik Manga/Manhwa/Manhua Sub Indo dari Kiryuu",
   category: "Anime",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -71,7 +28,16 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Kiryuu`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "manga", "komik", "slug"],
+          chapter: ["chapter", "c", "baca", "read", "ch"],
+          search: ["search", "s", "query", "q"],
+          popular: ["popular", "pop", "top"],
+          home: ["latest", "updates", "l", "home", "h"],
+          page: ["page", "p", "pg"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *K I R Y U U  M A N G A*
 
@@ -105,7 +71,7 @@ Portal baca komik Manga, Manhwa, dan Manhua berbahasa Indonesia.
         const res = data?.result;
         if (!data?.status || !res || !res.images?.length) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat chapter komik. Halaman mungkin tidak tersedia.");
+          return ctx.fail("Gagal memuat chapter komik. Halaman mungkin tidak tersedia.");
         }
         const buttons = [];
         if (res.prev_chapter_url) {
@@ -152,7 +118,7 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka di browser untuk 
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: previewImage
@@ -186,7 +152,7 @@ Gunakan tombol navigasi di bawah untuk berpindah bab atau buka di browser untuk 
           });
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply("❌ Rincian komik tidak ditemukan.");
+            return ctx.fail("Rincian komik tidak ditemukan.");
           }
           comic = data.result;
           kiryuuCache.set(target, comic);
@@ -268,7 +234,7 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -296,7 +262,7 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
         const resHome = data?.result;
         if (!data?.status || !resHome) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil katalog komik terbaru.");
+          return ctx.fail("Gagal mengambil katalog komik terbaru.");
         }
         const isPop = Boolean(flags.popular);
         const list = isPop
@@ -305,7 +271,7 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
         const label = isPop ? "POPULER HARI INI" : "RILISAN TERBARU";
         if (list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ada komik pada kategori ${label}.`);
+          return ctx.fail(`Tidak ada komik pada kategori ${label}.`);
         }
         const rows = list.slice(0, 15).map((item, idx) => ({
           title: `[#${item.rank || idx + 1}] ${item.title.slice(0, 24)}`,
@@ -337,7 +303,7 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topCover
@@ -358,8 +324,8 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}kiryuu martial peak\``
+        return ctx.fail(
+          `Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}kiryuu martial peak\``
         );
       }
       const { data } = await axios.get(CONFIG.API_URL, {
@@ -372,7 +338,7 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
       const searchList = data?.result?.results || [];
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Komik dengan judul "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Komik dengan judul "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -406,7 +372,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & cha
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topCover
@@ -435,7 +401,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & cha
           errMsg = parsed.error || parsed.message || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Kiryuu: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Kiryuu: ${errMsg}`);
     }
   }
 };

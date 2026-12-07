@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -36,47 +36,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-    let match;
-    while ((match = flagRegex.exec(input)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-      if (["c", "char", "char_id", "character_id"].includes(key)) key = "id";
-      if (["q", "find"].includes(key)) key = "search";
-      if (["trend", "top", "popular"].includes(key)) key = "trending";
-      if (["restart", "reset", "clear"].includes(key)) key = "reset";
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-    const cleanPrompt = input.replace(flagRegex, "").trim();
-    return {
-      flags: flags,
-      cleanPrompt: cleanPrompt
-    };
-  } catch (err) {
-    console.error("[StoryChat parseFlags Error]:", err?.message || err);
-    return {
-      flags: {},
-      cleanPrompt: input
-    };
-  }
-}
 async function requestStoryChatAPI(payload = {}) {
   try {
     const { data } = await axios.post(API_URL, payload, {
@@ -135,7 +94,7 @@ export default {
   category: "AI",
   limit: true,
   example: "storychat halo atau storychat --trending atau reply bot untuk lanjut cerita",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -197,7 +156,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: sessionData.avatarUrl
@@ -229,7 +188,7 @@ export default {
       console.error("[STORYCHAT BEFORE ERROR]:", e?.message || e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -254,7 +213,14 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif StoryChat di obrolan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          id: ["c", "char", "char_id", "character_id"],
+          search: ["q", "find"],
+          trending: ["trend", "top", "popular"],
+          reset: ["restart", "reset", "clear"]
+        }
+      });
       if (flags.trending || ["trending", "trend"].includes(rawText.toLowerCase())) {
         await ctx.react("🔥");
         const res = await requestStoryChatAPI({
@@ -265,7 +231,7 @@ export default {
         const list = res?.result || [];
         if (!res?.status || !Array.isArray(list) || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat daftar karakter trending saat ini.");
+          return ctx.fail("Gagal memuat daftar karakter trending saat ini.");
         }
         const rows = list.map((c, idx) => {
           const charName = c?.character_name || c?.characterName || c?.name || "Karakter";
@@ -320,8 +286,8 @@ export default {
           typeof flags.search === "string" ? flags.search : cleanPrompt.replace(/^search\s+/i, "");
         if (!querySearch) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan kata kunci pencarian karakter!\nContoh: \`${prefix}storychat --search demon\``
+          return ctx.fail(
+            `Masukkan kata kunci pencarian karakter!\nContoh: \`${prefix}storychat --search demon\``
           );
         }
         await ctx.react("🔍");
@@ -332,7 +298,7 @@ export default {
         const charactersList = res?.result?.characters || res?.result || [];
         if (!res?.status || !Array.isArray(charactersList) || charactersList.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan karakter dengan kata kunci: "${querySearch}"`);
+          return ctx.fail(`Tidak ditemukan karakter dengan kata kunci: "${querySearch}"`);
         }
         const rows = charactersList.slice(0, 10).map((c, idx) => {
           const charName = c?.character_name || c?.characterName || c?.name || "Karakter";
@@ -456,7 +422,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             text: bodyText
@@ -482,7 +448,7 @@ Platform interaktif storytelling roleplay berbasis simulasi realitas dan karakte
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg =
         error.response?.data?.error || error.response?.data?.result?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada StoryChat AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada StoryChat AI: ${errMsg}`);
     }
   }
 };

@@ -6,10 +6,10 @@
 // di lapisan kirim (core/wa/send.js) ke emoji pilihan owner, jadi 2.000+ pemanggilan tidak perlu diubah.
 // Nama status ("wait"/"success"/"error"/"warn"/"info"/"deny"/"search"/"think"/"download") juga diterima.
 // Prioritas pengaturan: bawaan di bawah  <  app.config.react (src/core/config.js)  <  dashboard (app.db.custom.reactions).
-import { app } from "../core/state.js";
+import { app } from "@/core/state.js";
 
-export const REACTION_MODES = ["react", "edit", "off"];
-export const LOADING_DEFAULTS = Object.freeze({
+const REACTION_MODES = ["react", "edit", "off"];
+const LOADING_DEFAULTS = Object.freeze({
   // tulisan per status "menunggu"; {sec} = detik berjalan
   text: "Sedang memproses",
   texts: Object.freeze({
@@ -37,7 +37,7 @@ export const LOADING_DEFAULTS = Object.freeze({
     deny: "🚫 *Ditolak*"
   })
 });
-export const REACTION_DEFAULTS = Object.freeze({
+const REACTION_DEFAULTS = Object.freeze({
   enabled: true, // sinkron dengan mode (false = "off")
   mode: "react",
   auto: false, // true = bot sendiri memulai ⏳/loading saat perintah mulai & menutupnya saat selesai/gagal
@@ -52,7 +52,7 @@ export const REACTION_DEFAULTS = Object.freeze({
   download: "📥",
   loading: LOADING_DEFAULTS
 });
-export const REACTION_KEYS = [
+const REACTION_KEYS = [
   "wait",
   "success",
   "error",
@@ -64,8 +64,8 @@ export const REACTION_KEYS = [
   "download"
 ];
 /** Status yang berarti "sedang bekerja" (memulai loading) vs "selesai" (menutup loading). */
-export const WAIT_KEYS = ["wait", "search", "think", "download"];
-export const DONE_KEYS = ["success", "error", "warn", "info", "deny"];
+const WAIT_KEYS = ["wait", "search", "think", "download"];
+const DONE_KEYS = ["success", "error", "warn", "info", "deny"];
 const CANON = {
   "⏳": "wait",
   "⌛": "wait",
@@ -109,21 +109,21 @@ function layer(db = true) {
     }
   });
 }
-export function getReactions() {
+function getReactions() {
   return layer(true);
 }
 /** Pengaturan tanpa tindihan dashboard (bawaan + app.config.react) — dasar untuk "kembalikan bawaan" & simpan selisih. */
-export function getReactionBase() {
+function getReactionBase() {
   return layer(false);
 }
 // satu emoji (boleh urutan ZWJ / modifier / selektor variasi)
 const ONE_EMOJI =
   /^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})(?:[\u{1F3FB}-\u{1F3FF}️]|‍(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}))*$/u;
-export function isEmoji(s) {
+function isEmoji(s) {
   return typeof s === "string" && s.length <= 16 && ONE_EMOJI.test(s);
 }
 /** Kunci status untuk emoji kanonik atau nama; selain itu null. */
-export function reactionKey(e) {
+function reactionKey(e) {
   return REACTION_KEYS.includes(e) ? e : CANON[e] || null;
 }
 /**
@@ -131,10 +131,24 @@ export function reactionKey(e) {
  * mode "off" membuang SEMUA reaksi bot (kecuali "" = hapus reaksi); mode "edit" tidak mengubah emoji
  * (penanganan loading ada di ctx.react → core/loading.js); emoji non-status lewat apa adanya.
  */
-export function mapReaction(e) {
+function mapReaction(e) {
   const r = getReactions();
   if (r.mode === "off") return e === "" ? e : null;
   const key = typeof e === "string" ? reactionKey(e) : null;
   if (!key) return e;
   return isEmoji(r[key]) ? r[key] : REACTION_DEFAULTS[key];
 }
+
+export {
+  REACTION_MODES,
+  LOADING_DEFAULTS,
+  REACTION_DEFAULTS,
+  REACTION_KEYS,
+  WAIT_KEYS,
+  DONE_KEYS,
+  getReactions,
+  getReactionBase,
+  isEmoji,
+  reactionKey,
+  mapReaction
+};

@@ -4,10 +4,10 @@ export default {
   description: "Menghapus pesan bot atau pesan orang lain (jika bot admin)",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.quoted) {
-        return ctx.reply("❌ Reply/balas pesan yang ingin kamu hapus!");
+        return ctx.fail("Reply/balas pesan yang ingin kamu hapus!");
       }
       await ctx.react("⏳");
       const quoted = ctx.quoted;
@@ -17,12 +17,12 @@ export default {
         id: quoted.key?.id || quoted.id,
         participant: quoted.key?.participant || quoted.sender || quoted.participant
       };
-      await sock.sendMessage(ctx.id, {
+      await ctx.send.to(ctx.id, {
         delete: deleteKey
       });
       if (msg?.key) {
-        await sock
-          .sendMessage(ctx.id, {
+        await ctx.send
+          .to(ctx.id, {
             delete: msg.key
           })
           .catch(() => {});
@@ -31,7 +31,7 @@ export default {
     } catch (error) {
       await ctx.react("❌");
       console.error("Delete Message Error:", error);
-      await ctx.reply(`❌ *Gagal menghapus pesan:*\n\`\`\`\n${error?.message || error}\n\`\`\``);
+      await ctx.fail(`*Gagal menghapus pesan:*\n\`\`\`\n${error?.message || error}\n\`\`\``);
     }
   }
 };

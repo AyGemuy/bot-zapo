@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/resep/v4`;
 
@@ -48,7 +47,7 @@ export default {
   category: "Info",
   limit: true,
   example: "resep cilok atau resep --slug cilok-21 atau resep --trending",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -187,7 +186,7 @@ ${footer}`;
             quoted: msg
           });
         } else if (bannerImage) {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetJid,
             {
               image: {
@@ -200,7 +199,7 @@ ${footer}`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetJid,
             {
               text: bodyText

@@ -1,17 +1,11 @@
-import { app } from "../../src/core/state.js";
-import {
-  decodeJid,
-  extractNum,
-  resolveLidToJid,
-  cleanQuotedForTarget
-} from "../../src/client/serialize.js";
-import db from "../../src/db/index.js";
+import * as serialize from "@/client/serialize.js";
+import db from "@/db/index.js";
 
 function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
-    .map(j => decodeJid(String(j).trim()))
+    .map(j => serialize.decodeJid(String(j).trim()))
     .filter(j => j.endsWith("@s.whatsapp.net") && !j.endsWith("@lid"));
 }
 export default {
@@ -23,27 +17,27 @@ export default {
   group: true,
   admin: false,
   example: ".totalchat",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
         return ctx.msg("group");
       }
       ctx.react?.("⏳");
-      const rawGroupId = decodeJid(ctx.id || ctx.chat || msg.key?.remoteJid || "");
+      const rawGroupId = serialize.decodeJid(ctx.id || ctx.chat || msg.key?.remoteJid || "");
       const groupId = rawGroupId.endsWith("@g.us")
         ? rawGroupId
         : `${rawGroupId.split("@")[0]}@g.us`;
       const groupNumId = groupId.split("@")[0].replace(/\D/g, "");
-      const quotedMsg = cleanQuotedForTarget(msg, groupId);
+      const quotedMsg = serialize.cleanQuotedForTarget(msg, groupId);
       const botContext = app.config?.utils?.contextInfo || {};
       const cachedMeta = app.caches.group?.get(groupId)?.data;
       const groupData = app.db?.group?.[groupId];
       const groupSubject =
         cachedMeta?.subject || groupData?.subject || ctx.groupMetadata?.subject || "Grup WhatsApp";
       const totalMemberInCache = cachedMeta?.participants?.length || groupData?.memberCount || null;
-      const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
-      const botLid = sock.user?.lid ? decodeJid(sock.user.lid) : null;
-      const botNumber = extractNum(botId);
+      const botId = serialize.decodeJid(sock.user?.id || sock.user?.jid || "");
+      const botLid = sock.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
+      const botNumber = serialize.extractNum(botId);
       const rawOwners = [
         ...(Array.isArray(app.config?.owner)
           ? app.config.owner.flat(Infinity)
@@ -68,7 +62,7 @@ export default {
           }
         }
         if (!count || count <= 0) continue;
-        let cleanJid = decodeJid(rawJid);
+        let cleanJid = serialize.decodeJid(rawJid);
         if (cleanJid.endsWith("@lid")) {
           const lidNum = cleanJid.split("@")[0].split(":")[0];
           const cachedPhone = app.caches.lidToPhone?.get(lidNum);
@@ -76,7 +70,7 @@ export default {
             cleanJid = `${cachedPhone}@s.whatsapp.net`;
           }
         }
-        const cleanNumber = extractNum(cleanJid);
+        const cleanNumber = serialize.extractNum(cleanJid);
         const isOwnerAccount = ownerNumbers.has(cleanNumber);
         const isOfficialBot = Boolean(
           cleanJid === botId ||
@@ -117,7 +111,7 @@ export default {
       if (chatStats.length > 0) {
         responseText += `*Peringkat Member Teraktif :*\n`;
         chatStats.slice(0, 50).forEach((item, index) => {
-          const num = extractNum(item.jid);
+          const num = serialize.extractNum(item.jid);
           if (item.jid.endsWith("@s.whatsapp.net")) {
             mentionedJids.push(item.jid);
           }
@@ -136,7 +130,7 @@ export default {
         responseText += `_Belum ada riwayat akumulasi chat yang terdaftar untuk grup ini._`;
       }
       const safeMentions = sanitizeMentions(mentionedJids);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           text: responseText,
@@ -153,7 +147,7 @@ export default {
     } catch (error) {
       console.error("[TotalChat Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal menampilkan total chat: ${error?.message || error}`);
+      ctx.fail(`Gagal menampilkan total chat: ${error?.message || error}`);
     }
   }
 };

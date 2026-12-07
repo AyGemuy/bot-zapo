@@ -16,12 +16,12 @@ function oneOf(v, list, d) {
   return list.includes(v) ? v : d;
 }
 const ICONS = ["DEFAULT", "REVIEW", "PROMOTION", "DOCUMENT", "PRODUCT", "LIST"];
-export const MENU_QUOTE_KINDS = {
+const MENU_QUOTE_KINDS = {
   default: "Bawaan bot (kontak)",
   product: "Produk (kartu produk palsu)",
   none: "Tanpa kutipan"
 };
-export const BUTTON_TYPES = {
+const BUTTON_TYPES = {
   quick_reply: "Balas cepat (kirim perintah)",
   cta_url: "Buka URL",
   cta_copy: "Salin kode"
@@ -35,7 +35,7 @@ function cleanRows(rows) {
     id: s(r?.id, 100)
   }));
 }
-export function cleanLayout(l = {}) {
+function cleanLayout(l = {}) {
   l = l && typeof l === "object" ? l : {};
   const L = l.list || {};
   const out = {
@@ -117,7 +117,28 @@ export function cleanLayout(l = {}) {
 }
 
 /** Preset siap pakai (menu + layout) — dari dashboard › Menu › Preset, atau salin ke app.config.menu. */
-export const MENU_PRESETS = {
+const MENU_PRESETS = {
+  // Gaya cepat: kombinasi header × mode tombol (modul zapo-js: button / location / video gif / image).
+  button: {
+    label: "Tombol — tanpa header, tombol cepat",
+    menu: { mode: "button", header: "none" }
+  },
+  "location.button": {
+    label: "Lokasi + tombol — header lokasi dengan thumbnail",
+    menu: { mode: "button", header: "location" }
+  },
+  "gif.button": {
+    label: "GIF + tombol — header video GIF",
+    menu: { mode: "button", header: "video", gif: true }
+  },
+  "image.button": {
+    label: "Gambar + tombol — header gambar",
+    menu: { mode: "button", header: "image" }
+  },
+  "image.list": {
+    label: "Gambar + daftar — single select",
+    menu: { mode: "list", header: "image" }
+  },
   contoh1: {
     label: "Contoh 1 — Video GIF + daftar kategori + teks di footer",
     menu: {
@@ -244,3 +265,5 @@ export const MENU_PRESETS = {
     }
   }
 };
+
+export { MENU_QUOTE_KINDS, BUTTON_TYPES, cleanLayout, MENU_PRESETS };

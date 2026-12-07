@@ -12,7 +12,7 @@ function inviteCode(v) {
 }
 
 /** @param def (nama, fn) => void   @param c WaClient   @param toSource (media) => Promise<Uint8Array|string|Readable> */
-export function installExtras(def, c, toSource = async m => m) {
+function installExtras(def, c, toSource = async m => m) {
   // grup & komunitas
   def("groupMemberLinkMode", (jid, mode) => c.group.setMemberLinkMode(jid, mode)); // admin_link | all_member_link
   def("groupShareHistoryMode", (jid, mode) => c.group.setMemberShareGroupHistoryMode(jid, mode));
@@ -113,3 +113,5 @@ export function installExtras(def, c, toSource = async m => m) {
   def("onIncomingStanza", filter => c.lowlevel.registerIncomingStanzaFilter(filter));
   def("offIncomingNode", registration => c.lowlevel.unregisterIncomingHandler(registration));
 }
+
+export { installExtras };

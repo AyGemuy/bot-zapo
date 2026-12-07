@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function generateCampHTML(data) {
   const { playerName, oldHp, hpMax, oldMana, manaMax, foragedItems, petRestText, cooldownMin } =
@@ -216,7 +215,7 @@ export default {
     "Mendirikan tenda perkemahan dan memulihkan seluruh HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -234,7 +233,7 @@ export default {
       console.error("[REST BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -292,7 +291,7 @@ export default {
         };
         if (typeof ctx.send.cta === "function")
           return await ctx.send.cta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: cdText,
@@ -422,7 +421,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(restText, botFooter, buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -435,7 +434,7 @@ export default {
       );
     } catch (err) {
       console.error("[REST ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat berkemah: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat berkemah: ${err.message}`);
     }
   }
 };

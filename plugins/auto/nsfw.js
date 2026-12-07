@@ -1,7 +1,8 @@
-import { app } from "../../src/core/state.js";
-import { areJidsSameUser } from "../../src/client/wa/index.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+
+import { areJidsSameUser } from "@/client/wa/index.js";
+import { upload } from "@/media/upload.js";
+
 const CONFIG = {
   V4_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v4`,
   V1_URL: `${app.config?.api?.wudysoft}/api/tools/nsfw-check/v1`,
@@ -72,8 +73,8 @@ export default {
   name: "antinsfw",
   description: "Mendeteksi dan menghapus stiker, gambar, dan video NSFW yang dikirim di dalam grup",
   category: "Auto",
-  async run() {},
-  async before(msg, { sock, ctx }) {
+  async execute() {},
+  async before({ msg, sock, ctx }) {
     try {
       const isGroup = ctx.isGroup;
       if (!isGroup) return;

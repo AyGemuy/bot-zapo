@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const VALID_VIDEO_QUALITIES = ["1080", "720", "480", "360", "240", "144"];
 const VALID_AUDIO_FORMATS = ["mp3", "audio", "m4a"];
@@ -26,7 +25,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "savetube <link yt> atau savetube <link yt> mp3 atau savetube <link yt> 720",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawArgs = ctx.args || [];
       const prefix = ctx.prefix || ".";
@@ -80,8 +79,8 @@ Silakan masukkan tautan YouTube yang valid.
       );
       if (!resData || !resData.status || !resData.data) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal memproses video dari server. Pastikan tautan valid dan tidak dibatasi usia."
+        return ctx.fail(
+          "Gagal memproses video dari server. Pastikan tautan valid dan tidak dibatasi usia."
         );
       }
       const info = resData.data.videoInfo || {};
@@ -92,8 +91,8 @@ Silakan masukkan tautan YouTube yang valid.
       if (hasExplicitQualityOrType) {
         if (!downloadUrl) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Link unduhan untuk kualitas *${reqQuality}p (${reqType})* tidak tersedia.`
+          return ctx.fail(
+            `Link unduhan untuk kualitas *${reqQuality}p (${reqType})* tidak tersedia.`
           );
         }
         const directCaption = `–  *Y O U T U B E*
@@ -102,7 +101,7 @@ Silakan masukkan tautan YouTube yang valid.
 │  ◦  *Quality* : ${reqQuality}p (${reqType.toUpperCase()})
 └  ◦  *Duration* : ${durationLabel}`;
         if (reqType === "audio") {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -116,7 +115,7 @@ Silakan masukkan tautan YouTube yang valid.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -220,7 +219,7 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
 ┌  ◦  *Title* : ${title}
 │  ◦  *Quality* : 360p (Default)
 └  ◦  *Duration* : ${durationLabel}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -237,7 +236,7 @@ Pilih resolusi video atau format audio dari menu di bawah.`;
     } catch (e) {
       console.error("[SaveTube Downloader Error]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ SaveTube Error: ${e.response?.data?.message || e.message}`);
+      ctx.fail(`SaveTube Error: ${e.response?.data?.message || e.message}`);
     }
   }
 };

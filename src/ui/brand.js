@@ -1,20 +1,20 @@
 // Identitas bot (nama, footer, watermark, author) dan pesan standar (config.msg) dari SATU sumber.
 // Dashboard › Profil mengubah nama/footer → semua turunan (judul, watermark, footer tombol) ikut berubah.
-import { app } from "../core/state.js";
+import { app } from "@/core/state.js";
 function cfg() {
   return app.config || {};
 }
-export function brandName() {
+function brandName() {
   return String(cfg().name || "Bot").trim() || "Bot";
 }
-export function brandFooter(sub) {
+function brandFooter(sub) {
   if (sub) return `${brandName()} • ${sub}`;
   return cfg().footer || `${brandName()} • Multi-Device`;
 }
-export function brandWatermark() {
+function brandWatermark() {
   return cfg().watermark || `© ${brandName()}`;
 }
-export function brandAuthor() {
+function brandAuthor() {
   return {
     name: cfg().author?.name || brandName(),
     number: String(cfg().author?.number || ""),
@@ -25,13 +25,13 @@ export function brandAuthor() {
 // footer   : footer bermerek ("nama • …") di pesan tombol. Footer berisi petunjuk milik fitur tidak disentuh.
 // title    : judul + subjudul bermerek otomatis di header pesan tombol ("– nama • assistant" / "Bot Assistant").
 // forwarded: label "Diteruskan" + nama saluran bot di setiap balasan.
-export const BRAND_DEFAULTS = Object.freeze({ footer: true, title: false, forwarded: false });
-export function brandSettings() {
+const BRAND_DEFAULTS = Object.freeze({ footer: true, title: false, forwarded: false });
+function brandSettings() {
   return { ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts || {}) };
 }
 const FORWARD_KEYS = ["isForwarded", "forwardingScore", "forwardedNewsletterMessageInfo"];
 /** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
-export function stripForwardBranding(ci) {
+function stripForwardBranding(ci) {
   if (!ci || typeof ci !== "object" || Array.isArray(ci) || brandSettings().forwarded) return ci;
   if (!FORWARD_KEYS.some(k => k in ci)) return ci;
   const out = { ...ci };
@@ -43,21 +43,21 @@ const LEGACY = /^(\s*[–-]\s*)?wudysoft(?=\s*[•·|]|\s*$)/i;
 function esc(x) {
   return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-export function isBrandFooter(f) {
+function isBrandFooter(f) {
   if (typeof f !== "string" || !f.trim()) return false;
   const t = f.trim();
   const c = cfg();
   if ([c.footer, c.utils?.footer, c.watermark].some(x => x && x.trim() === t)) return true;
   return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${esc(brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
 }
-export function normalizeFooter(f) {
+function normalizeFooter(f) {
   if (typeof f !== "string" || !f) return f;
   if (!brandSettings().footer && isBrandFooter(f)) return "";
   const name = brandName();
   return f.replace(LEGACY, (_, dash = "") => `${dash}${name}`);
 }
 /** Turunkan field config lain dari profil dashboard (nama/footer). */
-export function applyBrand(profile = {}) {
+function applyBrand(profile = {}) {
   const c = cfg();
   if (!Object.keys(c).length) return;
   if (profile.name) {
@@ -70,7 +70,7 @@ export function applyBrand(profile = {}) {
 
 /* ---------- pesan standar bot (dapat diubah lewat app.config.msg) ---------- */
 // Judul "–  *H U R U F  B E R S P A S I*" sengaja dipertahankan: pola itu ikut tema aktif.
-export const MSG_DEFAULTS = {
+const MSG_DEFAULTS = {
   wait: "⏳ _Sedang diproses, mohon tunggu…_",
   success: "✅ Permintaan berhasil diproses.",
   owner: "–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus *Owner Bot*.",
@@ -94,10 +94,25 @@ export const MSG_DEFAULTS = {
   invalid: "–  *E R R O R*\n\nPlugin *{cmd}* tidak valid."
 };
 /** Ambil pesan standar: config.msg[key] bila diisi, jika tidak bawaan. Placeholder: {prefix} {reason} {cmd} {user}. */
-export function botMsg(key, vars = {}) {
+function botMsg(key, vars = {}) {
   const raw = cfg().msg?.[key];
   const t = typeof raw === "string" && raw.trim() ? raw : MSG_DEFAULTS[key] || "";
   return t.replace(/\{(\w+)\}/g, (m, k) =>
     vars[k] != null ? String(vars[k]) : k === "prefix" ? "." : m
   );
 }
+
+export {
+  brandName,
+  brandFooter,
+  brandWatermark,
+  brandAuthor,
+  BRAND_DEFAULTS,
+  brandSettings,
+  stripForwardBranding,
+  isBrandFooter,
+  normalizeFooter,
+  applyBrand,
+  MSG_DEFAULTS,
+  botMsg
+};

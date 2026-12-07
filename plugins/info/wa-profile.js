@@ -1,4 +1,4 @@
-import { runSub, jidOf } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "waprofile",
@@ -7,9 +7,9 @@ export default {
     "Cek profil WhatsApp: foto, bio, username, status teks, pesan sementara, nama terverifikasi",
   category: "Info",
   example: ".waprofile bio @user | .waprofile verified 628xxx",
-  async run({ sock, ctx }) {
-    const t = a => jidOf(ctx, a.text);
-    return runSub(sock, ctx, {
+  async execute({ sock, ctx }) {
+    const t = a => subcmd.jidOf(ctx, a.text);
+    return subcmd.runSub(sock, ctx, {
       title: "Profil WhatsApp",
       usage: "waprofile",
       table: {

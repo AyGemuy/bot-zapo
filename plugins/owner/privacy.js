@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 function formatValue(val) {
   const map = {
     all: "Everyone (Semua Orang)",
@@ -21,7 +20,7 @@ export default {
     "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
   category: "Owner",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -340,7 +339,7 @@ Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
     } catch (error) {
       console.error("[PRIVACY CMD ERROR]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memproses pengaturan privasi: ${error?.message || error}`);
+      ctx.fail(`Gagal memproses pengaturan privasi: ${error?.message || error}`);
     }
   }
 };

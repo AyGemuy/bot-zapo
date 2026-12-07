@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/pornworks`;
 export default {
   name: "pornworks",
@@ -10,7 +9,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: `pornworks cute cat walk`\n• Image-to-Image: Reply gambar dengan caption `pornworks cyberpunk style`\n• Undress: Reply gambar dengan caption `pornworks --undress`",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -60,20 +59,20 @@ export default {
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
       }
       if (isUndress && !imageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Mode undress memerlukan gambar! Harap kirim/reply gambar.");
+        return ctx.fail("Mode undress memerlukan gambar! Harap kirim/reply gambar.");
       }
       let action = "generate";
       const body = {};
@@ -103,8 +102,8 @@ export default {
         (typeof data?.result === "string" ? data.result : null);
       if (!data || (data.status !== "success" && data.status !== true) || !resultImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const mode = isUndress
@@ -145,7 +144,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -166,7 +165,7 @@ export default {
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Pornworks Error: ${errMsg}`);
+      ctx.fail(`Pornworks Error: ${errMsg}`);
     }
   }
 };

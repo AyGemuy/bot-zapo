@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
 const CONFIG = {
@@ -99,7 +98,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "dfp\ndfp tts/tts-rich",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
@@ -124,7 +123,7 @@ export default {
       if (!targetPathInput || flags.list) {
         if (!allFiles.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada file plugin yang ditemukan.");
+          return ctx.fail("Tidak ada file plugin yang ditemukan.");
         }
         await ctx.react("📁");
         const folderGroups = groupFilesByFolder(allFiles);
@@ -234,11 +233,11 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
         );
       }
       await ctx.react("❌");
-      return ctx.reply(`❌ Plugin *"${targetPathInput}"* tidak ditemukan.`);
+      return ctx.fail(`Plugin *"${targetPathInput}"* tidak ditemukan.`);
     } catch (err) {
       console.error("[DeletePlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

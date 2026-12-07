@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/math`;
 export default {
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: false,
   example: "math 25 * 4 + sqrt(144) atau reply chat dengan .math",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -100,7 +99,7 @@ export default {
         }
       }
       try {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             viewOnceMessage: {
@@ -135,7 +134,7 @@ export default {
         await ctx.react("✅");
         return;
       } catch (err) {}
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: output

@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
-import { writeExifImg } from "../../src/media/exif.js";
-import { webpToPNG } from "../../src/media/media.js";
+import { upload } from "@/media/upload.js";
+import { writeExifImg } from "@/media/exif.js";
+import { webpToPNG } from "@/media/media.js";
 const BASE_API = app.config?.api?.wudysoft || "";
 const PRIMARY_API = `${BASE_API}/api/maker/memegen/v1`;
 
@@ -62,7 +61,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "smeme atas|bawah atau reply stiker/gambar dengan caption .smeme teks atas|teks bawah",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
@@ -113,7 +112,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
         }
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan yang dibalas.");
+          return ctx.fail("Gagal mengunduh media dari pesan yang dibalas.");
         }
         const mime = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
         const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();
@@ -124,7 +123,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
           } catch (convErr) {
             console.error("[SMEME WebP to PNG Error]:", convErr?.message || convErr);
             await ctx.react("❌");
-            return ctx.reply("❌ Gagal mengonversi stiker ke format gambar.");
+            return ctx.fail("Gagal mengonversi stiker ke format gambar.");
           }
         }
         const uploadRes = await upload(buffer);
@@ -135,13 +134,13 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
           (typeof uploadRes === "string" ? uploadRes : null);
         if (!uploadedUrl) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Gagal mengunggah media: ${uploadRes?.message || "Upload error"}`);
+          return ctx.fail(`Gagal mengunggah media: ${uploadRes?.message || "Upload error"}`);
         }
         imageUrl = uploadedUrl;
       }
       if (!imageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar tidak ditemukan. Silakan balas (reply) stiker atau gambar.");
+        return ctx.fail("Gambar tidak ditemukan. Silakan balas (reply) stiker atau gambar.");
       }
       let imageBuffer = null;
       const safeTop = topText ? topText : " ";
@@ -186,7 +185,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
         categories: ["🤣"]
       };
       const stickerBuffer = await writeExifImg(imageBuffer, exif, false);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           sticker: stickerBuffer
@@ -200,7 +199,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
       console.error("[SMEME ERROR]:", error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Smeme Error: ${errMsg}`);
+      ctx.fail(`Smeme Error: ${errMsg}`);
     }
   }
 };

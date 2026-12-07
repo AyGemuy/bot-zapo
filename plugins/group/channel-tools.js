@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 export default {
   name: "channeltools",
@@ -8,8 +8,8 @@ export default {
   category: "Group",
   owner: true,
   example: ".channeltools cari berita | .channeltools pengikut 1203xx@newsletter",
-  async run({ sock, ctx }) {
-    return runSub(sock, ctx, {
+  async execute({ sock, ctx }) {
+    return subcmd.runSub(sock, ctx, {
       title: "Alat Saluran",
       usage: "channeltools",
       table: {
@@ -45,19 +45,19 @@ export default {
         },
         tarik: {
           help: "Tarik pesan (JSON input zapo)",
-          run: a => sock.newsletterRevokeMessage(asJson(a.text, {}))
+          run: a => sock.newsletterRevokeMessage(subcmd.asJson(a.text, {}))
         },
         pembaruan: {
           help: "Pembaruan pesan (JSON input zapo)",
-          run: a => sock.newsletterMessageUpdates(asJson(a.text, {}))
+          run: a => sock.newsletterMessageUpdates(subcmd.asJson(a.text, {}))
         },
         dilihat: {
           help: "Kirim tanda lihat (JSON input zapo)",
-          run: a => sock.newsletterSendViewReceipt(asJson(a.text, {}))
+          run: a => sock.newsletterSendViewReceipt(subcmd.asJson(a.text, {}))
         },
         vote: {
           help: "Vote polling saluran (JSON input zapo)",
-          run: a => sock.newsletterVotePoll(asJson(a.text, {}))
+          run: a => sock.newsletterVotePoll(subcmd.asJson(a.text, {}))
         },
         voters: {
           help: "Pemilih polling: <jid> <idPesan> <hash>",

@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { enhanceHDVideo, normalizeVideo } from "../../src/media/video.js";
+import * as video from "@/media/video.js";
 export default {
   name: "hdvid",
   aliases: ["hdvideo", "vidhd", "enhancevid", "jernihkanvideo", "vidasli", "videoasli"],
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "Kirim / reply video dengan .hdvid",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -52,7 +51,9 @@ export default {
       const asli =
         ["vidasli", "videoasli"].includes((ctx.command || "").toLowerCase()) ||
         (ctx.args || []).some(a => /^(asli|normal|original|ori)$/i.test(a));
-      const hdBuffer = asli ? await normalizeVideo(rawBuffer) : await enhanceHDVideo(rawBuffer);
+      const hdBuffer = asli
+        ? await video.normalizeVideo(rawBuffer)
+        : await video.enhanceHDVideo(rawBuffer);
       const caption = asli
         ? `– *V I D E O  A S L I*\n\n` +
           `┌ ◦ *Mode* : Normal / asli (tanpa filter)\n` +
@@ -64,7 +65,7 @@ export default {
           `│ ◦ *Codec* : libx264 (CRF 18 / Ultra HD)\n` +
           `└ ◦ *Color* : Enhanced Contrast & Saturation\n\n` +
           `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           video: hdBuffer,

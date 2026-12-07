@@ -1,19 +1,16 @@
-import { styleOutgoing } from "../core/util.js";
-import { normalizeFooter, stripForwardBranding } from "../ui/brand.js";
-import {
-  generateWAMessageFromContent,
-  prepareWAMessageMedia,
-  proto,
-  generateMessageIDV2
-} from "./wa/index.js";
 import crypto from "crypto";
+import fs from "fs";
 import { createRequire } from "module";
+
+import { styleOutgoing } from "@/core/util.js";
+import * as mediaFfmpeg from "@/media/ffmpeg.js";
+import * as brand from "@/ui/brand.js";
+import * as wa from "@/client/wa/index.js";
+import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
+import { lazyRequire } from "@/core/util.js";
+
 const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
-import { PassThrough, Readable } from "stream";
-import fs from "fs";
-import { A2UI, sendA2UIWidget } from "../ui/a2ui.js";
-import { lazyRequire } from "../core/util.js";
 const MESSAGE_BUILDER_VERSION = "4.9.1";
 const CACHE_PATH = "./temporary/latex_dimensions.json";
 let latexCache = new Map();
@@ -251,7 +248,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     !!fullMsg.message?.interactiveMessage?.bloksWidget;
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
-      const editContent = proto.Message.fromObject({
+      const editContent = wa.proto.Message.fromObject({
         botForwardedMessage: {
           message: {
             protocolMessage: {
@@ -260,17 +257,17 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
                 fromMe: true,
                 id: fullMsg.key.id
               },
-              type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
+              type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
               editedMessage: fullMsg.message
             }
           }
         }
       });
       const editMessageId =
-        typeof generateMessageIDV2 === "function"
-          ? generateMessageIDV2(sock.user?.id || jid)
+        typeof wa.generateMessageIDV2 === "function"
+          ? wa.generateMessageIDV2(sock.user?.id || jid)
           : crypto.randomBytes(16).toString("hex").toUpperCase();
-      const editMsg = generateWAMessageFromContent(jid, editContent, {
+      const editMsg = wa.generateWAMessageFromContent(jid, editContent, {
         userJid: sock.user?.id,
         messageId: editMessageId
       });
@@ -401,7 +398,7 @@ class Toolkit {
   }
   static async toUrl(_client, path, mediaType = "document") {
     if (!path) throw new Error("Url or buffer needed");
-    const media = await prepareWAMessageMedia(
+    const media = await wa.prepareWAMessageMedia(
       {
         [mediaType]: Buffer.isBuffer(path)
           ? path
@@ -580,40 +577,22 @@ class Toolkit {
         if (!Buffer.isBuffer(videoBuffer) || !videoBuffer.length) {
           return fail(new Error("videoBuffer tidak valid atau kosong"));
         }
-        const ffmpeg = await import("fluent-ffmpeg").then(m => m.default).catch(() => null);
-        if (!ffmpeg) {
-          return fail(new Error("fluent-ffmpeg is not installed"));
-        }
-        const inputStream = new Readable({
-          read() {}
-        });
-        inputStream.push(videoBuffer);
-        inputStream.push(null);
-        const outputStream = new PassThrough();
-        const chunks = [];
-        outputStream.on("data", chunk => chunks.push(chunk));
-        outputStream.on("end", async () => {
-          try {
-            let output = Buffer.concat(chunks);
-            if (!output.length) {
-              return fail(new Error("Output kosong — cek format atau timestamp video"));
-            }
-            if (resize) {
-              output = await Toolkit.resize(output, width, height);
-            }
-            return resolve(result === "base64" ? output.toString("base64") : output);
-          } catch (err) {
-            return fail(err);
-          }
-        });
-        outputStream.on("error", fail);
         time ??= Math.min(Toolkit.getMp4Duration(videoBuffer) * 0.2, 10);
-        ffmpeg(inputStream)
-          .outputOptions([`-ss ${time}`, "-vframes 1", "-vcodec png", "-f image2pipe"])
-          .on("error", err => fail(new Error(`ffmpeg error: ${err.message}`)))
-          .pipe(outputStream, {
-            end: true
-          });
+        // 1 frame PNG lewat pipa (ffmpegBuffer: antrean, timeout, biner sistem/ffmpeg-static)
+        let output = await mediaFfmpeg.ffmpegBuffer(videoBuffer, [
+          "-ss",
+          String(time),
+          "-vframes",
+          "1",
+          "-vcodec",
+          "png",
+          "-f",
+          "image2pipe"
+        ]);
+        if (!output.length)
+          return fail(new Error("Output kosong — cek format atau timestamp video"));
+        if (resize) output = await Toolkit.resize(output, width, height);
+        return resolve(result === "base64" ? output.toString("base64") : output);
       } catch (err) {
         return fail(err);
       }
@@ -654,14 +633,14 @@ class BaseBuilder {
     if (typeof footer !== "string") {
       throw new TypeError("Footer must be a string");
     }
-    this._footer = normalizeFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
+    this._footer = brand.normalizeFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
     return this;
   }
   setContextInfo(obj) {
     if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
       throw new TypeError("ContextInfo must be a plain object");
     }
-    this._contextInfo = stripForwardBranding(obj);
+    this._contextInfo = brand.stripForwardBranding(obj);
     return this;
   }
   addPayload(obj) {
@@ -1285,12 +1264,14 @@ class Button extends BaseBuilder {
         subtitle: this._subtitle,
         hasMediaAttachment: !!this._data,
         ...(this._data
-          ? await prepareWAMessageMedia(this._data, {
-              upload: this.#client.waUploadToServer
-            }).catch(e => {
-              if (String(e).includes("Invalid media type")) return this._data;
-              throw e;
-            })
+          ? await wa
+              .prepareWAMessageMedia(this._data, {
+                upload: this.#client.waUploadToServer
+              })
+              .catch(e => {
+                if (String(e).includes("Invalid media type")) return this._data;
+                throw e;
+              })
           : {})
       },
       nativeFlowMessage: {
@@ -1306,7 +1287,7 @@ class Button extends BaseBuilder {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    return generateWAMessageFromContent(
+    return wa.generateWAMessageFromContent(
       jid,
       {
         ...this._extraPayload,
@@ -1445,7 +1426,7 @@ class ButtonV2 extends BaseBuilder {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    const msg = generateWAMessageFromContent(
+    const msg = wa.generateWAMessageFromContent(
       jid,
       {
         ...this._extraPayload,
@@ -1534,7 +1515,7 @@ class Carousel extends BaseBuilder {
     return this;
   }
   build(jid, { ...options } = {}) {
-    return generateWAMessageFromContent(
+    return wa.generateWAMessageFromContent(
       jid,
       {
         ...this._extraPayload,
@@ -2330,7 +2311,7 @@ class AIRich extends BaseBuilder {
     if (!client) throw new Error("Socket is required");
     if (!image || !video)
       throw new TypeError('sendPairedMedia() requires both "image" and "video"');
-    const imagePrepared = await prepareWAMessageMedia(
+    const imagePrepared = await wa.prepareWAMessageMedia(
       {
         image:
           typeof image === "string"
@@ -2343,7 +2324,7 @@ class AIRich extends BaseBuilder {
         upload: client.waUploadToServer
       }
     );
-    const videoPrepared = await prepareWAMessageMedia(
+    const videoPrepared = await wa.prepareWAMessageMedia(
       {
         video:
           typeof video === "string"
@@ -2356,7 +2337,7 @@ class AIRich extends BaseBuilder {
         upload: client.waUploadToServer
       }
     );
-    const imageMsg = generateWAMessageFromContent(
+    const imageMsg = wa.generateWAMessageFromContent(
       jid,
       {
         imageMessage: {
@@ -2489,7 +2470,7 @@ class AIRich extends BaseBuilder {
       includesSubmessages: includesSubmessages,
       ...options
     });
-    const fullMsg = generateWAMessageFromContent(jid, content, {
+    const fullMsg = wa.generateWAMessageFromContent(jid, content, {
       userJid: this.#client.user?.id,
       ...options
     });

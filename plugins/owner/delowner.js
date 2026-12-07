@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { makeJid } from "../../src/core/tools.js";
-import db from "../../src/db/index.js";
+import { makeJid } from "@/core/tools.js";
+import db from "@/db/index.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -45,7 +44,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "delowner -l atau delowner 628xxx atau delowner -d 628xxx atau delowner -s 628",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -101,13 +100,13 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
         const targetJid =
           typeof makeJid === "function" ? makeJid(noJid) : `${noJid}@s.whatsapp.net`;
         if (noJid === mainAuthorNum) {
-          return ctx.reply("❌ Tidak dapat menghapus Owner Utama / Developer bot.");
+          return ctx.fail("Tidak dapat menghapus Owner Utama / Developer bot.");
         }
         const isCurrentOwner =
           (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) ||
           Boolean(app.db?.user?.[targetJid]?.ownerAcces);
         if (!isCurrentOwner) {
-          return ctx.reply(`❌ Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
+          return ctx.fail(`Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
         }
         await ctx.react("⏳");
         if (Array.isArray(app.config?.owner)) {
@@ -147,8 +146,8 @@ Akses owner berhasil dicabut.
       if (deletableOwners.length === 0) {
         await ctx.react("❌");
         if (isSearch) {
-          return ctx.reply(
-            `❌ Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`
+          return ctx.fail(
+            `Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`
           );
         }
         return ctx.reply(`–  *O W N E R S*
@@ -221,7 +220,7 @@ Pilih nomor dari menu di bawah untuk mencabut status owner.`;
     } catch (error) {
       console.error("[DelOwner Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ DelOwner Error: ${error?.message || error}`);
+      ctx.fail(`DelOwner Error: ${error?.message || error}`);
     }
   }
 };

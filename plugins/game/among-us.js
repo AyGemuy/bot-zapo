@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const ROOMS = [
   {
     id: "reactor",
@@ -408,7 +407,7 @@ async function sendNeoxrAmongUs(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -437,7 +436,7 @@ async function sendNeoxrAmongUs(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -451,7 +450,7 @@ async function sendNeoxrAmongUs(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -470,7 +469,7 @@ export default {
   category: "Game",
   limit: false,
   example: "amongus create (buka room) | amongus join (gabung) | amongus start (mulai)",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -518,7 +517,7 @@ export default {
       console.error("[AMONG US BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -536,7 +535,7 @@ export default {
               g.status === "TASKS" && g.players.some(p => p.jid === senderJid && p.isAlive)
           );
           if (!gameEntry) {
-            return ctx.reply("⚠️ Kamu sedang tidak berada dalam sesi aksi kapal The Skeld.");
+            return ctx.warn("Kamu sedang tidak berada dalam sesi aksi kapal The Skeld.");
           }
           const [groupId] = gameEntry;
           const choiceInput = args[1] || "";
@@ -547,19 +546,19 @@ export default {
       const groupId = ctx.id;
       if (["join", "gabung", "ikut"].includes(subCommand)) {
         if (!app.db.amongus[groupId]) {
-          return ctx.reply(
-            `⚠️ Belum ada lobby The Skeld yang dibuka. Ketik \`${prefix}amongus create\` untuk membuka room!`
+          return ctx.warn(
+            `Belum ada lobby The Skeld yang dibuka. Ketik \`${prefix}amongus create\` untuk membuka room!`
           );
         }
         const game = app.db.amongus[groupId];
         if (game.status !== "LOBBY") {
-          return ctx.reply("⚠️ Pesawat luar angkasa The Skeld sudah lepas landas!");
+          return ctx.warn("Pesawat luar angkasa The Skeld sudah lepas landas!");
         }
         if (game.players.some(p => p.jid === senderJid)) {
-          return ctx.reply("⚠️ Kamu sudah terdaftar di dalam kru kapal!");
+          return ctx.warn("Kamu sudah terdaftar di dalam kru kapal!");
         }
         if (game.players.length >= 10) {
-          return ctx.reply("⚠️ Kapasitas pesawat (10 kru) telah penuh!");
+          return ctx.warn("Kapasitas pesawat (10 kru) telah penuh!");
         }
         const assignedColor = SUIT_COLORS[game.players.length] || SUIT_COLORS[0];
         game.players.push({
@@ -583,7 +582,7 @@ Kamu berhasil bergabung ke armada pesawat The Skeld.
 └  ◦  *Total Kru* : ${game.players.length} / 10
 
 _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika sudah siap!_`;
-        return await sock.sendMessage(
+        return await ctx.send.to(
           groupId,
           {
             text: joinNotif,
@@ -596,17 +595,15 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
       }
       if (["start", "mulai"].includes(subCommand)) {
         if (!app.db.amongus[groupId]) {
-          return ctx.reply(
-            `⚠️ Buat room terlebih dahulu dengan mengetik \`${prefix}amongus create\``
-          );
+          return ctx.warn(`Buat room terlebih dahulu dengan mengetik \`${prefix}amongus create\``);
         }
         const game = app.db.amongus[groupId];
         if (game.status !== "LOBBY") {
-          return ctx.reply("⚠️ Game sudah dimulai!");
+          return ctx.warn("Game sudah dimulai!");
         }
         if (game.players.length < 4) {
-          return ctx.reply(
-            `❌ Kru belum mencukupi! Minimal 4 kru untuk memulai ekspedisi. (Saat ini: ${game.players.length} kru)`
+          return ctx.fail(
+            `Kru belum mencukupi! Minimal 4 kru untuk memulai ekspedisi. (Saat ini: ${game.players.length} kru)`
           );
         }
         return await startSpaceshipGame(sock, ctx, groupId);
@@ -614,11 +611,11 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
       if (["emergency", "meet", "meeting"].includes(subCommand)) {
         const game = app.db.amongus[groupId];
         if (!game || game.status !== "TASKS") {
-          return ctx.reply("⚠️ Tombol Emergency Meeting hanya dapat ditekan saat fase task!");
+          return ctx.warn("Tombol Emergency Meeting hanya dapat ditekan saat fase task!");
         }
         const caller = game.players.find(p => p.jid === senderJid);
         if (!caller || !caller.isAlive) {
-          return ctx.reply("❌ Kamu bukan kru yang masih hidup!");
+          return ctx.fail("Kamu bukan kru yang masih hidup!");
         }
         return await triggerEmergencyMeeting(
           sock,
@@ -630,25 +627,25 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
       if (["vote", "pilih"].includes(subCommand)) {
         const game = app.db.amongus[groupId];
         if (!game || game.status !== "MEETING") {
-          return ctx.reply("⚠️ Sesi voting pengeluaran kru (ejection) belum dibuka.");
+          return ctx.warn("Sesi voting pengeluaran kru (ejection) belum dibuka.");
         }
         const voter = game.players.find(p => p.jid === senderJid);
         if (!voter || !voter.isAlive) {
-          return ctx.reply("❌ Kamu bukan kru hidup yang berhak memberikan suara.");
+          return ctx.fail("Kamu bukan kru hidup yang berhak memberikan suara.");
         }
         const targetNum = parseInt(args[1]);
         if (isNaN(targetNum)) {
-          return ctx.reply(`⚠️ Masukkan nomor kru target! Contoh: \`${prefix}amongus vote 2\``);
+          return ctx.warn(`Masukkan nomor kru target! Contoh: \`${prefix}amongus vote 2\``);
         }
         return await processMeetingVote(sock, ctx, groupId, senderJid, targetNum);
       }
       if (["stop", "cancel", "batal", "delete"].includes(subCommand)) {
         if (!app.db.amongus[groupId]) {
-          return ctx.reply("⚠️ Tidak ada ekspedisi The Skeld yang sedang aktif.");
+          return ctx.warn("Tidak ada ekspedisi The Skeld yang sedang aktif.");
         }
         const game = app.db.amongus[groupId];
         if (game.host !== senderJid) {
-          return ctx.reply("❌ Hanya kapten pembuat room yang berhak membatalkan permainan.");
+          return ctx.fail("Hanya kapten pembuat room yang berhak membatalkan permainan.");
         }
         delete app.db.amongus[groupId];
         saveDB();
@@ -657,11 +654,11 @@ _Minimal 4 pemain untuk lepas landas. Ketik \`${prefix}amongus start\` jika suda
       if (app.db.amongus[groupId]) {
         const game = app.db.amongus[groupId];
         if (game.status === "LOBBY") {
-          return ctx.reply(
-            `⚠️ Lobby sudah terbuka! Ketik \`${prefix}amongus join\` untuk bergabung (${game.players.length} kru).`
+          return ctx.warn(
+            `Lobby sudah terbuka! Ketik \`${prefix}amongus join\` untuk bergabung (${game.players.length} kru).`
           );
         }
-        return ctx.reply("⚠️ Masih ada game Among Us yang sedang berlangsung di grup ini!");
+        return ctx.warn("Masih ada game Among Us yang sedang berlangsung di grup ini!");
       }
       await ctx.react("🚀");
       const assignedColor = SUIT_COLORS[0];
@@ -736,7 +733,7 @@ _Waspadalah! Salah satu di antara kita mungkin adalah Impostor..._`;
     } catch (e) {
       console.error("[AMONG US ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };
@@ -789,13 +786,13 @@ Peran rahasiamu dalam misi The Skeld telah ditentukan.
 └  ◦  *Instruksi* : ${roleDesc}
 
 _Jaga rahasiamu dan selesaikan misi pesawat sekarang!_`;
-    await sock
-      .sendMessage(p.jid, {
+    await ctx.send
+      .to(p.jid, {
         text: pcRoleText
       })
       .catch(() => {});
   }
-  await sock.sendMessage(game.groupId, {
+  await ctx.send.to(game.groupId, {
     text: `🚀 *Pesawat The Skeld lepas landas!* Peran rahasia telah dikirimkan ke Private Chat masing-masing pemain.`,
     mentions: game.players.map(p => p.jid)
   });
@@ -877,8 +874,8 @@ async function onPlRoomChoice(sock, ctx, groupId, playerJid, input) {
     r => r.id === input || r.name.toLowerCase().includes(input) || input.includes(r.id)
   );
   if (!matchedRoom) {
-    return ctx.reply(
-      "⚠️ Ruangan tidak valid! Pilih: Reactor, Electrical, MedBay, Navigation, Shields, atau Oxygen."
+    return ctx.warn(
+      "Ruangan tidak valid! Pilih: Reactor, Electrical, MedBay, Navigation, Shields, atau Oxygen."
     );
   }
   player.currentRoom = matchedRoom.id;
@@ -994,7 +991,7 @@ async function processMeetingVote(sock, ctx, groupId, voterJid, targetNum) {
   const alivePlayers = game.players.filter(p => p.isAlive);
   const targetIdx = targetNum - 1;
   if (targetIdx < 0 || targetIdx >= alivePlayers.length) {
-    return ctx.reply(`⚠️ Nomor tidak valid! Pilih angka 1 sampai ${alivePlayers.length}.`);
+    return ctx.warn(`Nomor tidak valid! Pilih angka 1 sampai ${alivePlayers.length}.`);
   }
   const target = alivePlayers[targetIdx];
   voter.votedFor = target.jid;
@@ -1034,7 +1031,7 @@ async function endMeetingVoting(sock, ctx, groupId) {
     }
   }
   if (!ejectedJid || isTie || maxVotes === 0) {
-    await sock.sendMessage(game.groupId, {
+    await ctx.send.to(game.groupId, {
       text: `⚖️ Suara seimbang (Tie)! Tidak ada kru yang dikeluarkan dari pesawat (Skipped).`
     });
   } else {
@@ -1043,7 +1040,7 @@ async function endMeetingVoting(sock, ctx, groupId) {
       ejectedPlayer.isAlive = false;
       saveDB();
       const isImp = ejectedPlayer.role === "impostor";
-      await sock.sendMessage(game.groupId, {
+      await ctx.send.to(game.groupId, {
         text: `🚀 @${ejectedPlayer.jid.split("@")[0]} telah di-eject ke luar angkasa!\n${isImp ? "🔴 *Dia adalah seorang IMPOSTOR!*" : "⚪ *Dia BUKAN seorang Impostor.*"}`,
         mentions: [ejectedPlayer.jid]
       });

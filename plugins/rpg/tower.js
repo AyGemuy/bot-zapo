@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -487,7 +486,7 @@ async function sendTowerCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -509,7 +508,7 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
   const totalAtk = (user.atk || 10) + userWpn;
   const totalDef = (user.def || 5) + userArm;
   if (action === "attack" || action === "serang") {
-    if (session.event?.type !== "MONSTER") return ctx.reply("❌ Tidak ada musuh di hadapanmu.");
+    if (session.event?.type !== "MONSTER") return ctx.fail("Tidak ada musuh di hadapanmu.");
     const ev = session.event;
     const pDmg = Math.max(12, Math.floor(totalAtk + Math.random() * 12));
     ev.hp = Math.max(0, ev.hp - pDmg);
@@ -572,7 +571,7 @@ async function handleTowerAction(sock, ctx, msg, sender, rawText) {
     });
   }
   if (action === "chest" || action === "buka") {
-    if (session.event?.type !== "CHEST") return ctx.reply("❌ Tidak ada peti di lantai ini.");
+    if (session.event?.type !== "CHEST") return ctx.fail("Tidak ada peti di lantai ini.");
     const ev = session.event;
     session.loot.gold += ev.rewardGold;
     session.loot.ores[ev.rewardOre] = (session.loot.ores[ev.rewardOre] || 0) + 1;
@@ -689,7 +688,7 @@ export default {
   description: "Mendaki Menara Langit dengan Dynamic Realistic HTML Canvas HUD",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -708,7 +707,7 @@ export default {
       console.error("[TOWER BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -717,14 +716,14 @@ export default {
       cleanOldSess(sender);
       const user = app.db.user[sender];
       if ((user.hp || 0) < 25) {
-        return ctx.reply(
-          `❌ Tubuhmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Istirahatlah dengan *${prefix}rest* sebelum mendaki!`
+        return ctx.fail(
+          `Tubuhmu terlalu sekarat (*${user.hp}/${user.hpMax} HP*). Istirahatlah dengan *${prefix}rest* sebelum mendaki!`
         );
       }
       if (app.db.tower[sender]) {
         const s = app.db.tower[sender];
-        return ctx.reply(
-          `⚠️ Kamu sedang bertualang di *Lantai ${s.floor}* Menara Langit! Ketik *${prefix}tower next* untuk melangkah atau *${prefix}tower claim* untuk evakuasi.`
+        return ctx.warn(
+          `Kamu sedang bertualang di *Lantai ${s.floor}* Menara Langit! Ketik *${prefix}tower next* untuk melangkah atau *${prefix}tower claim* untuk evakuasi.`
         );
       }
       const firstEvent = generateFloorEvent(1);
@@ -771,7 +770,7 @@ export default {
       });
     } catch (err) {
       console.error("[TOWER EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala di menara: ${err.message}`);
+      ctx.fail(`Terjadi kendala di menara: ${err.message}`);
     }
   }
 };

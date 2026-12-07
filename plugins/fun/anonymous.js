@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import { copyNForward } from "../../src/client/serialize.js";
-import db from "../../src/db/index.js";
+import { copyNForward } from "@/client/serialize.js";
+import db from "@/db/index.js";
 
 function initDB() {
   if (!app.db) app.db = {};
@@ -64,7 +63,7 @@ async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, 
       return res;
     }
   } catch (_) {}
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -81,7 +80,7 @@ export default {
   description: "Cari teman obrolan rahasia secara anonim (Cari / Stop / Next / Skip)",
   category: "Fun",
   limit: false,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -120,7 +119,7 @@ export default {
         console.error("[copyNForward Error]:", err.message);
       }
       if (!sent && userText) {
-        await sock.sendMessage(partnerJid, {
+        await ctx.send.to(partnerJid, {
           text: userText
         });
       }
@@ -130,7 +129,7 @@ export default {
       console.error("[ANONYMOUS CHAT RELAY ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const userJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -388,7 +387,7 @@ Layanan obrolan rahasia secara anonim tanpa menampilkan nomor asli.`;
     } catch (e) {
       console.error("[ANONYMOUS ERROR]:", e);
       ctx?.react?.("❌");
-      ctx.reply(`❌ Gagal memproses anonymous chat: ${e.message}`);
+      ctx.fail(`Gagal memproses anonymous chat: ${e.message}`);
     }
   }
 };

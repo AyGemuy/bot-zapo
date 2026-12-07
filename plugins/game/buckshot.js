@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const MAX_HP = 4;
 const ITEMS_POOL = [
   {
@@ -459,7 +458,7 @@ async function sendNeoxrBuckshot(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -488,7 +487,7 @@ async function sendNeoxrBuckshot(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -502,7 +501,7 @@ async function sendNeoxrBuckshot(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -521,7 +520,7 @@ export default {
   category: "Game",
   limit: false,
   example: "buckshot bot (lawan Dealer AI) atau buckshot @user 10000 (tantang user)",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -574,13 +573,13 @@ export default {
       console.error("[BUCKSHOT BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
-      if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
+      if (!senderJid) return ctx.fail("Tidak dapat mengidentifikasi pengirim pesan.");
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
       const chatId = ctx.id;
       const args = ctx.args || [];
@@ -589,11 +588,11 @@ export default {
       const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
         if (!app.db.buckshot[chatId]) {
-          return ctx.reply("⚠️ Tidak ada duel Buckshot Roulette yang sedang aktif di chat ini.");
+          return ctx.warn("Tidak ada duel Buckshot Roulette yang sedang aktif di chat ini.");
         }
         const game = app.db.buckshot[chatId];
         if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
-          return ctx.reply("❌ Kamu bukan peserta di meja bunker ini!");
+          return ctx.fail("Kamu bukan peserta di meja bunker ini!");
         }
         delete app.db.buckshot[chatId];
         saveDB();
@@ -603,7 +602,7 @@ Pertarungan shotgun telah dihentikan.
 –  *S U R R E N D E R*
 
 _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: surrenderText
@@ -615,16 +614,16 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.buckshot[chatId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan Buckshot aktif. Ketik \`${prefix}buckshot\` untuk menantang lawan!`
+          return ctx.warn(
+            `Tidak ada tantangan Buckshot aktif. Ketik \`${prefix}buckshot\` untuk menantang lawan!`
           );
         }
         const game = app.db.buckshot[chatId];
         if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Pertarungan di meja ini sudah dimulai.");
+          return ctx.warn("Pertarungan di meja ini sudah dimulai.");
         }
         if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
+          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
         }
         if (game.targetJid && game.targetJid !== senderJid) {
           return ctx.reply(
@@ -637,8 +636,8 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            return ctx.fail(
+              `Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
             );
           }
         }
@@ -667,8 +666,8 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
         );
       }
       if (app.db.buckshot[chatId]) {
-        return ctx.reply(
-          `⚠️ Masih ada duel Buckshot yang sedang berlangsung di chat ini!\nKetik \`${prefix}buckshot cancel\` untuk membatalkannya.`
+        return ctx.warn(
+          `Masih ada duel Buckshot yang sedang berlangsung di chat ini!\nKetik \`${prefix}buckshot cancel\` untuk membatalkannya.`
         );
       }
       if (subCommand === "bot" || subCommand === "ai" || subCommand === "dealer") {
@@ -710,9 +709,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply(
-          "❌ Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.buckshot bot`"
-        );
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.buckshot bot`");
       }
       let betAmount = 0;
       for (const arg of args) {
@@ -725,8 +722,8 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          return ctx.fail(
+            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
           );
         }
       }
@@ -757,7 +754,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
         if (app.db.buckshot[chatId]?.status === "WAITING") {
           delete app.db.buckshot[chatId];
           saveDB();
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: `⌛ Waktu tantangan Buckshot Roulette habis! Tidak ada yang berani bertaruh nyawa dengan @${senderJid.split("@")[0]}.`,
             mentions: [senderJid]
           });
@@ -804,7 +801,7 @@ _Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
     } catch (e) {
       console.error("[BUCKSHOT ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };
@@ -933,8 +930,8 @@ async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quoted
     );
   }
   if (itemIdx === -1) {
-    return ctx.reply(
-      "⚠️ Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
+    return ctx.warn(
+      "Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
     );
   }
   const usedItem = items.splice(itemIdx, 1)[0];

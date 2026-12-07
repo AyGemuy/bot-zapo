@@ -1,64 +1,11 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/terabox/v21`,
   API_TIMEOUT: 6e4,
   ITEMS_PER_PAGE: 10
 };
 const teraCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      url: ["u", "link"],
-      index: ["i", "idx"],
-      page: ["p", "pg"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.url) {
-    const linkMatch =
-      cleanPrompt.match(/https?:\/\/[^\s]+terabox[^\s]+/i) ||
-      cleanPrompt.match(/https?:\/\/1024terabox[^\s]+/i);
-    if (linkMatch) {
-      flags.url = linkMatch[0];
-    } else if (cleanPrompt.startsWith("http")) {
-      flags.url = cleanPrompt.split(/\s+/)[0];
-    }
-  }
-  if (flags.index === undefined) {
-    const parts = cleanPrompt.split(/\s+/);
-    if (parts.length > 1 && !isNaN(parts[1])) {
-      flags.index = Number(parts[1]);
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function getFullFileName(item) {
   const ext = (item.extension || "").trim();
@@ -100,7 +47,7 @@ export default {
   aliases: ["terabox", "tb", "tbdl"],
   description: "Download file/video dari TeraBox dengan pagination & session cache",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -152,8 +99,8 @@ Silakan masukkan tautan berkas TeraBox yang valid.
         );
         if (!data.status || !data.response || data.response.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal: ${data.message || "File tidak ditemukan atau tautan kedaluwarsa."}`
+          return ctx.fail(
+            `Gagal: ${data.message || "File tidak ditemukan atau tautan kedaluwarsa."}`
           );
         }
         files = data.response;
@@ -169,7 +116,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
         const selectedIdx = Number(flags.index);
         if (isNaN(selectedIdx) || selectedIdx < 1 || selectedIdx > totalFiles) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Nomor index tidak valid. Pilih antara 1 hingga ${totalFiles}.`);
+          return ctx.fail(`Nomor index tidak valid. Pilih antara 1 hingga ${totalFiles}.`);
         }
         const targetItem = files[selectedIdx - 1];
         const fullFileName = getFullFileName(targetItem);
@@ -178,7 +125,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
         const mime = getMimeType(targetItem.extension);
         if (!targetItem.download_url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Link unduhan untuk berkas ini tidak tersedia.");
+          return ctx.fail("Link unduhan untuk berkas ini tidak tersedia.");
         }
         const caption = `–  *T E R A B O X*
 
@@ -186,7 +133,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
 │  ◦  *Index* : #${selectedIdx} dari ${totalFiles}
 └  ◦  *Size* : ${targetItem.file_size || "-"}`;
         if (isImage) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -199,7 +146,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: {
@@ -229,7 +176,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
 ┌  ◦  *File* : ${fullFileName}
 └  ◦  *Size* : ${singleItem.file_size || "-"}`;
         if (isImage) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -242,7 +189,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: {
@@ -362,7 +309,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: bannerMedia
@@ -391,7 +338,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

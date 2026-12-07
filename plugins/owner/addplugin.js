@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import fs from "fs";
 import path from "path";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -164,7 +163,7 @@ export default {
   category: "Owner",
   owner: true,
   example: "addplugin calc (Reply kode)\naddplugin tools/calc (Reply kode)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
@@ -210,8 +209,8 @@ export default {
       let targetPathInput = flags.path || cleanPrompt || detectedFilename || "";
       if (!code && targetPathInput) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Balas *(reply)* pesan berisi kode atau kirim dokumen berkas \`.js\` terlebih dahulu.`
+        return ctx.fail(
+          `Balas *(reply)* pesan berisi kode atau kirim dokumen berkas \`.js\` terlebih dahulu.`
         );
       }
       const cleanInput = targetPathInput.replace(/\\/g, "/");
@@ -318,7 +317,7 @@ _Kode telah tersimpan di memori sementara._ Klik tombol *Pilih Folder* di bawah:
     } catch (err) {
       console.error("[AddPlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

@@ -9,13 +9,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import axios from "axios";
 import { renderHtml } from "./index.js";
-import { runFfmpeg, probeMedia } from "../media/ffmpeg.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
 
 const run = promisify(execFile);
 const stats = { hits: 0, fail: 0, last: null };
 let render = renderHtml;
 /** Ganti perender (untuk tes). */
-export function setRenderer(fn) {
+function setRenderer(fn) {
   render = fn || renderHtml;
 }
 
@@ -37,7 +37,12 @@ function num(v, d = 0) {
   return Number.isFinite(n) ? n : d;
 }
 function initial(name) {
-  return esc(String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
+  return esc(
+    String(name || "?")
+      .trim()
+      .slice(0, 1)
+      .toUpperCase() || "?"
+  );
 }
 
 // ── tema modern ─────────────────────────────────────────────────────────────
@@ -327,7 +332,7 @@ function carbon(p) {
   };
 }
 /** Muat teks Brat ke kotak persegi: ukuran font terbesar yang muat + pembungkus kata (tebakan lebar huruf konservatif). */
-export function fitBrat(text, box = 440, cw = 0.5) {
+function fitBrat(text, box = 440, cw = 0.5) {
   const words = String(text || " ")
     .toLowerCase()
     .split(/\s+/)
@@ -366,8 +371,13 @@ function brat(p) {
   };
 }
 // Sumber font untuk ffmpeg drawtext
-export async function findFont(
-  queries = ["Arimo:style=Regular", "Liberation Sans:style=Regular", "DejaVu Sans:style=Book", "sans"]
+async function findFont(
+  queries = [
+    "Arimo:style=Regular",
+    "Liberation Sans:style=Regular",
+    "DejaVu Sans:style=Book",
+    "sans"
+  ]
 ) {
   for (const q of queries) {
     try {
@@ -378,7 +388,7 @@ export async function findFont(
   throw new Error("font untuk ffmpeg drawtext tidak ditemukan");
 }
 /** Brat animasi murni ffmpeg: kata muncul satu per satu (tata letak final tetap), latar hijau, blur halus → MP4. */
-export async function bratVideo(text, { step = 0.55, hold = 1.6, fps = 15 } = {}) {
+async function bratVideo(text, { step = 0.55, hold = 1.6, fps = 15 } = {}) {
   const { size, lines } = fitBrat(text);
   const font = await findFont();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "brat-"));
@@ -404,23 +414,22 @@ export async function bratVideo(text, { step = 0.55, hold = 1.6, fps = 15 } = {}
       );
     }
     const out = path.join(dir, "o.mp4");
-    await runFfmpeg([
-      "-f",
-      "lavfi",
-      "-i",
-      `color=c=0x8ACE00:s=512x512:r=${fps}:d=${total.toFixed(2)}`,
-      "-vf",
-      `${draws.join(",")},gblur=sigma=1.1,format=yuv420p`,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "20",
-      "-movflags",
-      "+faststart",
-      out
-    ]);
+    await ffmpeg.runEncode(
+      enc => [
+        "-f",
+        "lavfi",
+        "-i",
+        `color=c=0x8ACE00:s=512x512:r=${fps}:d=${total.toFixed(2)}`,
+        "-vf",
+        `${draws.join(",")},gblur=sigma=1.1,format=yuv420p`,
+        ...enc,
+        "-movflags",
+        "+faststart",
+        out
+      ],
+      { crf: 20, quality: "fast" }
+    );
+
     return await fs.readFile(out);
   } finally {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
@@ -442,10 +451,13 @@ const ROUTES = [
   [/\/maker\/iqc/, { out: "image", draw: p => chat(p, "iqc"), kind: "iqc" }],
   [/\/maker\/ngl/, { out: "image", draw: p => chat(p, "ngl"), kind: "ngl" }],
   [/\/maker\/carbon/, { out: "image", draw: carbon, kind: "carbon" }],
-  [/\/maker\/brat\/video/, { out: "image", make: p => bratVideo(p.text), kind: "brat-video", mime: "video/mp4" }],
+  [
+    /\/maker\/brat\/video/,
+    { out: "image", make: p => bratVideo(p.text), kind: "brat-video", mime: "video/mp4" }
+  ],
   [/\/maker\/brat\/v1/, { out: "image", draw: brat, kind: "brat" }]
 ];
-export function matchRoute(url = "") {
+function matchRoute(url = "") {
   const u = String(url);
   for (const [re, r] of ROUTES) if (re.test(u)) return r;
   return null;
@@ -463,19 +475,34 @@ function payloadOf(cfg) {
 }
 const isImage = d => {
   const b = Buffer.isBuffer(d) ? d : d ? Buffer.from(d) : null;
-  return Boolean(b && b.length > 512 && ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x52 && b[1] === 0x49) || b.subarray(4, 8).toString() === "ftyp"));
+  return Boolean(
+    b &&
+    b.length > 512 &&
+    ((b[0] === 0x89 && b[1] === 0x50) ||
+      (b[0] === 0xff && b[1] === 0xd8) ||
+      (b[0] === 0x52 && b[1] === 0x49) ||
+      b.subarray(4, 8).toString() === "ftyp")
+  );
 };
 /** Potong hasil render ke ukuran kartu (API bisa merender selebar viewport). Gagal → apa adanya. */
-export async function cropTo(buf, w, h) {
+async function cropTo(buf, w, h) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crop-"));
   try {
     const inp = path.join(dir, "i.img"),
       out = path.join(dir, "o.png");
     await fs.writeFile(inp, buf);
-    const info = await probeMedia(inp);
+    const info = await ffmpeg.probeMedia(inp);
     const v = info?.video;
     if (!v || (v.width <= w && v.height <= h)) return buf;
-    await runFfmpeg(["-i", inp, "-vf", `crop=min(iw\\,${w}):min(ih\\,${h}):0:0`, "-frames:v", "1", out]);
+    await ffmpeg.runFfmpeg([
+      "-i",
+      inp,
+      "-vf",
+      `crop=min(iw\\,${w}):min(ih\\,${h}):0:0`,
+      "-frames:v",
+      "1",
+      out
+    ]);
     return await fs.readFile(out);
   } catch {
     return buf;
@@ -484,7 +511,7 @@ export async function cropTo(buf, w, h) {
   }
 }
 /** Buat kartu: kembalikan { buffer, url, mime } atau lempar error. */
-export async function makeCard(route, payload) {
+async function makeCard(route, payload) {
   if (route.make) return { buffer: await route.make(payload), mime: route.mime || "video/mp4" };
   const { w, h, html } = route.draw(payload);
   const { url, buffer } = await render(html, { extra: { width: w, height: h } });
@@ -504,7 +531,13 @@ async function fallback(cfg, why) {
     console.log(`[ CARD ] ${route.kind}: ${why} → fallback html2img modern`);
     const data =
       route.out === "json"
-        ? { success: true, status: true, url: res.url, result: { url: res.url }, fallback: "html2img" }
+        ? {
+            success: true,
+            status: true,
+            url: res.url,
+            result: { url: res.url },
+            fallback: "html2img"
+          }
         : res.buffer;
     return {
       data,
@@ -522,13 +555,17 @@ async function fallback(cfg, why) {
 }
 let installed = null;
 /** Pasang interceptor pada instance axios (default: axios global). Idempoten. */
-export function install(ax = axios) {
+function install(ax = axios) {
   if (installed === ax) return;
   installed = ax;
   ax.interceptors.response.use(
     async res => {
       const route = matchRoute(res.config?.url);
-      if (route?.out === "image" && res.config?.responseType === "arraybuffer" && !isImage(res.data)) {
+      if (
+        route?.out === "image" &&
+        res.config?.responseType === "arraybuffer" &&
+        !isImage(res.data)
+      ) {
         const fb = await fallback(res.config, `badan bukan gambar (HTTP ${res.status})`);
         if (fb) return fb;
       }
@@ -548,7 +585,7 @@ export function install(ax = axios) {
 const health = new Map(); // kind -> { ok, at } — hindari probe tiap menu/level-up
 const HEALTH_TTL = 6e4;
 /** URL kartu yang dipakai langsung oleh WhatsApp: bila API gagal, ganti dengan URL hasil render fallback. */
-export async function cardUrl(url) {
+async function cardUrl(url) {
   const route = matchRoute(url);
   if (!route || route.out !== "image") return url;
   const h = health.get(route.kind);
@@ -580,6 +617,19 @@ export async function cardUrl(url) {
   }
   return url;
 }
-export function getFallbackStats() {
+function getFallbackStats() {
   return { ...stats };
 }
+
+export {
+  setRenderer,
+  fitBrat,
+  findFont,
+  bratVideo,
+  matchRoute,
+  cropTo,
+  makeCard,
+  install,
+  cardUrl,
+  getFallbackStats
+};

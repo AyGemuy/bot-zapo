@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/pixster`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -30,37 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["mod", "m"].includes(key)) key = "model";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["tipe", "type"].includes(key)) key = "mode";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestPixsterAi(payload = {}) {
   const { data } = await axios.get(API_URL, {
     params: payload,
@@ -122,7 +91,7 @@ export default {
   limit: true,
   example:
     "pixster Jelaskan teori relativitas\npixster Analisis gambar ini (kirim/balas gambar)\nBalas/reply pesan bot untuk melanjutkan percakapan.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -200,7 +169,7 @@ export default {
           }
         );
       } else if (activeMedia) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -213,7 +182,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -231,7 +200,7 @@ export default {
       console.error("[PIXSTER BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -261,7 +230,9 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { model: ["mod", "m"], media: ["img", "image"], mode: ["tipe", "type"] }
+      });
       const existingSession = app.db.pixsterAi[chatId];
       if (flags.setmodel) {
         const chosenModel = String(flags.setmodel).trim();
@@ -484,7 +455,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
           }
         );
       } else if (inputImage) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -497,7 +468,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -518,7 +489,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
         error.response?.data?.details ||
         error.message ||
         "Gagal memproses permintaan ke Pixster AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

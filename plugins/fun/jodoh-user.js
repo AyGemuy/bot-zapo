@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
-import { badwordList } from "../../src/media/badword.js";
+import db from "@/db/index.js";
+import { badwordList } from "@/media/badword.js";
 const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
 
@@ -53,7 +52,7 @@ export default {
     "Sistem Asmara Interaktif: Nembak, Terima, Tolak, Putus, Reward Interaksi & Anti-Toxic (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -92,7 +91,7 @@ Hubungan resmi dibatalkan karena poin kemesraan habis (0).
 ┌  ◦  *Partner 1* : @${senderJid.split("@")[0]}
 │  ◦  *Partner 2* : @${partnerJid.split("@")[0]}
 └  ◦  *Penalty* : -50 EXP masing-masing`;
-          return await sock.sendMessage(chatId, {
+          return await ctx.send.to(chatId, {
             text: bodyText,
             mentions: [senderJid, partnerJid]
           });
@@ -104,7 +103,7 @@ Terdeteksi kata kasar dari pasangan.
 ┌  ◦  *User* : @${senderJid.split("@")[0]}
 │  ◦  *Penalty* : -10 Love Points | -25 EXP
 └  ◦  *Love Points* : ${session.lovePoints} Pts`;
-        return await sock.sendMessage(chatId, {
+        return await ctx.send.to(chatId, {
           text: warningToxic,
           mentions: [senderJid]
         });
@@ -137,7 +136,7 @@ Hubungan asmara semakin harmonis.
 │  ◦  *Partner 2* : @${partnerJid.split("@")[0]}
 │  ◦  *Love Points* : ${session.lovePoints} Pts
 └  ◦  *Bonus* : +50 EXP masing-masing`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: lvlUpText,
             mentions: [senderJid, partnerJid]
           });
@@ -149,7 +148,7 @@ Hubungan asmara semakin harmonis.
       console.error("[Jodoh Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -186,7 +185,7 @@ Hubungan asmara semakin harmonis.
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -337,7 +336,7 @@ Silakan tag orang yang ingin kamu jadikan pasangan.
 └  ◦  *Example* : ${prefix}tembak @user`);
         }
         if (target === senderJid) {
-          return ctx.reply("❌ kamu tidak bisa menyatakan cinta pada diri sendiri.");
+          return ctx.fail("kamu tidak bisa menyatakan cinta pada diri sendiri.");
         }
         if (app.db.couples[target]) {
           const theirPartner = app.db.couples[target].partner;
@@ -359,7 +358,7 @@ Silakan tag orang yang ingin kamu jadikan pasangan.
             const expireText = `–  *E X P I R E D*
 
 Lamaran cinta dari @${senderNum} kepada @${target.split("@")[0]} telah kedaluwarsa.`;
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: expireText,
               mentions: [senderJid, target]
             });
@@ -419,13 +418,13 @@ Pilih opsi di bawah untuk menerima atau menolak lamaran cinta.`;
               }
             );
           }
-          return ctx.reply(
-            `❌ Saat ini tidak ada yang sedang menyatakan cinta kepada kamu. Ketik *${prefix}jodohku* untuk mencari.`
+          return ctx.fail(
+            `Saat ini tidak ada yang sedang menyatakan cinta kepada kamu. Ketik *${prefix}jodohku* untuk mencari.`
           );
         }
         const proposal = pendingProposals.get(senderJid);
         if (proposal.groupId !== chatId) {
-          return ctx.reply("❌ Lamaran tersebut diajukan di grup obrolan lain.");
+          return ctx.fail("Lamaran tersebut diajukan di grup obrolan lain.");
         }
         clearTimeout(proposal.timer);
         pendingProposals.delete(senderJid);
@@ -488,7 +487,7 @@ Rajinlah berinteraksi di grup untuk merawat hubungan asmara kalian.`;
               }
             );
           }
-          return ctx.reply("❌ Tidak ada lamaran cinta aktif yang perlu kamu tolak.");
+          return ctx.fail("Tidak ada lamaran cinta aktif yang perlu kamu tolak.");
         }
         const proposal = pendingProposals.get(senderJid);
         clearTimeout(proposal.timer);
@@ -521,8 +520,8 @@ Tetap tegar, masih banyak kesempatan lain menantimu.`;
       }
       if (command === "putus" || command === "cerai") {
         if (!app.db.couples[senderJid]) {
-          return ctx.reply(
-            `❌ kamu sedang tidak berpacaran dengan siapa pun. Ketik *${prefix}tembak @user* untuk mengajak seseorang.`
+          return ctx.fail(
+            `kamu sedang tidak berpacaran dengan siapa pun. Ketik *${prefix}tembak @user* untuk mengajak seseorang.`
           );
         }
         const session = app.db.couples[senderJid];
@@ -570,9 +569,7 @@ Status kalian berdua kembali menjadi jomblo mandiri.`;
           .map(p => p.id)
           .filter(id => id !== senderJid && !id.includes("bot") && !app.db.couples[id]);
         if (candidates.length === 0) {
-          return ctx.reply(
-            "❌ Semua anggota di grup ini sudah memiliki pasangan atau tidak tersedia."
-          );
+          return ctx.fail("Semua anggota di grup ini sudah memiliki pasangan atau tidak tersedia.");
         }
         const chosen = candidates[Math.floor(Math.random() * candidates.length)];
         const candidateSlice = candidates.slice(0, 5);
@@ -619,7 +616,7 @@ Pilih kandidat jomblo dari menu di bawah untuk menyatakan cinta.`;
       }
     } catch (err) {
       console.error("[Jodoh System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala teknis: ${err.message}`);
+      ctx.fail(`Terjadi kendala teknis: ${err.message}`);
     }
   }
 };

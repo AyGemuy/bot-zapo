@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const GRID_SIZE = 5;
 const LETTERS = ["A", "B", "C", "D", "E"];
 const SHIP_SIZES = [3, 2, 1];
@@ -368,7 +367,7 @@ async function sendNeoxrBattleship(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -397,7 +396,7 @@ async function sendNeoxrBattleship(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -411,7 +410,7 @@ async function sendNeoxrBattleship(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -430,7 +429,7 @@ export default {
   category: "Game",
   limit: false,
   example: "battleship bot (lawan AI) atau battleship @user 10000 (tantang user)",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -478,7 +477,7 @@ export default {
       console.error("[BATTLESHIP BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
@@ -492,11 +491,11 @@ export default {
       const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
         if (!app.db.battleship[chatId]) {
-          return ctx.reply("⚠️ Tidak ada perang armada kapal yang aktif di chat ini.");
+          return ctx.warn("Tidak ada perang armada kapal yang aktif di chat ini.");
         }
         const game = app.db.battleship[chatId];
         if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
-          return ctx.reply("❌ Kamu bukan admiral dalam peperangan ini!");
+          return ctx.fail("Kamu bukan admiral dalam peperangan ini!");
         }
         delete app.db.battleship[chatId];
         saveDB();
@@ -506,7 +505,7 @@ Armada kapal telah menarik diri dari medan pertempuran.
 –  *S U R R E N D E R*
 
 _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: surrenderText
@@ -518,16 +517,16 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       }
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.battleship[chatId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan perang laut aktif. Ketik \`${prefix}battleship\` untuk menantang lawan!`
+          return ctx.warn(
+            `Tidak ada tantangan perang laut aktif. Ketik \`${prefix}battleship\` untuk menantang lawan!`
           );
         }
         const game = app.db.battleship[chatId];
         if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Pertempuran armada kapal di chat ini sudah dimulai.");
+          return ctx.warn("Pertempuran armada kapal di chat ini sudah dimulai.");
         }
         if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa berperang melawan armadamu sendiri!");
+          return ctx.fail("Kamu tidak bisa berperang melawan armadamu sendiri!");
         }
         if (game.targetJid && game.targetJid !== senderJid) {
           return ctx.reply(
@@ -540,8 +539,8 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            return ctx.fail(
+              `Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
             );
           }
         }
@@ -571,8 +570,8 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         );
       }
       if (app.db.battleship[chatId]) {
-        return ctx.reply(
-          `⚠️ Masih ada peperangan kapal yang sedang aktif di chat ini!\nKetik \`${prefix}battleship cancel\` untuk membatalkannya.`
+        return ctx.warn(
+          `Masih ada peperangan kapal yang sedang aktif di chat ini!\nKetik \`${prefix}battleship cancel\` untuk membatalkannya.`
         );
       }
       if (subCommand === "bot" || subCommand === "ai") {
@@ -620,8 +619,8 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply(
-          "❌ Kamu tidak bisa menantang diri sendiri! Main lawan AI dengan `.battleship bot`"
+        return ctx.fail(
+          "Kamu tidak bisa menantang diri sendiri! Main lawan AI dengan `.battleship bot`"
         );
       }
       let betAmount = 0;
@@ -635,8 +634,8 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          return ctx.fail(
+            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
           );
         }
       }
@@ -668,7 +667,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         if (app.db.battleship[chatId]?.status === "WAITING") {
           delete app.db.battleship[chatId];
           saveDB();
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: `⌛ Waktu tantangan perang laut habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
             mentions: [senderJid]
           });
@@ -715,7 +714,7 @@ _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`
     } catch (e) {
       console.error("[BATTLESHIP ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };
@@ -727,8 +726,8 @@ async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) 
   const shooter = shooterNum === 1 ? game.player1 : game.player2;
   const target = shooterNum === 1 ? game.player2 : game.player1;
   if (shooter.shots[r][c] !== null) {
-    return ctx.reply(
-      `⚠️ Sektor ${LETTERS[r]}${c + 1} sudah pernah ditembak! Arahkan torpedo ke koordinat lain.`
+    return ctx.warn(
+      `Sektor ${LETTERS[r]}${c + 1} sudah pernah ditembak! Arahkan torpedo ke koordinat lain.`
     );
   }
   const isHit = target.ships[r][c] === true;

@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
   name: "zamzar",
@@ -9,7 +8,7 @@ export default {
     "Konversi berkas apa saja secara otomatis via Zamzar Cloud API (Mendukung Reply Media & URL Langsung)",
   category: "Tools",
   example: "zamzar pdf / balas berkas / zamzar pdf https://site.com/file.docx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -225,7 +224,7 @@ export default {
         `└ ◦ *Size* : ${(convertedBuffer.length / 1024).toFixed(2)} KB\n\n` +
         `${footer}`;
       if (["jpg", "jpeg", "png", "webp"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             image: convertedBuffer,
@@ -236,7 +235,7 @@ export default {
           }
         );
       } else if (["mp3", "wav", "m4a", "ogg", "aac", "flac"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             audio: convertedBuffer,
@@ -248,7 +247,7 @@ export default {
           }
         );
       } else if (["mp4", "3gp", "avi", "mkv", "mov", "webm"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: convertedBuffer,
@@ -260,7 +259,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: convertedBuffer,

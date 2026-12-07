@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function initClanDB() {
   if (!app.db) app.db = {};
@@ -63,7 +62,7 @@ export default {
   description: "Mendirikan klan bersama teman dan menaikkan level kas benteng aliansi",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -84,10 +83,10 @@ export default {
         if (action === "create") {
           const clanName = parts[2]?.toLowerCase();
           if (!clanName) return ctx.reply("Format: .clan create <NamaKlan>");
-          if (user.clan) return ctx.reply("❌ Kamu sudah terdaftar di klan lain!");
+          if (user.clan) return ctx.fail("Kamu sudah terdaftar di klan lain!");
           if ((user.money || 0) < 25e4)
-            return ctx.reply("❌ Butuh Rp 250.000 untuk mendirikan bendera klan.");
-          if (app.db.clans[clanName]) return ctx.reply("❌ Nama klan tersebut sudah dipakai!");
+            return ctx.fail("Butuh Rp 250.000 untuk mendirikan bendera klan.");
+          if (app.db.clans[clanName]) return ctx.fail("Nama klan tersebut sudah dipakai!");
           user.money -= 25e4;
           user.clan = clanName;
           app.db.clans[clanName] = {
@@ -107,9 +106,9 @@ export default {
         }
         if (action === "donate" || action === "donasi") {
           const amount = parseInt(parts[2]);
-          if (!user.clan) return ctx.reply("❌ Kamu belum bergabung di klan manapun!");
+          if (!user.clan) return ctx.fail("Kamu belum bergabung di klan manapun!");
           if (isNaN(amount) || amount <= 0 || (user.money || 0) < amount) {
-            return ctx.reply("❌ Saldo tidak mencukupi untuk jumlah donasi tersebut.");
+            return ctx.fail("Saldo tidak mencukupi untuk jumlah donasi tersebut.");
           }
           user.money -= amount;
           const clan = app.db.clans[user.clan];
@@ -127,7 +126,7 @@ export default {
       console.error("[CLAN BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       initClanDB();
       db.ensureUser(ctx.sender, ctx.pushname);
@@ -166,7 +165,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(text, "Wudysoft • Clan System", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -177,7 +176,7 @@ export default {
         }
       );
     } catch (err) {
-      ctx.reply(`❌ Error: ${err.message}`);
+      ctx.fail(`Error: ${err.message}`);
     }
   }
 };

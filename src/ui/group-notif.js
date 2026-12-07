@@ -1,20 +1,20 @@
 // Notifikasi event grup (welcome/leave/promote/demote): template bawaan, kartu gambar, dan pengiriman CTA.
 import axios from "axios";
-import { app } from "../core/state.js";
-import { decodeJid, safeSendMessage, applyButtonsToBuilder, Button } from "../client/serialize.js";
+import { app } from "@/core/state.js";
+import * as serialize from "@/client/serialize.js";
 
-export function sanitizeMentions(list = []) {
+function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
-    .map(j => decodeJid(String(j).trim()))
+    .map(j => serialize.decodeJid(String(j).trim()))
     .filter(j => {
       if (j.includes("@lid") || !j.endsWith("@s.whatsapp.net")) return false;
       const num = j.split("@")[0].replace(/\D/g, "");
       return num.length >= 7 && num.length <= 16;
     });
 }
-export function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
+function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
   if (action === "add") {
     return {
       title: "–  W E L C O M E",
@@ -94,7 +94,7 @@ export function buildGroupNotif(action, userNum, groupName, totalMember, actorTa
   }
   return null;
 }
-export async function generateWelcomeCard(params) {
+async function generateWelcomeCard(params) {
   try {
     const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
     const selectedModel = params.model ?? Math.floor(Math.random() * 17) + 1;
@@ -133,21 +133,21 @@ export async function generateWelcomeCard(params) {
     return null;
   }
 }
-export async function sendGroupCtaMessage(
+async function sendGroupCtaMessage(
   sock,
   jid,
   { title = "", subtitle = "", body = "", footer = "", media = null, buttons = [], mentions = [] }
 ) {
-  const cleanJid = decodeJid(jid);
+  const cleanJid = serialize.decodeJid(jid);
   const safeMentions = sanitizeMentions(mentions);
   try {
-    const btn = new Button(sock);
+    const btn = new serialize.Button(sock);
     if (title) btn.setTitle(title);
     if (subtitle) btn.setSubtitle(subtitle);
     if (body) btn.setBody(body);
     if (footer) btn.setFooter(footer);
     if (media) btn.setImage(media);
-    applyButtonsToBuilder(btn, buttons);
+    serialize.applyButtonsToBuilder(btn, buttons);
     if (safeMentions.length > 0) {
       btn.setContextInfo({
         mentionedJid: safeMentions
@@ -157,9 +157,13 @@ export async function sendGroupCtaMessage(
       mentions: safeMentions
     });
   } catch (err) {
-    return await safeSendMessage(sock, cleanJid, {
-      text: `–  *${title}*\n\n${body}\n\n_${footer}_`.trim(),
-      mentions: safeMentions
-    }).catch(() => {});
+    return await serialize
+      .safeSendMessage(sock, cleanJid, {
+        text: `–  *${title}*\n\n${body}\n\n_${footer}_`.trim(),
+        mentions: safeMentions
+      })
+      .catch(() => {});
   }
 }
+
+export { sanitizeMentions, buildGroupNotif, generateWelcomeCard, sendGroupCtaMessage };

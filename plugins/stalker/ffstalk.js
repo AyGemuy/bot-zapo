@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   TIMEOUT: 2e4,
@@ -36,7 +35,7 @@ export default {
   category: "Stalker",
   limit: true,
   example: "stalkff 12345678",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const text = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
@@ -62,8 +61,8 @@ export default {
       });
       if (!res || !res.status || !res.result) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`
+        return ctx.fail(
+          `Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`
         );
       }
       const {
@@ -172,7 +171,7 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: caption
@@ -186,8 +185,8 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
     } catch (error) {
       console.error("[FF Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`
       );
     }
   }

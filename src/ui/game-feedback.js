@@ -1,5 +1,5 @@
 // Umpan balik jawaban game yang terasa "real": Benar / Dikit lagi / Hangat / Salah — dengan petunjuk bertahap & hitungan percobaan.
-import { BoundedMap } from "../core/state.js";
+import { BoundedMap } from "@/core/state.js";
 
 function norm(s) {
   return String(s ?? "")
@@ -25,7 +25,7 @@ function lev(a, b) {
   return prev[n];
 }
 /** 0..1 — kemiripan teks (Levenshtein + tumpang tindih kata). */
-export function similarity(guess, answer) {
+function similarity(guess, answer) {
   const g = norm(guess),
     a = norm(answer);
   if (!g || !a) return 0;
@@ -41,7 +41,7 @@ export function similarity(guess, answer) {
   return Math.max(ls, overlap * 0.9, sub);
 }
 /** "Benar / dikit lagi / hangat / salah" untuk jawaban teks, angka, atau pilihan. */
-export function judge(guess, answer, { kind = "text" } = {}) {
+function judge(guess, answer, { kind = "text" } = {}) {
   if (kind === "number") {
     const g = Number(String(guess).replace(",", ".")),
       a = Number(answer);
@@ -87,7 +87,7 @@ const CLOSE = ["Dikit lagi! 🔥", "Hampir benar! 🔥", "Tinggal selangkah lagi
 const WARM = ["Lumayan dekat… 🤏", "Mulai hangat 🌡️", "Arahnya sudah benar, teruskan!"];
 
 /** Bangun teks + reaksi untuk jawaban yang salah. */
-export function wrongFeedback({
+function wrongFeedback({
   chatId,
   sender,
   guess,
@@ -130,6 +130,8 @@ export function wrongFeedback({
   };
 }
 /** Panggil saat jawaban benar agar hitungan percobaan pemain direset. */
-export function resetAttempts(chatId, sender) {
+function resetAttempts(chatId, sender) {
   return attempts.delete(`${chatId}:${sender}`);
 }
+
+export { similarity, judge, wrongFeedback, resetAttempts };

@@ -51,5 +51,6 @@ function wrap(v) {
   cache.set(v, p);
   return p;
 }
-export const proto = wrap(zproto);
-export { clone };
+const proto = wrap(zproto);
+
+export { proto, clone };

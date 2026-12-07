@@ -5,9 +5,8 @@ import os from "os";
 import path from "path";
 import fs from "fs";
 import axios from "axios";
-import { sendCallPanel } from "../../src/client/voip-ui.js";
-import { app } from "../../src/core/state.js";
-import { startVideoFeed } from "../../src/client/voip-video.js";
+import { sendCallPanel } from "@/client/voip-ui.js";
+import { startVideoFeed } from "@/client/voip-video.js";
 
 const sessions = new Map(); // callId -> sesi panggilan keluar { callId, chatId, target, video, cleanup }
 const muteState = new Map(); // callId -> boolean (CallInfo tidak menyimpan status mute lokal)
@@ -145,7 +144,7 @@ export default {
     "Panggilan suara & video WhatsApp: bot menelepon (banyak nomor/panggilan sekaligus), panggilan grup, join/keluar/jawab/tolak multi-call, kontrol mute/video.",
   category: "Owner",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const voip = getVoip(sock);
     const chatId = ctx.from || msg.key?.remoteJid;
     const command = (ctx.command || "").toLowerCase();
@@ -360,7 +359,7 @@ export default {
       }
     } catch (e) {
       tempFiles.forEach(f => fs.rm(f, { force: true }, () => {}));
-      return ctx.reply(`❌ Gagal menyiapkan media: ${e?.message || e}`);
+      return ctx.fail(`Gagal menyiapkan media: ${e?.message || e}`);
     }
     const hasVideoMedia = Boolean(videoFile);
     const asVideo = videoCall || hasVideoMedia;

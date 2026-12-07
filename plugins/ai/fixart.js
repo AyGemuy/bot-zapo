@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: fixart cat with sunglasses\n• Image-to-Image: Reply gambar dengan caption fixart add hat\n• Lanjut Edit: fixart add sunglasses --state <state_token>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -60,13 +59,13 @@ Layanan render visual dan rekayasa foto berbasis kecerdasan buatan dengan fitur 
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         body.image = uploadRes.url;
@@ -84,8 +83,8 @@ Layanan render visual dan rekayasa foto berbasis kecerdasan buatan dengan fitur 
       const resultImage = data?.result || data?.resultUrl || data?.image;
       if (!data || (data.status !== true && data.status !== "success") || !resultImage) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const mode = body.image ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -124,7 +123,7 @@ Proses olah visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -145,7 +144,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada FixArt: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada FixArt: ${errMsg}`);
     }
   }
 };

@@ -40,7 +40,7 @@ export default {
   aliases: ["ytm4", "ytvideo"],
   description: "Download video dari YouTube (MP4)",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args.length) {
       return ctx.reply(`–  *Y T M P 4*
@@ -52,8 +52,8 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     const ytUrl = extractYtId(ctx.args[0]);
     if (!ytUrl.includes("youtube.com/")) {
-      return ctx.reply(
-        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      return ctx.fail(
+        "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
     let statusMsg = null;
@@ -62,7 +62,7 @@ Silakan masukkan tautan video YouTube yang valid.
       if (!statusMsg) {
         statusMsg = await ctx.reply(text);
       } else {
-        await sock.sendMessage(ctx.id, {
+        await ctx.send.to(ctx.id, {
           text: text,
           edit: statusMsg.key
         });
@@ -87,7 +87,7 @@ Silakan masukkan tautan video YouTube yang valid.
 
 ┌  ◦  *Title* : ${result.title || "YouTube Video"}
 └  ◦  *Link* : ${ytUrl}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           video: mp4Buf,

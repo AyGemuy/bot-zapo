@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -8,37 +8,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["strength", "str", "s"].includes(key)) key = "strength";
-    if (["cutout", "use_cutout", "c"].includes(key)) key = "use_cutout";
-    if (["seed"].includes(key)) key = "seed";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "photokit",
   aliases: ["pkit", "pkai"],
@@ -47,7 +16,7 @@ export default {
   limit: true,
   example:
     "• Reply/Kirim gambar: photokit cyberpunk style --strength 0.8 --cutout true --seed 12345",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -61,7 +30,13 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • PhotoKit Studio`;
-      const { flags, cleanPrompt } = parseFlags(text);
+      const { flags, cleanPrompt } = parseFlags(text, {
+        alias: {
+          strength: ["strength", "str", "s"],
+          use_cutout: ["cutout", "use_cutout", "c"],
+          seed: ["seed"]
+        }
+      });
       if (!isMedia || !cleanPrompt) {
         const guideText = `–  *P H O T O K I T  S T U D I O*
 
@@ -86,14 +61,12 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
       const mediaBuffer = await ctx.download();
       if (!mediaBuffer || !Buffer.isBuffer(mediaBuffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+        return ctx.fail("Gagal mengunduh media dari pesan.");
       }
       const uploadRes = await upload(mediaBuffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const strength =
         flags.strength !== undefined && !isNaN(flags.strength) ? Number(flags.strength) : 1;
@@ -118,15 +91,15 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
       const responseBuffer = Buffer.from(response.data);
       if (!responseBuffer || responseBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Server tidak mengembalikan output visual.");
+        return ctx.fail("Server tidak mengembalikan output visual.");
       }
       const contentType = response.headers["content-type"] || "";
       if (contentType.includes("application/json")) {
         try {
           const jsonErr = JSON.parse(responseBuffer.toString("utf-8"));
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal: ${jsonErr.message || jsonErr.error || "Terjadi kesalahan pada sistem PhotoKit."}`
+          return ctx.fail(
+            `Gagal: ${jsonErr.message || jsonErr.error || "Terjadi kesalahan pada sistem PhotoKit."}`
           );
         } catch {}
       }
@@ -156,7 +129,7 @@ Proses editing visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: responseBuffer,
@@ -181,7 +154,7 @@ Proses editing visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada PhotoKit: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan pada PhotoKit: ${errorMessage}`);
     }
   }
 };

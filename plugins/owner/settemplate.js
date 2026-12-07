@@ -1,0 +1,25 @@
+import * as template from "@/ui/template.js";
+
+// .settemplate <plain|modern|card> — bentuk balasan standar (ctx.ok / fail / warn / info / usage / wait) untuk SEMUA plugin
+export default {
+  name: "settemplate",
+  aliases: ["template", "gayabalasan"],
+  description: "Atur gaya template balasan bot: plain / modern / card",
+  category: "Owner",
+  owner: true,
+  example: ".settemplate modern | .settemplate card | .settemplate status",
+  async execute({ ctx }) {
+    const a = String(ctx.args?.[0] || "status").toLowerCase();
+    if (a in template.STYLES) template.setTemplate({ style: a });
+    const cur = template.getTemplate();
+    const demo = Object.keys(template.KINDS)
+      .map(k => template.render(k, "Contoh isi pesan", { style: cur.style }))
+      .join("\n\n");
+    const list = Object.entries(template.STYLES)
+      .map(([k, v]) => `│ ◦ *${k}* — ${v}`)
+      .join("\n");
+    return ctx.reply(
+      `– *S E T T E M P L A T E*\n\n┌ ◦ *Gaya aktif* : ${cur.style}\n└ ◦ *Ubah* : .settemplate plain | modern | card\n\n*Gaya tersedia*\n┌\n${list}\n└\n\n*Pratinjau*\n\n${demo}`
+    );
+  }
+};

@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -147,7 +146,7 @@ export default {
   category: "AI",
   limit: true,
   example: "aibot Halo, siapa kamu?\naibot --bot shmooz\naibot --bot shmooz Halo!\naibot --reset",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -208,7 +207,7 @@ export default {
       console.error("[AIBOT BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const isGroup = Boolean(ctx.isGroup || ctx.group);
@@ -242,8 +241,8 @@ export default {
       if (setMatch) {
         const bot = findBotByKey(setMatch[1]);
         if (!bot) {
-          return ctx.reply(
-            `❌ Bot tidak ditemukan. Tersedia: ${getBotList()
+          return ctx.fail(
+            `Bot tidak ditemukan. Tersedia: ${getBotList()
               .map(b => b.key)
               .join(", ")}`
           );
@@ -274,7 +273,7 @@ export default {
       }
       const targetBot = forcedBot || autoDetectBot(senderId, chatId);
       if (!targetBot) {
-        return ctx.reply("❌ Tidak ada AI bot yang tersedia saat ini.");
+        return ctx.fail("Tidak ada AI bot yang tersedia saat ini.");
       }
       if (!rawText || rawText === "--list" || rawText === "--menu" || rawText === "menu") {
         const bots = getBotList();
@@ -354,27 +353,27 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
         if (buffer && Buffer.isBuffer(buffer)) {
           const mime = ctx.mimetype || ctx.quoted?.mimetype || "";
           if (mime.startsWith("image/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               image: buffer,
               caption: promptText
             });
           } else if (mime.startsWith("video/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               video: buffer,
               caption: promptText
             });
           } else if (mime.startsWith("audio/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               audio: buffer,
               mimetype: mime,
               ptt: false
             });
             if (promptText)
-              await sock.sendMessage(botJid, {
+              await ctx.send.to(botJid, {
                 text: promptText
               });
           } else {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               document: buffer,
               mimetype: mime || "application/octet-stream",
               fileName: ctx.fileName || "file",
@@ -382,12 +381,12 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
             });
           }
         } else {
-          await sock.sendMessage(botJid, {
+          await ctx.send.to(botJid, {
             text: promptText
           });
         }
       } else {
-        await sock.sendMessage(botJid, {
+        await ctx.send.to(botJid, {
           text: promptText
         });
       }
@@ -407,7 +406,7 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
     } catch (error) {
       console.error("[AIBOT ERROR]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kendala: ${error.message || "Gagal memproses permintaan."}`);
+      ctx.fail(`Terjadi kendala: ${error.message || "Gagal memproses permintaan."}`);
     }
   }
 };

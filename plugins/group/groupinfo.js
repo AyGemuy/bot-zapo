@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "groupinfo",
   aliases: ["ginfo", "infogrup", "infogroup", "gcinfo"],
   description: "Menampilkan informasi detail grup lengkap dengan banner dan tombol salin link",
   category: "Group",
   example: "groupinfo (di dalam grup) atau groupinfo https://chat.whatsapp.com/xxx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
@@ -63,7 +62,7 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
       const info = inviteInfo || metadata;
       if (!info) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat informasi grup. Pastikan tautan atau ID grup valid.");
+        return ctx.fail("Gagal memuat informasi grup. Pastikan tautan atau ID grup valid.");
       }
       const subject = info.subject || metadata?.subject || "Tidak Diketahui";
       const groupId = info.id || targetJid;
@@ -142,7 +141,7 @@ ${groupDesc}`;
           quoted: msg
         });
       } else if (groupPp) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -155,7 +154,7 @@ ${groupDesc}`;
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -169,7 +168,7 @@ ${groupDesc}`;
     } catch (error) {
       console.error("[GroupInfo Error]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan saat mengambil info grup: ${error.message}`);
+      ctx.fail(`Terjadi kesalahan saat mengambil info grup: ${error.message}`);
     }
   }
 };

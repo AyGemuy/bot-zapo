@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
     name: "Common Wooden Crate",
@@ -479,8 +478,8 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
   const conf = CRATE_REWARDS[crateType];
   const userCrates = user.inventory?.crate?.[crateType] || 0;
   if (userCrates < 1) {
-    return ctx.reply(
-      `❌ Kamu tidak memiliki *${conf.name}* di dalam tas.\nDapatkan peti ini dari bertualang di *${prefix}dungeon*, menambang di *${prefix}mine*, atau memanjat *${prefix}tower*!`
+    return ctx.fail(
+      `Kamu tidak memiliki *${conf.name}* di dalam tas.\nDapatkan peti ini dari bertualang di *${prefix}dungeon*, menambang di *${prefix}mine*, atau memanjat *${prefix}tower*!`
     );
   }
   user.inventory.crate[crateType] -= 1;
@@ -583,7 +582,7 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
   };
   if (typeof ctx.send.cta === "function")
     return await ctx.send.cta(resultText, "Wudysoft • Crate Center", buttons, options);
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -601,7 +600,7 @@ export default {
   description: "Membuka kotak harta karun (Common s/d Secret) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -620,7 +619,7 @@ export default {
       console.error("[OPEN BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -702,7 +701,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(menuText, "Wudysoft • Crate Center", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           text: menuText,
@@ -714,7 +713,7 @@ export default {
       );
     } catch (err) {
       console.error("[CRATE ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat membuka peti: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat membuka peti: ${err.message}`);
     }
   }
 };

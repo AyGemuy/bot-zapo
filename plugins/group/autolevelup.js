@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 export default {
   name: "autolevelup",
   aliases: ["autolvl", "autolevel"],
@@ -8,7 +7,7 @@ export default {
   admin: true,
   group: true,
   example: ".autolevelup on / .autolevelup off",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const opt = (ctx.args[0] || "").toLowerCase();
     const prefix = ctx.prefix || ".";
     const senderNum = (ctx.sender || "").split("@")[0];

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/info/primbon`;
 const CONFIG = {
@@ -78,7 +77,7 @@ async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, button
         id: b.id || b.copy_code || ""
       })
     }));
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         viewOnceMessage: {
@@ -103,7 +102,7 @@ async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, button
       }
     );
   } catch (e) {}
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`
@@ -122,7 +121,7 @@ export default {
   limit: false,
   example:
     "• Arti Nama: primbon artinama Budi\n• Weton: primbon weton 17-08-1945\n• Zodiak: primbon zodiak leo",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -206,8 +205,8 @@ Silakan pilih opsi instan di bawah atau ketik perintah di atas:`;
       let apiParams = {};
       if (["artinama", "nama", "arti_nama"].includes(subFeature)) {
         if (!queryValue)
-          return ctx.reply(
-            `⚠️ Masukkan nama yang ingin dicari artinya!\nContoh: \`${prefix}primbon artinama Budi Santoso\``
+          return ctx.warn(
+            `Masukkan nama yang ingin dicari artinya!\nContoh: \`${prefix}primbon artinama Budi Santoso\``
           );
         apiParams = {
           path: "arti_nama",
@@ -236,9 +235,7 @@ ${m.arti || "-"}`;
       }
       if (["mimpi", "tafsirmimpi", "tafsir_mimpi"].includes(subFeature)) {
         if (!queryValue)
-          return ctx.reply(
-            `⚠️ Masukkan kata kunci mimpi!\nContoh: \`${prefix}primbon mimpi ular\``
-          );
+          return ctx.warn(`Masukkan kata kunci mimpi!\nContoh: \`${prefix}primbon mimpi ular\``);
         apiParams = {
           path: "tafsir_mimpi",
           a: queryValue,
@@ -266,8 +263,8 @@ ${m.arti || "-"}`;
       if (["weton", "wetonjawa", "weton_jawa"].includes(subFeature)) {
         const parsedDate = parseDateInput(queryValue);
         if (!parsedDate) {
-          return ctx.reply(
-            `⚠️ Format tanggal salah! Gunakan: \`Tgl-Bulan-Tahun\`\nContoh: \`${prefix}primbon weton 17-08-1945\``
+          return ctx.warn(
+            `Format tanggal salah! Gunakan: \`Tgl-Bulan-Tahun\`\nContoh: \`${prefix}primbon weton 17-08-1945\``
           );
         }
         apiParams = {
@@ -310,8 +307,8 @@ ${m.watak_kelahiran?.trim() || "-"}`;
       if (["nomerhoki", "nohoki", "nomer_hoki"].includes(subFeature)) {
         const cleanPhone = queryValue.replace(/[^0-9]/g, "");
         if (!cleanPhone || cleanPhone.length < 8) {
-          return ctx.reply(
-            `⚠️ Masukkan nomor handphone yang valid!\nContoh: \`${prefix}primbon nomerhoki 081234567890\``
+          return ctx.warn(
+            `Masukkan nomor handphone yang valid!\nContoh: \`${prefix}primbon nomerhoki 081234567890\``
           );
         }
         apiParams = {
@@ -356,7 +353,7 @@ Analisis energi angka menggunakan perhitungan Bagua Shuzi.
       }
       if (["zodiak"].includes(subFeature)) {
         if (!queryValue)
-          return ctx.reply(`⚠️ Masukkan nama zodiak!\nContoh: \`${prefix}primbon zodiak aries\``);
+          return ctx.warn(`Masukkan nama zodiak!\nContoh: \`${prefix}primbon zodiak aries\``);
         const zodiac = normalizeZodiac(queryValue);
         apiParams = {
           path: "zodiak",
@@ -392,8 +389,8 @@ ${m.catatan || "-"}`;
       }
       if (["shio"].includes(subFeature)) {
         if (!queryValue)
-          return ctx.reply(
-            `⚠️ Masukkan nama shio!\nContoh: \`${prefix}primbon shio naga\` atau \`kelinci\``
+          return ctx.warn(
+            `Masukkan nama shio!\nContoh: \`${prefix}primbon shio naga\` atau \`kelinci\``
           );
         const shioName = queryValue.toLowerCase();
         apiParams = {
@@ -418,8 +415,8 @@ ${data.message}`;
       if (["mancing", "primbon_memancing_ikan"].includes(subFeature)) {
         const parsedDate = parseDateInput(queryValue);
         if (!parsedDate) {
-          return ctx.reply(
-            `⚠️ Masukkan tanggal mancing! Contoh: \`${prefix}primbon mancing 25-10-2024\``
+          return ctx.warn(
+            `Masukkan tanggal mancing! Contoh: \`${prefix}primbon mancing 25-10-2024\``
           );
         }
         apiParams = {
@@ -463,7 +460,7 @@ ${data.message}`;
         const nama2 = parts[2].trim();
         const d2 = parseDateInput(parts[3]);
         if (!d1 || !d2) {
-          return ctx.reply("❌ Format tanggal lahir tidak valid! Gunakan format `DD-MM-YYYY`.");
+          return ctx.fail("Format tanggal lahir tidak valid! Gunakan format `DD-MM-YYYY`.");
         }
         apiParams = {
           path: "ramalan_jodoh",
@@ -497,8 +494,8 @@ ${m.result || "-"}`;
         if (m.catatan) out += `\n\n💡 _${m.catatan}_`;
         return ctx.reply(out);
       }
-      return ctx.reply(
-        `❌ Sub-fitur primbon \`${subFeature}\` tidak dikenali. Ketik \`${prefix}primbon\` untuk melihat daftar lengkap.`
+      return ctx.fail(
+        `Sub-fitur primbon \`${subFeature}\` tidak dikenali. Ketik \`${prefix}primbon\` untuk melihat daftar lengkap.`
       );
     } catch (e) {
       console.error("[PRIMBON ERROR]:", e);
@@ -508,7 +505,7 @@ ${m.result || "-"}`;
         e.response?.data?.message ||
         (typeof e.response?.data === "string" ? e.response.data : null) ||
         e.message;
-      ctx.reply(`❌ Gagal memuat Primbon: ${errMsg}`);
+      ctx.fail(`Gagal memuat Primbon: ${errMsg}`);
     }
   }
 };

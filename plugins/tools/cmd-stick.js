@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import crypto from "crypto";
 import chalk from "chalk";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -56,7 +55,7 @@ export default {
   description: "Pasang perintah pada stiker & kirim stiker langsung dari menu list (Full DB)",
   category: "Tools",
   example: "Reply stiker dengan .addcmd .menu | .delcmd | .listcmd",
-  async before(msg, { sock, ctx, cmd, isOwner, isROwner, isPremium }) {
+  async before({ msg, sock, ctx, cmd, isOwner, isROwner, isPremium }) {
     try {
       if (!ctx || ctx.isFromMe || ctx.isBot) return false;
       const userTypedText = (
@@ -227,13 +226,13 @@ export default {
       return true;
     } catch (err) {
       console.error(chalk.red("[STICKER CMD DIRECT EXEC ERROR]:"), err);
-      await ctx.reply(
-        `⚠️ Terjadi kesalahan saat menjalankan perintah stiker:\n\`\`\`${err?.message || err}\`\`\``
+      await ctx.warn(
+        `Terjadi kesalahan saat menjalankan perintah stiker:\n\`\`\`${err?.message || err}\`\`\``
       );
       return true;
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       initDB();
       const alias = (ctx.cmd || ctx.command || "stickercmd").toLowerCase();
@@ -249,11 +248,11 @@ export default {
           .toLowerCase();
         const item = app.db.stickerCmd[targetHash];
         if (!item) {
-          return ctx.reply("❌ Stiker tidak ditemukan di database.");
+          return ctx.fail("Stiker tidak ditemukan di database.");
         }
         if (item.data) {
           const stickerBuf = Buffer.from(item.data, "base64");
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.chat,
             {
               sticker: stickerBuf
@@ -462,9 +461,7 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
           Boolean(ctx.quoted?.msg?.fileSha256);
         if (!ctx.quoted || !isSticker) {
           if (typeof ctx.react === "function") await ctx.react("⚠️");
-          return ctx.reply(
-            "⚠️ Silakan balas (reply) stiker yang ingin dijadikan trigger perintah."
-          );
+          return ctx.warn("Silakan balas (reply) stiker yang ingin dijadikan trigger perintah.");
         }
         if (typeof ctx.react === "function") await ctx.react("⏳");
         let stickerBuffer = null;
@@ -479,7 +476,7 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
         }
         if (!sha256Hex) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengenali identitas stiker.");
+          return ctx.fail("Gagal mengenali identitas stiker.");
         }
         const isUpdate = Boolean(app.db.stickerCmd[sha256Hex]);
         const creatorNumber =

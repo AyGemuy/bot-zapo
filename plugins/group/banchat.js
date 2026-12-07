@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -132,7 +131,7 @@ async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], q
           id: b.id
         })
       }));
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           viewOnceMessage: {
@@ -159,7 +158,7 @@ async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], q
     } catch (e) {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(
+    sentMsg = await ctx.send.to(
       chatId,
       {
         text: `${textContent}\n\n_${footerText}_`,
@@ -178,7 +177,7 @@ export default {
   description: "Menonaktifkan atau mengaktifkan bot di dalam grup secara instan atau via timer",
   category: "Group",
   example: ".banchat 1h (matikan bot di grup selama 1 jam) / .unbanchat",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -191,7 +190,7 @@ export default {
       console.error("[BANCHAT BEFORE CHECK ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       if (!ctx.isGroup) {
@@ -377,7 +376,7 @@ Semua anggota sekarang dapat menggunakan bot kembali di dalam grup ini.`;
     } catch (error) {
       console.error("[BANCHAT Error]:", error);
       if (typeof ctx?.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengubah status ban bot: ${error?.message || error}`);
+      ctx.fail(`Gagal mengubah status ban bot: ${error?.message || error}`);
     }
   }
 };

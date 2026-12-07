@@ -7,10 +7,10 @@ export default {
   description: "Backup database bot",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const dbPath = path.join(process.cwd(), "data/database.json");
-      if (!fs.existsSync(dbPath)) return ctx.reply("❌ Database tidak ditemukan.");
+      if (!fs.existsSync(dbPath)) return ctx.fail("Database tidak ditemukan.");
       const dbData = JSON.parse(fs.readFileSync(dbPath, "utf8"));
       const users = Object.keys(dbData.user || {}).length;
       const groups = Object.keys(dbData.group || {}).length;
@@ -23,7 +23,7 @@ export default {
       fs.writeFileSync(backupPath, JSON.stringify(dbData, null, 2));
       const chunks = [];
       for await (const chunk of createReadStream(backupPath)) chunks.push(chunk);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: Buffer.concat(chunks),
@@ -38,7 +38,7 @@ export default {
       ctx.react("✅");
       fs.unlinkSync(backupPath);
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

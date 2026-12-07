@@ -5,7 +5,7 @@ export default {
   description: "Membuat gambar fake komentar YouTube",
   category: "Maker",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const comment = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
@@ -45,7 +45,7 @@ Silakan masukkan teks komentar yang ingin dibuat.
 
 ┌  ◦  *User* : ${username}
 └  ◦  *Komentar* : "${comment}"`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
@@ -63,7 +63,7 @@ Silakan masukkan teks komentar yang ingin dibuat.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Fake YT Comment Error: ${errMsg}`);
+      ctx.fail(`Fake YT Comment Error: ${errMsg}`);
     }
   }
 };

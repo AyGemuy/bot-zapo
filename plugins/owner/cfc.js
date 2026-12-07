@@ -1,5 +1,5 @@
-import { CFC } from "../../src/core/cfc.js";
-import { getMessagePayload } from "../../src/client/serialize.js";
+import { CFC } from "@/core/cfc.js";
+import { getMessagePayload } from "@/client/serialize.js";
 
 function normalizeJid(input = "") {
   const clean = input.trim();
@@ -23,7 +23,7 @@ export default {
   description: "Tes kirim custom group history (CFC-CCH) ke member grup",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
         return ctx.msg("owner");
@@ -136,7 +136,7 @@ export default {
         `│  ◦  *Timestamp* : \`${baseTs}\`\n` +
         `└  ◦  *Isi Bundle* : Text + Quoted + Reaction${hasImage ? " + Image" : ""}`;
 
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resText,
@@ -147,7 +147,7 @@ export default {
     } catch (error) {
       console.error("[CFCTES Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal mengirim CFC bundle: ${error?.message || error}`);
+      ctx.fail(`Gagal mengirim CFC bundle: ${error?.message || error}`);
     }
   }
 };

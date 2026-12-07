@@ -1,6 +1,6 @@
 import { app } from "./state.js";
-import { MSG_DEFAULTS } from "../ui/brand.js";
-import { normalizeBase } from "../render/api-base.js";
+import { MSG_DEFAULTS } from "@/ui/brand.js";
+import { normalizeBase } from "@/render/api-base.js";
 
 // ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
 //   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.

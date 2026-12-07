@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -441,7 +440,7 @@ async function sendCTA(
         interactiveMessage.header = {
           hasMediaAttachment: true,
           imageMessage: (
-            await sock.sendMessage(
+            await ctx.send.to(
               targetId,
               {
                 image: image
@@ -461,7 +460,7 @@ async function sendCTA(
         };
       }
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetId,
       {
         viewOnceMessage: {
@@ -485,7 +484,7 @@ async function sendCTA(
               url: image
             }
           };
-      return await sock.sendMessage(
+      return await ctx.send.to(
         targetId,
         {
           ...mediaPayload,
@@ -497,7 +496,7 @@ async function sendCTA(
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetId,
       {
         text: `${text}\n\n_${finalFooter}_`,
@@ -635,7 +634,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   if (!targetChatId) targetChatId = ctx?.id;
   const session = app.db.arena[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada arena bertarung aktif di room ini.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada arena bertarung aktif di room ini.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "surrender" || action === "nyerah" || action === "stop") {
@@ -657,12 +656,12 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   }
   if (session.state !== "PLAYING") return;
   if (session.turn === "ENEMY") {
-    return sock.sendMessage(sender, {
+    return ctx.send.to(sender, {
       text: "⏳ Tunggu sebentar! Boss musuh sedang melancarkan serangan balasan..."
     });
   }
   if (session.turn !== sender) {
-    return sock.sendMessage(sender, {
+    return ctx.send.to(sender, {
       text: "⏳ Bukan giliranmu untuk melancarkan serangan! Tunggu giliran kawanmu."
     });
   }
@@ -681,7 +680,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
     const skill = HERO_SKILLS.find(s => s.id === skillId);
     if (!skill) return;
     if (currentHero.mp < skill.mpCost) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: `❌ Mana tidak cukup! Kamu membutuhkan setidaknya ${skill.mpCost} MP.`
       });
     }
@@ -794,7 +793,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".arena | .arena solo | .arena @user",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -814,7 +813,7 @@ export default {
       console.error("[ARENA BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -856,13 +855,13 @@ export default {
             quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada arena bertarung yang sedang aktif.");
+        return ctx.fail("Tidak ada arena bertarung yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "solo" || rawText.toLowerCase() === "hunt") {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu."
+          return ctx.warn(
+            "Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu."
           );
         }
         return await startDungeonBattle(sock, ctx, chatId, [sender], prefix);
@@ -871,8 +870,8 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu."
+          return ctx.warn(
+            "Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu."
           );
         }
         const party = [sender, ...new Set(mentioned)].slice(0, 4);
@@ -881,15 +880,15 @@ export default {
       const activeSession = app.db.arena[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(
-            `❌ Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``
+          return ctx.fail(
+            `Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``
           );
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Kamu sudah bergabung di dalam party ini!");
+          return ctx.warn("Kamu sudah bergabung di dalam party ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Party sudah penuh (Maksimal 4 Gladiator)!");
+          return ctx.fail("Party sudah penuh (Maksimal 4 Gladiator)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -929,7 +928,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada Party yang siap menyerang.");
+          return ctx.fail("Tidak ada Party yang siap menyerang.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -943,8 +942,8 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa."
+          return ctx.warn(
+            "Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa."
           );
         }
         let lobbyText = `📢 *PARTY RAID ARENA MASIH TERBUKA!*\n👑 Pemimpin: @${activeSession.host.split("@")[0]}\n\n*Daftar Pasukan (${activeSession.players.length}/4):*\n`;
@@ -1037,7 +1036,7 @@ export default {
       });
     } catch (err) {
       console.error("[ARENA EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

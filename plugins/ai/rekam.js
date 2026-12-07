@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v49`,
   DEFAULT_VOICE: "af_heart",
@@ -30,26 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(rawStr = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(rawStr)) !== null) {
-    const key = match[1].toLowerCase();
-    let val = match[2] ? match[2].trim() : true;
-    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    flags[key] = val;
-  }
-  const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
-    .trim();
-  return {
-    flags: flags,
-    cleanText: cleanText
-  };
-}
 export default {
   name: "rekam",
   aliases: ["rekamtts", "kokorotts", "ttsv49", "rekamai"],
@@ -59,7 +39,7 @@ export default {
   limit: true,
   example:
     "rekam Halo selamat pagi\nrekam --search female\nrekam I love you --voice af_heart --speed 1.2\nrekam --info\nrekam --reset",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -71,7 +51,7 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.rekam[senderId] || null;
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, { raw: true });
       if (flags.reset || rawText === "--reset") {
         if (app.db.rekam[senderId]) {
           delete app.db.rekam[senderId];

@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const ORE_TABLE = [
   {
     key: "ores.stone",
@@ -110,7 +109,7 @@ export default {
   description: "Menambang mineral dan bijih berharga di dalam gua",
   category: "RPG",
   register: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -173,7 +172,7 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(cdText, botFooter, cdButtons, options);
         }
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -285,7 +284,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
       if (typeof ctx.send.cta === "function") {
         return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -300,7 +299,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
       );
     } catch (err) {
       console.error("[MINE ERROR]", err);
-      ctx.reply(`❌ Terjadi kesalahan saat menambang: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan saat menambang: ${err.message}`);
     }
   }
 };

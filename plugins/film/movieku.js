@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/movieku`,
   TIMEOUT: 45e3,
@@ -7,50 +7,12 @@ const CONFIG = {
 };
 const moviekuCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "url", "link"].includes(key)) key = "detail";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["home", "h", "latest", "l", "hot"].includes(key)) key = "home";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail) {
-    const linkMatch = cleanPrompt.match(/https?:\/\/[^\s]*movieku[^\s]+/i);
-    if (linkMatch) {
-      flags.detail = linkMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "movieku",
   aliases: ["mku", "moviekufit", "nontonmovieku"],
   description: "Cari film/series, dapatkan link streaming & download langsung dari Movieku",
   category: "Film",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -66,7 +28,14 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Movieku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "url", "link"],
+          search: ["search", "s", "query", "q"],
+          home: ["home", "h", "latest", "l", "hot"],
+          page: ["page", "p", "pg"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *M O V I E K U*
 
@@ -100,7 +69,7 @@ Layanan streaming & unduh film serta serial TV Subtitle Indonesia.
           });
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply("❌ Gagal mengambil detail film. Tautan tidak valid.");
+            return ctx.fail("Gagal mengambil detail film. Tautan tidak valid.");
           }
           item = data.result;
           moviekuCache.set(targetUrl, item);
@@ -168,7 +137,7 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -196,14 +165,14 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
         const homeRes = data?.result;
         if (!data?.status || !homeRes) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil katalog beranda Movieku.");
+          return ctx.fail("Gagal mengambil katalog beranda Movieku.");
         }
         const hotList = homeRes.hot_updates || [];
         const latestMovies = homeRes.latest_movies || [];
         const fullList = [...hotList, ...latestMovies];
         if (fullList.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada katalog rilis terbaru saat ini.");
+          return ctx.fail("Tidak ada katalog rilis terbaru saat ini.");
         }
         const rows = fullList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -235,7 +204,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumb
@@ -256,8 +225,8 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}movieku spiderman\``
+        return ctx.fail(
+          `Masukkan judul film yang ingin dicari!\nContoh: \`${prefix}movieku spiderman\``
         );
       }
       const page = Number(flags.page) || 1;
@@ -272,7 +241,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
       const searchList = Array.isArray(data?.result) ? data.result : [];
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Film dengan judul "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Film dengan judul "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -327,7 +296,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -356,7 +325,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Movieku: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Movieku: ${errMsg}`);
     }
   }
 };

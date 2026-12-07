@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const TOTAL_STEPS = 8;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -208,7 +207,7 @@ async function sendNeoxrGlassBridge(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -237,7 +236,7 @@ async function sendNeoxrGlassBridge(
     );
   } catch (e) {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
@@ -251,7 +250,7 @@ async function sendNeoxrGlassBridge(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -525,7 +524,7 @@ export default {
   limit: false,
   example:
     "glassbridge bot (lawan Bot) | glassbridge join (gabung room) | glassbridge start (mulai)",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       if (msg?.key?.fromMe || ctx?.isFromMe) return;
       const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
@@ -568,13 +567,13 @@ export default {
       console.error("[GLASS BRIDGE BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const botName = app.config?.name || "WudysoftBot";
       const footerText = `${app.config?.footer || botName}`;
       const prefix = ctx.prefix || ".";
       const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
-      if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
+      if (!senderJid) return ctx.fail("Tidak dapat mengidentifikasi pengirim pesan.");
       const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
       const chatId = ctx.id;
       const args = ctx.args || [];
@@ -583,11 +582,11 @@ export default {
       const userData = app.db.user[senderJid];
       if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
         if (!app.db.glassbridge[chatId]) {
-          return ctx.reply("⚠️ Tidak ada permainan Jembatan Kaca yang sedang aktif di chat ini.");
+          return ctx.warn("Tidak ada permainan Jembatan Kaca yang sedang aktif di chat ini.");
         }
         delete app.db.glassbridge[chatId];
         saveDB();
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: `Hi ${senderName}!\nPermainan Squid Game: Glass Bridge telah dihentikan oleh VIP.\n\n–  *S U R R E N D E R*\n\n_Ketik \`${prefix}glassbridge\` untuk membuka sesi baru._`
@@ -599,22 +598,21 @@ export default {
       }
       if (["join", "gabung", "ikut"].includes(subCommand)) {
         if (!app.db.glassbridge[chatId]) {
-          return ctx.reply(
-            `⚠️ Belum ada lobby jembatan kaca yang dibuka. Ketik \`${prefix}glassbridge\` untuk membuat room!`
+          return ctx.warn(
+            `Belum ada lobby jembatan kaca yang dibuka. Ketik \`${prefix}glassbridge\` untuk membuat room!`
           );
         }
         const game = app.db.glassbridge[chatId];
-        if (game.status !== "WAITING")
-          return ctx.reply("⚠️ Permainan jembatan kaca sudah dimulai!");
+        if (game.status !== "WAITING") return ctx.warn("Permainan jembatan kaca sudah dimulai!");
         if (game.players.some(p => p.jid === senderJid))
-          return ctx.reply("⚠️ Kamu sudah terdaftar dalam antrean peserta!");
+          return ctx.warn("Kamu sudah terdaftar dalam antrean peserta!");
         if (game.players.length >= 8)
-          return ctx.reply("⚠️ Batas maksimal peserta (8 orang) telah penuh!");
+          return ctx.warn("Batas maksimal peserta (8 orang) telah penuh!");
         if (game.bet > 0) {
           const pMoney = Number(userData.money) || 0;
           if (pMoney < game.bet) {
-            return ctx.reply(
-              `❌ Uang tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
+            return ctx.fail(
+              `Uang tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
             );
           }
         }
@@ -625,7 +623,7 @@ export default {
         });
         saveDB();
         await ctx.react("🦑");
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: `Hi ${senderName}!\nKamu berhasil mengambil nomor antrean jembatan kaca!\n\n–  *Q U E U E  U P D A T E*\n\n┌  ◦  *Peserta Baru* : @${senderJid.split("@")[0]} (#${game.players.length})\n└  ◦  *Total Peserta* : ${game.players.length} / 8 Orang\n\n_Ketik \`${prefix}glassbridge start\` jika peserta sudah siap melangkah!_`,
@@ -638,9 +636,9 @@ export default {
       }
       if (["start", "mulai"].includes(subCommand)) {
         if (!app.db.glassbridge[chatId])
-          return ctx.reply(`⚠️ Buat room terlebih dahulu dengan \`${prefix}glassbridge\``);
+          return ctx.warn(`Buat room terlebih dahulu dengan \`${prefix}glassbridge\``);
         const game = app.db.glassbridge[chatId];
-        if (game.status !== "WAITING") return ctx.reply("⚠️ Permainan sudah dimulai!");
+        if (game.status !== "WAITING") return ctx.warn("Permainan sudah dimulai!");
         game.status = "PLAYING";
         game.currentStep = 0;
         game.activePlayerIndex = 0;
@@ -657,8 +655,8 @@ export default {
         );
       }
       if (app.db.glassbridge[chatId]) {
-        return ctx.reply(
-          `⚠️ Masih ada permainan Jembatan Kaca yang aktif!\nKetik \`${prefix}glassbridge cancel\` untuk membatalkannya.`
+        return ctx.warn(
+          `Masih ada permainan Jembatan Kaca yang aktif!\nKetik \`${prefix}glassbridge cancel\` untuk membatalkannya.`
         );
       }
       if (subCommand === "bot" || subCommand === "ai" || subCommand === "solo") {
@@ -707,8 +705,8 @@ export default {
       if (betAmount > 0) {
         const p1Money = Number(userData.money) || 0;
         if (p1Money < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          return ctx.fail(
+            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
           );
         }
       }
@@ -737,7 +735,7 @@ export default {
         if (app.db.glassbridge[chatId]?.status === "WAITING") {
           delete app.db.glassbridge[chatId];
           saveDB();
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: `⌛ Waktu persiapan Jembatan Kaca habis! Sesi dibatalkan.`,
             mentions: [senderJid]
           });
@@ -788,7 +786,7 @@ _Klik tombol di bawah atau ketik \`${prefix}glassbridge join\` untuk mengambil r
     } catch (e) {
       console.error("[GLASS BRIDGE ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

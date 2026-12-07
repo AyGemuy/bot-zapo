@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
@@ -44,8 +43,8 @@ Layanan komposisi lagu dan musik vokal berbasis kecerdasan buatan.
         const targetUserId = libraryMatch[1] || text.replace(/--library/i, "").trim();
         if (!targetUserId) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``
+          return ctx.fail(
+            `Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``
           );
         }
         const { data: libRes } = await axios.post(
@@ -90,7 +89,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncated}\n\`\`\``;
         }
         if (topSong.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -106,7 +105,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
           await ctx.reply(caption.trim());
         }
         if (topSong.audio_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -172,7 +171,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       });
       if (!genRes || !genRes.success || !genRes.data) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal generate musik: ${genRes?.message || "Server error"}`);
+        return ctx.fail(`Gagal generate musik: ${genRes?.message || "Server error"}`);
       }
       const returnedUserId = genRes.user_id || genRes.data?.user_id;
       const { data: libRes } = await axios.post(
@@ -216,7 +215,7 @@ Komposisi audio berhasil dibuat.
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncatedLyrics}\n\`\`\``;
         }
         if (song.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -231,7 +230,7 @@ Komposisi audio berhasil dibuat.
         } else {
           await ctx.reply(caption.trim());
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -256,7 +255,7 @@ Tugas pembuatan lagu berhasil didaftarkan ke sistem antrean.
 
 Gunakan perintah di bawah ini untuk mengambil hasil musik:
 \`${prefix}soniva --library ${returnedUserId}\``;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: info.trim()
@@ -270,7 +269,7 @@ Gunakan perintah di bawah ini untuk mengambil hasil musik:
     } catch (error) {
       console.error("[Soniva Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Soniva Error: ${error.response?.data?.message || error.message}`);
+      ctx.fail(`Soniva Error: ${error.response?.data?.message || error.message}`);
     }
   }
 };

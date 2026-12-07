@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -81,7 +80,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
@@ -97,7 +96,7 @@ export default {
       } catch (_) {
         const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
         try {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.chat || ctx.id,
             {
               text: fallback,
@@ -196,8 +195,8 @@ export default {
       }
       if (!targets.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`
+        return ctx.fail(
+          `Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`
         );
       }
       const totalDelaySec = Math.ceil((targets.length * 600) / 1e3);
@@ -216,7 +215,7 @@ export default {
           if (typeof sock.copyNForward === "function") {
             await sock.copyNForward(item.jid, targetMsg, false);
           } else {
-            await sock.sendMessage(item.jid, {
+            await ctx.send.to(item.jid, {
               forward: targetMsg,
               force: false
             });
@@ -240,7 +239,7 @@ export default {
     } catch (error) {
       console.error("[BC Fatal Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan saat memproses siaran: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan saat memproses siaran: ${error?.message || error}`);
     }
   }
 };

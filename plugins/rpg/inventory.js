@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
     name: "Common Crate",
@@ -306,7 +305,7 @@ export default {
     "Melihat tas inventaris, memasang perlengkapan, dan membuka peti hadiah dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -324,7 +323,7 @@ export default {
       console.error("[INVENTORY BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -392,7 +391,7 @@ export default {
             `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
           );
         } else {
-          return ctx.reply(`❌ Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
+          return ctx.fail(`Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
         }
       }
       if (action === "open") {
@@ -403,9 +402,7 @@ export default {
           );
         }
         if ((user.inventory.crate[crateType] || 0) <= 0) {
-          return ctx.reply(
-            `❌ Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`
-          );
+          return ctx.fail(`Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`);
         }
         user.inventory.crate[crateType] -= 1;
         const cfg = CRATE_REWARDS[crateType];
@@ -455,7 +452,7 @@ export default {
         };
         if (typeof ctx.send.cta === "function")
           return await ctx.send.cta(openText, "Wudysoft • Crate System", openButtons, options);
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: openText,
@@ -578,7 +575,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(bodyText, "Wudysoft • Master Backpack", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -591,7 +588,7 @@ export default {
       );
     } catch (err) {
       console.error("[INVENTORY ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat membuka tas: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat membuka tas: ${err.message}`);
     }
   }
 };

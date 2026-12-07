@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/appzoneai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -29,37 +29,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      model: ["m", "mod"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestAppZone(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -106,7 +75,7 @@ export default {
   limit: true,
   example:
     "• Teks: appzoneai jelaskan teori relativitas\n• Vision: Reply foto dengan appzoneai jelaskan gambar ini\n• Model: appzoneai halo! --model gpt-5.4-mini\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -191,7 +160,7 @@ export default {
           quoted: msg
         });
       } else if (mediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -204,7 +173,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -228,7 +197,7 @@ export default {
       console.error("[APPZONE-AI BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -279,19 +248,19 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, { raw: true });
       let mediaUrl = "";
       if (isMedia) {
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan yang dikirim/direply.");
+          return ctx.fail("Gagal mengunduh media dari pesan yang dikirim/direply.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         mediaUrl = uploadRes.url;
@@ -325,8 +294,8 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
       const data = await requestAppZone(body);
       if (!data || data.status !== true || !data.result) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses permintaan: ${data?.message || data?.error || "AI tidak memberikan respon."}`
+        return ctx.fail(
+          `Gagal memproses permintaan: ${data?.message || data?.error || "AI tidak memberikan respon."}`
         );
       }
       const answerText = data.result.trim();
@@ -345,7 +314,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
           quoted: msg
         });
       } else if (mediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -358,7 +327,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -385,7 +354,7 @@ Asisten kecerdasan buatan serbaguna untuk percakapan teks, penulisan kode, dan a
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada server AppZone AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada server AppZone AI: ${errMsg}`);
     }
   }
 };

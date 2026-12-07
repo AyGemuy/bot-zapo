@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { AIRich } from "../../src/client/serialize.js";
+import { AIRich } from "@/client/serialize.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
@@ -14,7 +13,7 @@ export default {
   aliases: ["sc", "sourcecode", "source", "repo"],
   description: "Menampilkan informasi dan link source code resmi bot via AIRich",
   category: "Info",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const botName = app.config?.name || "WudysoftBot";

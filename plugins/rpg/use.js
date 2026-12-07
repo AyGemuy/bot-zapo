@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const USABLE_ITEMS = {
   water: {
     name: "Air Mineral",
@@ -325,8 +324,8 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   const item = USABLE_ITEMS[itemKey];
   const inv = user.inventory?.[item.category];
   if (!inv || (inv[itemKey] || 0) < qty) {
-    return ctx.reply(
-      `❌ Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`
+    return ctx.fail(
+      `Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`
     );
   }
   if ((user.hp || 0) >= (user.hpMax || 100) && (user.mana || 0) >= (user.manaMax || 50)) {
@@ -417,7 +416,7 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   };
   if (typeof ctx.send.cta === "function")
     return await ctx.send.cta(successText, "Wudysoft • Vitality Recovery", buttons, options);
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -436,7 +435,7 @@ export default {
     "Mengonsumsi makanan, hidangan dapur, atau ramuan pemulih HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -455,7 +454,7 @@ export default {
       console.error("[USE BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -543,7 +542,7 @@ export default {
       };
       if (typeof ctx.send.cta === "function")
         return await ctx.send.cta(menuText, "Wudysoft • Recovery Center", buttons, options);
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           text: menuText,
@@ -555,7 +554,7 @@ export default {
       );
     } catch (err) {
       console.error("[USE ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat menggunakan item: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat menggunakan item: ${err.message}`);
     }
   }
 };

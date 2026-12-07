@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "commerce",
   aliases: ["event", "schedulecall", "reqpay", "ordercard"],
@@ -6,7 +5,7 @@ export default {
   category: "Tools",
   example:
     ".event Rapat Tim | Pembahasan Update | Meet Room\n.reqpay 50000 Tagihan Sewa Bot\n.ordercard ORDER_01 75000 Nama Paket",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
@@ -51,7 +50,7 @@ Contoh:
             .setReminder(1800)
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               eventMessage: {
@@ -97,7 +96,7 @@ Contoh:
             .setNote(note)
             .send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               requestPaymentMessage: {
@@ -136,7 +135,7 @@ Contoh:
         if (typeof sock.order === "function") {
           await sock.order().from(payload).send(ctx.id);
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               orderMessage: payload
@@ -151,7 +150,7 @@ Contoh:
     } catch (err) {
       console.error("[COMMERCE Error]:", err);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${err?.message || err}`);
+      ctx.fail(`Gagal: ${err?.message || err}`);
     }
   }
 };

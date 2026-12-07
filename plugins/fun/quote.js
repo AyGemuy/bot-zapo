@@ -1,10 +1,13 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+
+import axios from "axios";
+
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { parseFlags } from "@/core/flags.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/quotes-html");
 const DEFAULT_THEME = "aura";
@@ -69,48 +72,6 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) {
     db.write(app.db);
   }
-}
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      type: ["t", "category", "cat", "jenis"],
-      random: ["r", "acak"],
-      theme: ["th", "tema", "template", "tpl"],
-      settheme: ["st", "settema", "set"],
-      list: ["ls", "daftartema", "listtpl"],
-      page: ["p", "hal", "halaman"],
-      search: ["q", "query", "cari"],
-      reset: ["clear", "default"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
 }
 
 function resolveCategory(input = "") {
@@ -184,7 +145,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "quotes\nquotes bucin\nquotes --list\nquotes --settheme linear\nquotes --theme island",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB(chatId);
@@ -255,8 +216,8 @@ export default {
         if (typeof ctx.react === "function") await ctx.react("⏳");
         const allTemplates = listQuoteTemplates();
         if (!allTemplates.length) {
-          return ctx.reply(
-            `❌ Tidak ada file template .html di dalam folder src/render/templates/quotes-html/`
+          return ctx.fail(
+            `Tidak ada file template .html di dalam folder src/render/templates/quotes-html/`
           );
         }
         let searchQuery = flags.search || "";
@@ -274,7 +235,7 @@ export default {
           matched = allTemplates.filter(t => t.toLowerCase().includes(kw));
         }
         if (!matched.length) {
-          return ctx.reply(`❌ Tema quotes tidak ditemukan dengan kata kunci: "${searchQuery}"`);
+          return ctx.fail(`Tema quotes tidak ditemukan dengan kata kunci: "${searchQuery}"`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matched.length / ITEMS_PER_PAGE) || 1;
@@ -363,7 +324,7 @@ export default {
       const quoteText = await fetchQuote(selectedCategory);
       if (!quoteText) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat kutipan quotes. Coba lagi beberapa saat lagi.");
+        return ctx.fail("Gagal memuat kutipan quotes. Coba lagi beberapa saat lagi.");
       }
       const catInfo = CONFIG.CATEGORIES[selectedCategory];
       const availableThemes = listQuoteTemplates();
@@ -437,7 +398,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(formattedText, botFooter, buttons, options);
       } else if (bannerBuffer) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: bannerBuffer,
@@ -448,7 +409,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: formattedText
@@ -462,7 +423,7 @@ export default {
     } catch (error) {
       console.error("[Quotes Feature Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

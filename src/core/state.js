@@ -14,7 +14,7 @@
 import { EventEmitter } from "events";
 
 /** Map dengan batas ukuran (FIFO, entri terlama dibuang) + TTL opsional — mencegah cache tumbuh tanpa batas. */
-export class BoundedMap extends Map {
+class BoundedMap extends Map {
   constructor(max = 1000, ttlMs = 0) {
     super();
     this.max = max;
@@ -52,7 +52,7 @@ export class BoundedMap extends Map {
   }
 }
 
-export const app = {
+const app = {
   config: undefined,
   db: undefined,
   runtime: {
@@ -117,7 +117,7 @@ export const app = {
 app.events.setMaxListeners(0);
 
 /** nama global lama -> jalur di `app` */
-export const LEGACY_GLOBALS = Object.freeze({
+const LEGACY_GLOBALS = Object.freeze({
   bot: ["config"],
   db: ["db"],
   loader: ["runtime", "loader"],
@@ -162,7 +162,7 @@ export const LEGACY_GLOBALS = Object.freeze({
   owner: ["config", "owner"]
 });
 
-export function installLegacyGlobals(target = globalThis) {
+function installLegacyGlobals(target = globalThis) {
   for (const [name, p] of Object.entries(LEGACY_GLOBALS)) {
     const parents = p.slice(0, -1),
       leaf = p[p.length - 1];
@@ -182,5 +182,9 @@ export function installLegacyGlobals(target = globalThis) {
     });
   }
 }
+// `app` juga global: plugin cukup memakai `app` (atau menerimanya dari execute/before({ app })) tanpa impor.
+globalThis.app = app;
 installLegacyGlobals();
 export default app;
+
+export { BoundedMap, app, LEGACY_GLOBALS, installLegacyGlobals };

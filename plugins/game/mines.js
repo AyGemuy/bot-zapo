@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -608,7 +607,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   const targetChatId = parts[3] || parts[2] || ctx?.id;
   const session = app.db.mines[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Mines yang sedang berjalan.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Mines yang sedang berjalan.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -639,7 +638,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   if (action === "cashout") {
     if (session.mode !== "SOLO" || session.host !== sender) return;
     if (session.safeCount === 0) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "❌ kamu belum membuka peti satupun untuk ditarik!"
       });
     }
@@ -679,12 +678,12 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     const tileIdx = tileParam - 1;
     if (isNaN(tileIdx) || tileIdx < 0 || tileIdx >= 25) return;
     if (session.revealed.includes(tileIdx)) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "⚠️ Peti tersebut sudah diledakkan! Pilih peti lain."
       });
     }
     if (session.mode !== "SOLO" && session.turn !== sender) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "⏳ Bukan giliran kamu! Tunggu pemain lain melangkah."
       });
     }
@@ -837,7 +836,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".mines | .mines solo | .mines @user",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -857,7 +856,7 @@ export default {
       console.error("[MINES BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -900,13 +899,13 @@ export default {
             quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada sesi Mines yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi Mines yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "solo") {
         const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang berjalan. Tekan tombol Akhiri Game terlebih dahulu."
+          return ctx.warn(
+            "Masih ada permainan yang berjalan. Tekan tombol Akhiri Game terlebih dahulu."
           );
         }
         return await startMinesGame(sock, ctx, chatId, [sender], true, prefix);
@@ -915,8 +914,8 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.mines[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Sedang ada permainan aktif di room ini. Ketik `.mines stop` terlebih dahulu."
+          return ctx.warn(
+            "Sedang ada permainan aktif di room ini. Ketik `.mines stop` terlebih dahulu."
           );
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
@@ -925,15 +924,15 @@ export default {
       const activeSession = app.db.mines[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(
-            `❌ Tidak ada lobby Mines yang terbuka. Buka baru dengan \`${prefix}mines\``
+          return ctx.fail(
+            `Tidak ada lobby Mines yang terbuka. Buka baru dengan \`${prefix}mines\``
           );
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ kamu sudah terdaftar di lobi ini!");
+          return ctx.warn("kamu sudah terdaftar di lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -973,7 +972,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
+          return ctx.fail("Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -987,7 +986,7 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang berlangsung! Ketik `.mines stop` untuk mereset.");
+          return ctx.warn("Permainan sedang berlangsung! Ketik `.mines stop` untuk mereset.");
         }
         let lobbyText = `📢 *LOBBY BOMBERMAN MINES MASIH TERBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
@@ -1079,7 +1078,7 @@ export default {
       });
     } catch (err) {
       console.error("[MINES EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

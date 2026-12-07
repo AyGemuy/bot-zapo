@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -37,46 +37,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-    let match;
-    while ((match = flagRegex.exec(input)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-      if (["restart", "reset", "clear"].includes(key)) key = "reset";
-      if (["img", "image", "mediaurl"].includes(key)) key = "media";
-      if (["s", "session", "token"].includes(key)) key = "state";
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-    const cleanPrompt = input.replace(flagRegex, "").trim();
-    return {
-      flags: flags,
-      cleanPrompt: cleanPrompt
-    };
-  } catch (err) {
-    console.error("[BookWitch parseFlags Error]:", err?.message || err);
-    return {
-      flags: {},
-      cleanPrompt: input
-    };
-  }
-}
 async function requestBookWitchAPI(payload = {}) {
   try {
     const { data } = await axios.post(API_URL, payload, {
@@ -129,7 +89,7 @@ export default {
   category: "AI",
   limit: true,
   example: "bookwitch jelaskan sinopsis novel laskar pelangi atau reply bot untuk lanjut chat",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -210,7 +170,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             text: bodyText
@@ -230,7 +190,7 @@ export default {
       console.error("[BOOKWITCH BEFORE ERROR]:", e?.message || e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -281,7 +241,13 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          reset: ["restart", "reset", "clear"],
+          media: ["img", "image", "mediaurl"],
+          state: ["s", "session", "token"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         try {
@@ -340,7 +306,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: uploadedMediaUrl
@@ -365,7 +331,7 @@ Asisten cerdas multimodal untuk menjawab pertanyaan, eksplorasi buku, dan diskus
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg =
         error.response?.data?.result?.error_message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada BookWitch AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada BookWitch AI: ${errMsg}`);
     }
   }
 };

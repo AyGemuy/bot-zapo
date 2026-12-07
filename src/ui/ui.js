@@ -3,18 +3,9 @@
 import { createRequire } from "node:module";
 
 import os from "node:os";
-import { app } from "../core/state.js";
-import { pill, line, strip, CARD_MARK, termWidth, wrapAnsi, wrapWords, card } from "./cards.js";
-import {
-  fg,
-  chip,
-  dim,
-  bold,
-  gradient,
-  getConsoleTheme,
-  setConsoleTheme,
-  colorOn
-} from "./console-theme.js";
+import { app } from "@/core/state.js";
+import * as cards from "./cards.js";
+import * as consoleTheme from "./console-theme.js";
 
 const STEPS = [
   ["init", "Init"],
@@ -99,17 +90,17 @@ function bannerCfg() {
   };
 }
 /** Banner selamat datang: dibentuk dari config.log.banner (huruf blok bergradien atau satu baris); "" bila dimatikan. */
-export function banner(sub = "") {
+function banner(sub = "") {
   const cfg = bannerCfg();
   if (!cfg.enabled) return "";
-  const W = termWidth(30, 110);
+  const W = cards.termWidth(30, 110);
   const fields = [
-    `${bold("zapo-js")} ${version || ""}`,
+    `${consoleTheme.bold("zapo-js")} ${version || ""}`,
     `Node ${process.versions.node}`,
     `${os.platform()}/${os.arch()}`,
     `pid ${process.pid}`
   ];
-  const subWide = fields.join(` ${dim("·")} `);
+  const subWide = fields.join(` ${consoleTheme.dim("·")} `);
   const subline = !cfg.info
     ? ""
     : vlenSafe(subWide) <= W - 2
@@ -118,33 +109,36 @@ export function banner(sub = "") {
   const glyphs = [...cfg.text].filter(ch => FONT[ch]);
   const rows = Array.from({ length: 5 }, (_, r) => glyphs.map(ch => FONT[ch][r]).join(" "));
   const blockW = rows[0].length + 2;
-  if (cfg.style === "line" || !glyphs.length || blockW > W - 2 || !colorOn())
-    return [`${fg("magenta", "◆", true)} ${bold(cfg.text)}  ${sub}`, subline]
+  if (cfg.style === "line" || !glyphs.length || blockW > W - 2 || !consoleTheme.colorOn())
+    return [
+      `${consoleTheme.fg("magenta", "◆", true)} ${consoleTheme.bold(cfg.text)}  ${sub}`,
+      subline
+    ]
       .filter(Boolean)
       .join("\n");
   return [
-    ...rows.map(r => "  " + gradient(r)),
+    ...rows.map(r => "  " + consoleTheme.gradient(r)),
     "",
     subline,
-    ...(sub ? wrapWords(strip(sub), W - 4).map(l => `  ${l}`) : [])
+    ...(sub ? cards.wrapWords(cards.strip(sub), W - 4).map(l => `  ${l}`) : [])
   ]
     .filter((l, i, a) => l !== "" || i < a.length - 1)
     .join("\n");
 }
 function vlenSafe(s) {
-  return [...strip(s)].length;
+  return [...cards.strip(s)].length;
 }
 
 function ICON(st, th) {
   return st.s === "run"
-    ? fg("cyan", th.spin[frame % th.spin.length], true)
+    ? consoleTheme.fg("cyan", th.spin[frame % th.spin.length], true)
     : st.s === "ok"
-      ? fg("green", "✔", true)
+      ? consoleTheme.fg("green", "✔", true)
       : st.s === "warn"
-        ? fg("yellow", "▲", true)
+        ? consoleTheme.fg("yellow", "▲", true)
         : st.s === "err"
-          ? fg("red", "✖", true)
-          : fg("gray", "○");
+          ? consoleTheme.fg("red", "✖", true)
+          : consoleTheme.fg("gray", "○");
 }
 function pctOf(st) {
   if (st.s === "ok" || st.s === "warn") return 100;
@@ -157,12 +151,12 @@ function bar(pct, width, th, s) {
   const [full, empty] = th.bar,
     n = Math.round((width * pct) / 100);
   const col = s === "err" ? "red" : s === "warn" ? "yellow" : s === "ok" ? "green" : "cyan";
-  return fg(col, full.repeat(n)) + fg("gray", empty.repeat(width - n));
+  return consoleTheme.fg(col, full.repeat(n)) + consoleTheme.fg("gray", empty.repeat(width - n));
 }
 function render(frameOnly = false) {
   if (!canClear()) return;
-  const th = getConsoleTheme(),
-    W = termWidth(40, 100),
+  const th = consoleTheme.getConsoleTheme(),
+    W = cards.termWidth(40, 100),
     narrow = W < 62,
     bw = Math.max(8, Math.min(26, W - 52));
   const bn = banner();
@@ -172,17 +166,17 @@ function render(frameOnly = false) {
     const st = state[k];
     if (st.s === "wait" && !st.t) continue;
     const p = pctOf(st);
-    const left = `  ${ICON(st, th)}  ${st.s === "wait" ? dim(label.padEnd(10)) : bold(label.padEnd(10))}`;
+    const left = `  ${ICON(st, th)}  ${st.s === "wait" ? consoleTheme.dim(label.padEnd(10)) : consoleTheme.bold(label.padEnd(10))}`;
     const pc = `${String(p).padStart(3)}%`;
     const room = Math.max(10, W - (narrow ? 20 : 20 + bw + 6));
-    const [d0, ...dRest] = wrapWords(String(st.t || ""), room); // detail panjang dibungkus, tidak dipotong
+    const [d0, ...dRest] = cards.wrapWords(String(st.t || ""), room); // detail panjang dibungkus, tidak dipotong
     function paintD(d) {
-      return st.s === "err" ? fg("red", d) : dim(d);
+      return st.s === "err" ? consoleTheme.fg("red", d) : consoleTheme.dim(d);
     }
     L.push(
       narrow
-        ? `${left} ${fg("gray", pc)}  ${paintD(d0)}`
-        : `${left} ${bar(p, bw, th, st.s)} ${fg(st.s === "ok" ? "green" : st.s === "err" ? "red" : "white", pc)}  ${paintD(d0)}`
+        ? `${left} ${consoleTheme.fg("gray", pc)}  ${paintD(d0)}`
+        : `${left} ${bar(p, bw, th, st.s)} ${consoleTheme.fg(st.s === "ok" ? "green" : st.s === "err" ? "red" : "white", pc)}  ${paintD(d0)}`
     );
     const ind = " ".repeat(narrow ? 20 : 20 + bw + 6);
     for (const d of dRest) L.push(ind + paintD(d));
@@ -190,17 +184,17 @@ function render(frameOnly = false) {
   if (code)
     L.push(
       "",
-      `  ${chip("yellow", "PAIRING CODE")}  ${fg("green", code, true)}`,
-      dim("  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon")
+      `  ${consoleTheme.chip("yellow", "PAIRING CODE")}  ${consoleTheme.fg("green", code, true)}`,
+      consoleTheme.dim("  WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon")
     );
   if (recent.length)
     L.push(
       "",
       ...recent.flatMap(r =>
-        wrapWords(r, W - 4).map((l, i) => `  ${fg("yellow", i ? "  " + l : l)}`)
+        cards.wrapWords(r, W - 4).map((l, i) => `  ${consoleTheme.fg("yellow", i ? "  " + l : l)}`)
       )
     );
-  L.push("", dim(`  ${el}s · tema ${th.name} · Ctrl+C untuk keluar`));
+  L.push("", consoleTheme.dim(`  ${el}s · tema ${th.name} · Ctrl+C untuk keluar`));
   if (frameOnly) {
     process.stdout.write(
       "\x1b[H" +
@@ -230,27 +224,27 @@ setInterval(() => {
 
 /** Kartu "SIAP": ringkasan lengkap setelah tersambung (layar dibersihkan dulu di TTY). */
 function ready() {
-  const th = getConsoleTheme(),
+  const th = consoleTheme.getConsoleTheme(),
     mu = process.memoryUsage();
   if (process.stdout.isTTY && process.env.LOG_CLEAR !== "0")
     process.stdout.write("\x1b[2J\x1b[3J\x1b[H");
-  const W = termWidth(44, 100),
+  const W = cards.termWidth(44, 100),
     inner = W - 4;
   // Tiap fakta satu baris pendek (bukan digabung "·" jadi satu baris panjang): kartu jadi lebih tinggi, tapi
   // tak ada baris yang perlu dipotong atau bisa "kelewat" terpecah di tengah kata/angka pada panel sempit.
   const facts = [
-    [`${dim("Perintah")}`, `${info.commands ?? "-"}`],
-    [`${dim("Kategori")}`, `${info.categories ?? "-"}`],
-    [`${dim("Plugin")}`, state.plugin.t ? "ok" : "-"],
-    [`${dim("Dashboard")}`, info.web || "-"],
-    [`${dim("Runtime")}`, `zapo-js ${version}`],
-    [`${dim("Node")}`, process.versions.node],
-    [`${dim("RAM")}`, `${(mu.rss / 1048576).toFixed(0)} MB`],
-    [`${dim("Boot")}`, `${((Date.now() - T0) / 1e3).toFixed(1)}s`],
-    [`${dim("Tema")}`, `${th.name} ${dim("(ganti di web)")}`]
+    [`${consoleTheme.dim("Perintah")}`, `${info.commands ?? "-"}`],
+    [`${consoleTheme.dim("Kategori")}`, `${info.categories ?? "-"}`],
+    [`${consoleTheme.dim("Plugin")}`, state.plugin.t ? "ok" : "-"],
+    [`${consoleTheme.dim("Dashboard")}`, info.web || "-"],
+    [`${consoleTheme.dim("Runtime")}`, `zapo-js ${version}`],
+    [`${consoleTheme.dim("Node")}`, process.versions.node],
+    [`${consoleTheme.dim("RAM")}`, `${(mu.rss / 1048576).toFixed(0)} MB`],
+    [`${consoleTheme.dim("Boot")}`, `${((Date.now() - T0) / 1e3).toFixed(1)}s`],
+    [`${consoleTheme.dim("Tema")}`, `${th.name} ${consoleTheme.dim("(ganti di web)")}`]
   ];
   const rows = [
-    `${chip("green", "ONLINE")} ${bold(info.name || "Wudysoft")}${info.number ? " " + dim("+" + info.number) : ""}`,
+    `${consoleTheme.chip("green", "ONLINE")} ${consoleTheme.bold(info.name || "Wudysoft")}${info.number ? " " + consoleTheme.dim("+" + info.number) : ""}`,
     ...facts.map(([k, v]) => `${k} ${v}`)
   ];
   const bn = banner();
@@ -259,7 +253,7 @@ function ready() {
     out("");
   }
   out(
-    card({
+    cards.card({
       time: new Date()
         .toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" })
         .replace(/\./g, ":"),
@@ -271,7 +265,7 @@ function ready() {
   out("");
 }
 
-export const ui = {
+const ui = {
   /** Set status satu langkah. s: run | ok | warn | err */
   step(key, s, text = "") {
     if (!state[key]) return;
@@ -298,7 +292,7 @@ export const ui = {
     info = { ...info, ...o };
   },
   setTheme(id) {
-    setConsoleTheme(id);
+    consoleTheme.setConsoleTheme(id);
     render();
   },
   banner,
@@ -306,7 +300,7 @@ export const ui = {
   /** Dipanggil logger untuk tiap baris log. true = dikonsumsi panel (jangan dicetak biasa). */
   handle(level, raw) {
     if (done || !canClear()) return false;
-    const text = strip(raw).trim();
+    const text = cards.strip(raw).trim();
     const pc = text.match(/PAIRING CODE\s*:\s*([A-Z0-9-]{6,})/i);
     if (pc) {
       code = pc[1];
@@ -388,11 +382,11 @@ export const ui = {
   },
   /** Bentuk baris log modern: "12:34:56 │ ✔ pesan" (baris lanjutan diberi indent). */
   format(level, raw) {
-    if (String(raw).startsWith(CARD_MARK)) return String(raw).slice(CARD_MARK.length); // kartu sudah dirender (lebar sesuai terminal)
+    if (String(raw).startsWith(cards.CARD_MARK)) return String(raw).slice(cards.CARD_MARK.length); // kartu sudah dirender (lebar sesuai terminal)
     const t = new Date()
       .toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" })
       .replace(/\./g, ":");
-    const plain = strip(raw);
+    const plain = cards.strip(raw);
     const m = plain.match(/^\s*\[ ?([A-Za-z0-9][A-Za-z0-9 _\-]{1,22}?) ?\]\s*([\s\S]*)$/);
     const named = m && !/^\d\d[.:]\d\d[.:]\d\d$/.test(m[1].trim());
     const row = {
@@ -411,8 +405,8 @@ export const ui = {
     };
     const layout = process.env.LOG_LAYOUT || app.config?.log?.layout;
     if (layout === "tab" || layout === "flat")
-      return line({ ...row, layout, indent: Number(app.config?.log?.indent) || 2 });
-    return pill(row);
+      return cards.line({ ...row, layout, indent: Number(app.config?.log?.indent) || 2 });
+    return cards.pill(row);
   },
   setRawWrite(fn) {
     rawWrite = fn;
@@ -421,3 +415,5 @@ export const ui = {
     return done;
   }
 };
+
+export { banner, ui };

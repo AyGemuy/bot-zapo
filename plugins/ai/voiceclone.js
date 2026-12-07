@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v63`,
@@ -37,52 +37,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[TTSv63 saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(rawStr = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(rawStr)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["v", "voice", "voice_id", "speaker", "model"].includes(key)) key = "voice";
-      if (["s", "search", "q", "query"].includes(key)) key = "search";
-      if (["p", "page", "hal"].includes(key)) key = "page";
-      if (["l", "lang", "language"].includes(key)) key = "lang";
-      if (["g", "gender", "jeniskelamin"].includes(key)) key = "gender";
-      if (["spd", "speed", "tempo"].includes(key)) key = "speed";
-      if (["set", "setvoice"].includes(key)) key = "setvoice";
-      if (["quota", "usage", "kuota"].includes(key)) key = "quota";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanText = rawStr
-      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
-      .trim();
-    return { flags, cleanText };
-  } catch (err) {
-    console.error("[TTSv63 parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanText: rawStr };
   }
 }
 
@@ -145,7 +99,7 @@ export default {
   limit: true,
   example: "ttsv63 Hello, have a wonderful day! --voice af_heart",
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Kokoro AI";
     const botFooter = `${botName} • VoiceClone TTS v63`;
@@ -160,7 +114,18 @@ export default {
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
       const userSession = app.db.voiceclone[senderId] || {};
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          voice: ["v", "voice", "voice_id", "speaker", "model"],
+          search: ["s", "search", "q", "query"],
+          page: ["p", "page", "hal"],
+          lang: ["l", "lang", "language"],
+          gender: ["g", "gender", "jeniskelamin"],
+          speed: ["spd", "speed", "tempo"],
+          setvoice: ["set", "setvoice"],
+          quota: ["quota", "usage", "kuota"]
+        }
+      });
 
       // 1. Reset Sesi Pengguna
       if (flags.reset || rawText === "--reset") {
@@ -261,8 +226,8 @@ export default {
         const voices = voiceData?.result?.voices || [];
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "all"}".`
+          return ctx.fail(
+            `Tidak ditemukan model suara untuk kata kunci "${searchQuery || "all"}".`
           );
         }
 
@@ -368,7 +333,7 @@ export default {
       }
 
       if (textToSpeak.length > 500) {
-        return ctx.reply(`❌ Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
+        return ctx.fail(`Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
       }
 
       await ctx.react("⏳");
@@ -401,7 +366,7 @@ export default {
       console.error("[TTSv63 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.message || "Terjadi kesalahan saat memproses audio.";
-      ctx.reply(`❌ *Kendala VoiceClone TTS v63*: ${errMsg}`);
+      ctx.fail(`*Kendala VoiceClone TTS v63*: ${errMsg}`);
     }
   }
 };

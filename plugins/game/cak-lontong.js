@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
-import { wrongFeedback } from "../../src/ui/game-feedback.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -327,7 +326,7 @@ async function sendNeoxrCaklontong(
               }
             }
           : {};
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -358,7 +357,7 @@ async function sendNeoxrCaklontong(
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           image: imageBuffer || {
@@ -371,7 +370,7 @@ async function sendNeoxrCaklontong(
         }
       );
     } else {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           text: `${textContent}\n\n_${footerText}_`
@@ -400,7 +399,7 @@ export default {
   category: "Game",
   limit: true,
   example: "caklontong",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -467,7 +466,7 @@ Tebakan logika nyeleneh kamu benar sekali!
 
 _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
         if (buffer || url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: buffer || {
@@ -481,7 +480,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winText,
@@ -503,7 +502,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -518,7 +517,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
       console.error("[CAK LONTONG BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -560,7 +559,7 @@ Kamu telah menyerah pada teka-teki ini.
 
 _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
@@ -573,7 +572,7 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
@@ -583,12 +582,12 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi kuis Cak Lontong yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi kuis Cak Lontong yang sedang aktif.");
       }
       if (rawText.includes("clue") || rawText.includes("bantuan") || rawText.includes("hint")) {
         if (!app.db.caklontong[chatId]) {
-          return ctx.reply(
-            `❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}caklontong*`
+          return ctx.fail(
+            `Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}caklontong*`
           );
         }
         const session = app.db.caklontong[chatId];
@@ -627,7 +626,7 @@ _Balas pesan kuis sebelumnya langsung untuk menebak._`;
       });
       if (!data || !data.soal || !data.jawaban) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat kuis Cak Lontong dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memuat kuis Cak Lontong dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 120;
       app.db.caklontong[chatId] = {
@@ -668,14 +667,14 @@ Waktu menjawab kuis Cak Lontong telah habis! ⌛
 
 _Ketik \`${prefix}caklontong\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               image: buffer || {
                 url: url
               },
               caption: timeoutText
             });
           } else {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutText
             });
           }
@@ -723,7 +722,7 @@ _Balas (reply) pesan ini langsung dengan jawaban logikamu!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Cak Lontong Error: ${errMsg}`);
+      ctx.fail(`Cak Lontong Error: ${errMsg}`);
     }
   }
 };

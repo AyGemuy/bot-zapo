@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/ocr/v7`;
 export default {
   name: "ocr",
@@ -9,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar atau kirim link gambar",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -89,7 +88,7 @@ export default {
         `└ ◦ *Paragraphs* : ${totalParagraphs}\n\n` +
         `\`\`\`\n${extractedText.trim()}\n\`\`\`\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultMessage

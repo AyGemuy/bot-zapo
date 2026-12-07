@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v65`,
@@ -57,51 +57,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[TTSv65 saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(rawStr = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(rawStr)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["v", "voice", "voice_id", "speaker", "model"].includes(key)) key = "voice";
-      if (["s", "search", "q", "query"].includes(key)) key = "search";
-      if (["p", "page", "hal"].includes(key)) key = "page";
-      if (["bal", "balance", "quota", "kuota"].includes(key)) key = "balance";
-      if (["stab", "stability"].includes(key)) key = "stability";
-      if (["sim", "similarity"].includes(key)) key = "similarity";
-      if (["set", "setvoice"].includes(key)) key = "setvoice";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanText = rawStr
-      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
-      .trim();
-    return { flags, cleanText };
-  } catch (err) {
-    console.error("[TTSv65 parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanText: rawStr };
   }
 }
 
@@ -184,7 +139,7 @@ export default {
   limit: true,
   example: "ttsv65 Halo semuanya, selamat pagi! --voice rachel",
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "ElevenLabs AI";
     const botFooter = `${botName} • ElevenLabs v65`;
@@ -199,7 +154,17 @@ export default {
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
       const userSession = app.db.elevenlabs[senderId] || {};
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          voice: ["v", "voice", "voice_id", "speaker", "model"],
+          search: ["s", "search", "q", "query"],
+          page: ["p", "page", "hal"],
+          balance: ["bal", "balance", "quota", "kuota"],
+          stability: ["stab", "stability"],
+          similarity: ["sim", "similarity"],
+          setvoice: ["set", "setvoice"]
+        }
+      });
 
       // 1. Reset Sesi
       if (flags.reset || rawText === "--reset") {
@@ -320,7 +285,7 @@ export default {
 
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan model suara dengan kata kunci "${searchQuery}".`);
+          return ctx.fail(`Tidak ditemukan model suara dengan kata kunci "${searchQuery}".`);
         }
 
         const page = Math.max(1, Number(flags.page) || 1);
@@ -422,7 +387,7 @@ export default {
       }
 
       if (textToSpeak.length > 500) {
-        return ctx.reply(`❌ Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
+        return ctx.fail(`Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
       }
 
       await ctx.react("⏳");
@@ -456,7 +421,7 @@ export default {
       console.error("[TTSv65 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.message || "Terjadi kesalahan saat memproses audio.";
-      ctx.reply(`❌ *Kendala ElevenLabs TTS v65*: ${errMsg}`);
+      ctx.fail(`*Kendala ElevenLabs TTS v65*: ${errMsg}`);
     }
   }
 };

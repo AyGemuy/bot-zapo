@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "tiktoksearch",
   aliases: ["ttsearch"],
   description: "Mencari video di TikTok",
   category: "Search",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -59,7 +58,7 @@ export default {
         `│ ◦ *Comments* : ${(v.comment_count || 0).toLocaleString("id-ID")}\n` +
         `└ ◦ *Audio* : https://tikwm.com${v.music || ""}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           video: {

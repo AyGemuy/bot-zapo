@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/otakudesu/v1`,
   TIMEOUT: 45e3,
@@ -7,60 +7,12 @@ const CONFIG = {
 };
 const otakuCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "slug", "anime"].includes(key)) key = "detail";
-    if (["episode", "ep", "e", "stream", "play"].includes(key)) key = "episode";
-    if (["batch", "b"].includes(key)) key = "batch";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["ongoing", "on", "og"].includes(key)) key = "ongoing";
-    if (["complete", "tamat", "c"].includes(key)) key = "complete";
-    if (["schedule", "jadwal"].includes(key)) key = "schedule";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail && !flags.episode && !flags.batch) {
-    const epMatch = cleanPrompt.match(/https?:\/\/[^\s]*otakudesu\.[^\s]+\/episode\/[^\s]+/i);
-    const batchMatch = cleanPrompt.match(/https?:\/\/[^\s]*otakudesu\.[^\s]+\/batch\/[^\s]+/i);
-    const animeMatch = cleanPrompt.match(/https?:\/\/[^\s]*otakudesu\.[^\s]+\/anime\/[^\s]+/i);
-    if (epMatch) {
-      flags.episode = epMatch[0];
-    } else if (batchMatch) {
-      flags.batch = batchMatch[0];
-    } else if (animeMatch) {
-      flags.detail = animeMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "otakudesu",
   aliases: ["otaku", "odesu", "otkd"],
   description: "Streaming, download episode & batch anime Sub Indo dari Otakudesu",
   category: "Anime",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -74,7 +26,18 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Otakudesu`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "slug", "anime"],
+          episode: ["episode", "ep", "e", "stream", "play"],
+          batch: ["batch", "b"],
+          search: ["search", "s", "query", "q"],
+          ongoing: ["ongoing", "on", "og"],
+          complete: ["complete", "tamat", "c"],
+          schedule: ["schedule", "jadwal"],
+          page: ["page", "p", "pg"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *O T A K U D E S U*
 
@@ -116,7 +79,7 @@ Layanan streaming & unduh anime Subtitle Indonesia (Single Episode & Batch).
         });
         if (!data?.success) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat episode anime. Cek kembali tautan atau slug.");
+          return ctx.fail("Gagal memuat episode anime. Cek kembali tautan atau slug.");
         }
         const buttons = [];
         if (data.navigation?.prev?.url) {
@@ -220,7 +183,7 @@ Gunakan tombol di bawah untuk berpindah episode atau pilih link unduhan!`;
         });
         if (!data?.success) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat batch anime. Tautan tidak valid.");
+          return ctx.fail("Gagal memuat batch anime. Tautan tidak valid.");
         }
         const downloadRows = [];
         (data.downloads || []).forEach(dl => {
@@ -266,7 +229,7 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -306,7 +269,7 @@ Klik tombol *PILIH SERVER BATCH* di bawah untuk mengunduh satu paket musim!`;
           });
           if (!data?.success) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply("❌ Detail anime tidak ditemukan.");
+            return ctx.fail("Detail anime tidak ditemukan.");
           }
           anime = data;
           otakuCache.set(target, anime);
@@ -378,7 +341,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -406,7 +369,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
         const schedules = data?.schedule;
         if (!data?.success || !schedules) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat jadwal rilis anime.");
+          return ctx.fail("Gagal memuat jadwal rilis anime.");
         }
         const sections = [];
         Object.entries(schedules).forEach(([day, items]) => {
@@ -461,7 +424,7 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
         const list = data?.data || [];
         if (!data?.success || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ada anime yang ditemukan pada kategori ${label}.`);
+          return ctx.fail(`Tidak ada anime yang ditemukan pada kategori ${label}.`);
         }
         const rows = list.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -514,7 +477,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -535,8 +498,8 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}otakudesu naruto\``
+        return ctx.fail(
+          `Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}otakudesu naruto\``
         );
       }
       const page = Number(flags.page) || 1;
@@ -551,7 +514,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
       const searchList = data?.data || [];
       if (!data?.success || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Anime dengan judul "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Anime dengan judul "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -603,7 +566,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -632,7 +595,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Otakudesu: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Otakudesu: ${errMsg}`);
     }
   }
 };

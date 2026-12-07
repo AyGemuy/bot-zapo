@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "countryinfo",
@@ -6,7 +5,7 @@ export default {
   description: "Menampilkan informasi lengkap suatu negara",
   category: "Tools",
   example: "countryinfo Indonesia",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -59,7 +58,7 @@ export default {
         `│ ◦ *Neighbors* : ${neighbors}\n` +
         `└ ◦ *Google Maps* : ${c.googleMapsLink || "-"}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {

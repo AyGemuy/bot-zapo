@@ -13,7 +13,7 @@ function mk(p, extra = {}) {
     ...extra
   };
 }
-export const CONSOLE_THEMES = {
+const CONSOLE_THEMES = {
   trending: {
     name: "Trending",
     ...mk(
@@ -147,16 +147,16 @@ export const CONSOLE_THEMES = {
     mono: true
   }
 };
-export const CONSOLE_THEME_IDS = Object.keys(CONSOLE_THEMES);
+const CONSOLE_THEME_IDS = Object.keys(CONSOLE_THEMES);
 let current = CONSOLE_THEMES[process.env.LOG_THEME] ? process.env.LOG_THEME : "trending";
-export function getConsoleTheme() {
+function getConsoleTheme() {
   return { id: current, ...CONSOLE_THEMES[current] };
 }
-export function setConsoleTheme(id) {
+function setConsoleTheme(id) {
   if (CONSOLE_THEMES[id]) current = id;
   return current;
 }
-export function colorOn() {
+function colorOn() {
   return !noColor() && !CONSOLE_THEMES[current].mono;
 }
 const RESET = "\x1b[0m";
@@ -164,7 +164,7 @@ function n(name) {
   return CONSOLE_THEMES[current].palette[name];
 }
 /** Teks berwarna (nama palet atau nomor 256). */
-export function fg(name, s, bold = false) {
+function fg(name, s, bold = false) {
   return colorOn() && n(name) !== undefined
     ? `\x1b[${bold ? "1;" : ""}38;5;${typeof name === "number" ? name : n(name)}m${s}${RESET}`
     : bold && colorOn()
@@ -172,25 +172,25 @@ export function fg(name, s, bold = false) {
       : String(s);
 }
 /** Chip dengan LATAR berwarna (teks gelap) — gaya "badge". */
-export function chip(name, s) {
+function chip(name, s) {
   return colorOn() && n(name) !== undefined
     ? `\x1b[1;38;5;16;48;5;${n(name)}m ${s} ${RESET}`
     : `[${s}]`;
 }
 /** Teks dengan latar gelap tipis (untuk isi pesan). */
-export function tint(name, s) {
+function tint(name, s) {
   return colorOn() && n(name) !== undefined
     ? `\x1b[38;5;${n(name)};48;5;236m ${s} ${RESET}`
     : String(s);
 }
-export function dim(s) {
+function dim(s) {
   return colorOn() ? `\x1b[2m${s}${RESET}` : String(s);
 }
-export function bold(s) {
+function bold(s) {
   return colorOn() ? `\x1b[1m${s}${RESET}` : String(s);
 }
 /** Gradien horizontal per karakter. */
-export function gradient(s) {
+function gradient(s) {
   const g = CONSOLE_THEMES[current].grad;
   if (!colorOn() || !g.length) return String(s);
   const a = [...String(s)];
@@ -202,3 +202,17 @@ export function gradient(s) {
       .join("") + RESET
   );
 }
+
+export {
+  CONSOLE_THEMES,
+  CONSOLE_THEME_IDS,
+  getConsoleTheme,
+  setConsoleTheme,
+  colorOn,
+  fg,
+  chip,
+  tint,
+  dim,
+  bold,
+  gradient
+};

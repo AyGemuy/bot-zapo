@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/atale`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -28,37 +28,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["session_id", "sess"].includes(key)) key = "sessionid";
-    if (["bot_id", "botid", "bot"].includes(key)) key = "botid";
-    if (["image", "img"].includes(key)) key = "media";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestATale(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -104,7 +73,7 @@ export default {
   category: "AI",
   limit: true,
   example: "• Cari: atale search Aizawa\n• Chat: atale Halo --botid 161594",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -164,7 +133,7 @@ export default {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -188,7 +157,7 @@ export default {
       console.error("[ATALE BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -259,7 +228,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
           throw new Error("Gagal mengambil data karakter dari ATale.");
         }
         if (data.result.length === 0) {
-          return ctx.reply("❌ Tidak ditemukan karakter untuk pencarian tersebut.");
+          return ctx.fail("Tidak ditemukan karakter untuk pencarian tersebut.");
         }
         let txt = `–  *A T A L E  ${isSearch ? "S E A R C H" : "H O M E"}*\n\n`;
         const limitRes = data.result.slice(0, 7);
@@ -271,7 +240,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
         });
         txt += `Ketik: \`${prefix}atale <pesan> --botid <ID>\` untuk memulai chat.`;
         if (limitRes[0]?.avatar) {
-          return sock.sendMessage(
+          return ctx.send.to(
             ctx.id,
             {
               image: {
@@ -287,12 +256,18 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
           return ctx.reply(txt.trim());
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          sessionid: ["session_id", "sess"],
+          botid: ["bot_id", "botid", "bot"],
+          media: ["image", "img"]
+        }
+      });
       const existingSession = app.db.atale[chatId];
       const botId = flags.botid || flags.bot || flags.bot_id || existingSession?.botId;
       if (!botId) {
-        return ctx.reply(
-          `❌ Harap sertakan ID Karakter!\nContoh: \`${prefix}atale Hai --botid 161594\``
+        return ctx.fail(
+          `Harap sertakan ID Karakter!\nContoh: \`${prefix}atale Hai --botid 161594\``
         );
       }
       const sessionIdToUse = flags.sessionid || existingSession?.sessionId || null;
@@ -332,7 +307,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -359,7 +334,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada ATale: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada ATale: ${errMsg}`);
     }
   }
 };

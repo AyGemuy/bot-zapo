@@ -1,4 +1,4 @@
-import { getMessagePayload } from "../../src/client/serialize.js";
+import { getMessagePayload } from "@/client/serialize.js";
 
 function getFullText(m) {
   if (!m) return "";
@@ -31,7 +31,7 @@ export default {
   description: "Upload status WhatsApp langsung pada akun Bot (status@broadcast)",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const rawText = (ctx.text || ctx.body || "").trim();
@@ -81,7 +81,7 @@ export default {
         } catch (_) {}
       }
       if (!sentResult) {
-        sentResult = await sock.sendMessage("status@broadcast", storyPayload, {
+        sentResult = await ctx.send.to("status@broadcast", storyPayload, {
           ...(mentionedJids.length
             ? {
                 statusJidList: mentionedJids
@@ -102,7 +102,7 @@ export default {
         `│  ◦  *Tipe Konten* : ${(mediaType || "TEXT").toUpperCase()}\n` +
         `│  ◦  *Teks Salinan* : ${previewText}\n` +
         `└  ◦  *Mentioned* : ${mentionedJids.length ? `${mentionedJids.length} Kontak` : "Semua Kontak"}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resText
@@ -114,7 +114,7 @@ export default {
     } catch (error) {
       console.error("[SWBOT Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal mengunggah status bot: ${error?.message || error}`);
+      ctx.fail(`Gagal mengunggah status bot: ${error?.message || error}`);
     }
   }
 };

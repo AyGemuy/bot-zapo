@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function checkLevelUp(user) {
   let isLevelUp = false;
@@ -278,7 +277,7 @@ export default {
   description: "Klaim hadiah harian (Uang, EXP, Potion, Umpan & Crate) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -355,7 +354,7 @@ export default {
         };
         if (typeof ctx.send.cta === "function")
           return await ctx.send.cta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: cdText,
@@ -506,7 +505,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -519,7 +518,7 @@ export default {
       );
     } catch (err) {
       console.error("[DAILY ERROR]", err);
-      ctx.reply(`❌ Terjadi kesalahan saat klaim harian: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan saat klaim harian: ${err.message}`);
     }
   }
 };

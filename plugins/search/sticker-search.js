@@ -1,13 +1,12 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 export default {
   name: "sticker-search",
   aliases: ["ssearch"],
   description: "Cari & unduh sticker pack dari Combot langsung jadi WhatsApp Sticker Pack",
   category: "Search",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -75,10 +74,10 @@ export default {
             author: authorName,
             categories: ["✨"]
           };
-          const webpBuffer = await writeExif(rawBuffer, exif).catch(async () => {
+          const webpBuffer = await exifMod.writeExif(rawBuffer, exif).catch(async () => {
             return (
-              (await writeExifVid(rawBuffer, exif)) ||
-              (await writeExifImg(rawBuffer, exif)) ||
+              (await exifMod.writeExifVid(rawBuffer, exif)) ||
+              (await exifMod.writeExifImg(rawBuffer, exif)) ||
               rawBuffer
             );
           });

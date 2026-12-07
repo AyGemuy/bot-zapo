@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
 function formatNumber(num) {
@@ -49,7 +48,7 @@ export default {
   category: "Fun",
   limit: true,
   example: "soundboard fart atau soundboard --trending atau soundboard --id 8277",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -82,7 +81,7 @@ export default {
         const soundAudio = sound.sound_file || sound.direct_url;
         if (!sound || !soundAudio) {
           await ctx.react("❌");
-          return ctx.reply("❌ Detail suara tidak ditemukan atau file audio tidak tersedia.");
+          return ctx.fail("Detail suara tidak ditemukan atau file audio tidak tersedia.");
         }
         const title = sound.name || sound.title || `Sound #${sound.id}`;
         const category = sound.category_name || "General";
@@ -98,7 +97,7 @@ export default {
           `• *Favorit:* ${favorites}\n` +
           `• *ID:* \`${sound.id}\`\n\n` +
           `_Memutar audio..._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: caption
@@ -107,7 +106,7 @@ export default {
             quoted: msg
           }
         );
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -135,7 +134,7 @@ export default {
         const catList = res?.results || res?.data || [];
         if (!catList.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat daftar kategori.");
+          return ctx.fail("Gagal memuat daftar kategori.");
         }
         const catRows = catList.map(c => ({
           title: c.name.slice(0, 24),
@@ -216,7 +215,7 @@ export default {
       const soundList = res?.results || res?.data || [];
       if (!soundList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan suara untuk: *"${queryParam.query || actionType}"*`);
+        return ctx.fail(`Tidak ditemukan suara untuk: *"${queryParam.query || actionType}"*`);
       }
       const totalCount = res?.count || soundList.length;
       const soundRows = soundList.slice(0, 15).map(s => {
@@ -314,7 +313,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`❌ Soundboard Error: ${errMsg}`);
+      ctx.fail(`Soundboard Error: ${errMsg}`);
     }
   }
 };

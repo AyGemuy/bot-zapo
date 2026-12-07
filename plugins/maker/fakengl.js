@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "fakengl",
@@ -6,7 +5,7 @@ export default {
   description: "Membuat fake NGL message card",
   category: "Maker",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawText = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
@@ -25,7 +24,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
       const bgColor = parts[1] || "dark";
       if (!text) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Masukkan teks pesan NGL yang ingin dibuat.");
+        return ctx.fail("Masukkan teks pesan NGL yang ingin dibuat.");
       }
       const response = await axios.get("https://api.termai.cc/api/maker/ngl", {
         params: {
@@ -46,7 +45,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
 
 ┌  ◦  *Pesan* : ${text}
 └  ◦  *Tema* : ${bgColor}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
@@ -64,7 +63,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Fake NGL Error: ${errMsg}`);
+      ctx.fail(`Fake NGL Error: ${errMsg}`);
     }
   }
 };

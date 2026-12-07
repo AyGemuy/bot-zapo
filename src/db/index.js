@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import chalk from "chalk";
 import Database from "better-sqlite3";
-import { lazyRequire } from "../core/util.js";
+import { lazyRequire } from "@/core/util.js";
 const createClient = lazyRequire("@libsql/client", "createClient");
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "database.json"); // hanya untuk impor data lama (npm run migrate)
@@ -241,7 +241,7 @@ function writeToSqlite(data) {
   return { changed, next };
 }
 
-export function readLegacyJson() {
+function readLegacyJson() {
   try {
     if (!fs.existsSync(DB_PATH)) return null;
     const raw = fs.readFileSync(DB_PATH, "utf-8");
@@ -252,7 +252,7 @@ export function readLegacyJson() {
   }
 }
 /** Impor database.json (dan, bila ada, snapshot Turso) ke SQLite. Aman diulang: hanya mengisi bila SQLite masih kosong, kecuali force. */
-export async function migrateToSqlite({ force = false } = {}) {
+async function migrateToSqlite({ force = false } = {}) {
   if (!force && sqliteCount() > 0)
     return { migrated: false, reason: "SQLite sudah berisi data", rows: sqliteCount() };
   let src = readLegacyJson(),
@@ -743,3 +743,5 @@ const db = {
   DEFAULT_GROUP: DEFAULT_GROUP
 };
 export default db;
+
+export { readLegacyJson, migrateToSqlite };

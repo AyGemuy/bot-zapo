@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 
 function formatDuration(ms = 0) {
   const totalSeconds = Math.floor(ms / 1e3);
@@ -16,7 +15,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio/voice note dengan perintah .recognize atau ketik .recognize <url_audio>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

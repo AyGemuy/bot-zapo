@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { AIRich, decodeJid } from "../../src/client/serialize.js";
+import * as serialize from "@/client/serialize.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -37,7 +36,7 @@ export default {
   description: "Menampilkan daftar seluruh owner & developer bot via AIRich Directory",
   category: "Info",
   example: ".owner atau .owner -s 628xxx atau .owner -c atau .owner --help",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config?.footer || `${botName} • Official Directory`;
@@ -86,7 +85,7 @@ export default {
             `TEL;type=CELL;type=VOICE;waid=${num}:+${num}\n` +
             `END:VCARD`
         }));
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             contacts: {
@@ -127,7 +126,7 @@ export default {
           ? sock.airich()
           : typeof ctx.rich === "function"
             ? ctx.rich()
-            : new AIRich(sock);
+            : new serialize.AIRich(sock);
       rich.setTitle(`✦ ${botName} • Owner & Dev Directory ✦`);
       rich.addPost({
         title: `${mainAuthorName} 👑`,

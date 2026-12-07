@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function getRankTitle(level) {
   if (level >= 100) return "🌟 Mythic Overlord";
@@ -18,7 +17,7 @@ export default {
   aliases: ["up", "naiklevel", "lvlup"],
   description: "Naikkan level karakter RPG dengan EXP yang kamu kumpulkan",
   category: "RPG",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react?.("⏳");
       const chatId = ctx.id || ctx.from;
@@ -257,7 +256,7 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(levelUpText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             image: Buffer.isBuffer(mediaOutput)
@@ -276,7 +275,7 @@ Gunakan menu di bawah untuk melanjutkan aktivitas berpetualang.`;
       await ctx.react?.("🎉");
     } catch (e) {
       await ctx.react?.("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

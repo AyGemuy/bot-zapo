@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/ok-xxx`;
 
@@ -47,7 +46,7 @@ export default {
   category: "NSFW",
   limit: true,
   example: "okxxx japanese atau okxxx --popular atau okxxx --url 776554",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -103,7 +102,7 @@ export default {
               timeout: 6e4,
               maxContentLength: 80 * 1024 * 1024
             });
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 video: Buffer.from(videoBuffer),
@@ -177,7 +176,7 @@ export default {
         );
         if (!res || res.status === false || !res.title) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat data video OK.XXX. Pastikan URL atau ID video valid.");
+          return ctx.fail("Gagal memuat data video OK.XXX. Pastikan URL atau ID video valid.");
         }
         return await sendVideoResult(res);
       }
@@ -235,7 +234,7 @@ export default {
       const videoList = res?.items || [];
       if (!videoList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan video OK.XXX untuk: *"${searchQuery || actionType}"*`);
+        return ctx.fail(`Tidak ditemukan video OK.XXX untuk: *"${searchQuery || actionType}"*`);
       }
       const firstPoster = videoList[0]?.poster;
       const videoRows = videoList.slice(0, 15).map(v => {
@@ -339,7 +338,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.error || error.response.data?.message || errMsg;
       }
-      ctx.reply(`❌ OK.XXX Error: ${errMsg}`);
+      ctx.fail(`OK.XXX Error: ${errMsg}`);
     }
   }
 };

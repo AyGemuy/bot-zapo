@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 9e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: img2go cute cat in the garden\n• Image-to-Image: Reply gambar dengan caption img2go turn into oil painting",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -46,13 +45,13 @@ Layanan rendering dan rekayasa gambar berbasis kecerdasan buatan (Text-to-Image 
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -79,15 +78,15 @@ Layanan rendering dan rekayasa gambar berbasis kecerdasan buatan (Text-to-Image 
           const parsed = JSON.parse(imageBuffer.toString("utf-8"));
           if (parsed && (!parsed.status || parsed.error || parsed.message)) {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`
+            return ctx.fail(
+              `Gagal: ${parsed.message || parsed.error || "Proses dibatalkan oleh server."}`
             );
           }
         } catch {}
       }
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses gambar dari server.");
+        return ctx.fail("Gagal memproses gambar dari server.");
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const caption = `–  *I M G 2 G O  A I*
@@ -100,7 +99,7 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -121,7 +120,7 @@ Proses olah visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Img2Go: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Img2Go: ${errorMessage}`);
     }
   }
 };

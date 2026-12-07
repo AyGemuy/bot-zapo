@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/gochu`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -30,37 +30,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["char", "character", "cid"].includes(key)) key = "char_id";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["kategori", "cat"].includes(key)) key = "type";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestGochuAi(params = {}, chatId = null) {
   let session = chatId && app.db.gochuAi?.[chatId] ? app.db.gochuAi[chatId] : null;
   let currentState = params.state || session?.state || undefined;
@@ -138,7 +107,7 @@ export default {
   limit: true,
   example:
     "gochu Halo suzume, sedang baca buku apa?\ngochu --list (Pilih karakter)\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -213,7 +182,7 @@ export default {
           }
         );
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -226,7 +195,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -250,7 +219,7 @@ export default {
       console.error("[GOCHU BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -282,7 +251,13 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi Gochu AI yang aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          char_id: ["char", "character", "cid"],
+          media: ["img", "image"],
+          type: ["kategori", "cat"]
+        }
+      });
       if (flags.setchar) {
         const charId = String(flags.setchar).trim();
         const charName = flags.name || charId;
@@ -310,7 +285,7 @@ export default {
         const allChars = Array.isArray(data?.result) ? data.result : [];
         if (!allChars.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat daftar karakter dari server Gochu AI.");
+          return ctx.fail("Gagal memuat daftar karakter dari server Gochu AI.");
         }
         const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matchedChars = allChars;
@@ -324,7 +299,7 @@ export default {
         }
         if (!matchedChars.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Karakter tidak ditemukan dengan kata kunci "${searchQuery}".`);
+          return ctx.fail(`Karakter tidak ditemukan dengan kata kunci "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedChars.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -485,7 +460,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -498,7 +473,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -522,7 +497,7 @@ Asisten roleplay cerdas dan interaktif berbasis karakter virtual Gochu AI.
       await ctx.react("❌");
       const errMsg =
         error.response?.data?.error || error.message || "Gagal memproses permintaan ke Gochu AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

@@ -1,4 +1,4 @@
-import { runSub } from "../../src/core/subcmd.js";
+import { runSub } from "@/core/subcmd.js";
 
 export default {
   name: "privacylist",
@@ -8,7 +8,7 @@ export default {
   category: "Owner",
   owner: true,
   example: ".privacylist get last | .privacylist add last 628xxx | .privacylist del last 628xxx",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const jids = a =>
       a.args.slice(1).map(n => (n.includes("@") ? n : `${n.replace(/\D/g, "")}@s.whatsapp.net`));
     return runSub(sock, ctx, {

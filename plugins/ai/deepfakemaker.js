@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deepfakemaker/gen`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -45,7 +44,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: deepfakemaker cybernetic samurai portrait\n• Image-to-Image: Reply gambar dengan caption: deepfakemaker add hat and sunglasses",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -90,8 +89,8 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -134,7 +133,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const caption = `–  *D E E P F A K E  M A K E R*
 
@@ -146,7 +145,7 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
@@ -170,7 +169,7 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ DeepfakeMaker Error: ${errorMessage}`);
+      ctx.fail(`DeepfakeMaker Error: ${errorMessage}`);
     }
   }
 };

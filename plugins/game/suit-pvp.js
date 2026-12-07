@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const SUIT_CHOICES = {
   batu: {
     name: "✊ Batu",
@@ -394,7 +393,7 @@ async function handlePlayerChoice(sock, ctx, senderJid, choice) {
       g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid)
   );
   if (!activeEntry) {
-    return ctx.reply("⚠️ Tidak ada sesi suit yang sedang menunggumu.");
+    return ctx.warn("Tidak ada sesi suit yang sedang menunggumu.");
   }
   const [groupId, activeGame] = activeEntry;
   if (Date.now() > activeGame.expireTime) {
@@ -405,7 +404,7 @@ async function handlePlayerChoice(sock, ctx, senderJid, choice) {
   const isPlayer1 = activeGame.player1.jid === senderJid;
   const currentPlayer = isPlayer1 ? activeGame.player1 : activeGame.player2;
   if (currentPlayer.choice) {
-    return ctx.reply("⚠️ Kamu sudah menentukan pilihan! Harap tunggu lawanmu memilih.");
+    return ctx.warn("Kamu sudah menentukan pilihan! Harap tunggu lawanmu memilih.");
   }
   currentPlayer.choice = choice;
   saveDB();
@@ -492,7 +491,7 @@ async function sendNeoxrSuit(
           id: b.id || b.copy_code || ""
         })
       }));
-      return await sock.sendMessage(
+      return await ctx.send.to(
         targetJid,
         {
           ...(imagePayload || {
@@ -529,7 +528,7 @@ async function sendNeoxrSuit(
     } catch (e) {}
   }
   if (imagePayload) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...imagePayload,
@@ -541,7 +540,7 @@ async function sendNeoxrSuit(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
@@ -559,7 +558,7 @@ export default {
     "Bermain Suit (Batu Gunting Kertas) melawan Bot atau Member dengan default taruhan Rp 500",
   category: "Game",
   limit: false,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -602,7 +601,7 @@ export default {
       console.error("[SUIT BEFORE ERROR]:", err);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const botName = app.config?.name || "WudysoftBot";
@@ -627,7 +626,7 @@ export default {
             else if (fullText.includes("kertas")) choiceArg = "kertas";
           }
           if (!SUIT_CHOICES[choiceArg]) {
-            return ctx.reply("⚠️ Pilihan suit tidak valid. Pilih batu, gunting, atau kertas.");
+            return ctx.warn("Pilihan suit tidak valid. Pilih batu, gunting, atau kertas.");
           }
           return await handlePlayerChoice(sock, ctx, senderJid, choiceArg);
         }
@@ -637,16 +636,16 @@ export default {
       const userData = app.db.user[senderJid];
       if (["join", "terima", "accept", "gas"].includes(subCommand)) {
         if (!app.db.suit[groupId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan suit yang aktif di grup ini.\nKetik \`${prefix}suit\` untuk membuat tantangan baru.`
+          return ctx.warn(
+            `Tidak ada tantangan suit yang aktif di grup ini.\nKetik \`${prefix}suit\` untuk membuat tantangan baru.`
           );
         }
         const game = app.db.suit[groupId];
         if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Game suit di grup ini sudah berjalan.");
+          return ctx.warn("Game suit di grup ini sudah berjalan.");
         }
         if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
+          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
         }
         if (game.targetJid && game.targetJid !== senderJid) {
           return ctx.reply(
@@ -659,8 +658,8 @@ export default {
         if (game.bet > 0) {
           const p2Money = Number(userData.money) || 0;
           if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            return ctx.fail(
+              `Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
             );
           }
         }
@@ -681,7 +680,7 @@ export default {
             const current = app.db.suit[groupId];
             delete app.db.suit[groupId];
             saveDB();
-            await sock.sendMessage(groupId, {
+            await ctx.send.to(groupId, {
               text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
               mentions: [current.player1.jid, current.player2.jid]
             });
@@ -740,18 +739,18 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
       }
       if (["tolak", "cancel", "batal"].includes(subCommand)) {
         if (!app.db.suit[groupId])
-          return ctx.reply("⚠️ Tidak ada sesi suit yang sedang aktif di grup ini.");
+          return ctx.warn("Tidak ada sesi suit yang sedang aktif di grup ini.");
         const game = app.db.suit[groupId];
         if (game.player1.jid !== senderJid && game.targetJid !== senderJid) {
-          return ctx.reply("❌ Kamu tidak berhak membatalkan tantangan ini.");
+          return ctx.fail("Kamu tidak berhak membatalkan tantangan ini.");
         }
         delete app.db.suit[groupId];
         saveDB();
         return ctx.reply("🛑 Tantangan suit berhasil dibatalkan.");
       }
       if (app.db.suit[groupId]) {
-        return ctx.reply(
-          `⚠️ Masih ada sesi suit yang sedang berlangsung di grup ini!\nGunakan \`${prefix}suit tolak\` jika ingin membatalkannya.`
+        return ctx.warn(
+          `Masih ada sesi suit yang sedang berlangsung di grup ini!\nGunakan \`${prefix}suit tolak\` jika ingin membatalkannya.`
         );
       }
       let betAmount = 500;
@@ -764,8 +763,8 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
       }
       const p1Money = Number(userData.money) || 0;
       if (p1Money < betAmount) {
-        return ctx.reply(
-          `❌ Saldo kamu tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+        return ctx.fail(
+          `Saldo kamu tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
         );
       }
       const mentioned = ctx?.mentionedJid || [];
@@ -827,7 +826,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
           ) {
             delete app.db.suit[groupId];
             saveDB();
-            await sock.sendMessage(groupId, {
+            await ctx.send.to(groupId, {
               text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
             });
           }
@@ -879,7 +878,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         );
       }
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri!");
       }
       if (typeof ctx?.react === "function") await ctx.react("🎮");
       app.db.suit[groupId] = {
@@ -904,7 +903,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         ) {
           delete app.db.suit[groupId];
           saveDB();
-          await sock.sendMessage(groupId, {
+          await ctx.send.to(groupId, {
             text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
             mentions: [senderJid]
           });
@@ -951,7 +950,7 @@ _Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
     } catch (e) {
       console.error("[SUIT COMMAND ERROR]:", e);
       if (typeof ctx?.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

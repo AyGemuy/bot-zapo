@@ -1,13 +1,12 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
-import { parseMention, decodeJid, extractNum } from "../../src/client/serialize.js";
+import db from "@/db/index.js";
+import * as serialize from "@/client/serialize.js";
 export default {
   name: "afk",
   aliases: ["away"],
   description: "Mengaktifkan mode AFK (Away From Keyboard) dengan alasan",
   category: "Main",
   example: ".afk Sedang makan / tidur",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     let inputReason = (ctx.query || "").trim();
     if (!inputReason && ctx.quoted?.senderNumber) {
       inputReason = `Ada urusan dengan @${ctx.quoted.senderNumber}`;
@@ -19,7 +18,7 @@ export default {
       : "Tanpa alasan";
     const reason = parsedReason;
     const userJid = ctx.userPhoneJid || ctx.sender;
-    const senderNumber = ctx.senderNumber || extractNum(userJid);
+    const senderNumber = ctx.senderNumber || serialize.extractNum(userJid);
     if (typeof db?.ensureUser === "function") {
       db.ensureUser(userJid, ctx.pushname || senderNumber);
     }
@@ -53,15 +52,15 @@ Sistem akan otomatis memberitahu siapa saja yang menandai kamu.`;
       ...(ctx.mentionedJid || []),
       ...(ctx.mentions || []),
       ...(ctx.quoted?.sender ? [ctx.quoted.sender] : []),
-      ...parseMention(reason),
-      ...parseMention(text)
+      ...serialize.parseMention(reason),
+      ...serialize.parseMention(text)
     ];
     const cleanMentions = [
       ...new Set(
         rawMentions
           .filter(Boolean)
           .map(j => {
-            let clean = decodeJid(String(j).trim());
+            let clean = serialize.decodeJid(String(j).trim());
             if (clean.endsWith("@lid") && app.caches.lidToPhone?.has(clean)) {
               clean = app.caches.lidToPhone.get(clean);
             }

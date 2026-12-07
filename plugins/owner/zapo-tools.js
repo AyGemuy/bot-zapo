@@ -1,4 +1,4 @@
-import { runSub, asJson } from "../../src/core/subcmd.js";
+import * as subcmd from "@/core/subcmd.js";
 
 const fmt = ms => (ms ? new Date(ms < 1e12 ? ms * 1e3 : ms).toLocaleString("id-ID") : "-");
 
@@ -11,9 +11,9 @@ export default {
   owner: true,
   example:
     ".zapotools limit | .zapotools riwayat | .zapotools node {...} | .zapotools receipt <jid> <id>",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const msgApi = () => sock.client.message;
-    return runSub(sock, ctx, {
+    return subcmd.runSub(sock, ctx, {
       title: "Alat Zapo",
       usage: "zapotools",
       table: {
@@ -59,7 +59,7 @@ export default {
         },
         node: {
           help: "Kirim stanza mentah (JSON BinaryNode)",
-          run: a => sock.sendNode(asJson(a.text, {}))
+          run: a => sock.sendNode(subcmd.asJson(a.text, {}))
         },
         receipt: {
           help: "Kirim receipt: <jid> <idPesan> [tipe]",
@@ -67,7 +67,8 @@ export default {
         },
         raw: {
           help: "Bangun pesan mentah (JSON content) dan kirim ke chat ini",
-          run: async a => sock.relayMessage(ctx.chat, await sock.buildRaw(asJson(a.text, {})), {})
+          run: async a =>
+            sock.relayMessage(ctx.chat, await sock.buildRaw(subcmd.asJson(a.text, {})), {})
         }
       }
     });

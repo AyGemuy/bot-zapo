@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi hijau natural, emerald green, segar, realistis, detail tinggi 4k, pencahayaan alami";
 export default {
@@ -9,7 +8,7 @@ export default {
   description: "Mengubah warna objek/karakter pada gambar menjadi hijau natural via AI",
   category: "Maker",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
@@ -25,14 +24,12 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hijau natural
       const buffer = await ctx.download().catch(() => null);
       if (!buffer || !Buffer.isBuffer(buffer)) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const imageUrlInput = uploadRes.url;
       const payload = {
@@ -69,7 +66,7 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hijau natural
 ┌  ◦  *Status* : Sukses
 │  ◦  *Render Time* : ${costTime}
 └  ◦  *Preset* : Hijau Natural Realistis`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -89,7 +86,7 @@ Silakan kirim atau balas gambar yang ingin diubah warnanya menjadi hijau natural
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Hijaukan Error: ${errMsg}`);
+      ctx.fail(`Hijaukan Error: ${errMsg}`);
     }
   }
 };

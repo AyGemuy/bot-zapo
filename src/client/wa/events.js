@@ -1,15 +1,20 @@
-import { app } from "../../core/state.js";
-// Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+
+import { app } from "@/core/state.js";
 import { proto } from "./proto.js";
-import { isLidUser, jidNormalizedUser } from "./jid.js";
+import * as jidMod from "./jid.js";
+
+// Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 
 const REVOKE = 0,
   EDIT = 14;
 const STUB_REVOKE = proto.WebMessageInfo?.StubType?.REVOKE ?? 1;
 
-export function toWebMessage(ev) {
+function toWebMessage(ev) {
   const k = ev.key;
-  const isLidP = k.participant && isLidUser(k.participant);
+  const isLidP = k.participant && jidMod.isLidUser(k.participant);
   return {
     key: {
       remoteJid: k.remoteJid,
@@ -36,13 +41,9 @@ function lidMapOf(sock) {
 }
 function learnPair(sock, a, b) {
   if (!a || !b) return;
-  if (isLidUser(a) && !isLidUser(b)) lidMapOf(sock).store([{ lid: a, pn: b }]);
-  else if (isLidUser(b) && !isLidUser(a)) lidMapOf(sock).store([{ lid: b, pn: a }]);
+  if (jidMod.isLidUser(a) && !jidMod.isLidUser(b)) lidMapOf(sock).store([{ lid: a, pn: b }]);
+  else if (jidMod.isLidUser(b) && !jidMod.isLidUser(a)) lidMapOf(sock).store([{ lid: b, pn: a }]);
 }
-
-import crypto from "crypto";
-import fs from "fs";
-import path from "path";
 
 function sha256hex(t) {
   return crypto.createHash("sha256").update(Buffer.from(t, "utf8")).digest("hex");
@@ -110,7 +111,7 @@ class PollRegistry {
 
 // Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
 // storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
-export const HARD_LOGOUT_REASONS = new Set([
+const HARD_LOGOUT_REASONS = new Set([
   "stream_error_device_removed",
   "stream_error_force_logout",
   "unknown_companion",
@@ -124,7 +125,7 @@ export const HARD_LOGOUT_REASONS = new Set([
 
 // Event resmi zapo-js yang tidak punya padanan baileys: diteruskan apa adanya sebagai ev "zapo.<nama>"
 // dan juga sebagai "zapo.event" ({ event, data }). Contoh: sock.ev.on("zapo.mutation", e => …).
-export const ZAPO_PASSTHROUGH = [
+const ZAPO_PASSTHROUGH = [
   "auth_pairing_required",
   "auth_passkey_required",
   "message_bot_chunk",
@@ -150,7 +151,7 @@ export const ZAPO_PASSTHROUGH = [
   "companion_host_error"
 ];
 // Pengamatan mentah (frame/stanza): opt-in agar tidak membebani — set ZAPO_DEBUG_EVENTS=1
-export const ZAPO_DEBUG_EVENTS = [
+const ZAPO_DEBUG_EVENTS = [
   "debug_connection_success",
   "debug_notification",
   "debug_privacy_token",
@@ -173,7 +174,7 @@ const GROUP_ACTIONS = {
   linked_group_demote: "demote"
 };
 
-export function attachEvents(sock) {
+function attachEvents(sock) {
   const { client, ev } = sock;
   const names = new Map();
   const pendingVotes = new Map(); // id stanza vote -> timer (fallback bila dekripsi addon tidak datang)
@@ -230,7 +231,7 @@ export function attachEvents(sock) {
     const who = e.key.fromMe ? null : e.key.participant || e.key.remoteJid;
     if (who && e.pushName && names.get(who) !== e.pushName) {
       names.set(who, e.pushName);
-      const c = { id: jidNormalizedUser(who), notify: e.pushName };
+      const c = { id: jidMod.jidNormalizedUser(who), notify: e.pushName };
       sock.contacts[c.id] = { ...(sock.contacts[c.id] || {}), ...c };
       ev.emit("contacts.update", [c]);
     }
@@ -365,8 +366,8 @@ export function attachEvents(sock) {
     const author = e.authorJid;
     const parts = (e.participants || []).map(p => ({
       id: p.jid || p.lidJid || p.phoneJid,
-      lid: p.lidJid || (isLidUser(p.jid) ? p.jid : undefined),
-      phoneNumber: p.phoneJid || (p.jid && !isLidUser(p.jid) ? p.jid : undefined),
+      lid: p.lidJid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
+      phoneNumber: p.phoneJid || (p.jid && !jidMod.isLidUser(p.jid) ? p.jid : undefined),
       admin: p.role === "superadmin" ? "superadmin" : p.role === "admin" ? "admin" : null
     }));
     for (const p of parts) learnPair(sock, p.lid, p.phoneNumber);
@@ -375,7 +376,7 @@ export function attachEvents(sock) {
       ev.emit("group-participants.update", {
         id,
         author,
-        authorPn: author && !isLidUser(author) ? author : undefined,
+        authorPn: author && !jidMod.isLidUser(author) ? author : undefined,
         participants: parts,
         action: act
       });
@@ -503,3 +504,5 @@ export function attachEvents(sock) {
   ZAPO_PASSTHROUGH.forEach(forward);
   if (process.env.ZAPO_DEBUG_EVENTS === "1") ZAPO_DEBUG_EVENTS.forEach(forward);
 }
+
+export { toWebMessage, HARD_LOGOUT_REASONS, ZAPO_PASSTHROUGH, ZAPO_DEBUG_EVENTS, attachEvents };

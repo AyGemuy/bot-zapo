@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 let openapiCache = null;
 let lastCacheTime = 0;
@@ -53,7 +52,7 @@ export default {
   aliases: ["runapi", "wudysoft", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
   category: "Owner",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const input = (ctx.args?.join(" ") || ctx.text || "").trim();
       if (!input) {
@@ -141,7 +140,7 @@ export default {
       const contentType = res.headers["content-type"] || "";
       const bufferData = Buffer.from(res.data);
       if (contentType.includes("image")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: bufferData
@@ -153,7 +152,7 @@ export default {
         return await ctx.react("✅");
       }
       if (contentType.includes("video")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: bufferData,
@@ -166,7 +165,7 @@ export default {
         return await ctx.react("✅");
       }
       if (contentType.includes("audio")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: bufferData,
@@ -184,7 +183,7 @@ export default {
         contentType.includes("zip") ||
         contentType.includes("octet-stream")
       ) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: bufferData,
@@ -199,7 +198,7 @@ export default {
       }
       const textResponse = bufferData.toString("utf-8");
       if (textResponse.length > 3e4) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: bufferData,
@@ -215,7 +214,7 @@ export default {
       try {
         const jsonResponse = JSON.parse(textResponse);
         const beautifiedJson = JSON.stringify(jsonResponse, null, 2);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: `\`\`\`${beautifiedJson}\`\`\``
@@ -225,7 +224,7 @@ export default {
           }
         );
       } catch {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: textResponse
@@ -238,7 +237,7 @@ export default {
       return await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengeksekusi API: ${error.message}`);
+      ctx.fail(`Gagal mengeksekusi API: ${error.message}`);
     }
   }
 };

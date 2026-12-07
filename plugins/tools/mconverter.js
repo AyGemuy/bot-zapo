@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload, formatBytes } from "../../src/media/upload.js";
+import * as uploadMod from "@/media/upload.js";
 function safeFormatBytes(bytes) {
-  if (typeof formatBytes === "function") return formatBytes(bytes);
+  if (typeof uploadMod.formatBytes === "function") return uploadMod.formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
@@ -15,7 +14,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik mconverter <target_extension> (contoh: mconverter webp)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -47,7 +46,7 @@ export default {
             `${footer}`
         );
       }
-      const uploadRes = await upload(buffer);
+      const uploadRes = await uploadMod.upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
         return ctx.reply(
@@ -95,7 +94,7 @@ export default {
       const isVideo = ["mp4", "mkv", "mov", "avi", "webm", "gif"].includes(ext);
       const isAudio = ["mp3", "wav", "ogg", "m4a", "aac", "opus", "flac"].includes(ext);
       if (isSticker) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: {
@@ -107,7 +106,7 @@ export default {
           }
         );
       } else if (isImage) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -120,7 +119,7 @@ export default {
           }
         );
       } else if (isVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -134,7 +133,7 @@ export default {
           }
         );
       } else if (isAudio) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -148,7 +147,7 @@ export default {
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: {

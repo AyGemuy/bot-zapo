@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -68,7 +67,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Kirim atau balas foto soal dengan .jawabsoal",
-  async run({ sock, ctx, msg, ...extra }) {
+  async execute({ sock, ctx, msg, ...extra }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -125,13 +124,13 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
       }
       if (!targetImageUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses gambar. Pastikan format gambar valid (JPG/PNG).");
+        return ctx.fail("Gagal memproses gambar. Pastikan format gambar valid (JPG/PNG).");
       }
       const data = await solvePictureProblem(targetImageUrl);
       if (!data || !data.status) {
         if (typeof ctx.react === "function") await ctx.react("❌");
         const errMsg = data?.error || "Gagal mendapatkan solusi jawaban dari gambar.";
-        return ctx.reply(`❌ ${errMsg}`);
+        return ctx.fail(`${errMsg}`);
       }
       const solution = (
         data.solution || "Tidak ada jawaban yang dapat dihasilkan dari gambar ini."
@@ -196,7 +195,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -214,7 +213,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
       console.error("[AiPictureAnswer Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`❌ Terjadi kendala saat memecahkan soal: ${errMsg}`);
+      ctx.fail(`Terjadi kendala saat memecahkan soal: ${errMsg}`);
     }
   }
 };

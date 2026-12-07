@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/paste/v1`;
 
@@ -71,7 +70,7 @@ export default {
   category: "Tools",
   limit: true,
   example: ".pastecode --list -p 2 | .pastecode --search query | .pastecode -t 'Judul' -b 'kode'",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

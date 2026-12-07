@@ -1,12 +1,11 @@
-import { app } from "../../src/core/state.js";
-import { toMP3 } from "../../src/media/audio.js";
+import { toMP3 } from "@/media/audio.js";
 export default {
   name: "tomp3",
   aliases: ["toaudio", "getaudio", "mp3"],
   description: "Ubah video atau voice note (PTT) menjadi file audio MP3 murni.",
   category: "Tools",
   example: "Reply video / vn / audio dengan .tomp3",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -39,7 +38,7 @@ export default {
         );
       }
       const mp3Buffer = await toMP3(buffer);
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           audio: mp3Buffer,

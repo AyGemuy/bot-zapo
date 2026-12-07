@@ -1,6 +1,7 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import path from "path";
+
+import axios from "axios";
+
 const http = axios.create({
   maxRedirects: 10,
   validateStatus() {
@@ -63,7 +64,7 @@ export default {
   description: "HTTP Client gaya CLI (Mendukung GET, POST, Header, Params, Body & Media)",
   category: "Tools",
   example: ".get --POST https://api.com -H 'Auth: 123' -d '{\"key\":\"val\"}'",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -181,7 +182,7 @@ export default {
               `${footer}`
           };
       }
-      await sock.sendMessage(ctx.id, messagePayload, {
+      await ctx.send.to(ctx.id, messagePayload, {
         quoted: msg
       });
       await ctx.react("✅");

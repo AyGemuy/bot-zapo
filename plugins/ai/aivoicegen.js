@@ -1,7 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v57`,
   DEFAULT_VOICE: "xoCrBu0Re6807a59702179cfa9e078954784f43e7uPjtUJeN0_neural",
@@ -32,26 +32,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(rawStr = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(rawStr)) !== null) {
-    const key = match[1].toLowerCase();
-    let val = match[2] ? match[2].trim() : true;
-    if (typeof val === "string" && (val.startsWith('"') || val.startsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    flags[key] = val;
-  }
-  const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
-    .trim();
-  return {
-    flags: flags,
-    cleanText: cleanText
-  };
-}
 async function requestAiVoiceGen(payload, senderId) {
   initDB(senderId);
   try {
@@ -85,7 +65,7 @@ export default {
   limit: true,
   example:
     "aivoicegen --list\naivoicegen Halo selamat pagi\naivoicegen Halo sedulur --lang jv-ID\naivoicegen --reset",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -97,7 +77,7 @@ export default {
       let rawText = (ctx.query || "").trim();
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
       const userSession = app.db.aiVoiceGen[senderId] || null;
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, { raw: true });
       if (flags.reset || rawText === "--reset") {
         if (app.db.aiVoiceGen[senderId]) {
           delete app.db.aiVoiceGen[senderId];

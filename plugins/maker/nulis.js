@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
 function sleep(ms) {
@@ -62,7 +61,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "nulis teks tugas panjang di sini atau reply teks tugas dengan .nulis",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const quotedText = ctx.quoted?.text || "";
@@ -121,7 +120,7 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
 │  ◦  *Model* : ${pageLabel}
 │  ◦  *Tipe* : ${selectedType}
 └  ◦  *Karakter* : ${pageText.length} Huruf`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
@@ -143,7 +142,7 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Gagal memproses tulisan: ${errMsg}`);
+      ctx.fail(`Gagal memproses tulisan: ${errMsg}`);
     }
   }
 };

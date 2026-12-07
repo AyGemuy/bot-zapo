@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   DATA_URL: "https://pastebin.com/raw/j9Hrx7V4",
@@ -138,7 +137,7 @@ export default {
   category: "Search",
   limit: true,
   example: "cecan\ncecan indonesia\ncecan korea\ncecan hijaber\ncecan -c jeni\ncecan acak",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -156,7 +155,7 @@ export default {
       const cecanDb = await fetchCecanData();
       if (!cecanDb || typeof cecanDb !== "object") {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat database gambar dari Pastebin.");
+        return ctx.fail("Gagal memuat database gambar dari Pastebin.");
       }
       const allKeys = Object.keys(cecanDb);
       if (!categoryArg) {
@@ -219,7 +218,7 @@ Silakan tentukan kategori melalui menu pilihan di bawah ini:`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -303,7 +302,7 @@ Tekan tombol di bawah untuk meminta foto lainnya:`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -320,9 +319,7 @@ Tekan tombol di bawah untuk meminta foto lainnya:`;
     } catch (error) {
       console.error("[Cecan Feature Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kesalahan saat memuat data: ${error?.message || "Internal Server Error"}`
-      );
+      ctx.fail(`Terjadi kesalahan saat memuat data: ${error?.message || "Internal Server Error"}`);
     }
   }
 };

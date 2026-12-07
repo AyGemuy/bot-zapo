@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 
 function formatDuration(duration) {
@@ -30,7 +29,7 @@ export default {
   category: "Downloader",
   limit: false,
   example: "soundcloud https://soundcloud.com/artist/track-name",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
@@ -89,8 +88,8 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       }
       if (!audioData || !audioData.downloadUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
+        return ctx.fail(
+          "Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
         );
       }
       const infoText = `–  *S O U N D C L O U D*
@@ -125,7 +124,7 @@ Audio sedang dikirimkan ke chat.`;
           quoted: msg
         });
       } else if (audioData.thumbnail) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.from,
           {
             image: {
@@ -142,7 +141,7 @@ Audio sedang dikirimkan ke chat.`;
           quoted: msg
         });
       }
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.from,
         {
           audio: {
@@ -159,7 +158,7 @@ Audio sedang dikirimkan ke chat.`;
       return await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan pada fitur SoundCloud: ${error?.message || error}`);
+      return ctx.fail(`Terjadi kesalahan pada fitur SoundCloud: ${error?.message || error}`);
     }
   }
 };

@@ -1,11 +1,11 @@
-import { getMessagePayload } from "../../src/client/serialize.js";
+import { getMessagePayload } from "@/client/serialize.js";
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
   description: "Mention / Tag seluruh member grup (Support Teks, Foto, Video, VN, Stiker, Dokumen)",
   category: "Group",
   example: ".hidetag Pengumuman | Reply media/chat dengan .hidetag",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -16,7 +16,7 @@ export default {
         .filter(Boolean);
       if (!participantJids.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal membaca daftar peserta grup.");
+        return ctx.fail("Gagal membaca daftar peserta grup.");
       }
       const target = ctx.quoted || ctx;
       const rawMsgObj = target.message || target.msg || target;
@@ -69,14 +69,14 @@ export default {
           mentions: participantJids
         };
       }
-      await sock.sendMessage(ctx.id, payload, {
+      await ctx.send.to(ctx.id, payload, {
         quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {
       console.error("[HIDETAG ERROR]", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengirim hidetag: ${e.message}`);
+      ctx.fail(`Gagal mengirim hidetag: ${e.message}`);
     }
   }
 };

@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wiki`,
   TIMEOUT: 35e3,
@@ -7,42 +7,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      full: ["f", "lengkap", "all"],
-      list: ["l", "daftar", "raw"],
-      page: ["p", "pg"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function callWikiApi(query, detail = true, related = true) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
@@ -65,7 +29,7 @@ export default {
   category: "Info",
   limit: true,
   example: "wiki Prabowo Subianto\nwiki Albert Einstein --full\nReply chat dengan .wiki",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -110,7 +74,7 @@ export default {
       const results = Array.isArray(data) ? data : data?.result || [];
       if (!results.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan artikel Wikipedia untuk kata kunci "${query}".`);
+        return ctx.fail(`Tidak ditemukan artikel Wikipedia untuk kata kunci "${query}".`);
       }
       const article = results[0];
       const thumbUrl = article.thumbnail || article.images?.[0]?.url || null;
@@ -187,7 +151,7 @@ export default {
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -243,7 +207,7 @@ export default {
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan saat memproses Wikipedia: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan saat memproses Wikipedia: ${errorMessage}`);
     }
   }
 };

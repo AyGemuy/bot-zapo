@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExifImg, writeExifVid, writeExif } from "../../src/media/exif.js";
+import * as exifMod from "@/media/exif.js";
 import stickerAudioPlugin, { hasActiveSession } from "../sticker/stickeraudio.js";
 
 // Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
@@ -103,7 +102,7 @@ export default {
   category: "Tools",
   example:
     ".s https://example.com/foto.jpg --nobg atau reply media dengan .s Packname | Author atau .s --audio untuk stiker bersuara",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
@@ -205,7 +204,7 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
       }
       if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari link atau pesan tersebut.");
+        return ctx.fail("Gagal mengunduh media dari link atau pesan tersebut.");
       }
       const detectedType = sniffMediaType(buffer, finalMime);
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
@@ -255,9 +254,9 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
           flags.nobg
         );
         if (hasFilters) {
-          stickerBuffer = await writeExifImg(buffer, exif, flags);
+          stickerBuffer = await exifMod.writeExifImg(buffer, exif, flags);
         } else {
-          stickerBuffer = await writeExif(
+          stickerBuffer = await exifMod.writeExif(
             {
               data: buffer,
               mimetype: "image/webp"
@@ -267,15 +266,15 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
           );
         }
       } else if (detectedType === "video" || ctx.isAnimated || ctx.quoted?.isAnimated) {
-        stickerBuffer = await writeExifVid(buffer, exif, flags);
+        stickerBuffer = await exifMod.writeExifVid(buffer, exif, flags);
       } else {
-        stickerBuffer = await writeExifImg(buffer, exif, flags);
+        stickerBuffer = await exifMod.writeExifImg(buffer, exif, flags);
       }
       if (!stickerBuffer) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses konversi stiker.");
+        return ctx.fail("Gagal memproses konversi stiker.");
       }
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           sticker: stickerBuffer
@@ -288,7 +287,7 @@ Kirim atau balas (reply) media gambar/video dengan format berikut.
     } catch (error) {
       console.error("[Sticker Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal membuat stiker: ${error?.message || error}`);
+      ctx.fail(`Gagal membuat stiker: ${error?.message || error}`);
     }
   }
 };

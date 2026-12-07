@@ -1,11 +1,5 @@
-import { app } from "../../src/core/state.js";
-import {
-  resolveLidToJid,
-  resolveLidProactively,
-  decodeJid,
-  extractNum
-} from "../../src/client/serialize.js";
-import db from "../../src/db/index.js";
+import * as serialize from "@/client/serialize.js";
+import db from "@/db/index.js";
 
 function ensureUserDb(jid, name = "Member") {
   if (!app.db) app.db = {};
@@ -32,7 +26,7 @@ export default {
   group: true,
   admin: false,
   example: ".listonline",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) {
         return ctx.msg("group");
@@ -50,16 +44,19 @@ export default {
         sock.ev.on("presence.update", async ({ id, presences }) => {
           if (!presences) return;
           for (const [jid, data] of Object.entries(presences)) {
-            let cleanJid = decodeJid(jid);
+            let cleanJid = serialize.decodeJid(jid);
             if (cleanJid.endsWith("@lid")) {
-              let resolved = await resolveLidToJid(cleanJid, sock, null, []);
-              if (resolved.endsWith("@lid") && typeof resolveLidProactively === "function") {
-                const pro = await resolveLidProactively(sock, resolved);
+              let resolved = await serialize.resolveLidToJid(cleanJid, sock, null, []);
+              if (
+                resolved.endsWith("@lid") &&
+                typeof serialize.resolveLidProactively === "function"
+              ) {
+                const pro = await serialize.resolveLidProactively(sock, resolved);
                 if (pro.jid) resolved = pro.jid;
               }
               cleanJid = resolved;
             }
-            const cleanNum = extractNum(cleanJid);
+            const cleanNum = serialize.extractNum(cleanJid);
             const userJid = cleanNum ? `${cleanNum}@s.whatsapp.net` : cleanJid;
             const realStatus = data?.lastKnownPresence || data?.presence || "unavailable";
             app.caches.presence?.set(jid, {
@@ -88,12 +85,12 @@ export default {
       const groupMeta = await sock.groupMetadata(groupId).catch(() => null);
       if (!groupMeta || !groupMeta.participants?.length) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal memuat metadata anggota grup.");
+        return ctx.fail("Gagal memuat metadata anggota grup.");
       }
       const participants = groupMeta.participants;
       const memberList = [];
       for (const p of participants) {
-        const rawJid = decodeJid(p.id || p.jid || p.phoneNumber || "");
+        const rawJid = serialize.decodeJid(p.id || p.jid || p.phoneNumber || "");
         if (!rawJid) continue;
         let userJid = rawJid;
         const isLid = rawJid.endsWith("@lid");
@@ -103,14 +100,14 @@ export default {
             if (clean.length >= 6) userJid = `${clean}@s.whatsapp.net`;
           }
           if (userJid.endsWith("@lid")) {
-            userJid = await resolveLidToJid(rawJid, sock, null, participants);
+            userJid = await serialize.resolveLidToJid(rawJid, sock, null, participants);
           }
-          if (userJid.endsWith("@lid") && typeof resolveLidProactively === "function") {
-            const pro = await resolveLidProactively(sock, userJid);
+          if (userJid.endsWith("@lid") && typeof serialize.resolveLidProactively === "function") {
+            const pro = await serialize.resolveLidProactively(sock, userJid);
             if (pro.jid) userJid = pro.jid;
           }
           if (userJid.endsWith("@lid")) {
-            const num = extractNum(userJid);
+            const num = serialize.extractNum(userJid);
             if (num) userJid = `${num}@s.whatsapp.net`;
           }
           if (!userJid.endsWith("@lid")) {
@@ -137,7 +134,7 @@ export default {
       const usersDb = app.db?.user || db?.user || {};
       const presenceMap = app.caches.presence || new Map();
       for (const m of memberList) {
-        const cleanNumber = extractNum(m.userJid);
+        const cleanNumber = serialize.extractNum(m.userJid);
         const userData =
           usersDb[m.userJid] ||
           (cleanNumber ? usersDb[`${cleanNumber}@s.whatsapp.net`] : null) ||
@@ -180,7 +177,7 @@ export default {
       if (onlineList.length > 0) {
         responseText += `*Daftar Member Aktif / Online :*\n`;
         onlineList.forEach((jid, index) => {
-          const num = extractNum(jid);
+          const num = serialize.extractNum(jid);
           const uData = usersDb[jid] || (num ? usersDb[`${num}@s.whatsapp.net`] : null);
           const pMap = presenceMap.get(jid) || (num ? presenceMap.get(num) : null);
           const rawStatus = pMap?.lastKnownPresence || pMap?.presence || uData?.presence;
@@ -196,7 +193,7 @@ export default {
       } else {
         responseText += `_Tidak ada anggota yang terdeteksi aktif/online saat ini._\n> WhatsApp hanya menyiarkan status presence untuk kontak tersimpan atau yang sedang aktif bertukar pesan.`;
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           text: responseText,
@@ -213,7 +210,7 @@ export default {
     } catch (error) {
       console.error("[ListOnline DB Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal mengambil daftar online: ${error?.message || error}`);
+      ctx.fail(`Gagal mengambil daftar online: ${error?.message || error}`);
     }
   }
 };

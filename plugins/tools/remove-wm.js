@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/remove-wm/v2`;
 export default {
   name: "removewm",
@@ -9,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar atau kirim link gambar",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -77,7 +76,7 @@ export default {
         `┌ ◦ *Engine* : AI Watermark Remover v2\n` +
         `└ ◦ *Status* : Berhasil dibersihkan\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {

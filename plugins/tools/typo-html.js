@@ -1,11 +1,14 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import fs from "fs";
-import path from "path";
 import os from "os";
+import path from "path";
 import { fileURLToPath } from "url";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+
+import axios from "axios";
+
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import { parseFlags } from "@/core/flags.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/typo-html");
 const DEFAULT_TPL = "summer-dream";
@@ -73,50 +76,6 @@ function loadTemplate(name = DEFAULT_TPL) {
   return fs.readFileSync(file, "utf-8");
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex =
-    /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!(--))[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["t", "template", "tmp", "tpl", "theme", "tema"].includes(key)) key = "template";
-    if (["settheme", "settema", "st"].includes(key)) key = "settheme";
-    if (["ls", "list", "listtpl", "daftartema"].includes(key)) key = "list";
-    if (["p", "page", "halaman", "hal"].includes(key)) key = "page";
-    if (["q", "query", "cari", "search"].includes(key)) key = "search";
-    if (["h", "help", "bantuan"].includes(key)) key = "help";
-    if (["top", "atas", "script"].includes(key)) key = "top";
-    if (["bottom", "bawah", "title", "judul"].includes(key)) key = "bottom";
-    if (["footer", "desc", "deskripsi", "sub"].includes(key)) key = "footer";
-    if (["v", "vertical", "vertikal"].includes(key)) key = "vertical";
-    if (["accent", "tag", "nama"].includes(key)) key = "accent";
-    if (["side", "samping"].includes(key)) key = "side";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  let cleanPrompt = input.replace(flagRegex, "").trim();
-  const pageMatch = cleanPrompt.match(/^(?:➡️|⬅️)?\s*(?:hal(?:aman)?|page)\s*(\d+)$/i);
-  if (pageMatch) {
-    flags.list = true;
-    flags.page = Number(pageMatch[1]);
-    cleanPrompt = "";
-  }
-  return {
-    flags: flags,
-    cleanText: cleanPrompt
-  };
-}
 async function extractMediaBuffers(ctx) {
   const buffers = [];
   try {
@@ -151,7 +110,7 @@ export default {
   category: "Tools",
   example:
     ".typo --settheme summer-dream\n.typo --list\n.typo --top Tokyo --bottom Vibe (Reply Gambar)",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const tmpDir = os.tmpdir();
     const stamp = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
     const imgFile = path.join(tmpDir, `typo_${stamp}.png`);
@@ -177,13 +136,29 @@ export default {
         }
         return ctx.reply("ℹ️ Belum ada tema kustom yang tersimpan di chat ini.");
       }
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        raw: true,
+        alias: {
+          template: ["t", "template", "tmp", "tpl", "theme", "tema"],
+          settheme: ["settheme", "settema", "st"],
+          list: ["ls", "list", "listtpl", "daftartema"],
+          page: ["p", "page", "halaman", "hal"],
+          search: ["q", "query", "cari", "search"],
+          help: ["h", "help", "bantuan"],
+          top: ["top", "atas", "script"],
+          bottom: ["bottom", "bawah", "title", "judul"],
+          footer: ["footer", "desc", "deskripsi", "sub"],
+          vertical: ["v", "vertical", "vertikal"],
+          accent: ["accent", "tag", "nama"],
+          side: ["side", "samping"]
+        }
+      });
       if (flags.settheme) {
         const chosen = String(flags.settheme).toLowerCase().trim();
         const available = listTemplates();
         if (!available.includes(chosen)) {
-          return ctx.reply(
-            `❌ Tema *"${chosen}"* tidak ditemukan di \`src/render/templates/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`
+          return ctx.fail(
+            `Tema *"${chosen}"* tidak ditemukan di \`src/render/templates/typo-html/\`!\n\n_Ketik \`${prefix}typo --list\` untuk melihat daftar tema._`
           );
         }
         if (!app.db.typo[chatId]) app.db.typo[chatId] = {};
@@ -200,8 +175,8 @@ export default {
         const all = listTemplates();
         if (!all.length) {
           await ctx.react("❌");
-          return ctx.reply(
-            "❌ Tidak ada file template .html di dalam folder `src/render/templates/typo-html`."
+          return ctx.fail(
+            "Tidak ada file template .html di dalam folder `src/render/templates/typo-html`."
           );
         }
         let searchQuery = flags.search || "";
@@ -215,7 +190,7 @@ export default {
         }
         if (!matched.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tema dengan kata kunci "${searchQuery}" tidak ditemukan.`);
+          return ctx.fail(`Tema dengan kata kunci "${searchQuery}" tidak ditemukan.`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matched.length / ITEMS_PER_PAGE) || 1;
@@ -341,7 +316,7 @@ export default {
         throw new Error("Gagal merender gambar atau API html2img bermasalah.");
       }
       fs.writeFileSync(imgFile, finalBuffer);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: finalBuffer,
@@ -356,7 +331,7 @@ export default {
     } catch (err) {
       console.error("[typography Error]:", err);
       await ctx.react("❌");
-      ctx.reply(`❌ *Error*: ${err.message || err}`);
+      ctx.fail(`*Error*: ${err.message || err}`);
     } finally {
       try {
         if (fs.existsSync(imgFile)) fs.unlinkSync(imgFile);

@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/giphy`,
   TIMEOUT: 3e4,
@@ -121,13 +120,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -142,7 +141,7 @@ export default {
   limit: true,
   example:
     "• Cari: .giphy pentol\n• Full Pack: .giphy pentol --all\n• Unduh Satuan: .giphy --id dmv5WyCkOWKPbnLtFH\n• Trending: .giphy --trending",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -178,7 +177,7 @@ export default {
         const stickerItem = data?.data;
         if (!stickerItem) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Stiker GIPHY dengan ID *"${stickerId}"* tidak ditemukan.`);
+          return ctx.fail(`Stiker GIPHY dengan ID *"${stickerId}"* tidak ditemukan.`);
         }
         const images = stickerItem.images || {};
         const mediaUrl =
@@ -188,7 +187,7 @@ export default {
           images.fixed_height?.url;
         if (!mediaUrl) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Berkas media stiker tidak tersedia.");
+          return ctx.fail("Berkas media stiker tidak tersedia.");
         }
         const rawBuffer = await fetchBuffer(mediaUrl);
         const exif = {
@@ -197,7 +196,7 @@ export default {
           categories: ["✨"]
         };
         const stickerBuf = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuf
@@ -250,7 +249,7 @@ Cari dan unduh stiker animasi transparan resmi dari GIPHY.
       const stickerList = data?.data || [];
       if (!stickerList.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan stiker untuk kata kunci: *"${query || "Trending"}"*`);
+        return ctx.fail(`Tidak ditemukan stiker untuk kata kunci: *"${query || "Trending"}"*`);
       }
       if (!giphyCache.has(senderId)) {
         giphyCache.set(senderId, new Map());
@@ -296,7 +295,7 @@ Sedang mengunduh ${processItems.length} stiker dari GIPHY ke dalam format Sticke
         }
         if (!downloadedStickers.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh kumpulan stiker GIPHY.");
+          return ctx.fail("Gagal mengunduh kumpulan stiker GIPHY.");
         }
         await sendSmartStickerPack(
           sock,
@@ -413,7 +412,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -431,7 +430,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       console.error("[GIPHY Error]:", error?.message || error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada GIPHY: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada GIPHY: ${errMsg}`);
     }
   }
 };

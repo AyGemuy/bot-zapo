@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const RECIPES = [
   {
     id: "roast_meat",
@@ -302,7 +301,7 @@ async function sendCookCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -339,15 +338,15 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "make" || action === "masak") {
     if (isNaN(recipeIdx) || recipeIdx < 0 || recipeIdx >= RECIPES.length) {
-      return ctx.reply("❌ Nomor resep masakan tidak valid.");
+      return ctx.fail("Nomor resep masakan tidak valid.");
     }
     const recipe = RECIPES[recipeIdx];
     for (const [key, need] of Object.entries(recipe.ingredients)) {
       const [cat, item] = key.split(".");
       const owned = user.inventory?.[cat]?.[item] || 0;
       if (owned < need) {
-        return ctx.reply(
-          `❌ Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`
+        return ctx.fail(
+          `Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`
         );
       }
     }
@@ -396,7 +395,7 @@ export default {
   description: "Memasak hidangan buff tempur menggunakan ikan, daging, air, dan batu bara",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -415,7 +414,7 @@ export default {
       console.error("[COOK BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -453,7 +452,7 @@ export default {
       });
     } catch (err) {
       console.error("[COOK EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala di dapur: ${err.message}`);
+      ctx.fail(`Terjadi kendala di dapur: ${err.message}`);
     }
   }
 };

@@ -1,14 +1,15 @@
-import { app } from "../core/state.js";
-import axios from "axios";
 import crypto from "crypto";
-import { spawn, execFile } from "child_process";
-import { promisify } from "node:util";
 import { writeFile, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import axios from "axios";
 import webp from "node-webpmux";
+
+import { app } from "@/core/state.js";
+import * as ffmpegMod from "./ffmpeg.js";
 import { upload } from "./upload.js";
-const execFileAsync = promisify(execFile);
+
 const BASE_API = app.config?.api?.wudysoft || "";
 const EZGIF_URL = `${BASE_API}/api/tools/ezgif`;
 const PRIMARY_REMOVEBG_API = `${BASE_API}/api/tools/remove-bg/v18`;
@@ -52,64 +53,9 @@ function isMp4Buffer(buf) {
     return false;
   }
 }
-// Bukan batas durasi video — cuma jaring pengaman agar proses ffmpeg yang betul-betul macet/menggantung tidak
-// menumpuk selamanya. Video panjang wajar (menit) butuh waktu decode lebih lama, jadi nilainya digenerosi (10
-// menit), bukan dipatok ketat seperti sebelumnya (60 dtk, yang dulu diam-diam MEMOTONG proses video panjang).
-// Bisa diubah lewat env FFMPEG_TIMEOUT_MS kalau perangkat sangat lambat / videonya sangat panjang.
-const FFMPEG_TIMEOUT_MS = Math.max(3e4, parseInt(process.env.FFMPEG_TIMEOUT_MS, 10) || 6e5);
+/** ffmpeg Buffer→Buffer lewat pipa (antrean, timeout & biner otomatis ada di ffmpeg.js). */
 function spawnFFmpeg(buffer, args = []) {
-  return new Promise((resolve, reject) => {
-    try {
-      if (!Buffer.isBuffer(buffer)) {
-        return reject(new Error("Parameter input spawnFFmpeg harus berupa Buffer"));
-      }
-      const ff = spawn("ffmpeg", ["-y", "-i", "pipe:0", ...args, "pipe:1"]);
-      const buffers = [];
-      let stderr = "";
-      let isSettled = false;
-      const timeout = setTimeout(() => {
-        if (!isSettled) {
-          isSettled = true;
-          ff.kill("SIGKILL");
-          reject(
-            new Error(
-              `FFmpeg timeout: proses macet lebih dari ${Math.round(FFMPEG_TIMEOUT_MS / 1000)} detik`
-            )
-          );
-        }
-      }, FFMPEG_TIMEOUT_MS);
-      ff.stdout.on("data", chunk => buffers.push(chunk));
-      ff.stderr.on("data", chunk => {
-        stderr += chunk.toString();
-      });
-      ff.stdin.on("error", err => {
-        if (err.code !== "EPIPE" && err.code !== "ECONNRESET") {
-          console.warn("[FFmpeg stdin Warning]:", err.message);
-        }
-      });
-      ff.on("close", code => {
-        if (isSettled) return;
-        isSettled = true;
-        clearTimeout(timeout);
-        if (code === 0) {
-          resolve(Buffer.concat(buffers));
-        } else {
-          console.error("[FFmpeg Error Details]:", stderr.slice(-300));
-          reject(new Error(`FFmpeg gagal dengan code ${code}`));
-        }
-      });
-      ff.on("error", err => {
-        if (isSettled) return;
-        isSettled = true;
-        clearTimeout(timeout);
-        reject(err);
-      });
-      ff.stdin.write(buffer);
-      ff.stdin.end();
-    } catch (e) {
-      reject(e);
-    }
-  });
+  return ffmpegMod.ffmpegBuffer(buffer, args);
 }
 async function convertToWebpViaApi(buffer, isVideo = false) {
   try {
@@ -487,17 +433,7 @@ async function probeDurationSec(buffer) {
   const tmp = join(tmpdir(), `${crypto.randomBytes(8).toString("hex")}_probe`);
   try {
     await writeFile(tmp, buffer);
-    const { stdout } = await execFileAsync("ffprobe", [
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "default=noprint_wrappers=1:nokey=1",
-      tmp
-    ]);
-    const n = parseFloat(stdout);
-    return Number.isFinite(n) && n > 0 ? n : null;
+    return await ffmpegMod.probeDuration(tmp);
   } catch {
     return null;
   } finally {

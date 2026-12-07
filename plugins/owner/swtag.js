@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { getMessagePayload } from "../../src/client/serialize.js";
+import { getMessagePayload } from "@/client/serialize.js";
 app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
@@ -110,7 +109,7 @@ export default {
   description: "Upload status grup dengan mention seluruh member",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
@@ -121,7 +120,7 @@ export default {
         ctx.react?.("⏳");
         const targetJid = matchTo[1];
         const draft = app.sessions.swMentionDrafts.get(matchId[1]);
-        if (!draft) return ctx.reply("❌ Draft kedaluwarsa atau sudah terkirim.");
+        if (!draft) return ctx.fail("Draft kedaluwarsa atau sudah terkirim.");
         let memberJids = [];
         try {
           const cached = app.caches.group?.get(targetJid)?.data;
@@ -173,11 +172,11 @@ export default {
         buffer = await target.download().catch(() => null);
       }
       if (!buffer && !fullCaption) {
-        return ctx.reply("❌ Balas media/pesan atau ketik teks untuk dijadikan status mention.");
+        return ctx.fail("Balas media/pesan atau ketik teks untuk dijadikan status mention.");
       }
       ctx.react?.("⏳");
       const groups = await getGroups(sock);
-      if (!groups.length) return ctx.reply("❌ Tidak ada grup yang tersedia.");
+      if (!groups.length) return ctx.fail("Tidak ada grup yang tersedia.");
       const draftId = "swm_" + Math.random().toString(36).slice(2, 7);
       app.sessions.swMentionDrafts.set(draftId, {
         mediaType: mediaType,
@@ -240,7 +239,7 @@ export default {
     } catch (e) {
       console.error(e);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${e.message || e}`);
+      ctx.fail(`Gagal: ${e.message || e}`);
     }
   }
 };

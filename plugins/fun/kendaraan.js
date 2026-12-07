@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const activeRaids = new Map();
 const VEHICLE_CATALOG = [
   {
@@ -120,7 +119,7 @@ export default {
     "Simulasi Otomotif & Satlantas: Koleksi kendaraan, pasang knalpot mberr, ujian SIM, dan razia polisi! (Full DB & Interactive CTA)",
   category: "Fun",
   group: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       const senderJid = ctx?.sender || msg?.key?.participant;
@@ -165,7 +164,7 @@ Kamu terjaring dalam Operasi Patuh Satlantas.
 └  ◦  *Fine (ETLE)* : -${fineExp} EXP
 
 Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: ticketText,
             mentions: [senderJid]
           });
@@ -175,7 +174,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
       console.error("[Kendaraan Before Error]:", err.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderJid = ctx.sender;
@@ -214,7 +213,7 @@ Segera buat SIM di kantor Samsat (*.bikinsim*) dan gunakan knalpot standar.`;
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(body, footer, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `${body}\n\n_${footer}_`,
@@ -358,8 +357,8 @@ Silakan tentukan kode kendaraan yang ingin dibeli.
         }
         const vehicle = VEHICLE_CATALOG.find(v => v.id === targetId);
         if (!vehicle) {
-          return ctx.reply(
-            `❌ Kendaraan [${targetId}] tidak ditemukan di dealer. Ketik *${prefix}dealer* untuk melihat katalog.`
+          return ctx.fail(
+            `Kendaraan [${targetId}] tidak ditemukan di dealer. Ketik *${prefix}dealer* untuk melihat katalog.`
           );
         }
         const userExp = getUserExp(senderJid);
@@ -373,7 +372,7 @@ Saldo EXP kamu tidak mencukupi untuk unit ini.
         }
         const isOwned = myGarage.vehicles.some(v => v.id === vehicle.id);
         if (isOwned) {
-          return ctx.reply("❌ kamu sudah memiliki unit kendaraan ini di dalam garasi.");
+          return ctx.fail("kamu sudah memiliki unit kendaraan ini di dalam garasi.");
         }
         addExp(senderJid, -vehicle.price);
         myGarage.vehicles.push(vehicle);
@@ -416,7 +415,7 @@ Pastikan kamu memiliki SIM (*${prefix}bikinsim*) agar bebas dari tilang razia po
         const switchId = (ctx.args?.[0] || "").toLowerCase();
         const found = myGarage.vehicles.find(v => v.id === switchId);
         if (!found) {
-          return ctx.reply("❌ Kendaraan tersebut tidak ada di dalam garasi kamu.");
+          return ctx.fail("Kendaraan tersebut tidak ada di dalam garasi kamu.");
         }
         myGarage.currentVehicle = found;
         saveDB();
@@ -568,15 +567,15 @@ Pilih jenis SIM dan metode ujian melalui menu di bawah.`;
           });
         }
         if (simType === "C" && mySim.simC) {
-          return ctx.reply("✅ kamu sudah memiliki SIM C Motor yang sah.");
+          return ctx.ok("kamu sudah memiliki SIM C Motor yang sah.");
         }
         if (simType === "A" && mySim.simA) {
-          return ctx.reply("✅ kamu sudah memiliki SIM A Mobil yang sah.");
+          return ctx.ok("kamu sudah memiliki SIM A Mobil yang sah.");
         }
         if (jalur === "nembak" || jalur === "calo") {
           const CALO_COST = 300;
           if (getUserExp(senderJid) < CALO_COST) {
-            return ctx.reply(`❌ Saldo EXP kamu kurang untuk jalur calo (*${CALO_COST} EXP*).`);
+            return ctx.fail(`Saldo EXP kamu kurang untuk jalur calo (*${CALO_COST} EXP*).`);
           }
           addExp(senderJid, -CALO_COST);
           if (simType === "C") mySim.simC = true;
@@ -606,7 +605,7 @@ Penerbitan SIM ${simType} kilat berhasil diselesaikan.
         }
         const RESMI_COST = 75;
         if (getUserExp(senderJid) < RESMI_COST) {
-          return ctx.reply(`❌ Biaya pendaftaran ujian SIM resmi adalah *${RESMI_COST} EXP*.`);
+          return ctx.fail(`Biaya pendaftaran ujian SIM resmi adalah *${RESMI_COST} EXP*.`);
         }
         addExp(senderJid, -RESMI_COST);
         const isPassed = Math.random() < 0.65;
@@ -648,7 +647,7 @@ Silakan coba lagi nanti atau gunakan jalur nembak calo (*${prefix}bikinsim ${sim
       }
       if (command === "isibensin") {
         if (!myGarage.currentVehicle) {
-          return ctx.reply("❌ kamu tidak memiliki kendaraan untuk diisi bensin.");
+          return ctx.fail("kamu tidak memiliki kendaraan untuk diisi bensin.");
         }
         if (myGarage.currentVehicle.fuelConsumption === 0) {
           return ctx.reply("🚲 Sepeda onthel bertenaga fisik, tidak membutuhkan bensin.");
@@ -658,8 +657,8 @@ Silakan coba lagi nanti atau gunakan jalur nembak calo (*${prefix}bikinsim ${sim
         }
         const FUEL_COST = 50;
         if (getUserExp(senderJid) < FUEL_COST) {
-          return ctx.reply(
-            `❌ Saldo EXP kamu tidak cukup untuk membeli Pertalite (*${FUEL_COST} EXP*).`
+          return ctx.fail(
+            `Saldo EXP kamu tidak cukup untuk membeli Pertalite (*${FUEL_COST} EXP*).`
           );
         }
         addExp(senderJid, -FUEL_COST);
@@ -695,9 +694,7 @@ Pengisian bahan bakar Pertalite telah selesai.
       }
       if (command === "knalpotbrong") {
         if (!myGarage.currentVehicle || myGarage.currentVehicle.type === "Sepeda") {
-          return ctx.reply(
-            "❌ Hanya motor atau mobil bermesin yang dapat dipasangi knalpot racing."
-          );
+          return ctx.fail("Hanya motor atau mobil bermesin yang dapat dipasangi knalpot racing.");
         }
         myGarage.hasBrong = !myGarage.hasBrong;
         saveDB();
@@ -750,7 +747,7 @@ Knalpot standar pabrik kembali dipasang. Suara mesin kembali halus dan bebas raz
 
 Operasi razia kepolisian telah berakhir.
 Total pelanggar lalu lintas yang terjaring tilang: ${count} orang.`;
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: raidEndText
             });
           }
@@ -791,7 +788,7 @@ Anggota yang mengirim chat tanpa kelengkapan surat akan langsung dijatuhi denda 
       }
       if (command === "balap" || command === "dragrace") {
         if (!myGarage.currentVehicle) {
-          return ctx.reply("❌ kamu tidak memiliki kendaraan untuk diajak balapan.");
+          return ctx.fail("kamu tidak memiliki kendaraan untuk diajak balapan.");
         }
         const target = mentioned[0];
         if (!target) {
@@ -803,23 +800,19 @@ Tantang kawan kamu adu cepat di jalan tol.
 └  ◦  *Example* : ${prefix}balap @user 100`);
         }
         if (target === senderJid) {
-          return ctx.reply("❌ kamu tidak bisa balapan melawan diri sendiri.");
+          return ctx.fail("kamu tidak bisa balapan melawan diri sendiri.");
         }
         initDB(target);
         const opponentGarage = app.db.garages[target];
         if (!opponentGarage?.currentVehicle) {
-          return ctx.reply("❌ Lawan yang kamu tantang belum memiliki kendaraan di garasinya.");
+          return ctx.fail("Lawan yang kamu tantang belum memiliki kendaraan di garasinya.");
         }
         const betAmount = Math.max(20, parseInt(ctx.args?.[1], 10) || 50);
         if (getUserExp(senderJid) < betAmount) {
-          return ctx.reply(
-            `❌ Saldo EXP kamu tidak cukup untuk taruhan sebesar *${betAmount} EXP*.`
-          );
+          return ctx.fail(`Saldo EXP kamu tidak cukup untuk taruhan sebesar *${betAmount} EXP*.`);
         }
         if (getUserExp(target) < betAmount) {
-          return ctx.reply(
-            `❌ Lawan tidak memiliki cukup EXP (*${betAmount} EXP*) untuk taruhan ini.`
-          );
+          return ctx.fail(`Lawan tidak memiliki cukup EXP (*${betAmount} EXP*) untuk taruhan ini.`);
         }
         if (myGarage.fuel < 10)
           return ctx.reply("⛽ Bensin kamu sekarat. Silakan isi bensin di SPBU.");
@@ -851,14 +844,14 @@ Hasil adu balap jalan tol malam hari:
 └  ◦  *Prize* : +${betAmount} EXP
 
 Selamat kepada pemenang balapan!`;
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           text: resultText,
           mentions: [senderJid, target, winnerJid]
         });
       }
     } catch (err) {
       console.error("[Kendaraan System Error]:", err);
-      ctx.reply(`❌ Terjadi kendala teknis lalu lintas: ${err.message}`);
+      ctx.fail(`Terjadi kendala teknis lalu lintas: ${err.message}`);
     }
   }
 };

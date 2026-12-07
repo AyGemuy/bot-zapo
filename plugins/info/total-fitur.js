@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -51,7 +50,7 @@ export default {
   category: "Info",
   example:
     "totalfitur\ntotalfitur --top\ntotalfitur --error\ntotalfitur -p 2\ntotalfitur --search ai",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Command Analytics`;
@@ -226,7 +225,7 @@ _Pilih salah satu command dari tombol di bawah untuk menjalankannya:_`;
       }
     } catch (err) {
       console.error("[TotalFitur Error]:", err);
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

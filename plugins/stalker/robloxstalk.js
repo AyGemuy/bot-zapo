@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/roblox",
@@ -13,7 +12,7 @@ export default {
   category: "Stalker",
   limit: true,
   example: "robloxstalk lelia_liyaa",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const username = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
@@ -36,7 +35,7 @@ export default {
       });
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Pengguna Roblox dengan username *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Pengguna Roblox dengan username *"${username}"* tidak ditemukan.`);
       }
       const d = data.data;
       const basic = d.basic_info || {};
@@ -101,7 +100,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
         await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -114,7 +113,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
@@ -129,8 +128,8 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
     } catch (error) {
       console.error("[Roblox Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`
       );
     }
   }

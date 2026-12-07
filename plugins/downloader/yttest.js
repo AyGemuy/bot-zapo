@@ -1,5 +1,9 @@
-import axios from "axios";
 import { randomUUID } from "crypto";
+
+import axios from "axios";
+
+import { parseFlags } from "@/core/flags.js";
+
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
 function formatNumber(num) {
   return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
@@ -116,39 +120,6 @@ function buildPlayerHtml({ title, channel, duration, audioUrl, thumbnail, qualit
   </script></body>`;
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex =
-    /(?:^|\s)(?:--([a-zA-Z0-9_-]+)|-([a-zA-Z]))(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = (match[1] || match[2]).toLowerCase();
-    let rawVal = match[3];
-    let val = true;
-    if (["url", "link", "u", "l"].includes(key)) key = "url";
-    if (["audio", "mp3", "a", "sound", "music"].includes(key)) key = "audio";
-    if (["video", "mp4", "v"].includes(key)) key = "video";
-    if (["player", "p", "rich"].includes(key)) key = "player";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").replace(/\s+/g, " ").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "yttest",
   aliases: ["ytplay", "ytplayer", "youtubetest"],
@@ -156,11 +127,18 @@ export default {
   category: "Downloader",
   limit: true,
   example: "yttest https://youtu.be/xxxxx",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          url: ["url", "link", "u", "l"],
+          audio: ["audio", "mp3", "a", "sound", "music"],
+          video: ["video", "mp4", "v"],
+          player: ["player", "p", "rich"]
+        }
+      });
       const targetUrl =
         flags.url ||
         cleanPrompt.match(/https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/[^\s]+/i)?.[0] ||
@@ -253,7 +231,7 @@ export default {
       const onlyAudio = Boolean(flags.audio);
       if ((!onlyVideo || onlyAudio) && d.audio) {
         try {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.chat,
             {
               audio: {
@@ -279,7 +257,7 @@ export default {
             `• *Durasi:* ${d.duration || "-"}\n` +
             `• *Kualitas:* ${d.quality}\n` +
             `• *Tayangan:* ${formatNumber(d.views)}`;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.chat,
             {
               video: {
@@ -304,7 +282,7 @@ export default {
       if (error.response?.data) {
         errMsg = error.response.data?.message || error.response.data?.error || errMsg;
       }
-      ctx.reply(`❌ YouTube Error: ${errMsg}`);
+      ctx.fail(`YouTube Error: ${errMsg}`);
     }
   }
 };

@@ -12,8 +12,10 @@
 //    dengan SMAX_INVALID. Grup `admin_share`-only menolak pengirim non-admin.
 //  - Entri bundel yang dikirim murni metadata sisi klien (participant/timestamp/isi bebas kita isi) — WhatsApp tidak
 //    memverifikasi bahwa participant itu "benar-benar" mengirim pesan tsb, sama seperti perilaku CFC versi lama.
-import { proto } from "../client/wa/index.js";
+
 import crypto from "crypto";
+
+import { proto } from "@/client/wa/index.js";
 
 const NOT_GROUP = "CFC hanya bisa dipakai di dalam grup (groupJid harus diakhiri @g.us).";
 
@@ -38,7 +40,7 @@ function attachQuoted(message, quoted) {
   return message;
 }
 
-export class CFCBuilder {
+class CFCBuilder {
   constructor(sock, groupJid) {
     this.sock = sock;
     this.groupJid = groupJid;
@@ -128,7 +130,7 @@ export class CFCBuilder {
   }
 }
 
-export class CFC {
+class CFC {
   constructor(sock) {
     if (!sock) throw new Error("sock wajib diisi");
     this.sock = sock;
@@ -139,3 +141,5 @@ export class CFC {
   }
 }
 export default CFC;
+
+export { CFCBuilder, CFC };

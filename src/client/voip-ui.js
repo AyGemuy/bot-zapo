@@ -1,7 +1,9 @@
-import { app } from "../core/state.js";
-// UI panggilan (VoIP): panel tombol interaktif + notifikasi panggilan masuk ke owner.
 import chalk from "chalk";
+
+import { app } from "@/core/state.js";
 import { Button } from "./msg-builder.js";
+
+// UI panggilan (VoIP): panel tombol interaktif + notifikasi panggilan masuk ke owner.
 
 function FOOTER() {
   return app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
@@ -11,7 +13,7 @@ function digits(s) {
 }
 
 /** Kirim panel tombol. buttons: [[teks, id], ...] (id dijalankan sebagai perintah saat ditekan). */
-export async function sendCallPanel(
+async function sendCallPanel(
   sock,
   jid,
   { title = "V O I P  C A L L", body = "", buttons = [], quoted } = {}
@@ -49,7 +51,7 @@ function kind(call) {
 }
 
 /** Notifikasi panggilan masuk (owner) + opsi auto-jawab (app.config.voipAutoAnswer). Dipasang sekali pada client utama. */
-export function attachVoipUI(sock) {
+function attachVoipUI(sock) {
   const client = sock.client;
   if (!client?.voip || sock._voipUi) return;
   sock._voipUi = true;
@@ -133,3 +135,5 @@ export function attachVoipUI(sock) {
     } catch {}
   });
 }
+
+export { sendCallPanel, attachVoipUI };

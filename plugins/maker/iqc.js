@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "iqc",
@@ -6,7 +5,7 @@ export default {
   description: "Membuat gambar gelembung chat ala iPhone (iOS)",
   category: "Maker",
   limit: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawText = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
@@ -23,7 +22,7 @@ Silakan masukkan teks pesan yang ingin dibuat.
       const [text, carrier = "Telkomsel"] = rawText.split("|").map(v => v.trim());
       if (!text) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Masukkan teks pesan yang ingin dibuat.");
+        return ctx.fail("Masukkan teks pesan yang ingin dibuat.");
       }
       const now = new Date();
       const hours = String(now.getHours()).padStart(2, "0");
@@ -53,7 +52,7 @@ Silakan masukkan teks pesan yang ingin dibuat.
 
 ┌  ◦  *Pesan* : "${text}"
 └  ◦  *Provider* : ${carrier}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
@@ -71,7 +70,7 @@ Silakan masukkan teks pesan yang ingin dibuat.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ IQC Error: ${errMsg}`);
+      ctx.fail(`IQC Error: ${errMsg}`);
     }
   }
 };

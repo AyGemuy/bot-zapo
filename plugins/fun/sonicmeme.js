@@ -1,10 +1,9 @@
-import { app } from "../../src/core/state.js";
 export default {
   name: "sonicmeme",
   aliases: ["sonic", "memesonic"],
   description: "Mengirim meme Sonic the Hedgehog acak",
   category: "Fun",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Wudysoft";
     const botFooter = app.config?.footer || `${botName} • Sonic Meme Generator`;
@@ -45,7 +44,7 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(captionText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -61,7 +60,7 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (error) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengambil meme Sonic: ${error.message}`);
+      ctx.fail(`Gagal mengambil meme Sonic: ${error.message}`);
     }
   }
 };

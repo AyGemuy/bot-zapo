@@ -1,8 +1,7 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
-import { wrongFeedback, similarity } from "../../src/ui/game-feedback.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
+import * as gameFeedback from "@/ui/game-feedback.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -399,7 +398,7 @@ async function sendNeoxrFamily100(
               }
             }
           : {};
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -430,7 +429,7 @@ async function sendNeoxrFamily100(
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           image: imageBuffer || {
@@ -444,7 +443,7 @@ async function sendNeoxrFamily100(
         }
       );
     } else {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           text: `${textContent}\n\n_${footerText}_`,
@@ -473,7 +472,7 @@ export default {
   category: "Game",
   limit: true,
   example: "family100",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -517,7 +516,7 @@ Jawaban *"${session.jawaban[alreadyAnswered].toUpperCase()}"* sudah pernah dijaw
 –  *A L R E A D Y  A N S W E R E D*
 
 Silakan cari dan tebak jawaban survei lainnya!`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: alreadyText,
@@ -568,7 +567,7 @@ ${finalBoard}
 _Permainan selesai. Selamat kepada seluruh pemenang!_`;
           if (typeof ctx?.react === "function") await ctx.react("🎉");
           if (buffer || url) {
-            await sock.sendMessage(
+            await ctx.send.to(
               chatId,
               {
                 image: buffer || {
@@ -582,7 +581,7 @@ _Permainan selesai. Selamat kepada seluruh pemenang!_`;
               }
             );
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               chatId,
               {
                 text: winText,
@@ -625,12 +624,12 @@ ${updatedBoard}`;
         const open = session.jawaban.filter((_, i) => !session.terjawab[i]);
         const best = open.reduce(
           (b, a) => {
-            const sc = similarity(userText, a);
+            const sc = gameFeedback.similarity(userText, a);
             return sc > b.sc ? { a, sc } : b;
           },
           { a: open[0] || "", sc: -1 }
         );
-        const fb = wrongFeedback({
+        const fb = gameFeedback.wrongFeedback({
           chatId,
           sender: ctx?.sender,
           guess: userText,
@@ -639,7 +638,7 @@ ${updatedBoard}`;
           hintAfter: 99
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text:
@@ -657,7 +656,7 @@ ${updatedBoard}`;
       console.error("[FAMILY 100 BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
@@ -704,7 +703,7 @@ Sesi Family 100 telah dihentikan.
           });
           revealText += `\n_Ketik \`${prefix}family100\` untuk memulai ronde baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
@@ -718,7 +717,7 @@ Sesi Family 100 telah dihentikan.
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: revealText.trim(),
@@ -729,12 +728,12 @@ Sesi Family 100 telah dihentikan.
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi Family 100 yang sedang aktif di grup ini.");
+        return ctx.fail("Tidak ada sesi Family 100 yang sedang aktif di grup ini.");
       }
       if (rawText.includes("papan") || rawText.includes("board")) {
         if (!app.db.family100[chatId]) {
-          return ctx.reply(
-            `❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}family100*`
+          return ctx.fail(
+            `Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}family100*`
           );
         }
         const session = app.db.family100[chatId];
@@ -779,7 +778,7 @@ Sesi Family 100 telah dihentikan.
       });
       if (!data || !data.soal || !Array.isArray(data.jawaban) || data.jawaban.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat kuis Family 100 dari server. Silakan coba sesaat lagi.");
+        return ctx.fail("Gagal memuat kuis Family 100 dari server. Silakan coba sesaat lagi.");
       }
       const TIMEOUT_SECONDS = 180;
       app.db.family100[chatId] = {
@@ -824,7 +823,7 @@ Waktu survei Family 100 telah habis! ⌛
           });
           timeoutText += `\n_Ketik \`${prefix}family100\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               image: buffer || {
                 url: url
               },
@@ -832,7 +831,7 @@ Waktu survei Family 100 telah habis! ⌛
               mentions: mentions
             });
           } else {
-            await sock.sendMessage(chatId, {
+            await ctx.send.to(chatId, {
               text: timeoutText.trim(),
               mentions: mentions
             });
@@ -862,7 +861,7 @@ Waktu survei Family 100 telah habis! ⌛
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Family 100 Error: ${errMsg}`);
+      ctx.fail(`Family 100 Error: ${errMsg}`);
     }
   }
 };

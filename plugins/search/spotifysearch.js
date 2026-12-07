@@ -1,6 +1,6 @@
-import { app } from "../../src/core/state.js";
-import axios from "axios";
 import { Buffer } from "buffer";
+
+import axios from "axios";
 
 function convertMs(ms) {
   const m = Math.floor(ms / 6e4);
@@ -40,7 +40,7 @@ export default {
   aliases: ["spsearch"],
   description: "Mencari lagu di Spotify dengan tampilan Swipe Carousel",
   category: "Search",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;

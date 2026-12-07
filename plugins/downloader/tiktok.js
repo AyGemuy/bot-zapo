@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
@@ -88,7 +87,7 @@ export default {
   aliases: ["tt", "ttdl", "tiktokdl"],
   description: "Download video atau foto slide TikTok tanpa watermark",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {
@@ -100,7 +99,7 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
 └  ◦  *Example* : ${prefix}tt https://vt.tiktok.com/ZSqhXE9n4/`);
     }
     if (!/(tiktok\.com|vt\.tiktok\.com)/i.test(url)) {
-      return ctx.reply("❌ Tautan TikTok tidak valid. Pastikan link diawali dengan tiktok.com");
+      return ctx.fail("Tautan TikTok tidak valid. Pastikan link diawali dengan tiktok.com");
     }
     const targetChat = ctx.id || ctx.chat;
     try {
@@ -114,7 +113,7 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
       const data = res.data?.data;
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat data TikTok dari server atau link bersifat privat.");
+        return ctx.fail("Gagal memuat data TikTok dari server atau link bersifat privat.");
       }
       const authorName = data.author?.nickname || "-";
       const authorUsername = data.author?.unique_id ? `@${data.author.unique_id}` : "-";
@@ -149,7 +148,7 @@ ${desc}`;
           url: imgUrl
         }));
         if (medias.length === 1) {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               image: {
@@ -172,9 +171,9 @@ ${desc}`;
         const videoUrl = data.hdplay || data.play || data.wmplay;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tautan video tanpa watermark tidak ditemukan.");
+          return ctx.fail("Tautan video tanpa watermark tidak ditemukan.");
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             video: {
@@ -190,7 +189,7 @@ ${desc}`;
       const audioUrl = data.music || data.music_info?.play;
       if (audioUrl) {
         try {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               audio: {
@@ -209,7 +208,7 @@ ${desc}`;
     } catch (e) {
       console.error("[TIKTOK DOWNLOADER ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

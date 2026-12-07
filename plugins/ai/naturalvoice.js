@@ -1,8 +1,8 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { sendPTT } from "../../src/media/audio.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { sendPTT } from "@/media/audio.js";
+import { upload } from "@/media/upload.js";
+import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v64`,
@@ -38,52 +38,6 @@ function saveDB() {
     }
   } catch (err) {
     console.error("[TTSv64 saveDB Error]:", err?.message || err);
-  }
-}
-
-function parseFlags(rawStr = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(rawStr)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["v", "voice", "speaker", "tokoh", "model"].includes(key)) key = "speaker";
-      if (["s", "search", "q", "query"].includes(key)) key = "search";
-      if (["p", "page", "hal"].includes(key)) key = "page";
-      if (["l", "lang", "language"].includes(key)) key = "lang";
-      if (["g", "gender"].includes(key)) key = "gender";
-      if (["t", "type", "engine"].includes(key)) key = "type";
-      if (["c", "clone", "cloning"].includes(key)) key = "clone";
-      if (["set", "setvoice"].includes(key)) key = "setvoice";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanText = rawStr
-      .replace(/(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s--]+))?/g, "")
-      .trim();
-    return { flags, cleanText };
-  } catch (err) {
-    console.error("[TTSv64 parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanText: rawStr };
   }
 }
 
@@ -150,7 +104,7 @@ export default {
   example:
     'ttsv64 Hello I am Elon Musk --speaker "Elon Musk" atau ttsv64 Sugeng enjang --speaker "Agus"',
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "Natural Voice AI";
     const botFooter = `${botName} • VoxLab Engine v64`;
@@ -165,7 +119,18 @@ export default {
       if (!rawText && ctx.quoted?.text) rawText = ctx.quoted.text.trim();
 
       const userSession = app.db.naturalvoice[senderId] || {};
-      const { flags, cleanText } = parseFlags(rawText);
+      const { flags, cleanText } = parseFlags(rawText, {
+        alias: {
+          speaker: ["v", "voice", "speaker", "tokoh", "model"],
+          search: ["s", "search", "q", "query"],
+          page: ["p", "page", "hal"],
+          lang: ["l", "lang", "language"],
+          gender: ["g", "gender"],
+          type: ["t", "type", "engine"],
+          clone: ["c", "clone", "cloning"],
+          setvoice: ["set", "setvoice"]
+        }
+      });
 
       // 1. Reset Sesi Pengguna
       if (flags.reset || rawText === "--reset") {
@@ -260,8 +225,8 @@ export default {
         const voices = voiceData?.result?.voices || [];
         if (!voices.length) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Tidak ditemukan model suara untuk kata kunci "${searchQuery || "semua"}".`
+          return ctx.fail(
+            `Tidak ditemukan model suara untuk kata kunci "${searchQuery || "semua"}".`
           );
         }
 
@@ -358,8 +323,8 @@ export default {
       if (flags.clone || (audioBuffer && cleanText)) {
         const textToClone = cleanText || flags.text;
         if (!textToClone) {
-          return ctx.reply(
-            `❌ Masukkan teks yang ingin diucapkan!\nContoh: Balas VN/Audio dengan \`${prefix}ttsv64 Halo dunia --clone\``
+          return ctx.fail(
+            `Masukkan teks yang ingin diucapkan!\nContoh: Balas VN/Audio dengan \`${prefix}ttsv64 Halo dunia --clone\``
           );
         }
 
@@ -370,8 +335,8 @@ export default {
         }
 
         if (!audioUrl) {
-          return ctx.reply(
-            `❌ Harap lampirkan atau balas pesan suara (VN) sebagai sampel kloning suara.`
+          return ctx.fail(
+            `Harap lampirkan atau balas pesan suara (VN) sebagai sampel kloning suara.`
           );
         }
 
@@ -424,7 +389,7 @@ export default {
       }
 
       if (textToSpeak.length > 500) {
-        return ctx.reply(`❌ Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
+        return ctx.fail(`Teks terlalu panjang! Maksimal 500 karakter per permintaan.`);
       }
 
       await ctx.react("⏳");
@@ -464,7 +429,7 @@ export default {
       console.error("[TTSv64 Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.message || "Terjadi kesalahan saat memproses audio.";
-      ctx.reply(`❌ *Kendala Natural Voice v64*: ${errMsg}`);
+      ctx.fail(`*Kendala Natural Voice v64*: ${errMsg}`);
     }
   }
 };

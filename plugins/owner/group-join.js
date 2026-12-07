@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const LINK_REGEX = /(?:https?:\/\/)?chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 export default {
   name: "join",
@@ -7,7 +6,7 @@ export default {
   description: "Memasukkan bot ke dalam grup WhatsApp melalui tautan undangan",
   category: "Owner",
   owner: true,
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -192,12 +191,12 @@ Grup mengaktifkan mode persetujuan anggota (Approval Mode).`);
 Bot sudah berada di dalam grup tersebut.`);
         }
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal bergabung ke grup: ${errorMsg || "Tidak diketahui"}`);
+        return ctx.fail(`Gagal bergabung ke grup: ${errorMsg || "Tidak diketahui"}`);
       }
     } catch (e) {
       console.error("[JOIN ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

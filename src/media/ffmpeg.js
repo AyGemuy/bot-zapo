@@ -1,17 +1,57 @@
 // Pembantu ffmpeg/ffprobe modern, dipakai bersama (stiker bersuara, video, audio): tanpa shell (aman dari quoting),
 // ada timeout, opsi sesuai versi ffmpeg terpasang (-fps_mode vs -vsync lama), serta perencana sinkronisasi A/V.
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
+import { createRequire } from "node:module";
 import os from "node:os";
 
 const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = Math.max(3e4, parseInt(process.env.FFMPEG_TIMEOUT_MS, 10) || 6e5);
+const require = createRequire(import.meta.url);
 let versionP = null;
 
+// ───────────── Biner: FFMPEG_PATH / PATH sistem → paket ffmpeg-static / @ffprobe-installer (cadangan otomatis) ─────────────
+const bins = {};
+async function works(cmd) {
+  try {
+    await execFileAsync(cmd, ["-hide_banner", "-version"], { timeout: 15e3 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+function packaged(name) {
+  try {
+    const m = require(name);
+    return typeof m === "string" ? m : m?.path || null;
+  } catch {
+    return null; // paket opsional belum terpasang
+  }
+}
+/** Lokasi biner { ffmpeg, ffprobe }: env → sistem → paket npm. Di-cache. */
+async function getBinaries() {
+  if (bins.ready) return bins;
+  const pick = async (envKey, sys, pkg) => {
+    for (const c of [process.env[envKey], sys, packaged(pkg)]) if (c && (await works(c))) return c;
+    return sys; // biar gagal dengan pesan yang jelas saat dipakai
+  };
+  bins.ffmpeg = await pick("FFMPEG_PATH", "ffmpeg", "ffmpeg-static");
+  bins.ffprobe = await pick("FFPROBE_PATH", "ffprobe", "@ffprobe-installer/ffprobe");
+  bins.ready = true;
+  return bins;
+}
+
+/** Lokasi ffmpeg tanpa menunggu (setelah getBinaries() pernah selesai; awalnya "ffmpeg"). */
+function ffmpegPathSync() {
+  return bins.ffmpeg || "ffmpeg";
+}
+getBinaries().catch(() => {}); // pemanasan: resolusi biner berjalan sejak modul dimuat
+
 /** Versi ffmpeg terpasang → { major, minor, raw } (0.0 bila tak terbaca). Di-cache. */
-export function ffmpegVersion() {
+function ffmpegVersion() {
   if (!versionP)
-    versionP = execFileAsync("ffmpeg", ["-hide_banner", "-version"], { timeout: 15e3 })
+    versionP = getBinaries()
+      .then(b => execFileAsync(b.ffmpeg, ["-hide_banner", "-version"], { timeout: 15e3 }))
       .then(r => {
         const raw = String(r.stdout).split("\n")[0] || "";
         const m = raw.match(/version\s+(?:n|N-)?(\d+)\.(\d+)/);
@@ -21,7 +61,7 @@ export function ffmpegVersion() {
   return versionP;
 }
 /** Argumen mode frame: -fps_mode (ffmpeg ≥ 5.1) atau -vsync (lama). mode: cfr | vfr | passthrough. */
-export async function fpsModeArgs(mode = "cfr") {
+async function fpsModeArgs(mode = "cfr") {
   const v = await ffmpegVersion();
   if (v.major > 5 || (v.major === 5 && v.minor >= 1) || (v.major === 0 && v.minor === 0 && false))
     return ["-fps_mode", mode];
@@ -29,7 +69,15 @@ export async function fpsModeArgs(mode = "cfr") {
   return ["-vsync", legacy];
 }
 // Antrean: paling banyak N proses ffmpeg berjalan bersamaan (bot tetap responsif, tidak lag), prioritas CPU rendah.
-const MAX_JOBS = Math.max(1, parseInt(process.env.FFMPEG_JOBS, 10) || Math.min(2, Math.floor(os.cpus().length / 2) || 1));
+const MAX_JOBS = Math.max(
+  1,
+  parseInt(process.env.FFMPEG_JOBS, 10) || Math.min(2, Math.floor(os.cpus().length / 2) || 1)
+);
+const CORES = Math.max(1, os.cpus().length);
+const THREADS = Math.max(
+  1,
+  parseInt(process.env.FFMPEG_THREADS, 10) || Math.floor(CORES / MAX_JOBS)
+);
 const waiters = [];
 let running = 0;
 let niceOk = null;
@@ -43,16 +91,29 @@ function release() {
 }
 async function hasNice() {
   if (niceOk === null)
-    niceOk = await execFileAsync("nice", ["-n", "0", "true"], { timeout: 5e3 }).then(() => true, () => false);
+    niceOk = await execFileAsync("nice", ["-n", "0", "true"], { timeout: 5e3 }).then(
+      () => true,
+      () => false
+    );
   return niceOk;
 }
 /** Jalankan ffmpeg tanpa shell lewat antrean. Melempar Error berisi ekor stderr bila gagal. */
-export async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
+async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
   await slot();
   try {
-    const base = ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", ...args];
+    const bin = (await getBinaries()).ffmpeg;
+    const base = [
+      "-hide_banner",
+      "-nostdin",
+      "-loglevel",
+      "error",
+      "-y",
+      "-filter_threads",
+      String(THREADS),
+      ...args
+    ];
     const nice = await hasNice();
-    return await execFileAsync(nice ? "nice" : "ffmpeg", nice ? ["-n", "10", "ffmpeg", ...base] : base, {
+    return await execFileAsync(nice ? "nice" : bin, nice ? ["-n", "10", bin, ...base] : base, {
       timeout,
       maxBuffer: 64 * 1024 * 1024
     });
@@ -68,9 +129,9 @@ export async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
   }
 }
 /** Frame-rate asli WebP animasi dari durasi frame (ANMF): kelipatan terbesar yang pas, 8–60 fps. */
-export function webpFps(buf) {
+function webpFps(buf) {
   const ds = [];
-  for (let i = 12; i + 8 <= buf.length; ) {
+  for (let i = 12; i + 8 <= buf.length;) {
     const id = buf.toString("latin1", i, i + 4);
     const sz = buf.readUInt32LE(i + 4);
     if (id === "ANMF" && i + 8 + 15 <= buf.length) ds.push(buf.readUIntLE(i + 8 + 12, 3));
@@ -83,10 +144,10 @@ export function webpFps(buf) {
 }
 
 /** Info media dari ffprobe: durasi total + start/durasi tiap stream video & audio. null bila gagal. */
-export async function probeMedia(file) {
+async function probeMedia(file) {
   try {
     const { stdout } = await execFileAsync(
-      "ffprobe",
+      (await getBinaries()).ffprobe,
       [
         "-v",
         "error",
@@ -108,7 +169,7 @@ const num = v => {
   return Number.isFinite(n) ? n : null;
 };
 /** Ubah keluaran ffprobe JSON jadi { duration, start, video, audio } (murni, bisa diuji). */
-export function parseProbe(j) {
+function parseProbe(j) {
   const streams = j?.streams || [];
   const pick = type => {
     const s = streams.find(x => x.codec_type === type);
@@ -139,7 +200,7 @@ export function parseProbe(j) {
  * - offset: selisih awal audio terhadap video (detik). >0 → audio mulai belakangan (diberi jeda), <0 → dipotong.
  * - duration: durasi bersama (yang lebih pendek) supaya stiker yang berulang (loop) tak bergeser dari suara.
  */
-export function planSync(info, { maxDuration = 0 } = {}) {
+function planSync(info, { maxDuration = 0 } = {}) {
   const v = info?.video,
     a = info?.audio;
   const vDur = v?.duration ?? info?.duration ?? null;
@@ -153,11 +214,11 @@ export function planSync(info, { maxDuration = 0 } = {}) {
   return { offset, duration: duration ? +duration.toFixed(3) : null };
 }
 /** Filter video: awal timeline = 0 (menghapus start_time bawaan kontainer). */
-export function videoSyncFilter() {
+function videoSyncFilter() {
   return "setpts=PTS-STARTPTS";
 }
 /** Filter audio selaras dengan video: nol-kan awal, sesuaikan offset, resample tanpa drift. */
-export function audioSyncFilter(plan, rate = 48000) {
+function audioSyncFilter(plan, rate = 48000) {
   const parts = ["asetpts=PTS-STARTPTS"];
   const off = plan?.offset || 0;
   if (off > 0.02) {
@@ -167,3 +228,245 @@ export function audioSyncFilter(plan, rate = 48000) {
   parts.push(`aresample=${rate}:async=1:first_pts=0`);
   return parts.join(",");
 }
+
+/**
+ * ffmpeg dengan masukan Buffer lewat stdin dan keluaran Buffer lewat stdout (tanpa berkas sementara).
+ * args = opsi keluaran (setelah `-i pipe:0`), mis. ["-vf","scale=...","-f","webp"]. Lewat antrean + timeout.
+ */
+async function ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS } = {}) {
+  if (!Buffer.isBuffer(buffer)) throw new Error("Masukan ffmpegBuffer harus berupa Buffer");
+  await slot();
+  try {
+    const bin = (await getBinaries()).ffmpeg;
+    return await new Promise((resolve, reject) => {
+      const ff = spawn(bin, [
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        "pipe:0",
+        ...args,
+        "pipe:1"
+      ]);
+      const out = [];
+      let err = "";
+      let done = false;
+      const finish = (fn, v) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        fn(v);
+      };
+      const timer = setTimeout(() => {
+        ff.kill("SIGKILL");
+        finish(
+          reject,
+          new Error(`ffmpeg timeout: proses macet lebih dari ${Math.round(timeout / 1000)} detik`)
+        );
+      }, timeout);
+      ff.stdout.on("data", c => out.push(c));
+      ff.stderr.on("data", c => (err = (err + c).slice(-4000)));
+      ff.stdin.on("error", () => {}); // EPIPE saat ffmpeg selesai lebih awal
+      ff.on("error", e => finish(reject, e));
+      ff.on("close", code =>
+        code === 0
+          ? finish(resolve, Buffer.concat(out))
+          : finish(reject, new Error(`ffmpeg gagal (kode ${code}): ${err.trim().slice(-300)}`))
+      );
+      ff.stdin.end(buffer);
+    });
+  } finally {
+    release();
+  }
+}
+/** Proses ffmpeg mentah untuk streaming (VoIP, dsb.): kembalikan ChildProcess dengan biner yang sudah di-resolve. */
+async function spawnFfmpeg(args, options = {}) {
+  const bin = (await getBinaries()).ffmpeg;
+  return spawn(bin, args, options);
+}
+/** Durasi (detik) berkas lewat ffprobe; null bila tak diketahui. */
+async function probeDuration(file) {
+  const info = await probeMedia(file);
+  const d = info?.duration ?? info?.video?.duration ?? null;
+  return d && d > 0 ? d : null;
+}
+/** Lebar/tinggi video/gambar pertama lewat ffprobe → { width, height } (0 bila gagal). */
+async function probeSize(file) {
+  const v = (await probeMedia(file))?.video;
+  return { width: v?.width || 0, height: v?.height || 0 };
+}
+
+// ───────────── Encoder H.264 otomatis: GPU (NVENC / QSV / VideoToolbox) bila benar-benar jalan, kalau tidak libx264 ─────────────
+// Setiap encoder GPU diuji dengan encode 1 frame; yang gagal dilewati. FFMPEG_HW=off mematikan GPU.
+const HW_CANDIDATES = ["h264_nvenc", "h264_qsv", "h264_videotoolbox"];
+let encoderP = null;
+async function pickEncoder() {
+  if (!encoderP)
+    encoderP = (async () => {
+      if (/^(off|0|false|no)$/i.test(process.env.FFMPEG_HW || "")) return "libx264";
+      const bin = (await getBinaries()).ffmpeg;
+      const list = await execFileAsync(bin, ["-hide_banner", "-encoders"], { timeout: 15e3 }).then(
+        r => String(r.stdout),
+        () => ""
+      );
+      for (const name of HW_CANDIDATES) {
+        if (!list.includes(name)) continue;
+        const ok = await execFileAsync(
+          bin,
+          [
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=256x256:d=0.1",
+            "-frames:v",
+            "1",
+            "-c:v",
+            name,
+            "-f",
+            "null",
+            "-"
+          ],
+          { timeout: 2e4 }
+        ).then(
+          () => true,
+          () => false
+        );
+        if (ok) return name;
+      }
+      return "libx264";
+    })();
+  return encoderP;
+}
+// quality: fast (cepat, untuk stiker/GIF/konversi) · balanced (bawaan) · best (kualitas tertinggi)
+const X264_PRESET = { fast: "veryfast", balanced: "fast", best: "medium" };
+/**
+ * Argumen encoder video H.264 { args, hw, encoder }. crf ≈ kualitas (kecil = bagus). soft:true → paksa libx264.
+ * Selalu yuv420p + profil high + antrean mux besar (mencegah "Too many packets buffered") + tanpa B-frame berlebih untuk kecepatan.
+ */
+async function h264Args({ crf = 20, quality = "balanced", soft = false } = {}) {
+  const encoder = soft ? "libx264" : await pickEncoder();
+  const common = ["-pix_fmt", "yuv420p", "-max_muxing_queue_size", "1024"];
+  const threads = ["-threads", String(THREADS)];
+  if (encoder === "h264_nvenc")
+    return {
+      hw: true,
+      encoder,
+      args: [
+        "-c:v",
+        encoder,
+        "-preset",
+        quality === "best" ? "p6" : "p4",
+        "-rc",
+        "vbr",
+        "-cq",
+        String(crf),
+        "-b:v",
+        "0",
+        "-profile:v",
+        "high",
+        ...common
+      ]
+    };
+  if (encoder === "h264_qsv")
+    return {
+      hw: true,
+      encoder,
+      args: [
+        "-c:v",
+        encoder,
+        "-preset",
+        quality === "best" ? "slow" : "veryfast",
+        "-global_quality",
+        String(crf),
+        "-profile:v",
+        "high",
+        ...common
+      ]
+    };
+  if (encoder === "h264_videotoolbox")
+    return {
+      hw: true,
+      encoder,
+      args: [
+        "-c:v",
+        encoder,
+        "-q:v",
+        String(Math.max(1, Math.min(100, 100 - crf * 2))),
+        "-profile:v",
+        "high",
+        ...common
+      ]
+    };
+  return {
+    hw: false,
+    encoder,
+    args: [
+      "-c:v",
+      "libx264",
+      "-preset",
+      X264_PRESET[quality] || "fast",
+      "-crf",
+      String(crf),
+      "-profile:v",
+      "high",
+      ...common
+    ]
+  };
+}
+/**
+ * Jalankan ffmpeg dengan encoder otomatis. makeArgs(encArgs) → argumen lengkap. Bila encoder GPU gagal saat jalan,
+ * otomatis diulang dengan libx264 (CPU) sehingga hasil tetap keluar.
+ */
+async function runEncode(makeArgs, opts = {}, runOpts) {
+  const enc = await h264Args(opts);
+  try {
+    return await runFfmpeg(await makeArgs(enc.args), runOpts);
+  } catch (e) {
+    if (!enc.hw) throw e;
+    const soft = await h264Args({ ...opts, soft: true });
+    return runFfmpeg(await makeArgs(soft.args), runOpts);
+  }
+}
+/** Opsi INPUT untuk timeline mulus & asli: PTS dibangkitkan ulang, paket rusak dibuang, analisis cukup cepat. */
+const SMOOTH_INPUT = [
+  "-fflags",
+  "+genpts+discardcorrupt",
+  "-analyzeduration",
+  "10M",
+  "-probesize",
+  "20M"
+];
+/** Filter skala genap (wajib H.264) dengan resampling terbaik; maxWidth > 0 membatasi lebar tanpa memperbesar. */
+function evenScale({ maxWidth = 0, flags = "lanczos" } = {}) {
+  return maxWidth > 0
+    ? `scale='min(${maxWidth},trunc(iw/2)*2)':-2:flags=${flags}`
+    : `scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=${flags}`;
+}
+
+export {
+  getBinaries,
+  ffmpegPathSync,
+  ffmpegBuffer,
+  spawnFfmpeg,
+  probeDuration,
+  probeSize,
+  pickEncoder,
+  h264Args,
+  runEncode,
+  SMOOTH_INPUT,
+  evenScale,
+  ffmpegVersion,
+  fpsModeArgs,
+  runFfmpeg,
+  webpFps,
+  probeMedia,
+  parseProbe,
+  planSync,
+  videoSyncFilter,
+  audioSyncFilter
+};

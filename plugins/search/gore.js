@@ -1,5 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
+import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
@@ -14,45 +14,6 @@ const CONFIG = {
     "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36"
 };
 const goreCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      version: ["v", "ver", "type", "t", "provider"],
-      page: ["p", "pg"],
-      index: ["i", "idx"],
-      url: ["u", "link"],
-      home: ["h", "latest"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function resolveVersion(inputVer = "") {
   const v = String(inputVer).toLowerCase().trim().replace(/^v/i, "");
@@ -131,7 +92,7 @@ export default {
   limit: true,
   example:
     "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -222,7 +183,7 @@ export default {
         if (typeof ctx.send.cta === "function") {
           return await ctx.send.cta(bodyText, `${botName} • Gore Search`, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -276,7 +237,7 @@ export default {
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 video: videoBuffer,
@@ -293,7 +254,7 @@ export default {
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -388,7 +349,7 @@ export default {
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 video: videoBuffer,
@@ -405,7 +366,7 @@ export default {
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -491,7 +452,7 @@ export default {
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, `${botName} • Gore Suite`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

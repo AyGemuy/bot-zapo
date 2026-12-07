@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/dreemy`;
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -17,7 +16,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: dreemy a beautiful girl in night city\n• Image-to-Image: Reply gambar dengan caption dreemy add sunglasses\n• Cek Status: dreemy --status <id> --state <state>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -59,8 +58,8 @@ Layanan render dan rekayasa gambar kecerdasan buatan dengan dukungan status poll
         const state = stateMatch ? stateMatch[1] : "";
         if (!state) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan token state!\nContoh: \`${prefix}dreemy --status ${taskId} --state <state_token>\``
+          return ctx.fail(
+            `Masukkan token state!\nContoh: \`${prefix}dreemy --status ${taskId} --state <state_token>\``
           );
         }
         const { data: statusRes } = await axios.post(
@@ -103,7 +102,7 @@ Proses render masih berada dalam antrean server.
               quoted: msg
             });
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 text: pendingText
@@ -122,7 +121,7 @@ Hasil render manual berhasil diambil dari antrean.
 
 ┌  ◦  *Status* : Selesai ✅
 └  ◦  *Task ID* : \`${taskId}\``;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -149,13 +148,13 @@ Hasil render manual berhasil diambil dari antrean.
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -180,8 +179,8 @@ Hasil render manual berhasil diambil dari antrean.
       const modelName = genData?.modelName || "Dreemy AI";
       if (!genRes || !genRes.status || !taskId) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memulai render: ${genRes?.message || "Server tidak mengembalikan task ID."}`
+        return ctx.fail(
+          `Gagal memulai render: ${genRes?.message || "Server tidak mengembalikan task ID."}`
         );
       }
       let finalResultUrl = null;
@@ -237,7 +236,7 @@ Render gambar memakan waktu lebih lama dari biasanya.
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: timeoutText
@@ -286,7 +285,7 @@ Proses render visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -308,7 +307,7 @@ Proses render visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Dreemy AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Dreemy AI: ${errMsg}`);
     }
   }
 };

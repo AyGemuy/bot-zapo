@@ -1,4 +1,4 @@
-import { runSub } from "../../src/core/subcmd.js";
+import { runSub } from "@/core/subcmd.js";
 
 export default {
   name: "metaai",
@@ -6,7 +6,7 @@ export default {
   description: "Bot Meta AI bawaan WhatsApp: daftar bot, profil, kirim prompt",
   category: "AI",
   example: ".metaai daftar | .metaai profil <jid bot> | .metaai tanya <jid bot> halo",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     return runSub(sock, ctx, {
       title: "Meta AI",
       usage: "metaai",

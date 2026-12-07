@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -377,7 +376,7 @@ async function sendHeroCTA(
   if (typeof ctx?.send?.cta === "function") {
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
     mentions: mentions
@@ -434,11 +433,11 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "add" || action === "tambah") {
     if (!["str", "vit", "agi", "int"].includes(attr)) {
-      return ctx.reply(`❌ Atribut tidak valid. Pilihan: STR, VIT, AGI, INT.`);
+      return ctx.fail(`Atribut tidak valid. Pilihan: STR, VIT, AGI, INT.`);
     }
     if ((user.stats.freePoints || 0) <= 0) {
-      return ctx.reply(
-        `❌ Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`
+      return ctx.fail(
+        `Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`
       );
     }
     user.stats[attr] += 1;
@@ -482,8 +481,8 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   if (action === "reset") {
     const costReset = 5e4;
     if ((user.money || 0) < costReset) {
-      return ctx.reply(
-        `❌ Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
+      return ctx.fail(
+        `Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
       );
     }
     user.money -= costReset;
@@ -527,7 +526,7 @@ export default {
   description: "Master Character Sheet, Total Combat Power, dan Alokasi Poin Atribut Realtime",
   category: "RPG",
   register: true,
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -546,7 +545,7 @@ export default {
       console.error("[HERO BEFORE ERROR]:", e);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -594,7 +593,7 @@ export default {
       });
     } catch (err) {
       console.error("[HERO EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala saat memuat kartu karakter: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat memuat kartu karakter: ${err.message}`);
     }
   }
 };

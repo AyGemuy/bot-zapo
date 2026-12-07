@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { upload } from "../../src/media/upload.js";
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -14,7 +13,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: imagetoimage cute cyberpunk cat\n• Image-to-Image: Reply gambar dengan caption imagetoimage add hat\n• Lanjut Edit: imagetoimage change background --state <token_state>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -66,8 +65,8 @@ Layanan manipulasi dan transformasi visual kecerdasan buatan berbasis multi-turn
             body.image = imageUrl;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -88,9 +87,7 @@ Layanan manipulasi dan transformasi visual kecerdasan buatan berbasis multi-turn
       );
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "Respon server tidak valid."}`
-        );
+        return ctx.fail(`Gagal memproses gambar: ${data?.message || "Respon server tidak valid."}`);
       }
       const resultImageUrl =
         data.result?.generate_url ||
@@ -100,7 +97,7 @@ Layanan manipulasi dan transformasi visual kecerdasan buatan berbasis multi-turn
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       if (!resultImageUrl || typeof resultImageUrl !== "string") {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil tidak ditemukan pada respon API.");
+        return ctx.fail("Gambar hasil tidak ditemukan pada respon API.");
       }
       const bodyText = `–  *I M A G E  T O  I M A G E*
 
@@ -136,7 +133,7 @@ Proses olah visual berhasil diselesaikan.
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -158,7 +155,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada Image-to-Image AI: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Image-to-Image AI: ${errMsg}`);
     }
   }
 };

@@ -1,5 +1,5 @@
-import sPR from "../../src/core/spr.js";
-import { decodeJid } from "../../src/client/serialize.js";
+import sPR from "@/core/spr.js";
+import { decodeJid } from "@/client/serialize.js";
 export default {
   name: "spr",
   aliases: ["privaterelay", "secretmsg", "pesanrahasia", "stealth"],
@@ -10,7 +10,7 @@ export default {
     "Reply pesan target: .spr Pesan rahasia untukmu",
     "Sembunyikan dari target (kirim ke semua anggota lain): .spr --exclude @tag Pesan untuk semua orang selain target"
   ].join("\n"),
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -32,8 +32,8 @@ export default {
       targets = [...new Set(targets.map(jid => decodeJid(jid)).filter(Boolean))];
       if (targets.length === 0) {
         await ctx.react("❓");
-        return ctx.reply(
-          "❌ Harap mention (@target) atau reply chat seseorang yang ingin dijadikan target relay!"
+        return ctx.fail(
+          "Harap mention (@target) atau reply chat seseorang yang ingin dijadikan target relay!"
         );
       }
       let content = null;
@@ -50,8 +50,8 @@ export default {
         content = m;
       } else {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Masukkan teks pesan atau reply sebuah pesan yang ingin dikirim secara private!"
+        return ctx.fail(
+          "Masukkan teks pesan atau reply sebuah pesan yang ingin dikirim secara private!"
         );
       }
       const targetJid = decodeJid(ctx.chat || ctx.id);
@@ -62,14 +62,14 @@ export default {
       const gagal = result.sent.filter(s => s.error);
       await ctx.react(gagal.length && gagal.length === result.sent.length ? "❌" : "✅");
       if (gagal.length) {
-        ctx.reply(
-          `⚠️ Relay terkirim ke ${result.sent.length - gagal.length}/${result.sent.length} tujuan. Gagal: ${gagal.map(g => g.jid.split("@")[0]).join(", ")}`
+        ctx.warn(
+          `Relay terkirim ke ${result.sent.length - gagal.length}/${result.sent.length} tujuan. Gagal: ${gagal.map(g => g.jid.split("@")[0]).join(", ")}`
         );
       }
     } catch (error) {
       console.error("[sPR Error]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengirim Private Relay: ${error?.message || error}`);
+      ctx.fail(`Gagal mengirim Private Relay: ${error?.message || error}`);
     }
   }
 };

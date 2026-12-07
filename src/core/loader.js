@@ -1,12 +1,20 @@
-import { ui } from "../ui/ui.js";
-import { detectCategory } from "./categories.js";
-import { app } from "./state.js";
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
-import chokidar from "chokidar";
+
 import chalk from "chalk";
-export class CommandLoader {
+import chokidar from "chokidar";
+
+import { ui } from "@/ui/ui.js";
+import { detectCategory } from "./categories.js";
+import { app } from "./state.js";
+
+// execute({ sock, ctx, msg, ... }) → true; execute(sock, ctx, msg) (gaya lama) → false
+function isObjStyle(fn) {
+  if (typeof fn !== "function" || fn.length > 1) return false;
+  return fn.length === 0 || /^[^(]*\(\s*\{/.test(Function.prototype.toString.call(fn));
+}
+class CommandLoader {
   constructor(opts = {}) {
     this.pluginsDir = path.resolve(opts.dir || path.join(process.cwd(), "plugins"));
     this.logger = opts.logger || console;
@@ -181,7 +189,7 @@ export class CommandLoader {
           command: cmd.command || null,
           before: beforeFn,
           execute: executeFn,
-          obj: !cmd.execute && typeof cmd.run === "function" && cmd.run.length <= 1, // gaya baru: run({ sock, ctx, msg, ... })
+          obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
           _raw: cmd,
           filePath: filePath
         }
@@ -391,3 +399,5 @@ export class CommandLoader {
     return this.beforeHandlers;
   }
 }
+
+export { CommandLoader };

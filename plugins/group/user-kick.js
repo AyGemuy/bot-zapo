@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -164,7 +163,7 @@ export default {
   admin: true,
   botAdmin: true,
   example: ".kick @user 10s / .add 628123456789 1m",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId || !chatId.endsWith("@g.us")) return;
@@ -185,7 +184,7 @@ export default {
       console.error("[MEMBER BEFORE TIMER ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
@@ -261,8 +260,8 @@ Silakan tentukan target peserta grup yang ingin diproses.
         : allTargets.filter(jid => jid !== ctx.sender && jid !== botJid);
       if (!targets.length && !isAdd) {
         if (typeof ctx.react === "function") await ctx.react("⚠️");
-        return ctx.reply(
-          "⚠️ kamu tidak dapat mengeluarkan diri sendiri atau bot menggunakan perintah ini."
+        return ctx.warn(
+          "kamu tidak dapat mengeluarkan diri sendiri atau bot menggunakan perintah ini."
         );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -317,7 +316,7 @@ Target akan diproses otomatis oleh sistem setelah waktu tercapai.`;
             }
           });
         }
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             text: scheduleNotice,

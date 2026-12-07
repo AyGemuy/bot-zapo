@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const BASE_API = `${app.config?.api?.wudysoft}/api/download/scribd`;
 
@@ -24,7 +23,7 @@ export default {
   limit: false,
   example:
     "scribd mtk atau scribd 904240987 atau scribd https://www.scribd.com/document/904240987/pts-mtk",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
@@ -68,8 +67,8 @@ Silakan tentukan kata kunci pencarian atau masukkan link/ID dokumen Scribd.
         const buffer = Buffer.from(fileResponse.data);
         if (!buffer || buffer.length === 0) {
           await ctx.react("❌");
-          return ctx.reply(
-            "❌ Gagal mengunduh dokumen. Berkas mungkin telah dihapus atau tidak tersedia."
+          return ctx.fail(
+            "Gagal mengunduh dokumen. Berkas mungkin telah dihapus atau tidak tersedia."
           );
         }
         const safeFileName = `${docTitle.replace(/[\\/:*?"<>|]/g, "_")}.pdf`;
@@ -82,7 +81,7 @@ Silakan tentukan kata kunci pencarian atau masukkan link/ID dokumen Scribd.
 └  ◦  *Size* : ${formatSize(buffer.length)}
 
 Dokumen PDF sedang dikirimkan ke chat.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.from,
           {
             document: buffer,
@@ -104,7 +103,7 @@ Dokumen PDF sedang dikirimkan ke chat.`;
       const items = searchRes?.result?.modules?.[0]?.items || [];
       if (!items.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan dokumen dengan kata kunci: *"${rawText}"*`);
+        return ctx.fail(`Tidak ditemukan dokumen dengan kata kunci: *"${rawText}"*`);
       }
       const results = items.slice(0, 10).map((item, index) => {
         const doc = item.document || {};
@@ -169,7 +168,7 @@ Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengund
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan pada fitur Scribd: ${error?.message || error}`);
+      return ctx.fail(`Terjadi kesalahan pada fitur Scribd: ${error?.message || error}`);
     }
   }
 };

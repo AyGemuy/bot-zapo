@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { renderHtml } from "../../src/render/index.js";
+import { renderHtml } from "@/render/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
   if (!iconNum) return "https://developer.accuweather.com/sites/default/files/01-s.png";
@@ -491,7 +490,7 @@ export default {
   aliases: ["weather", "accuweather", "infocuaca"],
   description: "Informasi cuaca realtime, hourly, daily, & indeks dengan grafis Liquid Glass Dark",
   category: "Info",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = ctx.prefix || ".";
     const isHourly = /--hourly|--jam/i.test(rawText);
@@ -513,7 +512,7 @@ export default {
       const data = res.data;
       if (!data?.location || !data.current?.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Informasi cuaca untuk kota *${cityQuery}* tidak ditemukan.`);
+        return ctx.fail(`Informasi cuaca untuk kota *${cityQuery}* tidak ditemukan.`);
       }
       const loc = data.location;
       const curr = data.current[0];
@@ -586,7 +585,7 @@ export default {
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memuat data cuaca: ${e.message}`);
+      ctx.fail(`Gagal memuat data cuaca: ${e.message}`);
     }
   }
 };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "webscrape",
@@ -6,7 +5,7 @@ export default {
   description: "Scrape konten dari URL situs web",
   category: "Tools",
   example: "webscrape https://example.com [--text]",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -55,7 +54,7 @@ export default {
         `└ ◦ *Status* : ${isTruncated ? "Truncated (3500 Karakter)" : "Selesai"}\n\n` +
         `\`\`\`\n${content}\n\`\`\`\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultText

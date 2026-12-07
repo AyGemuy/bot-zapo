@@ -1,12 +1,14 @@
-import { app } from "../../src/core/state.js";
-import os from "os";
-import fs from "fs";
-import path from "path";
 import { exec } from "child_process";
-import util from "util";
-import axios from "axios";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { performance } from "perf_hooks";
-import { runtime } from "../../src/core/tools.js";
+import util from "util";
+
+import axios from "axios";
+
+import { runtime } from "@/core/tools.js";
+
 const execPromise = util.promisify(exec);
 const SPEEDTEST_SCRIPT_URL =
   "https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py";
@@ -181,7 +183,7 @@ export default {
   aliases: ["speed", "p", "botinfo", "system", "benchmark"],
   description: "Live Realtime Server Benchmark with Auto-Running Speedtest & Modern Vector UI",
   category: "Main",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
@@ -709,7 +711,7 @@ export default {
           quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: fallbackText

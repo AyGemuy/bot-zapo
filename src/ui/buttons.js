@@ -16,7 +16,7 @@ function t(v, n = 100) {
 }
 
 /** "Seksi>Judul=id~desc,Judul2=id2;Seksi2>…" → sections */
-export function parseSections(spec) {
+function parseSections(spec) {
   return String(spec)
     .split(";")
     .map(s => s.trim())
@@ -44,7 +44,7 @@ export function parseSections(spec) {
 }
 
 /** Satu spesifikasi tombol → { name, buttonParamsJson }. Melempar Error bila tidak valid. */
-export function parseButton(b) {
+function parseButton(b) {
   if (b == null || b === "") throw new Error("Tombol kosong.");
   if (Array.isArray(b)) return b; // bentuk lama [teks, param, tipe] — diteruskan ke builder
   if (typeof b === "string") {
@@ -97,7 +97,7 @@ export function parseButton(b) {
   }
   throw new Error("Format tombol tidak dikenal.");
 }
-export function normalizeButtons(list = []) {
+function normalizeButtons(list = []) {
   return (Array.isArray(list) ? list : [list]).map(parseButton);
 }
 
@@ -106,7 +106,7 @@ export function normalizeButtons(list = []) {
  *   baris 1 = isi pesan (tulis \\n untuk baris baru); `footer: …`, `title: …`, `image: https://…`; baris lain = tombol (lihat atas).
  *   Pemisah baris alternatif: " // " (untuk menulis dalam satu baris).
  */
-export function parseButtonSpec(input) {
+function parseButtonSpec(input) {
   const lines = String(input || "")
     .split(/\r?\n| \/\/ /)
     .map(s => s.trim())
@@ -134,7 +134,7 @@ export function parseButtonSpec(input) {
 }
 
 /** Kirim pesan tombol lewat ctx.send.cta. Bentuk: sendButtons(ctx, "teks", [tombol…], opts) atau sendButtons(ctx, { text, footer, title, image, buttons, ... }). */
-export async function sendButtons(ctx, textOrOpts, items, opts = {}) {
+async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   const o =
     typeof textOrOpts === "object" && textOrOpts !== null
       ? { ...textOrOpts }
@@ -147,9 +147,9 @@ export async function sendButtons(ctx, textOrOpts, items, opts = {}) {
 }
 
 /* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */
-export const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
-export const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
-export const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
+const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
+const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
+const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
 function clip(s, n) {
   s = String(s ?? "")
     .replace(/\s+/g, " ")
@@ -205,7 +205,7 @@ function keyOf(n, p) {
  *  - { fold:false } (pemanggil sudah memakai params.bottom_sheet): tanpa pelipatan, tetap dedupe & maks 10 tombol
  * Mengembalikan array siap pakai untuk applyButtonsToBuilder.
  */
-export function tidyButtons(list = [], { fold: doFold = true } = {}) {
+function tidyButtons(list = [], { fold: doFold = true } = {}) {
   if (!Array.isArray(list) || !list.length) return list;
   const seen = new Set();
   const items = []; // { n, p, kind, i }
@@ -292,3 +292,15 @@ export function tidyButtons(list = [], { fold: doFold = true } = {}) {
     .sort((a, b) => a.i - b.i)
     .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
 }
+
+export {
+  parseSections,
+  parseButton,
+  normalizeButtons,
+  parseButtonSpec,
+  sendButtons,
+  INLINE_MAX,
+  LABEL_MAX,
+  ROWS_MAX,
+  tidyButtons
+};

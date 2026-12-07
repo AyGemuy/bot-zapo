@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/cosmicup`;
 const CONFIG = {
@@ -44,7 +43,7 @@ export default {
   category: "AI",
   limit: true,
   example: "cosmicup Mobil antik di kota --mode image --image_resolution 1:1",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
@@ -96,8 +95,8 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       });
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`
+        return ctx.fail(
+          `Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`
         );
       }
       const resObj = data.result;
@@ -122,7 +121,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
         else if (data.audio || resObj.audio) finalAudioUrl = data.audio || resObj.audio;
       }
       if (finalAudioUrl) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -169,7 +168,7 @@ ${returnedMsg}`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -190,7 +189,7 @@ ${returnedMsg}`;
             quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -209,7 +208,7 @@ ${returnedMsg}`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada Cosmicup AI: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Cosmicup AI: ${errMsg}`);
     }
   }
 };

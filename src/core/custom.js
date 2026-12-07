@@ -1,7 +1,7 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
 import { app } from "./state.js";
-import { applyBrand, brandSettings, BRAND_DEFAULTS } from "../ui/brand.js";
+import { applyBrand, brandSettings, BRAND_DEFAULTS } from "@/ui/brand.js";
 import {
   getReactions,
   getReactionBase,
@@ -10,27 +10,13 @@ import {
   REACTION_DEFAULTS,
   REACTION_MODES,
   LOADING_DEFAULTS
-} from "../ui/reactions.js";
-import { BAR_STYLE_IDS } from "../ui/loading.js";
-import {
-  EXTS,
-  cleanExt,
-  mimeForExt,
-  EXT_INFO,
-  thumbFor,
-  botThumb,
-  warmThumbs,
-  warmThumbUrl
-} from "../media/fake-thumb.js";
-import db from "../db/index.js";
-import { cleanLayout, MENU_PRESETS, MENU_QUOTE_KINDS, BUTTON_TYPES } from "../ui/menu-layout.js";
-import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "../ui/style.js";
-import {
-  CONSOLE_THEMES,
-  CONSOLE_THEME_IDS,
-  setConsoleTheme,
-  getConsoleTheme
-} from "../ui/console-theme.js";
+} from "@/ui/reactions.js";
+import { BAR_STYLE_IDS } from "@/ui/loading.js";
+import * as fakeThumb from "@/media/fake-thumb.js";
+import db from "@/db/index.js";
+import { cleanLayout, MENU_PRESETS, MENU_QUOTE_KINDS, BUTTON_TYPES } from "@/ui/menu-layout.js";
+import * as style from "@/ui/style.js";
+import * as consoleTheme from "@/ui/console-theme.js";
 
 function clone(o) {
   return JSON.parse(JSON.stringify(o));
@@ -38,10 +24,10 @@ function clone(o) {
 function str(v, max = 4000) {
   return typeof v === "string" ? v.slice(0, max) : "";
 }
-export function store() {
+function store() {
   return ((app.db ||= {}).custom ||= {});
 }
-export function save() {
+function save() {
   try {
     db.write(app.db);
   } catch {}
@@ -49,7 +35,7 @@ export function save() {
 
 /* ======================= TEMA ======================= */
 // titleStyle: spaced = "W E L C O M E" | bold = *Welcome* | plain = Welcome
-export const BUILTIN_THEMES = {
+const BUILTIN_THEMES = {
   classic: {
     id: "classic",
     name: "Klasik",
@@ -220,7 +206,7 @@ export const BUILTIN_THEMES = {
     footer: ""
   }
 };
-export function listThemes() {
+function listThemes() {
   const custom = store().themes || {};
   const out = {};
   for (const [id, t] of Object.entries(BUILTIN_THEMES))
@@ -236,17 +222,17 @@ export function listThemes() {
     if (!BUILTIN_THEMES[id]) out[id] = { ...t, id, builtin: false };
   return Object.values(out);
 }
-export function activeThemeId() {
+function activeThemeId() {
   const id = store().activeTheme;
   return listThemes().some(t => t.id === id) ? id : "classic";
 }
-export function activeTheme() {
+function activeTheme() {
   return listThemes().find(t => t.id === activeThemeId()) || BUILTIN_THEMES.classic;
 }
 function clean1(v, d = "", n = 8) {
   return typeof v === "string" ? v.slice(0, n) : d;
 }
-export function upsertTheme(input) {
+function upsertTheme(input) {
   const id = String(input.id || input.name || "")
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-")
@@ -273,7 +259,7 @@ export function upsertTheme(input) {
   save();
   return t;
 }
-export function deleteTheme(id) {
+function deleteTheme(id) {
   const th = store().themes || {};
   if (!th[id])
     throw Object.assign(
@@ -289,50 +275,50 @@ export function deleteTheme(id) {
   save();
 }
 // Tema bot → tema konsol yang serasi (tema buatan sendiri tanpa pasangan tidak mengubah konsol)
-export const CONSOLE_PAIR = { minimal: "mono" };
-export function consolePairOf(id) {
+const CONSOLE_PAIR = { minimal: "mono" };
+function consolePairOf(id) {
   const c = CONSOLE_PAIR[id] || id;
-  return CONSOLE_THEME_IDS.includes(c) ? c : null;
+  return consoleTheme.CONSOLE_THEME_IDS.includes(c) ? c : null;
 }
-export function syncConsoleOn() {
+function syncConsoleOn() {
   return store().syncConsole !== false;
 }
 /** Terapkan pasangan konsol dari tema bot aktif bila sinkron aktif (default aktif). */
-export function applyConsoleSync() {
+function applyConsoleSync() {
   if (!syncConsoleOn()) return null;
   const pair = consolePairOf(activeThemeId());
   if (pair) {
     store().consoleTheme = pair;
-    setConsoleTheme(pair);
+    consoleTheme.setConsoleTheme(pair);
   }
   return pair;
 }
-export function setActiveTheme(id) {
+function setActiveTheme(id) {
   if (!listThemes().some(t => t.id === id))
     throw Object.assign(new Error("Tema tidak ditemukan."), { status: 404 });
   store().activeTheme = id;
   applyConsoleSync();
   save();
 }
-export function spaced(s) {
+function spaced(s) {
   return String(s)
     .toUpperCase()
     .split(/\s+/)
     .map(w => [...w].join(" "))
     .join("  ");
 }
-export function title(text, th = activeTheme()) {
+function title(text, th = activeTheme()) {
   return th.titleStyle === "spaced"
     ? spaced(text)
     : th.titleStyle === "bold"
       ? `*${text}*`
       : String(text);
 }
-export function heading(text, th = activeTheme()) {
+function heading(text, th = activeTheme()) {
   return `${th.dash ? th.dash + "  " : ""}${title(text, th)}`;
 }
 /** rows: [[label, value], …] → kotak bergaya tema */
-export function box(rows, th = activeTheme()) {
+function box(rows, th = activeTheme()) {
   return rows
     .map(([l, v], i) => {
       const mark = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid;
@@ -341,7 +327,7 @@ export function box(rows, th = activeTheme()) {
     .join("\n");
 }
 /** daftar baris tanpa label, bergaya tema */
-export function lines(arr, th = activeTheme()) {
+function lines(arr, th = activeTheme()) {
   return arr
     .map((t, i) => {
       const mark = arr.length === 1 || i === arr.length - 1 ? th.end : i === 0 ? th.top : th.mid;
@@ -349,7 +335,7 @@ export function lines(arr, th = activeTheme()) {
     })
     .join("\n");
 }
-export function quote(t, th = activeTheme()) {
+function quote(t, th = activeTheme()) {
   return `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
 }
 
@@ -362,61 +348,64 @@ function cleanMap(m, ok) {
       .map(([k, v]) => [String(k).slice(0, 30), String(v)])
   );
 }
-export function getStyle() {
+function getStyle() {
   const f = store().font;
   const pair = syncConsoleOn() ? consolePairOf(activeThemeId()) : null;
   const ct =
     pair ||
-    (CONSOLE_THEME_IDS.includes(store().consoleTheme)
+    (consoleTheme.CONSOLE_THEME_IDS.includes(store().consoleTheme)
       ? store().consoleTheme
-      : getConsoleTheme().id);
+      : consoleTheme.getConsoleTheme().id);
   return {
     consoleTheme: ct,
     syncConsole: syncConsoleOn(),
     tidyText: store().tidyText !== false,
-    font: FONT_IDS.includes(f) ? f : "normal",
+    font: style.FONT_IDS.includes(f) ? f : "normal",
     themeOnPlugins: store().themeOnPlugins !== false,
     categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)),
-    categoryFonts: cleanMap(store().categoryFonts, v => FONT_IDS.includes(v))
+    categoryFonts: cleanMap(store().categoryFonts, v => style.FONT_IDS.includes(v))
   };
 }
-export function setStyle(input = {}) {
-  const font = FONT_IDS.includes(input.font) ? input.font : "normal";
+function setStyle(input = {}) {
+  const font = style.FONT_IDS.includes(input.font) ? input.font : "normal";
   const st = store();
   st.font = font;
   st.themeOnPlugins = input.themeOnPlugins !== false;
   if (input.categoryThemes)
     st.categoryThemes = cleanMap(input.categoryThemes, v => listThemes().some(t => t.id === v));
   if (input.categoryFonts)
-    st.categoryFonts = cleanMap(input.categoryFonts, v => FONT_IDS.includes(v));
+    st.categoryFonts = cleanMap(input.categoryFonts, v => style.FONT_IDS.includes(v));
   if (typeof input.syncConsole === "boolean") st.syncConsole = input.syncConsole;
   if (typeof input.tidyText === "boolean") st.tidyText = input.tidyText;
   // memilih tema konsol manual = melepas sinkron (kecuali sinkron diminta aktif di permintaan yang sama)
   if (
-    CONSOLE_THEME_IDS.includes(input.consoleTheme) &&
+    consoleTheme.CONSOLE_THEME_IDS.includes(input.consoleTheme) &&
     input.consoleTheme !== getStyle().consoleTheme
   ) {
     st.consoleTheme = input.consoleTheme;
     if (input.syncConsole !== true) st.syncConsole = false;
-    setConsoleTheme(input.consoleTheme);
+    consoleTheme.setConsoleTheme(input.consoleTheme);
   }
   applyConsoleSync();
   save();
   return getStyle();
 }
-export function CONSOLE_THEME_LIST() {
-  return CONSOLE_THEME_IDS.map(id => ({ id, name: CONSOLE_THEMES[id].name }));
+function CONSOLE_THEME_LIST() {
+  return consoleTheme.CONSOLE_THEME_IDS.map(id => ({
+    id,
+    name: consoleTheme.CONSOLE_THEMES[id].name
+  }));
 }
-export function FONT_LIST() {
-  return FONT_IDS.map(id => ({ id, name: FONTS[id].name, sample: sample(id) }));
+function FONT_LIST() {
+  return style.FONT_IDS.map(id => ({ id, name: style.FONTS[id].name, sample: style.sample(id) }));
 }
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
-export function textStyler(text) {
+function textStyler(text) {
   const s = getStyle(),
-    cat = currentStyle().category;
+    cat = style.currentStyle().category;
   try {
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    return styleText(text, {
+    return style.styleText(text, {
       theme: th,
       font: s.categoryFonts[cat] || s.font,
       tidy: s.tidyText,
@@ -429,7 +418,7 @@ export function textStyler(text) {
 
 /* ======================= TEMPLATE ======================= */
 /** {user} {name} {number} {group} {desc} {total} {admin} {date} {time} {bot} … — yang tak dikenal dibiarkan. */
-export function fill(text, vars = {}) {
+function fill(text, vars = {}) {
   const now = new Date();
   const all = {
     date: now.toLocaleDateString("id-ID"),
@@ -445,14 +434,14 @@ export function fill(text, vars = {}) {
 }
 
 /* ======================= EVENT GRUP ======================= */
-export const EVENT_ACTIONS = {
+const EVENT_ACTIONS = {
   add: "Welcome (member masuk)",
   remove: "Leave (member keluar)",
   promote: "Promote (jadi admin)",
   demote: "Demote (dicabut admin)",
   join: "Sapaan bot (bot masuk grup)"
 };
-export function defaultTemplate(action, th = activeTheme()) {
+function defaultTemplate(action, th = activeTheme()) {
   function btn(text, id) {
     return { text, id };
   }
@@ -574,7 +563,7 @@ function cleanVariant(v, i) {
     buttons: cleanButtons(v.buttons)
   };
 }
-export function getEvent(action) {
+function getEvent(action) {
   const e = (store().events || {})[action] || {};
   return {
     action,
@@ -586,7 +575,7 @@ export function getEvent(action) {
     default: defaultTemplate(action)
   };
 }
-export function setEvent(action, input) {
+function setEvent(action, input) {
   if (!(action in EVENT_ACTIONS))
     throw Object.assign(new Error("Event tidak dikenal."), { status: 400 });
   const rec = {
@@ -599,13 +588,13 @@ export function setEvent(action, input) {
   save();
   return getEvent(action);
 }
-export function resetEvent(action) {
+function resetEvent(action) {
   if (store().events) delete store().events[action];
   save();
   return getEvent(action);
 }
 /** Notifikasi siap kirim untuk satu member; null bila event dimatikan di dashboard. */
-export function buildNotif(action, v) {
+function buildNotif(action, v) {
   const ev = getEvent(action);
   if (!ev.enabled) return null;
   const pool = ev.variants.length ? ev.variants : [ev.default];
@@ -646,7 +635,7 @@ export function buildNotif(action, v) {
 }
 
 /* ======================= MENU ======================= */
-export const MENU_VARS = [
+const MENU_VARS = [
   "greeting",
   "user",
   "name",
@@ -663,7 +652,7 @@ export const MENU_VARS = [
   "date",
   "time"
 ];
-export function defaultMenuTemplate(th = activeTheme()) {
+function defaultMenuTemplate(th = activeTheme()) {
   return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu kamu mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
     [
       ["Name", "{bot}"],
@@ -684,14 +673,14 @@ export function defaultMenuTemplate(th = activeTheme()) {
     th
   )}\n\n${heading("Note", th)}\n\n${lines(["Gunakan bot secara bijak & hindari spam.", "Ketik *{prefix}owner* jika menemukan kendala."], th)}\n\n${th.dash ? th.dash + "  " : ""}{footer}`;
 }
-export const MENU_MODES = {
+const MENU_MODES = {
   list: "Daftar (single select)",
   button: "Tombol (quick reply)",
   poll: "Poll (pilih = jalankan)",
   text: "Teks biasa"
 };
 /** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
-export const MENU_HEADERS = {
+const MENU_HEADERS = {
   image: "Gambar",
   video: "Video / GIF",
   document: "Dokumen",
@@ -701,7 +690,7 @@ export const MENU_HEADERS = {
   none: "Tanpa header"
 };
 /** Gaya daftar perintah di allmenu: tree = ┌│└ per perintah, compact = satu baris per kategori, bullets = daftar bullet tema. */
-export const MENU_LISTS = {
+const MENU_LISTS = {
   tree: "Pohon (┌│└)",
   compact: "Ringkas (satu baris)",
   bullets: "Bullet tema"
@@ -709,9 +698,10 @@ export const MENU_LISTS = {
 function pick(v, map, d) {
   return v in map ? v : d;
 }
-export function cleanMenu(m = {}) {
+function cleanMenu(m = {}) {
   const header = m.header in MENU_HEADERS ? m.header : m.bannerStyle === "a2ui" ? "a2ui" : "image";
   return {
+    style: m.style in MENU_PRESETS ? m.style : "",
     mode: pick(m.mode, MENU_MODES, "list"),
     header,
     showBanner: m.showBanner !== false && header !== "none",
@@ -727,7 +717,7 @@ export function cleanMenu(m = {}) {
       .map(String)
       .slice(0, 100),
     theme: str(m.theme, 32),
-    font: str(m.font, 16) in FONTS ? str(m.font, 16) : "",
+    font: str(m.font, 16) in style.FONTS ? str(m.font, 16) : "",
     listStyle: pick(m.listStyle, MENU_LISTS, "tree"),
     showBadges: m.showBadges !== false,
     docName: str(m.docName, 80) || `${app.config?.name || "Bot"} Menu.pdf`,
@@ -741,8 +731,7 @@ export function cleanMenu(m = {}) {
     layout: cleanLayout(m.layout) // layout lanjutan (core/menu-layout.js)
   };
 }
-export { MENU_PRESETS, MENU_QUOTE_KINDS, BUTTON_TYPES };
-export function getMenu() {
+function getMenu() {
   return {
     // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
     ...cleanMenu({ ...(app.config?.menu || {}), ...(store().menu || {}) }),
@@ -757,30 +746,30 @@ export function getMenu() {
     buttonTypes: BUTTON_TYPES
   };
 }
-export function setMenu(input = {}) {
+function setMenu(input = {}) {
   const m = cleanMenu(input);
   if (m.theme && !listThemes().some(t => t.id === m.theme)) m.theme = "";
   store().menu = m;
   save();
   return getMenu();
 }
-export function themeById(id) {
+function themeById(id) {
   return listThemes().find(t => t.id === id) || null;
 }
 
 /* ======================= PROFIL (nama/footer bot) ======================= */
-export function getProfileCfg() {
+function getProfileCfg() {
   const p = store().profile || {};
   return { name: str(p.name, 40), footer: str(p.footer, 200) };
 }
-export function setProfileCfg({ name, footer }) {
+function setProfileCfg({ name, footer }) {
   const p = { name: str(name, 40).trim(), footer: str(footer, 200).trim() };
   store().profile = p;
   applyProfileCfg();
   save();
   return getProfileCfg();
 }
-export function applyProfileCfg() {
+function applyProfileCfg() {
   const p = store().profile;
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
@@ -792,7 +781,7 @@ export function applyProfileCfg() {
 function feat() {
   return (store().features ||= { categories: [], commands: [] });
 }
-export function isDisabled(cmd) {
+function isDisabled(cmd) {
   const f = store().features;
   if (!f || !cmd) return false;
   return (
@@ -800,7 +789,7 @@ export function isDisabled(cmd) {
     (f.categories || []).includes(String(cmd.category || "Main").toLowerCase())
   );
 }
-export function setFeature(type, name, disabled) {
+function setFeature(type, name, disabled) {
   const f = feat(),
     key = type === "category" ? "categories" : type === "command" ? "commands" : null;
   if (!key) throw Object.assign(new Error("type harus category/command."), { status: 400 });
@@ -814,18 +803,18 @@ export function setFeature(type, name, disabled) {
   save();
   return clone(f);
 }
-export function featureState() {
+function featureState() {
   return clone(feat());
 }
 
 /* ======================= QUOTE / REPLY (normal | fake | random) ======================= */
 // Berlaku untuk SEMUA balasan bot yang mengutip pesan pengguna (ctx.reply, sock.sendMessage {quoted}, plugin apa pun).
-export const QUOTE_MODES = {
+const QUOTE_MODES = {
   normal: "Normal (kutip pesan pengguna)",
   fake: "Fake quote (kutip pesan palsu)",
   random: "Acak (normal / fake bergantian)"
 };
-export const QUOTE_KINDS = {
+const QUOTE_KINDS = {
   text: "Teks",
   contact: "Kontak",
   location: "Lokasi",
@@ -833,8 +822,8 @@ export const QUOTE_KINDS = {
   document: "Dokumen (pdf/docx/xlsx/…)",
   image: "Gambar (preview)"
 };
-export const QUOTE_EXTS = EXTS;
-export const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
+const QUOTE_EXTS = fakeThumb.EXTS;
+const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
 const DEFAULT_FAKES = [
   { id: "bot-contact", name: "{bot}", kind: "contact", number: "", text: "", enabled: true },
   {
@@ -878,12 +867,12 @@ function cleanFake(f, i = 0) {
     kind: f.kind in QUOTE_KINDS ? f.kind : "text",
     number: str(f.number, 20).replace(/[^\d]/g, ""),
     text: str(f.text, 500),
-    ext: cleanExt(f.ext), // untuk kind "document"
+    ext: fakeThumb.cleanExt(f.ext), // untuk kind "document"
     thumb: /^https?:\/\//i.test(String(f.thumb || "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
     enabled: f.enabled !== false
   };
 }
-export function getQuote() {
+function getQuote() {
   const q = store().quote || {};
   const fakes = Array.isArray(q.fakes) ? q.fakes.map(cleanFake) : DEFAULT_FAKES.map(cleanFake);
   return {
@@ -896,7 +885,7 @@ export function getQuote() {
     vars: QUOTE_VARS
   };
 }
-export function setQuote(input = {}) {
+function setQuote(input = {}) {
   const fakes = (Array.isArray(input.fakes) ? input.fakes : getQuote().fakes)
     .slice(0, 30)
     .map(cleanFake);
@@ -915,9 +904,9 @@ export function setQuote(input = {}) {
   return getQuote();
 }
 /** Siapkan thumbnail (bawaan + URL kustom preset). Dipanggil saat start dan setelah preset disimpan. */
-export function warmFakeThumbs() {
-  warmThumbs().catch(() => {});
-  for (const f of getQuote().fakes) if (f.thumb) warmThumbUrl(f.thumb).catch(() => {});
+function warmFakeThumbs() {
+  fakeThumb.warmThumbs().catch(() => {});
+  for (const f of getQuote().fakes) if (f.thumb) fakeThumb.warmThumbUrl(f.thumb).catch(() => {});
 }
 function origText(m) {
   const x = m?.message || {};
@@ -938,7 +927,7 @@ function rid() {
   );
 }
 /** Bangun pesan kutipan palsu dari preset `f`, berdasarkan pesan asli `orig` di chat `jid`. */
-export function buildFakeQuote(f, orig, jid) {
+function buildFakeQuote(f, orig, jid) {
   const senderJid = orig?.key?.participant || orig?.key?.remoteJid || jid;
   const botNum = String(app.runtime?.sock?.user?.id || app.config?.pairing?.number || "")
     .split(":")[0]
@@ -979,17 +968,17 @@ export function buildFakeQuote(f, orig, jid) {
       }
     };
   else if (f.kind === "document") {
-    const ext = cleanExt(f.ext);
+    const ext = fakeThumb.cleanExt(f.ext);
     const fileName = name.toLowerCase().endsWith(`.${ext}`) ? name : `${name}.${ext}`;
     message = {
       documentMessage: {
         title: fileName,
         fileName,
-        mimetype: mimeForExt(ext),
-        ...(EXT_INFO[ext].pages ? { pageCount: 12 } : {}),
+        mimetype: fakeThumb.mimeForExt(ext),
+        ...(fakeThumb.EXT_INFO[ext].pages ? { pageCount: 12 } : {}),
         fileLength: "2457600",
         ...(text ? { caption: text } : {}),
-        jpegThumbnail: thumbFor(ext, f.thumb)
+        jpegThumbnail: fakeThumb.thumbFor(ext, f.thumb)
       }
     };
   } else if (f.kind === "image")
@@ -1000,7 +989,7 @@ export function buildFakeQuote(f, orig, jid) {
         height: 720,
         width: 720,
         fileLength: "245760",
-        jpegThumbnail: f.thumb ? thumbFor("pdf", f.thumb) : botThumb("pdf")
+        jpegThumbnail: f.thumb ? fakeThumb.thumbFor("pdf", f.thumb) : fakeThumb.botThumb("pdf")
       }
     };
   else message = { conversation: text || name };
@@ -1018,7 +1007,7 @@ export function buildFakeQuote(f, orig, jid) {
   };
 }
 /** Dipanggil oleh lapisan kirim: ganti `quoted` sesuai mode. Mengembalikan quoted asli bila tidak perlu diganti. */
-export function resolveQuote(quoted, jid) {
+function resolveQuote(quoted, jid) {
   try {
     if (!quoted || typeof quoted !== "object" || quoted.__fake || !quoted.key || quoted.key.fromMe)
       return quoted;
@@ -1040,7 +1029,6 @@ export function resolveQuote(quoted, jid) {
 }
 
 /* ======================= REAKSI STATUS ======================= */
-export { getReactions, REACTION_KEYS, REACTION_DEFAULTS, LOADING_DEFAULTS, BAR_STYLE_IDS };
 const LOADING_NUM = {
   width: [4, 30],
   interval: [800, 10000],
@@ -1055,7 +1043,7 @@ function bad(m) {
  * jadi mengubah src/core/config.js tetap berlaku untuk nilai yang belum diubah di dashboard.
  * { mode: "react"|"edit"|"off", enabled, auto, wait…download: emoji, loading: {...} } atau { reset: true }.
  */
-export function setReactions(input = {}) {
+function setReactions(input = {}) {
   if (input.reset === true) {
     delete store().reactions;
     save();
@@ -1135,9 +1123,8 @@ export function setReactions(input = {}) {
 }
 
 /* ======================= MEREK DI PESAN ======================= */
-export { brandSettings as getBrandOpts, BRAND_DEFAULTS };
 /** { footer, title, forwarded } (boolean) atau { reset: true }. */
-export function setBrandOpts(input = {}) {
+function setBrandOpts(input = {}) {
   if (input.reset === true) {
     delete store().brandOpts;
     save();
@@ -1150,3 +1137,73 @@ export function setBrandOpts(input = {}) {
   save();
   return next;
 }
+
+export {
+  store,
+  save,
+  BUILTIN_THEMES,
+  listThemes,
+  activeThemeId,
+  activeTheme,
+  upsertTheme,
+  deleteTheme,
+  CONSOLE_PAIR,
+  consolePairOf,
+  syncConsoleOn,
+  applyConsoleSync,
+  setActiveTheme,
+  spaced,
+  title,
+  heading,
+  box,
+  lines,
+  quote,
+  getStyle,
+  setStyle,
+  CONSOLE_THEME_LIST,
+  FONT_LIST,
+  textStyler,
+  fill,
+  EVENT_ACTIONS,
+  defaultTemplate,
+  getEvent,
+  setEvent,
+  resetEvent,
+  buildNotif,
+  MENU_VARS,
+  defaultMenuTemplate,
+  MENU_MODES,
+  MENU_HEADERS,
+  MENU_LISTS,
+  cleanMenu,
+  getMenu,
+  setMenu,
+  themeById,
+  getProfileCfg,
+  setProfileCfg,
+  applyProfileCfg,
+  isDisabled,
+  setFeature,
+  featureState,
+  QUOTE_MODES,
+  QUOTE_KINDS,
+  QUOTE_EXTS,
+  QUOTE_VARS,
+  getQuote,
+  setQuote,
+  warmFakeThumbs,
+  buildFakeQuote,
+  resolveQuote,
+  setReactions,
+  setBrandOpts,
+  MENU_PRESETS,
+  MENU_QUOTE_KINDS,
+  BUTTON_TYPES,
+  getReactions,
+  REACTION_KEYS,
+  REACTION_DEFAULTS,
+  LOADING_DEFAULTS,
+  BAR_STYLE_IDS,
+  brandSettings as getBrandOpts,
+  BRAND_DEFAULTS
+};

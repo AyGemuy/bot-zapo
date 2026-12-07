@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../src/media/exif.js";
-import { stickerPack } from "../../src/media/pack.js";
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/lines/v1`,
   TIMEOUT: 3e4,
@@ -115,13 +114,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -135,7 +134,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "stickerline Bear atau stickerline Bear --all atau stickerline -d <url_atau_id>",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -172,8 +171,8 @@ export default {
         }
         if (!targetUrl || !/^https?:\/\/.+/i.test(targetUrl)) {
           await ctx.react("❌");
-          return ctx.reply(
-            "❌ URL stiker tidak valid atau sesi pencarian telah kedaluwarsa. Silakan lakukan pencarian ulang."
+          return ctx.fail(
+            "URL stiker tidak valid atau sesi pencarian telah kedaluwarsa. Silakan lakukan pencarian ulang."
           );
         }
         const buffer = await fetchBuffer(targetUrl);
@@ -183,7 +182,7 @@ export default {
           categories: ["🐻"]
         };
         const sticker = await buildStickerBuffer(buffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             sticker: sticker
@@ -233,7 +232,7 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
       const items = data?.items || [];
       if (!items.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan stiker LINE untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan stiker LINE untuk kata kunci: *"${query}"*`);
       }
       if (!slinCache.has(senderId)) {
         slinCache.set(senderId, new Map());
@@ -269,7 +268,7 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh kumpulan stiker untuk pembuatan pack.");
+          return ctx.fail("Gagal mengunduh kumpulan stiker untuk pembuatan pack.");
         }
         await ctx.reply(`–  *P R O C E S S I N G*
 
@@ -389,7 +388,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
       if (typeof ctx.send.cta === "function") {
         await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -416,7 +415,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

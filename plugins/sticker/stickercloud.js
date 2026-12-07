@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import { stickerPack } from "../../src/media/pack.js";
-import { writeExif } from "../../src/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
+import { writeExif } from "@/media/exif.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
   TIMEOUT: 35e3,
@@ -71,7 +70,7 @@ export default {
     "stickercloud --slug chubbyquby\n" +
     "stickercloud spongebob --page 2\n" +
     "Reply chat dengan .stickercloud",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -126,13 +125,13 @@ export default {
         });
         if (!data?.success || !data?.result) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Pack stiker dengan slug "${slugName}" tidak ditemukan.`);
+          return ctx.fail(`Pack stiker dengan slug "${slugName}" tidak ditemukan.`);
         }
         const pack = data.result;
         const stickersList = (pack.stickers || []).filter(s => s.sticker_src);
         if (!stickersList.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ada stiker di dalam pack "${pack.title}".`);
+          return ctx.fail(`Tidak ada stiker di dalam pack "${pack.title}".`);
         }
         if (flags.index !== undefined) {
           const targetIdx = Number(flags.index) - 1;
@@ -153,7 +152,7 @@ export default {
             },
             exif
           );
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               sticker: stickerBuf
@@ -186,7 +185,7 @@ export default {
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal memproses stiker menjadi Sticker Pack WhatsApp.");
+          return ctx.fail("Gagal memproses stiker menjadi Sticker Pack WhatsApp.");
         }
         await stickerPack(sock, ctx.id, downloadedStickers, {
           name: pack.title,
@@ -204,7 +203,7 @@ export default {
       const packData = data?.result?.data || [];
       if (!data?.success || !packData.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan sticker pack dengan kata kunci "${query}".`);
+        return ctx.fail(`Tidak ditemukan sticker pack dengan kata kunci "${query}".`);
       }
       const totalFound = data?.result?.total || packData.length;
       const currentPage = data?.result?.current_page || page;
@@ -282,7 +281,7 @@ export default {
           errorMessage = parsed.error || parsed.message || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan saat memproses StickerCloud: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan saat memproses StickerCloud: ${errorMessage}`);
     }
   }
 };

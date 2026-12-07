@@ -1,8 +1,11 @@
 // Render HTML → gambar (satu implementasi untuk semua plugin game/rpg/maker).
 // Menambahkan viewport + auto-fit agar konten tidak melebar/keluar layar, membatasi render serentak, dan memakai satu axios keep-alive.
-import axios from "axios";
+
 import https from "node:https";
-import { app } from "../core/state.js";
+
+import axios from "axios";
+
+import { app } from "@/core/state.js";
 import { apiBase } from "./api-base.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
@@ -17,7 +20,7 @@ const BASE_CSS =
 const FIT_JS =
   "(function(){function f(){var b=document.body,w=window.innerWidth,s=Math.max(b.scrollWidth,document.documentElement.scrollWidth);if(s>w+2){b.style.zoom=(w/s).toFixed(4);}}if(document.readyState==='complete')f();else addEventListener('load',f);setTimeout(f,150);})();";
 
-export function fitHtml(html = "") {
+function fitHtml(html = "") {
   let h = String(html);
   if (h.includes("data-wd-fit")) return h;
   const head = `<meta name="viewport" content="width=device-width,initial-scale=1"><style data-wd-fit>${BASE_CSS}</style>`;
@@ -70,7 +73,7 @@ function record(ver, ms, success) {
 }
 
 /** Urutan versi dari tercepat → paling lambat/bermasalah. `first` (opsional) dipaksa jadi yang pertama. */
-export function rankVersions(first = null) {
+function rankVersions(first = null) {
   function score(v) {
     const st = stats.get(v);
     return st?.ema != null ? st.ema + st.streak * 3000 : prior(v) + (st?.streak || 0) * 3000;
@@ -82,7 +85,7 @@ export function rankVersions(first = null) {
   return order;
 }
 
-export function getRenderStats() {
+function getRenderStats() {
   return Object.fromEntries(
     [...stats].map(([v, s]) => [
       v,
@@ -126,7 +129,7 @@ async function postFollow(url, payload, opt, maxHops = 5) {
     throw e;
   }
 }
-export function getRedirectCache() {
+function getRedirectCache() {
   return Object.fromEntries([...learned].map(([k, v]) => [k, v.to]));
 }
 
@@ -155,7 +158,7 @@ function errText(e) {
  * coba versi berikutnya (maks. `maxParallel` berjalan bersamaan; pemenang pertama dipakai, sisanya dibatalkan).
  * @returns {{url, ver, ms, error}} — url null bila semua versi gagal / melewati `deadline`.
  */
-export function renderViaApi(
+function renderViaApi(
   payload,
   { first = null, timeout = 15e3, deadline = 4e4, maxParallel = 3 } = {}
 ) {
@@ -227,7 +230,7 @@ export function renderViaApi(
   });
 }
 
-export async function renderHtml(
+async function renderHtml(
   html,
   { fullPage = true, quality = 100, fit = true, timeout = 15e3, wantBuffer = true, extra = {} } = {}
 ) {
@@ -256,3 +259,5 @@ export async function renderHtml(
   }
 }
 export default renderHtml;
+
+export { fitHtml, rankVersions, getRenderStats, getRedirectCache, renderViaApi, renderHtml };

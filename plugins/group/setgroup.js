@@ -1,6 +1,5 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
+import db from "@/db/index.js";
 const GROUP_FEATURES = {
   welcome: {
     name: "Welcome Message",
@@ -142,7 +141,7 @@ export default {
   admin: true,
   group: true,
   example: "setgroup | autolevelup on | welcome on | setwelcome Halo @user | leave off | detect on",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isGroup) {
         return ctx.msg("group");
@@ -488,7 +487,7 @@ Silakan klik tombol di bawah untuk mengubah setelan fitur grup secara instan.`;
 └  ◦  *Fungsi* : ${item.desc}
 
 Pengaturan fitur grup berhasil diperbarui.`;
-      return sock.sendMessage(
+      return ctx.send.to(
         ctx.id,
         {
           text: successText
@@ -500,7 +499,7 @@ Pengaturan fitur grup berhasil diperbarui.`;
     } catch (err) {
       console.error("[SetGroup Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      return ctx.reply(`❌ SetGroup Error: ${err.message || err}`);
+      return ctx.fail(`SetGroup Error: ${err.message || err}`);
     }
   }
 };

@@ -1,5 +1,4 @@
-import { app } from "../../src/core/state.js";
-import { renderViaApi } from "../../src/render/index.js";
+import { renderViaApi } from "@/render/index.js";
 export default {
   name: "html2img",
   aliases: ["htmltoimg", "renderhtml", "htmlrender"],
@@ -8,7 +7,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "html2img <h1>Halo Dunia</h1> [--v 5] [--width 800] [--height 600]",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -146,7 +145,7 @@ export default {
         `${overrideInfo}` +
         `└ ◦ *Length* : ${htmlCode.length} Karakter\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {

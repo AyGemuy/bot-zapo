@@ -1,11 +1,10 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 export default {
   name: "nekopoisearch",
   aliases: [],
   description: "Mencari konten di Nekopoi",
   category: "Search",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
@@ -47,7 +46,7 @@ export default {
         `└ ◦ *Link* : ${first.url}\n\n` +
         `${footer}`;
       if (first.cover) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {

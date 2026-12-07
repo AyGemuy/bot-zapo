@@ -16,7 +16,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: ".gitclone https://github.com/AyGemuy/paimon-bot",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const rawInput = (
@@ -35,8 +35,8 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
       }
       const match = rawInput.match(GITHUB_REGEX);
       if (!match) {
-        return ctx.reply(
-          "❌ Tautan GitHub tidak valid. Pastikan format tautan seperti: https://github.com/username/repository"
+        return ctx.fail(
+          "Tautan GitHub tidak valid. Pastikan format tautan seperti: https://github.com/username/repository"
         );
       }
       const [, user, repoRaw] = match;
@@ -68,7 +68,7 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
       const buffer = Buffer.from(response.data);
       if (!buffer || buffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh file ZIP dari repository tersebut.");
+        return ctx.fail("Gagal mengunduh file ZIP dari repository tersebut.");
       }
       const fileName = `${repo}-${defaultBranch}.zip`;
       const fileSize = formatBytes(buffer.length);
@@ -83,7 +83,7 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
 │  ◦  *Stars* : ${stars}
 │  ◦  *Forks* : ${forks}
 └  ◦  *Description* : ${desc}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: buffer,
@@ -103,7 +103,7 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
         e.response?.status === 404
           ? "Repository tidak ditemukan atau bersifat private."
           : e.message || String(e);
-      ctx.reply(`❌ Gagal meng-clone repository: ${errorMsg}`);
+      ctx.fail(`Gagal meng-clone repository: ${errorMsg}`);
     }
   }
 };

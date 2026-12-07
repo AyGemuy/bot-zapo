@@ -1,5 +1,4 @@
 import axios from "axios";
-import { app } from "../../src/core/state.js";
 
 const SEARCH = () => `${app.config?.api?.wudysoft}/api/search/spotify/v3`;
 const DOWNLOAD = () => `${app.config?.api?.wudysoft}/api/download/spotify/v6`;
@@ -17,7 +16,7 @@ export default {
     "Musik dengan kartu AI Rich: sampul, info lagu, saran lagu lain, dan audio siap putar",
   category: "Downloader",
   example: ".richmusic Adele - Hello | .richmusic https://open.spotify.com/track/xxx",
-  async run({ sock, ctx }) {
+  async execute({ sock, ctx }) {
     const p = ctx.prefix || ".";
     const q = (ctx.query || ctx.args?.join(" ") || ctx.quoted?.text || "").trim();
     if (!q)
@@ -35,7 +34,7 @@ export default {
         const items = data?.data?.tracks?.items || [];
         if (!items.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Lagu tidak ditemukan: "${q}"`);
+          return ctx.fail(`Lagu tidak ditemukan: "${q}"`);
         }
         found = items[0];
         url = found.external_urls?.spotify;
@@ -72,7 +71,7 @@ export default {
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      return ctx.reply(`❌ Musik gagal: ${e?.message || e}`);
+      return ctx.fail(`Musik gagal: ${e?.message || e}`);
     }
   }
 };

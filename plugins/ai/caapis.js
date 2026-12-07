@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { upload } from "../../src/media/upload.js";
+import db from "@/db/index.js";
+import { upload } from "@/media/upload.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
@@ -166,7 +165,7 @@ export default {
   limit: true,
   example: "caapis futuristic sports car logo --mode gen",
 
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -264,8 +263,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (["nobg", "upscale"].includes(targetMode)) {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``
+          return ctx.fail(
+            `Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``
           );
         }
       }
@@ -273,14 +272,14 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (targetMode === "filter") {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``
+          return ctx.fail(
+            `Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``
           );
         }
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``
+          return ctx.fail(
+            `Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``
           );
         }
       }
@@ -288,8 +287,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (targetMode === "gen") {
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``
+          return ctx.fail(
+            `Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``
           );
         }
       }
@@ -336,7 +335,7 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
       }
 
       // 5. Kirim Gambar Hasil
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: result.buffer,
@@ -351,7 +350,7 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
       console.error("[Caapis AI Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`❌ Kendala Caapis AI Studio: ${errMsg}`);
+      ctx.fail(`Kendala Caapis AI Studio: ${errMsg}`);
     }
   }
 };

@@ -1,4 +1,3 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
 const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
@@ -7,7 +6,7 @@ export default {
   aliases: ["yt", "youtube"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
@@ -41,13 +40,13 @@ Silakan masukkan tautan video YouTube yang valid.
       const data = res.data?.data;
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses video YouTube dari server.");
+        return ctx.fail("Gagal memproses video YouTube dari server.");
       }
       if (reqFormat || reqQuality) {
         const isAudio = reqFormat === "mp3" || reqFormat === "m4a";
         if (isAudio) {
           const audioUrl = data.selected?.downloadUrl || data.availableAudios?.[0]?.downloadUrl;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -66,7 +65,7 @@ Silakan masukkan tautan video YouTube yang valid.
 
 ┌  ◦  *Title* : ${data.title}
 └  ◦  *Quality* : ${data.selected?.quality || reqQuality || "Default"}`;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -168,7 +167,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui me
 
 ┌  ◦  *Title* : ${data.title}
 └  ◦  *Quality* : ${playableVideo.quality || "360p"}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -185,7 +184,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui me
     } catch (e) {
       console.error("[YTDL ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

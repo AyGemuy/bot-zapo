@@ -1,7 +1,6 @@
-import { app } from "../../src/core/state.js";
 import axios from "axios";
-import db from "../../src/db/index.js";
-import { renderHtml } from "../../src/render/index.js";
+import db from "@/db/index.js";
+import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -250,7 +249,7 @@ export default {
   category: "Game",
   limit: true,
   example: "brainrot atau brainrot 1 (untuk menjawab)",
-  async before(msg, { sock, ctx }) {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -325,7 +324,7 @@ ${targetChar.description ? `│  ◦  *Deskripsi* : ${targetChar.description}\n`
 └  ◦  *Reward* : +200 EXP
 
 _Ketik \`${ctx?.prefix || "."}brainrot\` untuk melanjutkan ronde berikutnya._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: winMessage,
@@ -348,7 +347,7 @@ Tebakanmu masih kurang tepat.
 └  ◦  *Keterangan* : Karakter bukan yang dimaksud
 
 _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: failText
@@ -363,7 +362,7 @@ _Silakan dengarkan audio kembali dan coba tebak karakter lainnya!_`;
       console.error("[BRAINROT BEFORE ERROR]:", e.message);
     }
   },
-  async run({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const botName = app.config?.name || "WudysoftBot";
@@ -393,7 +392,7 @@ ${targetChar.description ? `│  ◦  *Info* : ${targetChar.description}\n` : ""
 └  ◦  *Status* : Sesi Dihentikan
 
 _Gunakan perintah \`${prefix}brainrot\` untuk memulai game baru._`;
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
@@ -403,7 +402,7 @@ _Gunakan perintah \`${prefix}brainrot\` untuk memulai game baru._`;
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi game Brainrot yang sedang aktif di chat ini.");
+        return ctx.fail("Tidak ada sesi game Brainrot yang sedang aktif di chat ini.");
       }
       if (app.db.brainrot[chatId] && ["1", "2", "3", "4"].includes(rawText)) {
         const session = app.db.brainrot[chatId];
@@ -428,7 +427,7 @@ ${targetChar.description ? `│  ◦  *Deskripsi* : ${targetChar.description}\n`
 └  ◦  *Reward* : +200 EXP
 
 _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: winMessage
@@ -440,7 +439,7 @@ _Ketik \`${prefix}brainrot\` untuk ronde berikutnya._`;
         } else {
           const chosenChar = session.characters[selectedIndex];
           await ctx.react("❌");
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: `Hi ${userName}!\nPilihanmu [${rawText}] *${chosenChar.name}* salah. Coba dengarkan audio dan pilih opsi lain!`
@@ -488,7 +487,7 @@ _Silakan selesaikan sesi ini terlebih dahulu._`;
       });
       if (!data || data.error || !data.result?.characters?.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat database kuis Brainrot dari server.");
+        return ctx.fail("Gagal memuat database kuis Brainrot dari server.");
       }
       const characters = data.result.characters;
       const selection = data.result.selection ?? 0;
@@ -570,7 +569,7 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
       if (typeof ctx.send.cta === "function") {
         sentMsg = await ctx.send.cta(bodyText, footerText, buttons, ctaOptions);
       } else if (imagePayload) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image:
@@ -595,7 +594,7 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
       if (targetAudio) {
         const audioBuffer = await fetchMediaBuffer(targetAudio);
         if (audioBuffer) {
-          sentAudioMsg = await sock.sendMessage(
+          sentAudioMsg = await ctx.send.to(
             chatId,
             {
               audio: audioBuffer,
@@ -634,7 +633,7 @@ ${ans?.description ? `│  ◦  *Info* : ${ans.description}\n` : ""}\
 └  ◦  *Status* : Tidak Terjawab Tepat Waktu
 
 _Gunakan perintah \`${prefix}brainrot\` untuk mencoba kuis kembali._`;
-          await sock.sendMessage(chatId, {
+          await ctx.send.to(chatId, {
             text: timeoutText
           });
         }
@@ -648,7 +647,7 @@ _Gunakan perintah \`${prefix}brainrot\` untuk mencoba kuis kembali._`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Brainrot Quiz Error: ${errMsg}`);
+      ctx.fail(`Brainrot Quiz Error: ${errMsg}`);
     }
   }
 };

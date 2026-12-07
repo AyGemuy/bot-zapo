@@ -1,17 +1,19 @@
 // Kartu & "pill" untuk log konsol: lebar mengikuti ukuran terminal saat ini (auto-resize), aman di pipe/pm2 (tanpa warna).
+
+import * as consoleTheme from "./console-theme.js";
+
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
-import { fg, chip, tint, getConsoleTheme } from "./console-theme.js";
 function ESCNAME(n) {
   return typeof n === "string" ? n : "white";
 }
-export function strip(s) {
+function strip(s) {
   return String(s).replace(ANSI, "");
 }
-export function paint(s, name, extra = "") {
-  return fg(ESCNAME(name), s, /1/.test(extra));
+function paint(s, name, extra = "") {
+  return consoleTheme.fg(ESCNAME(name), s, /1/.test(extra));
 }
-export function badge(s, name) {
-  return chip(ESCNAME(name), s);
+function badge(s, name) {
+  return consoleTheme.chip(ESCNAME(name), s);
 }
 
 // Banyak panel web hosting (dashboard VPS/bot) menjalankan proses dalam pty yang kolomnya dipatok ke default
@@ -25,7 +27,7 @@ function envWidth() {
   const n = parseInt(process.env.CONSOLE_WIDTH || "", 10);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
-export function termWidth(min = 44, max = 110) {
+function termWidth(min = 44, max = 110) {
   const reported = process.stdout.columns;
   const cols = envWidth() ?? (reported && reported !== 80 ? reported : SAFE_DEFAULT_WIDTH);
   return Math.max(min, Math.min(cols, max));
@@ -35,7 +37,7 @@ function vlen(s) {
   return [...strip(s)].length;
 } // lebar tampilan sederhana (emoji ±1)
 /** Potong teks POLOS ke `n` kolom (tanpa menjaga warna — dipakai utk tag/label yg memang tanpa ANSI). */
-export function clip(s, n) {
+function clip(s, n) {
   const a = [...strip(s)];
   return a.length > n ? a.slice(0, Math.max(0, n - 1)).join("") + "…" : a.join("");
 }
@@ -45,7 +47,7 @@ export function clip(s, n) {
  * (dibanding `clip()` yang membuang semua warna). Kode escape tidak dihitung sebagai lebar. Menutup dengan
  * reset warna kalau terpotong di tengah segmen berwarna, agar warna tidak "bocor" ke teks berikutnya.
  */
-export function clipAnsi(s, n) {
+function clipAnsi(s, n) {
   const str = String(s);
   if (vlen(str) <= n) return str; // sudah muat, tak perlu apa-apa
   const budget = Math.max(0, n - 1); // sisakan 1 kolom utk "…" agar hasil akhir tetap ≤ n
@@ -69,7 +71,7 @@ export function clipAnsi(s, n) {
 }
 
 /** Bungkus teks POLOS ke beberapa baris sepanjang maks `n` kolom, pada batas spasi (tidak memotong kata). */
-export function wrapWords(text, n) {
+function wrapWords(text, n) {
   const words = String(text)
     .split(/(\s+)/)
     .filter(w => w !== "");
@@ -100,7 +102,7 @@ export function wrapWords(text, n) {
  * Warna yang aktif di akhir sebuah baris ditutup (reset) lalu dibuka lagi di awal baris berikutnya, jadi tidak bocor
  * dan tidak hilang. Kata tunggal yang lebih panjang dari `n` dipecah per karakter. "\n" eksplisit dihormati.
  */
-export function wrapAnsi(input, n) {
+function wrapAnsi(input, n) {
   n = Math.max(4, n | 0);
   const lines = [];
   let cur = "",
@@ -163,7 +165,7 @@ const TAGS = {
   CALL: "magenta",
   TURSO: "gray"
 };
-export function tagColor(tag) {
+function tagColor(tag) {
   return (
     TAGS[
       String(tag)
@@ -174,7 +176,7 @@ export function tagColor(tag) {
 }
 
 /** Pill log: `14:02:11 │ TAG  pesan…` — pesan panjang dibungkus ke baris berikutnya (sesuai lebar terminal), tidak dipotong. */
-export function pill({ time, tag, text, level = "info" }) {
+function pill({ time, tag, text, level = "info" }) {
   const W = termWidth(40, 160),
     tagTxt = String(tag).toUpperCase();
   const lead = `${time} │ ${tagTxt} `;
@@ -189,7 +191,7 @@ export function pill({ time, tag, text, level = "info" }) {
   const pad = " ".repeat(vlen(time)) + paint(" │ ", "gray") + " ".repeat(vlen(tagTxt) + 3);
   // warn/error: isi pesan diberi LATAR (tint) agar menonjol; info/ok: teks berwarna biasa
   function body(t) {
-    return level === "error" || level === "warn" ? tint(lv, t) : paint(t, lv);
+    return level === "error" || level === "warn" ? consoleTheme.tint(lv, t) : paint(t, lv);
   }
   const lvChip =
     level === "error"
@@ -210,7 +212,7 @@ export function pill({ time, tag, text, level = "info" }) {
  * Baris log tanpa bingkai. layout "tab": waktu⇥TAG⇥pesan (kolom pada tab-stop 8) · "flat": kolom rata dengan spasi.
  * Baris pesan panjang dibungkus (bukan dipotong) dan baris lanjutan sejajar dengan kolom pesan.
  */
-export function line({ time, tag, text, level = "info", layout = "flat", indent = 2 }) {
+function line({ time, tag, text, level = "info", layout = "flat", indent = 2 }) {
   const W = termWidth(40, 160);
   const tagTxt = String(tag)
     .toUpperCase()
@@ -237,10 +239,10 @@ export function line({ time, tag, text, level = "info", layout = "flat", indent 
 }
 
 /** Kartu berbingkai: judul (tag + waktu) + baris isi; baris panjang dibungkus (ANSI-aman) ke baris berikutnya, tanpa pernah melebihi lebar. */
-export function card({ time, tag, color, rows = [] }) {
+function card({ time, tag, color, rows = [] }) {
   const W = termWidth(44, 100),
     inner = W - 4,
-    [tl, tr, bl, br, h, v] = getConsoleTheme().box;
+    [tl, tr, bl, br, h, v] = consoleTheme.getConsoleTheme().box;
   const col = color || tagColor(tag);
   const head = ` ${badge(String(tag).toUpperCase(), col)} ${paint(time, "gray")} `;
   const fill = Math.max(0, W - 3 - vlen(head));
@@ -253,4 +255,20 @@ export function card({ time, tag, color, rows = [] }) {
     );
   return [top, ...body, paint(bl + h.repeat(W - 2) + br, col)].join("\n");
 }
-export const CARD_MARK = "⁣";
+const CARD_MARK = "⁣";
+
+export {
+  strip,
+  paint,
+  badge,
+  termWidth,
+  clip,
+  clipAnsi,
+  wrapWords,
+  wrapAnsi,
+  tagColor,
+  pill,
+  line,
+  card,
+  CARD_MARK
+};
