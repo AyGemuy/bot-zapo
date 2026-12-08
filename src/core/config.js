@@ -56,6 +56,8 @@ app.config = {
   // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
+  // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
+  compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },
   // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
   rich: true,
   // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).

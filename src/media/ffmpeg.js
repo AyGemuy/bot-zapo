@@ -233,7 +233,7 @@ function audioSyncFilter(plan, rate = 48000) {
  * ffmpeg dengan masukan Buffer lewat stdin dan keluaran Buffer lewat stdout (tanpa berkas sementara).
  * args = opsi keluaran (setelah `-i pipe:0`), mis. ["-vf","scale=...","-f","webp"]. Lewat antrean + timeout.
  */
-async function ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS } = {}) {
+async function ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS, inputArgs = [] } = {}) {
   if (!Buffer.isBuffer(buffer)) throw new Error("Masukan ffmpegBuffer harus berupa Buffer");
   await slot();
   try {
@@ -245,6 +245,7 @@ async function ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS } = {}) {
         "-loglevel",
         "error",
         "-y",
+        ...inputArgs,
         "-i",
         "pipe:0",
         ...args,

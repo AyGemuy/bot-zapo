@@ -2,11 +2,11 @@ import fs from "fs";
 import path from "path";
 
 import axios from "axios";
-import sharp from "sharp";
 
 import { upload } from "./upload.js";
 import { convert } from "./exif.js";
 import * as ffmpeg from "./ffmpeg.js";
+import { decodeAnimatedWebp, frameToPng } from "./webp-frames.js";
 
 const TMP_DIR = path.resolve("./tmp/media");
 async function ensureTmpDir() {
@@ -131,17 +131,16 @@ async function webpToPNG(buffer) {
     ]);
   }
 }
-/** Ekstrak frame WebP animasi dengan sharp lalu susun jadi MP4 (frame-rate asli). */
+/** Ekstrak frame WebP animasi (demux sendiri, tanpa libvips) lalu susun jadi MP4 (frame-rate asli). */
 async function framesToMp4(buf, outputPath, fps) {
-  const meta = await sharp(buf, { animated: true }).metadata();
-  const n = meta.pages || 1;
+  const anim = await decodeAnimatedWebp(buf);
   const dir = await fs.promises.mkdtemp(path.join(TMP_DIR, "fr_"));
   try {
-    for (let i = 0; i < n; i++)
-      await sharp(buf, { page: i })
-        .flatten({ background: "#000000" })
-        .png()
-        .toFile(path.join(dir, `${String(i).padStart(4, "0")}.png`));
+    for (const [i, f] of anim.frames.entries())
+      await fs.promises.writeFile(
+        path.join(dir, `${String(i).padStart(4, "0")}.png`),
+        await frameToPng(f.rgba, anim.width, anim.height)
+      );
     await ffmpeg.runEncode(
       enc => [
         "-framerate",
@@ -208,7 +207,7 @@ async function webpToMP4(buffer) {
           try {
             await encode();
           } catch {
-            await framesToMp4(cleanBuffer, outputPath, fps); // ffmpeg tanpa dekoder WebP animasi → ekstrak frame via sharp
+            await framesToMp4(cleanBuffer, outputPath, fps); // ffmpeg tanpa dekoder WebP animasi → ekstrak frame via webp-frames.js
           }
         }
       } else {

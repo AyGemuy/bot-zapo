@@ -1,36 +1,78 @@
 import * as serialize from "@/client/serialize.js";
+
+const unwrapVO = m => {
+  for (let i = 0; i < 4 && m; i++) {
+    const n =
+      m.viewOnceMessage?.message ||
+      m.viewOnceMessageV2?.message ||
+      m.viewOnceMessageV2Extension?.message ||
+      m.viewOnceMessageV3?.message ||
+      m.ephemeralMessage?.message;
+    if (!n) break;
+    m = n;
+  }
+  return m;
+};
+const mediaOf = m => {
+  const k = ["imageMessage", "videoMessage", "audioMessage"].find(x => m?.[x]);
+  return k ? { key: k, node: m[k], type: k.replace("Message", "") } : null;
+};
+const downloadable = n => Boolean(n?.mediaKey && (n.directPath || n.url));
+
 export default {
   name: "rvo",
   aliases: ["readviewonce", "readvo", "openvo", "lihatvo"],
-  description:
-    "Buka pesan sekali lihat (View Once) apa adanya langsung dikirim tanpa tanda diteruskan.",
+  description: "Buka pesan sekali lihat (View Once) dan kirim ulang sebagai media biasa.",
   category: "Tools",
   example: "Reply pesan view once dengan .rvo",
-  async execute({ sock, ctx, msg }) {
+  async execute({ sock, ctx, msg, app }) {
+    if (!ctx.quoted) return ctx.fail("Reply pesan sekali lihat (View Once) yang ingin dibuka!");
+    await ctx.react("⏳");
     try {
-      if (!ctx.quoted) {
-        return ctx.fail("Harap reply pesan sekali lihat (View Once) yang ingin dibuka!");
+      let jid = ctx.chat || ctx.id;
+      if (!ctx.isGroup && jid?.endsWith("@lid") && ctx.sender?.endsWith("@s.whatsapp.net"))
+        jid = ctx.sender;
+      jid = serialize.decodeJid(jid);
+
+      // Kutipan WhatsApp membuang mediaKey pesan View Once → ambil salinan ASLI yang disimpan saat pesan masuk (cache bot).
+      const id = ctx.quoted.id || ctx.quoted.key?.id;
+      const cached = id ? app.caches.messages?.get(id) : null;
+      const sources = [
+        cached?.message,
+        cached?.msg?.message,
+        ctx.quoted.fakeObj?.message,
+        ctx.quoted.message,
+        ctx.quoted.rawMessage?.message
+      ];
+      let found = null;
+      for (const s of sources) {
+        const media = mediaOf(unwrapVO(s));
+        if (media && (!found || (downloadable(media.node) && !downloadable(found.node))))
+          found = media;
+        if (found && downloadable(found.node)) break;
       }
-      await ctx.react("⏳");
-      let targetJid = ctx.chat || ctx.id;
-      if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
-        targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
+      if (!found) return ctx.fail("Pesan yang di-reply bukan foto/video/audio View Once.");
+      if (!downloadable(found.node)) {
+        await ctx.react("❌");
+        return ctx.fail(
+          "Media View Once ini tidak bisa diunduh: bot tidak menerima pesan aslinya (terkirim sebelum bot aktif / cache sudah habis / sudah dibuka & kedaluwarsa).\n_Tip: .rvo hanya bisa membuka View Once yang diterima bot selama bot online, dan segera setelah dikirim._"
+        );
       }
-      targetJid = serialize.decodeJid(targetJid);
-      let m =
-        ctx.quoted.fakeObj?.message ||
-        ctx.quoted.message ||
-        ctx.quoted.rawMessage?.message ||
-        ctx.quoted;
-      if (m?.viewOnceMessage?.message) m = m.viewOnceMessage.message;
-      if (m?.viewOnceMessageV2?.message) m = m.viewOnceMessageV2.message;
-      if (m?.viewOnceMessageV2Extension?.message) m = m.viewOnceMessageV2Extension.message;
-      await serialize.copyNForward(sock, targetJid, m, false, {}, msg);
+      const buf = await serialize.downloadMediaNode({ [found.key]: found.node }, found.type);
+      if (!buf?.length) throw new Error("hasil unduhan kosong");
+      const content = { [found.type]: buf, caption: found.node.caption || "" };
+      if (found.node.mimetype) content.mimetype = found.node.mimetype;
+      if (found.type === "audio") content.ptt = Boolean(found.node.ptt);
+      await sock.sendMessage(jid, content, { quoted: msg });
       await ctx.react("✅");
     } catch (error) {
       console.error("[RVO Error]:", error);
       await ctx.react("❌");
-      ctx.fail(`Gagal membuka View Once: ${error?.message || error}`);
+      return ctx.fail(
+        /no downloadable media|expired|gone|404|410/i.test(error?.message || "")
+          ? "Media sudah tidak tersedia di server WhatsApp (View Once kedaluwarsa)."
+          : `Gagal membuka View Once: ${error?.message || error}`
+      );
     }
   }
 };

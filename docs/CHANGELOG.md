@@ -1,5 +1,12 @@
 # 📜 Catatan Teknis & Changelog
 
+## Compress, tanpa sharp, sourcecode & rvo
+- **`sharp` & `@napi-rs/image` dihapus** → semua pengolahan gambar memakai ffmpeg yang sudah ada (tanpa dependensi native baru). Dekoder WebP animasi sendiri di `src/media/webp-frames.js`.
+- **Modul kompres** `src/media/compress.js`: gambar (JPEG mjpeg-optimal dengan verifikasi PSNR ≥ 38 dB (JPEG ber-EXIF-rotasi dilewati), PNG lossless), video (x264 CRF 20), audio (FLAC untuk lossless, strip metadata untuk lossy). Hasil dipakai hanya bila ≥3% lebih kecil.
+- Perintah `.compress` (reply media), `.compress status`, `.compress auto <image|video|audio> <on|off>`; config `compress` (auto-kompres saat kirim, default hanya gambar).
+- `.sc` diperbaiki (crash `addCopyAction`): kini pakai `ctx.send.card`, repo via `app.config.repo`, cache 10 menit, fallback teks.
+- `.rvo`: WhatsApp membuang mediaKey pada kutipan View Once, jadi kini diambil dari salinan asli di cache pesan bot (`app.caches.messages`), diunduh lalu dikirim ulang; pesan jelas bila tidak tersedia.
+
 ## ffmpeg dulu, gagal → fallback API
 
 - `src/media/fallback-api.js`: `convertViaApi`, `fallbackOrThrow`, `withApiFallback` (konversi via MConverter API; butuh `api.wudysoft` di config).

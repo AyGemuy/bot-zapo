@@ -13,6 +13,7 @@ import * as loading from "@/ui/loading.js";
 import * as richMod from "@/ui/rich.js";
 import * as brand from "@/ui/brand.js";
 import * as template from "@/ui/template.js";
+import * as compress from "@/media/compress.js";
 import * as Wa from "@/client/wa/index.js";
 import {
   Button,
@@ -722,6 +723,15 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
         text: content
       };
     if (!content || typeof content !== "object") return null;
+    // Kompresi otomatis tanpa turun kualitas (pengaturan: .compress auto …); lewati dengan { noCompress: true }
+    if (!content.noCompress && !options.noCompress) {
+      const c = { ...content };
+      if (Buffer.isBuffer(c.image)) c.image = await compress.autoCompress("image", c.image);
+      if (Buffer.isBuffer(c.video)) c.video = await compress.autoCompress("video", c.video);
+      if (Buffer.isBuffer(c.audio) && !c.ptt && !/wav|flac|aiff/i.test(c.mimetype || ""))
+        c.audio = await compress.autoCompress("audio", c.audio);
+      content = c;
+    }
     const isImagePoll = Boolean(
       content?.poll &&
       Array.isArray(content.poll.values) &&
