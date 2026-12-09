@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekill`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -158,9 +159,7 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
         }
         const episodes = epRes?.data?.data?.animeVideos || [];
         const cleanDesc = (anime.description || "Tidak ada deskripsi.").slice(0, 300);
-        const uniqueEpNums = Array.from(
-          new Set(episodes.map(e => e.episodeNumber).filter(Boolean))
-        );
+        const uniqueEpNums = [...new Set(episodes.map(e => e.episodeNumber).filter(Boolean))];
         const episodeRows = uniqueEpNums.slice(0, 20).map(num => ({
           title: `▶️ Episode ${num}`,
           id: `${prefix}donghua --id ${animeId} -e ${num}`,
@@ -296,7 +295,7 @@ Rekomendasi Donghua & Anime Asia teratas di Animekill:
               sections: [
                 {
                   title: sectionTitle,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -349,7 +348,7 @@ Pusat streaming dan database Donghua (3D/2D Chinese Animation) terlengkap.
       const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
-          query: query
+          query
         },
         headers: {
           "User-Agent": CONFIG.USER_AGENT

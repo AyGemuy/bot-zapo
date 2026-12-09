@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/otakudesu/v1`,
   TIMEOUT: 45e3,
@@ -381,7 +382,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
             }));
             sections.push({
               title: `🗓️ HARI ${day.toUpperCase()} (${items.length} Anime)`,
-              rows: rows
+              rows
             });
           }
         });
@@ -390,7 +391,7 @@ Klik tombol *PILIH EPISODE NONTON* di bawah untuk mulai streaming & download!`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 LIHAT JADWAL HARI INI",
-              sections: sections
+              sections
             })
           }
         ];
@@ -416,8 +417,8 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
         const page = Number(flags.page) || 1;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
-            action: action,
-            page: page
+            action,
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -439,7 +440,7 @@ Silakan klik tombol di bawah untuk melihat judul anime berdasarkan hari tayang!`
               sections: [
                 {
                   title: `🔥 OTAKUDESU (${label} - Hal ${page})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -507,7 +508,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
         params: {
           action: "search",
           q: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -529,7 +530,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk melihat detail & streaming!`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
-                rows: rows
+                rows
               }
             ]
           })

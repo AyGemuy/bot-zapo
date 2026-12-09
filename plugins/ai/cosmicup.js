@@ -30,10 +30,10 @@ function parseFlags(input) {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -82,7 +82,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       else if (mode === "audio") defaultModel = "cosmicup_music_agent";
       const bodyPayload = {
         prompt: flags.prompt || cleanPrompt || "Halo",
-        mode: mode,
+        mode,
         model: flags.model || defaultModel,
         ...flags
       };

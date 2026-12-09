@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 12e4,
@@ -9,8 +10,8 @@ const CONFIG = {
 function parseFlags(text) {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+([^-][^\s]*|\"[^\"]*\"|'[^']*'))?/g;
-  let cleanText = text
-    .replace(flagRegex, (match, key, val) => {
+  const cleanText = text
+    .replaceAll(flagRegex, (match, key, val) => {
       if (val === undefined) {
         flags[key] = true;
       } else {
@@ -35,8 +36,8 @@ function parseFlags(text) {
     })
     .trim();
   return {
-    prompt: cleanText.replace(/\s+/g, " "),
-    flags: flags
+    prompt: cleanText.replaceAll(/\s+/g, " "),
+    flags
   };
 }
 export default {
@@ -99,7 +100,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
           }
         }
       }
-      let selectedTool = flags.tool || (isI2I ? "image2image" : "text2image");
+      const selectedTool = flags.tool || (isI2I ? "image2image" : "text2image");
       delete flags.tool;
       if (!imageUrl && selectedTool !== "text2image" && selectedTool !== "ai-body") {
         await ctx.react("❌");
@@ -112,7 +113,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
         prompt: finalPrompt,
         tool: selectedTool,
         ...(imageUrl && {
-          imageUrl: imageUrl
+          imageUrl
         }),
         ...flags
       };

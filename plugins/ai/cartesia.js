@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v58`,
   DEFAULT_VOICE: "b441c4fd-4910-4c55-ae56-f0291057e2cc",
@@ -24,12 +24,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 

@@ -38,7 +38,7 @@ async function sendGroupStory(sock, jid, mediaType, buffer, caption) {
   if (typeof sock.sendGroupStatusMessage === "function") {
     try {
       return await sock.sendGroupStatusMessage(jid, content);
-    } catch (_) {}
+    } catch {}
   }
   return await sock.sendMessage(jid, {
     ...content,
@@ -75,11 +75,11 @@ async function getGroups(sock) {
       for (const [jid, val] of Object.entries(res)) {
         if (jid.endsWith("@g.us")) list.set(jid, val.subject || "Grup WhatsApp");
       }
-    } catch (_) {}
+    } catch {}
   }
-  return Array.from(list.entries()).map(([jid, subject]) => ({
-    jid: jid,
-    subject: subject
+  return [...list.entries()].map(([jid, subject]) => ({
+    jid,
+    subject
   }));
 }
 export default {
@@ -108,7 +108,7 @@ export default {
       const isHere = /^[\\/\\.!#$]?swgc\s+(ini|here|gc)\b/i.test(rawText);
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?swgc\s*(all|ini|here|gc)?\s*/i, "")
-        .replace(/--(id|to)=\S+/gi, "")
+        .replaceAll(/--(id|to)=\S+/gi, "")
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
@@ -154,8 +154,8 @@ export default {
       if (!groups.length) return ctx.fail("Tidak ada daftar grup yang tersedia.");
       const draftId = "sw_" + Math.random().toString(36).slice(2, 7);
       app.sessions.swgcDrafts.set(draftId, {
-        mediaType: mediaType,
-        buffer: buffer,
+        mediaType,
+        buffer,
         caption: fullCaption
       });
       setTimeout(() => app.sessions.swgcDrafts.delete(draftId), 3e5);

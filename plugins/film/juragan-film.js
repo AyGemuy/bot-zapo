@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/juragan-film`,
   TIMEOUT: 6e4,
@@ -157,7 +158,7 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "home",
-            page: page
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -188,7 +189,7 @@ ${item.iframe_src ? "Klik tombol *Putar Streaming Film* di bawah untuk langsung 
               sections: [
                 {
                   title: `🔥 KATALOG TERBARU (Halaman ${page})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -251,7 +252,7 @@ Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan 
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -273,7 +274,7 @@ Silakan klik tombol *PILIH FILM TERBARU* di bawah untuk melihat detail info dan 
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })

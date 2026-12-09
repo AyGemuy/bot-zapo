@@ -1,6 +1,5 @@
-import { performance } from "perf_hooks";
+import { performance } from "node:perf_hooks";
 
-import db from "@/db/index.js";
 import { lazyRequire } from "@/core/util.js";
 
 const createClient = lazyRequire("@libsql/client", "createClient");
@@ -10,7 +9,7 @@ function formatBytes(bytes) {
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 async function getTursoStats() {
   const config = app.config?.turso;
@@ -134,7 +133,7 @@ export default {
         if (ctx.mentionedJid?.[0]) {
           targetJid = ctx.mentionedJid[0];
         } else if (targetParam) {
-          const cleanNum = targetParam.replace(/\D/g, "");
+          const cleanNum = targetParam.replaceAll(/\D/g, "");
           if (cleanNum.length >= 6) targetJid = `${cleanNum}@s.whatsapp.net`;
         } else if (ctx.quoted?.sender) {
           targetJid = ctx.quoted.sender;
@@ -174,7 +173,7 @@ export default {
         });
       }
       if (sub === "delgroup" || sub === "resetgroup") {
-        let targetGroup = targetParam || ctx.id;
+        const targetGroup = targetParam || ctx.id;
         if (!targetGroup.endsWith("@g.us")) {
           return ctx.reply(
             `– *E R R O R*\n\n` +
@@ -286,7 +285,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "PILIH OPSI DATABASE",
-            sections: sections
+            sections
           })
         },
         {

@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -273,19 +275,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function fetchAudioBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -384,7 +373,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winMessage,
               mentions: senderJid ? [senderJid] : []
@@ -491,7 +480,7 @@ _Gunakan perintah \`${prefix}tebaklagu\` untuk mencoba lagu baru._`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
@@ -553,7 +542,7 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
       }
       const answer = data.answer || "";
       const rawAudioUrl = data.audio || "";
-      const underlineClue = data.hint?.underline || answer.replace(/[a-zA-Z0-9]/g, "_ ");
+      const underlineClue = data.hint?.underline || answer.replaceAll(/[a-zA-Z0-9]/g, "_ ");
       const correctKey = data.details?.key || "A";
       const options = data.details?.options || {};
       const TIMEOUT_SECONDS = 120;
@@ -671,12 +660,12 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
         );
       }
       app.db.tebakLagu[chatId] = {
-        questionMsgId: questionMsgId,
+        questionMsgId,
         audioMsgId: sentAudioMsg?.key?.id || null,
         answer: answer.trim(),
         key: correctKey.trim(),
         clue: underlineClue,
-        options: options,
+        options,
         startTime: Date.now(),
         expireTime: Date.now() + TIMEOUT_SECONDS * 1e3
       };
@@ -706,7 +695,7 @@ _Gunakan perintah \`${prefix}tebaklagu\` untuk memainkan musik lainnya!_`;
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutMsg
             });

@@ -1,10 +1,9 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import util from "util";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import util from "node:util";
 
 import { createMediaProcessor } from "@zapo-js/media-utils";
-import axios from "axios";
 import Database from "better-sqlite3";
 import chalk from "chalk";
 import qrcode from "qrcode-terminal";
@@ -13,8 +12,8 @@ import { createNoopLogger, createPinoLogger } from "zapo-js";
 import { setTextStyler } from "@/client/wa/index.js";
 import { parseButton } from "@/ui/buttons.js";
 import * as state from "@/core/state.js";
-import { attachVoipUI } from "@/client/voip-ui.js";
-import { installLogCapture } from "@/ui/logger.js";
+import { attachVoipUI } from "@/client/voip.js";
+import { installLogCapture } from "@/ui/console.js";
 import { install as installCardFallback } from "@/render/fallback.js";
 import { ui } from "@/ui/ui.js";
 import { startWebServer } from "@/server/index.js";
@@ -25,10 +24,11 @@ import { CommandLoader } from "@/core/loader.js";
 import { UpsertMsgHandle } from "@/core/handler.js";
 import * as jadibot from "@/client/jadibot.js";
 import db from "@/db/index.js";
+import * as vault from "@/db/vault.js";
 import * as customCfg from "@/core/custom.js";
 import * as groupNotif from "@/ui/group-notif.js";
-import { lazyRequire } from "@/core/util.js";
-import { msgTypeLabel } from "@/core/msgtype.js";
+import { lazyRequire, sleep, formatSize } from "@/core/util.js";
+import { msgTypeLabel } from "@/core/util.js";
 
 const JSZip = lazyRequire("jszip");
 const _SUPPRESS_LOG_PREFIXES = [
@@ -60,6 +60,13 @@ console.error = (...a) => {
 };
 const GROUP_NOTIF_MAX = 5;
 state.app.caches.messages = state.app.caches.messages || new state.BoundedMap(1500, 6 * 3600e3);
+try {
+  const n = vault.hydrate();
+  state.app.getMessage = vault.getMessage; // app.getMessage(id) → pesan mentah dari cache RAM / store disk
+  if (n) console.log(`[STORE] ${n} pesan dimuat dari disk`);
+} catch (e) {
+  console.warn("[STORE] hydrate gagal:", e?.message || e);
+}
 state.app.caches.avatar = state.app.caches.avatar || new state.BoundedMap(500);
 state.app.caches.avatarTtlMs = 30 * 60 * 1e3;
 state.app.caches.lidToPhone = state.app.caches.lidToPhone || new state.BoundedMap(5000);
@@ -126,7 +133,7 @@ function loadGrpCacheDisk() {
         chalk.gray(`[ CACHE ]`) + chalk.cyan(` Pre-loaded ${loaded} grup dari disk ke memori.`)
       );
     }
-  } catch (_) {}
+  } catch {}
 }
 async function safeExit(signal) {
   console.log(chalk.yellow(`\n[ SYSTEM ] Sinyal ${signal} diterima...`));
@@ -134,7 +141,7 @@ async function safeExit(signal) {
     flushGroupCacheToDisk();
     try {
       jadibot.flushJadibotGroupCache();
-    } catch (_) {}
+    } catch {}
     if (state.app.db && typeof db?.write === "function") {
       await db.write(state.app.db);
     }
@@ -142,15 +149,15 @@ async function safeExit(signal) {
       currentSock.ev?.removeAllListeners();
       try {
         currentSock.ws?.close();
-      } catch (_) {}
+      } catch {}
       try {
         await currentSock.client?.disconnect();
-      } catch (_) {}
+      } catch {}
       try {
         await zapoStore?.destroy?.();
-      } catch (_) {}
+      } catch {}
     }
-  } catch (_) {}
+  } catch {}
   process.exit(0);
 }
 process.on("SIGINT", () => safeExit("SIGINT"));
@@ -175,13 +182,13 @@ function flushGroupCacheToDisk() {
     const arr = [];
     for (const [jid, entry] of state.app.caches.group.entries()) {
       arr.push({
-        jid: jid,
+        jid,
         data: entry.data,
         time: entry.time
       });
     }
     fs.writeFileSync(GROUP_CACHE_FILE, JSON.stringify(arr));
-  } catch (_) {}
+  } catch {}
 }
 state.app.caches.presence = state.app.caches.presence || new state.BoundedMap(1000, 10 * 60e3);
 state.app.runtime.startTime = Date.now();
@@ -226,7 +233,7 @@ function cleanupSessionFiles(sessionDir = path.join(process.cwd(), "session")) {
           fs.unlinkSync(filePath);
           deletedCount++;
         }
-      } catch (_) {}
+      } catch {}
     }
     return {
       deleted: deletedCount
@@ -347,7 +354,7 @@ process.on("unhandledRejection", (reason, promise) => {
 });
 const PAIRING_NUMBER_FILE = path.resolve("data", "pairing-number.txt");
 function normPairingNum(v) {
-  let n = String(v ?? "").replace(/\D/g, "");
+  let n = String(v ?? "").replaceAll(/\D/g, "");
   if (n.startsWith("0")) n = "62" + n.slice(1);
   return n.length >= 8 && n.length <= 15 ? n : "";
 }
@@ -370,9 +377,7 @@ function saveKnownPairingNum(n) {
     fs.writeFileSync(PAIRING_NUMBER_FILE, n + "\n", { mode: 0o600 });
   } catch {}
 }
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
+
 installLogCapture();
 installCardFallback(); // API maker/canvas gagal (500, dll.) → kartu HTML modern via html2img
 
@@ -385,24 +390,16 @@ function formatRuntime(seconds) {
   return `${d > 0 ? d + "d " : ""}${h > 0 ? h + "h " : ""}${m > 0 ? m + "m " : ""}${s}s`;
 }
 
-function formatSize(bytes) {
-  if (!bytes || bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-}
-
 function replacePlaceholders(text = "", data = {}) {
   return String(text)
-    .replace(/@user/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
-    .replace(/{user}/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
-    .replace(/{group}/gi, data.group || "")
-    .replace(/{desc}/gi, data.desc || "")
-    .replace(/{total}/gi, String(data.total || 0))
-    .replace(/{admin}/gi, data.admin ? `@${serialize.extractNum(data.admin)}` : "")
-    .replace(/{date}/gi, new Date().toLocaleDateString("id-ID"))
-    .replace(
+    .replaceAll(/@user/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
+    .replaceAll(/{user}/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
+    .replaceAll(/{group}/gi, data.group || "")
+    .replaceAll(/{desc}/gi, data.desc || "")
+    .replaceAll(/{total}/gi, String(data.total || 0))
+    .replaceAll(/{admin}/gi, data.admin ? `@${serialize.extractNum(data.admin)}` : "")
+    .replaceAll(/{date}/gi, new Date().toLocaleDateString("id-ID"))
+    .replaceAll(
       /{time}/gi,
       new Date().toLocaleTimeString("id-ID", {
         timeZone: "Asia/Jakarta"
@@ -429,12 +426,12 @@ async function getFastGroupMetadata(sock, jid, force = false) {
   return meta;
 }
 function getTargetOwnerJid(sock) {
-  let rawOwner = Array.isArray(state.app.config?.owner)
+  const rawOwner = Array.isArray(state.app.config?.owner)
     ? state.app.config.owner[0]
     : state.app.config?.owner;
   if (!rawOwner && sock.user?.jid) return sock.user.jid;
   if (!rawOwner) return null;
-  let cleanNum = String(rawOwner).replace(/\D/g, "");
+  let cleanNum = String(rawOwner).replaceAll(/\D/g, "");
   if (cleanNum.startsWith("0")) cleanNum = "62" + cleanNum.slice(1);
   return cleanNum ? `${cleanNum}@s.whatsapp.net` : sock.user?.jid;
 }
@@ -523,7 +520,7 @@ async function createSessionZip(sessionDir) {
         currentSock.ev.removeAllListeners();
         if (currentSock.ws) currentSock.ws.close();
         currentSock.end?.(undefined);
-      } catch (_) {}
+      } catch {}
       currentSock = null;
     }
     if (!mainSock) {
@@ -619,7 +616,7 @@ async function createSessionZip(sessionDir) {
         for (const update of updates) {
           if (update.lid && update.pn) {
             const lidNum = update.lid.split("@")[0].split(":")[0];
-            const phoneNum = update.pn.split("@")[0].split(":")[0].replace(/[^\d]/g, "");
+            const phoneNum = update.pn.split("@")[0].split(":")[0].replaceAll(/[^\d]/g, "");
             state.app.caches.lidToPhone.set(lidNum, phoneNum);
             state.app.caches.phoneToLid.set(phoneNum, lidNum);
           }
@@ -629,7 +626,7 @@ async function createSessionZip(sessionDir) {
     sock.ev.on("lid-mapping.update", map => {
       for (const [lid, phoneNumber] of Object.entries(map || {})) {
         const lidClean = lid.split("@")[0].split(":")[0];
-        const phoneClean = String(phoneNumber).split("@")[0].split(":")[0].replace(/[^\d]/g, "");
+        const phoneClean = String(phoneNumber).split("@")[0].split(":")[0].replaceAll(/[^\d]/g, "");
         state.app.caches.lidToPhone.set(lidClean, phoneClean);
         state.app.caches.phoneToLid.set(phoneClean, lidClean);
       }
@@ -754,17 +751,17 @@ async function createSessionZip(sessionDir) {
       if (isRestarting) return;
       isRestarting = true;
       reconnectAttempts++;
-      const delayTime = customDelay || Math.min(3e3 * Math.pow(1.5, reconnectAttempts - 1), 3e4);
+      const delayTime = customDelay || Math.min(3e3 * 1.5 ** (reconnectAttempts - 1), 3e4);
       console.log(
         chalk.gray(`[ RECONNECT ]`) +
           chalk.yellow(` Menghubungkan ulang dalam ${(delayTime / 1e3).toFixed(1)} detik...`)
       );
       try {
         detachAllEvents();
-      } catch (_) {}
+      } catch {}
       try {
         await sock.client.disconnect();
-      } catch (_) {}
+      } catch {}
       await sleep(delayTime);
       isRestarting = false;
       try {
@@ -973,7 +970,7 @@ async function createSessionZip(sessionDir) {
               chalk.gray(`[ SYNC ] `) +
                 chalk.cyan(`${Object.keys(allGroups || {}).length} grup tersinkronisasi.`)
             );
-          } catch (_) {}
+          } catch {}
         }, 5e3);
         if (typeof jadibot.initAllJadiBots === "function") {
           setTimeout(() => {
@@ -1098,11 +1095,16 @@ async function createSessionZip(sessionDir) {
           const isGroup = jid.endsWith("@g.us");
           const msgLockType = isGroup ? `msg_grp_${type}` : `msg_pvt_${type}`;
           if (!acquireTypedLock(msgLockType, `jid_${msgId}`, 3e3)) continue;
+          // store persisten + tangkap View Once (di latar belakang, tidak menunda perintah)
+          try {
+            vault.remember(msg);
+            vault.captureViewOnce(msg, serialize.downloadMediaNode).catch(() => {});
+          } catch {}
           if (rawMessageObj) {
             state.app.caches.messages.set(msgId, {
               rawMessage: rawMessageObj,
               message: rawMessageObj,
-              msg: msg,
+              msg,
               sender: senderRaw,
               timestamp: Date.now()
             });
@@ -1125,7 +1127,7 @@ async function createSessionZip(sessionDir) {
               serialize.SerializeMessage(sock, msg),
               new Promise((_, rej) => setTimeout(() => rej(new Error("serialize_timeout")), 6e3))
             ]);
-          } catch (serErr) {
+          } catch {
             continue;
           }
           if (!ctx) continue;
@@ -1162,7 +1164,7 @@ async function createSessionZip(sessionDir) {
               const _prev = _text
                 ? chalk.gray(
                     " “" +
-                      _text.replace(/\s+/g, " ").slice(0, 60) +
+                      _text.replaceAll(/\s+/g, " ").slice(0, 60) +
                       (_text.length > 60 ? "…" : "") +
                       "”"
                   )
@@ -1187,7 +1189,7 @@ async function createSessionZip(sessionDir) {
           } finally {
             _pausePresence();
           }
-        } catch (e) {
+        } catch {
           _pausePresence();
         }
       }
@@ -1331,7 +1333,7 @@ async function createSessionZip(sessionDir) {
                     {},
                     sentNotice || undefined
                   );
-                } catch (_) {
+                } catch {
                   if (cached.text || cached.body) {
                     await serialize.safeSendMessage(
                       sock,
@@ -1348,7 +1350,7 @@ async function createSessionZip(sessionDir) {
               }
             }
           }
-        } catch (_) {}
+        } catch {}
       }
     }
     async function onGroupParticipantsUpdate({ id, author, participants, action }) {
@@ -1529,13 +1531,13 @@ async function createSessionZip(sessionDir) {
             if (actorJid && actorJid !== cleanUserJid) mentions.push(actorJid);
             const userPic = await getAvatar(sock, cleanUserJid, defaultAvatar);
             return {
-              cleanUserJid: cleanUserJid,
-              userNum: userNum,
-              userName: userName,
-              userPic: userPic,
-              notif: notif,
-              bodyText: bodyText,
-              mentions: mentions
+              cleanUserJid,
+              userNum,
+              userName,
+              userPic,
+              notif,
+              bodyText,
+              mentions
             };
           })
         );
@@ -1735,8 +1737,8 @@ async function createSessionZip(sessionDir) {
               title: canvasTitle,
               username: subtitle.slice(0, 15),
               message: String(body || "")
-                .replace(/[\n*_\x60~]/g, " ")
-                .replace(/\s+/g, " ")
+                .replaceAll(/[\n*_\x60~]/g, " ")
+                .replaceAll(/\s+/g, " ")
                 .trim()
                 .slice(0, 35),
               usertype: "Notification"
@@ -1744,9 +1746,9 @@ async function createSessionZip(sessionDir) {
             4e3
           ).catch(() => null);
           await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
-            title: title,
-            subtitle: subtitle,
-            body: body,
+            title,
+            subtitle,
+            body,
             footer: groupName,
             media: bannerImage || groupPic,
             buttons: [
@@ -1757,7 +1759,7 @@ async function createSessionZip(sessionDir) {
               }
             ]
           });
-        } catch (_) {}
+        } catch {}
       }
     }
     async function onGroupJoinRequest({ id, participant, action }) {
@@ -1805,7 +1807,7 @@ async function createSessionZip(sessionDir) {
         await groupNotif.sendGroupCtaMessage(sock, id, {
           title: "–  J O I N  R E Q U E S T",
           subtitle: groupName,
-          body: body,
+          body,
           footer: "Membership Approval",
           media: bannerImage || userPic || groupPic,
           buttons: [
@@ -1817,7 +1819,7 @@ async function createSessionZip(sessionDir) {
           ],
           mentions: [userJid]
         });
-      } catch (_) {}
+      } catch {}
     }
     // Tolak panggilan dengan aman: tunggu voip melacak panggilan (hindari stanza <reject> mentah yang bisa membuat server menutup stream),
     // semua error ditelan — panggilan tidak boleh sampai mengganggu koneksi/sesi.
@@ -1957,12 +1959,12 @@ async function createSessionZip(sessionDir) {
         } else if (u?.afk && afkTime <= 0) {
           delete u.afk;
         }
-      } catch (_) {}
+      } catch {}
     }
     async function onPresenceUpdate({ id, presences }) {
       if (!presences) return;
       for (const [jid, data] of Object.entries(presences)) {
-        const cleanNum = jid.split(":")[0].replace(/\D/g, "");
+        const cleanNum = jid.split(":")[0].replaceAll(/\D/g, "");
         const formattedJid = cleanNum ? `${cleanNum}@s.whatsapp.net` : serialize.decodeJid(jid);
         state.app.caches.presence.set(jid, {
           ...data,
@@ -1993,7 +1995,7 @@ async function createSessionZip(sessionDir) {
         if (["composing", "recording", "paused"].includes(tag) && from && participant) {
           await handleUserActivityAfk(from, participant, tag);
         }
-      } catch (_) {}
+      } catch {}
     });
     function onChatsSet({ chats }) {
       for (const chat of chats) {
@@ -2089,7 +2091,7 @@ async function createSessionZip(sessionDir) {
     function detachAllEvents() {
       try {
         sock.ev.removeAllListeners();
-      } catch (_) {}
+      } catch {}
     }
   }
   loadGrpCacheDisk();
@@ -2098,7 +2100,7 @@ async function createSessionZip(sessionDir) {
     () => {
       try {
         cleanupSessionFiles(sessionDir);
-      } catch (_) {}
+      } catch {}
     },
     24 * 60 * 60 * 1e3
   );
@@ -2130,14 +2132,14 @@ async function createSessionZip(sessionDir) {
         );
         globalReconnect?.(2e3);
       }
-    } catch (_) {}
+    } catch {}
   }, 30 * 1e3);
   setInterval(async () => {
     try {
       if (state.app.db && typeof db?.write === "function") {
         await db.write(state.app.db);
       }
-    } catch (_) {}
+    } catch {}
   }, 3e4);
   setInterval(
     () => {
@@ -2164,7 +2166,7 @@ async function createSessionZip(sessionDir) {
         if (process.memoryUsage().rss > 300 * 1024 * 1024 && global.gc) {
           global.gc();
         }
-      } catch (_) {}
+      } catch {}
     },
     5 * 60 * 1e3
   );
@@ -2172,7 +2174,7 @@ async function createSessionZip(sessionDir) {
   setInterval(() => {
     try {
       if (typeof db.checkPremiumExpiry === "function") db.checkPremiumExpiry();
-    } catch (_) {}
+    } catch {}
   }, 6e4);
   setInterval(
     async () => {
@@ -2184,7 +2186,7 @@ async function createSessionZip(sessionDir) {
           const bioText = `– ${state.app.config?.name || "Wudysoft"} • Online: ${uptime} | Prefix: [ ${state.app.config?.noprefix ? "None" : "."} ]`;
           await currentSock.updateProfileStatus(bioText).catch(() => {});
         }
-      } catch (_) {}
+      } catch {}
     },
     15 * 60 * 1e3
   );
@@ -2196,7 +2198,7 @@ async function createSessionZip(sessionDir) {
       try {
         const defaultLimit = state.app.config?.defaultLimit || 20;
         if (typeof db.resetAllLimits === "function") db.resetAllLimits(defaultLimit);
-      } catch (_) {}
+      } catch {}
       scheduleNextReset();
     }, next - now);
   }

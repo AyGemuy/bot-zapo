@@ -1,9 +1,9 @@
-import { exec } from "child_process";
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { performance } from "perf_hooks";
-import util from "util";
+import { exec } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { performance } from "node:perf_hooks";
+import util from "node:util";
 
 import axios from "axios";
 
@@ -35,7 +35,7 @@ function formatBytes(bytes) {
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(numBytes) / Math.log(k));
-  return `${parseFloat((numBytes / Math.pow(k, i)).toFixed(2))} ${sizes[Math.min(i, sizes.length - 1)]}`;
+  return `${parseFloat((numBytes / k ** i).toFixed(2))} ${sizes[Math.min(i, sizes.length - 1)]}`;
 }
 
 function formatSpeed(bits) {
@@ -56,10 +56,10 @@ function formatTime(seconds) {
       return runtime(numSeconds);
     } catch {}
   }
-  let d = Math.floor(numSeconds / (3600 * 24));
-  let h = Math.floor((numSeconds % (3600 * 24)) / 3600);
-  let m = Math.floor((numSeconds % 3600) / 60);
-  let s = Math.floor(numSeconds % 60);
+  const d = Math.floor(numSeconds / (3600 * 24));
+  const h = Math.floor((numSeconds % (3600 * 24)) / 3600);
+  const m = Math.floor((numSeconds % 3600) / 60);
+  const s = Math.floor(numSeconds % 60);
   return (
     [d ? `${d}d` : "", h ? `${h}h` : "", m ? `${m}m` : "", s ? `${s}s` : ""]
       .filter(Boolean)
@@ -153,7 +153,7 @@ async function getDiskUsage() {
         total: formatBytes(total),
         used: formatBytes(used),
         percent: `${numPercent}%`,
-        numPercent: numPercent
+        numPercent
       };
     } else {
       const { stdout } = await execPromise("df -k / | tail -1");
@@ -166,7 +166,7 @@ async function getDiskUsage() {
         total: formatBytes(total),
         used: formatBytes(used),
         percent: rawPct,
-        numPercent: numPercent
+        numPercent
       };
     }
   } catch {
@@ -206,7 +206,7 @@ export default {
       const heapTotalNum = Number(memUsage.heapTotal) / (1024 * 1024);
       const heapPercent = heapTotalNum > 0 ? Math.round((heapUsedNum / heapTotalNum) * 100) : 0;
       const rawCpus = os.cpus() || [];
-      let totalCpuTimes = {
+      const totalCpuTimes = {
         user: 0,
         nice: 0,
         sys: 0,
@@ -232,7 +232,7 @@ export default {
           hour12: false
         })
           .format(new Date())
-          .replace(/\./g, ":") + " WIB";
+          .replaceAll(".", ":") + " WIB";
       const serverUptime = formatTime(os.uptime());
       const totalDbUsers = Object.keys(app.db?.user || {}).length;
       const dlSpeed = speedData ? formatSpeed(speedData.download) : "0.00 Mbps";

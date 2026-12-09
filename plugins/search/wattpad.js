@@ -45,7 +45,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.detail && !flags.read && /^https?:\/\/(?:www\.)?wattpad\.com\/.+/i.test(cleanPrompt)) {
     const storyMatch = cleanPrompt.match(/\/story\/(\d+)/i);
     const partMatch = cleanPrompt.match(/\/(\d+)-/i);
@@ -56,8 +56,8 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -441,11 +441,11 @@ Pusat pencarian, rincian cerita lengkap, dan pembaca novel Wattpad.
       const { data: searchResult } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
-          query: query,
-          limit: limit,
-          offset: offset,
-          mature: mature,
-          language: language
+          query,
+          limit,
+          offset,
+          mature,
+          language
         },
         headers: {
           "User-Agent": CONFIG.USER_AGENT

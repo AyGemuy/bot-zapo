@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/trivia-maker`;
 const QUESTION_TIMEOUT = 45;
 const PRESET_TOPICS = [
@@ -280,20 +282,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function getCorrectLetter(q) {
   const cleanAns = normalizeText(q.correctAnswer);
   if (normalizeText(q.optionA) === cleanAns) return "A";
@@ -523,7 +511,7 @@ async function sendTriviaCtaMsg(
                   text: botFooter
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -534,7 +522,7 @@ async function sendTriviaCtaMsg(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
@@ -601,7 +589,7 @@ ${scoreRows}
 _Terima kasih telah berpartisipasi! Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
     return await ctx.send.to(chatId, {
       text: scoreboard.trim(),
-      mentions: mentions
+      mentions
     });
   }
   session.expireTime = Date.now() + QUESTION_TIMEOUT * 1e3;
@@ -632,7 +620,7 @@ _Memuat pertanyaan berikutnya..._`;
       if (buffer || url) {
         await ctx.send.to(chatId, {
           image: buffer || {
-            url: url
+            url
           },
           caption: timeoutMsg
         });
@@ -805,7 +793,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderMsg
               },
@@ -846,7 +834,7 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
       const topic = rawText;
       const { data } = await axios.get(API_URL, {
         params: {
-          topic: topic
+          topic
         },
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -861,8 +849,8 @@ _Ketik \`${prefix}trivia\` untuk memulai topik baru._`;
         );
       }
       app.db.trivia[chatId] = {
-        topic: topic,
-        questions: questions,
+        topic,
+        questions,
         currentIndex: 0,
         scores: {},
         msgIds: [],
@@ -897,7 +885,7 @@ _Memuat pertanyaan berikutnya..._`;
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutMsg
             });

@@ -64,7 +64,7 @@ export default {
       await ctx.send.to(
         ctx.id,
         {
-          text: text
+          text
         },
         {
           quoted: msg

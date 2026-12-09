@@ -1,6 +1,7 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
+
 import axios from "axios";
-import db from "@/db/index.js";
+
 async function genSecurityCard(avatarUrl) {
   const defaultBg =
     app.config?.media?.banner1 ||
@@ -57,7 +58,7 @@ function parseAge(str = "") {
   if (["tua", "dewasa", "senior", "adult", "old"].includes(a)) {
     return "Dewasa / Tua (30 th)";
   }
-  const num = parseInt(a.replace(/\D/g, ""), 10);
+  const num = parseInt(a.replaceAll(/\D/g, ""), 10);
   if (!isNaN(num) && num > 0) {
     if (num < 17) return `Anak-anak (${num} th)`;
     if (num <= 25) return `Muda (${num} th)`;
@@ -86,10 +87,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -483,7 +484,7 @@ Silakan tentukan *Gender* dan *Kategori Umur* Kamu dari menu pilihan di bawah un
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "🚻 PILIH GENDER & UMUR",
-              sections: sections
+              sections
             })
           },
           {

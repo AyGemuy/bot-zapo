@@ -1,4 +1,4 @@
-import db from "@/db/index.js";
+import { formatTime, parseDuration, saveDB } from "@/core/util.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -16,15 +16,9 @@ function initDB(chatId = null) {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function cleanUserJid(rawJid) {
   if (!rawJid) return "";
-  const phone = String(rawJid).replace(/[^0-9]/g, "");
+  const phone = String(rawJid).replaceAll(/[^0-9]/g, "");
   return phone ? `${phone}@s.whatsapp.net` : "";
 }
 
@@ -38,7 +32,7 @@ function getMentionsList(absenList = []) {
 }
 async function getUserRole(sock, chatId, userJid, ctx = {}) {
   const cleanJid = cleanUserJid(userJid);
-  const phone = cleanJid.replace(/[^0-9]/g, "");
+  const phone = cleanJid.replaceAll(/[^0-9]/g, "");
   const owners = app.config.owner || app.config?.owner || [];
   const isOwner =
     ctx?.isOwner ||
@@ -46,8 +40,8 @@ async function getUserRole(sock, chatId, userJid, ctx = {}) {
     owners.some(o => {
       const oNum =
         typeof o === "string"
-          ? o.replace(/[^0-9]/g, "")
-          : String(o?.[0] || o?.id || "").replace(/[^0-9]/g, "");
+          ? o.replaceAll(/[^0-9]/g, "")
+          : String(o?.[0] || o?.id || "").replaceAll(/[^0-9]/g, "");
       return oNum && oNum === phone;
     });
   if (isOwner) return "Owner";
@@ -64,47 +58,8 @@ async function getUserRole(sock, chatId, userJid, ctx = {}) {
     if (member?.admin) {
       return "Admin";
     }
-  } catch (e) {}
+  } catch {}
   return "Member";
-}
-
-function parseDuration(str) {
-  if (!str) return 0;
-  const match = String(str)
-    .trim()
-    .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
-  if (!match) return 0;
-  const val = parseFloat(match[1]);
-  const unit = (match[2] || "m").toLowerCase();
-  switch (unit) {
-    case "s":
-    case "detik":
-      return Math.round(val * 1e3);
-    case "m":
-    case "menit":
-      return Math.round(val * 60 * 1e3);
-    case "h":
-    case "jam":
-      return Math.round(val * 60 * 60 * 1e3);
-    case "d":
-    case "hari":
-      return Math.round(val * 24 * 60 * 60 * 1e3);
-    default:
-      return Math.round(val * 60 * 1e3);
-  }
-}
-
-function formatTime(ms) {
-  const seconds = Math.floor((ms / 1e3) % 60);
-  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
-  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
-  const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
-  const parts = [];
-  if (days > 0) parts.push(`${days} Hari`);
-  if (hours > 0) parts.push(`${hours} Jam`);
-  if (minutes > 0) parts.push(`${minutes} Menit`);
-  if (seconds > 0 || parts.length === 0) parts.push(`${seconds} Detik`);
-  return parts.join(" ");
 }
 
 function formatClock(timestamp) {
@@ -146,7 +101,7 @@ function renderAbsenBoard(absenData, groupName) {
         .map((item, index) => {
           const isLast = index === hadirList.length - 1;
           const branch = isLast ? "└" : "│";
-          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const tagNumber = item.jid.replaceAll(/[^0-9]/g, "");
           const role = item.role ? ` [${item.role}]` : "";
           const jam = item.jam ? ` — ${item.jam}` : "";
           return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
@@ -158,7 +113,7 @@ function renderAbsenBoard(absenData, groupName) {
         .map((item, index) => {
           const isLast = index === tidakHadirList.length - 1;
           const branch = isLast ? "└" : "│";
-          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const tagNumber = item.jid.replaceAll(/[^0-9]/g, "");
           const role = item.role ? ` [${item.role}]` : "";
           const jam = item.jam ? ` — ${item.jam}` : "";
           return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
@@ -170,7 +125,7 @@ function renderAbsenBoard(absenData, groupName) {
         .map((item, index) => {
           const isLast = index === izinList.length - 1;
           const branch = isLast ? "└" : "│";
-          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const tagNumber = item.jid.replaceAll(/[^0-9]/g, "");
           const role = item.role ? ` [${item.role}]` : "";
           const jam = item.jam ? ` — ${item.jam}` : "";
           return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
@@ -182,7 +137,7 @@ function renderAbsenBoard(absenData, groupName) {
         .map((item, index) => {
           const isLast = index === sakitList.length - 1;
           const branch = isLast ? "└" : "│";
-          const tagNumber = item.jid.replace(/[^0-9]/g, "");
+          const tagNumber = item.jid.replaceAll(/[^0-9]/g, "");
           const role = item.role ? ` [${item.role}]` : "";
           const jam = item.jam ? ` — ${item.jam}` : "";
           return `${branch}  ◦  *${index + 1}.* @${tagNumber} - ${item.name}${role}${jam}`;
@@ -229,7 +184,7 @@ async function sendAbsenCtaHelper(
       name: "single_select",
       buttonParamsJson: JSON.stringify({
         title: buttonTitle,
-        sections: sections
+        sections
       })
     }
   ];
@@ -246,7 +201,7 @@ async function sendAbsenCtaHelper(
           }
         }
       });
-    } catch (e) {}
+    } catch {}
   }
   try {
     return await ctx.send.to(
@@ -262,7 +217,7 @@ async function sendAbsenCtaHelper(
                 text: footerText
               },
               nativeFlowMessage: {
-                buttons: buttons
+                buttons
               }
             }
           }
@@ -272,7 +227,7 @@ async function sendAbsenCtaHelper(
         quoted: quotedMsg
       }
     );
-  } catch (e) {
+  } catch {
     return await ctx.send.to(
       chatId,
       {
@@ -301,7 +256,7 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
   const voteData = {
     jid: validJid,
     name: userName,
-    role: role,
+    role,
     status: validStatus,
     timestamp: now,
     jam: formatClock(now)
@@ -316,7 +271,7 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
   const mentions = getMentionsList(absen.list);
   const messagePayload = {
     text: boardText,
-    mentions: mentions,
+    mentions,
     contextInfo: {
       mentionedJid: mentions
     }
@@ -333,7 +288,7 @@ async function handleVoteUpdate(sock, chatId, userJid, userName, voteType, group
         edit: absen.boardKey
       });
       return;
-    } catch (e) {}
+    } catch {}
   }
   try {
     const sentBoard = await ctx.send.to(chatId, messagePayload, {
@@ -369,7 +324,7 @@ export default {
           const mentions = getMentionsList(absen.list);
           await ctx.send.to(chatId, {
             text: summaryText,
-            mentions: mentions,
+            mentions,
             contextInfo: {
               mentionedJid: mentions
             }
@@ -380,7 +335,7 @@ export default {
       if (!chatId || !chatId.endsWith("@g.us")) return;
       const rawUser = ctx.sender || ctx.senderNumber || m.key?.participant || m.participant;
       const userJid = cleanUserJid(rawUser);
-      const tagNumber = userJid.replace(/[^0-9]/g, "");
+      const tagNumber = userJid.replaceAll(/[^0-9]/g, "");
       const userName = ctx.pushName || ctx.pushname || m.pushName || tagNumber || "Anggota";
       const text = (ctx.text || ctx.body || "").toLowerCase();
       if (text.includes("absen --vote") || text.includes("absen vote")) {
@@ -417,12 +372,12 @@ export default {
       const groupName = ctx.groupData?.subject || ctx.groupMetadata?.subject || "Grup WhatsApp";
       const rawUser = ctx.sender || ctx.senderNumber || msg.key?.participant || msg.participant;
       const userJid = cleanUserJid(rawUser);
-      const tagNumber = userJid.replace(/[^0-9]/g, "");
+      const tagNumber = userJid.replaceAll(/[^0-9]/g, "");
       const userName = ctx.pushName || ctx.pushname || tagNumber || "Anggota";
       const isUserAdmin = Boolean(ctx.isAdmin || ctx.isOwner || ctx.isROwner);
       initDB(chatId);
       const groupDb = app.db.group[chatId];
-      let absen = groupDb.absen;
+      const absen = groupDb.absen;
       const args = Array.isArray(ctx.args) ? ctx.args : [];
       const firstArg = (args[0] || "").toLowerCase().trim();
       const action = firstArg.replace(/^--/, "");
@@ -562,7 +517,7 @@ export default {
           chatId,
           {
             text: boardText,
-            mentions: mentions,
+            mentions,
             contextInfo: {
               mentionedJid: mentions
             }
@@ -583,7 +538,7 @@ export default {
             `Masih ada sesi absensi yang aktif (*${absen.title}*).\nKetik *${prefix}absen --stop* terlebih dahulu.`
           );
         }
-        let words = args.slice(1);
+        const words = args.slice(1);
         let durationMs = parseDuration(words[0]);
         let agendaTitle = "";
         if (durationMs > 0) {
@@ -631,7 +586,7 @@ export default {
         const pollId = sentPoll?.key?.id || sentPoll?.id;
         app.sessions.pollMappings = app.sessions.pollMappings || {};
         app.sessions.pollMappings[pollId] = {
-          chatId: chatId,
+          chatId,
           options: [
             {
               name: "Hadir",
@@ -661,7 +616,7 @@ export default {
           createdAt: now,
           expiresAt: expiresTimestamp,
           createdBy: userJid,
-          pollId: pollId,
+          pollId,
           pollKey: sentPoll.key,
           boardKey: null,
           list: []

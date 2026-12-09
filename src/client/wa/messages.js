@@ -1,32 +1,44 @@
-import crypto from "crypto";
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { Readable } from "stream";
-
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Readable } from "node:stream";
 import axios from "axios";
 import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
 import { Jimp } from "jimp";
 import { downloadMediaMessage } from "zapo-js";
-
-import { proto } from "./proto.js";
-import * as jidMod from "./jid.js";
 import * as utils from "./utils.js";
+import { proto } from "./utils.js";
+
+/* ---------------- sumber media ---------------- */
+const TMP = path.join(os.tmpdir(), "zapo-bot-media");
+
+const DEFAULT_MIME = {
+  image: "image/jpeg",
+  video: "video/mp4",
+  audio: "audio/mpeg",
+  document: "application/octet-stream",
+  sticker: "image/webp",
+  ptv: "video/mp4"
+};
+
+const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker", "ptv"];
 
 /* ---------------- registri klien aktif ---------------- */
 let activeClient = null;
+
 function setActiveClient(c) {
   activeClient = c;
 }
+
 function getActiveClient() {
   return activeClient;
 }
+
 function clientOf(opts) {
   return opts?.upload?.client || opts?.client || activeClient;
 }
 
-/* ---------------- sumber media ---------------- */
-const TMP = path.join(os.tmpdir(), "zapo-bot-media");
 function isHttp(s) {
   return typeof s === "string" && /^https?:\/\//i.test(s);
 }
@@ -99,16 +111,6 @@ async function resolveMediaSource(src) {
   out.mimetype = await sniffMime(p);
   return out;
 }
-
-const DEFAULT_MIME = {
-  image: "image/jpeg",
-  video: "video/mp4",
-  audio: "audio/mpeg",
-  document: "application/octet-stream",
-  sticker: "image/webp",
-  ptv: "video/mp4"
-};
-const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker", "ptv"];
 
 async function thumb(buf) {
   try {
@@ -196,7 +198,7 @@ function generateWAMessageFromContent(jid, message, options = {}) {
   const { quoted, userJid } = options;
   if (
     quoted?.key &&
-    !jidMod.isJidNewsletter(jid) &&
+    !utils.isJidNewsletter(jid) &&
     key &&
     inner[key] &&
     typeof inner[key] === "object"
@@ -216,7 +218,7 @@ function generateWAMessageFromContent(jid, message, options = {}) {
       const quotedMessage =
         qt === "conversation" ? { conversation: qm[qt] } : { [qt]: (delete qc.contextInfo, qc) };
       const ci = inner[key].contextInfo || {};
-      ci.participant = jidMod.jidNormalizedUser(participant);
+      ci.participant = utils.jidNormalizedUser(participant);
       ci.stanzaId = quoted.key.id || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
       ci.quotedMessage = quotedMessage;
       if (jid !== quoted.key.remoteJid) ci.remoteJid = quoted.key.remoteJid;
@@ -228,7 +230,7 @@ function generateWAMessageFromContent(jid, message, options = {}) {
     key &&
     key !== "protocolMessage" &&
     key !== "ephemeralMessage" &&
-    !jidMod.isJidNewsletter(jid) &&
+    !utils.isJidNewsletter(jid) &&
     inner[key] &&
     typeof inner[key] === "object"
   ) {
@@ -246,10 +248,11 @@ function generateWAMessageFromContent(jid, message, options = {}) {
     message: { ...message },
     messageTimestamp: ts,
     messageStubParameters: [],
-    participant: jidMod.isJidGroup(jid) || jidMod.isJidStatusBroadcast(jid) ? userJid : undefined,
+    participant: utils.isJidGroup(jid) || utils.isJidStatusBroadcast(jid) ? userJid : undefined,
     status: 1
   });
 }
+
 async function generateWAMessage(jid, content, options = {}) {
   return generateWAMessageFromContent(jid, content, options);
 }
@@ -277,6 +280,7 @@ async function downloadContentFromMessage(downloadable, type) {
   const name = type === "ptv" ? "ptvMessage" : `${type}Message`;
   return downloadMediaMessage({ [name]: downloadable });
 }
+
 async function downloadMediaMessageCompat(m, type = "buffer") {
   const stream = await downloadMediaMessage(m.message || m);
   if (type === "stream") return stream;

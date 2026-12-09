@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const DEFAULT_REPO = "AyGemuy/bot-wudysoft";
+const DEFAULT_REPO = "AyGemuy/bot-zapo";
 const CACHE_MS = 10 * 60 * 1000;
 let cache = { at: 0, repo: "", data: null };
 

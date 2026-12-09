@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -255,7 +256,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 JADWAL TAYANG",
-              sections: sections
+              sections
             })
           }
         ];
@@ -283,7 +284,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
         const { data } = await axios.get(API_URL, {
           params: {
             action: actionType,
-            page: page
+            page
           },
           headers: {
             "User-Agent": CONFIG.USER_AGENT
@@ -314,7 +315,7 @@ Daftar anime kategori ${label} (Halaman ${page}):
               sections: [
                 {
                   title: `Koleksi ${label}`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -452,7 +453,7 @@ Pusat streaming dan unduh anime Subtitle Indonesia terlengkap.
       const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
-          query: query,
+          query,
           limit: 15
         },
         headers: {

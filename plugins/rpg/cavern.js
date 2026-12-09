@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const VEIN_TYPES = [
   {
@@ -356,8 +354,8 @@ async function renderCavernHUD(user, session, userName, statusMsg = "") {
   const html = generateCavernHTML({
     playerName: userName,
     depth: session.depth,
-    pickaxeName: pickaxeName,
-    pickaxeBonus: pickaxeBonus,
+    pickaxeName,
+    pickaxeBonus,
     stamina: session.stamina,
     veins: session.veins,
     minecart: session.minecart,
@@ -409,7 +407,7 @@ async function sendCavernCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleCavernAction(sock, ctx, msg, sender, rawText) {
@@ -490,7 +488,7 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendCavernCTA(sock, ctx, ctx.id, {
       text: `${log}\nKedalaman bertambah menjadi *${session.depth * 45} Meter*.\nPilih urat galian berikutnya atau angkut hasil galian:`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -536,7 +534,7 @@ async function handleCavernAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendCavernCTA(sock, ctx, ctx.id, {
       text: `${dynamiteLog}\nLorong terbuka menembus kedalaman *${session.depth * 45} Meter*!`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });

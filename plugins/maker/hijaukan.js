@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi hijau natural, emerald green, segar, realistis, detail tinggi 4k, pencahayaan alami";

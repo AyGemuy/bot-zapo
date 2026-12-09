@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/nsfw/bokeptod`,
   TIMEOUT: 4e4,
@@ -15,7 +16,7 @@ async function callBokeptodApi(action, payload = {}, version = "v1") {
   const res = await axios.post(
     targetEndpoint,
     {
-      action: action,
+      action,
       ...payload
     },
     {
@@ -165,7 +166,7 @@ export default {
           "tag",
           {
             slug: tagSlug,
-            page: page
+            page
           },
           apiVersion
         );
@@ -250,7 +251,7 @@ export default {
         const data = await callBokeptodApi(
           "home",
           {
-            page: page,
+            page,
             filter: "latest"
           },
           apiVersion
@@ -334,8 +335,8 @@ export default {
       const data = await callBokeptodApi(
         "search",
         {
-          query: query,
-          page: page
+          query,
+          page
         },
         apiVersion
       );

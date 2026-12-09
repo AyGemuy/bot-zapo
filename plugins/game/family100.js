@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import * as gameFeedback from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/family100`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -269,20 +271,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function formatFamily100Board(session) {
   const totalFound = session.terjawab.filter(Boolean).length;
   const totalAnswers = session.jawaban.length;
@@ -304,7 +292,7 @@ Berikut adalah papan skor survei Family 100 terbaru.
       const username = found.jid ? `@${found.jid.split("@")[0]}` : found.name;
       text += `${branch}  ◦  (${idx + 1}) *${ans.toUpperCase()}* ➔ ${username} ✅\n`;
     } else {
-      const hidden = ans.replace(/[a-zA-Z0-9]/g, "- ");
+      const hidden = ans.replaceAll(/[a-zA-Z0-9]/g, "- ");
       text += `${branch}  ◦  (${idx + 1}) [ ${hidden.trim()} ]\n`;
     }
   });
@@ -414,7 +402,7 @@ async function sendNeoxrFamily100(
                   text: footerText
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -425,7 +413,7 @@ async function sendNeoxrFamily100(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
@@ -436,7 +424,7 @@ async function sendNeoxrFamily100(
             url: imageUrl
           },
           caption: `${textContent}\n\n_${footerText}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quotedMsg
@@ -447,7 +435,7 @@ async function sendNeoxrFamily100(
         chatId,
         {
           text: `${textContent}\n\n_${footerText}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quotedMsg
@@ -571,7 +559,7 @@ _Permainan selesai. Selamat kepada seluruh pemenang!_`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: winText,
                 mentions: allWinners
@@ -707,10 +695,10 @@ Sesi Family 100 telah dihentikan.
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: revealText.trim(),
-                mentions: mentions
+                mentions
               },
               {
                 quoted: msg
@@ -721,7 +709,7 @@ Sesi Family 100 telah dihentikan.
             chatId,
             {
               text: revealText.trim(),
-              mentions: mentions
+              mentions
             },
             {
               quoted: msg
@@ -825,15 +813,15 @@ Waktu survei Family 100 telah habis! ⌛
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutText.trim(),
-              mentions: mentions
+              mentions
             });
           } else {
             await ctx.send.to(chatId, {
               text: timeoutText.trim(),
-              mentions: mentions
+              mentions
             });
           }
         }

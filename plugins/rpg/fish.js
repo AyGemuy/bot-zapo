@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const FISH_TABLE = [
   {
@@ -101,7 +99,7 @@ function addInventoryNested(inv, dotKey, qty) {
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level;
+  const oldLevel = user.level;
   let expRequired = user.level * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -116,8 +114,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -508,9 +506,9 @@ export default {
       db.write(app.db);
       const html = generateFishingHTML({
         playerName: userName,
-        rodLabel: rodLabel,
+        rodLabel,
         remainingBait: user.inventory.nature.bait,
-        totalExp: totalExp,
+        totalExp,
         catches: caughtItems,
         waterZone: caughtItems.some(c => c.rarity === "Epic")
           ? "Deep Ocean Abyss"

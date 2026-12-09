@@ -1,8 +1,8 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/nekopoi/v1`;
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -32,10 +32,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -165,7 +165,7 @@ export default {
               image: {
                 url: cover
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -198,27 +198,27 @@ export default {
       const page = Number(flags.page) || 1;
       let actionType = "home";
       let postPayload = {
-        page: page
+        page
       };
       if (searchQuery) {
         actionType = "search";
         postPayload = {
           action: "search",
           query: searchQuery,
-          page: page
+          page
         };
       } else if (flags.category) {
         actionType = "category";
         postPayload = {
           action: "category",
           slug: flags.category,
-          page: page
+          page
         };
       } else {
         actionType = "home";
         postPayload = {
           action: "home",
-          page: page
+          page
         };
       }
       const { data: res } = await axios.post(API_URL, postPayload, {
@@ -307,7 +307,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "PILIH ANIME",
-            sections: sections
+            sections
           })
         }
       ];

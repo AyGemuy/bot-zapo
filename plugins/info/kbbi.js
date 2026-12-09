@@ -1,7 +1,8 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/kbbi/v4`;
 const ITEMS_PER_PAGE = 6;
 const CONFIG = {
@@ -14,17 +15,17 @@ function renderHtmlToImage(html) {
 }
 
 function genKbbiCanvasHtml(item) {
-  const word = (item.kata_asli || "Kata").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const word = (item.kata_asli || "Kata").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const kelas = (
     Array.isArray(item.kelas_kata) && item.kelas_kata.length > 0
       ? item.kelas_kata.join(", ")
       : "Peribahasa/Leksikon"
   ).toUpperCase();
-  const def = (item.teks_definisi || "-").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const def = (item.teks_definisi || "-").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const contohHtml = (item.contoh_penggunaan || [])
     .slice(0, 3)
     .map(c => {
-      return `<div class="contoh-item">• "${c.replace(/</g, "&lt;").replace(/>/g, "&gt;")}"</div>`;
+      return `<div class="contoh-item">• "${c.replaceAll("<", "&lt;").replaceAll(">", "&gt;")}"</div>`;
     })
     .join("");
   return `<!DOCTYPE html>
@@ -195,7 +196,7 @@ ${footer}`;
       await ctx.react("📖");
       const { data } = await axios.get(API_URL, {
         params: {
-          query: query
+          query
         },
         headers: {
           "User-Agent": CONFIG.USER_AGENT
@@ -275,7 +276,7 @@ ${footer}`;
             sections: [
               {
                 title: `VARIASI ARTI: "${query.toUpperCase()}"`,
-                rows: rows
+                rows
               }
             ]
           })

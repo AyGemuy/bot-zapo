@@ -3,21 +3,21 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
   if (typeof sock?.sendCodeBlockV2 === "function") {
     try {
       return await sock.sendCodeBlockV2(jid, code, quoted, {
-        language: language,
-        title: title,
+        language,
+        title,
         text: header,
-        footer: footer
+        footer
       });
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendCodeBlock === "function") {
     try {
       return await sock.sendCodeBlock(jid, code, quoted, {
-        language: language,
-        title: title,
-        footer: footer
+        language,
+        title,
+        footer
       });
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.airich === "function") {
     try {
@@ -28,37 +28,37 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
       if (typeof builder.addText === "function" && footer) builder.addText(`\n${footer}`);
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted
+          quoted
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await ctx.send.to(
       jid,
       {
         aiRich: {
-          language: language,
-          code: code,
+          language,
+          code,
           header: header ? header.trim() : undefined,
           footer: footer ? footer.trim() : undefined
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof ctx?.send?.code === "function") {
     try {
       return await ctx.send.code(code, language, {
-        jid: jid,
-        quoted: quoted,
-        header: header,
-        footer: footer,
-        title: title
+        jid,
+        quoted,
+        header,
+        footer,
+        title
       });
-    } catch (_) {}
+    } catch {}
   }
   const fallbackText = `${header ? `${header}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${footer ? `\n\n_${footer}_` : ""}`;
   return await ctx.send.to(
@@ -67,7 +67,7 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
       text: fallbackText
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }

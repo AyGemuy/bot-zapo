@@ -1,5 +1,4 @@
 import { makeJid } from "@/core/tools.js";
-import db from "@/db/index.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -31,10 +30,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -65,7 +64,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Owner Manager`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
+      const mainAuthorNum = String(app.config?.author?.number || "").replaceAll(/\D/g, "");
       const { flags, cleanPrompt } = parseFlags(rawText);
       const hasQuotedTarget = Boolean(ctx.quoted?.sender);
       const hasAction = Boolean(
@@ -89,11 +88,11 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
       }
       let targetRaw = null;
       if (typeof flags.delete === "string") {
-        targetRaw = flags.delete.replace(/\D/g, "");
+        targetRaw = flags.delete.replaceAll(/\D/g, "");
       } else if (cleanPrompt && !flags.list && !flags.search) {
-        targetRaw = cleanPrompt.replace(/\D/g, "");
+        targetRaw = cleanPrompt.replaceAll(/\D/g, "");
       } else if (hasQuotedTarget && !flags.list && !flags.search) {
-        targetRaw = ctx.quoted.sender.replace(/\D/g, "");
+        targetRaw = ctx.quoted.sender.replaceAll(/\D/g, "");
       }
       if (targetRaw && targetRaw.length >= 5) {
         const noJid = targetRaw;
@@ -103,7 +102,7 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
           return ctx.fail("Tidak dapat menghapus Owner Utama / Developer bot.");
         }
         const isCurrentOwner =
-          (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) ||
+          (app.config?.owner || []).some(o => String(o).replaceAll(/\D/g, "") === noJid) ||
           Boolean(app.db?.user?.[targetJid]?.ownerAcces);
         if (!isCurrentOwner) {
           return ctx.fail(`Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
@@ -111,7 +110,7 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
         await ctx.react("⏳");
         if (Array.isArray(app.config?.owner)) {
           app.config.owner = app.config.owner.filter(
-            v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid
+            v => String(v).replaceAll(/\D/g, "") !== noJid && v !== targetJid
           );
         }
         if (app.db?.user?.[targetJid]) {
@@ -132,13 +131,12 @@ Akses owner berhasil dicabut.
         return;
       }
       const allOwners = Array.isArray(app.config?.owner)
-        ? [...new Set(app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))]
+        ? [...new Set(app.config.owner.map(o => String(o).replaceAll(/\D/g, "")).filter(Boolean))]
         : [];
       let deletableOwners = allOwners.filter(num => num !== mainAuthorNum);
-      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(
-        /\D/g,
-        ""
-      );
+      const searchQuery = (
+        typeof flags.search === "string" ? flags.search : cleanPrompt
+      ).replaceAll(/\D/g, "");
       const isSearch = Boolean(searchQuery && !flags.list);
       if (isSearch) {
         deletableOwners = deletableOwners.filter(num => num.includes(searchQuery));

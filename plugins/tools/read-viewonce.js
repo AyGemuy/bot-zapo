@@ -1,4 +1,5 @@
 import * as serialize from "@/client/serialize.js";
+import * as vault from "@/db/vault.js";
 
 const unwrapVO = m => {
   for (let i = 0; i < 4 && m; i++) {
@@ -25,8 +26,9 @@ export default {
   description: "Buka pesan sekali lihat (View Once) dan kirim ulang sebagai media biasa.",
   category: "Tools",
   example: "Reply pesan view once dengan .rvo",
+  needs: "quoted",
+  timeout: 90,
   async execute({ sock, ctx, msg, app }) {
-    if (!ctx.quoted) return ctx.fail("Reply pesan sekali lihat (View Once) yang ingin dibuka!");
     await ctx.react("⏳");
     try {
       let jid = ctx.chat || ctx.id;
@@ -36,7 +38,17 @@ export default {
 
       // Kutipan WhatsApp membuang mediaKey pesan View Once → ambil salinan ASLI yang disimpan saat pesan masuk (cache bot).
       const id = ctx.quoted.id || ctx.quoted.key?.id;
-      const cached = id ? app.caches.messages?.get(id) : null;
+      const saved = id ? vault.vaultRead(id) : null; // 1) vault: media sudah tersimpan di disk saat pesan masuk
+      if (saved) {
+        const { meta, buffer } = saved;
+        const content = { [meta.type]: buffer, caption: meta.caption || "" };
+        if (meta.mimetype) content.mimetype = meta.mimetype;
+        if (meta.type === "audio") content.ptt = Boolean(meta.ptt);
+        await sock.sendMessage(jid, content, { quoted: msg });
+        await ctx.react("✅");
+        return;
+      }
+      const cached = id ? app.getMessage?.(id) || app.caches.messages?.get(id) : null;
       const sources = [
         cached?.message,
         cached?.msg?.message,

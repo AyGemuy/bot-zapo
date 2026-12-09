@@ -1,9 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { apiBase } from "@/render/api-base.js";
-function getApiUrl() {
-  return `${apiBase()}/api/game/ludo`;
-}
+
 const PLAYER_COLORS = [
   {
     name: "Merah",
@@ -26,7 +24,12 @@ const PLAYER_COLORS = [
     code: "p4"
   }
 ];
+
 const DICE_EMOJIS = ["", "⚀ (1)", "⚁ (2)", "⚂ (3)", "⚃ (4)", "⚄ (5)", "⚅ (6)"];
+
+function getApiUrl() {
+  return `${apiBase()}/api/game/ludo`;
+}
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -41,11 +44,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function callLudoApi(payload) {
   try {
     const res = await axios.post(getApiUrl(), payload, {
@@ -90,6 +88,7 @@ function formatPlayerList(players) {
     })
     .join("\n");
 }
+
 async function sendLudoBoard(sock, ctx, chatId, session, textCaption, quotedMsg) {
   const currentPlayer = session.players[session.turnIndex];
   const prefix = ctx?.prefix || ".";
@@ -241,6 +240,7 @@ Waktu giliran habis (AFK).
     }
   }, 60 * 1e3);
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   setTimeout(async () => {
     try {
@@ -338,6 +338,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 1800);
 }
+
 export default {
   name: "ludo",
   aliases: ["ludoking", "mainludo"],
@@ -375,8 +376,8 @@ export default {
         session.players.push({
           jid: senderJid,
           name: ctx?.pushname || `Pemain ${playerNum}`,
-          playerNum: playerNum,
-          color: color,
+          playerNum,
+          color,
           isBot: false
         });
         if (session.players.length === session.totalPlayers) {
@@ -640,8 +641,8 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
         session.players.push({
           jid: `BOT_${playerNum}@s.whatsapp.net`,
           name: `${botName} AI ${playerNum - 1}`,
-          playerNum: playerNum,
-          color: color,
+          playerNum,
+          color,
           isBot: true
         });
         if (session.players.length === session.totalPlayers) {
@@ -716,7 +717,7 @@ ${formatPlayerList(session.players)}
         }
         app.db.ludo[chatId] = {
           id: game.id,
-          totalPlayers: totalPlayers,
+          totalPlayers,
           status: "playing",
           boardUrl: game.boardUrl,
           state: game.state,
@@ -724,7 +725,7 @@ ${formatPlayerList(session.players)}
           lastDice: null,
           movablePieces: [],
           expireTime: Date.now() + 60 * 1e3,
-          players: players
+          players
         };
         saveDB();
         const startCaption = `–  *L U D O  V S  B O T*
@@ -758,8 +759,8 @@ ${formatPlayerList(players)}
         session.players.push({
           jid: senderJid,
           name: ctx.pushname || `Pemain ${playerNum}`,
-          playerNum: playerNum,
-          color: color,
+          playerNum,
+          color,
           isBot: false
         });
         if (session.players.length === session.totalPlayers) {
@@ -1003,7 +1004,7 @@ Pilih bidak dari tombol menu di bawah atau balas dengan huruf a/b/c/d.`;
       const hostName = ctx.pushname || "Player 1";
       app.db.ludo[chatId] = {
         id: game.id,
-        totalPlayers: totalPlayers,
+        totalPlayers,
         status: "waiting",
         boardUrl: game.boardUrl,
         state: game.state,

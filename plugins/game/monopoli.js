@@ -1,6 +1,6 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const BOARD_TILES = [
   {
     id: 0,
@@ -404,25 +404,11 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.monopoly?.[chatId]) {
     delete app.db.monopoly[chatId];
     saveDB();
   }
-}
-
-function rewardWinner(jid, name = "", prizeMoney = 25e3, prizeExp = 800) {
-  if (!jid || jid === "BOT") return;
-  initDB(jid, name);
-  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
-  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
-  saveDB();
 }
 
 function cleanOldSess(currentChatId = null) {
@@ -929,7 +915,7 @@ async function tellMonoBoard(sock, ctx, chatId, session, extraLog = "", prefix =
   const currentPlayer = session.players.find(p => p.id === session.turn);
   const currentTile = BOARD_TILES[currentPlayer.position];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
-  let buttons = [];
+  const buttons = [];
   if (session.subState === "WAIT_ROLL") {
     buttons.push({
       name: "quick_reply",
@@ -981,9 +967,9 @@ async function tellMonoBoard(sock, ctx, chatId, session, extraLog = "", prefix =
   caption += `_Gunakan tombol di bawah untuk melangkah atau mengelola properti:_`;
   await sendCTA(sock, ctx, chatId, {
     text: caption,
-    buttons: buttons,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
 async function onMonoAction(sock, ctx, msg, sender, rawText) {
@@ -1051,7 +1037,7 @@ async function onMonoAction(sock, ctx, msg, sender, rawText) {
     session.lastDice = [r1, r2];
     const prevPos = player.position;
     const newPos = (prevPos + totalRoll) % 40;
-    let passedGo = newPos < prevPos;
+    const passedGo = newPos < prevPos;
     player.position = newPos;
     let log = `@${sender.split("@")[0]} melempar dadu [ ${r1} + ${r2} = *${totalRoll}* ] ➔ maju ke petak *${BOARD_TILES[newPos].name}*.`;
     if (passedGo) {
@@ -1207,8 +1193,8 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     sessionId: now,
     state: "PLAYING",
     subState: "WAIT_ROLL",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     turn: players[0].id,
     properties: {},
     lastDice: [5, 3],

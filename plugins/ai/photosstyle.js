@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
 const VALID_TEMPLATES = [
@@ -20,8 +21,8 @@ const CONFIG = {
 function formatTemplateTitle(str = "") {
   return str
     .replace(/^photo-to-/, "")
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, l => l.toUpperCase());
+    .replaceAll("-", " ")
+    .replaceAll(/\b\w/g, l => l.toUpperCase());
 }
 
 function parseFlags(input = "") {
@@ -52,10 +53,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -64,8 +65,8 @@ function matchTemplate(query = "") {
   const q = query.toLowerCase().trim();
   if (VALID_TEMPLATES.includes(q)) return q;
   const found = VALID_TEMPLATES.find(t => {
-    const clean = t.replace("photo-to-", "").replace(/-/g, "");
-    const search = q.replace(/[-_\s]/g, "");
+    const clean = t.replace("photo-to-", "").replaceAll("-", "");
+    const search = q.replaceAll(/[-_\s]/g, "");
     return t.includes(search) || clean.includes(search);
   });
   return found || DEFAULT_TEMPLATE;
@@ -118,7 +119,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `🎨 PILIH STYLE (${VALID_TEMPLATES.length})`,
-              sections: sections
+              sections
             })
           },
           {

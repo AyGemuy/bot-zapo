@@ -36,23 +36,23 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
         try {
           inviteInfo = await sock.groupGetInviteInfo(inviteCode);
           if (inviteInfo?.id) targetJid = inviteInfo.id;
-        } catch (e) {}
+        } catch {}
       }
       if (targetJid.endsWith("@g.us")) {
         try {
           metadata = await sock.groupMetadata(targetJid);
-        } catch (e) {}
+        } catch {}
         if (!inviteCode) {
           try {
             inviteCode = await sock.groupInviteCode(targetJid);
             if (!inviteInfo && inviteCode) {
               inviteInfo = await sock.groupGetInviteInfo(inviteCode).catch(() => null);
             }
-          } catch (e) {}
+          } catch {}
         }
         try {
           groupPp = await sock.profilePictureUrl(targetJid, "image");
-        } catch (e) {
+        } catch {
           groupPp =
             app.config?.media?.banner1 ||
             app.config?.media?.banner2 ||
@@ -72,7 +72,7 @@ Perintah ini hanya dapat digunakan di dalam grup atau dengan menyertakan link/JI
         p => p.admin === "admin" || p.admin === "superadmin"
       ).length;
       const rawOwner = info.ownerPn || info.owner || metadata?.owner || "-";
-      const ownerNumber = rawOwner.split("@")[0].replace(/[^0-9]/g, "");
+      const ownerNumber = rawOwner.split("@")[0].replaceAll(/[^0-9]/g, "");
       const ownerText = ownerNumber ? `+${ownerNumber}` : "-";
       const creationTimestamp = info.creation || metadata?.creation;
       const createdDate = creationTimestamp

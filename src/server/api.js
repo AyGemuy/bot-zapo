@@ -1,57 +1,22 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { Jimp } from "jimp";
 import QRCode from "qrcode";
-
-import * as custom from "@/core/custom.js";
-import { CATEGORIES } from "@/core/categories.js";
-import { BAR_STYLES } from "@/ui/loading.js";
-import { previewMenu } from "@/ui/menu.js";
-import dbStore from "@/db/index.js";
-import { app } from "@/core/state.js";
-import * as logger from "@/ui/logger.js";
 import * as jadibot from "@/client/jadibot.js";
+import { CATEGORIES } from "@/core/categories.js";
+import * as custom from "@/core/custom.js";
+import { app } from "@/core/state.js";
 import * as tools from "@/core/tools.js";
+import dbStore from "@/db/index.js";
+import * as vault from "@/db/vault.js";
+import * as compress from "@/media/compress.js";
+import * as logger from "@/ui/console.js";
+import { previewMenu } from "@/ui/menu.js";
+import { BAR_STYLES } from "@/ui/status.js";
 
-// Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
-// (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-function bad(m, s = 400) {
-  throw new HttpError(s, m);
-}
-function sock() {
-  return app.runtime.mainSock;
-}
-function digits(v) {
-  return String(v ?? "").replace(/\D/g, "");
-}
-
-/* ---------- util ---------- */
-let zapoVersion = null;
-function getZapoVersion() {
-  if (zapoVersion) return zapoVersion;
-  try {
-    zapoVersion = JSON.parse(
-      fs.readFileSync(path.resolve("node_modules/zapo-js/package.json"), "utf-8")
-    ).version;
-  } catch {
-    zapoVersion = "?";
-  }
-  return zapoVersion;
-}
-function uniqueCommands() {
-  const map = app.runtime.loader?.commandMap;
-  return map ? [...new Set(map.values())] : [];
-}
 const SETTINGS_FILE = path.resolve("data", "runtime-settings.json");
+
 const TOGGLES = {
   anticall: "Tolak panggilan masuk otomatis",
   anticallBlock: "Blokir penelepon (anticall)",
@@ -65,6 +30,137 @@ const TOGGLES = {
   noprefix: "Perintah tanpa prefix",
   antiBot: "Anti bot"
 };
+
+/* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
+const HIST_MAX = 60,
+  history = [],
+  logTotals = { info: 0, ok: 0, warn: 0, error: 0 };
+
+const PAIR_FILE = path.resolve("data", "pairing-number.txt");
+
+/* ---------- users ---------- */
+const MAX_TS = Number.MAX_SAFE_INTEGER;
+
+const USER_ID_RE = /^\d{5,20}@(s\.whatsapp\.net|lid)$/;
+
+const KNOWN_USER_KEYS = new Set([
+  "name",
+  "pushName",
+  "ownerAcces",
+  "registered",
+  "registeredAt",
+  "banned",
+  "banReason",
+  "premium",
+  "limit",
+  "hits",
+  "level",
+  "exp",
+  "hp",
+  "hpMax",
+  "mana",
+  "manaMax",
+  "atk",
+  "def",
+  "money",
+  "mcoin",
+  "equipped",
+  "inventory",
+  "cooldown",
+  "createdAt"
+]);
+
+/* ---------- kirim pesan: SEMUA jenis, tanpa filter ---------- */
+// body: { to, type, text, caption, url | data(base64) | dataUrl, mimetype, fileName, ptt, viewOnce, gif,
+//         latitude, longitude, name, address, contacts:[{name,number}], poll:{name,options,selectableCount},
+//         react:{id, emoji, fromMe, participant}, raw:{…proto.IMessage}, quoted:{id,fromMe,participant,text}, mentions:[…] }
+// type: auto | text | image | video | audio | voice | sticker | document | ptv | location | contact | poll | react | raw
+const MIME_BY_EXT = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  mp4: "video/mp4",
+  mkv: "video/x-matroska",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg; codecs=opus",
+  opus: "audio/ogg; codecs=opus",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  pdf: "application/pdf"
+};
+
+const PRIVACY_SPEC = {
+  lastSeen: ["all", "contacts", "contact_blacklist", "none"],
+  profilePicture: ["all", "contacts", "contact_blacklist", "none"],
+  about: ["all", "contacts", "contact_blacklist", "none"],
+  online: ["all", "match_last_seen"],
+  readReceipts: ["all", "none"],
+  groupAdd: ["all", "contacts", "contact_blacklist"],
+  callAdd: ["all", "known", "contacts"],
+  messages: ["all", "contacts"]
+};
+
+/* ---------- kelola grup: detail, anggota, edit, foto, kick ---------- */
+const GROUP_ID_RE = /^[\d-]+@g\.us$/;
+
+const ROLE_RANK = { superadmin: 0, admin: 1, member: 2 };
+
+const MEMBER_ACTIONS = { kick: "remove", promote: "promote", demote: "demote" };
+
+/* ---------- util ---------- */
+let zapoVersion = null;
+
+let bucket = { info: 0, ok: 0, warn: 0, error: 0 },
+  sampler = null,
+  lastCpu = process.cpuUsage(),
+  lastT = Date.now();
+
+/* ---------- groups ---------- */
+let liveGroups = { at: 0, list: [] };
+
+// Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
+// (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function bad(m, s = 400) {
+  throw new HttpError(s, m);
+}
+
+function sock() {
+  return app.runtime.mainSock;
+}
+
+function digits(v) {
+  return String(v ?? "").replaceAll(/\D/g, "");
+}
+
+function getZapoVersion() {
+  if (zapoVersion) return zapoVersion;
+  try {
+    zapoVersion = JSON.parse(
+      fs.readFileSync(path.resolve("node_modules/zapo-js/package.json"), "utf-8")
+    ).version;
+  } catch {
+    zapoVersion = "?";
+  }
+  return zapoVersion;
+}
+
+function uniqueCommands() {
+  const map = app.runtime.loader?.commandMap;
+  return map ? [...new Set(map.values())] : [];
+}
+
 function loadRuntimeSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
@@ -72,6 +168,7 @@ function loadRuntimeSettings() {
       if (k in TOGGLES && typeof v === "boolean" && app.config) app.config[k] = v;
   } catch {}
 }
+
 function saveRuntimeSetting(key, value) {
   let saved = {};
   try {
@@ -134,19 +231,12 @@ function status() {
   };
 }
 
-/* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
-const HIST_MAX = 60,
-  history = [],
-  logTotals = { info: 0, ok: 0, warn: 0, error: 0 };
-let bucket = { info: 0, ok: 0, warn: 0, error: 0 },
-  sampler = null,
-  lastCpu = process.cpuUsage(),
-  lastT = Date.now();
 function onStatLog(e) {
   const l = e?.level in logTotals ? e.level : "info";
   logTotals[l]++;
   bucket[l]++;
 }
+
 function sample() {
   const now = Date.now(),
     c = process.cpuUsage(),
@@ -162,6 +252,7 @@ function sample() {
   bucket = { info: 0, ok: 0, warn: 0, error: 0 };
   if (history.length > HIST_MAX) history.shift();
 }
+
 function startStatsSampler() {
   if (sampler) return;
   logger.logBus.on("log", onStatLog);
@@ -169,16 +260,10 @@ function startStatsSampler() {
   sampler = setInterval(sample, 5000);
   sampler.unref?.();
 }
-function stopStatsSampler() {
-  if (sampler) {
-    clearInterval(sampler);
-    sampler = null;
-    logger.logBus.off("log", onStatLog);
-  }
-}
+
 function stats() {
   if (!history.length) sample();
-  return { status: status(), history: history.slice(), logTotals: { ...logTotals } };
+  return { status: status(), history: [...history], logTotals: { ...logTotals } };
 }
 
 /* ---------- logs ---------- */
@@ -192,6 +277,7 @@ function logs({ query }) {
     })
   };
 }
+
 function logsClear() {
   logger.clearLogs();
   return { ok: true };
@@ -208,7 +294,7 @@ function listBackups() {
   } catch {}
   return out.sort((a, b) => b.at - a.at);
 }
-const PAIR_FILE = path.resolve("data", "pairing-number.txt");
+
 function savedNumber() {
   try {
     return digits(fs.readFileSync(PAIR_FILE, "utf-8"));
@@ -216,9 +302,11 @@ function savedNumber() {
     return "";
   }
 }
+
 function maskNumber(n) {
   return n.length > 6 ? `${n.slice(0, 4)}••••${n.slice(-3)}` : n;
 }
+
 /** Semua nomor bot yang dikenal: config.pairing.number, env, file tersimpan, dan nomor yang sedang terhubung. */
 function botNumbers() {
   const set = new Set();
@@ -242,10 +330,12 @@ function botNumbers() {
   } catch {}
   return set;
 }
+
 /** Ada sesi tersimpan / nomor bot dikenal → dashboard boleh login otomatis. */
 function hasIdentity() {
   return botNumbers().size > 0 || app.runtime.pairing.registered;
 }
+
 function session() {
   const p = app.runtime.pairing;
   const known =
@@ -268,6 +358,7 @@ function session() {
     backups: listBackups()
   };
 }
+
 async function sessionQr() {
   const qr = app.runtime.pairing.qr;
   if (!qr) bad("Belum ada QR (bot sudah terhubung atau belum siap).", 404);
@@ -276,6 +367,7 @@ async function sessionQr() {
     ageSec: Math.floor((Date.now() - app.runtime.pairing.qrAt) / 1000)
   };
 }
+
 async function sessionPair({ body }) {
   const s = sock();
   if (!s) bad("Socket belum siap.", 503);
@@ -302,6 +394,7 @@ async function sessionPair({ body }) {
   app.runtime.pairing.codeAt = Date.now();
   return { code };
 }
+
 function sessionAction({ params, body }) {
   const a = app.runtime.actions || {};
   const act = params.action;
@@ -331,11 +424,13 @@ function sessionAction({ params, body }) {
 function dataUrl(buf) {
   return `data:image/png;base64,${Buffer.from(buf).toString("base64")}`;
 }
+
 function jadiView(num) {
   const row = jadibot.getJadiBotsList().find(b => b.number === num);
   const pending = app.jadibot.pending.get(num) || null;
   return { ...(row || { number: num, status: pending ? "PAIRING" : "OFFLINE" }), pending };
 }
+
 function jadibotList() {
   const list = jadibot.getJadiBotsList().map(b => ({
     ...b,
@@ -345,9 +440,11 @@ function jadibotList() {
     if (!list.some(b => b.number === num)) list.push({ number: num, status: "PAIRING", pending });
   return { bots: list };
 }
+
 function jadibotGet({ params }) {
   return jadiView(digits(params.num));
 }
+
 async function jadibotStart({ body }) {
   const s = sock();
   if (!s) bad("Bot utama belum siap.", 503);
@@ -382,9 +479,11 @@ async function jadibotStart({ body }) {
   clear();
   return jadiView(num);
 }
+
 function jadibotStop({ params }) {
   return { ok: jadibot.stopJadiBot(digits(params.num)) };
 }
+
 async function jadibotRestart({ params }) {
   const num = digits(params.num),
     s = sock();
@@ -394,6 +493,7 @@ async function jadibotRestart({ params }) {
   if (inst) app.jadibot.starting.set(num, inst);
   return jadiView(num);
 }
+
 async function jadibotDelete({ params }) {
   const num = digits(params.num);
   jadibot.stopJadiBot(num);
@@ -408,6 +508,10 @@ function commands() {
     aliases: c.aliases || [],
     category: c.category || "Lainnya",
     description: c.description || "",
+    example: c.example || "",
+    needs: [].concat(c.needs || []),
+    cooldown: c.cooldown || 0,
+    timeout: c.timeout || 0,
     flags: [
       "owner",
       "premium",
@@ -416,7 +520,8 @@ function commands() {
       "private",
       "admin",
       "botAdmin",
-      "register"
+      "register",
+      "nsfw"
     ].filter(k => c[k])
   }));
   const categories = [...new Set(list.map(c => c.category))].sort();
@@ -427,8 +532,6 @@ function commands() {
   };
 }
 
-/* ---------- groups ---------- */
-let liveGroups = { at: 0, list: [] };
 async function groups({ query }) {
   const s = sock();
   const dbGroups = app.db?.group || {};
@@ -481,20 +584,20 @@ async function groups({ query }) {
   };
 }
 
-/* ---------- users ---------- */
-const MAX_TS = Number.MAX_SAFE_INTEGER;
-const USER_ID_RE = /^\d{5,20}@(s\.whatsapp\.net|lid)$/;
 function saveDb() {
   try {
     dbStore.write?.(app.db);
   } catch {}
 }
+
 function mainAuthor() {
   return digits(app.config?.author?.number);
 }
+
 function numOf(id) {
   return digits(String(id).split("@")[0]);
 }
+
 function isOwnerUser(id, u) {
   return (
     u?.ownerAcces === true ||
@@ -502,6 +605,7 @@ function isOwnerUser(id, u) {
     (mainAuthor() !== "" && mainAuthor() === numOf(id))
   );
 }
+
 function premiumView(u) {
   const p = u?.premium || {};
   const exp = p.expiredAt ?? null;
@@ -511,6 +615,7 @@ function premiumView(u) {
     permanent: Boolean(p.status) && exp === MAX_TS
   };
 }
+
 function userRow(id, u) {
   return {
     id,
@@ -524,6 +629,7 @@ function userRow(id, u) {
     owner: isOwnerUser(id, u)
   };
 }
+
 function users({ query }) {
   const all = Object.entries(app.db?.user || {});
   const q = String(query.q || "").toLowerCase();
@@ -561,37 +667,13 @@ function plain(v, depth = 0) {
   }
   return null;
 }
-const KNOWN_USER_KEYS = new Set([
-  "name",
-  "pushName",
-  "ownerAcces",
-  "registered",
-  "registeredAt",
-  "banned",
-  "banReason",
-  "premium",
-  "limit",
-  "hits",
-  "level",
-  "exp",
-  "hp",
-  "hpMax",
-  "mana",
-  "manaMax",
-  "atk",
-  "def",
-  "money",
-  "mcoin",
-  "equipped",
-  "inventory",
-  "cooldown",
-  "createdAt"
-]);
+
 function userId(raw) {
   const id = String(raw || "");
   if (!USER_ID_RE.test(id)) bad("ID user tidak valid (contoh: 628123456789@s.whatsapp.net).", 400);
   return id;
 }
+
 function userGet({ params }) {
   const id = userId(params.id);
   const u = app.db?.user?.[id];
@@ -664,6 +746,7 @@ function parseDuration(input) {
   const ms = +m[1] * mul;
   return ms > 0 ? { ms } : null;
 }
+
 function userAction({ params, body }) {
   const id = userId(params.id);
   const act = params.action;
@@ -739,6 +822,7 @@ function settings() {
     }
   };
 }
+
 function settingSet({ body }) {
   if (!(body.key in TOGGLES) || typeof body.value !== "boolean") bad("Pengaturan tidak valid.");
   if (!app.config) bad("Config belum siap.", 503);
@@ -747,28 +831,6 @@ function settingSet({ body }) {
   return settings();
 }
 
-/* ---------- kirim pesan: SEMUA jenis, tanpa filter ---------- */
-// body: { to, type, text, caption, url | data(base64) | dataUrl, mimetype, fileName, ptt, viewOnce, gif,
-//         latitude, longitude, name, address, contacts:[{name,number}], poll:{name,options,selectableCount},
-//         react:{id, emoji, fromMe, participant}, raw:{…proto.IMessage}, quoted:{id,fromMe,participant,text}, mentions:[…] }
-// type: auto | text | image | video | audio | voice | sticker | document | ptv | location | contact | poll | react | raw
-const MIME_BY_EXT = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  gif: "image/gif",
-  webp: "image/webp",
-  mp4: "video/mp4",
-  mkv: "video/x-matroska",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  mp3: "audio/mpeg",
-  ogg: "audio/ogg; codecs=opus",
-  opus: "audio/ogg; codecs=opus",
-  m4a: "audio/mp4",
-  wav: "audio/wav",
-  pdf: "application/pdf"
-};
 function parseSource(body) {
   let mime = body.mimetype || "",
     buf = null;
@@ -786,6 +848,7 @@ function parseSource(body) {
   }
   return null;
 }
+
 function detectType(body, src) {
   const mime = String(src?.mime || "").toLowerCase(),
     name = String(body.fileName || body.url || "")
@@ -799,6 +862,7 @@ function detectType(body, src) {
   if (m.startsWith("audio/")) return "audio";
   return "document";
 }
+
 function buildSendContent(body) {
   let type = String(body.type || "auto").toLowerCase();
   const src = parseSource(body);
@@ -888,7 +952,7 @@ function buildSendContent(body) {
     case "contact": {
       const list = (body.contacts || []).map(x => ({
         displayName: String(x.name || x.number),
-        vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replace(/\n/g, " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD`
+        vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replaceAll("\n", " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD`
       }));
       if (!list.length) bad("Kontak kosong.");
       c = { contacts: { displayName: list[0].displayName, contacts: list } };
@@ -932,6 +996,7 @@ function buildSendContent(body) {
     );
   return { type, content: c };
 }
+
 async function send({ body }) {
   const s = sock();
   if (!s || !s.client?.getState?.().connected) bad("Bot belum terhubung.", 503);
@@ -966,6 +1031,7 @@ async function send({ body }) {
 function loader() {
   return app.runtime.loader || app.runtime.cmd || app.loader;
 }
+
 function categoryList() {
   try {
     const c = (loader() || {}).getCommandsByCategory?.() || {};
@@ -981,6 +1047,7 @@ function categoryList() {
     return [];
   }
 }
+
 function customAll() {
   return {
     themes: custom.listThemes(),
@@ -1010,52 +1077,64 @@ function customAll() {
     }
   };
 }
+
 function styleSave({ body }) {
   custom.setStyle(body);
   return customAll();
 }
+
 function brandSave({ body }) {
   custom.setBrandOpts(body);
   return customAll();
 }
+
 function reactionsSave({ body }) {
   custom.setReactions(body);
   return customAll();
 }
+
 function quoteSave({ body }) {
   custom.setQuote(body);
   return customAll();
 }
+
 function themeSave({ body }) {
   custom.upsertTheme(body);
   return customAll();
 }
+
 function themeDelete({ params }) {
   custom.deleteTheme(params.id);
   return customAll();
 }
+
 function themeActive({ body }) {
   custom.setActiveTheme(String(body.id || ""));
   return customAll();
 }
+
 function eventSave({ params, body }) {
   custom.setEvent(params.action, body);
   return customAll();
 }
+
 function eventReset({ params }) {
   custom.resetEvent(params.action);
   return customAll();
 }
+
 function menuPreview({ body }) {
   return previewMenu(body?.menu || {}, {
     kind: body?.kind === "all" ? "all" : "main",
     cat: String(body?.cat || "").slice(0, 40)
   });
 }
+
 function menuSave({ body }) {
   custom.setMenu(body);
   return customAll();
 }
+
 function profileCfgSave({ body }) {
   custom.setProfileCfg(body);
   return customAll();
@@ -1066,9 +1145,11 @@ function needSock() {
   if (!s || app.runtime.connection?.status !== "open") bad("Bot belum terhubung ke WhatsApp.", 503);
   return s;
 }
+
 function meJid(s) {
   return String(s.user?.jid || s.user?.id || "").replace(/:\d+@/, "@");
 }
+
 async function profileGet() {
   const s = sock(),
     open = Boolean(s && app.runtime.connection?.status === "open");
@@ -1097,6 +1178,7 @@ async function profileGet() {
   }
   return out;
 }
+
 async function profileSet({ body }) {
   const res = {};
   if (typeof body.cfgName === "string" || typeof body.cfgFooter === "string")
@@ -1116,6 +1198,7 @@ async function profileSet({ body }) {
   }
   return { ok: true, ...res };
 }
+
 async function profilePicture({ body }) {
   const s = needSock();
   if (body.remove) {
@@ -1130,16 +1213,6 @@ async function profilePicture({ body }) {
   return { ok: true };
 }
 
-const PRIVACY_SPEC = {
-  lastSeen: ["all", "contacts", "contact_blacklist", "none"],
-  profilePicture: ["all", "contacts", "contact_blacklist", "none"],
-  about: ["all", "contacts", "contact_blacklist", "none"],
-  online: ["all", "match_last_seen"],
-  readReceipts: ["all", "none"],
-  groupAdd: ["all", "contacts", "contact_blacklist"],
-  callAdd: ["all", "known", "contacts"],
-  messages: ["all", "contacts"]
-};
 async function privacyGet() {
   const s = needSock();
   const p = await s.client.privacy.getPrivacySettings();
@@ -1153,6 +1226,7 @@ async function privacyGet() {
     blocklist
   };
 }
+
 async function privacySet({ body }) {
   const s = needSock();
   if (!(body.key in PRIVACY_SPEC) || !PRIVACY_SPEC[body.key].includes(body.value))
@@ -1160,6 +1234,7 @@ async function privacySet({ body }) {
   await s.client.privacy.setPrivacySetting(body.key, body.value);
   return privacyGet();
 }
+
 async function privacyUnblock({ body }) {
   const s = needSock();
   const jid = String(body.jid || "");
@@ -1180,21 +1255,22 @@ function featuresGet() {
     disabledCategories: f.categories
   };
 }
+
 function featuresSet({ body }) {
   custom.setFeature(body.type, body.name, Boolean(body.disabled));
   return featuresGet();
 }
 
-/* ---------- kelola grup: detail, anggota, edit, foto, kick ---------- */
-const GROUP_ID_RE = /^[\d-]+@g\.us$/;
 function groupIdOf(raw) {
   const id = String(raw || "");
   if (!GROUP_ID_RE.test(id)) bad("ID grup tidak valid.", 400);
   return id;
 }
+
 function stripDevice(j) {
   return String(j || "").replace(/:\d+@/, "@");
 }
+
 // panggilan ke WhatsApp: pesan galat ditampilkan apa adanya (status 502) alih-alih "kesalahan internal"
 async function wa(fn, ms = 20e3) {
   try {
@@ -1209,6 +1285,7 @@ async function wa(fn, ms = 20e3) {
     bad(`WhatsApp menolak: ${e?.message || e}`, 502);
   }
 }
+
 async function groupMeta(id, fresh = false) {
   const s = needSock();
   if (!fresh) {
@@ -1217,17 +1294,21 @@ async function groupMeta(id, fresh = false) {
   }
   return wa(() => s.groupMetadata(id), 15e3);
 }
+
 // perbarui ringkasan di cache daftar grup supaya halaman daftar langsung ikut berubah
 function touchLive(id, patch) {
   const g = liveGroups.list.find(x => x.id === id);
   if (g) Object.assign(g, patch);
 }
+
 function botParticipantKeys(s) {
   return new Set([meJid(s), stripDevice(s.user?.lid), stripDevice(s.user?.id)].filter(Boolean));
 }
+
 function matchesAny(p, keys) {
   return [p.id, p.lid, p.phoneNumber].map(stripDevice).some(j => j && keys.has(j));
 }
+
 async function pictureDataUrl(s, jid) {
   try {
     const url = await s.profilePictureUrl(jid, "image");
@@ -1239,6 +1320,7 @@ async function pictureDataUrl(s, jid) {
     return null; // grup tanpa foto / tidak boleh dilihat
   }
 }
+
 function memberRow(p, me = new Set()) {
   const id = stripDevice(p.id);
   const isLid = id.endsWith("@lid");
@@ -1260,7 +1342,6 @@ function memberRow(p, me = new Set()) {
     owner: isOwnerUser(key, u)
   };
 }
-const ROLE_RANK = { superadmin: 0, admin: 1, member: 2 };
 
 async function groupGet({ params }) {
   const id = groupIdOf(params.id);
@@ -1294,6 +1375,7 @@ async function groupGet({ params }) {
     picture: await pictureDataUrl(s, id)
   };
 }
+
 async function groupMembers({ params, query }) {
   const id = groupIdOf(params.id);
   const meta = await groupMeta(id, query.refresh === "1");
@@ -1325,6 +1407,7 @@ async function groupMembers({ params, query }) {
     members: rows.slice((page - 1) * limit, page * limit)
   };
 }
+
 async function groupEdit({ params, body }) {
   const id = groupIdOf(params.id);
   const s = needSock();
@@ -1346,6 +1429,7 @@ async function groupEdit({ params, body }) {
   if (!Object.keys(done).length) bad("Tidak ada yang diubah (isi subject dan/atau desc).");
   return { ok: true, ...done };
 }
+
 // WhatsApp menerima foto grup berbentuk persegi; potong tengah lalu kecilkan ke 640x640 JPEG.
 async function squareJpeg(buf) {
   try {
@@ -1356,6 +1440,7 @@ async function squareJpeg(buf) {
     bad("Gambar tidak bisa diproses. Pakai PNG / JPG / WEBP yang valid.");
   }
 }
+
 async function groupPicture({ params, body }) {
   const id = groupIdOf(params.id);
   const s = needSock();
@@ -1371,7 +1456,7 @@ async function groupPicture({ params, body }) {
   await wa(() => s.updateProfilePicture(id, jpg));
   return { ok: true };
 }
-const MEMBER_ACTIONS = { kick: "remove", promote: "promote", demote: "demote" };
+
 async function groupMemberAction({ params, body }) {
   const id = groupIdOf(params.id);
   const act = MEMBER_ACTIONS[params.action];
@@ -1424,13 +1509,90 @@ async function groupMemberAction({ params, body }) {
   return { ok: results.length > 0 && results.every(r => r.ok), action: params.action, results };
 }
 
+/* ---------- vault View Once + store pesan ---------- */
+const vaultList = () => ({ stats: vault.vaultStats(), items: vault.vaultList() });
+
+function vaultFile({ params, query }) {
+  const r = vault.vaultRead(params.id);
+  if (!r) bad("Item vault tidak ditemukan.", 404);
+  const mime =
+    r.meta.mimetype?.split(";")[0] ||
+    { image: "image/jpeg", video: "video/mp4", audio: "audio/ogg" }[r.meta.type] ||
+    "application/octet-stream";
+  return {
+    __raw: {
+      buffer: r.buffer,
+      mime,
+      filename: query.download ? `${r.meta.type}-${r.meta.id}.${r.meta.ext}` : null
+    }
+  };
+}
+
+function vaultDelete({ params }) {
+  if (!vault.vaultRemove(params.id)) bad("Item vault tidak ditemukan.", 404);
+  return vaultList();
+}
+
+function vaultClear() {
+  return { removed: vault.vaultClear(), ...vaultList() };
+}
+
+/** Pesan mentah dari store (bagian biner dipotong; untuk inspeksi, bukan unduhan). */
+function messageGet({ params }) {
+  const m = app.getMessage?.(params.id) || vault.getMessage(params.id);
+  if (!m) bad("Pesan tidak ada di store.", 404);
+  const view = JSON.parse(
+    JSON.stringify(m, (_k, v) =>
+      v?.type === "Buffer" || v instanceof Uint8Array
+        ? `<${v.length ?? v.data?.length ?? 0} byte>`
+        : typeof v === "bigint"
+          ? String(v)
+          : v
+    )
+  );
+  return { id: params.id, vault: vault.vaultGet(params.id), message: view };
+}
+
+/* ---------- kompres media ---------- */
+const compressStatus = () => ({
+  config: compress.getCompressConfig(),
+  defaults: compress.DEFAULTS
+});
+
+function compressSet({ body }) {
+  compress.setCompressConfig(body);
+  return compressStatus();
+}
+
+/** Uji kompres dari unggahan dasbor: body { kind, data(base64) } → ukuran sebelum/sesudah. */
+async function compressTest({ body }) {
+  const buf = Buffer.from(String(body.data || "").replace(/^data:[^,]+,/, ""), "base64");
+  if (!buf.length) bad("Data kosong.");
+  const r = await compress.compressMedia(buf, { minBytes: 0 });
+  return {
+    method: r.method,
+    original: r.original,
+    size: r.size,
+    savedPercent: +(r.ratio * 100).toFixed(1),
+    psnr: r.psnr ?? null,
+    kept: r.kept
+  };
+}
+
 export {
+  vaultList,
+  vaultFile,
+  vaultDelete,
+  vaultClear,
+  messageGet,
+  compressStatus,
+  compressSet,
+  compressTest,
   HttpError,
   TOGGLES,
   loadRuntimeSettings,
   status,
   startStatsSampler,
-  stopStatsSampler,
   stats,
   logs,
   logsClear,

@@ -38,7 +38,7 @@ async function sendGrpStoryMention(sock, targetJid, mediaType, buffer, caption, 
   if (typeof sock.sendStatusMentions === "function") {
     try {
       return await sock.sendStatusMentions(content, [targetJid, ...memberJids]);
-    } catch (_) {}
+    } catch {}
   }
   const contextInfo = {
     isGroupStatus: true,
@@ -57,7 +57,7 @@ async function sendGrpStoryMention(sock, targetJid, mediaType, buffer, caption, 
     targetJid,
     {
       ...content,
-      contextInfo: contextInfo
+      contextInfo
     },
     {
       statusJidList: memberJids
@@ -96,10 +96,10 @@ async function getGroups(sock) {
           });
         }
       }
-    } catch (_) {}
+    } catch {}
   }
-  return Array.from(list.entries()).map(([jid, data]) => ({
-    jid: jid,
+  return [...list.entries()].map(([jid, data]) => ({
+    jid,
     ...data
   }));
 }
@@ -132,9 +132,9 @@ export default {
               memberJids = meta.participants.map(p => p.jid || p.id).filter(Boolean);
             }
           }
-        } catch (_) {}
+        } catch {}
         memberJids = [
-          ...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))
+          ...new Set(memberJids.map(j => j.split(":")[0].replaceAll(/\D/g, "") + "@s.whatsapp.net"))
         ];
         await sendGrpStoryMention(
           sock,
@@ -156,7 +156,7 @@ export default {
       }
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?(swmention|swtag|statustag|statusmention)\s*/i, "")
-        .replace(/--(id|to)=\S+/gi, "")
+        .replaceAll(/--(id|to)=\S+/gi, "")
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
@@ -179,8 +179,8 @@ export default {
       if (!groups.length) return ctx.fail("Tidak ada grup yang tersedia.");
       const draftId = "swm_" + Math.random().toString(36).slice(2, 7);
       app.sessions.swMentionDrafts.set(draftId, {
-        mediaType: mediaType,
-        buffer: buffer,
+        mediaType,
+        buffer,
         caption: fullCaption
       });
       setTimeout(() => app.sessions.swMentionDrafts.delete(draftId), 3e5);

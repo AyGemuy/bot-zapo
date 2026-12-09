@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const BASE_STATS = {
   sword_stone: {
@@ -463,7 +461,7 @@ async function sendForgeCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleForgeAction(sock, ctx, msg, sender, rawText) {
@@ -527,7 +525,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendForgeCTA(sock, ctx, ctx.id, {
       text: `🔥 *LANDASAN PANDAI BESI DIPERBARUI!*\n\nKamu memilih untuk meningkatkan *${BASE_STATS[newItem].name} (+${nLvl})*.\nTekan tombol di bawah untuk menempa.`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -580,7 +578,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const nxtStat = itemInfo.base + newTgtLvl * (itemInfo.type === "weapon" ? 6 : 4);
     const hud = await renderHtmlToImage(
       generateForgeHTML({
-        itemKey: itemKey,
+        itemKey,
         itemName: itemInfo.name,
         itemType: itemInfo.type,
         currentLevel: newCurLvl,
@@ -593,7 +591,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
         reqOres: nextCfg.ores,
         playerOres: user.inventory.ores,
         statusText: statusMsg,
-        statusColor: statusColor
+        statusColor
       })
     );
     const resultButtons = [
@@ -610,7 +608,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
         id: `${prefix}forge exit`
       }
     ];
-    let caption = isSuccess
+    const caption = isSuccess
       ? `🎉 *DENTINGAN PALU BERHASIL!* 🎉\n\nSelamat! *${itemInfo.name}* berhasil ditingkatkan menjadi *+${newCurLvl}*!\nStat tempurmu meningkat pesat!`
       : `💥 *TEMPAAN GAGAL!* 💥\n\n${statusMsg}\nBahan mineral dan biaya telah terpakai oleh pandai besi.`;
     return await sendForgeCTA(sock, ctx, ctx.id, {

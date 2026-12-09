@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/shinigami`,
@@ -129,7 +130,7 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
         const pdfResponse = await axios.post(
           CONFIG.PDF_API_URL,
           {
-            images: images
+            images
           },
           {
             responseType: "arraybuffer",
@@ -146,9 +147,9 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
         }
 
         const cleanTitle = mangaTitle
-          .replace(/[^a-zA-Z0-9_\-\s]/g, "")
+          .replaceAll(/[^a-zA-Z0-9_\-\s]/g, "")
           .trim()
-          .replace(/\s+/g, "_");
+          .replaceAll(/\s+/g, "_");
         const fileName = `${cleanTitle}_Ch_${chapterNumber}.pdf`;
 
         // 3. Kirim berkas PDF sebagai Document
@@ -157,7 +158,7 @@ Portal baca Manhwa, Manga, dan Manhua Bahasa Indonesia terlengkap.
           {
             document: Buffer.from(pdfResponse.data),
             mimetype: "application/pdf",
-            fileName: fileName,
+            fileName,
             caption: `–  *S H I N I G A M I  P D F*
 
 ┌  ◦  *Komik* : ${mangaTitle}
@@ -302,7 +303,7 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
           {
             action: "chapters",
             manga_id: mangaId,
-            page: page,
+            page,
             page_size: CONFIG.CHAPTERS_PER_PAGE,
             sort_order: "desc"
           },
@@ -341,7 +342,7 @@ Klik *Buka di Web Reader* untuk membaca online, atau klik *Download PDF Chapter*
               sections: [
                 {
                   title: `DAFTAR CHAPTER (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -435,8 +436,8 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
           CONFIG.API_URL,
           {
             action: "top",
-            filter: filter,
-            page: page,
+            filter,
+            page,
             page_size: CONFIG.ITEMS_PER_PAGE
           },
           {
@@ -469,7 +470,7 @@ Pilih menu *PILIH CHAPTER UNTUK DIBACA* di bawah untuk mulai membaca atau mengun
               sections: [
                 {
                   title: `PERINGKAT TOP (${filter.toUpperCase()} • Hal ${page})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -530,7 +531,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
             action: "list",
             sort: "latest",
             sort_order: "desc",
-            page: page,
+            page,
             page_size: CONFIG.ITEMS_PER_PAGE
           },
           {
@@ -563,7 +564,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar chapter.`;
               sections: [
                 {
                   title: `RILIS TERBARU (Halaman ${page})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -629,7 +630,7 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
         {
           action: "search",
           q: querySearch,
-          page: page,
+          page,
           page_size: CONFIG.ITEMS_PER_PAGE
         },
         {
@@ -663,7 +664,7 @@ Berikut komik dengan chapter yang baru saja diperbarui di Shinigami.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
-                rows: rows
+                rows
               }
             ]
           })

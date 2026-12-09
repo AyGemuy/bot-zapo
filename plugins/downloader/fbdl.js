@@ -38,16 +38,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       }
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted,
+          quoted,
           ...options
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
       return await sock.sendAlbumMessage(jid, formattedList, quoted);
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -56,11 +56,11 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
         albumMessage: formattedList
       },
       {
-        albumDelay: albumDelay,
-        quoted: quoted
+        albumDelay,
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
     await sock.sendMessage(jid, msgPayload, {
@@ -95,7 +95,7 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
       await ctx.react("⏳");
       const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/facebook/v4`, {
         params: {
-          url: url
+          url
         },
         timeout: 45e3
       });
@@ -134,7 +134,7 @@ ${desc}`;
             video: {
               url: videoUrl
             },
-            caption: caption
+            caption
           },
           {
             quoted: msg
@@ -164,7 +164,7 @@ ${desc}`;
               image: {
                 url: photoLinks[0]
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -176,7 +176,7 @@ ${desc}`;
             url: imgUrl
           }));
           await sendSmartAlbum(sock, targetChat, medias, {
-            caption: caption,
+            caption,
             quoted: msg,
             albumDelay: 1500
           });

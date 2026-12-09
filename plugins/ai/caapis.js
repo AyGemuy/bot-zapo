@@ -1,5 +1,5 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
 import { upload } from "@/media/upload.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
@@ -105,7 +105,7 @@ function parseFlags(input = "") {
       flags[key] = val;
     }
 
-    const cleanPrompt = input.replace(flagRegex, "").trim();
+    const cleanPrompt = input.replaceAll(flagRegex, "").trim();
     return { flags, cleanPrompt };
   } catch (err) {
     console.error("[Caapis parseFlags Error]:", err?.message || err);
@@ -198,7 +198,7 @@ export default {
               uploadedMediaUrl = uploadRes.url;
             }
           }
-        } catch (_) {}
+        } catch {}
       }
 
       // Deteksi Target Mode
@@ -224,7 +224,7 @@ export default {
               sections: [
                 {
                   title: "PILIHAN INSPIRASI PROMPT",
-                  rows: rows
+                  rows
                 }
               ]
             })

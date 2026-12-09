@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const LINK_REGEX = /(?:https?:\/\/)?chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 export default {
   name: "join",

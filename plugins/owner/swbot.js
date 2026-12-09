@@ -78,7 +78,7 @@ export default {
       if (mentionedJids.length > 0 && typeof sock.sendStatusMentions === "function") {
         try {
           sentResult = await sock.sendStatusMentions(storyPayload, mentionedJids);
-        } catch (_) {}
+        } catch {}
       }
       if (!sentResult) {
         sentResult = await ctx.send.to("status@broadcast", storyPayload, {

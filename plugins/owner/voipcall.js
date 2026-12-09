@@ -1,12 +1,13 @@
 // VoIP via plugin resmi @zapo-js/voip (sock.client.voip): panggilan SUARA & VIDEO, banyak panggilan sekaligus
 // (multi join / out), panggilan grup, dan kontrol per call-id atau "all". Video: file video / gambar yang dibalas,
 // tautan video, atau latar polos — dikirim sebagai H.264 lewat ffmpeg (src/client/voip-video.js).
-import os from "os";
-import path from "path";
-import fs from "fs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import axios from "axios";
-import { sendCallPanel } from "@/client/voip-ui.js";
-import { startVideoFeed } from "@/client/voip-video.js";
+
+import { sendCallPanel, startVideoFeed } from "@/client/voip.js";
 
 const sessions = new Map(); // callId -> sesi panggilan keluar { callId, chatId, target, video, cleanup }
 const muteState = new Map(); // callId -> boolean (CallInfo tidak menyimpan status mute lokal)
@@ -69,11 +70,11 @@ async function fetchToTemp(url) {
 }
 async function downloadQuotedMedia(quoted) {
   const mime = quoted?.mimetype || quoted?.msg?.mimetype || "";
-  const kind = /^video/.test(mime)
+  const kind = mime.startsWith("video")
     ? "video"
-    : /^audio/.test(mime)
+    : mime.startsWith("audio")
       ? "audio"
-      : /^image/.test(mime)
+      : mime.startsWith("image")
         ? "image"
         : null;
   if (!kind) return null;
@@ -300,10 +301,10 @@ export default {
     const auto = args.some(a => /^auto$/i.test(a));
     const loop = args.some(a => /^loop$/i.test(a));
     const urls = args.filter(a => /^https?:\/\//i.test(a));
-    const mentioned = (ctx.mentionedJid || []).map(j => num(j).replace(/\D/g, ""));
+    const mentioned = (ctx.mentionedJid || []).map(j => num(j).replaceAll(/\D/g, ""));
     const numbers = args
       .filter(a => !/^https?:/i.test(a) && /^\+?\d[\d\s-]{4,}$/.test(a))
-      .map(a => a.replace(/\D/g, ""));
+      .map(a => a.replaceAll(/\D/g, ""));
     const wantsMe =
       command === "joincall" ||
       args.some(a => ME_WORDS.test(a)) ||

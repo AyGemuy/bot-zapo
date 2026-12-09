@@ -1,7 +1,8 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 app.sessions.voicechanger = app.sessions.voicechanger || new Map();
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/voice-changer/v2`,
@@ -43,7 +44,7 @@ export default {
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
-      let rawText = (ctx.query || "").trim();
+      const rawText = (ctx.query || "").trim();
       const userSession = app.sessions.voicechanger.get(senderId) || null;
       const { flags, cleanText } = parseFlags(rawText, { raw: true });
       if (flags.reset || rawText === "--reset") {
@@ -107,7 +108,7 @@ export default {
         await ctx.react("⏳");
         const data = await requestVoiceChanger({
           action: "list",
-          page: page
+          page
         });
         let allVoices = Array.isArray(data?.result?.voices) ? data.result.voices : [];
         if (!allVoices.length) {

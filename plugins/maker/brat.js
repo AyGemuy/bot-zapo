@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 const BASE_URL_STATIC = `${app.config?.api?.wudysoft}/api/maker/brat/v1`;
 const BASE_URL_VIDEO = `${app.config?.api?.wudysoft}/api/maker/brat/video`;
@@ -33,10 +34,10 @@ function parseBratFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanText = input.replace(flagRegex, "").trim();
+  const cleanText = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanText: cleanText
+    flags,
+    cleanText
   };
 }
 export default {

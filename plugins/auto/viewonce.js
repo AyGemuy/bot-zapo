@@ -1,7 +1,7 @@
 import chalk from "chalk";
 
-import { areJidsSameUser } from "@/client/wa/index.js";
 import * as serialize from "@/client/serialize.js";
+import { areJidsSameUser } from "@/client/wa/index.js";
 
 export default {
   name: "antiviewonce",

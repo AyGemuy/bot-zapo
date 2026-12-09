@@ -1,4 +1,5 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
+
 import * as wa from "@/client/wa/index.js";
 function getBizBinaryNode(message) {
   let content = message;
@@ -127,44 +128,44 @@ class A2UI {
       throw new Error(`Component id "root" is reserved for the implicit root wrapper`);
     if (this._components.has(id)) throw new Error(`Component id "${id}" already used`);
     this._components.set(id, {
-      id: id,
-      component: component,
+      id,
+      component,
       ...extra
     });
     return id;
   }
   text(text, { id, variant = "body" } = {}) {
     return this.#reg(id, "Text", {
-      text: text,
-      variant: variant
+      text,
+      variant
     });
   }
   image(url, { id, variant, fit = "cover" } = {}) {
     return this.#reg(id, "Image", {
-      url: url,
+      url,
       ...(variant
         ? {
-            variant: variant
+            variant
           }
         : {}),
-      fit: fit
+      fit
     });
   }
   video(url, { id } = {}) {
     return this.#reg(id, "Video", {
-      url: url
+      url
     });
   }
   checkbox(label, { id, value = false } = {}) {
     return this.#reg(id, "CheckBox", {
-      label: label,
-      value: value
+      label,
+      value
     });
   }
   textField(label, { id, variant = "text" } = {}) {
     return this.#reg(id, "TextField", {
-      label: label,
-      variant: variant
+      label,
+      variant
     });
   }
   button(childId, { id, variant = "primary", action } = {}) {
@@ -174,10 +175,10 @@ class A2UI {
       );
     return this.#reg(id, "Button", {
       child: childId,
-      variant: variant,
+      variant,
       ...(action
         ? {
-            action: action
+            action
           }
         : {})
     });
@@ -205,13 +206,13 @@ class A2UI {
   column(children = [], { id } = {}) {
     if (!children.length) throw new TypeError("column(children) requires at least one child id");
     return this.#reg(id, "Column", {
-      children: children
+      children
     });
   }
   row(children = [], { id } = {}) {
     if (!children.length) throw new TypeError("row(children) requires at least one child id");
     return this.#reg(id, "Row", {
-      children: children
+      children
     });
   }
   divider({ id } = {}) {
@@ -228,16 +229,16 @@ class A2UI {
       );
     }
     return this.#reg(id, "ChoicePicker", {
-      label: label,
-      variant: variant,
+      label,
+      variant,
       ...(value !== undefined
         ? {
-            value: value
+            value
           }
         : {}),
-      options: options,
-      displayStyle: displayStyle,
-      filterable: filterable
+      options,
+      displayStyle,
+      filterable
     });
   }
   root(children) {
@@ -253,13 +254,13 @@ class A2UI {
       throw new TypeError("listCard requires a non-empty items array");
     }
     this._listCardPayload = {
-      uuid: uuid,
+      uuid,
       data: JSON.stringify({
         type: "list_card",
-        title: title,
+        title,
         fallback_text: fallbackText ?? "",
         items: items.map(it => ({
-          asset_id: it.assetId ?? crypto.randomUUID().replace(/-/g, "").slice(0, 17),
+          asset_id: it.assetId ?? crypto.randomUUID().replaceAll("-", "").slice(0, 17),
           asset_type: it.assetType ?? "PRODUCT_ITEM",
           title: it.title,
           trailing_label: it.price ?? it.trailingLabel ?? "",
@@ -314,16 +315,16 @@ class A2UI {
           createSurface: {
             surfaceId: surfaceId ?? `starcore-widget=${uuid}`,
             catalogId: this._catalogId,
-            components: components
+            components
           }
         }
       : {
-          components: components
+          components
         };
     return {
-      uuid: uuid,
+      uuid,
       data: JSON.stringify(data),
-      type: type
+      type
     };
   }
 }
@@ -398,17 +399,17 @@ async function sendA2UIWidget(
   };
   const interactiveMessage = singleScreen
     ? {
-        nativeFlowMessage: nativeFlowMessage,
+        nativeFlowMessage,
         bloksWidget: a2ui.build({
-          type: type,
-          wrapped: wrapped
+          type,
+          wrapped
         }),
         ...(expiration || Object.keys(contextInfo).length
           ? {
               contextInfo: {
                 ...(expiration
                   ? {
-                      expiration: expiration
+                      expiration
                     }
                   : {}),
                 ...contextInfo
@@ -428,17 +429,17 @@ async function sendA2UIWidget(
               }
             }
           : {}),
-        nativeFlowMessage: nativeFlowMessage,
+        nativeFlowMessage,
         bloksWidget: a2ui.build({
-          type: type,
-          wrapped: wrapped
+          type,
+          wrapped
         }),
         ...(expiration || Object.keys(contextInfo).length
           ? {
               contextInfo: {
                 ...(expiration
                   ? {
-                      expiration: expiration
+                      expiration
                     }
                   : {}),
                 ...contextInfo
@@ -452,10 +453,10 @@ async function sendA2UIWidget(
       messageContextInfo: {
         messageSecret: crypto.randomBytes(32)
       },
-      interactiveMessage: interactiveMessage
+      interactiveMessage
     },
     {
-      quoted: quoted
+      quoted
     }
   );
   await client.relayMessage(msg.key.remoteJid, msg.message, {

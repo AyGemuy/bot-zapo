@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 import axios from "axios";
 
@@ -11,7 +11,8 @@ const http = axios.create({
 
 function parseCli(rawText) {
   const tokens =
-    rawText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replace(/^["']|["']$/g, "")) || [];
+    rawText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replaceAll(/^["']|["']$/g, "")) ||
+    [];
   let method = "GET";
   let url = null;
   const headers = {};
@@ -51,11 +52,11 @@ function parseCli(rawText) {
     }
   }
   return {
-    method: method,
-    url: url,
-    headers: headers,
-    params: params,
-    data: data
+    method,
+    url,
+    headers,
+    params,
+    data
   };
 }
 export default {
@@ -89,7 +90,7 @@ export default {
       await ctx.react("⏳");
       const res = await http({
         method: cli.method,
-        url: url,
+        url,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

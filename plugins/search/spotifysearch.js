@@ -1,4 +1,4 @@
-import { Buffer } from "buffer";
+import { Buffer } from "node:buffer";
 
 import axios from "axios";
 
@@ -25,11 +25,11 @@ async function spotifyTokenGen(client) {
     }));
 }
 async function getSpotifyToken() {
-  let t1 = await spotifyTokenGen(
+  const t1 = await spotifyTokenGen(
     "7bbae52593da45c69a27c853cc22edff:88ae1f7587384f3f83f62a279e7f87af"
   );
   if (t1.status) return t1.token;
-  let t2 = await spotifyTokenGen(
+  const t2 = await spotifyTokenGen(
     "f97b33bf590840f7ab31e7d372b1a1bf:d700cceafc7c4de483b2ec3850f97a6a"
   );
   if (t2.status) return t2.token;

@@ -1,9 +1,10 @@
 import axios from "axios";
+
+import { sleep } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
+
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/dreemy`;
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+
 const CONFIG = {
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -67,7 +68,7 @@ Layanan render dan rekayasa gambar kecerdasan buatan dengan dukungan status poll
           {
             action: "status",
             id: taskId,
-            state: state
+            state
           },
           {
             headers: {
@@ -141,7 +142,7 @@ Hasil render manual berhasil diambil dari antrean.
       if (/--state\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--state\s+([^\s]+)/i);
         if (match) state = match[1];
-        prompt = prompt.replace(/--state\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--state\s+[^\s]+/gi, "").trim();
       }
       let imageUrl = null;
       if (isMedia) {
@@ -250,7 +251,7 @@ Render gambar memakan waktu lebih lama dari biasanya.
         return;
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
-      let bodyText = `–  *D R E E M Y  A I*
+      const bodyText = `–  *D R E E M Y  A I*
 
 Proses render visual berhasil diselesaikan.
 

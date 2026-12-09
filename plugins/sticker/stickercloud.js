@@ -1,6 +1,7 @@
 import axios from "axios";
-import { stickerPack } from "@/media/pack.js";
+
 import { writeExif } from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/stickercloud`,
   TIMEOUT: 35e3,
@@ -40,16 +41,16 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function callStickerCloudApi(type, params = {}) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
-      type: type,
+      type,
       ...params
     },
     headers: {
@@ -197,8 +198,8 @@ export default {
       }
       const page = Number(flags.page) || 1;
       const data = await callStickerCloudApi("search", {
-        query: query,
-        page: page
+        query,
+        page
       });
       const packData = data?.result?.data || [];
       if (!data?.success || !packData.length) {

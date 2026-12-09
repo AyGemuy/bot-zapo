@@ -1,8 +1,10 @@
-import fs from "fs";
-import path from "path";
-import db from "@/db/index.js";
-import { runtime } from "@/core/tools.js";
+import fs from "node:fs";
+import path from "node:path";
+
 import * as jadibot from "@/client/jadibot.js";
+import { runtime } from "@/core/tools.js";
+import { formatSize, saveDB } from "@/core/util.js";
+
 app.jadibot.timers = app.jadibot.timers || new Map();
 
 function initDB(jid = null, name = "") {
@@ -18,11 +20,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function clearJadibotSession(sock, targetKey, autoDelete = true) {
   initDB();
   if (app.jadibot.timers.has(targetKey)) {
@@ -37,7 +34,7 @@ async function clearJadibotSession(sock, targetKey, autoDelete = true) {
       await sock.sendMessage(session.chatId || `${targetKey}@s.whatsapp.net`, {
         delete: session.msgKey
       });
-    } catch (_) {}
+    } catch {}
   }
   delete app.db.jadibot[targetKey];
   saveDB();
@@ -54,13 +51,6 @@ function formatDate(timestamp) {
   );
 }
 
-function formatSize(bytes) {
-  if (!bytes || bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-}
 export default {
   name: "jadibot",
   aliases: ["subbot", "listjadibot", "deljadibot", "stopjadibot", "infojadibot", "cleanbot"],
@@ -107,16 +97,16 @@ export default {
     const isOwner = Boolean(opt.isOwner ?? ctx.isOwner ?? false);
     const subCmd = (args[0] || "").toLowerCase();
     const prefix = ctx.prefix || ".";
-    const myNum = (ctx.senderNumber || ctx.sender || "").split("@")[0].replace(/\D/g, "");
+    const myNum = (ctx.senderNumber || ctx.sender || "").split("@")[0].replaceAll(/\D/g, "");
     let targetNum = myNum;
     if (ctx.quoted?.sender) {
-      targetNum = ctx.quoted.sender.split("@")[0].replace(/\D/g, "");
+      targetNum = ctx.quoted.sender.split("@")[0].replaceAll(/\D/g, "");
     } else if (ctx.mentionedJid && ctx.mentionedJid.length > 0) {
-      targetNum = ctx.mentionedJid[0].split("@")[0].replace(/\D/g, "");
-    } else if (args[1] && args[1].replace(/\D/g, "").length >= 7) {
-      targetNum = args[1].replace(/\D/g, "");
-    } else if (subCmd && subCmd.replace(/\D/g, "").length >= 7) {
-      targetNum = subCmd.replace(/\D/g, "");
+      targetNum = ctx.mentionedJid[0].split("@")[0].replaceAll(/\D/g, "");
+    } else if (args[1] && args[1].replaceAll(/\D/g, "").length >= 7) {
+      targetNum = args[1].replaceAll(/\D/g, "");
+    } else if (subCmd && subCmd.replaceAll(/\D/g, "").length >= 7) {
+      targetNum = subCmd.replaceAll(/\D/g, "");
     }
     if (targetNum.startsWith("0")) {
       targetNum = "62" + targetNum.slice(1);
@@ -176,7 +166,7 @@ export default {
               deleted++;
             }
           }
-        } catch (_) {}
+        } catch {}
       }
       if (typeof ctx.react === "function") await ctx.react("✅");
       const cleanText = `–  *C L E A N  J A D I B O T*\n\nPembersihan sesi sub-bot *@${cleanTarget}* selesai.\n\n┌  ◦  *Total File* : ${files.length}\n│  ◦  *File Dihapus* : ${deleted} file\n│  ◦  *File Corrupt* : ${corrupted} file\n│  ◦  *Memori Bebas* : ${formatSize(freedBytes)}\n└  ◦  *Status* : Optimal & Tetap Terhubung ✅`;
@@ -492,7 +482,7 @@ export default {
           const caption = `–  *Q R  C O D E*\n\nArahkan kamera WhatsApp ke QR Code di atas.\n\n┌  ◦  *Target* : @${targetNum}\n│  ◦  *Attempt* : ${attempt} / ${max}\n│  ◦  *Expiry* : 30 Detik (Auto-Delete)\n└  ◦  *Cancel* : Balas pesan ini dengan kata "batal"\n\nBuka WhatsApp > Perangkat Tertaut > Tautkan Perangkat.`;
           const sentMsg = await ctx.send.to(targetPrivateJid, {
             image: qrBuffer,
-            caption: caption,
+            caption,
             mentions: [targetPrivateJid]
           });
           if (sentMsg?.key) {
@@ -516,7 +506,7 @@ export default {
                   await ctx.send.to(targetPrivateJid, {
                     delete: s.msgKey
                   });
-                } catch (_) {}
+                } catch {}
               }
               app.jadibot.timers.delete(targetNum);
             }, 30 * 1e3);
@@ -631,7 +621,7 @@ export default {
                   await ctx.send.to(targetPrivateJid, {
                     delete: s.msgKey
                   });
-                } catch (_) {}
+                } catch {}
               }
               app.jadibot.timers.delete(targetNum);
             }, 120 * 1e3);

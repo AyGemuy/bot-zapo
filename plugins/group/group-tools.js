@@ -1,4 +1,4 @@
-import * as subcmd from "@/core/subcmd.js";
+import * as subcmd from "@/core/magic.js";
 
 export default {
   name: "grouptools",
@@ -38,7 +38,7 @@ export default {
           run: a =>
             sock.groupCancelRequests(
               gid(),
-              a.args.map(n => (n.includes("@") ? n : `${n.replace(/\D/g, "")}@s.whatsapp.net`))
+              a.args.map(n => (n.includes("@") ? n : `${n.replaceAll(/\D/g, "")}@s.whatsapp.net`))
             )
         },
         internal: { help: "Apakah grup internal WhatsApp", run: () => sock.groupIsInternal(gid()) },

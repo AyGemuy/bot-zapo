@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { writeExifImg } from "@/media/exif.js";
 
 function splitEmojis(text) {
@@ -8,7 +9,7 @@ function splitEmojis(text) {
     });
     return [...segmenter.segment(text)].map(s => s.segment);
   }
-  return Array.from(text);
+  return [...text];
 }
 
 function extractEmojis(text) {
@@ -31,7 +32,7 @@ export default {
     const botName = bot.name || "WudysoftBot";
     const footer = app.config.footer || bot.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
-    const argsRaw = (ctx.query || (ctx.args ? ctx.args.join("") : "")).replace(/\+/g, "").trim();
+    const argsRaw = (ctx.query || (ctx.args ? ctx.args.join("") : "")).replaceAll("+", "").trim();
     const argsEmojis = extractEmojis(argsRaw);
     const quotedText =
       ctx.quoted?.text ||
@@ -89,7 +90,7 @@ export default {
       await ctx.send.to(
         chatId,
         {
-          sticker: sticker,
+          sticker,
           contextInfo: bot.utils?.contextInfo || undefined
         },
         {

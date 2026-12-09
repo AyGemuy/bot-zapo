@@ -1,6 +1,7 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
+const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -12,12 +13,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -103,7 +98,7 @@ function countCompletedLines(card, calledNumbers) {
   if ([4, 8, 12, 16, 20].every(i => isMarked(i))) lines++;
   return lines;
 }
-const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
+
 async function sendCTA(
   sock,
   ctx,
@@ -162,6 +157,7 @@ async function sendCTA(
   };
   return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -367,7 +363,7 @@ function genGrpBoardHTML(session) {
       </div>
     `;
   });
-  const lastNum = session.calledNumbers[session.calledNumbers.length - 1] || "-";
+  const lastNum = session.calledNumbers.at(-1) || "-";
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -564,6 +560,7 @@ function genGrpBoardHTML(session) {
 </body>
 </html>`;
 }
+
 async function sendPrivCardCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
   try {
     if (!playerJid || playerJid === "BOT") return;
@@ -611,13 +608,14 @@ async function sendPrivCardCTA(sock, ctx, playerJid, session, gameChatId, prefix
       `_Pilih angka pada menu dropdown di bawah:_`;
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
-      buttons: buttons,
+      buttons,
       image: imgBuffer
     });
   } catch (err) {
     console.error("[Bingo Send Private Card Error]:", err?.message || err);
   }
 }
+
 async function announceGroupBoard(sock, ctx, chatId, session, extraNote = "", prefix = ".") {
   const { buffer: bBuf } = await renderHtmlToImage(genGrpBoardHTML(session));
   let text = `🎱 *ARENA BINGO LIQUID GLASS 5x5*\n\n`;
@@ -644,12 +642,13 @@ async function announceGroupBoard(sock, ctx, chatId, session, extraNote = "", pr
   ];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: bBuf,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanOldSess();
@@ -768,6 +767,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
     }
   }
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
@@ -849,6 +849,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 2500);
 }
+
 async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
   clearSession(chatId);
   const players = playerIds.map(pId => {
@@ -864,8 +865,8 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
   app.db.bingo[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     calledNumbers: [],
     turn: players[0].id,
     createdAt: now,
@@ -883,6 +884,7 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
     await handleBotTurn(sock, ctx, chatId, app.db.bingo[chatId]);
   }
 }
+
 export default {
   name: "bingo",
   aliases: ["bingogame", "bingo5x5"],

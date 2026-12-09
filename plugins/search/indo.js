@@ -120,10 +120,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -151,7 +151,7 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Cecan Gallery`;
-      let categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();
+      const categoryArg = (flags.category || cleanPrompt || "").toLowerCase().trim();
       const cecanDb = await fetchCecanData();
       if (!cecanDb || typeof cecanDb !== "object") {
         if (typeof ctx.react === "function") await ctx.react("❌");

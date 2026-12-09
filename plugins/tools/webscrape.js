@@ -46,7 +46,7 @@ export default {
         );
       }
       const isTruncated = rawContent.length > 3500;
-      const content = rawContent.substring(0, 3500).trim();
+      const content = rawContent.slice(0, 3500).trim();
       const resultText =
         `– *W E B  S C R A P E*\n\n` +
         `┌ ◦ *URL* : ${url}\n` +

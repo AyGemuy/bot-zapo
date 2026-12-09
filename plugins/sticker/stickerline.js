@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -15,9 +16,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -26,10 +27,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -40,9 +41,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `LINE Stickers: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -93,13 +94,13 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.download && /^https?:\/\/.+/i.test(cleanPrompt)) {
     flags.download = cleanPrompt.split(/\s+/)[0];
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -185,7 +186,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg
@@ -218,9 +219,9 @@ Silakan tentukan kata kunci pencarian atau masukkan tautan stiker LINE Store.
       const { data } = await axios.post(
         CONFIG.API_URL,
         {
-          query: query,
+          query,
           offset: 0,
-          limit: limit
+          limit
         },
         {
           headers: {

@@ -37,7 +37,7 @@ function parsePayload(str) {
       found = true;
       const key = match[1];
       let val = match[2] ?? match[3] ?? match[4] ?? "";
-      val = val.replace(/\+/g, " ");
+      val = val.replaceAll("+", " ");
       try {
         val = decodeURIComponent(val);
       } catch {}
@@ -76,7 +76,7 @@ export default {
         endpoint = input.slice(0, firstSpaceIdx).trim();
         rest = input.slice(firstSpaceIdx).trim();
       }
-      endpoint = endpoint.replace(/^\/+|\/+$/g, "");
+      endpoint = endpoint.replaceAll(/^\/+|\/+$/g, "");
       if (endpoint.toLowerCase().startsWith("api/")) {
         endpoint = endpoint.slice(4);
       }
@@ -118,7 +118,7 @@ export default {
       const payload = parsePayload(rawPayload);
       const headers = parsePayload(rawHeaders) || {};
       const reqConfig = {
-        method: method,
+        method,
         url: `${app.config?.api?.wudysoft}/api/${endpoint}`,
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
@@ -188,7 +188,7 @@ export default {
           {
             document: bufferData,
             mimetype: contentType,
-            fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.bin`
+            fileName: `${endpoint.replaceAll(/[\/\\?%*:|"<>]/g, "_")}.bin`
           },
           {
             quoted: msg
@@ -203,7 +203,7 @@ export default {
           {
             document: bufferData,
             mimetype: contentType.includes("json") ? "application/json" : "text/plain",
-            fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.${contentType.includes("json") ? "json" : "txt"}`
+            fileName: `${endpoint.replaceAll(/[\/\\?%*:|"<>]/g, "_")}.${contentType.includes("json") ? "json" : "txt"}`
           },
           {
             quoted: msg

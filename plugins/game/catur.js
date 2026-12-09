@@ -1,10 +1,12 @@
 import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { apiBase } from "@/render/api-base.js";
+
+const MOVE_REGEX = /^([a-h][1-8])[\s\-_/>to]*([a-h][1-8])(?:\s*([qrbn]))?$/i;
+
 function getApiUrl() {
   return `${apiBase()}/api/game/chess`;
 }
-const MOVE_REGEX = /^([a-h][1-8])[\s\-_/>to]*([a-h][1-8])(?:\s*([qrbn]))?$/i;
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -19,11 +21,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg) {
   const isWhite = session.turn === "white";
   const currentTurnPlayer = isWhite ? session.white : session.black;
@@ -109,6 +106,7 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     );
   }
 }
+
 async function executeMove(gameId, from, to, promotion = "") {
   try {
     const payload = {
@@ -134,6 +132,7 @@ async function executeMove(gameId, from, to, promotion = "") {
     };
   }
 }
+
 async function executeBotMove(session, lastData) {
   try {
     const res = await axios.post(
@@ -163,7 +162,7 @@ async function executeBotMove(session, lastData) {
       const resAi = await axios.post(
         "https://chess-api.com/v1",
         {
-          fen: fen,
+          fen,
           depth: 10
         },
         {
@@ -226,6 +225,7 @@ async function executeBotMove(session, lastData) {
   }
   return null;
 }
+
 async function processPlayerMove(
   sock,
   ctx,
@@ -419,6 +419,7 @@ ${data.inCheck ? `│  ◦  *Status* : ⚠️ SKAK (Check)!\n` : ""}└  ◦  *N
   await sendChessBoard(sock, ctx, chatId, session, moveInfo, msg);
   return true;
 }
+
 export default {
   name: "catur",
   aliases: ["chess", "maincatur", "skak"],
@@ -704,7 +705,7 @@ Tantangan catur diterima, permainan dimulai!
       app.db.chess[chatId] = {
         id: data.gameId,
         isBot: false,
-        targetJid: targetJid,
+        targetJid,
         white: {
           jid: senderJid,
           name: senderName

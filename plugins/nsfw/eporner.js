@@ -27,10 +27,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -105,7 +105,7 @@ export default {
             ctx.id,
             {
               video: Buffer.from(videoBuffer),
-              caption: caption,
+              caption,
               mimetype: "video/mp4"
             },
             {
@@ -114,7 +114,7 @@ export default {
           );
           await ctx.react("✅");
           return;
-        } catch (mediaErr) {
+        } catch {
           const fallbackText =
             `– *E P O R N E R*\n\n` +
             `┌ ◦ *Title* : ${title}\n` +
@@ -233,7 +233,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "PILIH VIDEO",
-            sections: sections
+            sections
           })
         }
       ];

@@ -1,5 +1,6 @@
-import { exec } from "child_process";
-import { promisify, format } from "util";
+import { exec } from "node:child_process";
+import { format, promisify } from "node:util";
+
 import axios from "axios";
 const execAsync = promisify(exec);
 
@@ -44,15 +45,15 @@ export default {
         return await ctx.send.to(
           chatId,
           {
-            text: text
+            text
           },
           {
             quoted: customQuoted
           }
         );
-      } catch (err) {
+      } catch {
         return await ctx.send.to(chatId, {
-          text: text
+          text
         });
       }
     }

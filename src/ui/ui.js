@@ -1,11 +1,12 @@
 // Konsol modern: panel status startup yang di-render ulang (clear) tiap langkah selesai, lalu log berformat rapi.
 // Hanya aktif di terminal interaktif (TTY); di pm2/docker/pipe tetap berupa baris log biasa (tanpa clear).
 import { createRequire } from "node:module";
-
 import os from "node:os";
+
 import { app } from "@/core/state.js";
+
 import * as cards from "./cards.js";
-import * as consoleTheme from "./console-theme.js";
+import * as consoleTheme from "./console.js";
 
 const STEPS = [
   ["init", "Init"],
@@ -256,7 +257,7 @@ function ready() {
     cards.card({
       time: new Date()
         .toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" })
-        .replace(/\./g, ":"),
+        .replaceAll(".", ":"),
       tag: "READY",
       color: "green",
       rows: rows.map(r => ({ ansi: r }))
@@ -385,7 +386,7 @@ const ui = {
     if (String(raw).startsWith(cards.CARD_MARK)) return String(raw).slice(cards.CARD_MARK.length); // kartu sudah dirender (lebar sesuai terminal)
     const t = new Date()
       .toLocaleTimeString("id-ID", { hour12: false, timeZone: "Asia/Jakarta" })
-      .replace(/\./g, ":");
+      .replaceAll(".", ":");
     const plain = cards.strip(raw);
     const m = plain.match(/^\s*\[ ?([A-Za-z0-9][A-Za-z0-9 _\-]{1,22}?) ?\]\s*([\s\S]*)$/);
     const named = m && !/^\d\d[.:]\d\d[.:]\d\d$/.test(m[1].trim());

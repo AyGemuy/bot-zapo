@@ -1,9 +1,23 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import axios from "axios";
 import { fallbackOrThrow } from "./fallback-api.js";
 import { runFfmpeg } from "./ffmpeg.js";
+
 const TMP_DIR = path.resolve("./tmp/audio");
+
+const EIGHT_D_OPTIONS = [
+  "-af",
+  "apulsator=hz=0.125:mode=sine:width=1,extrastereo=m=1.2",
+  "-vn",
+  "-ac",
+  "2",
+  "-codec:a",
+  "libmp3lame",
+  "-b:a",
+  "192k"
+];
+
 async function ensureTmpDir() {
   try {
     if (!fs.existsSync(TMP_DIR)) {
@@ -16,17 +30,7 @@ async function ensureTmpDir() {
     throw new Error(`Gagal membuat direktori temporary: ${err?.message || err}`);
   }
 }
-const EIGHT_D_OPTIONS = [
-  "-af",
-  "apulsator=hz=0.125:mode=sine:width=1,extrastereo=m=1.2",
-  "-vn",
-  "-ac",
-  "2",
-  "-codec:a",
-  "libmp3lame",
-  "-b:a",
-  "192k"
-];
+
 async function fetchAudioBuffer(url) {
   try {
     const { data } = await axios.get(url, {
@@ -45,6 +49,7 @@ async function fetchAudioBuffer(url) {
     throw new Error(`Gagal mengunduh audio dari URL: ${err?.message || err}`);
   }
 }
+
 async function toPTT(buffer) {
   let inputPath = null;
   let outputPath = null;
@@ -53,7 +58,7 @@ async function toPTT(buffer) {
       throw new Error("Buffer audio tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const time = Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+    const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_ptt_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_ptt_out.ogg`);
     await fs.promises.writeFile(inputPath, buffer);
@@ -96,6 +101,7 @@ async function toPTT(buffer) {
     ]);
   }
 }
+
 async function toMP3(buffer) {
   let inputPath = null;
   let outputPath = null;
@@ -104,7 +110,7 @@ async function toMP3(buffer) {
       throw new Error("Buffer audio tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const time = Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+    const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_mp3_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_mp3_out.mp3`);
     await fs.promises.writeFile(inputPath, buffer);
@@ -141,6 +147,7 @@ async function toMP3(buffer) {
     ]);
   }
 }
+
 async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
   let inputPath = null;
   let outputPath = null;
@@ -149,7 +156,7 @@ async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
       throw new Error("Buffer audio tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const time = Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+    const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_8d_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_8d_out.mp3`);
     await fs.promises.writeFile(inputPath, buffer);
@@ -169,6 +176,7 @@ async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
     ]);
   }
 }
+
 async function applyAudioFilter(buffer, filterType = "bassboost") {
   let inputPath = null;
   let outputPath = null;
@@ -177,7 +185,7 @@ async function applyAudioFilter(buffer, filterType = "bassboost") {
       throw new Error("Buffer audio tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const time = Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+    const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_af_in.raw`);
     outputPath = path.join(TMP_DIR, `${time}_af_out.mp3`);
     let filter = "equalizer=f=60:width_type=h:width=50:g=10";
@@ -220,6 +228,7 @@ async function applyAudioFilter(buffer, filterType = "bassboost") {
     ]);
   }
 }
+
 async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = null) {
   try {
     let rawBuffer;

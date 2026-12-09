@@ -86,7 +86,7 @@ export default {
         }
       }
       if (!isHtmlDoc || !targetMsg) {
-        htmlCode = flagText.replace(/--[a-zA-Z0-9_]+\s+[^\s<]+/g, "").trim();
+        htmlCode = flagText.replaceAll(/--[a-zA-Z0-9_]+\s+[^\s<]+/g, "").trim();
       }
       if (!htmlCode) {
         await ctx.react("❌");

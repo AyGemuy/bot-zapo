@@ -3,8 +3,8 @@
 // diambil dari cache; sebelum siap dipakai JPEG abu-abu kecil sebagai cadangan.
 
 import { Jimp } from "jimp";
-
 import { app } from "@/core/state.js";
+
 const EXT_INFO = {
   pdf: { mime: "application/pdf", color: [229, 57, 53], pages: true },
   docx: {
@@ -27,13 +27,24 @@ const EXT_INFO = {
   mp3: { mime: "audio/mpeg", color: [142, 36, 170] },
   mp4: { mime: "video/mp4", color: [30, 136, 229] }
 };
+
 const EXTS = Object.keys(EXT_INFO);
+
+// JPEG 1x1 abu-abu (cadangan sebelum thumbnail siap)
+const FALLBACK = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+  "base64"
+);
+
+const cache = new Map(); // "ext:pdf" | "url:https://…" → Buffer
+
 function cleanExt(e) {
   const x = String(e || "")
     .toLowerCase()
     .replace(/^\./, "");
   return EXT_INFO[x] ? x : "pdf";
 }
+
 function mimeForExt(e) {
   return (
     EXT_INFO[
@@ -43,19 +54,15 @@ function mimeForExt(e) {
     ]?.mime || "application/octet-stream"
   );
 }
+
 function extOfName(name) {
   return (String(name || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
 }
 
-// JPEG 1x1 abu-abu (cadangan sebelum thumbnail siap)
-const FALLBACK = Buffer.from(
-  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
-  "base64"
-);
-const cache = new Map(); // "ext:pdf" | "url:https://…" → Buffer
 async function jimp() {
   return Jimp;
 }
+
 async function gradient(ext) {
   const [r, g, b] = EXT_INFO[ext].color;
   const Jimp = await jimp();
@@ -76,6 +83,7 @@ async function gradient(ext) {
     }
   return img.getBuffer("image/jpeg", { quality: 70 });
 }
+
 async function fromUrl(url, size = 240) {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -84,6 +92,7 @@ async function fromUrl(url, size = 240) {
   img.cover({ w: size, h: size });
   return img.getBuffer("image/jpeg", { quality: 72 });
 }
+
 /** Siapkan thumbnail bawaan semua ekstensi (+ gambar thumb bot). Aman dipanggil berulang; tidak pernah melempar. */
 async function warmThumbs() {
   for (const ext of EXTS) {
@@ -94,20 +103,24 @@ async function warmThumbs() {
   }
   await warmThumbUrl(app.config?.media?.thumb);
 }
+
 async function warmThumbUrl(url) {
   if (!url || !/^https?:\/\//i.test(url) || cache.has(`url:${url}`)) return;
   try {
     cache.set(`url:${url}`, await fromUrl(url));
   } catch {}
 }
+
 /** Sinkron: thumbnail untuk ekstensi, atau gambar dari URL bila sudah siap (cache), jika tidak cadangan. */
 function thumbFor(ext, url) {
   return (url && cache.get(`url:${url}`)) || cache.get(`ext:${cleanExt(ext)}`) || FALLBACK;
 }
+
 /** Gambar pratinjau bot (config.media.thumb) bila sudah siap; kalau belum, warna ekstensi. */
 function botThumb(ext) {
   return thumbFor(ext, app.config?.media?.thumb);
 }
+
 function isReady() {
   return cache.size >= EXTS.length;
 }

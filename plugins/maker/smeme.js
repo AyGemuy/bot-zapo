@@ -1,7 +1,8 @@
 import axios from "axios";
-import { upload } from "@/media/upload.js";
+
 import { writeExifImg } from "@/media/exif.js";
 import { webpToPNG } from "@/media/media.js";
+import { upload } from "@/media/upload.js";
 const BASE_API = app.config?.api?.wudysoft || "";
 const PRIMARY_API = `${BASE_API}/api/maker/memegen/v1`;
 
@@ -42,11 +43,11 @@ function parseFlags(rawStr) {
     rest[key] = val;
   }
   const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .replaceAll(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
     .trim();
   return {
-    rest: rest,
-    cleanText: cleanText
+    rest,
+    cleanText
   };
 }
 
@@ -164,7 +165,7 @@ Keterangan: Gunakan flag *--pack* dan *--author* untuk mengubah metadata waterma
           }
         );
         imageBuffer = Buffer.from(res.data);
-      } catch (apiErr) {
+      } catch {
         console.warn("[SMEME Primary API Gagal, beralih ke Fallback memegen.link]");
         const directMemeUrl = `https://api.memegen.link/images/custom/${encodeMemegen(topText)}/${encodeMemegen(bottomText)}.png?background=${encodeURIComponent(imageUrl)}`;
         const fallbackRes = await axios.get(directMemeUrl, {

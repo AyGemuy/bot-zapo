@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 async function getFilteredGroupList(sock) {
   const dbGroups = app.db?.group || db?.group || {};
   const listMap = new Map();
@@ -12,10 +11,10 @@ async function getFilteredGroupList(sock) {
         const subject = meta?.subject || dbData?.subject || `Grup (${jid.split("@")[0].slice(-5)})`;
         const memberCount = meta?.participants?.length || meta?.size || 0;
         listMap.set(jid, {
-          jid: jid,
-          subject: subject,
-          memberCount: memberCount,
-          isBanned: isBanned
+          jid,
+          subject,
+          memberCount,
+          isBanned
         });
       }
     }
@@ -30,14 +29,14 @@ async function getFilteredGroupList(sock) {
       const subject = data?.subject || data?.name;
       const memberCount = data?.participants?.length || data?.memberCount || 0;
       listMap.set(jid, {
-        jid: jid,
-        subject: subject,
-        memberCount: memberCount,
-        isBanned: isBanned
+        jid,
+        subject,
+        memberCount,
+        isBanned
       });
     }
   }
-  return Array.from(listMap.values());
+  return [...listMap.values()];
 }
 export default {
   name: "grouplist",
@@ -133,7 +132,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `📋 PILIH GRUP (${totalDisplayed})`,
-            sections: sections
+            sections
           })
         }
       ];

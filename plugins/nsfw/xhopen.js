@@ -28,10 +28,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -98,7 +98,7 @@ export default {
               ctx.id,
               {
                 video: Buffer.from(videoBuffer),
-                caption: caption,
+                caption,
                 mimetype: "video/mp4"
               },
               {
@@ -107,7 +107,7 @@ export default {
             );
             await ctx.react("✅");
             return;
-          } catch (mediaErr) {}
+          } catch {}
         }
         const fallbackText =
           caption +
@@ -188,20 +188,20 @@ export default {
       const page = Number(flags.page) || 1;
       let actionType = "home";
       let postPayload = {
-        page: page
+        page
       };
       if (searchQuery) {
         actionType = "search";
         postPayload = {
           action: "search",
           keyword: searchQuery,
-          page: page
+          page
         };
       } else {
         actionType = "home";
         postPayload = {
           action: "home",
-          page: page
+          page
         };
       }
       const { data: res } = await axios.post(API_URL, postPayload, {
@@ -244,7 +244,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `🔞 Pilih Video (${videoRows.length})`,
-            sections: sections
+            sections
           })
         }
       ];

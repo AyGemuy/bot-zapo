@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/ktp/v1`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";
@@ -60,10 +61,10 @@ function parseKtpFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanText = input.replace(flagRegex, "").trim();
+  const cleanText = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanText: cleanText
+    flags,
+    cleanText
   };
 }
 export default {
@@ -142,8 +143,8 @@ export default {
         ctx.pushname ||
         "Warga Negara";
       const cleanInputName = cleanText
-        .replace(/https?:\/\/[^\s]+/gi, "")
-        .replace(/@\d+/g, "")
+        .replaceAll(/https?:\/\/[^\s]+/gi, "")
+        .replaceAll(/@\d+/g, "")
         .trim();
       const nama = flags.nama || cleanInputName || fallbackName;
       const modelNum = Math.min(Math.max(Number(flags.model) || 1, 1), 4);
@@ -234,7 +235,7 @@ export default {
           ctx.id,
           {
             image: ktpBuffer,
-            caption: caption
+            caption
           },
           {
             quoted: msg

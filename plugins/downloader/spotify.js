@@ -140,7 +140,7 @@ _⏳ Tunggu sebentar, audio sedang dikirim..._`;
       const listSections = [
         {
           title: `🎵 HASIL PENCARIAN: ${rawText.toUpperCase()}`,
-          rows: rows
+          rows
         }
       ];
       const buttons = [

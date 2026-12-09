@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/ocr/v7`;
 export default {

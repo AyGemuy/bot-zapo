@@ -28,7 +28,7 @@ Silakan masukkan teks pesan NGL yang ingin dibuat.
       }
       const response = await axios.get("https://api.termai.cc/api/maker/ngl", {
         params: {
-          text: text,
+          text,
           backgroundColor: bgColor,
           key: app.config.api?.termaiKey || "Bell409"
         },

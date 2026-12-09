@@ -1,5 +1,4 @@
 import { makeJid } from "@/core/tools.js";
-import db from "@/db/index.js";
 
 export default {
   name: "setlimit",

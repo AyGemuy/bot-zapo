@@ -1,6 +1,8 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/fun/kahoot`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -251,27 +253,21 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function cleanHtml(str = "") {
   return String(str)
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replaceAll(/<[^>]*>/g, "")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
     .trim();
 }
 
 function normalizeText(str = "") {
   return String(str)
     .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[^\w\s]/gi, "")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 async function sendKahootQuestion(sock, ctx, chatId, session, quotedMsg) {

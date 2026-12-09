@@ -48,7 +48,7 @@ Berikut adalah meme Sonic acak pilihan untukmu.`;
           ctx.id,
           {
             image: {
-              url: url
+              url
             },
             caption: captionText
           },

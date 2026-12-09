@@ -1,11 +1,12 @@
-import fs from "fs";
-import path from "path";
-import os from "os";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import axios from "axios";
-import db from "@/db/index.js";
-import { parseFlags } from "@/core/flags.js";
-import * as ffmpeg from "@/media/ffmpeg.js";
+
+import { parseFlags } from "@/core/util.js";
 import { fallbackOrThrow } from "@/media/fallback-api.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
   DEFAULT_VOICE: "Kore",
@@ -480,7 +481,7 @@ export default {
       const html = genVizHTML({
         audioBase64: base64,
         title: displayName,
-        subtitle: subtitle,
+        subtitle,
         accent: "#1ed760"
       });
       cleanup();
@@ -489,7 +490,7 @@ export default {
       if (typeof ctx.send.html === "function") {
         await ctx.send.html({
           title: richTitle,
-          html: html,
+          html,
           quoted: msg
         });
       } else {

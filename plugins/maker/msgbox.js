@@ -35,10 +35,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -90,9 +90,9 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
       }
       await ctx.react?.("⏳");
       const payload = {
-        text: text,
-        title: title,
-        buttons: buttons,
+        text,
+        title,
+        buttons,
         icon: flags.icon || "",
         font: flags.font || "tahoma",
         width: flags.width || "300",
@@ -140,7 +140,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
         try {
           const parsed = JSON.parse(Buffer.from(error.response.data).toString("utf-8"));
           errMsg = parsed.error || parsed.message || errMsg;
-        } catch (_) {
+        } catch {
           errMsg = error.message;
         }
       }

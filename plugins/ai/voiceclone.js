@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v63`,
@@ -45,7 +45,7 @@ async function reqVoiceCloneAPI(action, payload = {}) {
     const { data } = await axios.post(
       CONFIG.API_URL,
       {
-        action: action,
+        action,
         ...payload
       },
       {
@@ -73,7 +73,7 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
       try {
         await sendPTT(sock, targetJid, audioUrl, quotedMsg);
         return;
-      } catch (_) {}
+      } catch {}
     }
 
     await sock.sendMessage(
@@ -259,7 +259,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR SUARA KOKORO (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

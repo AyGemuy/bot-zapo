@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v44`,
   TIMEOUT: 9e4,
@@ -28,12 +28,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 async function getVoiceModels() {
   const now = Date.now();
   if (cachedModels.list.length && now - cachedModels.lastFetched < CONFIG.CACHE_TTL)
@@ -47,7 +41,7 @@ async function getVoiceModels() {
   const list = data?.data || (Array.isArray(data) ? data : []);
   if (Array.isArray(list) && list.length) {
     cachedModels = {
-      list: list,
+      list,
       lastFetched: now
     };
     return list;

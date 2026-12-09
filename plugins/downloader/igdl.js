@@ -20,7 +20,7 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
     try {
       await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/instagram/v35`, {
-        url: url
+        url
       });
       const data = res.data;
       if (!data.status || !data.result?.length) {

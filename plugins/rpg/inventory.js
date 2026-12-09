@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
@@ -381,14 +379,14 @@ export default {
           db.write(app.db);
           await ctx.react("⚔️");
           return ctx.reply(
-            `–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+            `–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replaceAll("_", " ").toUpperCase()}`
           );
         } else if ((user.inventory.armor[itemKey] || 0) > 0) {
           user.equipped.armor = itemKey;
           db.write(app.db);
           await ctx.react("🛡️");
           return ctx.reply(
-            `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+            `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replaceAll("_", " ").toUpperCase()}`
           );
         } else {
           return ctx.fail(`Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
@@ -482,17 +480,17 @@ export default {
         mana: user.mana || 50,
         manaMax: user.manaMax || 50,
         money: user.money || 0,
-        wpnName: wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "TANGAN KOSONG",
+        wpnName: wpnKey ? wpnKey.replaceAll("_", " ").toUpperCase() : "TANGAN KOSONG",
         wpnRefine: wpnRef,
-        armName: armKey ? armKey.replace(/_/g, " ").toUpperCase() : "PAKAIAN BIASA",
+        armName: armKey ? armKey.replaceAll("_", " ").toUpperCase() : "PAKAIAN BIASA",
         armRefine: armRef,
-        totalAtk: totalAtk,
-        totalDef: totalDef,
+        totalAtk,
+        totalDef,
         ores: user.inventory.ores,
         fish: user.inventory.fish,
         crates: user.inventory.crate,
         baitCount: user.inventory.nature.bait || 0,
-        consumableCount: consumableCount
+        consumableCount
       });
       const { buffer } = await renderHtmlToImage(html);
       const shortcutRows = [

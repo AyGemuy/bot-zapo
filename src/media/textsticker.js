@@ -3,9 +3,11 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { runFfmpeg } from "./ffmpeg.js";
+
 import { findFont } from "@/render/fallback.js";
+
 import { injectExif } from "./exif.js";
+import { runFfmpeg } from "./ffmpeg.js";
 
 const SIZE = 512;
 const RAINBOW = [
@@ -60,7 +62,7 @@ function fitText(text, box = 460) {
     if (words.some(w => w.length > maxCh)) return null;
     const lines = [""];
     for (const w of words) {
-      const cur = lines[lines.length - 1];
+      const cur = lines.at(-1);
       if (cur && cur.length + 1 + w.length > maxCh) lines.push(w);
       else lines[lines.length - 1] = cur ? `${cur} ${w}` : w;
     }

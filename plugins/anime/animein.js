@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animein`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -64,7 +65,7 @@ export default {
 
 Pilih kualitas pemutaran video di bawah ini:`;
         const buttons = [];
-        const bestServer = servers[servers.length - 1];
+        const bestServer = servers.at(-1);
         if (bestServer?.link) {
           buttons.push({
             name: "cta_url",
@@ -138,7 +139,7 @@ Pilih kualitas pemutaran video di bawah ini:`;
           return ctx.fail(`Anime dengan ID *#${movieId}* tidak ditemukan.`);
         }
         const cleanSynopsis = (movie.synopsis || "Tidak ada sinopsis.")
-          .replace(/\r\n/g, "\n")
+          .replaceAll("\r\n", "\n")
           .trim();
         const shortSynopsis =
           cleanSynopsis.length > 350 ? `${cleanSynopsis.slice(0, 350)}...` : cleanSynopsis;

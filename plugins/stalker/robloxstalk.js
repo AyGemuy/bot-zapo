@@ -40,7 +40,7 @@ export default {
       const d = data.data;
       const basic = d.basic_info || {};
       const avatarUrl = d.avatar?.image_url || null;
-      let caption = `–  *R O B L O X  S T A L K*
+      const caption = `–  *R O B L O X  S T A L K*
 
 Informasi profil Roblox untuk *@${basic.username || username}*.
 
@@ -106,7 +106,7 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg

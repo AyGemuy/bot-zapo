@@ -64,7 +64,7 @@ export default {
           video: {
             url: `https://tikwm.com${v.play}`
           },
-          caption: caption
+          caption
         },
         {
           quoted: msg

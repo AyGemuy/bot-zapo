@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/ucweb`,
   API_TIMEOUT: 6e4,
@@ -23,7 +24,7 @@ function getFileInfo(item) {
   let name = (item.file_name || "file").trim();
   const formatType = (item.format_type || "").toLowerCase();
   const lastDot = name.lastIndexOf(".");
-  let ext = lastDot !== -1 ? name.substring(lastDot).toLowerCase() : "";
+  let ext = lastDot !== -1 ? name.slice(Math.max(0, lastDot)).toLowerCase() : "";
   if (!ext && formatType) {
     if (formatType.includes("mp4")) ext = ".mp4";
     else if (formatType.includes("image/jpeg")) ext = ".jpg";
@@ -34,7 +35,7 @@ function getFileInfo(item) {
   }
   return {
     fullName: name,
-    ext: ext
+    ext
   };
 }
 
@@ -136,7 +137,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
         if (ucCache.size > 50) ucCache.clear();
         ucCache.set(senderId, {
           url: targetUrl,
-          files: files,
+          files,
           total: files.length
         });
       }
@@ -170,7 +171,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               image: {
                 url: downloadUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -185,7 +186,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               },
               fileName: fullName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -214,7 +215,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               image: {
                 url: downloadUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -229,7 +230,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               },
               fileName: fullName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
               quoted: msg

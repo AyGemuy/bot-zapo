@@ -70,7 +70,7 @@ export default {
         {
           video: hdBuffer,
           mimetype: "video/mp4",
-          caption: caption
+          caption
         },
         {
           quoted: msg

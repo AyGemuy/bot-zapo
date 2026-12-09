@@ -1,6 +1,6 @@
 // .pollimage Judul | opsi 1 | opsi 2 …  → gambar (kirim/balas, atau --img=URL, banyak URL dipisah koma = album) + poll.
 // Opsi "Label>.perintah" menjalankan perintah saat dipilih. Flag di judul: --multi --anon --add --kuis=<opsi benar> --tutup=<menit>
-import { parseFlags } from "@/core/flags.js";
+import { parseFlags } from "@/core/util.js";
 
 const USAGE = p =>
   `Format: *${p}pollimage Judul | opsi 1 | opsi 2*\nKirim/balas gambar, atau tambah \`--img=https://…jpg\` (beberapa URL dipisah koma → album).\n\nFlag di judul:\n◦ \`--multi\` pilihan ganda\n◦ \`--anon\` suara anonim\n◦ \`--add\` peserta boleh menambah opsi\n◦ \`--kuis=Opsi benar\` mode kuis\n◦ \`--tutup=60\` tutup otomatis (menit)\n◦ Opsi \`Ping>.ping\` menjalankan perintah`;

@@ -1,6 +1,7 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import * as exifMod from "@/media/exif.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/lahelu`,
   TIMEOUT: 3e4,
@@ -11,7 +12,7 @@ const CONFIG = {
 async function callLaheluApi(action, params = {}) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
-      action: action,
+      action,
       ...params
     },
     headers: {
@@ -239,7 +240,7 @@ export default {
         postList = data?.postInfos || [];
       } else if (query && !flags.fyp) {
         const data = await callLaheluApi("search", {
-          query: query,
+          query,
           mode: "post"
         });
         postList = data?.postInfos || [];

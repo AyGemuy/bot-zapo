@@ -36,16 +36,16 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function callDouyinApi(query) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
-      query: query
+      query
     },
     headers: {
       "User-Agent": CONFIG.USER_AGENT

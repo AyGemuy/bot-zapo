@@ -64,7 +64,7 @@ export default {
           image: {
             url: c.flag
           },
-          caption: caption
+          caption
         },
         {
           quoted: msg

@@ -4,16 +4,23 @@ import path from "node:path";
 // .versi — info zapo-js yang SEDANG DIPAKAI bot (dibaca dari node_modules) + status update dari npm.
 // .versi npm | .versi <paket> — info lengkap sesuai registry npm.
 const REGISTRY = "https://registry.npmjs.org";
+
 const DL = "https://api.npmjs.org/downloads/point";
+
 const TTL = 10 * 60 * 1000;
+
 const cache = new Map();
+
+const __test = { cmpVer, formatInfo, fetchInfo, localInfo, formatLocal };
 
 function num(n) {
   return Number(n).toLocaleString("id-ID");
 }
+
 function bytes(n) {
   return !n ? "-" : n > 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${(n / 1024).toFixed(1)} KB`;
 }
+
 function tgl(s) {
   try {
     return (
@@ -27,6 +34,7 @@ function tgl(s) {
     return "-";
   }
 }
+
 function ago(s) {
   const d = Date.now() - new Date(s).getTime();
   if (!(d >= 0)) return "";
@@ -35,6 +43,7 @@ function ago(s) {
     dd = Math.floor(h / 24);
   return dd > 0 ? `${dd} hari lalu` : h > 0 ? `${h} jam lalu` : `${m} menit lalu`;
 }
+
 function cmpVer(a, b) {
   const pa = String(a)
       .split(/[.-]/)
@@ -46,6 +55,7 @@ function cmpVer(a, b) {
     if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
   return 0;
 }
+
 function repoUrl(r) {
   return String(typeof r === "string" ? r : r?.url || "")
     .replace(/^git\+/, "")
@@ -53,9 +63,10 @@ function repoUrl(r) {
     .replace(/^git:\/\//, "https://")
     .replace(/^ssh:\/\/git@/, "https://");
 }
+
 function person(p) {
   return typeof p === "string"
-    ? p.replace(/\s*<[^>]*>/g, "").replace(/\s*\([^)]*\)/g, "")
+    ? p.replaceAll(/\s*<[^>]*>/g, "").replaceAll(/\s*\([^)]*\)/g, "")
     : p?.name || "";
 }
 
@@ -69,6 +80,7 @@ function installedVersion(pkg, cwd = process.cwd()) {
     return null;
   }
 }
+
 async function getJson(url, fetcher, timeout = 10000) {
   const r = await fetcher(url, {
     headers: { accept: "application/json" },
@@ -79,6 +91,7 @@ async function getJson(url, fetcher, timeout = 10000) {
   if (!r.ok) throw new Error(`npm HTTP ${r.status}`);
   return r.json();
 }
+
 /** Ambil & rangkum metadata npm (dengan cache 10 menit). Unduhan bersifat opsional. */
 async function fetchInfo(pkg, { fetcher = fetch, cwd = process.cwd(), noCache = false } = {}) {
   const hit = cache.get(pkg);
@@ -124,6 +137,7 @@ async function fetchInfo(pkg, { fetcher = fetch, cwd = process.cwd(), noCache = 
   cache.set(pkg, { at: Date.now(), data });
   return data;
 }
+
 function formatInfo(d, { prefix = ".", node = process.versions.node } = {}) {
   const st = !d.installed
     ? "⚠️ belum terpasang"
@@ -216,6 +230,7 @@ function dirStats(dir) {
   walk(dir);
   return { size, files };
 }
+
 function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
   const dir = path.join(cwd, "node_modules", pkg);
   let j;
@@ -254,6 +269,7 @@ function localInfo(pkg = "zapo-js", cwd = process.cwd()) {
     files: st.files
   };
 }
+
 function formatLocal(
   l,
   up,
@@ -357,6 +373,5 @@ export default {
     }
   }
 };
-const __test = { cmpVer, formatInfo, fetchInfo, localInfo, formatLocal };
 
 export { installedVersion, fetchInfo, formatInfo, localInfo, formatLocal, __test };

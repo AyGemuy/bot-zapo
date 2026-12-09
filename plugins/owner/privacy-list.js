@@ -1,4 +1,4 @@
-import { runSub } from "@/core/subcmd.js";
+import { runSub } from "@/core/magic.js";
 
 export default {
   name: "privacylist",
@@ -10,7 +10,7 @@ export default {
   example: ".privacylist get last | .privacylist add last 628xxx | .privacylist del last 628xxx",
   async execute({ sock, ctx }) {
     const jids = a =>
-      a.args.slice(1).map(n => (n.includes("@") ? n : `${n.replace(/\D/g, "")}@s.whatsapp.net`));
+      a.args.slice(1).map(n => (n.includes("@") ? n : `${n.replaceAll(/\D/g, "")}@s.whatsapp.net`));
     return runSub(sock, ctx, {
       title: "Daftar Privasi",
       usage: "privacylist",

@@ -1,15 +1,12 @@
-import crypto from "crypto";
-import fs from "fs";
-import { createRequire } from "module";
+import crypto from "node:crypto";
+import fs from "node:fs";
 
-import { styleOutgoing } from "@/core/util.js";
-import * as mediaFfmpeg from "@/media/ffmpeg.js";
-import * as brand from "@/ui/brand.js";
 import * as wa from "@/client/wa/index.js";
+import { lazyRequire, styleOutgoing } from "@/core/util.js";
+import * as mediaFfmpeg from "@/media/ffmpeg.js";
 import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
-import { lazyRequire } from "@/core/util.js";
+import * as brand from "@/ui/brand.js";
 
-const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
 const MESSAGE_BUILDER_VERSION = "4.9.1";
 const CACHE_PATH = "./temporary/latex_dimensions.json";
@@ -18,12 +15,12 @@ try {
   if (fs.existsSync(CACHE_PATH)) {
     latexCache = new Map(JSON.parse(fs.readFileSync(CACHE_PATH, "utf-8")));
   }
-} catch (e) {}
+} catch {}
 
 function saveCache() {
   try {
     fs.writeFileSync(CACHE_PATH, JSON.stringify([...latexCache.entries()]), "utf-8");
-  } catch (e) {}
+  } catch {}
 }
 
 function createIE(type, ie) {
@@ -86,7 +83,7 @@ function createIE(type, ie) {
 function extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
   if (!extract) {
     return {
-      text: text,
+      text,
       ie: [],
       inline_entities: []
     };
@@ -104,7 +101,7 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
       stack.push(i);
     } else if (text[i] == "]" && text[i - 1] != "\\") {
       if (text[i + 1] == "(" || text[i + 1] == "<") {
-        let start = stack.pop();
+        const start = stack.pop();
         if (start == null) continue;
         let open = text[i + 1],
           close = open == "(" ? ")" : ">",
@@ -141,26 +138,26 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
           try {
             const hashIdx = url.indexOf("#");
             if (hashIdx !== -1) {
-              const params = new URLSearchParams(url.substring(hashIdx + 1));
+              const params = new URLSearchParams(url.slice(Math.max(0, hashIdx + 1)));
               if (params.has("width")) width = Number(params.get("width"));
               if (params.has("height")) height = Number(params.get("height"));
               if (params.has("font_height")) font_height = Number(params.get("font_height"));
               if (params.has("padding")) padding = Number(params.get("padding"));
-              cleanUrl = url.substring(0, hashIdx);
+              cleanUrl = url.slice(0, Math.max(0, hashIdx));
             }
-          } catch (e) {}
+          } catch {}
           key = `KARL_LATEX_${latex_index++}`;
           tag = `{{${key}}}${txt || "image"}{{/${key}}}`;
           data = {
             type: "latex",
             ie: {
-              key: key,
+              key,
               text: txt,
               url: cleanUrl,
-              width: width,
-              height: height,
-              font_height: font_height,
-              padding: padding
+              width,
+              height,
+              font_height,
+              padding
             }
           };
         } else if (raw) {
@@ -174,9 +171,9 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
           data = {
             type: "hyperlink",
             ie: {
-              key: key,
+              key,
               text: raw,
-              url: url,
+              url,
               is_trusted: trusted
             }
           };
@@ -188,9 +185,9 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
             type: "citation",
             ie: {
               reference_id: citation_index++,
-              key: key,
+              key,
               text: "",
-              url: url
+              url
             }
           };
         }
@@ -210,8 +207,8 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
   result += text.slice(last);
   return {
     text: result,
-    ie: ie,
-    inline_entities: inline_entities
+    ie,
+    inline_entities
   };
 }
 async function waitAllPromises(input) {
@@ -275,7 +272,7 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
         ...relayOpts,
         messageId: editMsg.key.id
       });
-    } catch (err) {}
+    } catch {}
   }
   return fullMsg;
 }
@@ -283,10 +280,10 @@ class Toolkit {
   constructor() {}
   static extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {
     return extractIE(text, {
-      extract: extract,
-      hyperlink: hyperlink,
-      citation: citation,
-      latex: latex
+      extract,
+      hyperlink,
+      citation,
+      latex
     });
   }
   static async resize(buffer, x, y, fit = "cover") {
@@ -318,7 +315,7 @@ class Toolkit {
   }
   static async fetchBuffer(url, options = {}, config = {}) {
     try {
-      let response = await fetch(url, options);
+      const response = await fetch(url, options);
       if (!response.ok) throw Error(`HTTP ${response.status}`);
       return Buffer.from(await response.arrayBuffer());
     } catch (error) {
@@ -333,7 +330,7 @@ class Toolkit {
       const w = cached.width || 100;
       const h = cached.height || 50;
       return {
-        url: url,
+        url,
         width: Math.max(10, Math.round((w / h) * fh)),
         height: fh
       };
@@ -356,7 +353,7 @@ class Toolkit {
             });
             saveCache();
             return {
-              url: url,
+              url,
               width: Math.max(10, Math.round((w / h) * fh)),
               height: fh
             };
@@ -373,17 +370,17 @@ class Toolkit {
         const query = parsedUrl.search || "";
         formula = decodeURIComponent(query.replace(/^\?/, ""));
         formula = formula
-          .replace(/\\dpi\{\d+\}/g, "")
-          .replace(/\\bg\{[a-zA-Z0-9#_]+\}/g, "")
-          .replace(/\\color\{[a-zA-Z0-9#_]+\}/g, "")
-          .replace(/\\space\s+/g, "")
+          .replaceAll(/\\dpi\{\d+\}/g, "")
+          .replaceAll(/\\bg\{[a-zA-Z0-9#_]+\}/g, "")
+          .replaceAll(/\\color\{[a-zA-Z0-9#_]+\}/g, "")
+          .replaceAll(/\\space\s+/g, "")
           .trim();
       }
-    } catch (e) {}
+    } catch {}
     if (!formula) {
       formula = url.split("/").pop() || "";
     }
-    const cleanExpr = formula.replace(/\\[a-zA-Z]+/g, " ");
+    const cleanExpr = formula.replaceAll(/\\[a-zA-Z]+/g, " ");
     const charCount = Math.max(5, cleanExpr.length);
     const estWidth = Math.max(30, charCount * 8.5);
     const estHeight =
@@ -391,7 +388,7 @@ class Toolkit {
         ? 32
         : 20;
     return {
-      url: url,
+      url,
       width: Math.max(10, Math.round((estWidth / estHeight) * fh)),
       height: fh
     };
@@ -436,12 +433,12 @@ class Toolkit {
       return Promise.all(
         media.map(item =>
           Toolkit.resolveMedia(_client, item, mediaType, {
-            resolveUrl: resolveUrl,
-            resolveWAUrl: resolveWAUrl,
-            result: result,
-            resize: resize,
-            width: width,
-            height: height
+            resolveUrl,
+            resolveWAUrl,
+            result,
+            resize,
+            width,
+            height
           })
         )
       );
@@ -744,9 +741,9 @@ class Button extends BaseBuilder {
       locationMessage: {
         degreesLatitude: 0,
         degreesLongitude: 0,
-        name: name,
-        address: address,
-        jpegThumbnail: jpegThumbnail
+        name,
+        address,
+        jpegThumbnail
       }
     };
     return this;
@@ -761,7 +758,7 @@ class Button extends BaseBuilder {
   }
   addButton(name, params) {
     this._buttons.push({
-      name: name,
+      name,
       buttonParamsJson: typeof params === "string" ? params : JSON.stringify(params)
     });
     return this;
@@ -772,10 +769,10 @@ class Button extends BaseBuilder {
     }
     const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
     buttonParams.sections[this._currentSectionIndex].rows.push({
-      header: header,
-      title: title,
-      description: description,
-      id: id
+      header,
+      title,
+      description,
+      id
     });
     this._buttons[this._currentSelectionIndex].buttonParamsJson = JSON.stringify(buttonParams);
     return this;
@@ -786,8 +783,8 @@ class Button extends BaseBuilder {
     }
     const buttonParams = JSON.parse(this._buttons[this._currentSelectionIndex].buttonParamsJson);
     buttonParams.sections.push({
-      title: title,
-      highlight_label: highlight_label,
+      title,
+      highlight_label,
       rows: []
     });
     this._currentSectionIndex = buttonParams.sections.length - 1;
@@ -799,7 +796,7 @@ class Button extends BaseBuilder {
       ...options,
       name: "single_select",
       buttonParamsJson: JSON.stringify({
-        title: title,
+        title,
         sections: []
       })
     });
@@ -811,8 +808,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "quick_reply",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id,
+        display_text,
+        id,
         ...options
       })
     });
@@ -822,8 +819,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cta_call",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id,
+        display_text,
+        id,
         ...options
       })
     });
@@ -833,8 +830,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cta_reminder",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id,
+        display_text,
+        id,
         ...options
       })
     });
@@ -844,8 +841,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cta_cancel_reminder",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id,
+        display_text,
+        id,
         ...options
       })
     });
@@ -855,8 +852,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "address_message",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id,
+        display_text,
+        id,
         ...options
       })
     });
@@ -874,9 +871,9 @@ class Button extends BaseBuilder {
       ...options,
       name: "cta_url",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        url: url,
-        webview_interaction: webview_interaction,
+        display_text,
+        url,
+        webview_interaction,
         ...options
       })
     });
@@ -886,8 +883,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cta_copy",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        copy_code: copy_code,
+        display_text,
+        copy_code,
         ...options
       })
     });
@@ -900,9 +897,9 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "open_webview",
       buttonParamsJson: JSON.stringify({
-        title: title,
+        title,
         link: {
-          url: url
+          url
         },
         ...options
       })
@@ -915,7 +912,7 @@ class Button extends BaseBuilder {
       buttonParamsJson: JSON.stringify({
         ...(display_text
           ? {
-              display_text: display_text
+              display_text
             }
           : {}),
         ...options
@@ -936,7 +933,7 @@ class Button extends BaseBuilder {
       buttonParamsJson: JSON.stringify({
         ...(display_text
           ? {
-              display_text: display_text
+              display_text
             }
           : {}),
         ...options
@@ -1052,8 +1049,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "track_order",
       buttonParamsJson: JSON.stringify({
-        id: id,
-        display_text: display_text
+        id,
+        display_text
       })
     });
     return this;
@@ -1063,8 +1060,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "reorder",
       buttonParamsJson: JSON.stringify({
-        id: id,
-        display_text: display_text
+        id,
+        display_text
       })
     });
     return this;
@@ -1074,8 +1071,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "cancel_order",
       buttonParamsJson: JSON.stringify({
-        id: id,
-        display_text: display_text
+        id,
+        display_text
       })
     });
     return this;
@@ -1093,7 +1090,7 @@ class Button extends BaseBuilder {
       name: "navigateToScreen",
       buttonParamsJson: JSON.stringify({
         screen_name: screen,
-        data: data
+        data
       })
     });
     return this;
@@ -1121,8 +1118,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "voice_call",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id
+        display_text,
+        id
       })
     });
     return this;
@@ -1132,8 +1129,8 @@ class Button extends BaseBuilder {
     this._buttons.push({
       name: "video_call_button",
       buttonParamsJson: JSON.stringify({
-        display_text: display_text,
-        id: id
+        display_text,
+        id
       })
     });
     return this;
@@ -1160,14 +1157,14 @@ class Button extends BaseBuilder {
       if (typeof component !== "string" || !component)
         throw new TypeError('setBloksWidget: every node needs a "component" type');
       const node = {
-        id: id,
-        component: component
+        id,
+        component
       };
       for (const [k, v] of Object.entries(rest)) {
         if (v && typeof v === "object" && typeof v.$ref === "string") {
           node[k] = null;
           ctx.pending.push({
-            node: node,
+            node,
             key: k,
             refName: v.$ref
           });
@@ -1196,13 +1193,13 @@ class Button extends BaseBuilder {
       node[key] = resolved;
     }
     this._bloksWidget = {
-      uuid: uuid,
+      uuid,
       data: JSON.stringify({
-        version: version,
+        version,
         createSurface: {
           surfaceId: surfaceId ?? `starcore-widget=${uuid}`,
-          catalogId: catalogId,
-          components: components
+          catalogId,
+          components
         }
       }),
       type: "im_a2ui"
@@ -1219,11 +1216,11 @@ class Button extends BaseBuilder {
     this._params = {
       ...this._params,
       tap_target_configuration: {
-        title: title,
-        description: description,
-        canonical_url: canonical_url,
-        domain: domain,
-        buttonIndex: buttonIndex
+        title,
+        description,
+        canonical_url,
+        domain,
+        buttonIndex
       }
     };
     return this;
@@ -1298,7 +1295,7 @@ class Button extends BaseBuilder {
                 bloksWidget: this._bloksWidget
               }
             : {}),
-          contextInfo: contextInfo
+          contextInfo
         }
       },
       {
@@ -1358,9 +1355,9 @@ class ButtonV2 extends BaseBuilder {
   }
   addButton(displayText = "", buttonId = crypto.randomUUID()) {
     this._buttons.push({
-      buttonId: buttonId,
+      buttonId,
       buttonText: {
-        displayText: displayText
+        displayText
       },
       type: 1
     });
@@ -1407,7 +1404,7 @@ class ButtonV2 extends BaseBuilder {
     return this;
   }
   async build(jid, { mentions, ...options } = {}) {
-    let _thumbnail = this._image
+    const _thumbnail = this._image
       ? await BaseBuilder.resize(
           Buffer.isBuffer(this._image)
             ? this._image
@@ -1446,7 +1443,7 @@ class ButtonV2 extends BaseBuilder {
                 }
               }),
           viewOnce: true,
-          contextInfo: contextInfo,
+          contextInfo,
           buttons: [...this._buttons]
         }
       },
@@ -1624,16 +1621,16 @@ class AIRich extends BaseBuilder {
       throw new TypeError("Text must be a string");
     }
     const extractedIE = extractIE(text, {
-      hyperlink: hyperlink,
-      citation: citation,
-      latex: latex
+      hyperlink,
+      citation,
+      latex
     });
     this._submessages.push({
       messageType: 2,
       messageText: extractedIE.text
     });
     if (this._sections.length > 0) {
-      const last = this._sections[this._sections.length - 1];
+      const last = this._sections.at(-1);
       const lastType = last?.view_model?.primitive?.__typename;
       const lastText = last?.view_model?.primitive?.text;
       if (lastType && lastType !== "GenAIMarkdownTextUXPrimitive" && lastText !== " ") {
@@ -1660,7 +1657,7 @@ class AIRich extends BaseBuilder {
     if (typeof language !== "string" || typeof code !== "string") {
       throw new TypeError("Language and code must be a string");
     }
-    const cleanCode = code.replace(/^[\r\n]+|[\r\n]+$/g, "");
+    const cleanCode = code.replaceAll(/^[\r\n]+|[\r\n]+$/g, "");
     const meta = AIRich.tokenizer(cleanCode, language);
     this._submessages.push({
       messageType: 5,
@@ -1671,7 +1668,7 @@ class AIRich extends BaseBuilder {
     });
     this._sections.push(
       AIRich.newLayout("Single", {
-        language: language,
+        language,
         code_blocks: meta.unified_codeBlock,
         __typename: "GenAICodeUXPrimitive"
       })
@@ -1683,9 +1680,9 @@ class AIRich extends BaseBuilder {
       throw new TypeError("Table must be an array");
     }
     const meta = AIRich.toTableMetadata(table, {
-      hyperlink: hyperlink,
-      citation: citation,
-      latex: latex
+      hyperlink,
+      citation,
+      latex
     });
     this._submessages.push({
       messageType: 4,
@@ -1813,7 +1810,7 @@ class AIRich extends BaseBuilder {
     const list = Array.isArray(imageUrl)
       ? imageUrl.map(v => {
           const url = Toolkit.resolveMedia(this.#client, v, "image", {
-            resolveUrl: resolveUrl
+            resolveUrl
           });
           return {
             imagePreviewUrl: url,
@@ -1823,7 +1820,7 @@ class AIRich extends BaseBuilder {
         })
       : (() => {
           const url = Toolkit.resolveMedia(this.#client, imageUrl, "image", {
-            resolveUrl: resolveUrl
+            resolveUrl
           });
           return [
             {
@@ -1922,10 +1919,10 @@ class AIRich extends BaseBuilder {
       this._sections.push(
         AIRich.newLayout("Single", {
           media: {
-            url: url,
+            url,
             mime_type: isObject ? (item.mime_type ?? "video/mp4") : "video/mp4",
-            file_length: file_length,
-            duration: duration
+            file_length,
+            duration
           },
           imagine_type: "ANIMATE",
           status: {
@@ -2037,7 +2034,7 @@ class AIRich extends BaseBuilder {
     });
     this._sections.push(
       AIRich.newLayout("Single", {
-        text: text,
+        text,
         __typename: "GenAIMetadataTextPrimitive"
       })
     );
@@ -2080,7 +2077,7 @@ class AIRich extends BaseBuilder {
     });
     this._sections.push(
       AIRich.newLayout("Single", {
-        text: text,
+        text,
         __typename: "FOATextPrimitive"
       })
     );
@@ -2107,7 +2104,7 @@ class AIRich extends BaseBuilder {
     });
     this._sections.push(
       AIRich.newLayout("Single", {
-        spacing: spacing,
+        spacing,
         __typename: "GenAISpacerPrimitive"
       })
     );
@@ -2178,9 +2175,9 @@ class AIRich extends BaseBuilder {
       messageText: title
     });
     const primitive = {
-      title: title,
-      icon: icon,
-      is_in_progress: is_in_progress,
+      title,
+      icon,
+      is_in_progress,
       meta_search_apps: [],
       __typename: "GenAIBotThinkingStatusPrimitive"
     };
@@ -2215,9 +2212,9 @@ class AIRich extends BaseBuilder {
       messageText: title
     });
     const primitive = {
-      title: title,
-      icon: icon,
-      is_in_progress: is_in_progress,
+      title,
+      icon,
+      is_in_progress,
       meta_search_apps: [],
       __typename: "GenAIBotProgressStatusPrimitive"
     };
@@ -2239,7 +2236,7 @@ class AIRich extends BaseBuilder {
           url: "",
           mime_type: imagine_type === "ANIMATE" ? "video/mp4" : "image/png"
         },
-        imagine_type: imagine_type,
+        imagine_type,
         status: {
           status: "GENERATING",
           estimated_completion_time: estimated_completion_time ?? Math.floor(Date.now() / 1e3) + 30
@@ -2285,7 +2282,7 @@ class AIRich extends BaseBuilder {
       messageContextInfo: {
         messageSecret: crypto.randomBytes(32),
         supportPayload: JSON.stringify({
-          version: version,
+          version,
           is_ai_message: isAiMessage,
           should_show_system_message: shouldShowSystemMessage,
           ticket_id: ticketId
@@ -2444,7 +2441,7 @@ class AIRich extends BaseBuilder {
                 ? Buffer.from(
                     JSON.stringify({
                       response_id: crypto.randomUUID(),
-                      sections: sections
+                      sections
                     })
                   ).toString("base64")
                 : ""
@@ -2464,10 +2461,10 @@ class AIRich extends BaseBuilder {
     { forwarded, notification, includesUnifiedResponse, includesSubmessages, ...options } = {}
   ) {
     const content = await this.build({
-      forwarded: forwarded,
-      notification: notification,
-      includesUnifiedResponse: includesUnifiedResponse,
-      includesSubmessages: includesSubmessages,
+      forwarded,
+      notification,
+      includesUnifiedResponse,
+      includesSubmessages,
       ...options
     });
     const fullMsg = wa.generateWAMessageFromContent(jid, content, {
@@ -2981,7 +2978,7 @@ class AIRich extends BaseBuilder {
     let i = 0;
     function push(content, type) {
       if (!content) return;
-      const last = tokens[tokens.length - 1];
+      const last = tokens.at(-1);
       if (last && last.highlightType === type) {
         last.codeContent += content;
       } else {
@@ -3004,7 +3001,7 @@ class AIRich extends BaseBuilder {
     while (i < code.length) {
       const c = code[i];
       if (/\s/.test(c)) {
-        let s = i;
+        const s = i;
         while (i < code.length && /\s/.test(code[i])) {
           i++;
         }
@@ -3012,7 +3009,7 @@ class AIRich extends BaseBuilder {
         continue;
       }
       if ((c === "/" && code[i + 1] === "/") || (c === "#" && ["python", "bash"].includes(lang))) {
-        let s = i;
+        const s = i;
         while (i < code.length && code[i] !== "\n") {
           i++;
         }
@@ -3020,7 +3017,7 @@ class AIRich extends BaseBuilder {
         continue;
       }
       if (c === '"' || c === "'" || c === "`") {
-        let s = i;
+        const s = i;
         const q = c;
         i++;
         while (i < code.length) {
@@ -3037,7 +3034,7 @@ class AIRich extends BaseBuilder {
         continue;
       }
       if (/[0-9]/.test(c)) {
-        let s = i;
+        const s = i;
         while (i < code.length && /[0-9._]/.test(code[i])) {
           i++;
         }
@@ -3045,7 +3042,7 @@ class AIRich extends BaseBuilder {
         continue;
       }
       if (/[a-zA-Z_$]/.test(c)) {
-        let s = i;
+        const s = i;
         while (i < code.length && isIdentifier(code[i])) {
           i++;
         }
@@ -3117,9 +3114,9 @@ class AIRich extends BaseBuilder {
     ].map(row => {
       const markdown_cells = row.cells.map(cell => {
         const extracted = extractIE(cell, {
-          hyperlink: hyperlink,
-          citation: citation,
-          latex: latex
+          hyperlink,
+          citation,
+          latex
         });
         return {
           text: extracted.text,
@@ -3134,7 +3131,7 @@ class AIRich extends BaseBuilder {
         ...row,
         ...(markdown_cells.some(c => c.inline_entities?.length)
           ? {
-              markdown_cells: markdown_cells
+              markdown_cells
             }
           : {})
       };
@@ -3150,7 +3147,7 @@ class AIRich extends BaseBuilder {
     return {
       title: "",
       rows: rowsMeta,
-      unified_rows: unified_rows
+      unified_rows
     };
   }
 }

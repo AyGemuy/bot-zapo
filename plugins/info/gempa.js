@@ -1,5 +1,5 @@
 import axios from "axios";
-const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
+
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
 export default {
   name: "gempa",
@@ -193,7 +193,7 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           name: "cta_copy",
           buttonParamsJson: JSON.stringify({
             display_text: "📋 Salin Info Gempa",
-            copy_code: `Gempa BMKG: ${bodyText.replace(/\*/g, "").slice(0, 200)}...`
+            copy_code: `Gempa BMKG: ${bodyText.replaceAll("*", "").slice(0, 200)}...`
           })
         }
       ];

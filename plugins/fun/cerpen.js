@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/random/cerpen/v3`;
 
 export default {
@@ -58,7 +59,7 @@ Cerita pendek tidak ditemukan.
       const cerpen = cerpenList[0];
       const judul = cerpen.judul || "Tanpa Judul";
       const kategori = cerpen.category || "Umum";
-      const isiCerita = (cerpen.isi || "").replace(/\r\n/g, "\n").trim();
+      const isiCerita = (cerpen.isi || "").replaceAll("\r\n", "\n").trim();
       const likes = cerpen.likes || "0";
       const returnedToken = data.token || "";
       const bannerMedia =

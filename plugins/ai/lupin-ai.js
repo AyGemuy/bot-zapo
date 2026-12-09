@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/lupin-ai`;
 const CONFIG = {
@@ -104,7 +105,7 @@ Layanan rendering visual dan generasi video tingkat lanjut berbasis kecerdasan b
           {
             action: "status",
             task_id: taskId,
-            token: token
+            token
           },
           {
             headers: {
@@ -203,7 +204,7 @@ Proses rendering telah selesai.
         customToken = tokenMatch[1];
         text = text.replace(tokenMatch[0], "").trim();
       }
-      let prompt = text || "a cute car in the sky moon";
+      const prompt = text || "a cute car in the sky moon";
       let imageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -216,8 +217,8 @@ Proses rendering telah selesai.
       }
       const body = {
         action: "generate",
-        prompt: prompt,
-        model: model
+        prompt,
+        model
       };
       if (imageUrl) body.image = imageUrl;
       if (customToken) body.token = customToken;

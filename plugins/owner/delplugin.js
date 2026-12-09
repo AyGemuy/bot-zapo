@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -15,7 +15,7 @@ function getAllPluginFiles(dir, baseDir = dir) {
     if (stat && stat.isDirectory()) {
       results = results.concat(getAllPluginFiles(fullPath, baseDir));
     } else if (file.endsWith(".js")) {
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      const relPath = path.relative(baseDir, fullPath).replaceAll("\\", "/");
       results.push(relPath);
     }
   }
@@ -38,7 +38,7 @@ function groupFilesByFolder(fileList = []) {
 }
 
 function normalizeInputPath(rawInput = "") {
-  let clean = rawInput.trim().replace(/\\/g, "/");
+  let clean = rawInput.trim().replaceAll("\\", "/");
   if (clean.startsWith("plugins/")) {
     clean = clean.slice("plugins/".length);
   }
@@ -85,10 +85,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, " ").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -119,7 +119,7 @@ export default {
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
       const allFiles = getAllPluginFiles(pluginsDir);
-      let targetPathInput = flags.path || cleanPrompt || "";
+      const targetPathInput = flags.path || cleanPrompt || "";
       if (!targetPathInput || flags.list) {
         if (!allFiles.length) {
           await ctx.react("❌");
@@ -170,7 +170,7 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
             })
           }
         ];
-        let baseCmd = `${prefix}deleteplugin`;
+        const baseCmd = `${prefix}deleteplugin`;
         if (page > 1) {
           buttons.push({
             name: "quick_reply",

@@ -16,7 +16,7 @@ export default {
         app.config?.author?.number
       ].filter(Boolean);
       const uniqueOwners = [
-        ...new Set(rawOwners.map(v => String(v).replace(/\D/g, "")).filter(Boolean))
+        ...new Set(rawOwners.map(v => String(v).replaceAll(/\D/g, "")).filter(Boolean))
       ];
       if (!uniqueOwners.length) {
         return ctx.fail("Daftar nomor owner belum dikonfigurasi di `app.config.owner`.");

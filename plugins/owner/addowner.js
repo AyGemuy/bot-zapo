@@ -1,5 +1,4 @@
 import * as tools from "@/core/tools.js";
-import db from "@/db/index.js";
 export default {
   name: "addowner",
   aliases: ["tambahowner"],

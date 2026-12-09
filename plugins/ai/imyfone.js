@@ -35,10 +35,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -74,7 +74,7 @@ async function searchTTS(searchText, pageNum = 1, pageSize = 10) {
       }
     );
     return ensureArray(data?.data || data?.result || data);
-  } catch (err) {
+  } catch {
     return [];
   }
 }
@@ -137,7 +137,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `PILIH MODEL SUARA (${voiceList.length})`,
-              sections: sections
+              sections
             })
           },
           {

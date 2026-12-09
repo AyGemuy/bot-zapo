@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -15,9 +16,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -26,10 +27,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -40,9 +41,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `Stickerbox: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -93,10 +94,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -150,8 +151,8 @@ export default {
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
       let action = "search";
-      let page = Number(flags.page) || 1;
-      let query = flags.search || cleanPrompt;
+      const page = Number(flags.page) || 1;
+      const query = flags.search || cleanPrompt;
       if (flags.categories) action = "categories";
       else if (flags.recommendations) action = "recommendations";
       else if (!query && !flags.id) action = "recommendations";
@@ -247,7 +248,7 @@ Sedang mengunduh ${processLimit} stiker dari Stickerbox ke dalam format Sticker 
         return ctx.react("✅");
       }
       const payload = {
-        action: action
+        action
       };
       if (action === "search") {
         payload.title = query;

@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/anichin/v1`,
   TIMEOUT: 45e3,
@@ -304,7 +305,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             }));
             sections.push({
               title: `🗓️ HARI ${day.toUpperCase()} (${items.length} Donghua)`,
-              rows: rows
+              rows
             });
           }
         });
@@ -313,7 +314,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 PILIH JADWAL HARI INI",
-              sections: sections
+              sections
             })
           }
         ];
@@ -339,8 +340,8 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
         const page = Number(flags.page) || 1;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
-            action: action,
-            page: page
+            action,
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -368,7 +369,7 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
               sections: [
                 {
                   title: `🔥 ANICHIN (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -433,7 +434,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -456,7 +457,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
-                rows: rows
+                rows
               }
             ]
           })

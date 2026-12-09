@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/cak-lontong`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -212,20 +214,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function generateClue(answer) {
   const chars = answer.trim().split("");
   return chars
@@ -342,7 +330,7 @@ async function sendNeoxrCaklontong(
                   text: footerText
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -353,7 +341,7 @@ async function sendNeoxrCaklontong(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
@@ -470,7 +458,7 @@ _Ketik \`${ctx?.prefix || "."}caklontong\` untuk bermain lagi._`;
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winText,
               mentions: [senderJid]
@@ -563,7 +551,7 @@ _Gunakan perintah \`${prefix}caklontong\` untuk memulai soal baru._`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
@@ -669,7 +657,7 @@ _Ketik \`${prefix}caklontong\` untuk bermain lagi!_`;
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutText
             });

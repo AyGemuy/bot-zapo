@@ -24,7 +24,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
       const res = await axios.post(
         `${app.config?.api?.wudysoft}/api/download/mega/v1`,
         {
-          url: url,
+          url,
           output: "base64"
         },
         {
@@ -107,7 +107,7 @@ Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tom
         ctx.id,
         {
           ...filePayload,
-          fileName: fileName,
+          fileName,
           mimetype: mimeType,
           caption: docCaption
         },

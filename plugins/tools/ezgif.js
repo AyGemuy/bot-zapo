@@ -1,12 +1,6 @@
 import * as exif from "@/media/exif.js";
 import * as uploadMod from "@/media/upload.js";
-function safeFormatBytes(bytes) {
-  if (typeof uploadMod.formatBytes === "function") return uploadMod.formatBytes(bytes);
-  if (!bytes || isNaN(bytes)) return "-";
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
-}
+
 export default {
   name: "ezgif",
   aliases: ["ezconvert", "ez", "gifconvert"],
@@ -110,7 +104,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             image: {
               url: downloadUrl
             },
-            caption: caption
+            caption
           },
           {
             quoted: msg
@@ -123,7 +117,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             video: {
               url: downloadUrl
             },
-            caption: caption
+            caption
           },
           {
             quoted: msg
@@ -136,7 +130,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             video: {
               url: downloadUrl
             },
-            caption: caption,
+            caption,
             gifPlayback: true
           },
           {
@@ -152,7 +146,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
             },
             fileName: `converted_${Date.now()}.${targetExt}`,
             mimetype: "application/octet-stream",
-            caption: caption
+            caption
           },
           {
             quoted: msg

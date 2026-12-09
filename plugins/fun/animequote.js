@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/quotes/anime`,
   TIMEOUT: 3e4,
@@ -52,7 +53,7 @@ async function translateText(text, targetLang = "id") {
 }
 async function fetchTTSBuffer(text, lang = "id") {
   const cleanText = text
-    .replace(/["“”\n]/g, " ")
+    .replaceAll(/["“”\n]/g, " ")
     .slice(0, 200)
     .trim();
   const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
@@ -166,7 +167,7 @@ Silakan pilih versi melalui menu tombol di bawah:`;
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const versionKey = ["v2", "v3", "v4"].includes(selectedVersion) ? selectedVersion : "v2";
-      let cacheKey = `${senderId}_${versionKey}`;
+      const cacheKey = `${senderId}_${versionKey}`;
       let quoteData = animeCache.get(cacheKey);
       if (!quoteData || flags.index === undefined) {
         const apiRes = await fetchAnimeQuoteApi(versionKey);

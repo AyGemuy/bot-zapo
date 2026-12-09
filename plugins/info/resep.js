@@ -34,10 +34,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -89,7 +89,7 @@ ${footer}`;
           API_URL,
           {
             action: "detail",
-            slug: slug,
+            slug,
             ...flags
           },
           {
@@ -218,7 +218,7 @@ ${footer}`;
           API_URL,
           {
             action: "related",
-            slug: slug,
+            slug,
             ...flags
           },
           {

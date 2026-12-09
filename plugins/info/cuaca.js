@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { renderHtml } from "@/render/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
@@ -497,7 +498,7 @@ export default {
     const isDaily = /--daily|--harian|--forecast/i.test(rawText);
     const isIndex = /--index|--aktivitas|--kesehatan/i.test(rawText);
     const cityQuery = rawText
-      .replace(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "")
+      .replaceAll(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "")
       .trim();
     if (!cityQuery) {
       return ctx.reply(
@@ -578,7 +579,7 @@ export default {
       }
       await sendCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         image: imgBuffer,
         quoted: msg
       });

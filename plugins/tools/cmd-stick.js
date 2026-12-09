@@ -1,6 +1,8 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import chalk from "chalk";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
+
+const stickerCooldowns = new Map();
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -16,13 +18,6 @@ function initDB(jid = null, name = "") {
     };
   }
 }
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-const stickerCooldowns = new Map();
 
 function getSha256Hex(rawSha) {
   if (!rawSha) return null;
@@ -49,6 +44,7 @@ function extractPageNumber(query = "", args = []) {
   }
   return 1;
 }
+
 export default {
   name: "stickercmd",
   aliases: ["addcmd", "setcmd", "delcmd", "deletecmd", "listcmd"],
@@ -83,7 +79,7 @@ export default {
           if (buf && Buffer.isBuffer(buf)) {
             shaHex = crypto.createHash("sha256").update(buf).digest("hex").toLowerCase();
           }
-        } catch (_) {}
+        } catch {}
       }
       if (!shaHex || !app.db.stickerCmd[shaHex]) return false;
       const targetEntry = app.db.stickerCmd[shaHex];
@@ -104,7 +100,7 @@ export default {
       const parts =
         cleanCommand
           .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-          ?.map(p => p.replace(/^["']|["']$/g, "")) || [];
+          ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
       const cmdName = (parts[0] || "").toLowerCase();
       const cmdArgs = parts.slice(1);
       const cmdQuery = cleanCommand.slice((parts[0] || "").length).trim();
@@ -201,17 +197,17 @@ export default {
         saveDB();
       }
       const extraPayload = {
-        sock: sock,
-        msg: msg,
-        ctx: ctx,
+        sock,
+        msg,
+        ctx,
         args: cmdArgs,
         text: cmdQuery,
         query: cmdQuery,
         command: cmdName,
         prefix: matchedPrefix,
-        isOwner: isOwner,
-        isROwner: isROwner,
-        isPremium: isPremium,
+        isOwner,
+        isROwner,
+        isPremium,
         isAdmin: ctx.isAdmin,
         isBotAdmin: ctx.isBotAdmin
       };
@@ -314,7 +310,7 @@ Belum ada stiker yang dipasangi perintah di dalam database.
         const sections = [
           {
             title: `📦 DAFTAR STIKER (Hal ${page}/${totalPages})`,
-            rows: rows
+            rows
           }
         ];
         const buttons = [
@@ -322,7 +318,7 @@ Belum ada stiker yang dipasangi perintah di dalam database.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `🖼️ AMBIL STIKER (Hal ${page}/${totalPages})`,
-              sections: sections
+              sections
             })
           }
         ];
@@ -379,7 +375,7 @@ Pilih stiker dari menu di bawah untuk mengirim stiker fisiknya ke chat.`;
       }
       if (alias === "delcmd" || alias === "deletecmd" || rawQuery.startsWith("--del")) {
         let foundHash = null;
-        let targetText = rawQuery
+        const targetText = rawQuery
           .replace(/^--del\s*/i, "")
           .trim()
           .toLowerCase();
@@ -443,7 +439,7 @@ Perintah stiker *"${deletedCmd}"* berhasil dihapus dari database.`);
         let commandToBind = rawQuery.replace(/^--add\s*/i, "").trim();
         if (/--noprefix|--np/i.test(commandToBind)) {
           isForcedNoPrefix = true;
-          commandToBind = commandToBind.replace(/--noprefix|--np/gi, "").trim();
+          commandToBind = commandToBind.replaceAll(/--noprefix|--np/gi, "").trim();
         }
         if (!commandToBind) {
           if (typeof ctx.react === "function") await ctx.react("❌");
@@ -496,8 +492,8 @@ Silakan tentukan perintah yang ingin dipasangkan ke stiker.
               ? stickerBuffer.toString("base64")
               : app.db.stickerCmd[sha256Hex]?.data || null,
           creator: ctx.sender,
-          creatorName: creatorName,
-          creatorNumber: creatorNumber,
+          creatorName,
+          creatorNumber,
           updatedAt: Date.now(),
           createdAt: app.db.stickerCmd[sha256Hex]?.createdAt || Date.now()
         };

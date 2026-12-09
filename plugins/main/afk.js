@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 import * as serialize from "@/client/serialize.js";
 export default {
   name: "afk",
@@ -11,10 +10,10 @@ export default {
     if (!inputReason && ctx.quoted?.senderNumber) {
       inputReason = `Ada urusan dengan @${ctx.quoted.senderNumber}`;
     }
-    let parsedReason = inputReason
+    const parsedReason = inputReason
       ? inputReason
-          .replace(/([0-9]{8,20})@s\.whatsapp\.net/gi, "@$1")
-          .replace(/(^|\s)([0-9]{8,20})(?=\s|$)/g, "$1@$2")
+          .replaceAll(/([0-9]{8,20})@s\.whatsapp\.net/gi, "@$1")
+          .replaceAll(/(^|\s)([0-9]{8,20})(?=\s|$)/g, "$1@$2")
       : "Tanpa alasan";
     const reason = parsedReason;
     const userJid = ctx.userPhoneJid || ctx.sender;
@@ -26,7 +25,7 @@ export default {
     if (userObj) {
       userObj.afk = {
         afkTime: Date.now(),
-        reason: reason
+        reason
       };
     }
     if (typeof db?.write === "function") {
@@ -64,7 +63,7 @@ Sistem akan otomatis memberitahu siapa saja yang menandai kamu.`;
             if (clean.endsWith("@lid") && app.caches.lidToPhone?.has(clean)) {
               clean = app.caches.lidToPhone.get(clean);
             }
-            const num = clean.split("@")[0].replace(/\D/g, "");
+            const num = clean.split("@")[0].replaceAll(/\D/g, "");
             return num.length >= 6 ? `${num}@s.whatsapp.net` : null;
           })
           .filter(Boolean)

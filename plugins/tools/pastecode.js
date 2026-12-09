@@ -3,7 +3,8 @@ const API_BASE = `${app.config?.api?.wudysoft}/api/tools/paste/v1`;
 
 function parseCli(rawInput = "") {
   const tokens =
-    rawInput.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replace(/^["']|["']$/g, "")) || [];
+    rawInput.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(t => t.replaceAll(/^["']|["']$/g, "")) ||
+    [];
   const cli = {
     action: null,
     key: null,

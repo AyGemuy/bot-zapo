@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/muselab`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -26,15 +26,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 async function requestMuseLab(params = {}, chatId = null) {
-  let session = chatId && app.db.muselabAi?.[chatId] ? app.db.muselabAi[chatId] : null;
-  let currentState = params.state || session?.state || undefined;
+  const session = chatId && app.db.muselabAi?.[chatId] ? app.db.muselabAi[chatId] : null;
+  const currentState = params.state || session?.state || undefined;
   async function runRequest(stateVal) {
     const qParams = {
       ...params
@@ -81,7 +75,7 @@ async function pollTaskStatus(taskId, state, serviceType, chatId) {
         action: "status",
         task_id: taskId,
         service_type: serviceType,
-        state: state
+        state
       },
       chatId
     );
@@ -384,7 +378,7 @@ export default {
           chatId
         );
         const modules = res.data?.records || [];
-        let allTemplates = [];
+        const allTemplates = [];
         for (const mod of modules) {
           if (Array.isArray(mod.displayTemplates)) {
             for (const t of mod.displayTemplates) {
@@ -436,7 +430,7 @@ export default {
               sections: [
                 {
                   title: `MUSELAB TEMPLATES (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

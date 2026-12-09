@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 12e4,
@@ -58,27 +59,27 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
       if (/--token\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--token\s+([^\s]+)/i);
         if (match) token = match[1];
-        prompt = prompt.replace(/--token\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--token\s+[^\s]+/gi, "").trim();
       }
       if (/--model\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--model\s+([^\s]+)/i);
         if (match) modelType = match[1];
-        prompt = prompt.replace(/--model\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--model\s+[^\s]+/gi, "").trim();
       }
       if (/--(?:ar|ratio|aspect_ratio)\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--(?:ar|ratio|aspect_ratio)\s+([^\s]+)/i);
         if (match) aspectRatio = match[1];
-        prompt = prompt.replace(/--(?:ar|ratio|aspect_ratio)\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--(?:ar|ratio|aspect_ratio)\s+[^\s]+/gi, "").trim();
       }
       if (/--(?:res|resolution)\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--(?:res|resolution)\s+([^\s]+)/i);
         if (match) resolution = match[1];
-        prompt = prompt.replace(/--(?:res|resolution)\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--(?:res|resolution)\s+[^\s]+/gi, "").trim();
       }
       if (/--(?:count|outputs)\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--(?:count|outputs)\s+([^\s]+)/i);
         if (match) numOutputs = parseInt(match[1]) || 1;
-        prompt = prompt.replace(/--(?:count|outputs)\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--(?:count|outputs)\s+[^\s]+/gi, "").trim();
       }
       let imageUrl = null;
       if (isMedia) {
@@ -127,7 +128,7 @@ Layanan generator dan editor visual berbasis kecerdasan buatan (Text-to-Image & 
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const returnedToken = data.token || token || "";
-      let bodyText = `–  *D E E P S P I C Y  A I*
+      const bodyText = `–  *D E E P S P I C Y  A I*
 
 Proses render visual berhasil diselesaikan.
 

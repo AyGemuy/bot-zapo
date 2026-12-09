@@ -21,7 +21,7 @@ export default {
       const { data } = await axios.post(
         `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
         {
-          query: query
+          query
         },
         {
           headers: {

@@ -46,10 +46,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -111,7 +111,7 @@ Gunakan fitur ini untuk membuat desain logo profesional bertenaga AI.
         logoData = userCached.data;
       } else {
         const payload = {
-          title: title,
+          title,
           slogan: flags.slogan || "",
           industry_index: flags.industry_index || "tech",
           industry_index_id: flags.industry_index_id || "",

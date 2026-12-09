@@ -1,7 +1,8 @@
 // Notifikasi event grup (welcome/leave/promote/demote): template bawaan, kartu gambar, dan pengiriman CTA.
 import axios from "axios";
-import { app } from "@/core/state.js";
+
 import * as serialize from "@/client/serialize.js";
+import { app } from "@/core/state.js";
 
 function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
@@ -10,7 +11,7 @@ function sanitizeMentions(list = []) {
     .map(j => serialize.decodeJid(String(j).trim()))
     .filter(j => {
       if (j.includes("@lid") || !j.endsWith("@s.whatsapp.net")) return false;
-      const num = j.split("@")[0].replace(/\D/g, "");
+      const num = j.split("@")[0].replaceAll(/\D/g, "");
       return num.length >= 7 && num.length <= 16;
     });
 }
@@ -156,7 +157,7 @@ async function sendGroupCtaMessage(
     return await btn.send(cleanJid, {
       mentions: safeMentions
     });
-  } catch (err) {
+  } catch {
     return await serialize
       .safeSendMessage(sock, cleanJid, {
         text: `–  *${title}*\n\n${body}\n\n_${footer}_`.trim(),

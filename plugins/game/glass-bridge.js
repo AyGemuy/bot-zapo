@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const TOTAL_STEPS = 8;
 function renderHtmlToImage(html) {
@@ -231,10 +229,10 @@ async function sendNeoxrGlassBridge(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       targetJid,
@@ -243,10 +241,10 @@ async function sendNeoxrGlassBridge(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -254,10 +252,10 @@ async function sendNeoxrGlassBridge(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
@@ -662,7 +660,7 @@ export default {
       if (subCommand === "bot" || subCommand === "ai" || subCommand === "solo") {
         await ctx.react("🦑");
         app.db.glassbridge[chatId] = {
-          chatId: chatId,
+          chatId,
           isBot: true,
           status: "PLAYING",
           bet: 0,
@@ -696,7 +694,7 @@ export default {
       }
       let betAmount = 0;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -712,7 +710,7 @@ export default {
       }
       await ctx.react("🦑");
       app.db.glassbridge[chatId] = {
-        chatId: chatId,
+        chatId,
         isBot: false,
         status: "WAITING",
         bet: betAmount,

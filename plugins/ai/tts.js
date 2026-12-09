@@ -1,6 +1,7 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v4`,
   DEFAULT_LANG: "id",

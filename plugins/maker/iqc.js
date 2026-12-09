@@ -30,13 +30,13 @@ Silakan masukkan teks pesan yang ingin dibuat.
       const currentTime = `${hours}:${minutes}`;
       const response = await axios.get("https://api.termai.cc/api/maker/iqc", {
         params: {
-          text: text,
+          text,
           timestamp: currentTime,
           emojiType: "ios",
           statusBarTime: currentTime,
           signal: 4,
           battery: "85",
-          carrier: carrier,
+          carrier,
           key: app.config.api?.termaiKey || "Bell409"
         },
         responseType: "arraybuffer",

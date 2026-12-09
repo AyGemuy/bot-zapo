@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 export default {
   name: "snappyit",
@@ -67,11 +68,11 @@ export default {
       }
       const body = {
         image: uploadRes.url,
-        count: count,
-        vibe: vibe,
+        count,
+        vibe,
         ...(token
           ? {
-              token: token
+              token
             }
           : {})
       };

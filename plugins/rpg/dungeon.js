@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const DUNGEON_MONSTERS = [
   {
@@ -74,7 +72,7 @@ const SESSION_TIMEOUT = 2 * 60 * 1e3;
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level || 1;
+  const oldLevel = user.level || 1;
   let expRequired = oldLevel * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -89,8 +87,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -115,10 +113,10 @@ function calcFullFightStats(user) {
     (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
-    totalAtk: totalAtk,
-    totalDef: totalDef,
-    wpnRefine: wpnRefine,
-    armRefine: armRefine
+    totalAtk,
+    totalDef,
+    wpnRefine,
+    armRefine
   };
 }
 
@@ -352,12 +350,12 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     playerHpMax: user.hpMax || 100,
     playerMana: user.mana || 50,
     playerManaMax: user.manaMax || 50,
-    totalAtk: totalAtk,
-    totalDef: totalDef,
+    totalAtk,
+    totalDef,
     monster: session.monster,
     monsterHp: session.monsterHp,
     monsterMaxHp: session.monsterMaxHp,
-    battleLog: battleLog
+    battleLog
   });
   const { buffer } = await renderHtmlToImage(html);
   const text =
@@ -613,7 +611,7 @@ export default {
       const monster = DUNGEON_MONSTERS[floorIdx];
       user.dungeonSession = {
         floor: floorIdx + 1,
-        monster: monster,
+        monster,
         monsterHp: monster.hp,
         monsterMaxHp: monster.hp,
         createdAt: now,

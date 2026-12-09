@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
 const BLUE_TILES = [6, 13, 20, 25, 34, 38];
 const RED_TILES = [2, 12, 23, 26, 40, 43];
@@ -202,12 +204,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -581,8 +577,8 @@ async function genSendNextQ(sock, ctx, chatId, session, extraNote = "", mentions
     }
   ];
   const sentMsg = await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
     mentions: mentions || []
   });
@@ -621,7 +617,7 @@ export default {
       ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
-      const cleanInput = userText.replace(/,/g, ".").trim();
+      const cleanInput = userText.replaceAll(",", ".").trim();
       const userNumber = Number(cleanInput);
       if (isNaN(userNumber)) return;
       const isCorrect = Math.abs(userNumber - Number(session.result)) < 0.01;

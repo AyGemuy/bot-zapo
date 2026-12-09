@@ -23,11 +23,13 @@ function parseBodyFlags(rawText) {
       rest[key] = val;
     }
   }
-  const code = rawText.replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "").trim();
+  const code = rawText
+    .replaceAll(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .trim();
   return {
-    version: version,
-    rest: rest,
-    code: code
+    version,
+    rest,
+    code
   };
 }
 export default {

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -55,7 +56,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
         const value = match[2];
         restPayload[key] = value;
       }
-      let prompt = text.replace(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
+      const prompt = text.replaceAll(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
       let imageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();

@@ -36,10 +36,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -131,7 +131,7 @@ export default {
           });
           if (storyText.length > CONFIG.MAX_READ_CHARS || flags.doc) {
             const docBuffer = Buffer.from(storyText, "utf-8");
-            const docFileName = `${novelTitle} - ${epTitle}.txt`.replace(/[\\/:*?"<>|]/g, "");
+            const docFileName = `${novelTitle} - ${epTitle}.txt`.replaceAll(/[\\/:*?"<>|]/g, "");
             await ctx.react?.("📖");
             return await ctx.send.to(
               targetChat,

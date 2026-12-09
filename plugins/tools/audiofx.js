@@ -1,5 +1,5 @@
-import { ffmpeg } from "@/media/exif.js";
 import { downloadMediaNode } from "@/client/serialize.js";
+import { ffmpeg } from "@/media/exif.js";
 app.sessions.audioFx = app.sessions.audioFx || new Map();
 const FILTERS = {
   slowreverb: {
@@ -88,7 +88,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
-    let effectKey = resolveAudioEffectKey(rawEffectInput);
+    const effectKey = resolveAudioEffectKey(rawEffectInput);
     let mediaTarget = null;
     let mime = "";
     const candidateNodes = [
@@ -132,7 +132,7 @@ export default {
       }
       app.sessions.audioFx.set(sessionKey, {
         buffer: downloadedBuffer,
-        mime: mime,
+        mime,
         time: Date.now()
       });
       await ctx.react("🎚️");
@@ -155,7 +155,7 @@ export default {
             sections: [
               {
                 title: "PRESET EFEK AUDIO",
-                rows: rows
+                rows
               }
             ],
             has_multiple_buttons: true

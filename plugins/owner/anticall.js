@@ -1,5 +1,3 @@
-import db from "@/db/index.js";
-
 // .anticall on|off|block|unblock|status — atur penolakan panggilan otomatis (config runtime; tidak menyentuh sesi)
 export default {
   name: "anticall",

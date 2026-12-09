@@ -1,9 +1,9 @@
 // Pembantu ffmpeg/ffprobe modern, dipakai bersama (stiker bersuara, video, audio): tanpa shell (aman dari quoting),
 // ada timeout, opsi sesuai versi ffmpeg terpasang (-fps_mode vs -vsync lama), serta perencana sinkronisasi A/V.
 import { execFile, spawn } from "node:child_process";
-import { promisify } from "node:util";
 import { createRequire } from "node:module";
 import os from "node:os";
+import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = Math.max(3e4, parseInt(process.env.FFMPEG_TIMEOUT_MS, 10) || 6e5);
@@ -282,11 +282,7 @@ async function ffmpegBuffer(buffer, args = [], { timeout = TIMEOUT_MS, inputArgs
     release();
   }
 }
-/** Proses ffmpeg mentah untuk streaming (VoIP, dsb.): kembalikan ChildProcess dengan biner yang sudah di-resolve. */
-async function spawnFfmpeg(args, options = {}) {
-  const bin = (await getBinaries()).ffmpeg;
-  return spawn(bin, args, options);
-}
+
 /** Durasi (detik) berkas lewat ffprobe; null bila tak diketahui. */
 async function probeDuration(file) {
   const info = await probeMedia(file);
@@ -453,7 +449,6 @@ export {
   getBinaries,
   ffmpegPathSync,
   ffmpegBuffer,
-  spawnFfmpeg,
   probeDuration,
   probeSize,
   pickEncoder,

@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
@@ -420,10 +418,10 @@ function generateFloorEvent(floor) {
 }
 async function renderCurrentStateHUD(user, session, userName) {
   const weaponName = user.equipped?.weapon
-    ? user.equipped.weapon.replace(/_/g, " ").toUpperCase()
+    ? user.equipped.weapon.replaceAll("_", " ").toUpperCase()
     : "Tangan Kosong";
   const armorName = user.equipped?.armor
-    ? user.equipped.armor.replace(/_/g, " ").toUpperCase()
+    ? user.equipped.armor.replaceAll("_", " ").toUpperCase()
     : "Pakaian Biasa";
   const userWpn = WEAPON_BONUS[user.equipped?.weapon] || 0;
   const userArm = ARMOR_BONUS[user.equipped?.armor] || 0;
@@ -435,8 +433,8 @@ async function renderCurrentStateHUD(user, session, userName) {
     playerHpMax: user.hpMax || 100,
     playerMana: user.mana || 50,
     playerManaMax: user.manaMax || 50,
-    weaponName: weaponName,
-    armorName: armorName,
+    weaponName,
+    armorName,
     totalAtk: (user.atk || 10) + userWpn,
     totalDef: (user.def || 5) + userArm,
     event: session.event || {
@@ -489,7 +487,7 @@ async function sendTowerCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleTowerAction(sock, ctx, msg, sender, rawText) {

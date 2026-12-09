@@ -1,5 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -21,18 +23,12 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function parseFlags(input = "") {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1];
+    const key = match[1];
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
@@ -49,10 +45,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function requestLoanAI(payload) {
@@ -244,7 +240,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         content: prompt
       });
       const payload = {
-        prompt: prompt,
+        prompt,
         messages: currentMessages,
         ...flags
       };

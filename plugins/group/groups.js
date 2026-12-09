@@ -1,4 +1,4 @@
-import db from "@/db/index.js";
+import { formatTime, parseDuration, saveDB } from "@/core/util.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -16,58 +16,13 @@ function initDB(chatId = null) {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseDuration(str) {
-  if (!str) return 0;
-  const match = String(str)
-    .trim()
-    .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
-  if (!match) return 0;
-  const val = parseFloat(match[1]);
-  const unit = (match[2] || "m").toLowerCase();
-  switch (unit) {
-    case "s":
-    case "detik":
-      return Math.round(val * 1e3);
-    case "m":
-    case "menit":
-      return Math.round(val * 60 * 1e3);
-    case "h":
-    case "jam":
-      return Math.round(val * 60 * 60 * 1e3);
-    case "d":
-    case "hari":
-      return Math.round(val * 24 * 60 * 60 * 1e3);
-    default:
-      return Math.round(val * 60 * 1e3);
-  }
-}
-
-function formatTime(ms) {
-  const seconds = Math.floor((ms / 1e3) % 60);
-  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
-  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
-  const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
-  const parts = [];
-  if (days > 0) parts.push(`${days} Hari`);
-  if (hours > 0) parts.push(`${hours} Jam`);
-  if (minutes > 0) parts.push(`${minutes} Menit`);
-  if (seconds > 0 || parts.length === 0) parts.push(`${seconds} Detik`);
-  return parts.join(" ");
-}
-
 function extractTargets(ctx) {
-  let targets = [];
+  const targets = [];
   if (ctx.quoted?.sender) targets.push(ctx.quoted.sender);
   if (ctx.mentionedJid && ctx.mentionedJid.length > 0) targets.push(...ctx.mentionedJid);
   if (ctx.args && ctx.args.length > 0) {
     for (const arg of ctx.args) {
-      const clean = arg.replace(/[^0-9]/g, "");
+      const clean = arg.replaceAll(/[^0-9]/g, "");
       if (clean.length >= 7 && clean.length <= 16) {
         targets.push(`${clean}@s.whatsapp.net`);
       }
@@ -235,7 +190,7 @@ async function sendGrpActionMsg(sock, ctx, chatId, textContent, buttons = [], qu
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     sentMsg = await ctx.send.to(

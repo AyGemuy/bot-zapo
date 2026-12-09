@@ -1,5 +1,5 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -157,10 +157,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -272,7 +272,7 @@ ${groupKeys}
             avatarUrl = await sock.profilePictureUrl(sock.user?.id, "image");
           } catch {}
         }
-        const botOwners = (app.config?.owner || []).map(v => String(v).replace(/\D/g, ""));
+        const botOwners = (app.config?.owner || []).map(v => String(v).replaceAll(/\D/g, ""));
         const adm1 = botOwners[0] ? `@${botOwners[0].slice(0, 10)}` : "@System_Root";
         const adm2 = botOwners[1] ? `@${botOwners[1].slice(0, 10)}` : "@Davi_AI";
         const totalUsers = Object.keys(app.db?.user || {}).length || 1;
@@ -376,7 +376,7 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "⚙️ UBAH PENGATURAN FITUR",
-              sections: sections
+              sections
             })
           }
         ];

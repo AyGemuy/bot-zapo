@@ -1,6 +1,8 @@
-import fs from "fs";
-import path from "path";
-import db from "@/db/index.js";
+import fs from "node:fs";
+import path from "node:path";
+
+import { saveDB } from "@/core/util.js";
+
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -9,12 +11,6 @@ const CONFIG = {
 function initDB(senderId) {
   if (!app.db) app.db = {};
   if (!app.db.sfpPending) app.db.sfpPending = {};
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
 }
 
 function getAllPluginFiles(dir, baseDir = dir) {
@@ -27,7 +23,7 @@ function getAllPluginFiles(dir, baseDir = dir) {
     if (stat && stat.isDirectory()) {
       results = results.concat(getAllPluginFiles(fullPath, baseDir));
     } else if (file.endsWith(".js")) {
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      const relPath = path.relative(baseDir, fullPath).replaceAll("\\", "/");
       results.push(relPath);
     }
   }
@@ -50,7 +46,7 @@ function groupFilesByFolder(fileList = []) {
 }
 
 function normalizeInputPath(rawInput = "") {
-  let clean = rawInput.trim().replace(/\\/g, "/");
+  let clean = rawInput.trim().replaceAll("\\", "/");
   if (clean.startsWith("plugins/")) {
     clean = clean.slice("plugins/".length);
   }
@@ -98,10 +94,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, " ").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function extCodeFilename(sock, ctx, msg) {
@@ -152,8 +148,8 @@ async function extCodeFilename(sock, ctx, msg) {
     code = quoted.text;
   }
   return {
-    code: code,
-    detectedFilename: detectedFilename
+    code,
+    detectedFilename
   };
 }
 export default {
@@ -198,7 +194,7 @@ export default {
       }
       if (code) {
         app.db.sfpPending[senderId] = {
-          code: code,
+          code,
           timestamp: Date.now()
         };
         saveDB();
@@ -206,14 +202,14 @@ export default {
       const allFiles = getAllPluginFiles(pluginsDir);
       const folderGroups = groupFilesByFolder(allFiles);
       const folderKeys = Object.keys(folderGroups).sort();
-      let targetPathInput = flags.path || cleanPrompt || detectedFilename || "";
+      const targetPathInput = flags.path || cleanPrompt || detectedFilename || "";
       if (!code && targetPathInput) {
         await ctx.react("❌");
         return ctx.fail(
           `Balas *(reply)* pesan berisi kode atau kirim dokumen berkas \`.js\` terlebih dahulu.`
         );
       }
-      const cleanInput = targetPathInput.replace(/\\/g, "/");
+      const cleanInput = targetPathInput.replaceAll("\\", "/");
       const hasFolder = cleanInput.includes("/");
       if (!hasFolder) {
         await ctx.react("📁");

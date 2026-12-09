@@ -1,5 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";
 
@@ -9,11 +11,6 @@ function initDB(chatId = null) {
   if (!app.db.akinator) app.db.akinator = {};
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {

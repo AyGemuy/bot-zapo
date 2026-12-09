@@ -79,7 +79,7 @@ export default {
           }
         });
         const fileBuffer = Buffer.from(response.data);
-        const cleanFileName = `${pkgName.replace(/[@/]/g, "-")}-${latestVersion}.tgz`;
+        const cleanFileName = `${pkgName.replaceAll(/[@/]/g, "-")}-${latestVersion}.tgz`;
         const caption =
           `– *N P M J S*\n\n` +
           `┌ ◦ *Package* : ${pkgData.name}\n` +
@@ -94,7 +94,7 @@ export default {
             document: fileBuffer,
             mimetype: "application/gzip",
             fileName: cleanFileName,
-            caption: caption
+            caption
           },
           {
             quoted: msg

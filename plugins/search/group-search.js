@@ -26,10 +26,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -76,7 +76,7 @@ export default {
         API_URL,
         {
           query: searchQuery,
-          limit: limit
+          limit
         },
         {
           headers: {
@@ -99,7 +99,7 @@ export default {
       const groupRows = groupList.map((g, i) => {
         const title = (g.title || `Grup ${i + 1}`).trim();
         const link = g.join_link || g.invite_link || "";
-        const category = g.details?.category ? g.details.category.replace(/_/g, " ") : "Umum";
+        const category = g.details?.category ? g.details.category.replaceAll("_", " ") : "Umum";
         return {
           title: `${i + 1}. ${title}`.slice(0, 24),
           description: `Kategori: ${category} • Cek detail`,
@@ -110,7 +110,7 @@ export default {
       const previewThumb =
         topGroup?.image || app.config?.media?.banner1 || "https://files.catbox.moe/nurea0.jpg";
       const categoryTop = topGroup?.details?.category
-        ? topGroup.details.category.replace(/_/g, " ")
+        ? topGroup.details.category.replaceAll("_", " ")
         : "-";
       const descTop = (topGroup?.description || "Tidak ada deskripsi.").slice(0, 80);
       const bodyText =

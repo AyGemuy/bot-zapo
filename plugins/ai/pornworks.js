@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/pornworks`;
 export default {
@@ -47,12 +48,12 @@ export default {
       let prompt = text;
       if (/--undress/i.test(prompt) || prompt.toLowerCase() === "undress") {
         isUndress = true;
-        prompt = prompt.replace(/--undress/gi, "").trim();
+        prompt = prompt.replaceAll(/--undress/gi, "").trim();
       }
       if (/--token\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--token\s+([^\s]+)/i);
         if (match) token = match[1];
-        prompt = prompt.replace(/--token\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--token\s+[^\s]+/gi, "").trim();
       }
       let imageUrl = null;
       if (isMedia) {

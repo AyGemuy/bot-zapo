@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wiki`,
   TIMEOUT: 35e3,
@@ -10,7 +11,7 @@ const CONFIG = {
 async function callWikiApi(query, detail = true, related = true) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
-      query: query,
+      query,
       detail: detail ? "true" : "false",
       related: related ? "true" : "false"
     },

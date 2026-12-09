@@ -1,6 +1,6 @@
 import axios from "axios";
-import db from "@/db/index.js";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/storychat`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -251,7 +251,7 @@ export default {
               sections: [
                 {
                   title: "10 KARAKTER TERPOPULER SAAT INI",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -318,7 +318,7 @@ export default {
               sections: [
                 {
                   title: `HASIL UNTUK: "${querySearch.toUpperCase()}"`,
-                  rows: rows
+                  rows
                 }
               ]
             })

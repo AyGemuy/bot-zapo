@@ -1,12 +1,11 @@
-import fs from "fs";
-import path from "path";
 import chalk from "chalk";
+
 import { decodeJid } from "@/client/serialize.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
   try {
-    const cleanId = groupJid.split("@")[0].replace(/\D/g, "");
+    const cleanId = groupJid.split("@")[0].replaceAll(/\D/g, "");
     if (app.caches.group) app.caches.group.delete(groupJid);
     if (app.jadibot.groupCache) app.jadibot.groupCache.delete(groupJid);
     if (app.caches.authKeys) {
@@ -35,7 +34,7 @@ function purgeGroupSenderKeysMemory(groupJid) {
         }
       }
     }
-  } catch (_) {}
+  } catch {}
   return clearedCount;
 }
 async function getActGroupsCache(sock) {
@@ -51,7 +50,7 @@ async function getActGroupsCache(sock) {
         }
         return groupsMap;
       }
-    } catch (_) {}
+    } catch {}
   }
   if (app.caches.group) {
     for (const [jid, cacheObj] of app.caches.group.entries()) {
@@ -111,13 +110,13 @@ export default {
                 })
                 .catch(() => {});
             }
-          } catch (_) {
+          } catch {
             await sock.sendPresenceUpdate("paused", cleanId).catch(() => {});
           }
           return {
             success: true,
-            clearedKeys: clearedKeys,
-            meta: meta
+            clearedKeys,
+            meta
           };
         } catch (err) {
           console.error(chalk.red(`[FIXSESSION GC ERROR: ${jid}]:`), err.message);
@@ -153,7 +152,7 @@ export default {
           "🔄 *Memproses perbaikan sesi untuk seluruh grup (Index Mode)...*\nMohon tunggu sejenak."
         );
         const participatingGroups = await getActGroupsCache(sock);
-        const groupKeys = Array.from(participatingGroups.keys());
+        const groupKeys = [...participatingGroups.keys()];
         if (!groupKeys.length) {
           if (typeof ctx.react === "function") await ctx.react("❌");
           return ctx.fail("Bot saat ini tidak terdeteksi di grup manapun.");
@@ -191,7 +190,7 @@ export default {
           try {
             const groupInfo = await sock.groupGetInviteInfo(inviteMatch[1]);
             targetJid = groupInfo?.id ? `${groupInfo.id}@g.us` : null;
-          } catch (_) {}
+          } catch {}
         }
       }
       if (targetJid) {
@@ -213,7 +212,7 @@ export default {
         }
       }
       const participatingGroups = await getActGroupsCache(sock);
-      const activeGroupEntries = Array.from(participatingGroups.entries());
+      const activeGroupEntries = [...participatingGroups.entries()];
       if (!activeGroupEntries.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
         return ctx.fail("Bot saat ini tidak berada di grup manapun.");
@@ -254,7 +253,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🔧 PILIH GRUP TARGET",
-            sections: sections
+            sections
           })
         }
       ];

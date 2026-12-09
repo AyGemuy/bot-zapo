@@ -33,7 +33,7 @@ Silakan masukkan tautan video YouTube yang valid.
     try {
       await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/youtube/v78`, {
-        url: url,
+        url,
         format: reqFormat || null,
         quality: reqQuality || null
       });
@@ -121,7 +121,7 @@ Silakan masukkan tautan video YouTube yang valid.
           name: "cta_url",
           buttonParamsJson: JSON.stringify({
             display_text: "🎬 Tonton di YouTube",
-            url: url,
+            url,
             merchant_url: url
           })
         }

@@ -1,16 +1,15 @@
 import * as serialize from "@/client/serialize.js";
-import db from "@/db/index.js";
 
 function ensureUserDb(jid, name = "Member") {
   if (!app.db) app.db = {};
   if (!app.db.user) app.db.user = {};
   try {
     db?.ensureUser?.(jid);
-  } catch (_) {}
+  } catch {}
   if (!app.db.user[jid]) {
     app.db.user[jid] = {
       id: jid,
-      name: name,
+      name,
       lastSeen: 0,
       presence: "offline"
     };
@@ -35,7 +34,7 @@ export default {
       const groupId = ctx.id;
       const botContext = app.config?.utils?.contextInfo || {};
       const senderJid =
-        (ctx.sender || ctx.from || "").split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
+        (ctx.sender || ctx.from || "").split(":")[0].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net";
       const selfUser = ensureUserDb(senderJid, ctx.name);
       selfUser.lastSeen = Date.now();
       selfUser.presence = "available";
@@ -96,7 +95,7 @@ export default {
         const isLid = rawJid.endsWith("@lid");
         if (isLid) {
           if (p.phoneNumber) {
-            const clean = String(p.phoneNumber).replace(/\D/g, "");
+            const clean = String(p.phoneNumber).replaceAll(/\D/g, "");
             if (clean.length >= 6) userJid = `${clean}@s.whatsapp.net`;
           }
           if (userJid.endsWith("@lid")) {
@@ -115,9 +114,9 @@ export default {
           }
         }
         memberList.push({
-          rawJid: rawJid,
-          userJid: userJid,
-          isLid: isLid
+          rawJid,
+          userJid,
+          isLid
         });
       }
       for (const m of memberList) {
@@ -126,7 +125,7 @@ export default {
           if (m.userJid && m.userJid !== m.rawJid) {
             await sock.presenceSubscribe(m.userJid);
           }
-        } catch (_) {}
+        } catch {}
       }
       await new Promise(resolve => setTimeout(resolve, 2500));
       const onlineList = [];

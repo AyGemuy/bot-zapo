@@ -102,7 +102,7 @@ export default {
       const diamondCost = formatNumber(diamond_cost_res.diamond_cost);
       const createdAt = formatDate(basic_info.create_at);
       const lastLogin = formatDate(basic_info.last_login_at);
-      let caption = `–  *F R E E  F I R E  S T A L K*
+      const caption = `–  *F R E E  F I R E  S T A L K*
 
 Informasi profil pemain untuk *${nickname}* ${verified ? "☑️" : ""}.
 

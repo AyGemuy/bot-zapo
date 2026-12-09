@@ -1,3 +1,10 @@
+/* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */
+const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
+
+const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
+
+const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
+
 // Pembuat tombol yang ringkas: string/objek singkat → format native WhatsApp (nativeFlow).
 //   "Ya|.ya"  "Ya"  "url:Google|https://google.com"  "copy:Salin|KODE"  "call:Telepon|+62812…"
 //   "list:Pilih|Seksi A>Menu 1=.m1~deskripsi,Menu 2=.m2;Seksi B>Menu 3=.m3"
@@ -6,9 +13,11 @@
 function J(o) {
   return JSON.stringify(o);
 }
+
 function mk(name, params) {
   return { name, buttonParamsJson: J(params) };
 }
+
 function t(v, n = 100) {
   return String(v ?? "")
     .trim()
@@ -65,8 +74,9 @@ function parseButton(b) {
       return mk("cta_copy", { display_text: label, copy_code: val });
     }
     if (kind === "call" || kind === "telp" || kind === "tel") {
-      const n = val.replace(/[^\d+]/g, "");
-      if (n.replace(/\D/g, "").length < 5) throw new Error(`Nomor telepon "${label}" tidak valid.`);
+      const n = val.replaceAll(/[^\d+]/g, "");
+      if (n.replaceAll(/\D/g, "").length < 5)
+        throw new Error(`Nomor telepon "${label}" tidak valid.`);
       return mk("cta_call", { display_text: label, phone_number: n });
     }
     if (kind === "list") {
@@ -97,6 +107,7 @@ function parseButton(b) {
   }
   throw new Error("Format tombol tidak dikenal.");
 }
+
 function normalizeButtons(list = []) {
   return (Array.isArray(list) ? list : [list]).map(parseButton);
 }
@@ -123,7 +134,7 @@ function parseButtonSpec(input) {
       continue;
     }
     if (first && !/^(url|link|copy|salin|call|telp|tel|list|reply|balas):/i.test(ln)) {
-      out.text = ln.replace(/\\n/g, "\n");
+      out.text = ln.replaceAll("\\n", "\n");
       first = false;
       continue;
     }
@@ -146,13 +157,9 @@ async function sendButtons(ctx, textOrOpts, items, opts = {}) {
   return ctx.send.cta(String(text), String(footer), list, rest);
 }
 
-/* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */
-const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
-const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
-const ROWS_MAX = 10; // baris maksimal dalam satu daftar (single_select)
 function clip(s, n) {
   s = String(s ?? "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   return [...s].length > n
     ? [...s]
@@ -161,6 +168,7 @@ function clip(s, n) {
         .trimEnd() + "…"
     : s;
 }
+
 function parseParams(b) {
   try {
     return JSON.parse(b.buttonParamsJson);
@@ -168,6 +176,7 @@ function parseParams(b) {
     return null;
   }
 }
+
 // Bentuk lama [teks, param, tipe] → native; bentuk lain diserahkan ke parseButton.
 function toNative(b) {
   if (b == null || b === "") return null;
@@ -189,6 +198,7 @@ function toNative(b) {
     return { raw: b }; // bentuk khusus: diteruskan apa adanya
   }
 }
+
 function keyOf(n, p) {
   return [
     n.name,

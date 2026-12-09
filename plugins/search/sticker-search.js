@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 export default {

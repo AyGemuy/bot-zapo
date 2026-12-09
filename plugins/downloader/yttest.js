@@ -1,20 +1,17 @@
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 
 import axios from "axios";
 
-import { parseFlags } from "@/core/flags.js";
+import { formatNumber, parseFlags } from "@/core/util.js";
 
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
 
 function esc(v) {
   return String(v ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 async function fetchYouTube(targetUrl) {
   try {
@@ -130,7 +127,7 @@ export default {
   async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
-      let rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
+      const rawText = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanPrompt } = parseFlags(rawText, {
         alias: {
           url: ["url", "link", "u", "l"],
@@ -265,7 +262,7 @@ export default {
               },
               mimetype: "video/mp4",
               fileName: `${d.title}.mp4`,
-              caption: caption
+              caption
             },
             {
               quoted: msg

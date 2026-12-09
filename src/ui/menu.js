@@ -1,18 +1,26 @@
-import * as fakeThumb from "@/media/fake-thumb.js";
-// Mesin menu terpusat (dipakai plugin menu & allmenu + pratinjau dashboard).
-// Satu sumber untuk: data pengguna, teks bertema, header (gambar/dokumen/lokasi/offer/a2ui), tombol, dan pengiriman.
+import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
+import { runtime } from "@/core/tools.js";
+import * as fakeThumb from "@/media/fake-thumb.js";
+import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
 import { cardUrl } from "@/render/fallback.js";
-import * as custom from "@/core/custom.js";
 import * as style from "./style.js";
-import { runtime } from "@/core/tools.js";
-import * as quotedMod from "@/media/quoted.js";
+
+const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
+
+const SAMPLE_CATS = {
+  Ai: ["gpt", "gemini", "imagine"],
+  Downloader: ["tiktok", "ytmp3", "ig", "spotify"],
+  Group: ["kick", "promote", "tagall"],
+  Sticker: ["sticker", "toimg", "stickeraudio"],
+  Tools: ["button", "ssweb", "translate"]
+};
 
 function API() {
   return apiBase();
 }
-const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
+
 function upper(s) {
   return String(s).toUpperCase();
 }
@@ -29,6 +37,7 @@ function greeting(h = new Date().getHours()) {
           ? "Selamat Sore"
           : "Selamat Malam";
 }
+
 function userInfo(ctx) {
   const num = String(ctx.sender || "")
     .split("@")[0]
@@ -36,7 +45,7 @@ function userInfo(ctx) {
   const u = app.db?.user?.[ctx.sender];
   const isOwner =
     u?.ownerAcces === true ||
-    (app.config?.owner || []).flat(Infinity).some(o => String(o).replace(/\D/g, "") === num);
+    (app.config?.owner || []).flat(Infinity).some(o => String(o).replaceAll(/\D/g, "") === num);
   const isPremium = u?.premium?.status === true || isOwner;
   return {
     num,
@@ -48,6 +57,7 @@ function userInfo(ctx) {
     name: ctx.pushname || num
   };
 }
+
 function botInfo() {
   return {
     name: app.config?.name || "Wudysoft",
@@ -56,13 +66,7 @@ function botInfo() {
     uptime: runtime(process.uptime())
   };
 }
-const SAMPLE_CATS = {
-  Ai: ["gpt", "gemini", "imagine"],
-  Downloader: ["tiktok", "ytmp3", "ig", "spotify"],
-  Group: ["kick", "promote", "tagall"],
-  Sticker: ["sticker", "toimg", "stickeraudio"],
-  Tools: ["button", "ssweb", "translate"]
-};
+
 function catCmd(c) {
   return typeof c === "object" && c ? c : { name: String(c) };
 }
@@ -84,6 +88,7 @@ function resolveStyle(cfg = custom.getMenu()) {
 function badgeOf(c) {
   return [c.limit ? "Ⓛ" : "", c.owner ? "Ⓞ" : "", c.premium ? "Ⓟ" : ""].filter(Boolean).join("");
 }
+
 function catBlock(cat, cmds, { prefix, cfg, th }) {
   const items = cmds
     .map(catCmd)
@@ -93,9 +98,11 @@ function catBlock(cat, cmds, { prefix, cfg, th }) {
     return `${custom.heading(cat, th)}\n${items.map(i => `${th.bullet || "•"} ${i}`).join("\n")}`;
   return `${custom.heading(cat, th)}\n\n${custom.lines(items, th)}`;
 }
+
 function mainText({ vars, cfg, th }) {
   return custom.fill(cfg.template || custom.defaultMenuTemplate(th), vars);
 }
+
 function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
   function q(s) {
     return custom.quote(s, th);
@@ -203,15 +210,18 @@ function bannerUrl({ cfg, user, bot, total, label }) {
   });
   return `${API()}/api/maker/id/v1?${p}`;
 }
+
 function qr(text, id) {
   return { name: "quick_reply", params: { display_text: text, id } };
 }
+
 function sel(title, sections, icon = "DEFAULT") {
   return {
     name: "single_select",
     params: { title: NUL, sections: [{ title, rows: sections }], icon }
   };
 }
+
 function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   if (kind === "cat") {
     const rows = (cats[cat] || []).map(catCmd).map(c => ({
@@ -266,21 +276,24 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
 function cap(x) {
   return String(x).charAt(0).toUpperCase() + String(x).slice(1).toLowerCase();
 }
+
 /** Isi placeholder {name} {Name} {NAME} {count} {icon} (baris kategori) lalu variabel menu umum. */
 function fx(text, vars, row = null) {
   let t = String(text ?? "");
   if (row)
     t = t
-      .replace(/\{NAME\}/g, upper(row.name))
-      .replace(/\{Name\}/g, cap(row.name))
-      .replace(/\{name\}/g, String(row.name).toLowerCase())
-      .replace(/\{count\}/g, String(row.count))
-      .replace(/\{icon\}/g, row.icon);
+      .replaceAll("{NAME}", upper(row.name))
+      .replaceAll("{Name}", cap(row.name))
+      .replaceAll("{name}", String(row.name).toLowerCase())
+      .replaceAll("{count}", String(row.count))
+      .replaceAll("{icon}", row.icon);
   return custom.fill(t, vars);
 }
+
 function drop(o) {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v != null));
 }
+
 function section(title, highlight, rows) {
   return {
     title: title || "",
@@ -288,6 +301,7 @@ function section(title, highlight, rows) {
     rows
   };
 }
+
 /** Tombol menu utama dari layout: [tombol kosong] + daftar kategori + daftar tambahan + tombol URL/balas-cepat/salin. */
 function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   function f(t, row) {
@@ -353,6 +367,7 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   }
   return out;
 }
+
 /** Anotasi chip musik pada media header (bentuk sama dengan pesan contoh). */
 function musicAnnotation({ title, author }) {
   return [
@@ -371,6 +386,7 @@ function musicAnnotation({ title, author }) {
     }
   ];
 }
+
 /** Kutipan produk palsu (kartu produk) untuk gaya menu "product". */
 function productQuote({ title, body, url }) {
   return {

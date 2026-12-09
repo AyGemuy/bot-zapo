@@ -1,11 +1,11 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { writeExifVid } from "@/media/exif.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 
@@ -27,12 +27,6 @@ function initDB(jid = null, name = "") {
       exp: 0,
       diceTheme: DEFAULT_THEME
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -76,7 +70,7 @@ function listThemes() {
 }
 
 function loadInjectTpl(themeName, number) {
-  const safeName = String(themeName || DEFAULT_THEME).replace(/[^a-z0-9_-]/gi, "");
+  const safeName = String(themeName || DEFAULT_THEME).replaceAll(/[^a-z0-9_-]/gi, "");
   let filePath = path.join(TEMPLATE_DIR, `${safeName}.html`);
   if (!fs.existsSync(filePath)) {
     filePath = path.join(TEMPLATE_DIR, `${DEFAULT_THEME}.html`);
@@ -85,15 +79,15 @@ function loadInjectTpl(themeName, number) {
     throw new Error(`File template "${safeName}.html" tidak ditemukan.`);
   }
   let html = fs.readFileSync(filePath, "utf-8");
-  html = html.replace(/\{\{number\}\}/gi, String(number));
-  html = html.replace(/\{\{theme\}\}/gi, safeName);
+  html = html.replaceAll(/\{\{number\}\}/gi, String(number));
+  html = html.replaceAll(/\{\{theme\}\}/gi, safeName);
   return html;
 }
 async function renderHtml(html) {
   const res = await axios.post(
     API_URL,
     {
-      html: html
+      html
     },
     {
       headers: {
@@ -127,7 +121,7 @@ async function createDiceStickerBuffer(htmlContent, themeName) {
     };
     const stickerBuf = await writeExifVid(finalVid, exif, {});
     return {
-      stickerBuf: stickerBuf,
+      stickerBuf,
       videoBuf: finalVid
     };
   } finally {
@@ -165,8 +159,8 @@ async function sendCTA(
     return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   } else {
     return await ctx.send.to(targetId, {
-      text: text,
-      mentions: mentions,
+      text,
+      mentions,
       ...options
     });
   }
@@ -351,7 +345,7 @@ export default {
       ];
       return await sendCTA(sock, ctx, chatId, {
         text: joinText,
-        buttons: buttons,
+        buttons,
         mentions: activeLobby.players.map(p => p.id),
         quoted: msg
       });
@@ -455,7 +449,7 @@ export default {
     app.db.dice[chatId] = {
       state: "LOBBY",
       host: sender,
-      bet: bet,
+      bet,
       players: [
         {
           id: sender,

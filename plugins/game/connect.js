@@ -1,10 +1,14 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const ROWS = 6;
+
 const COLS = 7;
+
 const P1_COLOR = "#ef4444";
+
 const P2_COLOR = "#f59e0b";
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -244,12 +248,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function dropCoin(board, col, player) {
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r][col] === 0) {
@@ -358,6 +356,7 @@ function getBestAiMove(board) {
   }
   return validCols[Math.floor(Math.random() * validCols.length)];
 }
+
 async function sendNeoxrConnect4(
   sock,
   ctx,
@@ -450,10 +449,10 @@ async function sendNeoxrConnect4(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       targetJid,
@@ -462,10 +461,10 @@ async function sendNeoxrConnect4(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -473,284 +472,14 @@ async function sendNeoxrConnect4(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
-export default {
-  name: "connect4",
-  aliases: ["c4", "fourinrow", "empatsebaris", "connectfour"],
-  description:
-    "Game taktis Connect 4 (Susun 4 Koin) PvP antar user atau lawan AI Bot dengan canvas realistis bertema Neoxr",
-  category: "Game",
-  limit: false,
-  example: "connect4 bot (lawan AI) atau connect4 @user 10000 (tantang user)",
-  async before({ msg, sock, ctx }) {
-    try {
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
-      if (isFromMe) return;
-      const isGroup = Boolean(
-        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
-      );
-      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      if (!senderJid) return;
-      initDB();
-      const userText = (
-        ctx?.text ||
-        ctx?.query ||
-        msg?.message?.conversation ||
-        msg?.message?.extendedTextMessage?.text ||
-        ""
-      )
-        .trim()
-        .toLowerCase();
-      const prefix = ctx?.prefix || ".";
-      if (
-        userText.startsWith(prefix) &&
-        !userText.startsWith(`${prefix}c4`) &&
-        !userText.startsWith(`${prefix}connect4`)
-      )
-        return;
-      const cleanText = userText.replace(`${prefix}c4`, "").replace(`${prefix}connect4`, "").trim();
-      const colNumber = parseInt(cleanText);
-      if (isNaN(colNumber) || colNumber < 1 || colNumber > 7) return;
-      const chatId = ctx.id;
-      const game = app.db.connect4[chatId];
-      if (!game || game.status !== "PLAYING") return;
-      const currentTurnJid =
-        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
-      if (senderJid !== currentTurnJid) return;
-      await handleMakeMove(sock, ctx, chatId, colNumber - 1, senderJid, msg);
-      return true;
-    } catch (err) {
-      console.error("[CONNECT4 BEFORE ERROR]:", err);
-    }
-  },
-  async execute({ sock, ctx, msg }) {
-    try {
-      const botName = app.config?.name || "WudysoftBot";
-      const footerText = `${app.config?.footer || botName}`;
-      const prefix = ctx.prefix || ".";
-      const senderJid = ctx.sender || msg?.key?.participant;
-      const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const chatId = ctx.id;
-      const args = ctx.args || [];
-      const subCommand = (args[0] || "").trim().toLowerCase();
-      initDB(senderJid, senderName);
-      const userData = app.db.user[senderJid];
-      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!app.db.connect4[chatId]) {
-          return ctx.warn("Tidak ada sesi game Connect 4 yang sedang berjalan di chat ini.");
-        }
-        const game = app.db.connect4[chatId];
-        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
-          return ctx.fail("Kamu bukan peserta dalam pertandingan ini!");
-        }
-        delete app.db.connect4[chatId];
-        saveDB();
-        const surrenderText = `Hi ${senderName}!
-Permainan Connect 4 telah dihentikan.
 
-–  *S U R R E N D E R*
-
-_Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
-        return await ctx.send.to(
-          chatId,
-          {
-            text: surrenderText
-          },
-          {
-            quoted: msg
-          }
-        );
-      }
-      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!app.db.connect4[chatId]) {
-          return ctx.warn(
-            `Tidak ada tantangan Connect 4 aktif. Ketik \`${prefix}connect4\` untuk membuat room!`
-          );
-        }
-        const game = app.db.connect4[chatId];
-        if (game.status !== "WAITING") {
-          return ctx.warn("Game di chat ini sudah dimulai.");
-        }
-        if (game.player1.jid === senderJid) {
-          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
-        }
-        if (game.targetJid && game.targetJid !== senderJid) {
-          return ctx.reply(`❌ Tantangan ini khusus untuk @${game.targetJid.split("@")[0]}!`, {
-            mentions: [game.targetJid]
-          });
-        }
-        if (game.bet > 0) {
-          const p2Money = Number(userData.money) || 0;
-          if (p2Money < game.bet) {
-            return ctx.fail(
-              `Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
-            );
-          }
-        }
-        game.player2 = {
-          jid: senderJid,
-          name: senderName
-        };
-        game.status = "PLAYING";
-        game.turn = 1;
-        game.expireTime = Date.now() + 60 * 1e3;
-        saveDB();
-        await ctx.react("🔴");
-        return await sendCurrentBoard(
-          sock,
-          ctx,
-          chatId,
-          game,
-          `Duel dimulai! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
-          msg
-        );
-      }
-      if (app.db.connect4[chatId]) {
-        return ctx.warn(
-          `Masih ada sesi Connect 4 yang sedang berlangsung di chat ini!\nKetik \`${prefix}connect4 cancel\` untuk menghentikannya.`
-        );
-      }
-      if (subCommand === "bot" || subCommand === "ai") {
-        await ctx.react("🤖");
-        const emptyBoard = Array.from(
-          {
-            length: ROWS
-          },
-          () => Array(COLS).fill(0)
-        );
-        app.db.connect4[chatId] = {
-          chatId: chatId,
-          isBot: true,
-          status: "PLAYING",
-          board: emptyBoard,
-          turn: 1,
-          bet: 0,
-          expireTime: Date.now() + 60 * 1e3,
-          player1: {
-            jid: senderJid,
-            name: senderName
-          },
-          player2: {
-            jid: "BOT",
-            name: `${botName} AI`
-          }
-        };
-        saveDB();
-        return await sendCurrentBoard(
-          sock,
-          ctx,
-          chatId,
-          app.db.connect4[chatId],
-          `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`,
-          msg
-        );
-      }
-      const mentioned = ctx?.mentionedJid || [];
-      const targetJid = mentioned[0] || null;
-      if (targetJid && targetJid === senderJid) {
-        return ctx.fail("Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.connect4 bot`");
-      }
-      let betAmount = 0;
-      for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
-        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
-          betAmount = cleanNum;
-          break;
-        }
-      }
-      if (betAmount > 0) {
-        const p1Money = Number(userData.money) || 0;
-        if (p1Money < betAmount) {
-          return ctx.fail(
-            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
-          );
-        }
-      }
-      await ctx.react("🎮");
-      const emptyBoard = Array.from(
-        {
-          length: ROWS
-        },
-        () => Array(COLS).fill(0)
-      );
-      app.db.connect4[chatId] = {
-        chatId: chatId,
-        isBot: false,
-        status: "WAITING",
-        board: emptyBoard,
-        turn: 1,
-        bet: betAmount,
-        targetJid: targetJid,
-        expireTime: Date.now() + 60 * 1e3,
-        player1: {
-          jid: senderJid,
-          name: senderName
-        },
-        player2: null
-      };
-      saveDB();
-      setTimeout(async () => {
-        initDB();
-        if (app.db.connect4[chatId]?.status === "WAITING") {
-          delete app.db.connect4[chatId];
-          saveDB();
-          await ctx.send.to(chatId, {
-            text: `⌛ Waktu tantangan Connect 4 habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
-        }
-      }, 60 * 1e3);
-      const buttons = [
-        {
-          name: "quick_reply",
-          display_text: "⚔️ Terima Tantangan",
-          id: `${prefix}connect4 join`
-        },
-        {
-          name: "quick_reply",
-          display_text: "❌ Batal",
-          id: `${prefix}connect4 cancel`
-        }
-      ];
-      const inviteText = `Hi Survivors!
-Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
-
-–  *C H A L L E N G E*
-
-┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
-│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : "Siapa saja yang berani!"}
-│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
-└  ◦  *Timeout* : 60 Detik
-
-_Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
-      const canvasHtml = buildConnect4Html(app.db.connect4[chatId], "WAITING OPPONENT");
-      const { buffer, url } = await renderHtmlToImage(canvasHtml);
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sendNeoxrConnect4(
-        sock,
-        ctx,
-        chatId,
-        inviteText,
-        footerText,
-        buttons,
-        msg,
-        mentions,
-        buffer,
-        url
-      );
-    } catch (e) {
-      console.error("[CONNECT4 ERROR]:", e);
-      await ctx.react("❌");
-      ctx.fail(`Terjadi kesalahan: ${e.message}`);
-    }
-  }
-};
 async function handleMakeMove(sock, ctx, chatId, colIndex, senderJid, quotedMsg) {
   initDB();
   const game = app.db.connect4[chatId];
@@ -907,6 +636,7 @@ _Jangan menyerah! Coba lagi dengan mengetik \`.connect4 bot\`_`;
     quotedMsg
   );
 }
+
 async function sendCurrentBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
   const botName = app.config?.name || "WudysoftBot";
@@ -944,3 +674,275 @@ _Klik tombol kolom (Col 1 - 7) di bawah atau balas chat dengan nomor 1-7 untuk m
     url
   );
 }
+
+export default {
+  name: "connect4",
+  aliases: ["c4", "fourinrow", "empatsebaris", "connectfour"],
+  description:
+    "Game taktis Connect 4 (Susun 4 Koin) PvP antar user atau lawan AI Bot dengan canvas realistis bertema Neoxr",
+  category: "Game",
+  limit: false,
+  example: "connect4 bot (lawan AI) atau connect4 @user 10000 (tantang user)",
+  async before({ msg, sock, ctx }) {
+    try {
+      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
+      if (isFromMe) return;
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
+      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
+      if (!senderJid) return;
+      initDB();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      const prefix = ctx?.prefix || ".";
+      if (
+        userText.startsWith(prefix) &&
+        !userText.startsWith(`${prefix}c4`) &&
+        !userText.startsWith(`${prefix}connect4`)
+      )
+        return;
+      const cleanText = userText.replace(`${prefix}c4`, "").replace(`${prefix}connect4`, "").trim();
+      const colNumber = parseInt(cleanText);
+      if (isNaN(colNumber) || colNumber < 1 || colNumber > 7) return;
+      const chatId = ctx.id;
+      const game = app.db.connect4[chatId];
+      if (!game || game.status !== "PLAYING") return;
+      const currentTurnJid =
+        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
+      if (senderJid !== currentTurnJid) return;
+      await handleMakeMove(sock, ctx, chatId, colNumber - 1, senderJid, msg);
+      return true;
+    } catch (err) {
+      console.error("[CONNECT4 BEFORE ERROR]:", err);
+    }
+  },
+  async execute({ sock, ctx, msg }) {
+    try {
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
+      const prefix = ctx.prefix || ".";
+      const senderJid = ctx.sender || msg?.key?.participant;
+      const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
+      const chatId = ctx.id;
+      const args = ctx.args || [];
+      const subCommand = (args[0] || "").trim().toLowerCase();
+      initDB(senderJid, senderName);
+      const userData = app.db.user[senderJid];
+      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
+        if (!app.db.connect4[chatId]) {
+          return ctx.warn("Tidak ada sesi game Connect 4 yang sedang berjalan di chat ini.");
+        }
+        const game = app.db.connect4[chatId];
+        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
+          return ctx.fail("Kamu bukan peserta dalam pertandingan ini!");
+        }
+        delete app.db.connect4[chatId];
+        saveDB();
+        const surrenderText = `Hi ${senderName}!
+Permainan Connect 4 telah dihentikan.
+
+–  *S U R R E N D E R*
+
+_Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
+        return await ctx.send.to(
+          chatId,
+          {
+            text: surrenderText
+          },
+          {
+            quoted: msg
+          }
+        );
+      }
+      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
+        if (!app.db.connect4[chatId]) {
+          return ctx.warn(
+            `Tidak ada tantangan Connect 4 aktif. Ketik \`${prefix}connect4\` untuk membuat room!`
+          );
+        }
+        const game = app.db.connect4[chatId];
+        if (game.status !== "WAITING") {
+          return ctx.warn("Game di chat ini sudah dimulai.");
+        }
+        if (game.player1.jid === senderJid) {
+          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
+        }
+        if (game.targetJid && game.targetJid !== senderJid) {
+          return ctx.reply(`❌ Tantangan ini khusus untuk @${game.targetJid.split("@")[0]}!`, {
+            mentions: [game.targetJid]
+          });
+        }
+        if (game.bet > 0) {
+          const p2Money = Number(userData.money) || 0;
+          if (p2Money < game.bet) {
+            return ctx.fail(
+              `Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
+          }
+        }
+        game.player2 = {
+          jid: senderJid,
+          name: senderName
+        };
+        game.status = "PLAYING";
+        game.turn = 1;
+        game.expireTime = Date.now() + 60 * 1e3;
+        saveDB();
+        await ctx.react("🔴");
+        return await sendCurrentBoard(
+          sock,
+          ctx,
+          chatId,
+          game,
+          `Duel dimulai! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
+          msg
+        );
+      }
+      if (app.db.connect4[chatId]) {
+        return ctx.warn(
+          `Masih ada sesi Connect 4 yang sedang berlangsung di chat ini!\nKetik \`${prefix}connect4 cancel\` untuk menghentikannya.`
+        );
+      }
+      if (subCommand === "bot" || subCommand === "ai") {
+        await ctx.react("🤖");
+        const emptyBoard = Array.from(
+          {
+            length: ROWS
+          },
+          () => Array(COLS).fill(0)
+        );
+        app.db.connect4[chatId] = {
+          chatId,
+          isBot: true,
+          status: "PLAYING",
+          board: emptyBoard,
+          turn: 1,
+          bet: 0,
+          expireTime: Date.now() + 60 * 1e3,
+          player1: {
+            jid: senderJid,
+            name: senderName
+          },
+          player2: {
+            jid: "BOT",
+            name: `${botName} AI`
+          }
+        };
+        saveDB();
+        return await sendCurrentBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.connect4[chatId],
+          `Mode Solo vs AI Bot aktif! Silakan jatuhkan koin merah pertamamu.`,
+          msg
+        );
+      }
+      const mentioned = ctx?.mentionedJid || [];
+      const targetJid = mentioned[0] || null;
+      if (targetJid && targetJid === senderJid) {
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.connect4 bot`");
+      }
+      let betAmount = 0;
+      for (const arg of args) {
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
+        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
+          betAmount = cleanNum;
+          break;
+        }
+      }
+      if (betAmount > 0) {
+        const p1Money = Number(userData.money) || 0;
+        if (p1Money < betAmount) {
+          return ctx.fail(
+            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          );
+        }
+      }
+      await ctx.react("🎮");
+      const emptyBoard = Array.from(
+        {
+          length: ROWS
+        },
+        () => Array(COLS).fill(0)
+      );
+      app.db.connect4[chatId] = {
+        chatId,
+        isBot: false,
+        status: "WAITING",
+        board: emptyBoard,
+        turn: 1,
+        bet: betAmount,
+        targetJid,
+        expireTime: Date.now() + 60 * 1e3,
+        player1: {
+          jid: senderJid,
+          name: senderName
+        },
+        player2: null
+      };
+      saveDB();
+      setTimeout(async () => {
+        initDB();
+        if (app.db.connect4[chatId]?.status === "WAITING") {
+          delete app.db.connect4[chatId];
+          saveDB();
+          await ctx.send.to(chatId, {
+            text: `⌛ Waktu tantangan Connect 4 habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
+            mentions: [senderJid]
+          });
+        }
+      }, 60 * 1e3);
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Terima Tantangan",
+          id: `${prefix}connect4 join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Batal",
+          id: `${prefix}connect4 cancel`
+        }
+      ];
+      const inviteText = `Hi Survivors!
+Tantangan taktik Connect 4 (Four in a Row) telah dibuka!
+
+–  *C H A L L E N G E*
+
+┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
+│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : "Siapa saja yang berani!"}
+│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
+└  ◦  *Timeout* : 60 Detik
+
+_Klik tombol di bawah atau ketik \`${prefix}connect4 join\` untuk bertanding!_`;
+      const canvasHtml = buildConnect4Html(app.db.connect4[chatId], "WAITING OPPONENT");
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      await sendNeoxrConnect4(
+        sock,
+        ctx,
+        chatId,
+        inviteText,
+        footerText,
+        buttons,
+        msg,
+        mentions,
+        buffer,
+        url
+      );
+    } catch (e) {
+      console.error("[CONNECT4 ERROR]:", e);
+      await ctx.react("❌");
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
+    }
+  }
+};

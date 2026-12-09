@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/charpal`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -296,7 +296,7 @@ export default {
               uploadedMediaUrl = uploadRes.url;
             }
           }
-        } catch (_) {}
+        } catch {}
       }
       if (flags.create) {
         const alias = (
@@ -305,7 +305,7 @@ export default {
           .toString()
           .toLowerCase()
           .trim()
-          .replace(/[^a-z0-9_-]/g, "");
+          .replaceAll(/[^a-z0-9_-]/g, "");
         const name = (flags.name || cleanPrompt || alias).toString().trim();
         const greeting = (
           flags.greeting || `Halo, aku adalah ${name}. Senang bertemu denganmu di sini.`
@@ -324,11 +324,11 @@ export default {
         }
         app.db.charpal_characters[alias] = {
           role_uuid: flags.role_uuid || "596119627990315548",
-          name: name,
-          alias: alias,
+          name,
+          alias,
           gender: flags.gender || "Custom",
           tagline: flags.tagline || `Karakter kustom buatan komunitas.`,
-          greeting: greeting,
+          greeting,
           image_url:
             uploadedMediaUrl ||
             app.config?.media?.banner1 ||
@@ -491,7 +491,7 @@ _Mulai cerita: \`${prefix}charpal --char ${found.alias} <pesan>\`_`;
               sections: [
                 {
                   title: `SEMUA KARAKTER TERSEDIA (${all.length})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -16,9 +17,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -27,10 +28,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -41,9 +42,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `Sticker.ly: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -96,7 +97,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.id) {
     const linkMatch = cleanPrompt.match(/sticker\.ly\/s\/([A-Za-z0-9_-]+)/i);
     if (linkMatch) {
@@ -104,8 +105,8 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -386,7 +387,7 @@ Sedang merakit ${processLimit} stiker dari pack *"${topPack.name}"*...`);
               data: webpBuffer,
               emojis: ["✨"]
             });
-          } catch (_) {}
+          } catch {}
         }
         if (!downloadedStickers.length) {
           await ctx.react?.("❌");

@@ -1,6 +1,79 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
+const MONSTER_POOL = [
+  {
+    name: "Infernal Dragon",
+    avatar: "🐉",
+    hp: 1200,
+    maxHp: 1200,
+    atk: 110,
+    def: 20,
+    rewardMoney: 18e3,
+    rewardExp: 500
+  },
+  {
+    name: "Abyssal Demon King",
+    avatar: "👹",
+    hp: 950,
+    maxHp: 950,
+    atk: 125,
+    def: 15,
+    rewardMoney: 15e3,
+    rewardExp: 420
+  },
+  {
+    name: "Ancient Golem",
+    avatar: "🗿",
+    hp: 1500,
+    maxHp: 1500,
+    atk: 75,
+    def: 35,
+    rewardMoney: 2e4,
+    rewardExp: 600
+  },
+  {
+    name: "Shadow Assassin",
+    avatar: "🥷",
+    hp: 800,
+    maxHp: 800,
+    atk: 140,
+    def: 10,
+    rewardMoney: 14e3,
+    rewardExp: 380
+  }
+];
+
+const HERO_SKILLS = [
+  {
+    id: "strike",
+    name: "🗡️ Heavy Slash",
+    desc: "Serangan fisik berdaya rusak 140%",
+    mpCost: 15,
+    multiplier: 1.4
+  },
+  {
+    id: "fireball",
+    name: "🔥 Meteor Burst",
+    desc: "Sihir api penghancur (180% DMG)",
+    mpCost: 30,
+    multiplier: 1.8
+  },
+  {
+    id: "heal",
+    name: "✨ Holy Light",
+    desc: "Memulihkan 250 HP instan",
+    mpCost: 25,
+    heal: 250
+  },
+  {
+    id: "shield",
+    name: "🛡️ Aegis Guard",
+    desc: "Kebal 50% damage selama 1 putaran",
+    mpCost: 20,
+    shield: true
+  }
+];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -12,12 +85,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -77,78 +144,7 @@ function purgePlOthParties(playerJid) {
   }
   if (changed) saveDB();
 }
-const MONSTER_POOL = [
-  {
-    name: "Infernal Dragon",
-    avatar: "🐉",
-    hp: 1200,
-    maxHp: 1200,
-    atk: 110,
-    def: 20,
-    rewardMoney: 18e3,
-    rewardExp: 500
-  },
-  {
-    name: "Abyssal Demon King",
-    avatar: "👹",
-    hp: 950,
-    maxHp: 950,
-    atk: 125,
-    def: 15,
-    rewardMoney: 15e3,
-    rewardExp: 420
-  },
-  {
-    name: "Ancient Golem",
-    avatar: "🗿",
-    hp: 1500,
-    maxHp: 1500,
-    atk: 75,
-    def: 35,
-    rewardMoney: 2e4,
-    rewardExp: 600
-  },
-  {
-    name: "Shadow Assassin",
-    avatar: "🥷",
-    hp: 800,
-    maxHp: 800,
-    atk: 140,
-    def: 10,
-    rewardMoney: 14e3,
-    rewardExp: 380
-  }
-];
-const HERO_SKILLS = [
-  {
-    id: "strike",
-    name: "🗡️ Heavy Slash",
-    desc: "Serangan fisik berdaya rusak 140%",
-    mpCost: 15,
-    multiplier: 1.4
-  },
-  {
-    id: "fireball",
-    name: "🔥 Meteor Burst",
-    desc: "Sihir api penghancur (180% DMG)",
-    mpCost: 30,
-    multiplier: 1.8
-  },
-  {
-    id: "heal",
-    name: "✨ Holy Light",
-    desc: "Memulihkan 250 HP instan",
-    mpCost: 25,
-    heal: 250
-  },
-  {
-    id: "shield",
-    name: "🛡️ Aegis Guard",
-    desc: "Kebal 50% damage selama 1 putaran",
-    mpCost: 20,
-    shield: true
-  }
-];
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -362,6 +358,7 @@ function generateBattleHTML(session) {
 </body>
 </html>`;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -425,7 +422,7 @@ async function sendCTA(
   try {
     const interactiveMessage = {
       body: {
-        text: text
+        text
       },
       footer: {
         text: finalFooter
@@ -443,7 +440,7 @@ async function sendCTA(
             await ctx.send.to(
               targetId,
               {
-                image: image
+                image
               },
               {
                 quoted: null
@@ -465,7 +462,7 @@ async function sendCTA(
       {
         viewOnceMessage: {
           message: {
-            interactiveMessage: interactiveMessage
+            interactiveMessage
           }
         }
       },
@@ -473,11 +470,11 @@ async function sendCTA(
         quoted: options.quoted
       }
     );
-  } catch (err) {
+  } catch {
     if (image) {
       const mediaPayload = Buffer.isBuffer(image)
         ? {
-            image: image
+            image
           }
         : {
             image: {
@@ -489,7 +486,7 @@ async function sendCTA(
         {
           ...mediaPayload,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: options.quoted
@@ -500,7 +497,7 @@ async function sendCTA(
       targetId,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: options.quoted
@@ -508,6 +505,7 @@ async function sendCTA(
     );
   }
 }
+
 async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
   const { buffer: imgBuffer } = await renderHtmlToImage(generateBattleHTML(session));
   const isEnemyTurn = session.turn === "ENEMY";
@@ -560,11 +558,12 @@ async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
     `_Klik tombol interaktif di bawah untuk menyerang atau merapal sihir!_`;
   await sendCTA(sock, ctx, chatId, {
     text: captionText,
-    buttons: buttons,
+    buttons,
     image: imgBuffer,
     mentions: session.heroes.map(h => h.id)
   });
 }
+
 async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
   const currentSessionId = session?.sessionId;
   setTimeout(async () => {
@@ -617,6 +616,7 @@ async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
     }
   }, 1800);
 }
+
 async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanExpiredArena();
@@ -749,6 +749,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
     await handleEnemyTurn(sock, ctx, targetChatId, session, prefix);
   }
 }
+
 async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   clearSession(chatId);
   const chosenMonster = JSON.parse(
@@ -777,7 +778,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
     sessionId: now,
     state: "PLAYING",
     enemy: chosenMonster,
-    heroes: heroes,
+    heroes,
     turn: heroes[0].id,
     round: 1,
     lastLog: "Medan perang bergetar menyambut kedatangan para gladiator!",
@@ -786,6 +787,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   saveDB();
   await announceBattleArena(sock, ctx, chatId, app.db.arena[chatId], prefix);
 }
+
 export default {
   name: "arena",
   aliases: ["gladiator", "rpgduel"],

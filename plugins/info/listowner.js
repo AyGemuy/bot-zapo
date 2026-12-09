@@ -24,10 +24,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -68,10 +68,10 @@ export default {
       await ctx.react("⏳");
       const mainAuthorNum = String(
         app.config?.author?.number || app.config?.owner?.[0] || ""
-      ).replace(/\D/g, "");
+      ).replaceAll(/\D/g, "");
       const mainAuthorName = app.config?.author?.name || app.config?.ownerName || "Main Developer";
       const rawOwners = Array.isArray(app.config?.owner)
-        ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean)
+        ? app.config.owner.map(o => String(o).replaceAll(/\D/g, "")).filter(Boolean)
         : [];
       let uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
       if (flags.contact) {
@@ -90,7 +90,7 @@ export default {
           {
             contacts: {
               displayName: `${botName} Owners`,
-              contacts: contacts
+              contacts
             }
           },
           {
@@ -100,10 +100,9 @@ export default {
         await ctx.react("✅");
         return;
       }
-      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(
-        /\D/g,
-        ""
-      );
+      const searchQuery = (
+        typeof flags.search === "string" ? flags.search : cleanPrompt
+      ).replaceAll(/\D/g, "");
       if (searchQuery) {
         uniqueOwners = uniqueOwners.filter(num => num.includes(searchQuery));
       }
@@ -119,7 +118,7 @@ export default {
         try {
           const pp = await sock.profilePictureUrl(`${mainAuthorNum}@s.whatsapp.net`, "image");
           if (pp) devAvatar = pp;
-        } catch (_) {}
+        } catch {}
       }
       const rich =
         typeof sock?.airich === "function"
@@ -166,10 +165,10 @@ export default {
     } catch (e) {
       console.error("[ListOwner AIRich Error]:", e?.message || e);
       await ctx.react("❌");
-      const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
+      const mainAuthorNum = String(app.config?.author?.number || "").replaceAll(/\D/g, "");
       const mainAuthorName = app.config?.author?.name || "Main Developer";
       const rawOwners = Array.isArray(app.config?.owner)
-        ? app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean)
+        ? app.config.owner.map(o => String(o).replaceAll(/\D/g, "")).filter(Boolean)
         : [];
       const uniqueOwners = [...new Set([mainAuthorNum, ...rawOwners].filter(Boolean))];
       let fallbackText =

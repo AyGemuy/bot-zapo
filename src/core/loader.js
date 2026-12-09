@@ -1,11 +1,12 @@
-import fs from "fs";
-import path from "path";
-import { pathToFileURL } from "url";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import chalk from "chalk";
 import chokidar from "chokidar";
 
 import { ui } from "@/ui/ui.js";
+
 import { detectCategory } from "./categories.js";
 import { app } from "./state.js";
 
@@ -34,7 +35,7 @@ class CommandLoader {
           recursive: true
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   get commands() {
     return this.commandMap;
@@ -91,7 +92,7 @@ class CommandLoader {
             const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "")
               .split("@")[0]
               .split(":")[0]
-              .replace(/\D/g, "");
+              .replaceAll(/\D/g, "");
             const rawOwners = [
               ...(Array.isArray(app.config?.owner)
                 ? app.config.owner.flat(Infinity)
@@ -99,7 +100,7 @@ class CommandLoader {
               app.config?.author?.number
             ].filter(Boolean);
             const owners = rawOwners.map(v =>
-              String(v).split("@")[0].split(":")[0].replace(/\D/g, "")
+              String(v).split("@")[0].split(":")[0].replaceAll(/\D/g, "")
             );
             const isOwner =
               ctx.isOwner === true ||
@@ -116,8 +117,8 @@ class CommandLoader {
               fn.command.lastIndex = 0;
             }
             await fn(msg, {
-              sock: sock,
-              ctx: ctx,
+              sock,
+              ctx,
               db: {
                 data: app.db?.cmd || {}
               },
@@ -125,12 +126,12 @@ class CommandLoader {
               text: ctx.query || "",
               command: ctx.cmd,
               usedPrefix: ctx.prefix || "",
-              isOwner: isOwner,
+              isOwner,
               isROwner: isOwner
             });
           },
           _raw: fn,
-          filePath: filePath
+          filePath
         }
       ];
     }
@@ -169,11 +170,11 @@ class CommandLoader {
       const aliases = rawAliases.map(a => String(a).toLowerCase());
       return [
         {
-          name: name,
-          aliases: aliases,
+          name,
+          aliases,
           description: cmd.description || "",
           example: cmd.example || "",
-          category: category,
+          category,
           tags: cmd.tags || [],
           help: cmd.help || (name ? [name] : []),
           cooldown: Number(cmd.cooldown) || 0,
@@ -191,7 +192,7 @@ class CommandLoader {
           execute: executeFn,
           obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
           _raw: cmd,
-          filePath: filePath
+          filePath
         }
       ];
     }
@@ -212,7 +213,7 @@ class CommandLoader {
       for (const cmd of cmds) {
         if (typeof cmd.before === "function") {
           this.beforeHandlers.push({
-            filePath: filePath,
+            filePath,
             fn: cmd.before
           });
         }
@@ -283,7 +284,7 @@ class CommandLoader {
           results.push(full);
         }
       }
-    } catch (_) {}
+    } catch {}
     return results;
   }
   /** Muat semua plugin → satu progress bar animasi (TTY) lalu satu baris ringkasan; kegagalan dirinci di bawahnya. */

@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/gochu`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -24,15 +24,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 async function requestGochuAi(params = {}, chatId = null) {
-  let session = chatId && app.db.gochuAi?.[chatId] ? app.db.gochuAi[chatId] : null;
-  let currentState = params.state || session?.state || undefined;
+  const session = chatId && app.db.gochuAi?.[chatId] ? app.db.gochuAi[chatId] : null;
+  const currentState = params.state || session?.state || undefined;
   async function runRequest(stateVal) {
     const qParams = {
       ...params
@@ -311,7 +305,7 @@ export default {
           const globalIdx = (page - 1) * CONFIG.ITEMS_PER_PAGE + idx + 1;
           const cid = String(c.id);
           const name = c.name || `Char #${cid}`;
-          const cleanDesc = (c.description || "").replace(/[\r\n]+/g, " ");
+          const cleanDesc = (c.description || "").replaceAll(/[\r\n]+/g, " ");
           return {
             title: `${globalIdx}. ${name}`.slice(0, 24),
             id: `${prefix}gochu --setchar "${cid}" --name "${name}"`,
@@ -330,7 +324,7 @@ export default {
               sections: [
                 {
                   title: `GOCHU: ${charType.toUpperCase()} (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

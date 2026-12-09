@@ -1,14 +1,16 @@
 import axios from "axios";
 
+const GITHUB_REGEX =
+  /(?:https?:\/\/github\.com\/|git@github\.com:)?([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+)(?:\.git)?/i;
+
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
-const GITHUB_REGEX =
-  /(?:https?:\/\/github\.com\/|git@github\.com:)?([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+)(?:\.git)?/i;
+
 export default {
   name: "gitclone",
   aliases: ["git", "githubdl", "gcl", "clonerepo"],
@@ -88,7 +90,7 @@ Silakan masukkan tautan repositori GitHub yang ingin diunduh.
         {
           document: buffer,
           mimetype: "application/zip",
-          fileName: fileName,
+          fileName,
           caption: captionText
         },
         {

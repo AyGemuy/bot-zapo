@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -67,14 +66,14 @@ function getEquipmentStats(user) {
   else if (a === "armor_iron") bonusDef += 18;
   else if (a === "armor_crystal") bonusDef += 42;
   return {
-    bonusAtk: bonusAtk,
-    bonusDef: bonusDef
+    bonusAtk,
+    bonusDef
   };
 }
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level || 1;
+  const oldLevel = user.level || 1;
   let expRequired = oldLevel * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -89,8 +88,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -503,7 +502,7 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       const monster = DUNGEON_MONSTERS[floorIdx];
       user.adventureSession = {
         floor: floorIdx + 1,
-        monster: monster,
+        monster,
         monsterHp: monster.hp,
         monsterMaxHp: monster.hp,
         createdAt: now,

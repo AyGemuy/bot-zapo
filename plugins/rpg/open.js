@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
@@ -221,7 +219,7 @@ function addNested(obj, path, qty) {
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level || 1;
+  const oldLevel = user.level || 1;
   let expRequired = oldLevel * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -236,8 +234,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -501,7 +499,7 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
       bonusLootList.push({
         name: b.name,
         icon: b.icon || "🎁",
-        qty: qty
+        qty
       });
     }
   }
@@ -513,9 +511,9 @@ async function handleOpenAction(sock, ctx, msg, sender, rawText) {
     crateName: conf.name,
     crateIcon: conf.emoji,
     crateColor: conf.color,
-    moneyGained: moneyGained,
-    expGained: expGained,
-    mcoinGained: mcoinGained,
+    moneyGained,
+    expGained,
+    mcoinGained,
     bonusLoot: bonusLootList,
     remainingCrates: user.inventory.crate[crateType]
   });

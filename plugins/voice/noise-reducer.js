@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/noise-reducer`;
 export default {
@@ -120,7 +121,7 @@ export default {
           }
         );
         await ctx.react("✅");
-      } catch (mediaErr) {
+      } catch {
         const fallbackText =
           `– *N O I S E  R E D U C E R*\n\n` +
           `┌ ◦ *Status* : Pengiriman file langsung gagal\n` +

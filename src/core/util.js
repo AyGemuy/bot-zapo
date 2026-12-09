@@ -1,6 +1,25 @@
-// Muat modul berat hanya saat pertama dipakai (RSS lebih kecil saat boot): proxy ke require() yang ditunda.
 import { createRequire } from "node:module";
+
 const req = createRequire(import.meta.url);
+// Muat modul berat hanya saat pertama dipakai (RSS lebih kecil saat boot): proxy ke require() yang ditunda.
+
+// Label tipe pesan otomatis dari nama proto (tanpa daftar manual):
+//   conversation / extendedTextMessage → "Text Message", imageMessage → "Image Message",
+//   videoMessage → "Video Message", pollCreationMessageV3 → "Poll Creation Message", ptvMessage → "PTV Message"
+const DROP = /^(extended|v\d+|extension|with|caption)$/i;
+
+const ALIAS = { conversation: "text" };
+
+// Pengurai flag perintah bersama: "teks --kunci nilai --bool --k=v --j \"dua kata\"" → { flags, rest }.
+// Pakai di plugin: import { parseFlags } from "@/core/util.js";
+//   const { flags, rest } = parseFlags(ctx.query, { alias: { url: ["link", "u"] } });
+// Opsi: alias { kanonik: [nama...] } · raw true = nilai tetap string (tanpa konversi true/false/angka).
+const RE = /(?<![\w-])--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!--)[^\s]+))?/g;
+
+// Penata teks keluar (tema + font + rapikan sintaks) yang dipakai bersama oleh jalur teks/caption (core/wa/send.js)
+// dan pesan tombol (core/msg-builder.js). Modul terpisah agar tidak ada impor melingkar.
+let styler = null;
+
 function lazyRequire(name, pick) {
   let mod;
   function load() {
@@ -22,12 +41,10 @@ function lazyRequire(name, pick) {
   });
 }
 
-// Penata teks keluar (tema + font + rapikan sintaks) yang dipakai bersama oleh jalur teks/caption (core/wa/send.js)
-// dan pesan tombol (core/msg-builder.js). Modul terpisah agar tidak ada impor melingkar.
-let styler = null;
 function registerStyler(fn) {
   styler = typeof fn === "function" ? fn : null;
 }
+
 /** Tata teks dengan tema aktif. Aman: gagal / bukan string → teks asli. */
 function styleOutgoing(text) {
   if (!styler || typeof text !== "string" || !text) return text;
@@ -39,4 +56,156 @@ function styleOutgoing(text) {
   }
 }
 
-export { lazyRequire, registerStyler, styleOutgoing };
+function words(type) {
+  const t = ALIAS[type] || type;
+  return String(t)
+    .replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s_-]+/)
+    .filter(w => w && !DROP.test(w));
+}
+
+function msgTypeLabel(type, { upper = false } = {}) {
+  const raw = String(type || "").trim();
+  if (!raw || raw === "unknown") return upper ? "MESSAGE" : "Message";
+  const ws = words(raw).map(w =>
+    w.length <= 3 && !/[aeiou]/i.test(w)
+      ? w.toUpperCase()
+      : w[0].toUpperCase() + w.slice(1).toLowerCase()
+  );
+  if (!/^message$/i.test(ws.at(-1) || "")) ws.push("Message");
+  const out = ws.join(" ");
+  return upper ? out.toUpperCase() : out;
+}
+
+function unquote(v) {
+  const q = v[0];
+  return (q === '"' || q === "'") && v.at(-1) === q && v.length > 1 ? v.slice(1, -1) : v;
+}
+
+function coerce(v, raw) {
+  if (raw) return v;
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (v.trim() !== "" && !Number.isNaN(Number(v))) return Number(v);
+  return v;
+}
+
+function parseFlags(input = "", { alias = {}, raw = false } = {}) {
+  const names = {};
+  for (const [canon, list] of Object.entries(alias))
+    for (const n of [list].flat()) names[String(n).toLowerCase()] = canon;
+  const flags = {};
+  const rest = String(input ?? "")
+    .replaceAll(RE, (_, key, val) => {
+      const k = key.toLowerCase();
+      flags[names[k] || k] = val === undefined ? true : coerce(unquote(val.trim()), raw);
+      return "";
+    })
+    .trim();
+  // rest = teks tanpa flag; text/cleanText/cleanPrompt = nama lain yang dipakai plugin lama
+  return { flags, rest, text: rest, cleanText: rest, cleanPrompt: rest };
+}
+
+function saveDB() {
+  if (app.db) db.write();
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function formatNumber(num) {
+  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
+}
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function normalizeText(str) {
+  return (str || "")
+    .toLowerCase()
+    .replaceAll(/[^\w\s]/gi, "")
+    .replaceAll(/\s+/g, " ")
+    .trim();
+}
+
+function formatTime(ms) {
+  const seconds = Math.floor((ms / 1e3) % 60);
+  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
+  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
+  const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
+  const parts = [];
+  if (days > 0) parts.push(`${days} Hari`);
+  if (hours > 0) parts.push(`${hours} Jam`);
+  if (minutes > 0) parts.push(`${minutes} Menit`);
+  if (seconds > 0 || parts.length === 0) parts.push(`${seconds} Detik`);
+  return parts.join(" ");
+}
+
+function parseDuration(str) {
+  if (!str) return 0;
+  const match = String(str)
+    .trim()
+    .match(/^(\d+(?:\.\d+)?)\s*(s|m|h|d|detik|menit|jam|hari)?$/i);
+  if (!match) return 0;
+  const val = parseFloat(match[1]);
+  const unit = (match[2] || "m").toLowerCase();
+  switch (unit) {
+    case "s":
+    case "detik":
+      return Math.round(val * 1e3);
+    case "m":
+    case "menit":
+      return Math.round(val * 60 * 1e3);
+    case "h":
+    case "jam":
+      return Math.round(val * 60 * 60 * 1e3);
+    case "d":
+    case "hari":
+      return Math.round(val * 24 * 60 * 60 * 1e3);
+    default:
+      return Math.round(val * 60 * 1e3);
+  }
+}
+
+function getRankTitle(level) {
+  if (level >= 100) return "🌟 Mythic Overlord";
+  if (level >= 75) return "👑 Grandmaster";
+  if (level >= 50) return "⚔️ Master";
+  if (level >= 35) return "💎 Diamond Hero";
+  if (level >= 20) return "🛡️ Platinum Knight";
+  if (level >= 10) return "🥉 Gold Warrior";
+  if (level >= 5) return "🥈 Silver Adventurer";
+  return "🌱 Novice Traveler";
+}
+
+function formatSize(bytes) {
+  if (!bytes || bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${(bytes / k ** i).toFixed(2)} ${sizes[i]}`;
+}
+
+export {
+  lazyRequire,
+  registerStyler,
+  styleOutgoing,
+  msgTypeLabel,
+  parseFlags,
+  saveDB,
+  sleep,
+  formatNumber,
+  escapeHtml,
+  normalizeText,
+  formatTime,
+  parseDuration,
+  getRankTitle,
+  formatSize
+};

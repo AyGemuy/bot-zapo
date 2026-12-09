@@ -1,6 +1,8 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/brainrot/v3?mode=random`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -206,24 +208,11 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function cleanMediaUrl(url) {
   if (!url || typeof url !== "string") return null;
-  return url.replace(/\\+/g, "/");
+  return url.replaceAll(/\\+/g, "/");
 }
 
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -608,9 +597,9 @@ _Balas pesan gambar/audio ini dengan angka (1 - 4) atau klik tombol jawaban!_`;
         }
       }
       app.db.brainrot[chatId] = {
-        questionMsgId: questionMsgId,
+        questionMsgId,
         audioMsgId: sentAudioMsg?.key?.id || null,
-        characters: characters,
+        characters,
         correctIndex: selection,
         startTime: Date.now(),
         expireTime: Date.now() + TIMEOUT_SECONDS * 1e3

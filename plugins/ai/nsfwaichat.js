@@ -1,14 +1,16 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
+
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 function formatTemplate(text, userName, charName) {
   if (!text || typeof text !== "string") return text;
   return text
-    .replace(/\{\{user\}\}/gi, userName)
-    .replace(/\{\{char\}\}/gi, charName)
-    .replace(/<USER>/gi, userName)
-    .replace(/<CHAR>/gi, charName);
+    .replaceAll(/\{\{user\}\}/gi, userName)
+    .replaceAll(/\{\{char\}\}/gi, charName)
+    .replaceAll(/<USER>/gi, userName)
+    .replaceAll(/<CHAR>/gi, charName);
 }
 
 function initDB(jid = null, name = "") {
@@ -21,12 +23,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -291,8 +287,8 @@ export default {
         const { data } = await axios.get(API_BASE, {
           params: {
             action: "search",
-            query: query,
-            page: page
+            query,
+            page
           },
           timeout: 3e4
         });
@@ -308,7 +304,7 @@ export default {
           searchList += `🆔 *ID:* \`${bot.id}\`\n`;
           searchList += `🏷️ *Tags:* ${tags}\n`;
           if (desc) {
-            searchList += `📝 *Desc:* ${desc.slice(0, 90).replace(/\n/g, " ")}...\n`;
+            searchList += `📝 *Desc:* ${desc.slice(0, 90).replaceAll("\n", " ")}...\n`;
           }
           searchList += `\n`;
         });

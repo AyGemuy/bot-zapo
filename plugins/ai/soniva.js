@@ -84,7 +84,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
         if (songLyrics && songLyrics !== "[null]") {
           const truncated =
             songLyrics.length > 300
-              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              ? songLyrics.slice(0, 300) + "\n\n...(lirik dipotong)"
               : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncated}\n\`\`\``;
         }
@@ -126,7 +126,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       let genre = "Pop";
       let mood = "Happy,Romantic";
       let lyrics = null;
-      let title = "";
+      const title = "";
       const genreMatch = text.match(/--genre\s+([^\s]+)/i);
       if (genreMatch) {
         genre = genreMatch[1];
@@ -145,20 +145,20 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       const prompt = text || "sad lofi song in the club";
       const genPayload = {
         action: "generate",
-        prompt: prompt,
-        genre: genre,
-        mood: mood,
+        prompt,
+        genre,
+        mood,
         has_vocal: true,
         vocal_gender: "random",
         is_dual: true,
         ...(lyrics
           ? {
-              lyrics: lyrics
+              lyrics
             }
           : {}),
         ...(title
           ? {
-              title: title
+              title
             }
           : {})
       };
@@ -210,7 +210,7 @@ Komposisi audio berhasil dibuat.
         if (songLyrics && songLyrics !== "[null]") {
           const truncatedLyrics =
             songLyrics.length > 300
-              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              ? songLyrics.slice(0, 300) + "\n\n...(lirik dipotong)"
               : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncatedLyrics}\n\`\`\``;
         }

@@ -1,6 +1,6 @@
 import axios from "axios";
+
 import { makeJid } from "@/core/tools.js";
-import db from "@/db/index.js";
 
 function createProgressBar(current, max, length = 8) {
   const safeCurrent = Math.max(0, current);
@@ -25,8 +25,8 @@ export default {
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
       let targetJid = ctx.sender;
       if (ctx.args && ctx.args[0]) {
-        const cleanSender = ctx.sender.replace(/\D/g, "");
-        const owners = (app.config?.owner || []).map(v => String(v).replace(/\D/g, ""));
+        const cleanSender = ctx.sender.replaceAll(/\D/g, "");
+        const owners = (app.config?.owner || []).map(v => String(v).replaceAll(/\D/g, ""));
         const isOwner =
           owners.includes(cleanSender) || app.db?.user?.[ctx.sender]?.ownerAcces === true;
         if (!isOwner) {

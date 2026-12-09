@@ -1,7 +1,17 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
+
+const PIP_PATTERNS = {
+  0: [],
+  1: [4],
+  2: [2, 6],
+  3: [2, 4, 6],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
 
 function isDuplicateMessage(msgId) {
   if (!msgId) return false;
@@ -24,12 +34,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -89,15 +93,6 @@ function purgePlOthSess(playerJid) {
   }
   if (changed) saveDB();
 }
-const PIP_PATTERNS = {
-  0: [],
-  1: [4],
-  2: [2, 6],
-  3: [2, 4, 6],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8]
-};
 
 function renderHalfSlotsHTML(pips) {
   const active = PIP_PATTERNS[pips] || [];
@@ -109,6 +104,7 @@ function renderHalfSlotsHTML(pips) {
   }
   return slots;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -168,7 +164,7 @@ async function sendCTA(
   if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
       return await ctx.send.cta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+    } catch {}
   }
   try {
     return await ctx.send.to(
@@ -176,7 +172,7 @@ async function sendCTA(
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -185,7 +181,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -202,14 +198,14 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
       return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
@@ -220,7 +216,7 @@ async function sendCTA(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -559,6 +555,7 @@ function genDominoBoardHTML(
 </body>
 </html>`;
 }
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -625,6 +622,7 @@ function countTotalPips(cards) {
     return sum + a + b;
   }, 0);
 }
+
 async function sendPrivHandCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
   try {
     if (!playerJid || playerJid.includes("BOT")) return;
@@ -690,13 +688,14 @@ async function sendPrivHandCTA(sock, ctx, playerJid, session, gameChatId, prefix
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
       footer: `${botName} • Sisa ${cards.length} Kartu`,
-      buttons: buttons,
+      buttons,
       image: imgBuffer
     });
   } catch (err) {
     console.error("[Send Hand Error]:", err?.message || err);
   }
 }
+
 async function announceGameState(sock, ctx, chatId, session, extraNote = "", prefix = ".") {
   const boardStr = session.board.map(c => `[${c}]`).join("-");
   let playersListStr = "";
@@ -727,7 +726,7 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
       )
     );
     boardImg = bBuf;
-  } catch (e) {}
+  } catch {}
   const groupButtons = [
     {
       name: "quick_reply",
@@ -752,12 +751,13 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
     }
   ];
   await sendCTA(sock, ctx, chatId, {
-    text: text,
+    text,
     buttons: groupButtons,
     image: boardImg,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session?.sessionId;
   setTimeout(async () => {
@@ -927,6 +927,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 1600);
 }
+
 async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   checkCleanOldSess();
@@ -1029,7 +1030,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       await sendCTA(sock, ctx, targetChatId, {
         text: buntuText,
         buttons: endButtons,
-        mentions: mentions
+        mentions
       });
       return;
     }
@@ -1132,6 +1133,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
     return true;
   }
 }
+
 async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
   clearSession(chatId);
   const deck = generateFullDeck();
@@ -1151,14 +1153,14 @@ async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefi
   app.db.domino[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     board: [],
     leftEnd: null,
     rightEnd: null,
     turn: firstTurn,
     consecutivePasses: 0,
-    deck: deck,
+    deck,
     startTime: now,
     expireTime: now + 6e5
   };
@@ -1175,6 +1177,7 @@ async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefi
     await handleBotTurn(sock, ctx, chatId, app.db.domino[chatId]);
   }
 }
+
 export default {
   name: "domino",
   aliases: ["gaple", "balak"],

@@ -1,6 +1,8 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
   SPADES: {
@@ -31,12 +33,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -158,7 +154,7 @@ function parseCard(apiCard) {
   };
   const val = apiCard.value || "?";
   return {
-    val: val,
+    val,
     suit: suitInfo.symbol,
     color: suitInfo.color,
     isHidden: false
@@ -451,8 +447,8 @@ async function tellBjTable(sock, ctx, chatId, session, gameData, extraNote = "",
     ? `_Permainan selesai. Klik tombol di bawah untuk membuka putaran baru!_`
     : `_Klik tombol **Hit** untuk menambah kartu atau **Stand** untuk mengunci skor!_`;
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
     mentions: [session.playerJid]
   });
@@ -611,7 +607,7 @@ export default {
       const newSession = {
         sessionId: Date.now(),
         gameId: data.gameId,
-        chatId: chatId,
+        chatId,
         playerJid: sender,
         playerName: senderName,
         lastData: data,

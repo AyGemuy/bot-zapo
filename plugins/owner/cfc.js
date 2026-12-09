@@ -1,11 +1,11 @@
-import { CFC } from "@/core/cfc.js";
 import { getMessagePayload } from "@/client/serialize.js";
+import { CFC } from "@/core/cfc.js";
 
 function normalizeJid(input = "") {
   const clean = input.trim();
   if (!clean) return null;
   if (clean.endsWith("@s.whatsapp.net") || clean.endsWith("@lid")) return clean;
-  let num = clean.replace(/[^0-9]/g, "");
+  let num = clean.replaceAll(/[^0-9]/g, "");
   if (!num) return null;
   if (num.startsWith("0")) num = "62" + num.slice(1);
   return `${num}@s.whatsapp.net`;

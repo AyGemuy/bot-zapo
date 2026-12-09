@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
@@ -39,7 +40,7 @@ async function resolveAvatarBuffer(sock, ctx, msg) {
         });
         return Buffer.from(res.data);
       }
-    } catch (_) {}
+    } catch {}
   }
   return null;
 }
@@ -95,7 +96,7 @@ export default {
           "Support campaign ini!";
         userCached.activeFrame = {
           title: selected.name || selected.title || "Twibbon Campaign",
-          frameUrl: frameUrl,
+          frameUrl,
           caption: captionText,
           creator: selected.campaignCreator?.name || selected.creator?.name || "Anonymous"
         };
@@ -165,7 +166,7 @@ ${userCached.activeFrame.caption}`;
       }
       const query = cleanPrompt || userCached?.query;
       if (!query && !flags.url) {
-        let activeInfo = userCached?.activeFrame
+        const activeInfo = userCached?.activeFrame
           ? `\n\n📌 *Frame Terpilih Sesi Ini*:\n└  *Title*: ${userCached.activeFrame.title}`
           : "";
         return ctx.reply(`–  *T W I B B O N  S E A R C H  &  M A K E R*
@@ -198,15 +199,15 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
       const limit = Number(flags.limit) || (isV2 ? 12 : 5);
       const payload = isV2
         ? {
-            query: query,
-            page: page,
+            query,
+            page,
             perPage: limit,
             sort: flags.sort || "newest"
           }
         : {
-            query: query,
-            page: page,
-            limit: limit,
+            query,
+            page,
+            limit,
             numItems: limit,
             sort: flags.sort || "support",
             category: flags.category || "FRM,BKG",
@@ -241,10 +242,10 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
       }
       const totalPages = Math.ceil(totalItems / limit) || 1;
       twibbonCache.set(senderId, {
-        query: query,
+        query,
         version: selectedVersion,
         currentPage: page,
-        totalPages: totalPages,
+        totalPages,
         searchResults: rawCampaigns,
         activeFrame: userCached?.activeFrame || null
       });

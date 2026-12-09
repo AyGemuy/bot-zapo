@@ -1,6 +1,6 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
 
 function isDuplicateMessage(msgId) {
@@ -27,12 +27,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.hokian?.[chatId]) {
     delete app.db.hokian[chatId];
@@ -47,6 +41,7 @@ function rewardPlayer(jid, name = "", money = 0, exp = 0) {
   app.db.user[jid].exp = Math.max(0, (Number(app.db.user[jid].exp) || 0) + exp);
   saveDB();
 }
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -540,6 +535,7 @@ function generateBoardHTML(session, lastActionText = "") {
 </body>
 </html>`;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -590,7 +586,7 @@ async function sendCTA(
   if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
       return await ctx.send.cta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+    } catch {}
   }
   try {
     return await ctx.send.to(
@@ -598,7 +594,7 @@ async function sendCTA(
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -607,7 +603,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -624,14 +620,14 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
       return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
@@ -642,7 +638,7 @@ async function sendCTA(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -650,6 +646,7 @@ async function sendCTA(
     );
   }
 }
+
 async function renderSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const html = generateBoardHTML(session, extraNote);
@@ -702,10 +699,10 @@ async function renderSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
     }
   ];
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
 
@@ -719,6 +716,204 @@ function getNextActTurnIndex(players, currentIndex) {
   }
   return -1;
 }
+
+async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix) {
+  const currentPlayer = session.players[session.turnIndex];
+  if (currentPlayer.id !== sender) {
+    return ctx.reply(`⏳ Bukan giliranmu! Saat ini giliran @${currentPlayer.id.split("@")[0]}`, {
+      mentions: [currentPlayer.id]
+    });
+  }
+  const box = session.boxes.find(b => b.id === boxNum);
+  if (!box) {
+    return ctx.fail("Nomor kotak tidak valid!");
+  }
+  if (box.opened) {
+    return ctx.warn(`Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
+  }
+  box.opened = true;
+  box.openedBy = sender;
+  let actionNote = "";
+  let givesExtraTurn = false;
+  if (box.type === "BOMB") {
+    if (currentPlayer.shield > 0) {
+      currentPlayer.shield -= 1;
+      actionNote = `🛡️ *PERISAI AKTIF!* @${sender.split("@")[0]} membuka Kotak #${boxNum} yang berisi *BOM*, tapi Perisai menahan ledakan! Poinmu selamat dan kamu tetap hidup! 🔥`;
+    } else {
+      currentPlayer.status = "BOOM";
+      const lostMoney = currentPlayer.accumulatedMoney;
+      currentPlayer.accumulatedMoney = 0;
+      currentPlayer.accumulatedExp = 0;
+      actionNote = `💥 *BOOOM!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan terkena *BOM NUKLIR*! Hadiah Rp ${lostMoney.toLocaleString("id-ID")} hangus dan gugur dari ronde! 💀`;
+    }
+  } else if (box.type === "TRAP") {
+    if (currentPlayer.accumulatedMoney > 0) {
+      const lostHalf = Math.floor(currentPlayer.accumulatedMoney / 2);
+      currentPlayer.accumulatedMoney -= lostHalf;
+      actionNote = `🧨 *JEBAKAN TRAP!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Uang kantong berkurang 50% (-Rp ${lostHalf.toLocaleString("id-ID")}), tapi masih selamat bertahan hidup! ⚠️`;
+    } else {
+      actionNote = `🧨 *JEBAKAN TRAP!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Beruntung kantong masih kosong sehingga tidak ada poin yang terpotong!`;
+    }
+  } else if (box.type === "SHIELD") {
+    currentPlayer.shield = (currentPlayer.shield || 0) + 1;
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    actionNote = `🛡️ *PERISAI DIPEROLEH!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Mendapatkan *Perisai Anti-Bom* (+Rp ${box.value})! Ledakan berikutnya akan otomatis ditahan! 🛡️`;
+  } else if (box.type === "RADAR") {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    const hiddenBombs = session.boxes.filter(b => !b.opened && b.type === "BOMB" && !b.revealed);
+    if (hiddenBombs.length > 0) {
+      const spiedBomb = hiddenBombs[Math.floor(Math.random() * hiddenBombs.length)];
+      spiedBomb.revealed = true;
+      actionNote = `🔮 *RADAR X-RAY DIAKTIFKAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Radar mendeteksi adanya *BOM di Kotak #${spiedBomb.id}*! ⚠️`;
+    } else {
+      actionNote = `🔮 *RADAR X-RAY!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Sensor aman, sebagian besar bom telah terbuka!`;
+    }
+  } else if (box.type === "CLOVER") {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    givesExtraTurn = true;
+    actionNote = `🍀 *DAUN KEBERUNTUNGAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Mendapatkan *BONUS 1 GILIRAN LAGI*! Silakan pilih kotak berikutnya! 🎉`;
+  } else if (box.type === "MULTI_3X") {
+    if (currentPlayer.accumulatedMoney === 0) {
+      currentPlayer.accumulatedMoney = 2500;
+      currentPlayer.accumulatedExp += 100;
+      actionNote = `⚡ *TRIPLE MULTIPLIER!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (x3)! Karena kantong kosong, diberikan modal dasar Rp 2.500!`;
+    } else {
+      currentPlayer.accumulatedMoney *= 3;
+      currentPlayer.accumulatedExp *= 2;
+      actionNote = `⚡ *TRIPLE SULTAN (x3)!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Poin di kantong meledak 3x lipat menjadi *Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")}*! 🔥`;
+    }
+  } else if (box.type === "MULTI_2X") {
+    if (currentPlayer.accumulatedMoney === 0) {
+      currentPlayer.accumulatedMoney = 1500;
+      currentPlayer.accumulatedExp += 50;
+      actionNote = `⚡ *DOUBLE MULTIPLIER!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (x2)! Mendapatkan modal dasar Rp 1.500!`;
+    } else {
+      currentPlayer.accumulatedMoney *= 2;
+      currentPlayer.accumulatedExp = Math.floor(currentPlayer.accumulatedExp * 1.5);
+      actionNote = `⚡ *DOUBLE BOOSTER (x2)!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Poin di kantong berlipat menjadi *Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")}*! ✨`;
+    }
+  } else if (box.type === "EXP_STAR") {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    actionNote = `🌟 *BINTANG EXP SULTAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan meraup *+${box.exp} EXP* & +Rp ${box.value.toLocaleString("id-ID")}! 🌌`;
+  } else if (box.type === "JACKPOT") {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    actionNote = `👑 *MEGA JACKPOT SULTAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan menyapu *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)! 🏆`;
+  } else if (box.type === "GOLD") {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    actionNote = `💰 *PUNDI EMAS!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan mengantongi *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)!`;
+  } else {
+    currentPlayer.accumulatedMoney += box.value;
+    currentPlayer.accumulatedExp += box.exp;
+    actionNote = `💎 @${sender.split("@")[0]} membuka Kotak #${boxNum} dan mendapatkan *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)!`;
+  }
+  const activePlayers = session.players.filter(p => p.status === "PLAYING");
+  const unopenedBoxes = session.boxes.filter(b => !b.opened);
+  const unopenedSafeBoxes = unopenedBoxes.filter(b => b.type !== "BOMB");
+  if (activePlayers.length === 0 || unopenedSafeBoxes.length === 0) {
+    activePlayers.forEach(p => {
+      if (p.accumulatedMoney > 0) {
+        rewardPlayer(p.id, p.name, p.accumulatedMoney, p.accumulatedExp);
+      }
+    });
+    clearSession(chatId);
+    let endCaption = `🏁 *PERMAINAN KOTAK HOKI BERAKHIR!*\n\n${actionNote}\n\n*Rekapitulasi Hadiah:*\n`;
+    session.players.forEach((p, idx) => {
+      const isClaimed =
+        p.status === "CLAIMED" || (p.status === "PLAYING" && p.accumulatedMoney > 0);
+      const rewardStr = isClaimed
+        ? `✅ Berhasil Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
+        : `💀 Hangus Terkena Bom`;
+      endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${rewardStr}\n`;
+    });
+    endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuka sesi baru!_`;
+    const endButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${prefix}hokian`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🕹️ Solo Lagi",
+          id: `${prefix}hokian solo`
+        })
+      }
+    ];
+    return await sendCTA(sock, ctx, chatId, {
+      text: endCaption,
+      buttons: endButtons,
+      mentions: session.players.map(p => p.id)
+    });
+  }
+  if (!givesExtraTurn || currentPlayer.status !== "PLAYING") {
+    const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
+    session.turnIndex = nextIdx;
+  }
+  saveDB();
+  await renderSendHokiBoard(sock, ctx, chatId, session, actionNote);
+}
+
+async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
+  const player = session.players.find(p => p.id === sender);
+  if (!player || player.status !== "PLAYING") {
+    return ctx.fail("Kamu tidak memiliki poin aktif untuk diklaim!");
+  }
+  const claimedMoney = player.accumulatedMoney;
+  const claimedExp = player.accumulatedExp;
+  player.status = "CLAIMED";
+  if (claimedMoney > 0) {
+    rewardPlayer(player.id, player.name, claimedMoney, claimedExp);
+  }
+  const claimNote = `🛑 *KLAIM AMAN!* @${sender.split("@")[0]} memutuskan BERHENTI dan mengamankan *Rp ${claimedMoney.toLocaleString("id-ID")}* (+${claimedExp} EXP)! 💰`;
+  const remainingActive = session.players.filter(p => p.status === "PLAYING");
+  if (remainingActive.length === 0) {
+    clearSession(chatId);
+    let endCaption = `🏁 *PERMAINAN BERAKHIR!*\n\n${claimNote}\n\n*Semua pemain telah selesai bermain.*\n`;
+    session.players.forEach((p, idx) => {
+      const res =
+        p.status === "CLAIMED"
+          ? `✅ Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
+          : `💀 Meledak`;
+      endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${res}\n`;
+    });
+    endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuat sesi baru!_`;
+    const endButtons = [
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🎮 Main Lagi",
+          id: `${prefix}hokian`
+        })
+      },
+      {
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🕹️ Main Solo",
+          id: `${prefix}hokian solo`
+        })
+      }
+    ];
+    return await sendCTA(sock, ctx, chatId, {
+      text: endCaption,
+      buttons: endButtons,
+      mentions: session.players.map(p => p.id)
+    });
+  }
+  const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
+  session.turnIndex = nextIdx;
+  saveDB();
+  await renderSendHokiBoard(sock, ctx, chatId, session, claimNote);
+}
+
 export default {
   name: "hokian",
   aliases: ["hoki", "kotakhoki", "kotakmisteri", "minesbox"],
@@ -780,7 +975,7 @@ export default {
         if (!session || session.state !== "PLAYING") {
           return ctx.fail("Tidak ada sesi game hoki aktif di chat ini.");
         }
-        const boxNum = parseInt(rawText.replace(/[^0-9]/g, ""), 10);
+        const boxNum = parseInt(rawText.replaceAll(/[^0-9]/g, ""), 10);
         return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
       }
       if (rawText === "stop" || rawText === "klaim" || rawText === "claim") {
@@ -811,7 +1006,7 @@ export default {
           sessionId: Date.now(),
           state: "PLAYING",
           isSolo: true,
-          boxes: boxes,
+          boxes,
           turnIndex: 0,
           players: [
             {
@@ -1023,198 +1218,3 @@ export default {
     }
   }
 };
-async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix) {
-  const currentPlayer = session.players[session.turnIndex];
-  if (currentPlayer.id !== sender) {
-    return ctx.reply(`⏳ Bukan giliranmu! Saat ini giliran @${currentPlayer.id.split("@")[0]}`, {
-      mentions: [currentPlayer.id]
-    });
-  }
-  const box = session.boxes.find(b => b.id === boxNum);
-  if (!box) {
-    return ctx.fail("Nomor kotak tidak valid!");
-  }
-  if (box.opened) {
-    return ctx.warn(`Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
-  }
-  box.opened = true;
-  box.openedBy = sender;
-  let actionNote = "";
-  let givesExtraTurn = false;
-  if (box.type === "BOMB") {
-    if (currentPlayer.shield > 0) {
-      currentPlayer.shield -= 1;
-      actionNote = `🛡️ *PERISAI AKTIF!* @${sender.split("@")[0]} membuka Kotak #${boxNum} yang berisi *BOM*, tapi Perisai menahan ledakan! Poinmu selamat dan kamu tetap hidup! 🔥`;
-    } else {
-      currentPlayer.status = "BOOM";
-      const lostMoney = currentPlayer.accumulatedMoney;
-      currentPlayer.accumulatedMoney = 0;
-      currentPlayer.accumulatedExp = 0;
-      actionNote = `💥 *BOOOM!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan terkena *BOM NUKLIR*! Hadiah Rp ${lostMoney.toLocaleString("id-ID")} hangus dan gugur dari ronde! 💀`;
-    }
-  } else if (box.type === "TRAP") {
-    if (currentPlayer.accumulatedMoney > 0) {
-      const lostHalf = Math.floor(currentPlayer.accumulatedMoney / 2);
-      currentPlayer.accumulatedMoney -= lostHalf;
-      actionNote = `🧨 *JEBAKAN TRAP!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Uang kantong berkurang 50% (-Rp ${lostHalf.toLocaleString("id-ID")}), tapi masih selamat bertahan hidup! ⚠️`;
-    } else {
-      actionNote = `🧨 *JEBAKAN TRAP!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Beruntung kantong masih kosong sehingga tidak ada poin yang terpotong!`;
-    }
-  } else if (box.type === "SHIELD") {
-    currentPlayer.shield = (currentPlayer.shield || 0) + 1;
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    actionNote = `🛡️ *PERISAI DIPEROLEH!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Mendapatkan *Perisai Anti-Bom* (+Rp ${box.value})! Ledakan berikutnya akan otomatis ditahan! 🛡️`;
-  } else if (box.type === "RADAR") {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    const hiddenBombs = session.boxes.filter(b => !b.opened && b.type === "BOMB" && !b.revealed);
-    if (hiddenBombs.length > 0) {
-      const spiedBomb = hiddenBombs[Math.floor(Math.random() * hiddenBombs.length)];
-      spiedBomb.revealed = true;
-      actionNote = `🔮 *RADAR X-RAY DIAKTIFKAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Radar mendeteksi adanya *BOM di Kotak #${spiedBomb.id}*! ⚠️`;
-    } else {
-      actionNote = `🔮 *RADAR X-RAY!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Sensor aman, sebagian besar bom telah terbuka!`;
-    }
-  } else if (box.type === "CLOVER") {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    givesExtraTurn = true;
-    actionNote = `🍀 *DAUN KEBERUNTUNGAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (+Rp ${box.value})! Mendapatkan *BONUS 1 GILIRAN LAGI*! Silakan pilih kotak berikutnya! 🎉`;
-  } else if (box.type === "MULTI_3X") {
-    if (currentPlayer.accumulatedMoney === 0) {
-      currentPlayer.accumulatedMoney = 2500;
-      currentPlayer.accumulatedExp += 100;
-      actionNote = `⚡ *TRIPLE MULTIPLIER!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (x3)! Karena kantong kosong, diberikan modal dasar Rp 2.500!`;
-    } else {
-      currentPlayer.accumulatedMoney *= 3;
-      currentPlayer.accumulatedExp *= 2;
-      actionNote = `⚡ *TRIPLE SULTAN (x3)!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Poin di kantong meledak 3x lipat menjadi *Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")}*! 🔥`;
-    }
-  } else if (box.type === "MULTI_2X") {
-    if (currentPlayer.accumulatedMoney === 0) {
-      currentPlayer.accumulatedMoney = 1500;
-      currentPlayer.accumulatedExp += 50;
-      actionNote = `⚡ *DOUBLE MULTIPLIER!* @${sender.split("@")[0]} membuka Kotak #${boxNum} (x2)! Mendapatkan modal dasar Rp 1.500!`;
-    } else {
-      currentPlayer.accumulatedMoney *= 2;
-      currentPlayer.accumulatedExp = Math.floor(currentPlayer.accumulatedExp * 1.5);
-      actionNote = `⚡ *DOUBLE BOOSTER (x2)!* @${sender.split("@")[0]} membuka Kotak #${boxNum}! Poin di kantong berlipat menjadi *Rp ${currentPlayer.accumulatedMoney.toLocaleString("id-ID")}*! ✨`;
-    }
-  } else if (box.type === "EXP_STAR") {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    actionNote = `🌟 *BINTANG EXP SULTAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan meraup *+${box.exp} EXP* & +Rp ${box.value.toLocaleString("id-ID")}! 🌌`;
-  } else if (box.type === "JACKPOT") {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    actionNote = `👑 *MEGA JACKPOT SULTAN!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan menyapu *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)! 🏆`;
-  } else if (box.type === "GOLD") {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    actionNote = `💰 *PUNDI EMAS!* @${sender.split("@")[0]} membuka Kotak #${boxNum} dan mengantongi *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)!`;
-  } else {
-    currentPlayer.accumulatedMoney += box.value;
-    currentPlayer.accumulatedExp += box.exp;
-    actionNote = `💎 @${sender.split("@")[0]} membuka Kotak #${boxNum} dan mendapatkan *+Rp ${box.value.toLocaleString("id-ID")}* (+${box.exp} EXP)!`;
-  }
-  const activePlayers = session.players.filter(p => p.status === "PLAYING");
-  const unopenedBoxes = session.boxes.filter(b => !b.opened);
-  const unopenedSafeBoxes = unopenedBoxes.filter(b => b.type !== "BOMB");
-  if (activePlayers.length === 0 || unopenedSafeBoxes.length === 0) {
-    activePlayers.forEach(p => {
-      if (p.accumulatedMoney > 0) {
-        rewardPlayer(p.id, p.name, p.accumulatedMoney, p.accumulatedExp);
-      }
-    });
-    clearSession(chatId);
-    let endCaption = `🏁 *PERMAINAN KOTAK HOKI BERAKHIR!*\n\n${actionNote}\n\n*Rekapitulasi Hadiah:*\n`;
-    session.players.forEach((p, idx) => {
-      const isClaimed =
-        p.status === "CLAIMED" || (p.status === "PLAYING" && p.accumulatedMoney > 0);
-      const rewardStr = isClaimed
-        ? `✅ Berhasil Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
-        : `💀 Hangus Terkena Bom`;
-      endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${rewardStr}\n`;
-    });
-    endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuka sesi baru!_`;
-    const endButtons = [
-      {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Main Lagi",
-          id: `${prefix}hokian`
-        })
-      },
-      {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🕹️ Solo Lagi",
-          id: `${prefix}hokian solo`
-        })
-      }
-    ];
-    return await sendCTA(sock, ctx, chatId, {
-      text: endCaption,
-      buttons: endButtons,
-      mentions: session.players.map(p => p.id)
-    });
-  }
-  if (!givesExtraTurn || currentPlayer.status !== "PLAYING") {
-    const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
-    session.turnIndex = nextIdx;
-  }
-  saveDB();
-  await renderSendHokiBoard(sock, ctx, chatId, session, actionNote);
-}
-async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
-  const player = session.players.find(p => p.id === sender);
-  if (!player || player.status !== "PLAYING") {
-    return ctx.fail("Kamu tidak memiliki poin aktif untuk diklaim!");
-  }
-  const claimedMoney = player.accumulatedMoney;
-  const claimedExp = player.accumulatedExp;
-  player.status = "CLAIMED";
-  if (claimedMoney > 0) {
-    rewardPlayer(player.id, player.name, claimedMoney, claimedExp);
-  }
-  const claimNote = `🛑 *KLAIM AMAN!* @${sender.split("@")[0]} memutuskan BERHENTI dan mengamankan *Rp ${claimedMoney.toLocaleString("id-ID")}* (+${claimedExp} EXP)! 💰`;
-  const remainingActive = session.players.filter(p => p.status === "PLAYING");
-  if (remainingActive.length === 0) {
-    clearSession(chatId);
-    let endCaption = `🏁 *PERMAINAN BERAKHIR!*\n\n${claimNote}\n\n*Semua pemain telah selesai bermain.*\n`;
-    session.players.forEach((p, idx) => {
-      const res =
-        p.status === "CLAIMED"
-          ? `✅ Mengamankan: *Rp ${p.accumulatedMoney.toLocaleString("id-ID")}* (+${p.accumulatedExp} EXP)`
-          : `💀 Meledak`;
-      endCaption += `${idx + 1}. @${p.id.split("@")[0]}: ${res}\n`;
-    });
-    endCaption += `\n_Ketik \`${prefix}hokian\` untuk membuat sesi baru!_`;
-    const endButtons = [
-      {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🎮 Main Lagi",
-          id: `${prefix}hokian`
-        })
-      },
-      {
-        name: "quick_reply",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🕹️ Main Solo",
-          id: `${prefix}hokian solo`
-        })
-      }
-    ];
-    return await sendCTA(sock, ctx, chatId, {
-      text: endCaption,
-      buttons: endButtons,
-      mentions: session.players.map(p => p.id)
-    });
-  }
-  const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
-  session.turnIndex = nextIdx;
-  saveDB();
-  await renderSendHokiBoard(sock, ctx, chatId, session, claimNote);
-}

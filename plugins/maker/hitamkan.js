@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi hitam pekat, monokrom gelap, realistis, detail tinggi 4k, pencahayaan dramatis";

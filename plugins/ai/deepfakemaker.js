@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deepfakemaker/gen`;
 const CONFIG = {
@@ -30,10 +31,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -105,7 +106,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         }
       }
       const payload = {
-        prompt: prompt,
+        prompt,
         ...(uploadedImageUrl
           ? {
               imageUrl: uploadedImageUrl

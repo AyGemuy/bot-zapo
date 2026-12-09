@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "NANO_BANANA",
@@ -33,10 +34,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -103,10 +104,10 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
       const body = {
         prompt: finalPrompt,
         image: imageUrl,
-        model: model,
+        model,
         ...(aspectRatio
           ? {
-              aspectRatio: aspectRatio
+              aspectRatio
             }
           : {})
       };

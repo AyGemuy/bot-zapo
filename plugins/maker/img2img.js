@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 export default {
   name: "img2img",
@@ -33,7 +34,7 @@ Silakan kirim atau balas gambar dengan menyertakan prompt deskripsi perubahan.
       }
       const imageUrlInput = uploadRes.url;
       const payload = {
-        prompt: prompt,
+        prompt,
         image: imageUrlInput,
         image_input: imageUrlInput
       };

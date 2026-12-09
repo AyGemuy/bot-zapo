@@ -1,8 +1,10 @@
 import axios from "axios";
 
-const SEARCH = () => `${app.config?.api?.wudysoft}/api/search/spotify/v3`;
-const DOWNLOAD = () => `${app.config?.api?.wudysoft}/api/download/spotify/v6`;
 const TRACK = /https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/[a-zA-Z0-9]+/i;
+
+const SEARCH = () => `${app.config?.api?.wudysoft}/api/search/spotify/v3`;
+
+const DOWNLOAD = () => `${app.config?.api?.wudysoft}/api/download/spotify/v6`;
 
 function dur(ms = 0) {
   const s = Math.floor(ms / 1e3);

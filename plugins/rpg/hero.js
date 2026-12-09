@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
@@ -331,9 +329,9 @@ function calcFightPower(user) {
       petMultiplier
   );
   return {
-    cp: cp,
-    totalAtk: totalAtk,
-    totalDef: totalDef
+    cp,
+    totalAtk,
+    totalDef
   };
 }
 async function sendHeroCTA(
@@ -379,7 +377,7 @@ async function sendHeroCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function renderMasterHeroHUD(user, userName) {
@@ -387,8 +385,8 @@ async function renderMasterHeroHUD(user, userName) {
   const { cp } = calcFightPower(user);
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
-  const wpnName = wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "Tangan Kosong";
-  const armName = armKey ? armKey.replace(/_/g, " ").toUpperCase() : "Pakaian Biasa";
+  const wpnName = wpnKey ? wpnKey.replaceAll("_", " ").toUpperCase() : "Tangan Kosong";
+  const armName = armKey ? armKey.replaceAll("_", " ").toUpperCase() : "Pakaian Biasa";
   const wpnRefine = user.refine?.[wpnKey] || 0;
   const armRefine = user.refine?.[armKey] || 0;
   const guildRank =
@@ -405,7 +403,7 @@ async function renderMasterHeroHUD(user, userName) {
   const html = genHeroCardHTML({
     playerName: userName,
     level: user.level || 1,
-    guildTitle: guildTitle,
+    guildTitle,
     combatPower: cp,
     hp: user.hp || 100,
     hpMax: user.hpMax || 100,
@@ -415,8 +413,8 @@ async function renderMasterHeroHUD(user, userName) {
     weaponRefine: wpnRefine,
     armorName: armName,
     armorRefine: armRefine,
-    petName: petName,
-    petBuffText: petBuffText,
+    petName,
+    petBuffText,
     stats: user.stats,
     freePoints: user.stats.freePoints || 0
   });
@@ -473,7 +471,7 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `✨ *POIN STATUS BERHASIL DIALOKASIKAN!* ✨\n\n+1 Poin ditambahkan ke *${attr.toUpperCase()}*.\nSisa Poin Gratis: *${user.stats.freePoints} Poin*.`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -514,7 +512,7 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `🔄 *POIN STATUS TELAH DIRESET ULANG!* 🔄\n\nSemua atribut telah dikembalikan ke angka dasar 10.\nKamu mendapatkan kembali *${user.stats.freePoints} Poin Bebas*!`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -587,7 +585,7 @@ export default {
         `_Ketuk tombol di bawah untuk mendistribusikan poin kekuatanmu:_`;
       await sendHeroCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });

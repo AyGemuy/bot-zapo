@@ -1,8 +1,8 @@
 import axios from "axios";
 
+import * as serialize from "@/client/serialize.js";
 import { prepareWAMessageMedia } from "@/client/wa/index.js";
 import * as exifMod from "@/media/exif.js";
-import * as serialize from "@/client/serialize.js";
 
 function parseStickerInput(input = "") {
   const flags = {};
@@ -52,7 +52,7 @@ function parseStickerInput(input = "") {
     }
     flags[key] = val;
   }
-  const cleanText = input.replace(flagRegex, "").trim();
+  const cleanText = input.replaceAll(flagRegex, "").trim();
   return {
     flags,
     cleanText

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -61,7 +62,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         params.image = uploadRes.url;
       }
       const { data } = await axios.get(`${app.config?.api?.wudysoft}/api/ai/magiceraser/v2`, {
-        params: params,
+        params,
         headers: {
           "User-Agent": CONFIG.USER_AGENT
         },

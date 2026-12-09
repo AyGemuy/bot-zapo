@@ -18,8 +18,8 @@ function waToMd(text) {
       i % 2
         ? p
         : p
-            .replace(/(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])/g, "**$1**")
-            .replace(/(?<![~\w])~(?![\s~])([^~\n]+?)(?<![\s~])~(?![~\w])/g, "~~$1~~")
+            .replaceAll(/(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])/g, "**$1**")
+            .replaceAll(/(?<![~\w])~(?![\s~])([^~\n]+?)(?<![\s~])~(?![~\w])/g, "~~$1~~")
     )
     .join("");
 }
@@ -27,7 +27,7 @@ function waToMd(text) {
 function splitRow(line) {
   return line
     .trim()
-    .replace(/^\||\|$/g, "")
+    .replaceAll(/^\||\|$/g, "")
     .split("|")
     .map(c => c.trim());
 }
@@ -36,7 +36,7 @@ const isSep = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
 /** Pecah teks jadi blok: text | heading | code | table | divider | kv (daftar "◦ Kunci : nilai"). */
 function parseBlocks(input) {
   const lines = String(input ?? "")
-    .replace(/\r/g, "")
+    .replaceAll("\r", "")
     .split("\n");
   const out = [];
   let buf = [];
@@ -69,7 +69,7 @@ function parseBlocks(input) {
       let j = i;
       for (; j < lines.length && KV.test(lines[j]); j++) {
         const m = lines[j].match(KV);
-        rows.push([m[1].trim(), m[2].trim().replace(/^`|`$/g, "")]);
+        rows.push([m[1].trim(), m[2].trim().replaceAll(/^`|`$/g, "")]);
       }
       if (rows.length >= 2) {
         flush();
@@ -81,7 +81,7 @@ function parseBlocks(input) {
     const sp = l.match(/^[–—-]\s+\*(.+?)\*\s*$/);
     if (sp && /^(?:\S ){2,}\S|  /.test(sp[1])) {
       flush();
-      const words = sp[1].split(/ {2,}/).map(w => w.replace(/ /g, ""));
+      const words = sp[1].split(/ {2,}/).map(w => w.replaceAll(" ", ""));
       out.push({
         type: "heading",
         text: words.map(w => w[0] + w.slice(1).toLowerCase()).join(" ")
@@ -103,11 +103,6 @@ function parseBlocks(input) {
   }
   flush();
   return out;
-}
-
-/** Apakah isi punya struktur (kode/tabel/judul/daftar kunci) sehingga rich lebih baik daripada teks biasa? */
-function isStructured(text) {
-  return parseBlocks(text).some(b => b.type !== "text");
 }
 
 function chunk(text, size = MAX_TEXT) {
@@ -227,4 +222,4 @@ async function sendRich(Rich, sock, jid, spec, sendOpts = {}) {
   }
 }
 
-export { richEnabled, waToMd, parseBlocks, isStructured, buildRich, ctaToSpec, sendRich };
+export { richEnabled, waToMd, parseBlocks, buildRich, ctaToSpec, sendRich };

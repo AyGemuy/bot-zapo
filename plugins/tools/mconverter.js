@@ -1,11 +1,12 @@
 import axios from "axios";
+
 import * as uploadMod from "@/media/upload.js";
 function safeFormatBytes(bytes) {
   if (typeof uploadMod.formatBytes === "function") return uploadMod.formatBytes(bytes);
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
 }
 export default {
   name: "mconverter",
@@ -19,7 +20,7 @@ export default {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
-      let targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");
+      const targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!targetExt || !isMedia) {
         const helpText =
@@ -153,7 +154,7 @@ export default {
             document: {
               url: downloadUrl
             },
-            fileName: fileName,
+            fileName,
             mimetype: data.content_type || "application/octet-stream",
             caption: caption.trim()
           },

@@ -1,18 +1,7 @@
-import fs from "fs";
-import path from "path";
-import { getMessagePayload } from "@/client/serialize.js";
-import db from "@/db/index.js";
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
+import fs from "node:fs";
+import path from "node:path";
 
-function formatSize(bytes) {
-  if (!bytes || bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-}
+import { formatSize, sleep } from "@/core/util.js";
 
 function getAvailableSessionDirs() {
   const dirs = [];
@@ -48,7 +37,7 @@ function getAvailableSessionDirs() {
           });
         }
       }
-    } catch (_) {}
+    } catch {}
   }
   return dirs;
 }
@@ -101,12 +90,12 @@ function cleanDirectorySess(targetDir, isAggressive = false) {
           deleted++;
         }
       }
-    } catch (_) {}
+    } catch {}
   }
   return {
-    deleted: deleted,
-    corrupted: corrupted,
-    freed: freed,
+    deleted,
+    corrupted,
+    freed,
     total: files.length
   };
 }
@@ -129,9 +118,9 @@ export default {
       const cancelId = matchCancel ? matchCancel[1] : null;
       const rawSender = ctx.sender || ctx.from || ctx.id || "";
       const senderJid = rawSender.includes("@")
-        ? rawSender.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+        ? rawSender.split(":")[0].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net"
         : rawSender;
-      const userNumber = senderJid.split("@")[0].replace(/\D/g, "");
+      const userNumber = senderJid.split("@")[0].replaceAll(/\D/g, "");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
@@ -223,7 +212,7 @@ export default {
         ctx.react?.("❌");
         return ctx.fail("Tidak ada folder sesi yang dapat dikelola.");
       }
-      const generatedId = "cs_" + Math.random().toString(36).substring(2, 7);
+      const generatedId = "cs_" + Math.random().toString(36).slice(2, 7);
       const hours = new Date().getHours();
       const greeting =
         hours < 4
@@ -235,7 +224,7 @@ export default {
               : hours < 18
                 ? "Selamat Sore"
                 : "Selamat Malam";
-      let mediaOutput =
+      const mediaOutput =
         app.config?.media?.banner1 ||
         app.config?.media?.thumb ||
         app.config?.media?.banner2 ||
@@ -252,7 +241,7 @@ export default {
         let fileCount = 0;
         try {
           fileCount = fs.readdirSync(s.path).length;
-        } catch (_) {}
+        } catch {}
         rows.push({
           title: `📁 ${s.name.slice(0, 24)}`,
           description: `Total: ${fileCount} File | ID: ${s.id}`,

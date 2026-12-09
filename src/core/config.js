@@ -1,6 +1,7 @@
-import { app } from "./state.js";
-import { MSG_DEFAULTS } from "@/ui/brand.js";
 import { normalizeBase } from "@/render/api-base.js";
+import { MSG_DEFAULTS } from "@/ui/brand.js";
+
+import { app } from "./state.js";
 
 // ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
 //   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.
@@ -57,6 +58,17 @@ app.config = {
   //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
   menu: {},
   // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
+  // Penyimpanan persisten (data/store): store pesan untuk quote bertingkat + vault View Once otomatis
+  vault: {
+    enabled: true,
+    store: true,
+    maxMessages: 2500,
+    maxItems: 300,
+    maxMB: 500,
+    ttlDays: 30,
+    maxFileMB: 64
+  },
+  commandTimeout: 300, // detik; plugin bisa menimpa lewat `timeout`
   compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },
   // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
   rich: true,

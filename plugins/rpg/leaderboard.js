@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const STATS_MAP = {
   cp: {
@@ -240,7 +238,7 @@ export default {
       const pageMatch = rawInput.match(/(?:--page|-p)\s+(\d+)/i);
       let page = pageMatch ? parseInt(pageMatch[1], 10) : 1;
       const cleanArgs = rawInput
-        .replace(/(?:--page|-p)\s+\d+/gi, "")
+        .replaceAll(/(?:--page|-p)\s+\d+/gi, "")
         .trim()
         .split(/\s+/)
         .filter(Boolean);
@@ -264,9 +262,9 @@ export default {
             val = Number(u[targetDbKey]) || 0;
           }
           return {
-            jid: jid,
+            jid,
             user: u,
-            val: val
+            val
           };
         })
         .sort((a, b) => b.val - a.val);
@@ -282,7 +280,7 @@ export default {
         const name = String(item.user.name || phone).slice(0, 18);
         return {
           rank: realRank,
-          name: name,
+          name,
           sub: `Level ${item.user.level || 1} • ${item.user.jobClass ? item.user.jobClass.toUpperCase() : "Adventurer"}`,
           val: item.val.toLocaleString("id-ID")
         };
@@ -294,10 +292,10 @@ export default {
         statLabel: currentStat.label,
         unit: currentStat.unit,
         topFive: topFiveData,
-        myRank: myRank,
-        myVal: myVal,
-        page: page,
-        totalPages: totalPages
+        myRank,
+        myVal,
+        page,
+        totalPages
       });
       const { buffer } = await renderHtmlToImage(html);
       const topListText = currentPageItems

@@ -1,6 +1,7 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/photokit`;
 const CONFIG = {
   TIMEOUT: 18e4,
@@ -75,9 +76,9 @@ Layanan manipulasi & pengubahan visual berbasis AI Photokit.
       const payload = {
         image: uploadRes.url,
         prompt: cleanPrompt,
-        strength: strength,
+        strength,
         use_cutout: useCutout,
-        seed: seed,
+        seed,
         timeout: CONFIG.TIMEOUT
       };
       const response = await axios.post(API_URL, payload, {

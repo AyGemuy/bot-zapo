@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
@@ -35,10 +36,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function getTemplates() {
@@ -122,7 +123,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `🎨 PILIH TEMPLATE (${uniqueTemplates.length})`,
-              sections: sections
+              sections
             })
           },
           {

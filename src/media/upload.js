@@ -1,13 +1,13 @@
 import axios from "axios";
-import FormData from "form-data";
 import { fileTypeFromBuffer } from "file-type";
+import FormData from "form-data";
 function formatBytes(bytes) {
   try {
     if (!bytes || bytes === 0) return "0 Bytes";
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + (sizes?.[i] || "Bytes");
+    return parseFloat((bytes / k ** i).toFixed(2)) + " " + (sizes?.[i] || "Bytes");
   } catch {
     return "0 Bytes";
   }
@@ -26,7 +26,7 @@ async function upload(buffer) {
   try {
     const form = new FormData();
     form.append("files[]", buffer, {
-      filename: filename,
+      filename,
       contentType: mime
     });
     const response = await axios.post("https://pone.rs/upload.php", form, {
@@ -49,11 +49,11 @@ async function upload(buffer) {
         hash: fileData.hash || null,
         size: fileData.size || buffer.length,
         formattedSize: formatBytes(fileData.size || buffer.length),
-        ext: ext,
-        mime: mime
+        ext,
+        mime
       };
     }
-  } catch (err) {}
+  } catch {}
   try {
     const fallbackRes = await axios.put("https://put.icu/upload/", buffer, {
       headers: {
@@ -68,15 +68,15 @@ async function upload(buffer) {
       return {
         status: true,
         url: directUrl,
-        filename: filename,
+        filename,
         hash: null,
         size: buffer.length,
         formattedSize: formatBytes(buffer.length),
-        ext: ext,
-        mime: mime
+        ext,
+        mime
       };
     }
-  } catch (err) {}
+  } catch {}
   return {
     status: false,
     message: "Gagal mengunggah media ke server hosting."

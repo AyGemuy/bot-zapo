@@ -1,5 +1,6 @@
-import crypto from "crypto";
-import https from "https";
+import crypto from "node:crypto";
+import https from "node:https";
+
 import { lazyRequire } from "@/core/util.js";
 const JSZip = lazyRequire("jszip");
 const httpsAgent = new https.Agent({
@@ -21,9 +22,9 @@ function toB64Url(buffer) {
   try {
     return Buffer.from(buffer)
       .toString("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/g, "");
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replaceAll(/=+$/g, "");
   } catch (err) {
     console.error("[toB64Url Error]:", err?.message || err);
     throw err;
@@ -174,11 +175,11 @@ async function uploadToServer(
         const directPath = json?.direct_path || json?.directPath || json?.url || json?.path;
         if (!directPath) throw new Error("directPath tidak ditemukan di respons MMS");
         return {
-          mediaKey: mediaKey,
+          mediaKey,
           fileLength: buffer.length,
-          fileSha256: fileSha256,
-          fileEncSha256: fileEncSha256,
-          directPath: directPath,
+          fileSha256,
+          fileEncSha256,
+          directPath,
           ...json
         };
       } catch (e) {
@@ -271,7 +272,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
           data: item.buffer
         });
         stickersMetadata.push({
-          fileName: fileName,
+          fileName,
           isAnimated: Boolean(item.isAnimated),
           emojis: Array.isArray(item.emoji) ? item.emoji : [item.emoji || "✨"],
           accessibilityLabel: `${currentPackName} ${i + 1}`,
@@ -333,7 +334,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
           stickerPackMessage: {
             stickerPackId: packId,
             name: currentPackName,
-            publisher: publisher,
+            publisher,
             packDescription: description,
             stickers: stickersMetadata,
             fileLength: packUpload.fileLength,
@@ -344,7 +345,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
             mediaKeyTimestamp: Math.floor(Date.now() / 1e3),
             stickerPackSize: packUpload.fileLength,
             stickerPackOrigin: 2,
-            trayIconFileName: trayIconFileName,
+            trayIconFileName,
             thumbnailDirectPath: thumbUpload.directPath,
             thumbnailSha256: thumbUpload.fileSha256,
             thumbnailEncSha256: thumbUpload.fileEncSha256,
@@ -354,7 +355,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
           }
         },
         {
-          quoted: quoted
+          quoted
         }
       );
       results.push(messageResponse);
@@ -366,7 +367,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
       status: true,
       total_packs: chunks.length,
       total_stickers: normalized.length,
-      results: results
+      results
     };
   } catch (err) {
     console.error("[stickerPack Error]:", err?.message || err);
@@ -374,9 +375,9 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
   }
 }
 export default {
-  stickerPack: stickerPack,
-  isWebP: isWebP,
-  isAnimatedWebP: isAnimatedWebP
+  stickerPack,
+  isWebP,
+  isAnimatedWebP
 };
 
 export { isWebP, isAnimatedWebP, stickerPack };

@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const activeTrials = new Map();
 const DEFAULT_CRIMES = [
   {
@@ -381,11 +380,11 @@ Tuduhan dinyatakan fitnah dan terdakwa dinyatakan bebas murni.
       activeTrials.set(chatId, {
         accuser: senderJid,
         defendant: target,
-        crime: crime,
+        crime,
         guiltyVotes: [],
         innocentVotes: [],
         voters: new Set(),
-        timer: timer
+        timer
       });
       const body = `–  *C O U R T R O O M*
 

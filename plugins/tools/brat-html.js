@@ -1,15 +1,14 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import db from "@/db/index.js";
+import { escapeHtml, parseFlags, saveDB } from "@/core/util.js";
 import { writeExifVid } from "@/media/exif.js";
-import { bratVideo } from "@/render/fallback.js";
-import { parseFlags } from "@/core/flags.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
+import { bratVideo } from "@/render/fallback.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/brat-html");
@@ -31,12 +30,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -64,15 +57,6 @@ async function cropTo512(input, output) {
   if (out.width !== OUT_SIZE || out.height !== OUT_SIZE) {
     throw new Error(`Output bukan ${OUT_SIZE}x${OUT_SIZE}: ${out.width}x${out.height}`);
   }
-}
-
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 function emojiToImgHtml(escapedText) {
@@ -113,7 +97,7 @@ function listTemplates() {
 }
 
 function loadTemplate(name) {
-  const safe = String(name || "").replace(/[^a-z0-9_-]/gi, "");
+  const safe = String(name || "").replaceAll(/[^a-z0-9_-]/gi, "");
   if (!safe) throw new Error("Nama template tidak valid");
   const file = path.join(TEMPLATE_DIR, `${safe}.html`);
   if (!fs.existsSync(file)) {
@@ -126,7 +110,7 @@ async function renderHtml(html) {
   const res = await axios.post(
     API_URL,
     {
-      html: html
+      html
     },
     {
       headers: {
@@ -289,7 +273,7 @@ export default {
               sections: [
                 {
                   title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

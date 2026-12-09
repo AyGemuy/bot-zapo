@@ -1,9 +1,10 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
+
 function formatBytes(bytes) {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
@@ -72,10 +73,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -162,7 +163,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
             ctx.id,
             {
               document: Buffer.from(fileBuffer),
-              fileName: fileName,
+              fileName,
               mimetype: mime
             },
             {
@@ -171,7 +172,7 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
           );
           await ctx.react("✅");
           return;
-        } catch (mediaErr) {
+        } catch {
           const fallbackText = `–  *M E D I A F I R E*
 
 Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melalui tautan di bawah ini:`;
@@ -202,9 +203,9 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
       }
       if (data.type === "folder" || data.files || data.folders) {
         const folderName = data.name || "MediaFire Folder";
-        let directFiles = data.files || [];
+        const directFiles = data.files || [];
         const subFolders = data.folders || [];
-        let allFiles = [...directFiles];
+        const allFiles = [...directFiles];
         for (const sub of subFolders) {
           if (sub.files && Array.isArray(sub.files)) {
             allFiles.push(...sub.files);
@@ -273,7 +274,7 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 PILIH FOLDER / FILE",
-              sections: sections
+              sections
             })
           }
         ];

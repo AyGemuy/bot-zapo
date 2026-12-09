@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/alqanime`,
   TIMEOUT: 45e3,
@@ -64,7 +65,7 @@ Layanan informasi & unduh berkas anime Subtitle Indonesia (Batch & Episode).
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (flags.detail) {
-        let targetParam = String(flags.detail).trim();
+        const targetParam = String(flags.detail).trim();
         const isUrl = targetParam.startsWith("http");
         const cached = alqCache.get(targetParam);
         let anime = null;
@@ -200,7 +201,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
               sections: [
                 {
                   title: `🔥 SEDANG TAYANG (${list.length} Anime)`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -227,7 +228,7 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "popular",
-            range: range
+            range
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -249,7 +250,7 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
               sections: [
                 {
                   title: `🔥 POPULAR (${range.toUpperCase()})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -297,8 +298,8 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         const page = Number(flags.page) || 1;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
-            action: action,
-            page: page
+            action,
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -321,7 +322,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
               sections: [
                 {
                   title: `🎬 ${label} (Halaman ${resData.current_page}/${resData.total_pages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -389,7 +390,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -412,7 +413,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
-                rows: rows
+                rows
               }
             ]
           })

@@ -5,18 +5,20 @@
 // Zapo tidak punya field StickerMessage.audioMessage / FutureProof(134) di proto-nya, jadi body-nya ditulis sebagai
 // byte protobuf mentah dan disisipkan lewat satu hook encode yang aman (hanya aktif untuk pesan bertanda Symbol).
 // Upload memakai client.message.upload zapo, pengiriman memakai client.message.send zapo — tanpa fasad Baileys.
-import { writeFile, readFile, unlink } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
 import { proto } from "zapo-js";
 import * as wa from "@/client/wa/index.js";
 import { writeExif } from "@/media/exif.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 
 const SESSION_TTL_MS = 60 * 1000;
+
 // Tanpa batas durasi: audio/stiker memakai durasi penuh sumber. Ukuran dijaga lewat kompresi adaptif, bukan pemotongan.
 const WEBP_TARGET_BYTES = 900 * 1024;
+
 // Tangga kompresi visual (fps, kualitas libwebp, ukuran sisi persegi). Dipakai dari sumber video APAPUN panjangnya.
 const VIDEO_LADDER = [
   [15, 70, 512],
@@ -28,7 +30,12 @@ const VIDEO_LADDER = [
   [4, 15, 256],
   [2, 10, 192]
 ];
+
 const sessions = (globalThis.__saudioSessions ||= new Map());
+
+const BUILDER = Symbol.for("wudysoft.saudio.builder");
+
+const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
 
 /** Durasi sumber (detik) lewat ffprobe; null kalau gagal/tak diketahui (tetap diproses, cuma mulai dari tangga teratas). */
 async function probeDurationSec(file) {
@@ -52,7 +59,6 @@ function ladderStartFor(durationSec) {
   while (i < steps.length && durationSec > steps[i]) i++;
   return Math.min(i, VIDEO_LADDER.length - 1);
 }
-const BUILDER = Symbol.for("wudysoft.saudio.builder");
 
 function clearSession(key) {
   const existing = sessions.get(key);
@@ -88,9 +94,11 @@ function varint(n) {
   out.push(v);
   return Buffer.from(out);
 }
+
 function ld(fieldNum, body) {
   return Buffer.concat([varint((fieldNum << 3) | 2), varint(body.length), body]);
 }
+
 function toRawBytes(val) {
   return !val
     ? Buffer.alloc(0)
@@ -102,6 +110,7 @@ function toRawBytes(val) {
           ? Buffer.from(val, "base64")
           : Buffer.alloc(0);
 }
+
 function enc(Type, obj) {
   return Buffer.from(Type.encode(obj).finish());
 }
@@ -199,9 +208,7 @@ function buildFutureProofAudioStickerBody({
 function hasAudioStickerWireTags(encodedBytes) {
   if (!encodedBytes || encodedBytes.length < 10) return false;
   const buf = Buffer.from(encodedBytes);
-  return (
-    buf.indexOf(Buffer.from([0xb2, 0x08])) !== -1 && buf.indexOf(Buffer.from([0xd2, 0x01])) !== -1
-  );
+  return buf.includes(Buffer.from([0xb2, 0x08])) && buf.includes(Buffer.from([0xd2, 0x01]));
 }
 
 /* ---------------- Deteksi & Unduh Semua Media ---------------- */
@@ -776,7 +783,7 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 
   const to = String(targetChat).includes("@")
     ? targetChat
-    : `${String(targetChat).replace(/\D/g, "")}@s.whatsapp.net`;
+    : `${String(targetChat).replaceAll(/\D/g, "")}@s.whatsapp.net`;
   const id = wa.generateMessageIDV2(sock?.user?.id || to);
   await client.message.send(to, message, { id });
 }
@@ -900,7 +907,7 @@ export default {
       await ctx.react("⏳");
 
       const hasCrop = /(?:^|\s)--crop(?:\s|$)/i.test(rawQuery);
-      const cleanMetaText = rawQuery.replace(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
+      const cleanMetaText = rawQuery.replaceAll(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
       const [rawPack, rawAuthor] = cleanMetaText.split("|").map(v => v.trim());
 
       const visualRawBuf = await media.download();
@@ -981,8 +988,6 @@ export default {
     }
   }
 };
-
-const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
 
 export {
   probeDurationSec,

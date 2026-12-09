@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { decodeJid } from "@/client/serialize.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
@@ -44,7 +45,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.url) {
     const urlMatch =
       cleanPrompt.match(/https?:\/\/[^\s]+/i) ||
@@ -54,8 +55,8 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -94,7 +95,7 @@ function buildPayload(version, cleanUrl, flags) {
         block_cookie_banners: flags.block_cookie_banners !== false,
         block_banners_by_heuristics: false,
         block_trackers: true,
-        delay: delay,
+        delay,
         timeout: 60,
         response_type: "by_format",
         full_page: isFull,
@@ -116,7 +117,7 @@ function buildPayload(version, cleanUrl, flags) {
         width: width || (device === "mobile" ? 375 : 1280),
         height: height || (device === "mobile" ? 812 : 800),
         fullPage: isFull,
-        quality: quality,
+        quality,
         deviceScaleFactor: flags.scale ? Number(flags.scale) : 1
       };
     case "v20":
@@ -180,7 +181,7 @@ function buildPayload(version, cleanUrl, flags) {
     default:
       return {
         url: cleanUrl,
-        device: device,
+        device,
         full: isFull ? "on" : "off",
         cacheLimit: flags.cacheLimit || 0
       };
@@ -420,7 +421,7 @@ export default {
             imageBuffer = Buffer.from(imgRes.data);
           }
         }
-      } catch (_) {}
+      } catch {}
       if (!imageBuffer) {
         imageBuffer = Buffer.from(response.data);
       }
@@ -481,7 +482,7 @@ export default {
               targetJid,
               {
                 image: imageBuffer,
-                caption: caption
+                caption
               },
               {
                 quoted: msg
@@ -493,7 +494,7 @@ export default {
           targetJid,
           {
             image: imageBuffer,
-            caption: caption
+            caption
           },
           {
             quoted: msg

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -42,7 +43,7 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
       await ctx.react("⏳");
       const prompt = text || "enhance details, masterpiece, high resolution";
       const body = {
-        prompt: prompt
+        prompt
       };
       let isI2I = false;
       if (isMedia) {

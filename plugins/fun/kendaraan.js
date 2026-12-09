@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const activeRaids = new Map();
 const VEHICLE_CATALOG = [
   {
@@ -755,7 +754,7 @@ Total pelanggar lalu lintas yang terjaring tilang: ${count} orang.`;
         activeRaids.set(chatId, {
           startTime: Date.now(),
           fineList: new Set(),
-          timer: timer
+          timer
         });
         const raidBody = `–  *P O L I C E  R A I D*
 

@@ -1,8 +1,9 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/nsfw/tik-porn`;
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
+
 async function searchTikPornWeb(query) {
   try {
     const res = await axios.get(`https://tik.porn/?s=${encodeURIComponent(query)}`, {
@@ -87,10 +88,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -154,7 +155,7 @@ export default {
             ctx.id,
             {
               video: Buffer.from(videoBuffer),
-              caption: caption,
+              caption,
               mimetype: "video/mp4"
             },
             {
@@ -163,7 +164,7 @@ export default {
           );
           await ctx.react("✅");
           return;
-        } catch (mediaErr) {
+        } catch {
           const poster = video.poster_url || video.thumbnail_url || video.medium_thumb;
           const fallbackText =
             caption +
@@ -277,7 +278,7 @@ export default {
             {
               action: "listing_search",
               q: searchQuery,
-              page: page
+              page
             },
             {
               headers: {
@@ -293,12 +294,12 @@ export default {
         let actionType = "video_recomendation";
         if (flags.popular) actionType = "popular_videos";
         else if (flags.recent) actionType = "recent_videos";
-        filterTitle = actionType.replace(/_/g, " ").toUpperCase();
+        filterTitle = actionType.replaceAll("_", " ").toUpperCase();
         const { data: res } = await axios.post(
           API_URL,
           {
             action: actionType,
-            page: page
+            page
           },
           {
             headers: {
@@ -367,7 +368,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `🔞 Pilih Video (${videoRows.length})`,
-            sections: sections
+            sections
           })
         }
       ];

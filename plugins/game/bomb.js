@@ -1,6 +1,6 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const WIRE_COLORS = [
   {
     id: "merah",
@@ -33,6 +33,7 @@ const WIRE_COLORS = [
     hex: "#eceff1"
   }
 ];
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -295,11 +296,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function sendNeoxrBomb(
   sock,
   ctx,
@@ -392,7 +388,7 @@ async function sendNeoxrBomb(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   } catch (e) {
@@ -406,10 +402,10 @@ async function sendNeoxrBomb(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -417,13 +413,14 @@ async function sendNeoxrBomb(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
+
 async function applyWireSetup(sock, ctx, groupId, wireInput) {
   initDB();
   const game = app.db.bombs[groupId];
@@ -459,6 +456,251 @@ _Pantau grup dan biarkan anggota lain mencoba menjinakkannya!_`;
   await ctx.reply(successText);
   return await armBombInGroup(sock, ctx, groupId);
 }
+
+async function armBombInGroup(sock, ctx, groupId) {
+  initDB();
+  const game = app.db.bombs[groupId];
+  if (!game) return;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  const buttons = WIRE_COLORS.map(w => ({
+    name: "quick_reply",
+    display_text: `${w.num}. ${w.name}`,
+    id: `${prefix}bomb cut ${w.id}`
+  }));
+  const armedText = `Hi Survivors!
+Sebuah bom waktu aktif telah ditempatkan di dalam arena grup.
+
+–  *B O M B  A R E N A*
+
+┌  ◦  *Pemasang* : @${game.planterJid.split("@")[0]}
+${game.targetJid ? `│  ◦  *Target* : @${game.targetJid.split("@")[0]}\n` : ""}\
+│  ◦  *Total Hadiah* : Rp ${(game.bet * 2).toLocaleString()}
+│  ◦  *Countdown* : 60 Detik
+└  ◦  *Status* : ARMED & TICKING
+
+–  *C I R C U I T  L I S T*
+
+┌  ◦  [1] 🔴 Kabel Merah
+│  ◦  [2] 🔵 Kabel Biru
+│  ◦  [3] 🟢 Kabel Hijau
+│  ◦  [4] 🟡 Kabel Kuning
+└  ◦  [5] ⚪ Kabel Putih
+
+_Pilih dan potong kabel menggunakan tombol di bawah atau ketik nomor 1 - 5 di chat!_`;
+  const mentions = game.targetJid ? [game.planterJid, game.targetJid] : [game.planterJid];
+  const bombHtml = buildBombCanvasHtml(game, "ARMED", 60);
+  const { buffer, url } = await renderHtmlToImage(bombHtml);
+  await sendNeoxrBomb(
+    sock,
+    ctx,
+    groupId,
+    armedText,
+    footerText,
+    buttons,
+    null,
+    mentions,
+    buffer,
+    url
+  );
+}
+
+async function handleCutWire(
+  sock,
+  ctx,
+  groupId,
+  wireInput,
+  defuserJid,
+  defuserName,
+  prefix,
+  quotedMsg
+) {
+  initDB();
+  const game = app.db.bombs[groupId];
+  if (!game) return;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  if (defuserJid === game.planterJid) {
+    return ctx.fail("Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
+  }
+  if (game.targetJid && game.targetJid !== defuserJid) {
+    return ctx.reply(
+      `❌ Bom ini ditujukan khusus untuk dijinakkan oleh @${game.targetJid.split("@")[0]}!`,
+      {
+        mentions: [game.targetJid]
+      }
+    );
+  }
+  const matched = WIRE_COLORS.find(
+    w =>
+      w.id === wireInput ||
+      w.num === wireInput ||
+      wireInput.includes(w.id) ||
+      wireInput.includes(w.name.toLowerCase())
+  );
+  if (!matched) {
+    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
+  }
+  const wireId = matched.id;
+  if (game.cutWires.includes(wireId)) {
+    return ctx.warn(
+      `Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
+    );
+  }
+  game.cutWires.push(wireId);
+  saveDB();
+  if (wireId === game.defuseWire) {
+    delete app.db.bombs[groupId];
+    saveDB();
+    const rewardMsg = await distributeReward(
+      defuserJid,
+      defuserName,
+      game.planterJid,
+      game.planterName,
+      game.bet,
+      "defuse"
+    );
+    const winText = `Hi ${defuserName}!
+Kerja bagus! Bom berhasil kamu jinakkan dengan sukses.
+
+–  *B O M B  D E F U S E D*
+
+┌  ◦  *Penjinak* : @${defuserJid.split("@")[0]}
+│  ◦  *Pemasang* : @${game.planterJid.split("@")[0]}
+│  ◦  *Kabel Tepat* : ${matched.name}
+└  ◦  *Reward* : ${rewardMsg}
+
+_Gunakan perintah \`${prefix}bomb\` untuk memulai game kembali._`;
+    const canvasHtml = buildBombCanvasHtml(game, "DEFUSED", 0);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    return await sendNeoxrBomb(
+      sock,
+      ctx,
+      groupId,
+      winText,
+      footerText,
+      [
+        {
+          name: "quick_reply",
+          display_text: "💣 Pasang Bom Baru",
+          id: `${prefix}bomb`
+        }
+      ],
+      quotedMsg,
+      [defuserJid, game.planterJid],
+      buffer,
+      url
+    );
+  }
+  if (wireId === game.detonateWire) {
+    delete app.db.bombs[groupId];
+    saveDB();
+    const rewardMsg = await distributeReward(
+      game.planterJid,
+      game.planterName,
+      defuserJid,
+      defuserName,
+      game.bet,
+      "explode"
+    );
+    const boomText = `Hi All!
+DUAAARRRRR! Bom meledak berkeping-keping! 💥
+
+–  *B O M B  D E T O N A T E D*
+
+┌  ◦  *Korban* : @${defuserJid.split("@")[0]}
+│  ◦  *Pemenang* : @${game.planterJid.split("@")[0]}
+│  ◦  *Kabel Jebakan* : ${matched.name}
+│  ◦  *Kabel Asli* : ${WIRE_COLORS.find(w => w.id === game.defuseWire)?.name}
+└  ◦  *Reward* : ${rewardMsg}
+
+_Pemasang berhasil menjebak penjinak dan memenangkan pertaruhan._`;
+    const canvasHtml = buildBombCanvasHtml(game, "EXPLODED", 0);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    return await sendNeoxrBomb(
+      sock,
+      ctx,
+      groupId,
+      boomText,
+      footerText,
+      [
+        {
+          name: "quick_reply",
+          display_text: "🔁 Main Lagi",
+          id: `${prefix}bomb`
+        }
+      ],
+      quotedMsg,
+      [defuserJid, game.planterJid],
+      buffer,
+      url
+    );
+  }
+  const remainingWires = WIRE_COLORS.filter(w => !game.cutWires.includes(w.id));
+  const remainingSec = Math.max(1, Math.round((game.expireTime - Date.now()) / 1e3));
+  const buttons = remainingWires.map(w => ({
+    name: "quick_reply",
+    display_text: `${w.num}. ${w.name}`,
+    id: `${prefix}bomb cut ${w.id}`
+  }));
+  const neutralText = `Hi ${defuserName}!
+Kabel ${matched.name} telah dipotong dan ternyata netral!
+
+–  *S T A T U S  C U T*
+
+┌  ◦  *Dipotong Oleh* : @${defuserJid.split("@")[0]}
+│  ◦  *Sisa Waktu* : ~${remainingSec} Detik
+└  ◦  *Kondisi* : Bom masih aktif berdetik!
+
+–  *S I S A  K A B E L*
+
+${remainingWires.map(w => `┌  ◦  [${w.num}] ${w.name}`).join("\n")}
+
+_Segera pilih kabel berikutnya sebelum timer habis!_`;
+  const canvasHtml = buildBombCanvasHtml(game, "ARMED", remainingSec);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  return await sendNeoxrBomb(
+    sock,
+    ctx,
+    groupId,
+    neutralText,
+    footerText,
+    buttons,
+    quotedMsg,
+    [defuserJid],
+    buffer,
+    url
+  );
+}
+
+async function distributeReward(winnerJid, winnerName, loserJid, loserName, bet, type) {
+  if (winnerJid) initDB(winnerJid, winnerName);
+  if (loserJid) initDB(loserJid, loserName);
+  const winner = app.db.user[winnerJid];
+  const loser = loserJid ? app.db.user[loserJid] : null;
+  let text = "";
+  if (bet > 0) {
+    if (winner && loser) {
+      winner.money = (Number(winner.money) || 0) + bet;
+      loser.money = Math.max(0, (Number(loser.money) || 0) - bet);
+      winner.exp = (Number(winner.exp) || 0) + 50;
+    } else if (winner) {
+      winner.money = (Number(winner.money) || 0) + bet;
+      winner.exp = (Number(winner.exp) || 0) + 50;
+    }
+    text = `+Rp ${bet.toLocaleString()} & +50 EXP`;
+  } else {
+    if (winner) {
+      winner.money = (Number(winner.money) || 0) + 5e3;
+      winner.exp = (Number(winner.exp) || 0) + 35;
+    }
+    text = `+Rp 5.000 & +35 EXP`;
+  }
+  saveDB();
+  return text;
+}
+
 export default {
   name: "bomb",
   aliases: ["bom", "defuse", "pasangbom"],
@@ -637,7 +879,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       const targetJid = mentioned[0] || null;
       let betAmount = 0;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -653,10 +895,10 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
       }
       await ctx.react("⏳");
       app.db.bombs[groupId] = {
-        groupId: groupId,
+        groupId,
         planterJid: senderJid,
         planterName: senderName,
-        targetJid: targetJid,
+        targetJid,
         bet: betAmount,
         status: "SETTING_UP",
         detonateWire: null,
@@ -708,7 +950,7 @@ _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
         groupId,
         {
           text: groupAnnounce,
-          mentions: mentions
+          mentions
         },
         {
           quoted: msg
@@ -721,244 +963,3 @@ _Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
     }
   }
 };
-async function armBombInGroup(sock, ctx, groupId) {
-  initDB();
-  const game = app.db.bombs[groupId];
-  if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  const buttons = WIRE_COLORS.map(w => ({
-    name: "quick_reply",
-    display_text: `${w.num}. ${w.name}`,
-    id: `${prefix}bomb cut ${w.id}`
-  }));
-  const armedText = `Hi Survivors!
-Sebuah bom waktu aktif telah ditempatkan di dalam arena grup.
-
-–  *B O M B  A R E N A*
-
-┌  ◦  *Pemasang* : @${game.planterJid.split("@")[0]}
-${game.targetJid ? `│  ◦  *Target* : @${game.targetJid.split("@")[0]}\n` : ""}\
-│  ◦  *Total Hadiah* : Rp ${(game.bet * 2).toLocaleString()}
-│  ◦  *Countdown* : 60 Detik
-└  ◦  *Status* : ARMED & TICKING
-
-–  *C I R C U I T  L I S T*
-
-┌  ◦  [1] 🔴 Kabel Merah
-│  ◦  [2] 🔵 Kabel Biru
-│  ◦  [3] 🟢 Kabel Hijau
-│  ◦  [4] 🟡 Kabel Kuning
-└  ◦  [5] ⚪ Kabel Putih
-
-_Pilih dan potong kabel menggunakan tombol di bawah atau ketik nomor 1 - 5 di chat!_`;
-  const mentions = game.targetJid ? [game.planterJid, game.targetJid] : [game.planterJid];
-  const bombHtml = buildBombCanvasHtml(game, "ARMED", 60);
-  const { buffer, url } = await renderHtmlToImage(bombHtml);
-  await sendNeoxrBomb(
-    sock,
-    ctx,
-    groupId,
-    armedText,
-    footerText,
-    buttons,
-    null,
-    mentions,
-    buffer,
-    url
-  );
-}
-async function handleCutWire(
-  sock,
-  ctx,
-  groupId,
-  wireInput,
-  defuserJid,
-  defuserName,
-  prefix,
-  quotedMsg
-) {
-  initDB();
-  const game = app.db.bombs[groupId];
-  if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  if (defuserJid === game.planterJid) {
-    return ctx.fail("Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
-  }
-  if (game.targetJid && game.targetJid !== defuserJid) {
-    return ctx.reply(
-      `❌ Bom ini ditujukan khusus untuk dijinakkan oleh @${game.targetJid.split("@")[0]}!`,
-      {
-        mentions: [game.targetJid]
-      }
-    );
-  }
-  const matched = WIRE_COLORS.find(
-    w =>
-      w.id === wireInput ||
-      w.num === wireInput ||
-      wireInput.includes(w.id) ||
-      wireInput.includes(w.name.toLowerCase())
-  );
-  if (!matched) {
-    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
-  }
-  const wireId = matched.id;
-  if (game.cutWires.includes(wireId)) {
-    return ctx.warn(
-      `Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
-    );
-  }
-  game.cutWires.push(wireId);
-  saveDB();
-  if (wireId === game.defuseWire) {
-    delete app.db.bombs[groupId];
-    saveDB();
-    const rewardMsg = await distributeReward(
-      defuserJid,
-      defuserName,
-      game.planterJid,
-      game.planterName,
-      game.bet,
-      "defuse"
-    );
-    const winText = `Hi ${defuserName}!
-Kerja bagus! Bom berhasil kamu jinakkan dengan sukses.
-
-–  *B O M B  D E F U S E D*
-
-┌  ◦  *Penjinak* : @${defuserJid.split("@")[0]}
-│  ◦  *Pemasang* : @${game.planterJid.split("@")[0]}
-│  ◦  *Kabel Tepat* : ${matched.name}
-└  ◦  *Reward* : ${rewardMsg}
-
-_Gunakan perintah \`${prefix}bomb\` untuk memulai game kembali._`;
-    const canvasHtml = buildBombCanvasHtml(game, "DEFUSED", 0);
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    return await sendNeoxrBomb(
-      sock,
-      ctx,
-      groupId,
-      winText,
-      footerText,
-      [
-        {
-          name: "quick_reply",
-          display_text: "💣 Pasang Bom Baru",
-          id: `${prefix}bomb`
-        }
-      ],
-      quotedMsg,
-      [defuserJid, game.planterJid],
-      buffer,
-      url
-    );
-  }
-  if (wireId === game.detonateWire) {
-    delete app.db.bombs[groupId];
-    saveDB();
-    const rewardMsg = await distributeReward(
-      game.planterJid,
-      game.planterName,
-      defuserJid,
-      defuserName,
-      game.bet,
-      "explode"
-    );
-    const boomText = `Hi All!
-DUAAARRRRR! Bom meledak berkeping-keping! 💥
-
-–  *B O M B  D E T O N A T E D*
-
-┌  ◦  *Korban* : @${defuserJid.split("@")[0]}
-│  ◦  *Pemenang* : @${game.planterJid.split("@")[0]}
-│  ◦  *Kabel Jebakan* : ${matched.name}
-│  ◦  *Kabel Asli* : ${WIRE_COLORS.find(w => w.id === game.defuseWire)?.name}
-└  ◦  *Reward* : ${rewardMsg}
-
-_Pemasang berhasil menjebak penjinak dan memenangkan pertaruhan._`;
-    const canvasHtml = buildBombCanvasHtml(game, "EXPLODED", 0);
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    return await sendNeoxrBomb(
-      sock,
-      ctx,
-      groupId,
-      boomText,
-      footerText,
-      [
-        {
-          name: "quick_reply",
-          display_text: "🔁 Main Lagi",
-          id: `${prefix}bomb`
-        }
-      ],
-      quotedMsg,
-      [defuserJid, game.planterJid],
-      buffer,
-      url
-    );
-  }
-  const remainingWires = WIRE_COLORS.filter(w => !game.cutWires.includes(w.id));
-  const remainingSec = Math.max(1, Math.round((game.expireTime - Date.now()) / 1e3));
-  const buttons = remainingWires.map(w => ({
-    name: "quick_reply",
-    display_text: `${w.num}. ${w.name}`,
-    id: `${prefix}bomb cut ${w.id}`
-  }));
-  const neutralText = `Hi ${defuserName}!
-Kabel ${matched.name} telah dipotong dan ternyata netral!
-
-–  *S T A T U S  C U T*
-
-┌  ◦  *Dipotong Oleh* : @${defuserJid.split("@")[0]}
-│  ◦  *Sisa Waktu* : ~${remainingSec} Detik
-└  ◦  *Kondisi* : Bom masih aktif berdetik!
-
-–  *S I S A  K A B E L*
-
-${remainingWires.map(w => `┌  ◦  [${w.num}] ${w.name}`).join("\n")}
-
-_Segera pilih kabel berikutnya sebelum timer habis!_`;
-  const canvasHtml = buildBombCanvasHtml(game, "ARMED", remainingSec);
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  return await sendNeoxrBomb(
-    sock,
-    ctx,
-    groupId,
-    neutralText,
-    footerText,
-    buttons,
-    quotedMsg,
-    [defuserJid],
-    buffer,
-    url
-  );
-}
-async function distributeReward(winnerJid, winnerName, loserJid, loserName, bet, type) {
-  if (winnerJid) initDB(winnerJid, winnerName);
-  if (loserJid) initDB(loserJid, loserName);
-  const winner = app.db.user[winnerJid];
-  const loser = loserJid ? app.db.user[loserJid] : null;
-  let text = "";
-  if (bet > 0) {
-    if (winner && loser) {
-      winner.money = (Number(winner.money) || 0) + bet;
-      loser.money = Math.max(0, (Number(loser.money) || 0) - bet);
-      winner.exp = (Number(winner.exp) || 0) + 50;
-    } else if (winner) {
-      winner.money = (Number(winner.money) || 0) + bet;
-      winner.exp = (Number(winner.exp) || 0) + 50;
-    }
-    text = `+Rp ${bet.toLocaleString()} & +50 EXP`;
-  } else {
-    if (winner) {
-      winner.money = (Number(winner.money) || 0) + 5e3;
-      winner.exp = (Number(winner.exp) || 0) + 35;
-    }
-    text = `+Rp 5.000 & +35 EXP`;
-  }
-  saveDB();
-  return text;
-}

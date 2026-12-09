@@ -9,7 +9,7 @@ function formatSize(bytes) {
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 export default {
   name: "tempmail",
@@ -49,7 +49,7 @@ export default {
         await ctx.react("⏳");
         const res = await axios.post(BASE_URL, {
           action: "message",
-          email: email
+          email
         });
         const mails = Array.isArray(res.data?.result)
           ? res.data.result
@@ -80,7 +80,7 @@ export default {
             });
             cleanContent = $("body")
               .text()
-              .replace(/\n\s*\n\s*\n/g, "\n\n")
+              .replaceAll(/\n\s*\n\s*\n/g, "\n\n")
               .trim();
           }
           cleanContent = cleanContent || "(Pesan Kosong)";

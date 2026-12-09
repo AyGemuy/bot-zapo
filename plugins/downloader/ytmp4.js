@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 function extractYtId(input = "") {
   const match = input.match(
@@ -63,7 +63,7 @@ Silakan masukkan tautan video YouTube yang valid.
         statusMsg = await ctx.reply(text);
       } else {
         await ctx.send.to(ctx.id, {
-          text: text,
+          text,
           edit: statusMsg.key
         });
       }
@@ -92,7 +92,7 @@ Silakan masukkan tautan video YouTube yang valid.
         {
           video: mp4Buf,
           mimetype: "video/mp4",
-          caption: caption
+          caption
         },
         {
           quoted: msg
@@ -105,7 +105,7 @@ Silakan masukkan tautan video YouTube yang valid.
       if (mp4Path && fs.existsSync(mp4Path)) {
         try {
           fs.unlinkSync(mp4Path);
-        } catch (_) {}
+        } catch {}
       }
     }
   }

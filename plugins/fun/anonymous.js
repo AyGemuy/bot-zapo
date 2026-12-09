@@ -1,5 +1,4 @@
 import { copyNForward } from "@/client/serialize.js";
-import db from "@/db/index.js";
 
 function initDB() {
   if (!app.db) app.db = {};
@@ -24,7 +23,7 @@ function saveDB() {
 }
 
 function maskNumber(jid = "") {
-  const num = jid.split("@")[0].replace(/\D/g, "");
+  const num = jid.split("@")[0].replaceAll(/\D/g, "");
   if (!num) return "Secret User";
   if (num.length <= 6) return `+${num.slice(0, 2)}****`;
   return `+${num.slice(0, 4)}-****-${num.slice(-3)}`;
@@ -34,7 +33,7 @@ async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, 
   const extractedMentions = (bodyText.match(/@(\d+)/g) || []).map(
     v => `${v.replace("@", "")}@s.whatsapp.net`
   );
-  const mentions = Array.from(new Set([targetJid, ...extractedMentions]));
+  const mentions = [...new Set([targetJid, ...extractedMentions])];
   const options = {
     params: {
       bottom_sheet: {
@@ -62,15 +61,15 @@ async function sendAnonCta(sock, ctx, targetJid, bodyText, footerText, buttons, 
       ctx.id = prevId;
       return res;
     }
-  } catch (_) {}
+  } catch {}
   return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
@@ -133,7 +132,7 @@ export default {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const userJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const userNum = (userJid || "").split("@")[0].replace(/\D/g, "");
+      const userNum = (userJid || "").split("@")[0].replaceAll(/\D/g, "");
       if (isGroup) {
         ctx?.react?.("❌");
         return ctx.reply(
@@ -323,7 +322,7 @@ Sistem sedang mencari partner online, mohon bersabar sejenak...`,
 └  ◦  *Status* : Berhasil Terhubung
 
 Silakan kirim pesan (teks, media, vn, stiker) untuk mulai mengobrol.`;
-          const partnerNum = (partnerJid || "").split("@")[0].replace(/\D/g, "");
+          const partnerNum = (partnerJid || "").split("@")[0].replaceAll(/\D/g, "");
           const partnerTextNotif = `–  *C O N N E C T E D*
 
 ┌  ◦  *User* : @${partnerNum}

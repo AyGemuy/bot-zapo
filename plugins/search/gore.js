@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
@@ -40,20 +41,20 @@ async function callGoreApi({ version = "v1", action = "home", query = "", url = 
     "User-Agent": CONFIG.USER_AGENT
   };
   const payload = {
-    action: action,
-    page: page,
+    action,
+    page,
     ...(query && {
-      query: query,
+      query,
       q: query,
       keyword: query
     }),
     ...(url && {
-      url: url,
+      url,
       slug: url
     })
   };
   const res = await axios.post(endpoint, payload, {
-    headers: headers,
+    headers,
     timeout: CONFIG.API_TIMEOUT
   });
   const resData = res?.data;
@@ -76,7 +77,7 @@ async function callGoreApi({ version = "v1", action = "home", query = "", url = 
   }));
   return {
     raw: resData,
-    version: version,
+    version,
     items: normalizedItems,
     detail:
       !Array.isArray(resData?.result) && typeof resData?.result === "object"
@@ -241,7 +242,7 @@ export default {
               ctx.id,
               {
                 video: videoBuffer,
-                caption: caption,
+                caption,
                 mimetype: "video/mp4"
               },
               {
@@ -260,7 +261,7 @@ export default {
               image: {
                 url: posterUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -353,7 +354,7 @@ export default {
               ctx.id,
               {
                 video: videoBuffer,
-                caption: caption,
+                caption,
                 mimetype: "video/mp4"
               },
               {
@@ -372,7 +373,7 @@ export default {
               image: {
                 url: posterUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg

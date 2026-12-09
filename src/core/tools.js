@@ -1,20 +1,12 @@
-import { createRequire } from "module";
-
 import axios from "axios";
 
 import { app } from "./state.js";
-import { lazyRequire } from "./util.js";
 
-const require = createRequire(import.meta.url);
-const Jimp = lazyRequire("jimp");
-function getRandom(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 function Stringify(data, { space = 2, sort = false, filter = null } = {}) {
-  let cache = new Set();
+  const cache = new Set();
   try {
     return JSON.stringify(
       data,
@@ -57,25 +49,25 @@ function getTime(timezone = "Asia/Jakarta", format = {}) {
       minute: format.minute || "2-digit",
       second: format.second || "2-digit"
     });
-  } catch (e) {
+  } catch {
     return "Invalid Timezone";
   }
 }
 function runtime(seconds) {
   seconds = Number(seconds);
-  let d = Math.floor(seconds / (3600 * 24));
-  let h = Math.floor((seconds % (3600 * 24)) / 3600);
-  let m = Math.floor((seconds % 3600) / 60);
-  let s = Math.floor(seconds % 60);
+  const d = Math.floor(seconds / (3600 * 24));
+  const h = Math.floor((seconds % (3600 * 24)) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
   return [d ? `${d} Hari` : "", h ? `${h} Jam` : "", m ? `${m} Menit` : "", s ? `${s} Detik` : ""]
     .filter(Boolean)
     .join(" ");
 }
 async function getBuffer(url, options = {}) {
   try {
-    let res = await axios({
+    const res = await axios({
       method: "get",
-      url: url,
+      url,
       headers: {
         DNT: 1,
         "Upgrade-Insecure-Request": 1
@@ -84,88 +76,11 @@ async function getBuffer(url, options = {}) {
       responseType: "arraybuffer"
     });
     return res.data;
-  } catch (err) {
+  } catch {
     throw new Error("Failed to fetch buffer");
   }
 }
-async function imgResize(input, width, height) {
-  let regexUrl = /(https?:\/\/[^\s]+)/i;
-  let buffer;
-  if (typeof input === "string" && regexUrl.test(input)) {
-    let res = await axios.get(input, {
-      responseType: "arraybuffer"
-    });
-    buffer = res.data;
-  } else {
-    buffer = input;
-  }
-  let img = await Jimp.read(buffer);
-  let resize = img.resize(width, height);
-  return await resize.getBufferAsync(Jimp.MIME_JPEG);
-}
-function ucword(text = "") {
-  let fontMp = {
-    ǫ: "q",
-    ᴡ: "w",
-    ᴇ: "e",
-    ʀ: "r",
-    ᴛ: "t",
-    ʏ: "y",
-    ᴜ: "u",
-    ɪ: "i",
-    ᴏ: "o",
-    ᴘ: "p",
-    ᴀ: "a",
-    ᴅ: "d",
-    ғ: "f",
-    ɢ: "g",
-    ʜ: "h",
-    ᴊ: "j",
-    ᴋ: "k",
-    ʟ: "l",
-    ᴢ: "z",
-    ᴄ: "c",
-    ᴠ: "v",
-    ʙ: "b",
-    ɴ: "n",
-    ᴍ: "m",
-    ϙ: "q",
-    ɯ: "w",
-    ҽ: "e",
-    ɾ: "r",
-    ƚ: "t",
-    ყ: "y",
-    υ: "u",
-    ι: "i",
-    σ: "o",
-    π: "p",
-    α: "a",
-    ʂ: "s",
-    ԃ: "d",
-    ϝ: "f",
-    ɠ: "g",
-    ԋ: "h",
-    ʝ: "j",
-    ƙ: "k",
-    ʅ: "l",
-    ȥ: "z",
-    ƈ: "c",
-    ʋ: "v",
-    Ⴆ: "b",
-    ɳ: "n",
-    ɱ: "m"
-  };
-  return [...text]
-    .map(char => {
-      let code = char.codePointAt(0);
-      if (code >= 119808 && code <= 119833) return String.fromCharCode(code - 119808 + 65);
-      if (code >= 119834 && code <= 119859) return String.fromCharCode(code - 119834 + 97);
-      if (code >= 119860 && code <= 119885) return String.fromCharCode(code - 119860 + 65);
-      if (code >= 119886 && code <= 119911) return String.fromCharCode(code - 119886 + 97);
-      return fontMp[char] || char;
-    })
-    .join("");
-}
+
 function font(text = "", type = "smallcaps") {
   const fonts = {
     smallcaps: {
@@ -408,7 +323,7 @@ function newUserTemplate(name) {
   };
 }
 function makeJid(input) {
-  const clean = input.replace(/\D/g, "").replace(/^0/, "62");
+  const clean = input.replaceAll(/\D/g, "").replace(/^0/, "62");
   return clean.includes("@s.whatsapp.net") ? clean : `${clean}@s.whatsapp.net`;
 }
 function ensureUser(jid, name) {
@@ -433,18 +348,15 @@ function ensureUser(jid, name) {
     };
 }
 function getExpNeeded(level) {
-  return Math.floor(100 * Math.pow(1.5, level - 1));
+  return Math.floor(100 * 1.5 ** (level - 1));
 }
 
 export {
-  getRandom,
   delay,
   Stringify,
   getTime,
   runtime,
   getBuffer,
-  imgResize,
-  ucword,
   font,
   newUserTemplate,
   makeJid,

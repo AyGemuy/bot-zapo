@@ -192,7 +192,7 @@ Struktur asli murni sesuai payload relayMessage zapo.`;
         {
           document: fileBuffer,
           mimetype: "application/javascript",
-          fileName: fileName,
+          fileName,
           caption: captionText
         },
         {

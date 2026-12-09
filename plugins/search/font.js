@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
@@ -47,14 +48,14 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
   switch (version) {
     case "v1":
       payload = {
-        action: action,
+        action,
         query: url || query
       };
       break;
     case "v3":
       payload = {
-        query: query,
-        page: page
+        query,
+        page
       };
       break;
     case "v4":
@@ -62,37 +63,37 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
         action === "detail"
           ? {
               action: "detail",
-              url: url
+              url
             }
           : {
               action: "search",
               q: query,
-              page: page
+              page
             };
       break;
     case "v6":
       payload = {
-        query: query,
+        query,
         page: String(page)
       };
       break;
     case "v7":
       payload = {
-        query: query,
-        page: page
+        query,
+        page
       };
       break;
     case "v2":
     default:
       payload = {
-        action: action,
+        action,
         query: url || query,
-        page: page
+        page
       };
       break;
   }
   const res = await axios.post(endpoint, payload, {
-    headers: headers,
+    headers,
     timeout: CONFIG.API_TIMEOUT
   });
   const resData = res?.data;
@@ -119,8 +120,8 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
   }));
   return {
     raw: resData,
-    version: version,
-    items: items,
+    version,
+    items,
     detail:
       !Array.isArray(resData) && typeof resData === "object" ? resData?.result || resData : null
   };
@@ -300,7 +301,7 @@ export default {
               image: {
                 url: previewImg
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -311,12 +312,12 @@ export default {
         }
         if (downloadUrl) {
           const zipBuffer = await fetchBuffer(downloadUrl);
-          const fileName = `${fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
+          const fileName = `${fontTitle.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
           await ctx.send.to(
             ctx.id,
             {
               document: zipBuffer,
-              fileName: fileName,
+              fileName,
               mimetype: "application/zip",
               caption: `– *F O N T* : *${fontTitle}* (.zip)`
             },
@@ -422,7 +423,7 @@ export default {
           await ctx.reply(infoText);
         }
         const fileBuffer = await fetchBuffer(downloadUrl);
-        const cleanName = fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const cleanName = fontTitle.replaceAll(/[^a-zA-Z0-9_-]/g, "_");
         await ctx.send.to(
           ctx.id,
           {

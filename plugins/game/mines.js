@@ -1,6 +1,7 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
+const MULTIPLIERS = [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.2, 7.5, 11, 16.5, 26, 42, 75];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -12,12 +13,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -77,7 +72,7 @@ function purgePlOthSess(playerJid) {
   }
   if (changed) saveDB();
 }
-const MULTIPLIERS = [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.2, 7.5, 11, 16.5, 26, 42, 75];
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -474,6 +469,7 @@ function generateMinesHTML(session) {
 </body>
 </html>`;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -532,6 +528,7 @@ async function sendCTA(
   };
   return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
+
 async function announceMinesBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
   const { buffer: imgBuffer } = await renderHtmlToImage(generateMinesHTML(session));
   const unrevealedTiles = [];
@@ -593,11 +590,12 @@ async function announceMinesBoard(sock, ctx, chatId, session, extraLog = "", pre
   const mentions = session.mode === "SOLO" ? [session.host] : session.players.map(p => p.id);
   await sendCTA(sock, ctx, chatId, {
     text: caption,
-    buttons: buttons,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleMinesAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanOldSess();
@@ -769,6 +767,7 @@ async function handleMinesAction(sock, ctx, msg, sender, rawText) {
     await announceMinesBoard(sock, ctx, targetChatId, session, logMsg, prefix);
   }
 }
+
 async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, prefix = ".") {
   clearSession(chatId);
   const grid = Array(25).fill("GEM");
@@ -792,7 +791,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
       state: "PLAYING",
       mode: "SOLO",
       host: playerIds[0],
-      grid: grid,
+      grid,
       revealed: [],
       safeCount: 0,
       baseBet: 5e3,
@@ -812,9 +811,9 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
       sessionId: now,
       state: "PLAYING",
       mode: "MULTI",
-      players: players,
+      players,
       turn: players[0].id,
-      grid: grid,
+      grid,
       revealed: [],
       expireTime: now + 4e5
     };
@@ -829,6 +828,7 @@ async function startMinesGame(sock, ctx, chatId, playerIds, isSolo = false, pref
     prefix
   );
 }
+
 export default {
   name: "mines",
   aliases: ["ranjau", "bomberman"],

@@ -44,7 +44,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
       }
       const body = {
         url: themeUrl,
-        text: text
+        text
       };
       const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/text`, body, {
         headers: {
@@ -60,7 +60,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
           `Gagal membuat efek teks: ${data?.message || "Template tidak didukung atau server error."}`
         );
       }
-      const truncatedTheme = themeUrl.length > 40 ? themeUrl.substring(0, 40) + "..." : themeUrl;
+      const truncatedTheme = themeUrl.length > 40 ? themeUrl.slice(0, 40) + "..." : themeUrl;
       const captionText = `–  *P H O T O  O X Y*
 
 ┌  ◦  *Teks* : \`${text}\`

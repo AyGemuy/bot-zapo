@@ -1,5 +1,4 @@
 import * as tools from "@/core/tools.js";
-import db from "@/db/index.js";
 
 function parseDuration(durationStr = "") {
   const d = String(durationStr).toLowerCase().trim();
@@ -40,7 +39,7 @@ function parseDuration(durationStr = "") {
   else if (["m", "minggu", "w", "week", "weeks"].includes(unit)) unitLabel = "Minggu";
   else if (["b", "bulan", "mon", "month", "months"].includes(unit)) unitLabel = "Bulan";
   return {
-    ms: ms,
+    ms,
     label: `${num} ${unitLabel}`
   };
 }
@@ -82,10 +81,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -120,7 +119,7 @@ export default {
       let targetNumber =
         flags.user || (freeTokens[0] && /\d{5,}/.test(freeTokens[0]) ? freeTokens[0] : null);
       if (!targetNumber && ctx.quoted?.sender) {
-        targetNumber = ctx.quoted.sender.replace(/\D/g, "");
+        targetNumber = ctx.quoted.sender.replaceAll(/\D/g, "");
       }
       let durationInput =
         flags.duration ||
@@ -158,7 +157,7 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
 │  ◦  *-d, --duration* : Durasi waktu premium
 └  ◦  *-a, --action* : Aksi (\`add\` / \`remove\`)`);
       }
-      const cleanNum = String(targetNumber).replace(/\D/g, "");
+      const cleanNum = String(targetNumber).replaceAll(/\D/g, "");
       if (!cleanNum || cleanNum.length < 5) {
         return ctx.fail(
           "Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."

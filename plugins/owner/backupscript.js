@@ -1,8 +1,7 @@
-import fs from "fs";
-import path from "path";
-import { exec } from "child_process";
-import util from "util";
-import { createReadStream } from "fs";
+import { exec } from "node:child_process";
+import fs, { createReadStream } from "node:fs";
+import path from "node:path";
+import util from "node:util";
 const execAsync = util.promisify(exec);
 export default {
   name: "backupscript",

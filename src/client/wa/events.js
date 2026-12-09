@@ -1,16 +1,90 @@
-import crypto from "crypto";
-import fs from "fs";
-import path from "path";
-
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { app } from "@/core/state.js";
-import { proto } from "./proto.js";
-import * as jidMod from "./jid.js";
+import * as jidMod from "./utils.js";
+import { proto } from "./utils.js";
 
 // Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 
 const REVOKE = 0,
   EDIT = 14;
+
 const STUB_REVOKE = proto.WebMessageInfo?.StubType?.REVOKE ?? 1;
+
+const POLL_KEYS = [
+  "pollCreationMessage",
+  "pollCreationMessageV2",
+  "pollCreationMessageV3",
+  "pollCreationMessageV5",
+  "pollCreationMessageV6"
+];
+
+// Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
+// storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
+const HARD_LOGOUT_REASONS = new Set([
+  "stream_error_device_removed",
+  "stream_error_force_logout",
+  "unknown_companion",
+  "primary_identity_key_change",
+  "invalid_adv_status",
+  "md_opt_out",
+  "account_locked",
+  "user_initiated",
+  "failure_not_authorized"
+]);
+
+// Event resmi zapo-js yang tidak punya padanan baileys: diteruskan apa adanya sebagai ev "zapo.<nama>"
+// dan juga sebagai "zapo.event" ({ event, data }). Contoh: sock.ev.on("zapo.mutation", e => …).
+const ZAPO_PASSTHROUGH = [
+  "auth_pairing_required",
+  "auth_passkey_required",
+  "message_bot_chunk",
+  "message_unavailable",
+  "newsletter",
+  "newsletter_message_update",
+  "mex_notification",
+  "business",
+  "picture",
+  "privacy",
+  "own_username",
+  "mutation",
+  "mutation_send",
+  "history_sync_chunk",
+  "group_history_bundle",
+  "offline_resume",
+  "offline_thread_metadata",
+  "stream_failure",
+  "mobile_registration_code",
+  "mobile_account_takeover_notice",
+  "companion_host_linked",
+  "companion_host_revoked",
+  "companion_host_error"
+];
+
+// Pengamatan mentah (frame/stanza): opt-in agar tidak membebani — set ZAPO_DEBUG_EVENTS=1
+const ZAPO_DEBUG_EVENTS = [
+  "debug_connection_success",
+  "debug_notification",
+  "debug_privacy_token",
+  "debug_client_error",
+  "debug_unhandled_stanza",
+  "debug_decrypted_payload",
+  "debug_transport_frame_in",
+  "debug_transport_frame_out",
+  "debug_transport_node_in",
+  "debug_transport_node_out",
+  "debug_transport_decode_error"
+];
+
+const GROUP_ACTIONS = {
+  add: "add",
+  remove: "remove",
+  promote: "promote",
+  demote: "demote",
+  linked_group_promote: "promote",
+  linked_group_demote: "demote"
+};
 
 function toWebMessage(ev) {
   const k = ev.key;
@@ -39,6 +113,7 @@ function toWebMessage(ev) {
 function lidMapOf(sock) {
   return sock.signalRepository.lidMapping;
 }
+
 function learnPair(sock, a, b) {
   if (!a || !b) return;
   if (jidMod.isLidUser(a) && !jidMod.isLidUser(b)) lidMapOf(sock).store([{ lid: a, pn: b }]);
@@ -48,13 +123,7 @@ function learnPair(sock, a, b) {
 function sha256hex(t) {
   return crypto.createHash("sha256").update(Buffer.from(t, "utf8")).digest("hex");
 }
-const POLL_KEYS = [
-  "pollCreationMessage",
-  "pollCreationMessageV2",
-  "pollCreationMessageV3",
-  "pollCreationMessageV5",
-  "pollCreationMessageV6"
-];
+
 function pollOf(m) {
   m =
     m?.ephemeralMessage?.message ||
@@ -108,71 +177,6 @@ class PollRegistry {
     return hex.map(h => byHash.get(h)).filter(Boolean);
   }
 }
-
-// Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
-// storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
-const HARD_LOGOUT_REASONS = new Set([
-  "stream_error_device_removed",
-  "stream_error_force_logout",
-  "unknown_companion",
-  "primary_identity_key_change",
-  "invalid_adv_status",
-  "md_opt_out",
-  "account_locked",
-  "user_initiated",
-  "failure_not_authorized"
-]);
-
-// Event resmi zapo-js yang tidak punya padanan baileys: diteruskan apa adanya sebagai ev "zapo.<nama>"
-// dan juga sebagai "zapo.event" ({ event, data }). Contoh: sock.ev.on("zapo.mutation", e => …).
-const ZAPO_PASSTHROUGH = [
-  "auth_pairing_required",
-  "auth_passkey_required",
-  "message_bot_chunk",
-  "message_unavailable",
-  "newsletter",
-  "newsletter_message_update",
-  "mex_notification",
-  "business",
-  "picture",
-  "privacy",
-  "own_username",
-  "mutation",
-  "mutation_send",
-  "history_sync_chunk",
-  "group_history_bundle",
-  "offline_resume",
-  "offline_thread_metadata",
-  "stream_failure",
-  "mobile_registration_code",
-  "mobile_account_takeover_notice",
-  "companion_host_linked",
-  "companion_host_revoked",
-  "companion_host_error"
-];
-// Pengamatan mentah (frame/stanza): opt-in agar tidak membebani — set ZAPO_DEBUG_EVENTS=1
-const ZAPO_DEBUG_EVENTS = [
-  "debug_connection_success",
-  "debug_notification",
-  "debug_privacy_token",
-  "debug_client_error",
-  "debug_unhandled_stanza",
-  "debug_decrypted_payload",
-  "debug_transport_frame_in",
-  "debug_transport_frame_out",
-  "debug_transport_node_in",
-  "debug_transport_node_out",
-  "debug_transport_decode_error"
-];
-
-const GROUP_ACTIONS = {
-  add: "add",
-  remove: "remove",
-  promote: "promote",
-  demote: "demote",
-  linked_group_promote: "promote",
-  linked_group_demote: "demote"
-};
 
 function attachEvents(sock) {
   const { client, ev } = sock;

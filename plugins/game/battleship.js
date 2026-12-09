@@ -1,9 +1,12 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const GRID_SIZE = 5;
+
 const LETTERS = ["A", "B", "C", "D", "E"];
+
 const SHIP_SIZES = [3, 2, 1];
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -227,12 +230,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function deployRandomShips() {
   const grid = Array.from(
     {
@@ -299,6 +296,7 @@ function getAiTorpedoTarget(shots) {
   }
   return [0, 0];
 }
+
 async function sendNeoxrBattleship(
   sock,
   ctx,
@@ -391,10 +389,10 @@ async function sendNeoxrBattleship(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       targetJid,
@@ -403,10 +401,10 @@ async function sendNeoxrBattleship(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -414,13 +412,199 @@ async function sendNeoxrBattleship(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
+
+async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) {
+  initDB();
+  const game = app.db.battleship[chatId];
+  if (!game || game.status !== "PLAYING") return;
+  const shooterNum = game.turn;
+  const shooter = shooterNum === 1 ? game.player1 : game.player2;
+  const target = shooterNum === 1 ? game.player2 : game.player1;
+  if (shooter.shots[r][c] !== null) {
+    return ctx.warn(
+      `Sektor ${LETTERS[r]}${c + 1} sudah pernah ditembak! Arahkan torpedo ke koordinat lain.`
+    );
+  }
+  const isHit = target.ships[r][c] === true;
+  shooter.shots[r][c] = isHit ? "HIT" : "MISS";
+  const totalEnemyShipCells = target.ships.flat().filter(Boolean).length;
+  const totalHits = shooter.shots.flat().filter(s => s === "HIT").length;
+  if (totalHits >= totalEnemyShipCells) {
+    delete app.db.battleship[chatId];
+    saveDB();
+    const winnerName = shooter.name;
+    const winnerJid = shooter.jid;
+    const isBotWin = winnerJid === "BOT";
+    let rewardText = "";
+    if (!isBotWin && game.bet > 0) {
+      initDB(winnerJid, winnerName);
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + game.bet * 2;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 90;
+      rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +90 EXP`;
+    } else if (!isBotWin) {
+      initDB(winnerJid, winnerName);
+      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + 4500;
+      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 60;
+      rewardText = `+Rp 4.500 & +60 EXP`;
+    }
+    saveDB();
+    const canvasHtml = buildShipHtml(game, `FLEET DESTROYED! ${winnerName.toUpperCase()} WINS!`);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    const winText = `Hi Survivors!
+Seluruh armada kapal lawan telah ditenggelamkan ke dasar laut! 💥🚢
+
+–  *V I C T O R Y*
+
+┌  ◦  *Admiral Pemenang* : ${winnerJid !== "BOT" ? `@${winnerJid.split("@")[0]}` : winnerName}
+└  ◦  *Reward* : ${rewardText || "Kejayaan Lautan"}
+
+_Gunakan perintah \`.battleship\` untuk memulai pertempuran baru!_`;
+    return await sendNeoxrBattleship(
+      sock,
+      ctx,
+      chatId,
+      winText,
+      "Battleship Victory",
+      [
+        {
+          name: "quick_reply",
+          display_text: "⚓ Perang Lagi",
+          id: `${ctx?.prefix || "."}battleship`
+        }
+      ],
+      quotedMsg,
+      winnerJid !== "BOT" ? [winnerJid] : [],
+      buffer,
+      url
+    );
+  }
+  game.turn = game.turn === 1 ? 2 : 1;
+  game.expireTime = Date.now() + 60 * 1e3;
+  saveDB();
+  const shotNotice = isHit
+    ? `💥 *BOOOM!* Torpedo tepat mengenai kapal di sektor *${LETTERS[r]}${c + 1}*!`
+    : `💧 *SPLASH!* Torpedo meleset ke laut kosong di sektor *${LETTERS[r]}${c + 1}*.`;
+  if (game.isBot && game.turn === 2) {
+    const [aiR, aiC] = getAiTorpedoTarget(game.player2.shots);
+    const aiHit = game.player1.ships[aiR][aiC] === true;
+    game.player2.shots[aiR][aiC] = aiHit ? "HIT" : "MISS";
+    const p1ShipCells = game.player1.ships.flat().filter(Boolean).length;
+    const aiHits = game.player2.shots.flat().filter(s => s === "HIT").length;
+    if (aiHits >= p1ShipCells) {
+      delete app.db.battleship[chatId];
+      saveDB();
+      const canvasHtml = buildShipHtml(game, "BOT DESTROYED YOUR FLEET!");
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      const botWinText = `Hi Survivors!
+Armada kapalmu telah habis dihancurkan oleh AI Bot! 💀🚢
+
+–  *D E F E A T*
+
+┌  ◦  *Pemenang* : 🤖 AI Sonar Bot
+└  ◦  *Tembakan Terakhir* : Sektor ${LETTERS[aiR]}${aiC + 1} (HIT)
+
+_Coba atur strategi baru dengan mengetik \`.battleship bot\`_`;
+      return await sendNeoxrBattleship(
+        sock,
+        ctx,
+        chatId,
+        botWinText,
+        "Battleship Defeat",
+        [
+          {
+            name: "quick_reply",
+            display_text: "🔁 Balas Dendam",
+            id: `${ctx?.prefix || "."}battleship bot`
+          }
+        ],
+        quotedMsg,
+        [],
+        buffer,
+        url
+      );
+    }
+    game.turn = 1;
+    game.expireTime = Date.now() + 60 * 1e3;
+    saveDB();
+    const aiNotice = aiHit
+      ? `🤖 AI menembak sektor *${LETTERS[aiR]}${aiC + 1}* dan MENGENAI kapalmu! 💥`
+      : `🤖 AI menembak sektor *${LETTERS[aiR]}${aiC + 1}* dan MELESET! 💧`;
+    return await sendRadarBoard(
+      sock,
+      ctx,
+      chatId,
+      game,
+      `${shotNotice}\n${aiNotice}\n\nSekarang giliranmu membalas!`,
+      quotedMsg
+    );
+  }
+  const nextJid = game.turn === 1 ? game.player1.jid : game.player2.jid;
+  return await sendRadarBoard(
+    sock,
+    ctx,
+    chatId,
+    game,
+    `${shotNotice}\n\nSekarang giliran @${nextJid.split("@")[0]} meluncurkan torpedo!`,
+    quotedMsg
+  );
+}
+
+async function sendRadarBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
+  const prefix = ctx?.prefix || ".";
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "🎯 Sektor A1",
+      id: `${prefix}battleship A1`
+    },
+    {
+      name: "quick_reply",
+      display_text: "🎯 Sektor C3",
+      id: `${prefix}battleship C3`
+    },
+    {
+      name: "quick_reply",
+      display_text: "🎯 Sektor E5",
+      id: `${prefix}battleship E5`
+    }
+  ];
+  const boardStatusText = `Hi Survivors!
+${noticeText}
+
+–  *S O N A R  S T A T U S*
+
+┌  ◦  *Giliran Menembak* : ${currentTurnJid !== "BOT" ? `@${currentTurnJid.split("@")[0]}` : "🤖 AI Bot"}
+│  ◦  *Peta Radar* : 5x5 Grid (A1 - E5)
+└  ◦  *Timeout* : 60 Detik
+
+_Ketik koordinat target langsung di chat (Contoh: *B2*, *D4*, *A5*)!_`;
+  const canvasHtml = buildShipHtml(game, "SONAR COMBAT ACTIVE");
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
+  return await sendNeoxrBattleship(
+    sock,
+    ctx,
+    chatId,
+    boardStatusText,
+    footerText,
+    buttons,
+    quotedMsg,
+    mentions,
+    buffer,
+    url
+  );
+}
+
 export default {
   name: "battleship",
   aliases: ["bship", "perangkapal", "kapalperang", "sonar"],
@@ -577,7 +761,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       if (subCommand === "bot" || subCommand === "ai") {
         await ctx.react("🤖");
         app.db.battleship[chatId] = {
-          chatId: chatId,
+          chatId,
           isBot: true,
           status: "PLAYING",
           turn: 1,
@@ -625,7 +809,7 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       }
       let betAmount = 0;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -641,12 +825,12 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
       }
       await ctx.react("⚓");
       app.db.battleship[chatId] = {
-        chatId: chatId,
+        chatId,
         isBot: false,
         status: "WAITING",
         turn: 1,
         bet: betAmount,
-        targetJid: targetJid,
+        targetJid,
         expireTime: Date.now() + 60 * 1e3,
         player1: {
           jid: senderJid,
@@ -718,186 +902,3 @@ _Klik tombol di bawah atau ketik \`${prefix}battleship join\` untuk bertempur!_`
     }
   }
 };
-async function handleFireTorpedo(sock, ctx, chatId, r, c, senderJid, quotedMsg) {
-  initDB();
-  const game = app.db.battleship[chatId];
-  if (!game || game.status !== "PLAYING") return;
-  const shooterNum = game.turn;
-  const shooter = shooterNum === 1 ? game.player1 : game.player2;
-  const target = shooterNum === 1 ? game.player2 : game.player1;
-  if (shooter.shots[r][c] !== null) {
-    return ctx.warn(
-      `Sektor ${LETTERS[r]}${c + 1} sudah pernah ditembak! Arahkan torpedo ke koordinat lain.`
-    );
-  }
-  const isHit = target.ships[r][c] === true;
-  shooter.shots[r][c] = isHit ? "HIT" : "MISS";
-  const totalEnemyShipCells = target.ships.flat().filter(Boolean).length;
-  const totalHits = shooter.shots.flat().filter(s => s === "HIT").length;
-  if (totalHits >= totalEnemyShipCells) {
-    delete app.db.battleship[chatId];
-    saveDB();
-    const winnerName = shooter.name;
-    const winnerJid = shooter.jid;
-    const isBotWin = winnerJid === "BOT";
-    let rewardText = "";
-    if (!isBotWin && game.bet > 0) {
-      initDB(winnerJid, winnerName);
-      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + game.bet * 2;
-      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 90;
-      rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +90 EXP`;
-    } else if (!isBotWin) {
-      initDB(winnerJid, winnerName);
-      app.db.user[winnerJid].money = (Number(app.db.user[winnerJid].money) || 0) + 4500;
-      app.db.user[winnerJid].exp = (Number(app.db.user[winnerJid].exp) || 0) + 60;
-      rewardText = `+Rp 4.500 & +60 EXP`;
-    }
-    saveDB();
-    const canvasHtml = buildShipHtml(game, `FLEET DESTROYED! ${winnerName.toUpperCase()} WINS!`);
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    const winText = `Hi Survivors!
-Seluruh armada kapal lawan telah ditenggelamkan ke dasar laut! 💥🚢
-
-–  *V I C T O R Y*
-
-┌  ◦  *Admiral Pemenang* : ${winnerJid !== "BOT" ? `@${winnerJid.split("@")[0]}` : winnerName}
-└  ◦  *Reward* : ${rewardText || "Kejayaan Lautan"}
-
-_Gunakan perintah \`.battleship\` untuk memulai pertempuran baru!_`;
-    return await sendNeoxrBattleship(
-      sock,
-      ctx,
-      chatId,
-      winText,
-      "Battleship Victory",
-      [
-        {
-          name: "quick_reply",
-          display_text: "⚓ Perang Lagi",
-          id: `${ctx?.prefix || "."}battleship`
-        }
-      ],
-      quotedMsg,
-      winnerJid !== "BOT" ? [winnerJid] : [],
-      buffer,
-      url
-    );
-  }
-  game.turn = game.turn === 1 ? 2 : 1;
-  game.expireTime = Date.now() + 60 * 1e3;
-  saveDB();
-  const shotNotice = isHit
-    ? `💥 *BOOOM!* Torpedo tepat mengenai kapal di sektor *${LETTERS[r]}${c + 1}*!`
-    : `💧 *SPLASH!* Torpedo meleset ke laut kosong di sektor *${LETTERS[r]}${c + 1}*.`;
-  if (game.isBot && game.turn === 2) {
-    const [aiR, aiC] = getAiTorpedoTarget(game.player2.shots);
-    const aiHit = game.player1.ships[aiR][aiC] === true;
-    game.player2.shots[aiR][aiC] = aiHit ? "HIT" : "MISS";
-    const p1ShipCells = game.player1.ships.flat().filter(Boolean).length;
-    const aiHits = game.player2.shots.flat().filter(s => s === "HIT").length;
-    if (aiHits >= p1ShipCells) {
-      delete app.db.battleship[chatId];
-      saveDB();
-      const canvasHtml = buildShipHtml(game, "BOT DESTROYED YOUR FLEET!");
-      const { buffer, url } = await renderHtmlToImage(canvasHtml);
-      const botWinText = `Hi Survivors!
-Armada kapalmu telah habis dihancurkan oleh AI Bot! 💀🚢
-
-–  *D E F E A T*
-
-┌  ◦  *Pemenang* : 🤖 AI Sonar Bot
-└  ◦  *Tembakan Terakhir* : Sektor ${LETTERS[aiR]}${aiC + 1} (HIT)
-
-_Coba atur strategi baru dengan mengetik \`.battleship bot\`_`;
-      return await sendNeoxrBattleship(
-        sock,
-        ctx,
-        chatId,
-        botWinText,
-        "Battleship Defeat",
-        [
-          {
-            name: "quick_reply",
-            display_text: "🔁 Balas Dendam",
-            id: `${ctx?.prefix || "."}battleship bot`
-          }
-        ],
-        quotedMsg,
-        [],
-        buffer,
-        url
-      );
-    }
-    game.turn = 1;
-    game.expireTime = Date.now() + 60 * 1e3;
-    saveDB();
-    const aiNotice = aiHit
-      ? `🤖 AI menembak sektor *${LETTERS[aiR]}${aiC + 1}* dan MENGENAI kapalmu! 💥`
-      : `🤖 AI menembak sektor *${LETTERS[aiR]}${aiC + 1}* dan MELESET! 💧`;
-    return await sendRadarBoard(
-      sock,
-      ctx,
-      chatId,
-      game,
-      `${shotNotice}\n${aiNotice}\n\nSekarang giliranmu membalas!`,
-      quotedMsg
-    );
-  }
-  const nextJid = game.turn === 1 ? game.player1.jid : game.player2.jid;
-  return await sendRadarBoard(
-    sock,
-    ctx,
-    chatId,
-    game,
-    `${shotNotice}\n\nSekarang giliran @${nextJid.split("@")[0]} meluncurkan torpedo!`,
-    quotedMsg
-  );
-}
-async function sendRadarBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
-  const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const currentTurnJid = game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2.jid;
-  const buttons = [
-    {
-      name: "quick_reply",
-      display_text: "🎯 Sektor A1",
-      id: `${prefix}battleship A1`
-    },
-    {
-      name: "quick_reply",
-      display_text: "🎯 Sektor C3",
-      id: `${prefix}battleship C3`
-    },
-    {
-      name: "quick_reply",
-      display_text: "🎯 Sektor E5",
-      id: `${prefix}battleship E5`
-    }
-  ];
-  const boardStatusText = `Hi Survivors!
-${noticeText}
-
-–  *S O N A R  S T A T U S*
-
-┌  ◦  *Giliran Menembak* : ${currentTurnJid !== "BOT" ? `@${currentTurnJid.split("@")[0]}` : "🤖 AI Bot"}
-│  ◦  *Peta Radar* : 5x5 Grid (A1 - E5)
-└  ◦  *Timeout* : 60 Detik
-
-_Ketik koordinat target langsung di chat (Contoh: *B2*, *D4*, *A5*)!_`;
-  const canvasHtml = buildShipHtml(game, "SONAR COMBAT ACTIVE");
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  const mentions = currentTurnJid !== "BOT" ? [currentTurnJid] : [];
-  return await sendNeoxrBattleship(
-    sock,
-    ctx,
-    chatId,
-    boardStatusText,
-    footerText,
-    buttons,
-    quotedMsg,
-    mentions,
-    buffer,
-    url
-  );
-}

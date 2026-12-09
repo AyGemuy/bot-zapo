@@ -29,16 +29,16 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   let urlFromPrompt = null;
   const urlMatch = cleanPrompt.match(/https?:\/\/vlipsy\.com\/clips\/[^\s]+/i);
   if (urlMatch) {
     urlFromPrompt = urlMatch[0];
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt,
-    urlFromPrompt: urlFromPrompt
+    flags,
+    cleanPrompt,
+    urlFromPrompt
   };
 }
 export default {
@@ -135,7 +135,7 @@ export default {
       }
       await ctx.react("⏳");
       const postPayload = {
-        limit: limit
+        limit
       };
       if (categoryName) {
         postPayload.action = "category";
@@ -205,7 +205,7 @@ export default {
         {
           name: "single_select",
           title: `🎬 Pilih Video Meme (${currentPageItems.length})`,
-          sections: sections
+          sections
         }
       ];
       const baseCmd = categoryName

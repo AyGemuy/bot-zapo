@@ -29,7 +29,7 @@ Contoh:
 \`${prefix}poll quiz Siapakah pengembang bot ini? | Google | Wudysoft | Microsoft | 2\``);
         }
         const question = parts[0];
-        const answerIndex = parseInt(parts[parts.length - 1]) - 1;
+        const answerIndex = parseInt(parts.at(-1)) - 1;
         const options = parts.slice(1, parts.length - 1);
         const correctAnswer = options[answerIndex] || options[0];
         ctx.react?.("⏳");
@@ -50,7 +50,7 @@ Contoh:
                 values: options,
                 selectableOptionsCount: 1,
                 pollType: 1,
-                correctAnswer: correctAnswer
+                correctAnswer
               }
             },
             {
@@ -92,7 +92,7 @@ Contoh:
                 name: `⏱️ (${minutes} Menit) ${question}`,
                 values: options,
                 selectableOptionsCount: 1,
-                endTime: endTime,
+                endTime,
                 hideParticipantName: true
               }
             },

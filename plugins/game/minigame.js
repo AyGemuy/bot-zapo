@@ -34,10 +34,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -190,7 +190,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `🎮 Pilih Game (Hal ${page})`,
-            sections: sections
+            sections
           })
         }
       ];

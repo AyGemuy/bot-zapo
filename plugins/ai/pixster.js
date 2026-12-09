@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/pixster`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -21,12 +21,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -138,7 +132,7 @@ export default {
       const mode = activeMedia ? "vision" : "chat";
       const modelToUse = mode === "vision" ? "gemini-2.5-flash" : sessionData.model || "gpt-5-nano";
       const payload = {
-        mode: mode,
+        mode,
         prompt: userText || (activeMedia ? "Jelaskan gambar ini" : "Lanjutkan"),
         model: modelToUse,
         ...(activeMedia
@@ -321,7 +315,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR MODEL (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -424,7 +418,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
       const promptText =
         cleanPrompt || flags.prompt || (inputImage ? "Describe this image in detail" : "Halo");
       const payload = {
-        mode: mode,
+        mode,
         prompt: promptText,
         model: modelToUse,
         ...(inputImage

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
@@ -69,7 +70,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
           `${app.config?.api?.wudysoft}/api/ai/senzia`,
           {
             action: "models",
-            type: type
+            type
           },
           {
             headers: {
@@ -119,34 +120,34 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       if (/--state\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--state\s+([^\s]+)/i);
         if (match) state = match[1];
-        prompt = prompt.replace(/--state\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--state\s+[^\s]+/gi, "").trim();
       }
       if (/--model\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--model\s+([^\s]+)/i);
         if (match) model = match[1];
-        prompt = prompt.replace(/--model\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--model\s+[^\s]+/gi, "").trim();
       }
       if (/--(?:ratio|ar)\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--(?:ratio|ar)\s+([^\s]+)/i);
         if (match) ratio = match[1];
-        prompt = prompt.replace(/--(?:ratio|ar)\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--(?:ratio|ar)\s+[^\s]+/gi, "").trim();
       }
       if (/--res\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--res\s+([^\s]+)/i);
         if (match) resolution = match[1];
-        prompt = prompt.replace(/--res\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--res\s+[^\s]+/gi, "").trim();
       }
       if (/--agent\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--agent\s+([^\s]+)/i);
         if (match) agentRoute = match[1];
-        prompt = prompt.replace(/--agent\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--agent\s+[^\s]+/gi, "").trim();
       }
       const body = {
         action: "generate",
         prompt: prompt || "masterpiece, ultra detail, high quality",
-        model: model,
-        ratio: ratio,
-        agentRoute: agentRoute
+        model,
+        ratio,
+        agentRoute
       };
       if (state) body.state = state;
       if (resolution) body.resolution = resolution;
@@ -181,7 +182,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       const returnedState = data.state || "";
       const usedModel = data.modelDisplayName || data.model || model;
       const usedRatio = data.aspectRatio || ratio;
-      let bodyText = `–  *S E N Z I A  A I*
+      const bodyText = `–  *S E N Z I A  A I*
 
 Proses olah visual berhasil diselesaikan.
 

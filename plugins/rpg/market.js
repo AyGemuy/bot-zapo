@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const COMMODITIES = {
   stone: {
@@ -58,7 +56,7 @@ function getDailyMarket() {
       };
     }
     app.db.market = {
-      prices: prices,
+      prices,
       lastUpdate: Date.now()
     };
     if (typeof db?.write === "function") db.write(app.db);

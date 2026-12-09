@@ -2,48 +2,21 @@
 // sebagai HTML bertema modern lalu dirender lewat html2img adaptif (src/render). Brat video memakai ffmpeg.
 // Dipasang SEKALI sebagai interceptor axios (install) sehingga semua plugin/handler yang memanggil API itu terlindungi
 // tanpa mengubah kode pemanggilnya.
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import axios from "axios";
-import { renderHtml } from "./index.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
+import { renderHtml } from "./index.js";
 
 const run = promisify(execFile);
+
 const stats = { hits: 0, fail: 0, last: null };
-let render = renderHtml;
-/** Ganti perender (untuk tes). */
-function setRenderer(fn) {
-  render = fn || renderHtml;
-}
 
 // ── util ────────────────────────────────────────────────────────────────────
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-function esc(v) {
-  return String(v ?? "").replace(/[&<>"']/g, c => ESC[c]);
-}
-function clip(v, n) {
-  const s = String(v ?? "");
-  return s.length > n ? s.slice(0, n - 1) + "…" : s;
-}
-function hex(v, d = "7c5cff") {
-  const s = String(v || "").replace("#", "");
-  return /^[0-9a-f]{3,8}$/i.test(s) ? `#${s}` : `#${d}`;
-}
-function num(v, d = 0) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : d;
-}
-function initial(name) {
-  return esc(
-    String(name || "?")
-      .trim()
-      .slice(0, 1)
-      .toUpperCase() || "?"
-  );
-}
 
 // ── tema modern ─────────────────────────────────────────────────────────────
 const CSS = `
@@ -62,9 +35,69 @@ body{font-family:Inter,"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;color
 .row{display:flex;align-items:center}.col{display:flex;flex-direction:column}
 .dot{width:10px;height:10px;border-radius:50%;background:#2ee59d;display:inline-block;box-shadow:0 0 10px #2ee59d}
 `;
+
+// ── rute ────────────────────────────────────────────────────────────────────
+// out: "image" (badan = gambar) | "json" (badan = { url }). draw: pembuat HTML, atau make: pembuat buffer.
+const ROUTES = [
+  [/\/maker\/welcome\//, { out: "image", draw: welcome, kind: "welcome" }],
+  [/\/maker\/grup\//, { out: "image", draw: info, kind: "grup" }],
+  [/\/maker\/id\//, { out: "image", draw: idcard, kind: "id" }],
+  [/\/canvafy\/rank/, { out: "image", draw: rank, kind: "rank" }],
+  [/\/canvafy\/levelup/, { out: "image", draw: levelup, kind: "levelup" }],
+  [/\/canvafy\/security/, { out: "image", draw: security, kind: "security" }],
+  [/\/maker\/ktp/, { out: "json", draw: ktp, kind: "ktp" }],
+  [/\/maker\/wanted/, { out: "json", draw: wanted, kind: "wanted" }],
+  [/\/maker\/message/, { out: "image", draw: msgbox, kind: "msgbox" }],
+  [/\/maker\/iqc/, { out: "image", draw: p => chat(p, "iqc"), kind: "iqc" }],
+  [/\/maker\/ngl/, { out: "image", draw: p => chat(p, "ngl"), kind: "ngl" }],
+  [/\/maker\/carbon/, { out: "image", draw: carbon, kind: "carbon" }],
+  [
+    /\/maker\/brat\/video/,
+    { out: "image", make: p => bratVideo(p.text), kind: "brat-video", mime: "video/mp4" }
+  ],
+  [/\/maker\/brat\/v1/, { out: "image", draw: brat, kind: "brat" }]
+];
+
+const health = new Map(); // kind -> { ok, at } — hindari probe tiap menu/level-up
+
+const HEALTH_TTL = 6e4;
+
+let render = renderHtml;
+
+let installed = null;
+
+function esc(v) {
+  return String(v ?? "").replaceAll(/[&<>"']/g, c => ESC[c]);
+}
+
+function clip(v, n) {
+  const s = String(v ?? "");
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+function hex(v, d = "7c5cff") {
+  const s = String(v || "").replace("#", "");
+  return /^[0-9a-f]{3,8}$/i.test(s) ? `#${s}` : `#${d}`;
+}
+
+function num(v, d = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+}
+
+function initial(name) {
+  return esc(
+    String(name || "?")
+      .trim()
+      .slice(0, 1)
+      .toUpperCase() || "?"
+  );
+}
+
 function page(w, h, body, extra = "") {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${extra}</style></head><body><div class="stage" style="width:${w}px;height:${h}px">${body}</div></body></html>`;
 }
+
 function av(src, name, size, ring = "#7c5cff") {
   return `<div class="av" style="width:${size}px;height:${size}px;font-size:${size / 2.4}px;box-shadow:0 0 0 4px ${ring},0 12px 40px rgba(0,0,0,.5)">${initial(name)}${src ? `<img src="${esc(src)}" onerror="this.remove()">` : ""}</div>`;
 }
@@ -97,6 +130,7 @@ function welcome(p) {
     )
   };
 }
+
 function info(p) {
   const w = 1000,
     h = 460;
@@ -137,6 +171,7 @@ function info(p) {
     )
   };
 }
+
 function idcard(p) {
   const w = 900,
     h = 520;
@@ -169,9 +204,11 @@ function idcard(p) {
     )
   };
 }
+
 function bar(pct) {
   return `<div class="bar"><i style="width:${Math.max(2, Math.min(100, pct))}%"></i></div>`;
 }
+
 function rank(p) {
   const w = 900,
     h = 300;
@@ -195,6 +232,7 @@ function rank(p) {
     )
   };
 }
+
 function levelup(p) {
   const w = 900,
     h = 380;
@@ -214,6 +252,7 @@ function levelup(p) {
     )
   };
 }
+
 function security(p) {
   const w = 900,
     h = 320;
@@ -231,6 +270,7 @@ function security(p) {
     )
   };
 }
+
 function ktp(p) {
   const w = 1000,
     h = 630;
@@ -264,6 +304,7 @@ function ktp(p) {
     )
   };
 }
+
 function wanted(p) {
   const w = 700,
     h = 900;
@@ -279,6 +320,7 @@ function wanted(p) {
     )
   };
 }
+
 function msgbox(p) {
   const w = Math.max(340, num(p.width, 300) + 60),
     h = 260;
@@ -298,6 +340,7 @@ function msgbox(p) {
     )
   };
 }
+
 function chat(p, kind) {
   const w = 720,
     h = 360;
@@ -314,6 +357,7 @@ function chat(p, kind) {
     )
   };
 }
+
 function carbon(p) {
   const lines = String(p.code || "")
     .split("\n")
@@ -331,6 +375,7 @@ function carbon(p) {
     )
   };
 }
+
 /** Muat teks Brat ke kotak persegi: ukuran font terbesar yang muat + pembungkus kata (tebakan lebar huruf konservatif). */
 function fitBrat(text, box = 440, cw = 0.5) {
   const words = String(text || " ")
@@ -347,7 +392,7 @@ function fitBrat(text, box = 440, cw = 0.5) {
         lines.push([wd]);
         len = wd.length;
       } else {
-        lines[lines.length - 1].push(wd);
+        lines.at(-1).push(wd);
         len += need;
       }
     }
@@ -360,6 +405,7 @@ function fitBrat(text, box = 440, cw = 0.5) {
   }
   return { size: 14, lines: words.map(x => [x]) };
 }
+
 function brat(p) {
   const { size, lines } = fitBrat(p.text, 440, 0.46);
   return {
@@ -370,6 +416,7 @@ function brat(p) {
  <body><div>${lines.map(l => esc(l.join(" "))).join("<br>")}</div></body></html>`
   };
 }
+
 // Sumber font untuk ffmpeg drawtext
 async function findFont(
   queries = [
@@ -387,6 +434,7 @@ async function findFont(
   }
   throw new Error("font untuk ffmpeg drawtext tidak ditemukan");
 }
+
 /** Brat animasi murni ffmpeg: kata muncul satu per satu (tata letak final tetap), latar hijau, blur halus → MP4. */
 async function bratVideo(text, { step = 0.55, hold = 1.6, fps = 15 } = {}) {
   const { size, lines } = fitBrat(text);
@@ -436,32 +484,12 @@ async function bratVideo(text, { step = 0.55, hold = 1.6, fps = 15 } = {}) {
   }
 }
 
-// ── rute ────────────────────────────────────────────────────────────────────
-// out: "image" (badan = gambar) | "json" (badan = { url }). draw: pembuat HTML, atau make: pembuat buffer.
-const ROUTES = [
-  [/\/maker\/welcome\//, { out: "image", draw: welcome, kind: "welcome" }],
-  [/\/maker\/grup\//, { out: "image", draw: info, kind: "grup" }],
-  [/\/maker\/id\//, { out: "image", draw: idcard, kind: "id" }],
-  [/\/canvafy\/rank/, { out: "image", draw: rank, kind: "rank" }],
-  [/\/canvafy\/levelup/, { out: "image", draw: levelup, kind: "levelup" }],
-  [/\/canvafy\/security/, { out: "image", draw: security, kind: "security" }],
-  [/\/maker\/ktp/, { out: "json", draw: ktp, kind: "ktp" }],
-  [/\/maker\/wanted/, { out: "json", draw: wanted, kind: "wanted" }],
-  [/\/maker\/message/, { out: "image", draw: msgbox, kind: "msgbox" }],
-  [/\/maker\/iqc/, { out: "image", draw: p => chat(p, "iqc"), kind: "iqc" }],
-  [/\/maker\/ngl/, { out: "image", draw: p => chat(p, "ngl"), kind: "ngl" }],
-  [/\/maker\/carbon/, { out: "image", draw: carbon, kind: "carbon" }],
-  [
-    /\/maker\/brat\/video/,
-    { out: "image", make: p => bratVideo(p.text), kind: "brat-video", mime: "video/mp4" }
-  ],
-  [/\/maker\/brat\/v1/, { out: "image", draw: brat, kind: "brat" }]
-];
 function matchRoute(url = "") {
   const u = String(url);
   for (const [re, r] of ROUTES) if (re.test(u)) return r;
   return null;
 }
+
 function payloadOf(cfg) {
   let body = {};
   try {
@@ -473,6 +501,7 @@ function payloadOf(cfg) {
   } catch {}
   return { ...q, ...(cfg.params || {}), ...(body && typeof body === "object" ? body : {}) };
 }
+
 const isImage = d => {
   const b = Buffer.isBuffer(d) ? d : d ? Buffer.from(d) : null;
   return Boolean(
@@ -484,6 +513,7 @@ const isImage = d => {
       b.subarray(4, 8).toString() === "ftyp")
   );
 };
+
 /** Potong hasil render ke ukuran kartu (API bisa merender selebar viewport). Gagal → apa adanya. */
 async function cropTo(buf, w, h) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crop-"));
@@ -510,6 +540,7 @@ async function cropTo(buf, w, h) {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
+
 /** Buat kartu: kembalikan { buffer, url, mime } atau lempar error. */
 async function makeCard(route, payload) {
   if (route.make) return { buffer: await route.make(payload), mime: route.mime || "video/mp4" };
@@ -521,6 +552,7 @@ async function makeCard(route, payload) {
     buf = Buffer.from((await axios.get(url, { responseType: "arraybuffer", timeout: 12e3 })).data);
   return { buffer: buf ? await cropTo(buf, w, h) : buf, url, mime: "image/png" };
 }
+
 async function fallback(cfg, why) {
   const route = matchRoute(cfg.url);
   if (!route || cfg.__cardFallback) return null;
@@ -553,7 +585,7 @@ async function fallback(cfg, why) {
     return null;
   }
 }
-let installed = null;
+
 /** Pasang interceptor pada instance axios (default: axios global). Idempoten. */
 function install(ax = axios) {
   if (installed === ax) return;
@@ -582,8 +614,7 @@ function install(ax = axios) {
     }
   );
 }
-const health = new Map(); // kind -> { ok, at } — hindari probe tiap menu/level-up
-const HEALTH_TTL = 6e4;
+
 /** URL kartu yang dipakai langsung oleh WhatsApp: bila API gagal, ganti dengan URL hasil render fallback. */
 async function cardUrl(url) {
   const route = matchRoute(url);
@@ -617,19 +648,5 @@ async function cardUrl(url) {
   }
   return url;
 }
-function getFallbackStats() {
-  return { ...stats };
-}
 
-export {
-  setRenderer,
-  fitBrat,
-  findFont,
-  bratVideo,
-  matchRoute,
-  cropTo,
-  makeCard,
-  install,
-  cardUrl,
-  getFallbackStats
-};
+export { fitBrat, findFont, bratVideo, matchRoute, cropTo, makeCard, install, cardUrl };

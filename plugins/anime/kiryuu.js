@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/kiryuu/v3`,
   TIMEOUT: 45e3,
@@ -286,7 +287,7 @@ Klik tombol *PILIH CHAPTER UNTUK BACA* di bawah untuk mulai membaca!`;
               sections: [
                 {
                   title: `🔥 KIRYUU (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -353,7 +354,7 @@ Klik tombol di bawah untuk melihat detail informasi & daftar chapter.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })

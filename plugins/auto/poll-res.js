@@ -1,7 +1,7 @@
 import chalk from "chalk";
 
-import * as wa from "@/client/wa/index.js";
 import * as serialize from "@/client/serialize.js";
+import * as wa from "@/client/wa/index.js";
 import { UpsertMsgHandle } from "@/core/handler.js";
 
 export default {

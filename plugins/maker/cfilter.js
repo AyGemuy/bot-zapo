@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const VALID_TYPES = [
   "affect",
@@ -128,7 +129,7 @@ Tambahkan efek canvas menarik ke foto atau avatar kamu!
         ctx.id,
         {
           image: resultBuffer,
-          caption: caption
+          caption
         },
         {
           quoted: msg

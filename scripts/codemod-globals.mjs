@@ -5,6 +5,7 @@
 // Daftar nama berasal dari LEGACY_GLOBALS (core/state.js) — satu sumber kebenaran.
 import fs from "fs";
 import path from "path";
+
 import { LEGACY_GLOBALS } from "../src/core/state.js";
 
 const write = process.argv.includes("--write");

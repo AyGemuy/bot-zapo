@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const ORE_TABLE = [
   {
     key: "ores.stone",
@@ -83,7 +82,7 @@ function addInventoryNested(inv, dotKey, qty) {
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level;
+  const oldLevel = user.level;
   let expRequired = user.level * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -98,8 +97,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }

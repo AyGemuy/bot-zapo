@@ -1,56 +1,19 @@
-import { mapReaction } from "@/ui/reactions.js";
-import { stripForwardBranding } from "@/ui/brand.js";
 import { registerStyler } from "@/core/util.js";
-// Penerjemah sendMessage -> zapo-js.
-import { proto } from "./proto.js";
-import * as jidMod from "./jid.js";
-import * as utils from "./utils.js";
+import { stripForwardBranding } from "@/ui/brand.js";
+import { mapReaction } from "@/ui/status.js";
 import * as messages from "./messages.js";
+import * as utils from "./utils.js";
+import { proto } from "./utils.js";
 
 const MEDIA = ["image", "video", "audio", "document", "sticker"];
-const CONTROL = new Set([
-  "text",
-  "react",
-  "delete",
-  "edit",
-  "forward",
-  "force",
-  "poll",
-  "contacts",
-  "location",
-  "groupStatus",
-  "album",
-  "images",
-  "stickerPack",
-  "mentions",
-  "contextInfo",
-  "caption",
-  "mimetype",
-  "fileName",
-  "ptt",
-  "ptv",
-  "gifPlayback",
-  "viewOnce",
-  "jpegThumbnail",
-  "seconds",
-  "width",
-  "height",
-  "linkPreview",
-  "annotations",
-  "musicSidecar",
-  "isAiSticker",
-  "isAnimated",
-  "waveform",
-  "title",
-  "subtitle",
-  "footer",
-  "interactiveButtons",
-  "duration",
-  "afterReadDuration",
-  "previewType",
-  "music",
-  ...MEDIA
-]);
+
+/* ---------- quote ---------- */
+// Menyiapkan quote untuk zapo. Tahan terhadap quote palsu (tanpa key.id) dan participant LID yang
+// dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
+// Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
+let quoteResolver = null;
+
+let textStyler = null;
 
 function isRawProto(c) {
   const keys = Object.keys(c).filter(k => c[k] !== undefined);
@@ -97,7 +60,7 @@ function toList(...arrs) {
       arrs
         .flat()
         .filter(Boolean)
-        .map(j => jidMod.jidNormalizedUser(String(j)) || String(j))
+        .map(j => utils.jidNormalizedUser(String(j)) || String(j))
     )
   ];
 }
@@ -122,14 +85,14 @@ function splitContext(content, options) {
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
   const client = sock.client;
-  if (jidMod.isJidStatusBroadcast(jid)) {
+  if (utils.isJidStatusBroadcast(jid)) {
     return client.status.send({
       content: zcontent,
       recipients: toList(extra.statusJidList || []),
       options: zopts
     });
   }
-  if (jidMod.isJidNewsletter(jid)) {
+  if (utils.isJidNewsletter(jid)) {
     const r = await client.newsletter.send(jid, zcontent);
     return { id: r?.id ?? zopts.id, ...r };
   }
@@ -179,19 +142,15 @@ function buildContacts(c, ci) {
   };
 }
 
-/* ---------- quote ---------- */
-// Menyiapkan quote untuk zapo. Tahan terhadap quote palsu (tanpa key.id) dan participant LID yang
-// dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
-// Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
-let quoteResolver = null;
 function setQuoteResolver(fn) {
   quoteResolver = typeof fn === "function" ? fn : null;
 }
-let textStyler = null;
+
 function setTextStyler(fn) {
   textStyler = typeof fn === "function" ? fn : null;
   registerStyler(fn); // pesan tombol (msg-builder) memakai penata yang sama
 }
+
 function buildQuote(q, jid) {
   if (quoteResolver) q = quoteResolver(q, jid);
   if (!q || typeof q !== "object") return undefined;
@@ -449,8 +408,8 @@ async function relayMessage(sock, jid, message, opts = {}) {
 function normalizeTarget(jid) {
   if (!jid) throw new Error("jid tujuan kosong");
   const s = String(jid);
-  if (!s.includes("@")) return `${s.replace(/\D/g, "")}@s.whatsapp.net`;
-  const d = jidMod.jidDecode(s);
+  if (!s.includes("@")) return `${s.replaceAll(/\D/g, "")}@s.whatsapp.net`;
+  const d = utils.jidDecode(s);
   if (d && s.includes(":") && !s.endsWith("@g.us")) return `${d.user}@${d.server}`;
   return s;
 }

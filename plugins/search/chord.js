@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -24,18 +24,12 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
 
 function genChordCanvasHtml(title, singer, chordText) {
-  const cleanChord = chordText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const cleanChord = chordText.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -145,7 +139,7 @@ function genChordCanvasHtml(title, singer, chordText) {
 }
 async function requestChord(params = {}) {
   const { data } = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -408,7 +402,7 @@ export default {
         return;
       }
       let actionType = "search";
-      let requestParams = {};
+      const requestParams = {};
       if (flags.popular || flags.populer) {
         actionType = "popular";
       } else if (flags.latest || flags.terbaru) {
@@ -474,7 +468,7 @@ ${footer}`;
             sections: [
               {
                 title: `DAFTAR LAGU (Hal ${page}/${totalPages})`,
-                rows: rows
+                rows
               }
             ]
           })

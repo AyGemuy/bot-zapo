@@ -69,7 +69,7 @@ export default {
         ) {
           targetJid = requestList[Number(targetArg) - 1].jid;
         } else if (targetArg) {
-          const cleanNum = targetArg.replace(/\D/g, "");
+          const cleanNum = targetArg.replaceAll(/\D/g, "");
           targetJid =
             requestList.find(r => serialize.extractNum(r.jid) === cleanNum)?.jid ||
             `${cleanNum}@s.whatsapp.net`;
@@ -106,7 +106,7 @@ export default {
         ) {
           targetJid = requestList[Number(targetArg) - 1].jid;
         } else if (targetArg) {
-          const cleanNum = targetArg.replace(/\D/g, "");
+          const cleanNum = targetArg.replaceAll(/\D/g, "");
           targetJid =
             requestList.find(r => serialize.extractNum(r.jid) === cleanNum)?.jid ||
             `${cleanNum}@s.whatsapp.net`;
@@ -177,7 +177,7 @@ export default {
             sections: [
               {
                 title: "Daftar Calon Anggota (Klik untuk ACC)",
-                rows: rows
+                rows
               }
             ]
           })

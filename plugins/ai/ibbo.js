@@ -1,6 +1,7 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ibbo`;
 const AVAILABLE_MODELS = [
   "nano-banana-lite",

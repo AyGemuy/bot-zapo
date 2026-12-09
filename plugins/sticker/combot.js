@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -15,9 +16,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -26,10 +27,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -40,9 +41,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `Combot Pack: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -95,10 +96,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -154,8 +155,8 @@ export default {
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
       let action = "search";
-      let page = Number(flags.page) || 1;
-      let query = flags.search || cleanPrompt;
+      const page = Number(flags.page) || 1;
+      const query = flags.search || cleanPrompt;
       if (flags.popular) action = "popular";
       else if (flags.trending) action = "trending";
       else if (flags.top) action = "top";
@@ -252,8 +253,8 @@ Sedang mengunduh ${processLimit} stiker Combot ke dalam format Sticker Pack What
         return ctx.react("✅");
       }
       const payload = {
-        action: action,
-        page: page
+        action,
+        page
       };
       if (action === "search") payload.query = query;
       const { data } = await axios.post(CONFIG.API_URL, payload, {

@@ -1,4 +1,4 @@
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 
 function initDB(communityId = null) {
   if (!app.db) app.db = {};
@@ -12,11 +12,6 @@ function initDB(communityId = null) {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 export default {
   name: "community",
   aliases: ["komunitas", "comm"],
@@ -34,7 +29,7 @@ export default {
         return await ctx.send.to(
           ctx.id,
           {
-            text: text,
+            text,
             contextInfo: {
               ...botContext,
               ...options.contextInfo

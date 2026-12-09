@@ -1,19 +1,20 @@
-import { EventEmitter } from "events";
-import fs from "fs";
-import path from "path";
+import { EventEmitter } from "node:events";
+import fs from "node:fs";
+import path from "node:path";
 
 import { createSqliteStore } from "@zapo-js/store-sqlite";
 import { voipPlugin } from "@zapo-js/voip";
-import { WaClient, createStore, createNoopLogger } from "zapo-js";
+import { createNoopLogger, createStore, WaClient } from "zapo-js";
 
 import { app } from "@/core/state.js";
-import { downloadMediaMessage } from "./messages.js";
-import * as jidMod from "./jid.js";
-import { generateMessageIDV2 } from "./utils.js";
-import * as messages from "./messages.js";
-import * as send from "./send.js";
+
 import { attachEvents } from "./events.js";
 import { installExtras } from "./extras.js";
+import * as messages from "./messages.js";
+import { downloadMediaMessage } from "./messages.js";
+import * as send from "./send.js";
+import * as jidMod from "./utils.js";
+import { generateMessageIDV2 } from "./utils.js";
 
 // Fasad "sock" di atas WaClient (zapo-js).
 
@@ -160,15 +161,6 @@ function mapGroupMetadata(m) {
     participants: parts
   };
 }
-
-const PRIV = {
-  lastSeen: "lastSeen",
-  online: "online",
-  profile: "profilePicture",
-  status: "about",
-  readreceipts: "readReceipts",
-  groupadd: "groupAdd"
-};
 
 class WaSocket {
   constructor(client, { logger, sessionId } = {}) {
@@ -492,7 +484,7 @@ class WaSocket {
     ]) {
       def(a, (...x) => S[b](...x));
     }
-    def("aiGroupAddBot", (jid, bots) => S.groupParticipantsUpdate(jid, [].concat(bots), "add"));
+    def("aiGroupAddBot", (jid, bots) => S.groupParticipantsUpdate(jid, [bots].flat(), "add"));
 
     /* -------- profil / privasi -------- */
     def("profilePictureUrl", async (jid, type = "preview") => {
@@ -562,7 +554,7 @@ class WaSocket {
       const nums = jids
         .flat()
         .filter(j => !jidMod.isLidUser(j))
-        .map(j => String(j).split("@")[0].replace(/\D/g, ""))
+        .map(j => String(j).split("@")[0].replaceAll(/\D/g, ""))
         .filter(Boolean);
       if (!nums.length) return [];
       const r = await c.profile.getLidsByPhoneNumbers(nums);
@@ -579,7 +571,7 @@ class WaSocket {
     def("checkUsername", u => c.profile.checkUsernameAvailability(u));
     def("checkUsernameMulti", async us =>
       Promise.all(
-        [].concat(us).map(async u => ({
+        [us].flat().map(async u => ({
           username: u,
           available: await c.profile.checkUsernameAvailability(u)
         }))
@@ -709,7 +701,7 @@ class WaSocket {
     def("sendNode", node => c.lowlevel.sendNode(node));
     def("query", node => c.lowlevel.query(node));
     def("requestPairingCode", async number =>
-      c.auth.requestPairingCode(String(number).replace(/\D/g, ""))
+      c.auth.requestPairingCode(String(number).replaceAll(/\D/g, ""))
     );
     def("rejectCall", async (callId, callFrom) => {
       try {

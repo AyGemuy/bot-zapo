@@ -1,5 +1,4 @@
 import * as serialize from "@/client/serialize.js";
-import db from "@/db/index.js";
 app.db = app.db || {};
 app.db.customMsg = app.db.customMsg || {};
 
@@ -63,7 +62,7 @@ export default {
                 }
               );
             }
-          } catch (fwdErr) {
+          } catch {
             try {
               await ctx.send.to(targetJid, {
                 forward: item.message,
@@ -128,7 +127,7 @@ Silakan tentukan kata kunci pesan yang ingin dipanggil.
               }
             );
           }
-        } catch (_) {
+        } catch {
           await ctx.send.to(targetJid, {
             forward: item.message,
             force: false
@@ -181,7 +180,7 @@ Belum ada pesan yang tersimpan di dalam database.
         const sections = [
           {
             title: `📦 DAFTAR PESAN (Hal ${page}/${totalPages})`,
-            rows: rows
+            rows
           }
         ];
         const buttons = [
@@ -189,7 +188,7 @@ Belum ada pesan yang tersimpan di dalam database.
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `📑 BUKA PESAN (Hal ${page}/${totalPages})`,
-              sections: sections
+              sections
             })
           }
         ];
@@ -306,7 +305,7 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
           ctx.quoted.rawMessage ||
           ctx.quoted.message ||
           ctx.quoted;
-        let cleanMessage = JSON.parse(JSON.stringify(rawTargetMsg));
+        const cleanMessage = JSON.parse(JSON.stringify(rawTargetMsg));
         if (cleanMessage.message?.viewOnceMessage) {
           cleanMessage.message = cleanMessage.message.viewOnceMessage.message;
         }
@@ -326,12 +325,12 @@ Silakan balas (reply) pesan/media dan tentukan kata kuncinya.
           ctx.pushName ||
           (typeof ctx.getName === "function" ? ctx.getName(ctx.sender) : "User");
         app.db.customMsg[keyword] = {
-          keyword: keyword,
+          keyword,
           type: messageType,
           message: cleanMessage,
           creator: ctx.sender,
-          creatorName: creatorName,
-          creatorNumber: creatorNumber,
+          creatorName,
+          creatorNumber,
           updatedAt: Date.now(),
           createdAt: app.db.customMsg[keyword]?.createdAt || Date.now()
         };

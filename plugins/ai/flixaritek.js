@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_VERSION: "v53",
@@ -57,15 +58,15 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const versionMatch = text.match(/--v(\d+)\b/i);
       if (versionMatch) {
         version = `v${versionMatch[1]}`;
-        text = text.replace(/--v\d+\b/gi, "").trim();
+        text = text.replaceAll(/--v\d+\b/gi, "").trim();
       }
       let outputMode = "image";
       if (/--(video|v)\b/i.test(text)) {
         outputMode = "video";
-        text = text.replace(/--(video|v)\b/gi, "").trim();
+        text = text.replaceAll(/--(video|v)\b/gi, "").trim();
       } else if (/--(image|i)\b/i.test(text)) {
         outputMode = "image";
-        text = text.replace(/--(image|i)\b/gi, "").trim();
+        text = text.replaceAll(/--(image|i)\b/gi, "").trim();
       }
       const prompt = text || "masterpiece, high quality, 4k ultra detailed";
       let mediaUrl = null;
@@ -102,7 +103,7 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const body = {
         action: "generate",
         mode: resolvedMode,
-        prompt: prompt
+        prompt
       };
       if (mediaUrl) {
         body.media = mediaUrl;

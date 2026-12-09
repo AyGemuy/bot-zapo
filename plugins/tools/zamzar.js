@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
@@ -23,9 +24,9 @@ export default {
         .replace(new RegExp(`^${prefix}?zamzar\\s*`, "i"), "")
         .split("|")
         .map(s => s.trim());
-      targetExt = parts[0]?.toLowerCase().replace(/[^a-z0-9]/g, "");
+      targetExt = parts[0]?.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
       mediaUrl = parts[1] || null;
-      sourceExt = parts[2]?.toLowerCase().replace(/[^a-z0-9]/g, "") || "";
+      sourceExt = parts[2]?.toLowerCase().replaceAll(/[^a-z0-9]/g, "") || "";
     } else {
       const args = ctx?.args || [];
       const urlRegex = /(https?:\/\/[^\s]+)/gi;
@@ -34,7 +35,7 @@ export default {
         mediaUrl = foundUrl;
         const remainingArgs = args
           .filter(a => !a.match(urlRegex) && a.toLowerCase() !== "to")
-          .map(a => a.toLowerCase().replace(/[^a-z0-9]/g, ""))
+          .map(a => a.toLowerCase().replaceAll(/[^a-z0-9]/g, ""))
           .filter(Boolean);
         targetExt = remainingArgs[0] || null;
         try {
@@ -44,7 +45,7 @@ export default {
           }
         } catch {}
       } else {
-        const rawArgs = args.map(a => a.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean);
+        const rawArgs = args.map(a => a.toLowerCase().replaceAll(/[^a-z0-9]/g, "")).filter(Boolean);
         targetExt = rawArgs[0] === "to" ? rawArgs[1] : rawArgs[0] || null;
       }
     }

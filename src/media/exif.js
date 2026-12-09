@@ -1,5 +1,5 @@
-import crypto from "crypto";
-import { writeFile, unlink } from "node:fs/promises";
+import crypto from "node:crypto";
+import { unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -7,6 +7,7 @@ import axios from "axios";
 import webp from "node-webpmux";
 
 import { app } from "@/core/state.js";
+
 import * as ffmpegMod from "./ffmpeg.js";
 import { upload } from "./upload.js";
 
@@ -73,7 +74,7 @@ async function convertToWebpViaApi(buffer, isVideo = false) {
     const res = await axios.post(
       EZGIF_URL,
       {
-        type: type,
+        type,
         url: fileUrl
       },
       {
@@ -130,7 +131,7 @@ async function removeBgBuffer(buffer) {
     try {
       const res = await axios.get(PRIMARY_REMOVEBG_API, {
         params: {
-          imageUrl: imageUrl
+          imageUrl
         },
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -145,7 +146,7 @@ async function removeBgBuffer(buffer) {
       try {
         const resFallback = await axios.get(FALLBACK_REMOVEBG_API, {
           params: {
-            imageUrl: imageUrl
+            imageUrl
           },
           headers: {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
@@ -588,8 +589,8 @@ async function convert({ url, from = "", to = "" } = {}) {
     const res = await axios.post(
       EZGIF_URL,
       {
-        type: type,
-        url: url
+        type,
+        url
       },
       {
         headers: {

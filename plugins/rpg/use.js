@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const USABLE_ITEMS = {
   water: {
@@ -316,7 +314,7 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
   const user = app.db.user[sender];
   const parts = rawText.split(/\s+/);
-  const itemKey = (parts[1] || "").toLowerCase().replace(/\s+/g, "_");
+  const itemKey = (parts[1] || "").toLowerCase().replaceAll(/\s+/g, "_");
   const qty = Math.max(1, parseInt(parts[2]) || 1);
   const prefix = ctx.prefix || ".";
   const userName = ctx.pushName || sender.split("@")[0];
@@ -349,14 +347,14 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
     itemName: item.name,
     itemIcon: item.emoji,
     qtyUsed: qty,
-    hpBefore: hpBefore,
+    hpBefore,
     hpAfter: user.hp,
     hpMax: user.hpMax || 100,
-    manaBefore: manaBefore,
+    manaBefore,
     manaAfter: user.mana,
     manaMax: user.manaMax || 50,
-    realHpGained: realHpGained,
-    realManaGained: realManaGained,
+    realHpGained,
+    realManaGained,
     remainingQty: inv[itemKey]
   });
   const { buffer } = await renderHtmlToImage(html);
@@ -459,7 +457,7 @@ export default {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
-      const itemKey = ctx.args[0]?.toLowerCase().replace(/\s+/g, "_");
+      const itemKey = ctx.args[0]?.toLowerCase().replaceAll(/\s+/g, "_");
       const qty = Math.max(1, parseInt(ctx.args[1]) || 1);
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (itemKey && USABLE_ITEMS[itemKey]) {

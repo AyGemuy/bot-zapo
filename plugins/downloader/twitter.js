@@ -21,7 +21,7 @@ Silakan masukkan tautan status atau video Twitter / X yang valid.
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/twitter/v6`, {
-        url: url
+        url
       });
       const json = res.data;
       if (!json || json.code !== 200 || !json.tweet) {

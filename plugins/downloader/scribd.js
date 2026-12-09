@@ -5,7 +5,7 @@ function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "0 B";
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
 }
 
 function extractDocId(input = "") {
@@ -71,7 +71,7 @@ Silakan tentukan kata kunci pencarian atau masukkan link/ID dokumen Scribd.
             "Gagal mengunduh dokumen. Berkas mungkin telah dihapus atau tidak tersedia."
           );
         }
-        const safeFileName = `${docTitle.replace(/[\\/:*?"<>|]/g, "_")}.pdf`;
+        const safeFileName = `${docTitle.replaceAll(/[\\/:*?"<>|]/g, "_")}.pdf`;
         const caption = `–  *S C R I B D*
 
 ┌  ◦  *Title* : ${docTitle}
@@ -87,7 +87,7 @@ Dokumen PDF sedang dikirimkan ke chat.`;
             document: buffer,
             mimetype: "application/pdf",
             fileName: safeFileName,
-            caption: caption
+            caption
           },
           {
             quoted: msg
@@ -150,7 +150,7 @@ Pilih dokumen dari menu di bawah atau ketik *${prefix}scribd <id>* untuk mengund
               sections: [
                 {
                   title: `${botName} • HASIL PENCARIAN`,
-                  rows: rows
+                  rows
                 }
               ]
             })

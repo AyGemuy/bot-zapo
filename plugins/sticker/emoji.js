@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -49,10 +50,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -135,7 +136,7 @@ export default {
         ""
       ).trim();
       const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
-      let cleanPrompt = initialPrompt || quotedText;
+      const cleanPrompt = initialPrompt || quotedText;
       const argsArray = cleanPrompt.split(/\s+/).filter(Boolean);
       if (!cleanPrompt && !flags.vendor && flags.index === undefined) {
         const helpText =
@@ -185,7 +186,7 @@ export default {
           await ctx.send.to(
             ctx.id,
             {
-              sticker: sticker
+              sticker
             },
             {
               quoted: msg
@@ -220,7 +221,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg
@@ -267,7 +268,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg
@@ -337,7 +338,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg
@@ -368,7 +369,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg

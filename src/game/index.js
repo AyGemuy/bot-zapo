@@ -1,6 +1,6 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const gameFolderPath = path.join(__dirname, "minigames");
@@ -21,7 +21,7 @@ function getMiniGames() {
         const fileName = file.replace(".html", "");
         const title = fileName.charAt(0).toUpperCase() + fileName.slice(1);
         return {
-          title: title,
+          title,
           html: htmlContent
         };
       });

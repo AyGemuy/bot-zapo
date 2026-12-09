@@ -1,4 +1,4 @@
-import { runSub } from "@/core/subcmd.js";
+import { runSub } from "@/core/magic.js";
 
 export default {
   name: "metaai",

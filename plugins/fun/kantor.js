@@ -1,5 +1,6 @@
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { badwordList } from "@/media/badword.js";
+
 const CAREER_LADDER = {
   intern: {
     id: "intern",
@@ -52,12 +53,6 @@ function initDB(jid = null) {
     app.db.user[jid] = {
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -330,7 +325,7 @@ Pilih aktivitas kerja atau kelola karir kamu melalui menu di bawah.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 MENU MEJA KERJA",
-              sections: sections
+              sections
             })
           },
           {
@@ -397,7 +392,7 @@ Ketik pesan di grup secara sopan untuk menaikkan skor KPI kerjamu.`;
         emp.status = "OFFLINE";
         emp.clockIn = 0;
         saveDB();
-        let bonusExp = Math.min(60, workedMinutes * 2);
+        const bonusExp = Math.min(60, workedMinutes * 2);
         addExp(senderJid, bonusExp);
         const body = `Hi ${userName}!
 Shift kerja hari ini telah selesai.

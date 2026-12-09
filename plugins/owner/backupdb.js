@@ -1,6 +1,5 @@
-import fs from "fs";
-import path from "path";
-import { createReadStream } from "fs";
+import fs, { createReadStream } from "node:fs";
+import path from "node:path";
 export default {
   name: "backupdb",
   aliases: ["backupdatabase", "dbbackup"],

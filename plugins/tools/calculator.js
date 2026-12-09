@@ -37,7 +37,7 @@ export default {
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const cleanExpr = input.replace(/×/g, "*").replace(/÷/g, "/").trim();
+      const cleanExpr = input.replaceAll("×", "*").replaceAll("÷", "/").trim();
       const { data } = await axios.post(
         API_URL,
         {
@@ -133,7 +133,7 @@ export default {
         );
         await ctx.react("✅");
         return;
-      } catch (err) {}
+      } catch {}
       await ctx.send.to(
         ctx.id,
         {

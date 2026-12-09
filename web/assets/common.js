@@ -74,6 +74,8 @@ const ICONS = {
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
   chev: '<path d="m9 18 6-6-6-6"/>',
+  archive:
+    '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
   list: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
   wifi: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>',
@@ -257,30 +259,47 @@ const animOn = () =>
 
 const NAV = [
   {
-    cap: "Navigasi",
+    cap: "Ringkasan",
     items: [
       ["/", "Dashboard", "home", "#38e1c6"],
       ["/stats", "Stats", "activity", "#60a5fa"],
-      ["/start", "Start & Pairing", "zap", "#f59e0b"],
       ["/logs", "Live Log", "terminal", "#a78bfa"]
     ]
   },
   {
-    cap: "Kelola",
+    cap: "Bot & Sesi",
     items: [
+      ["/start", "Start & Pairing", "zap", "#f59e0b"],
       ["/jadibot", "Jadibot", "bot", "#f472b6"],
+      ["/profile", "Profil & Privasi", "shield", "#4ade80"]
+    ]
+  },
+  {
+    cap: "Pesan & Media",
+    items: [
+      ["/vault", "Vault View Once", "eye", "#22d3ee"],
+      ["/media", "Kompres Media", "image", "#34d399"]
+    ]
+  },
+  {
+    cap: "Plugin",
+    items: [
       ["/commands", "Perintah", "command", "#34d399"],
+      ["/features", "Fitur On/Off", "power", "#fb923c"]
+    ]
+  },
+  {
+    cap: "Data",
+    items: [
       ["/groups", "Grup", "users", "#fb7185"],
       ["/users", "User", "user", "#fbbf24"]
     ]
   },
   {
-    cap: "Kustomisasi",
+    cap: "Tampilan Bot",
     items: [
       ["/appearance", "Tema & Menu", "palette", "#c084fc"],
-      ["/events", "Event Grup", "users", "#22d3ee"],
-      ["/profile", "Profil & Privasi", "shield", "#4ade80"],
-      ["/features", "Fitur On/Off", "power", "#fb923c"]
+      ["/events", "Event Grup", "users", "#22d3ee"]
     ]
   },
   { cap: "Sistem", items: [["/settings", "Pengaturan", "sliders", "#94a3b8"]] }

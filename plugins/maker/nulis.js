@@ -1,8 +1,8 @@
 import axios from "axios";
+
+import { sleep } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
 
 function parseBodyFlags(rawStr) {
   const rest = {};
@@ -17,11 +17,11 @@ function parseBodyFlags(rawStr) {
     rest[key] = val;
   }
   const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .replaceAll(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
     .trim();
   return {
-    rest: rest,
-    cleanText: cleanText
+    rest,
+    cleanText
   };
 }
 

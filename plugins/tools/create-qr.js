@@ -83,10 +83,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -194,11 +194,11 @@ Hasilkan custom QR Code interaktif dengan desain dan warna khusus.
                 "base64"
               );
             }
-          } catch (_) {
+          } catch {
             imageBuffer = rawBuf;
           }
         }
-      } catch (err) {
+      } catch {
         const fallbackRes = await axios.get(API_URL, {
           params: {
             data: targetData,

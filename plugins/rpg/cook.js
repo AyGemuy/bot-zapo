@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const RECIPES = [
   {
@@ -74,7 +72,7 @@ function generateKitchenHTML(data) {
   const { playerName, recipes, activeBuffs, inventory } = data;
   let recipesHTML = "";
   recipes.forEach((r, idx) => {
-    let ingList = [];
+    const ingList = [];
     let isCanCook = true;
     for (const [key, need] of Object.entries(r.ingredients)) {
       const [cat, item] = key.split(".");
@@ -94,7 +92,7 @@ function generateKitchenHTML(data) {
       </div>
     `;
   });
-  let activeBuffText =
+  const activeBuffText =
     activeBuffs.length > 0
       ? activeBuffs
           .map(b => `<span class="buff-chip">⚡ ${b.label} (${b.remain}m)</span>`)
@@ -304,7 +302,7 @@ async function sendCookCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function renderKitchenHUD(user, userName) {
@@ -383,7 +381,7 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
       `Tubuhmu terasa dipenuhi energi magis luar biasa!`;
     return await sendCookCTA(sock, ctx, ctx.id, {
       text: cookNotice,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -446,7 +444,7 @@ export default {
         `_Ketuk tombol di bawah untuk memasak hidangan pilihanmu:_`;
       await sendCookCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });

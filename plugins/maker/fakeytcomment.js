@@ -29,8 +29,8 @@ Silakan masukkan teks komentar yang ingin dibuat.
       const response = await axios.get("https://some-random-api.com/canvas/misc/youtube-comment", {
         params: {
           avatar: avatarUrl,
-          username: username,
-          comment: comment
+          username,
+          comment
         },
         responseType: "arraybuffer",
         headers: {

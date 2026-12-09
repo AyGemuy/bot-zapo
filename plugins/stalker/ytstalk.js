@@ -59,7 +59,7 @@ export default {
           .join("\n\n");
       }
       const cleanDesc = (ch.description || "Tidak ada deskripsi channel.")
-        .replace(/\r?\n|\r/g, " ")
+        .replaceAll(/\r?\n|\r/g, " ")
         .slice(0, 200)
         .trim();
       const caption = `–  *Y O U T U B E  S T A L K*
@@ -121,7 +121,7 @@ ${latestSection}`;
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg

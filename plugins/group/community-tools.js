@@ -1,4 +1,4 @@
-import { runSub } from "@/core/subcmd.js";
+import { runSub } from "@/core/magic.js";
 
 export default {
   name: "communitytools",
@@ -14,7 +14,7 @@ export default {
       return ctx.chat;
     };
     const num = n =>
-      String(n).includes("@") ? n : `${String(n).replace(/\D/g, "")}@s.whatsapp.net`;
+      String(n).includes("@") ? n : `${String(n).replaceAll(/\D/g, "")}@s.whatsapp.net`;
     return runSub(sock, ctx, {
       title: "Alat Komunitas",
       usage: "communitytools",

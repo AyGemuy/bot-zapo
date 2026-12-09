@@ -1,5 +1,5 @@
-import { writeExif } from "@/media/exif.js";
 import { downloadMediaNode } from "@/client/serialize.js";
+import { writeExif } from "@/media/exif.js";
 app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
   circle: {
@@ -93,7 +93,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
-    let effectKey = resolveEffectKey(rawEffectInput);
+    const effectKey = resolveEffectKey(rawEffectInput);
     let mediaTarget = null;
     let mime = "";
     const candidateNodes = [
@@ -137,7 +137,7 @@ export default {
       }
       app.sessions.stickerFx.set(sessionKey, {
         buffer: downloadedBuffer,
-        mime: mime,
+        mime,
         time: Date.now()
       });
       await ctx.react("✨");
@@ -160,7 +160,7 @@ export default {
             sections: [
               {
                 title: "PRESET EFEK VISUAL",
-                rows: rows
+                rows
               }
             ],
             has_multiple_buttons: true

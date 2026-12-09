@@ -1,15 +1,30 @@
 // Umpan balik jawaban game yang terasa "real": Benar / Dikit lagi / Hangat / Salah — dengan petunjuk bertahap & hitungan percobaan.
 import { BoundedMap } from "@/core/state.js";
 
+const attempts = new BoundedMap(500, 30 * 60e3);
+
+const WRONG = [
+  "Belum tepat, coba lagi!",
+  "Masih salah, jangan menyerah!",
+  "Bukan itu jawabannya.",
+  "Hmm, belum pas. Pikirkan lagi!",
+  "Salah nih — ayo tebak lagi!"
+];
+
+const CLOSE = ["Dikit lagi! 🔥", "Hampir benar! 🔥", "Tinggal selangkah lagi! 🔥"];
+
+const WARM = ["Lumayan dekat… 🤏", "Mulai hangat 🌡️", "Arahnya sudah benar, teruskan!"];
+
 function norm(s) {
   return String(s ?? "")
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[̀-ͯ]/g, "")
+    .replaceAll(/[^a-z0-9\s]/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
+
 function lev(a, b) {
   if (a === b) return 0;
   const m = a.length,
@@ -24,6 +39,7 @@ function lev(a, b) {
   }
   return prev[n];
 }
+
 /** 0..1 — kemiripan teks (Levenshtein + tumpang tindih kata). */
 function similarity(guess, answer) {
   const g = norm(guess),
@@ -40,6 +56,7 @@ function similarity(guess, answer) {
       : 0;
   return Math.max(ls, overlap * 0.9, sub);
 }
+
 /** "Benar / dikit lagi / hangat / salah" untuk jawaban teks, angka, atau pilihan. */
 function judge(guess, answer, { kind = "text" } = {}) {
   if (kind === "number") {
@@ -61,6 +78,7 @@ function judge(guess, answer, { kind = "text" } = {}) {
     score: s
   };
 }
+
 function mask(answer, reveal) {
   const chars = [...String(answer)];
   const idx = chars.map((c, i) => (/\s/.test(c) ? -1 : i)).filter(i => i >= 0);
@@ -72,19 +90,10 @@ function mask(answer, reveal) {
   );
   return chars.map((c, i) => (/\s/.test(c) ? "  " : show.has(i) ? c.toUpperCase() : "_")).join(" ");
 }
-const attempts = new BoundedMap(500, 30 * 60e3);
+
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
-const WRONG = [
-  "Belum tepat, coba lagi!",
-  "Masih salah, jangan menyerah!",
-  "Bukan itu jawabannya.",
-  "Hmm, belum pas. Pikirkan lagi!",
-  "Salah nih — ayo tebak lagi!"
-];
-const CLOSE = ["Dikit lagi! 🔥", "Hampir benar! 🔥", "Tinggal selangkah lagi! 🔥"];
-const WARM = ["Lumayan dekat… 🤏", "Mulai hangat 🌡️", "Arahnya sudah benar, teruskan!"];
 
 /** Bangun teks + reaksi untuk jawaban yang salah. */
 function wrongFeedback({
@@ -129,9 +138,5 @@ function wrongFeedback({
     attempt: n
   };
 }
-/** Panggil saat jawaban benar agar hitungan percobaan pemain direset. */
-function resetAttempts(chatId, sender) {
-  return attempts.delete(`${chatId}:${sender}`);
-}
 
-export { similarity, judge, wrongFeedback, resetAttempts };
+export { similarity, judge, wrongFeedback };

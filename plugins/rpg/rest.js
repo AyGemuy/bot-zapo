@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 
 function generateCampHTML(data) {
@@ -352,19 +350,19 @@ export default {
       await ctx.react("⛺");
       const html = generateCampHTML({
         playerName: userName,
-        oldHp: oldHp,
+        oldHp,
         hpMax: user.hpMax,
-        oldMana: oldMana,
+        oldMana,
         manaMax: user.manaMax,
-        foragedItems: foragedItems,
-        petRestText: petRestText,
+        foragedItems,
+        petRestText,
         cooldownMin: 10
       });
       const { buffer } = await renderHtmlToImage(html);
       const foragedText = foragedItems.length
         ? foragedItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ")
         : "Tidak menemukan bahan di sekitar.";
-      let restText =
+      const restText =
         `Hi ${userName}!\nKamu beristirahat dengan tenang di samping hangatnya api unggun perkemahan.\n\n` +
         `–  *P E M U L I H A N  K A R A K T E R*\n\n` +
         `┌  ◦  *Player* : @${senderNum}\n` +

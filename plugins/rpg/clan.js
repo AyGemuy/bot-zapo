@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 
 function initClanDB() {
@@ -8,7 +6,7 @@ function initClanDB() {
 }
 
 function generateClanHTML(clan) {
-  let membersList = (clan.members || [])
+  const membersList = (clan.members || [])
     .slice(0, 5)
     .map(m => `<span>• @${m.split("@")[0]}</span>`)
     .join("<br>");

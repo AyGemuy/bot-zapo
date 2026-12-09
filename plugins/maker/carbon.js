@@ -80,10 +80,10 @@ function parseCarbonFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanCode = input.replace(flagRegex, "").trim();
+  const cleanCode = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanCode: cleanCode
+    flags,
+    cleanCode
   };
 }
 export default {
@@ -101,7 +101,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || `_${botName}_`;
       const cmd = (ctx.command || ctx.cmd || "").toLowerCase();
-      let rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
+      const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const { flags, cleanCode } = parseCarbonFlags(rawQuery);
       if (flags.list || ["themes", "list", "theme"].includes(cleanCode.toLowerCase())) {
         await ctx.react("⏳");
@@ -143,7 +143,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "PILIH TEMA",
-              sections: sections
+              sections
             })
           }
         ];
@@ -308,7 +308,7 @@ export default {
           ctx.id,
           {
             image: imageBuffer,
-            caption: caption
+            caption
           },
           {
             quoted: msg

@@ -1,4 +1,4 @@
-import * as subcmd from "@/core/subcmd.js";
+import * as subcmd from "@/core/magic.js";
 
 export default {
   name: "channeltools",

@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/movieku`,
   TIMEOUT: 45e3,
@@ -187,7 +188,7 @@ ${downloadRows.length > 0 ? "Pilih tautan server dari tombol *PILIH SERVER UNDUH
               sections: [
                 {
                   title: "🔥 HOT & LATEST MOVIES",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -234,7 +235,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -256,7 +257,7 @@ Silakan klik tombol di bawah untuk melihat rincian & tautan player streaming.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Hal ${data.page || page}/${data.total_pages || 1})`,
-                rows: rows
+                rows
               }
             ]
           })

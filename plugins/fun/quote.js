@@ -1,12 +1,11 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import db from "@/db/index.js";
+import { parseFlags, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/quotes-html");
@@ -68,12 +67,6 @@ function initDB(jid = null) {
   if (!app.db.quotesHtml) app.db.quotesHtml = {};
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function resolveCategory(input = "") {
   const clean = input.toLowerCase().trim();
   for (const [key, val] of Object.entries(CONFIG.CATEGORIES)) {
@@ -110,7 +103,7 @@ function listQuoteTemplates() {
 }
 
 function loadInjectTpl(themeName, { quote, category, emoji, botName }) {
-  const safeName = String(themeName || DEFAULT_THEME).replace(/[^a-z0-9_-]/gi, "");
+  const safeName = String(themeName || DEFAULT_THEME).replaceAll(/[^a-z0-9_-]/gi, "");
   let filePath = path.join(TEMPLATE_DIR, `${safeName}.html`);
   if (!fs.existsSync(filePath)) {
     filePath = path.join(TEMPLATE_DIR, `${DEFAULT_THEME}.html`);
@@ -119,10 +112,10 @@ function loadInjectTpl(themeName, { quote, category, emoji, botName }) {
     throw new Error(`File template "${safeName}.html" tidak ditemukan di ${TEMPLATE_DIR}`);
   }
   let html = fs.readFileSync(filePath, "utf-8");
-  html = html.replace(/\{\{QUOTE\}\}/g, quote);
-  html = html.replace(/\{\{CATEGORY\}\}/g, category);
-  html = html.replace(/\{\{EMOJI\}\}/g, emoji);
-  html = html.replace(/\{\{BOT_NAME\}\}/g, botName);
+  html = html.replaceAll("{{QUOTE}}", quote);
+  html = html.replaceAll("{{CATEGORY}}", category);
+  html = html.replaceAll("{{EMOJI}}", emoji);
+  html = html.replaceAll("{{BOT_NAME}}", botName);
   return html;
 }
 function renderHtmlToImage(html) {
@@ -259,7 +252,7 @@ export default {
               sections: [
                 {
                   title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v25`,
   TIMEOUT: 9e4,
@@ -23,18 +23,12 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function formatVoiceName(item) {
   if (item.name) return item.name;
   const path = item.path_on_server || "";
   const parts = path.split("/");
-  const filename = parts[parts.length - 1] || path;
-  const cleanName = filename.replace(/\.(wav|mp3)$/i, "").replace(/[_-]/g, " ");
+  const filename = parts.at(-1) || path;
+  const cleanName = filename.replace(/\.(wav|mp3)$/i, "").replaceAll(/[_-]/g, " ");
   if (path.startsWith("expresso/")) {
     const match = path.match(/ex\d+-ex\d+_([a-zA-Z-]+)_/);
     const emo = match ? match[1].toUpperCase() : "EXPRESSO";
@@ -46,7 +40,7 @@ function formatVoiceName(item) {
     const emo = emoMatch ? emoMatch[1].toUpperCase() : "NATURAL";
     return `EARS ${speaker.toUpperCase()} (${emo})`;
   }
-  return cleanName.replace(/\b\w/g, c => c.toUpperCase());
+  return cleanName.replaceAll(/\b\w/g, c => c.toUpperCase());
 }
 
 async function getVoiceList() {
@@ -197,7 +191,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR EMOSI (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

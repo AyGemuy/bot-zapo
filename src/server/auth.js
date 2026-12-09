@@ -1,7 +1,7 @@
 // Autentikasi dashboard: token tunggal (env WEB_TOKEN > config.web.token > data/web-token.txt yang dibuat otomatis).
-import crypto from "crypto";
-import fs from "fs";
-import path from "path";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
 const COOKIE = "wb_session";
 const TOKEN_FILE = path.resolve("data", "web-token.txt");
@@ -40,7 +40,7 @@ function checkCredential(input, numbers) {
   const raw = String(input || "").trim();
   if (!raw) return false;
   if (checkToken(raw)) return true;
-  const d = raw.replace(/\D/g, "");
+  const d = raw.replaceAll(/\D/g, "");
   if (d.length < 6) return false;
   for (const n of numbers) if (eq(d, n)) return true;
   return false;

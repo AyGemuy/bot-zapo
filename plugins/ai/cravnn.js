@@ -1,8 +1,8 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/voice/cravnn`,
@@ -46,7 +46,7 @@ async function requestCravnnAPI(action, payload = {}) {
     const { data } = await axios.post(
       CONFIG.API_URL,
       {
-        action: action,
+        action,
         ...payload
       },
       {
@@ -228,7 +228,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR MODEL SUARA (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -285,7 +285,7 @@ export default {
       if (isMedia && (mediaType.includes("audio") || ctx.quoted?.isAudio)) {
         try {
           audioBuffer = await ctx.download();
-        } catch (_) {}
+        } catch {}
       }
 
       // 5. Generate Lirik Musik (AI Lyrics)
@@ -299,7 +299,7 @@ export default {
         await ctx.react("✍️");
         const lyrRes = await requestCravnnAPI("gen_lyr", {
           state: userSession.state || undefined,
-          theme: theme,
+          theme,
           genre: flags.genre || "pop",
           mood: flags.mood || "happy"
         });
@@ -325,7 +325,7 @@ export default {
         await ctx.react("🎵");
         const songRes = await requestCravnnAPI("gen_song", {
           state: userSession.state || undefined,
-          lyrics: lyrics,
+          lyrics,
           tags: flags.genre || flags.tags || "pop",
           wait: true
         });

@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 export default {
   name: "autolevelup",
   aliases: ["autolvl", "autolevel"],

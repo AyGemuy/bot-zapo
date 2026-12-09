@@ -30,7 +30,7 @@ export default {
       const typeMatch = rawQuery.match(/--type=([a-zA-Z0-9_-]+)/i);
       const valMatch = rawQuery.match(/--val=([^]+)/i);
       const targetType = typeMatch ? typeMatch[1].toLowerCase() : null;
-      let targetVal = valMatch ? valMatch[1].trim() : null;
+      const targetVal = valMatch ? valMatch[1].trim() : null;
       if (targetType && targetVal) {
         let successMsg = "";
         switch (targetType) {

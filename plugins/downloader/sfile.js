@@ -20,7 +20,7 @@ Silakan masukkan tautan berkas Sfile yang valid.
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/sfile/v1`, {
-        url: url
+        url
       });
       const data = res.data;
       const downloadUrl = data.result || data.direct || data.cdnDirect;

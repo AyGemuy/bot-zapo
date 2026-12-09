@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/ruangkomiku`,
   TIMEOUT: 45e3,
@@ -297,7 +298,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
               sections: [
                 {
                   title: `🔥 RUANGKOMIKU (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -364,7 +365,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
             sections: [
               {
                 title: `🔎 Hasil Pencarian: "${querySearch}" (${searchList.length} ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })

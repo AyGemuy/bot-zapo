@@ -1,16 +1,6 @@
 import axios from "axios";
-import db from "@/db/index.js";
 
-function getRankTitle(level) {
-  if (level >= 100) return "🌟 Mythic Overlord";
-  if (level >= 75) return "👑 Grandmaster";
-  if (level >= 50) return "⚔️ Master";
-  if (level >= 35) return "💎 Diamond Hero";
-  if (level >= 20) return "🛡️ Platinum Knight";
-  if (level >= 10) return "🥉 Gold Warrior";
-  if (level >= 5) return "🥈 Silver Adventurer";
-  return "🌱 Novice Traveler";
-}
+import { getRankTitle } from "@/core/util.js";
 
 export default {
   name: "levelup",
@@ -28,12 +18,7 @@ export default {
       const botFooter = app.config?.footer || "Wudysoft • Multi-Device";
       const channelUrl =
         app.config?.link || "https://whatsapp.com/channel/0029VaF5pWj59PwcGj4F4v2w";
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
+      const quotedMsg = msg;
       db.ensureUser(sender, ctx.pushname || senderNum);
       const user = app.db.user[sender];
       const isOwner = user.ownerAcces === true || ctx.isOwner === true;
@@ -141,11 +126,11 @@ Kumpulkan EXP tambahan melalui petualangan atau daily reward.`;
             avatar: avatarUrl,
             background: app.config?.media?.banner1 || "https://picsum.photos/seed/level/800/400",
             username: userName.slice(0, 16),
-            borderColor: borderColor,
-            avatarBorderColor: avatarBorderColor,
+            borderColor,
+            avatarBorderColor,
             overlayOpacity: 0.7,
-            currentLevel: currentLevel,
-            nextLevel: nextLevel
+            currentLevel,
+            nextLevel
           },
           {
             responseType: "arraybuffer",

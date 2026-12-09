@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const RECIPES = {
   sword_stone: {
@@ -368,7 +366,7 @@ async function handleCraftAction(sock, ctx, msg, sender, rawText) {
   await ctx.react("🔨");
   const html = generateCraftHTML({
     playerName: userName,
-    recipe: recipe,
+    recipe,
     isSuccess: true,
     inventory: user.inventory
   });
@@ -496,7 +494,7 @@ export default {
             sections: [
               {
                 title: "Pilih Perlengkapan Untuk Ditempa",
-                rows: rows
+                rows
               }
             ]
           })

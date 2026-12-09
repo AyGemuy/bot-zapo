@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const WEAPON_DATA = {
   sword_stone: {
@@ -281,16 +279,16 @@ function calcGearStats(user) {
   const finalAtk = (user.atk || 10) + wpnTotalBonus;
   const finalDef = (user.def || 5) + armTotalBonus;
   return {
-    wpnKey: wpnKey,
-    armKey: armKey,
-    wpnData: wpnData,
-    armData: armData,
-    wpnRefine: wpnRefine,
-    armRefine: armRefine,
-    wpnTotalBonus: wpnTotalBonus,
-    armTotalBonus: armTotalBonus,
-    finalAtk: finalAtk,
-    finalDef: finalDef
+    wpnKey,
+    armKey,
+    wpnData,
+    armData,
+    wpnRefine,
+    armRefine,
+    wpnTotalBonus,
+    armTotalBonus,
+    finalAtk,
+    finalDef
   };
 }
 async function renderArmoryHUD(user, userName, statusMsg = "") {
@@ -543,7 +541,7 @@ export default {
       const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || "").toLowerCase();
-      const targetItem = (ctx.args[0] || "").toLowerCase().replace(/\s+/g, "_");
+      const targetItem = (ctx.args[0] || "").toLowerCase().replaceAll(/\s+/g, "_");
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       user.equipped = user.equipped || {
         weapon: null,

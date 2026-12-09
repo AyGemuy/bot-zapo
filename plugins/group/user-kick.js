@@ -1,4 +1,4 @@
-import db from "@/db/index.js";
+import { formatTime, saveDB } from "@/core/util.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};
@@ -13,12 +13,6 @@ function initDB(chatId = null) {
     if (!Array.isArray(app.db.group[chatId].memberTimers)) {
       app.db.group[chatId].memberTimers = [];
     }
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -37,12 +31,12 @@ function extractTargetJids(ctx, msg) {
   if (ctx.args && ctx.args.length > 0) {
     const rawNumbers = ctx.args.join(" ").match(/\+?[0-9]{8,16}/g) || [];
     for (let num of rawNumbers) {
-      num = num.replace(/[^0-9]/g, "");
+      num = num.replaceAll(/[^0-9]/g, "");
       if (num.startsWith("0")) num = "62" + num.slice(1);
       targets.add(`${num}@s.whatsapp.net`);
     }
   }
-  return Array.from(targets);
+  return [...targets];
 }
 
 function parseDuration(args = []) {
@@ -69,18 +63,6 @@ function parseDuration(args = []) {
   };
 }
 
-function formatTime(ms) {
-  const seconds = Math.floor((ms / 1e3) % 60);
-  const minutes = Math.floor((ms / (1e3 * 60)) % 60);
-  const hours = Math.floor((ms / (1e3 * 60 * 60)) % 24);
-  const days = Math.floor(ms / (1e3 * 60 * 60 * 24));
-  const parts = [];
-  if (days > 0) parts.push(`${days} Hari`);
-  if (hours > 0) parts.push(`${hours} Jam`);
-  if (minutes > 0) parts.push(`${minutes} Menit`);
-  if (seconds > 0 || parts.length === 0) parts.push(`${seconds} Detik`);
-  return parts.join(" ");
-}
 async function safeGrpPartsUpd(sock, chatId, jids, action) {
   try {
     return await sock.groupParticipantsUpdate(chatId, jids, action);
@@ -269,7 +251,7 @@ Silakan tentukan target peserta grup yang ingin diproses.
         const targetTimestamp = Date.now() + duration.ms;
         app.db.group[chatId].memberTimers.push({
           action: actionType,
-          targets: targets,
+          targets,
           targetTime: targetTimestamp,
           duration: duration.ms,
           adminJid: ctx.sender,

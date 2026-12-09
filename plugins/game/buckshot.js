@@ -1,7 +1,8 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const MAX_HP = 4;
+
 const ITEMS_POOL = [
   {
     id: "magnifier",
@@ -29,6 +30,7 @@ const ITEMS_POOL = [
     desc: "Borgol lawan sehingga gilirannya terlewati"
   }
 ];
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -314,12 +316,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function loadNewShotgunMagazine() {
   const totalShells = Math.floor(Math.random() * 3) + 4;
   const liveCount = Math.floor(totalShells / 2);
@@ -390,6 +386,7 @@ function getDealerDecision(game) {
     };
   }
 }
+
 async function sendNeoxrBuckshot(
   sock,
   ctx,
@@ -482,10 +479,10 @@ async function sendNeoxrBuckshot(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       targetJid,
@@ -494,10 +491,10 @@ async function sendNeoxrBuckshot(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -505,13 +502,266 @@ async function sendNeoxrBuckshot(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
+
+async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quotedMsg) {
+  initDB();
+  const game = app.db.buckshot[chatId];
+  if (!game || game.status !== "PLAYING") return;
+  const shooter = game.turn === 1 ? game.player1 : game.player2;
+  const opponent = game.turn === 1 ? game.player2 : game.player1;
+  if (!shooter || !opponent) return;
+  if (game.magazine.length === 0) {
+    game.magazine = loadNewShotgunMagazine();
+    game.isSawed = false;
+    game.knownShell = null;
+  }
+  const currentShell = game.magazine.shift();
+  game.knownShell = null;
+  const damage = game.isSawed ? 2 : 1;
+  game.isSawed = false;
+  let actionLog = "";
+  let switchTurn = true;
+  if (targetType === "OPPONENT") {
+    if (currentShell === "LIVE") {
+      opponent.hp = Math.max(0, opponent.hp - damage);
+      actionLog = `💥 *BOOOOM! PELURU TAJAM (LIVE SHELL)!*\n${shooter.name} menembak ${opponent.name} dan memberikan -${damage} HP damage!`;
+    } else {
+      actionLog = `💨 *KLIK! PELURU KOSONG (BLANK)!*\n${shooter.name} menembak ${opponent.name}, tetapi hanya bunyi hampa!`;
+    }
+    switchTurn = true;
+  } else {
+    if (currentShell === "LIVE") {
+      shooter.hp = Math.max(0, shooter.hp - damage);
+      actionLog = `💥 *DUAAARRR! PELURU TAJAM (LIVE SHELL)!*\n${shooter.name} menembak dirinya sendiri dan kehilangan -${damage} HP!`;
+      switchTurn = true;
+    } else {
+      actionLog = `😮‍💨 *KLIK! PELURU KOSONG (BLANK)!*\n${shooter.name} menembak dirinya sendiri dan selamat! KARENA BLANK, GILIRAN TETAP MILIKNYA!`;
+      switchTurn = false;
+    }
+  }
+  if (shooter.hp <= 0 || opponent.hp <= 0) {
+    const winner = shooter.hp > 0 ? shooter : opponent;
+    const loser = shooter.hp > 0 ? opponent : shooter;
+    delete app.db.buckshot[chatId];
+    saveDB();
+    const isBotWin = winner.jid === "BOT";
+    let rewardText = "";
+    if (!isBotWin && game.bet > 0) {
+      initDB(winner.jid, winner.name);
+      app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + game.bet * 2;
+      app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 120;
+      rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +120 EXP`;
+    } else if (!isBotWin) {
+      initDB(winner.jid, winner.name);
+      app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + 6e3;
+      app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 75;
+      rewardText = `+Rp 6.000 & +75 EXP`;
+    }
+    saveDB();
+    const canvasHtml = buildBuckHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    const winMsg =
+      `${actionLog}\n\n–  *D E F I B R I L L A T O R  F A I L U R E*\n\n` +
+      `💀 ${loser.name} telah tewas di meja bunker!\n` +
+      `🏆 Pemenang Duel: *${winner.name}*!\n` +
+      `🎁 Reward: *${rewardText || "Keluar Hidup-Hidup"}*\n\n` +
+      `_Ketik \`.buckshot\` untuk duel kembali!_`;
+    return await sendNeoxrBuckshot(
+      sock,
+      ctx,
+      chatId,
+      winMsg,
+      "Buckshot GameOver",
+      [
+        {
+          name: "quick_reply",
+          display_text: "⚡ Duel Lagi",
+          id: `${ctx?.prefix || "."}buckshot`
+        }
+      ],
+      quotedMsg,
+      winner.jid !== "BOT" ? [winner.jid] : [],
+      buffer,
+      url
+    );
+  }
+  if (game.magazine.length === 0) {
+    game.magazine = loadNewShotgunMagazine();
+    game.player1.items.push(...giveRandomItems(1));
+    if (game.player2) game.player2.items.push(...giveRandomItems(1));
+    actionLog += `\n\n🔄 *Peluru habis! Shotgun diisi ulang dengan amunisi baru & pasokan item masuk!*`;
+  }
+  if (switchTurn) {
+    if (game.isHandcuffed) {
+      actionLog += `\n⛓️ *Efek Borgol! Giliran lawan terlewati!*`;
+      game.isHandcuffed = false;
+    } else {
+      game.turn = game.turn === 1 ? 2 : 1;
+    }
+  }
+  game.expireTime = Date.now() + 60 * 1e3;
+  saveDB();
+  if (game.isBot && game.turn === 2) {
+    return await executeDealerTurn(sock, ctx, chatId, game, actionLog, quotedMsg);
+  }
+  const nextJid = game.turn === 1 ? game.player1.jid : game.player2.jid;
+  return await sendBunkerBoard(
+    sock,
+    ctx,
+    chatId,
+    game,
+    `${actionLog}\n\nSekarang giliran @${nextJid.split("@")[0]} memegang shotgun!`,
+    quotedMsg
+  );
+}
+
+async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quotedMsg) {
+  initDB();
+  const game = app.db.buckshot[chatId];
+  if (!game || game.status !== "PLAYING") return;
+  const currentPlayer = game.turn === 1 ? game.player1 : game.player2;
+  if (!currentPlayer) return;
+  const items = currentPlayer.items;
+  let itemIdx = parseInt(itemArg) - 1;
+  if (isNaN(itemIdx) || itemIdx < 0 || itemIdx >= items.length) {
+    itemIdx = items.findIndex(
+      it => it.id.includes(itemArg) || it.name.toLowerCase().includes(itemArg)
+    );
+  }
+  if (itemIdx === -1) {
+    return ctx.warn(
+      "Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
+    );
+  }
+  const usedItem = items.splice(itemIdx, 1)[0];
+  let itemEffectNotice = "";
+  if (usedItem.id === "cigarette") {
+    currentPlayer.hp = Math.min(MAX_HP, currentPlayer.hp + 1);
+    itemEffectNotice = `🚬 *${currentPlayer.name} menyalakan rokok!* (+1 HP kesehatan dipulihkan).`;
+  } else if (usedItem.id === "beer") {
+    if (game.magazine.length === 0) game.magazine = loadNewShotgunMagazine();
+    if (game.magazine.length > 0) {
+      const ejected = game.magazine.shift();
+      itemEffectNotice = `🍺 *${currentPlayer.name} meneguk bir dan memompa shotgun!* Peluru yang keluar adalah *${ejected === "LIVE" ? "🔴 PELURU TAJAM" : "🔵 PELURU KOSONG"}*!`;
+    }
+  } else if (usedItem.id === "saw") {
+    game.isSawed = true;
+    itemEffectNotice = `🪚 *${currentPlayer.name} memotong laras shotgun!* Tembakan berikutnya akan menghasilkan 2x DAMAGE!`;
+  } else if (usedItem.id === "magnifier") {
+    const nextShell = game.magazine[0] || "BLANK";
+    game.knownShell = nextShell;
+    await ctx.reply(
+      `🔍 *HASIL INTIPAN KACA PEMBESAR:*\nPeluru yang berada di bilik saat ini adalah *${nextShell === "LIVE" ? "🔴 PELURU TAJAM (LIVE)" : "🔵 PELURU KOSONG (BLANK)"}*!`
+    );
+    itemEffectNotice = `🔍 *${currentPlayer.name} menggunakan Kaca Pembesar untuk mengintip bilik peluru!*`;
+  } else if (usedItem.id === "handcuffs") {
+    game.isHandcuffed = true;
+    itemEffectNotice = `⛓️ *${currentPlayer.name} memborgol lawan!* Giliran lawan berikutnya akan terlewati.`;
+  }
+  saveDB();
+  return await sendBunkerBoard(sock, ctx, chatId, game, itemEffectNotice, quotedMsg);
+}
+
+async function executeDealerTurn(sock, ctx, chatId, game, previousNotice, quotedMsg) {
+  const decision = getDealerDecision(game);
+  if (decision.type === "item") {
+    const used = game.player2.items.splice(decision.index, 1)[0];
+    if (!used) {
+      return await handleShootAction(sock, ctx, chatId, "OPPONENT", "BOT", quotedMsg);
+    }
+    let aiItemLog = "";
+    if (used.id === "cigarette") {
+      game.player2.hp = Math.min(MAX_HP, game.player2.hp + 1);
+      aiItemLog = `🤖 *The Dealer menyalakan Rokok!* (+1 HP)`;
+    } else if (used.id === "beer") {
+      if (game.magazine.length === 0) game.magazine = loadNewShotgunMagazine();
+      const ejected = game.magazine.shift();
+      aiItemLog = `🤖 *The Dealer meneguk Bir!* Peluru yang keluar: *${ejected === "LIVE" ? "LIVE" : "BLANK"}*`;
+    } else if (used.id === "saw") {
+      game.isSawed = true;
+      aiItemLog = `🤖 *The Dealer menggergaji laras shotgun!* (2x DAMAGE)`;
+    } else if (used.id === "magnifier") {
+      game.knownShell = game.magazine[0] || null;
+      aiItemLog = `🤖 *The Dealer mengintip bilik dengan Kaca Pembesar!*`;
+    }
+    saveDB();
+    return await executeDealerTurn(
+      sock,
+      ctx,
+      chatId,
+      game,
+      `${previousNotice}\n${aiItemLog}`,
+      quotedMsg
+    );
+  }
+  const targetType = decision.type === "shoot_opponent" ? "OPPONENT" : "SELF";
+  return await handleShootAction(sock, ctx, chatId, targetType, "BOT", quotedMsg);
+}
+
+async function sendBunkerBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
+  const prefix = ctx?.prefix || ".";
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const currentTurnJid =
+    game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
+  const currentTurnName =
+    game.turn === 1
+      ? game.player1.name
+      : game.isBot
+        ? "The Dealer 🤖"
+        : game.player2?.name || "Lawan";
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "💥 Tembak Lawan",
+      id: `${prefix}buckshot lawan`
+    },
+    {
+      name: "quick_reply",
+      display_text: "🎯 Tembak Diri Sendiri",
+      id: `${prefix}buckshot diri`
+    },
+    {
+      name: "quick_reply",
+      display_text: "📦 Pakai Item 1",
+      id: `${prefix}buckshot item 1`
+    }
+  ];
+  const boardStatusText = `Hi Survivors!
+${noticeText}
+
+–  *B U N K E R  S T A T U S*
+
+┌  ◦  *Giliran Aktif* : ${currentTurnName}
+│  ◦  *Shotgun* : 12-Gauge (${game.isSawed ? "Gergaji 2x DMG 🔥" : "Laras Standar"})
+│  ◦  *Amunisi Sisa* : ${game.magazine.length} Peluru
+└  ◦  *Timeout* : 60 Detik
+
+_Pilih tombol aksi di bawah atau balas chat dengan *lawan*, *diri*, atau *item 1*!_`;
+  const canvasHtml = buildBuckHtml(game, "TURN ACTIVE");
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const mentions = currentTurnJid && currentTurnJid !== "BOT" ? [currentTurnJid] : [];
+  return await sendNeoxrBuckshot(
+    sock,
+    ctx,
+    chatId,
+    boardStatusText,
+    footerText,
+    buttons,
+    quotedMsg,
+    mentions,
+    buffer,
+    url
+  );
+}
+
 export default {
   name: "buckshot",
   aliases: ["buckshotroulette", "shotgun", "dealer"],
@@ -673,7 +923,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       if (subCommand === "bot" || subCommand === "ai" || subCommand === "dealer") {
         await ctx.react("⚡");
         app.db.buckshot[chatId] = {
-          chatId: chatId,
+          chatId,
           isBot: true,
           status: "PLAYING",
           turn: 1,
@@ -713,7 +963,7 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       }
       let betAmount = 0;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -729,12 +979,12 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
       }
       await ctx.react("🔫");
       app.db.buckshot[chatId] = {
-        chatId: chatId,
+        chatId,
         isBot: false,
         status: "WAITING",
         turn: 1,
         bet: betAmount,
-        targetJid: targetJid,
+        targetJid,
         magazine: loadNewShotgunMagazine(),
         isSawed: false,
         isHandcuffed: false,
@@ -805,251 +1055,3 @@ _Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
     }
   }
 };
-async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quotedMsg) {
-  initDB();
-  const game = app.db.buckshot[chatId];
-  if (!game || game.status !== "PLAYING") return;
-  const shooter = game.turn === 1 ? game.player1 : game.player2;
-  const opponent = game.turn === 1 ? game.player2 : game.player1;
-  if (!shooter || !opponent) return;
-  if (game.magazine.length === 0) {
-    game.magazine = loadNewShotgunMagazine();
-    game.isSawed = false;
-    game.knownShell = null;
-  }
-  const currentShell = game.magazine.shift();
-  game.knownShell = null;
-  const damage = game.isSawed ? 2 : 1;
-  game.isSawed = false;
-  let actionLog = "";
-  let switchTurn = true;
-  if (targetType === "OPPONENT") {
-    if (currentShell === "LIVE") {
-      opponent.hp = Math.max(0, opponent.hp - damage);
-      actionLog = `💥 *BOOOOM! PELURU TAJAM (LIVE SHELL)!*\n${shooter.name} menembak ${opponent.name} dan memberikan -${damage} HP damage!`;
-    } else {
-      actionLog = `💨 *KLIK! PELURU KOSONG (BLANK)!*\n${shooter.name} menembak ${opponent.name}, tetapi hanya bunyi hampa!`;
-    }
-    switchTurn = true;
-  } else {
-    if (currentShell === "LIVE") {
-      shooter.hp = Math.max(0, shooter.hp - damage);
-      actionLog = `💥 *DUAAARRR! PELURU TAJAM (LIVE SHELL)!*\n${shooter.name} menembak dirinya sendiri dan kehilangan -${damage} HP!`;
-      switchTurn = true;
-    } else {
-      actionLog = `😮‍💨 *KLIK! PELURU KOSONG (BLANK)!*\n${shooter.name} menembak dirinya sendiri dan selamat! KARENA BLANK, GILIRAN TETAP MILIKNYA!`;
-      switchTurn = false;
-    }
-  }
-  if (shooter.hp <= 0 || opponent.hp <= 0) {
-    const winner = shooter.hp > 0 ? shooter : opponent;
-    const loser = shooter.hp > 0 ? opponent : shooter;
-    delete app.db.buckshot[chatId];
-    saveDB();
-    const isBotWin = winner.jid === "BOT";
-    let rewardText = "";
-    if (!isBotWin && game.bet > 0) {
-      initDB(winner.jid, winner.name);
-      app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + game.bet * 2;
-      app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 120;
-      rewardText = `+Rp ${(game.bet * 2).toLocaleString()} & +120 EXP`;
-    } else if (!isBotWin) {
-      initDB(winner.jid, winner.name);
-      app.db.user[winner.jid].money = (Number(app.db.user[winner.jid].money) || 0) + 6e3;
-      app.db.user[winner.jid].exp = (Number(app.db.user[winner.jid].exp) || 0) + 75;
-      rewardText = `+Rp 6.000 & +75 EXP`;
-    }
-    saveDB();
-    const canvasHtml = buildBuckHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    const winMsg =
-      `${actionLog}\n\n–  *D E F I B R I L L A T O R  F A I L U R E*\n\n` +
-      `💀 ${loser.name} telah tewas di meja bunker!\n` +
-      `🏆 Pemenang Duel: *${winner.name}*!\n` +
-      `🎁 Reward: *${rewardText || "Keluar Hidup-Hidup"}*\n\n` +
-      `_Ketik \`.buckshot\` untuk duel kembali!_`;
-    return await sendNeoxrBuckshot(
-      sock,
-      ctx,
-      chatId,
-      winMsg,
-      "Buckshot GameOver",
-      [
-        {
-          name: "quick_reply",
-          display_text: "⚡ Duel Lagi",
-          id: `${ctx?.prefix || "."}buckshot`
-        }
-      ],
-      quotedMsg,
-      winner.jid !== "BOT" ? [winner.jid] : [],
-      buffer,
-      url
-    );
-  }
-  if (game.magazine.length === 0) {
-    game.magazine = loadNewShotgunMagazine();
-    game.player1.items.push(...giveRandomItems(1));
-    if (game.player2) game.player2.items.push(...giveRandomItems(1));
-    actionLog += `\n\n🔄 *Peluru habis! Shotgun diisi ulang dengan amunisi baru & pasokan item masuk!*`;
-  }
-  if (switchTurn) {
-    if (game.isHandcuffed) {
-      actionLog += `\n⛓️ *Efek Borgol! Giliran lawan terlewati!*`;
-      game.isHandcuffed = false;
-    } else {
-      game.turn = game.turn === 1 ? 2 : 1;
-    }
-  }
-  game.expireTime = Date.now() + 60 * 1e3;
-  saveDB();
-  if (game.isBot && game.turn === 2) {
-    return await executeDealerTurn(sock, ctx, chatId, game, actionLog, quotedMsg);
-  }
-  const nextJid = game.turn === 1 ? game.player1.jid : game.player2.jid;
-  return await sendBunkerBoard(
-    sock,
-    ctx,
-    chatId,
-    game,
-    `${actionLog}\n\nSekarang giliran @${nextJid.split("@")[0]} memegang shotgun!`,
-    quotedMsg
-  );
-}
-async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quotedMsg) {
-  initDB();
-  const game = app.db.buckshot[chatId];
-  if (!game || game.status !== "PLAYING") return;
-  const currentPlayer = game.turn === 1 ? game.player1 : game.player2;
-  if (!currentPlayer) return;
-  const items = currentPlayer.items;
-  let itemIdx = parseInt(itemArg) - 1;
-  if (isNaN(itemIdx) || itemIdx < 0 || itemIdx >= items.length) {
-    itemIdx = items.findIndex(
-      it => it.id.includes(itemArg) || it.name.toLowerCase().includes(itemArg)
-    );
-  }
-  if (itemIdx === -1) {
-    return ctx.warn(
-      "Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
-    );
-  }
-  const usedItem = items.splice(itemIdx, 1)[0];
-  let itemEffectNotice = "";
-  if (usedItem.id === "cigarette") {
-    currentPlayer.hp = Math.min(MAX_HP, currentPlayer.hp + 1);
-    itemEffectNotice = `🚬 *${currentPlayer.name} menyalakan rokok!* (+1 HP kesehatan dipulihkan).`;
-  } else if (usedItem.id === "beer") {
-    if (game.magazine.length === 0) game.magazine = loadNewShotgunMagazine();
-    if (game.magazine.length > 0) {
-      const ejected = game.magazine.shift();
-      itemEffectNotice = `🍺 *${currentPlayer.name} meneguk bir dan memompa shotgun!* Peluru yang keluar adalah *${ejected === "LIVE" ? "🔴 PELURU TAJAM" : "🔵 PELURU KOSONG"}*!`;
-    }
-  } else if (usedItem.id === "saw") {
-    game.isSawed = true;
-    itemEffectNotice = `🪚 *${currentPlayer.name} memotong laras shotgun!* Tembakan berikutnya akan menghasilkan 2x DAMAGE!`;
-  } else if (usedItem.id === "magnifier") {
-    const nextShell = game.magazine[0] || "BLANK";
-    game.knownShell = nextShell;
-    await ctx.reply(
-      `🔍 *HASIL INTIPAN KACA PEMBESAR:*\nPeluru yang berada di bilik saat ini adalah *${nextShell === "LIVE" ? "🔴 PELURU TAJAM (LIVE)" : "🔵 PELURU KOSONG (BLANK)"}*!`
-    );
-    itemEffectNotice = `🔍 *${currentPlayer.name} menggunakan Kaca Pembesar untuk mengintip bilik peluru!*`;
-  } else if (usedItem.id === "handcuffs") {
-    game.isHandcuffed = true;
-    itemEffectNotice = `⛓️ *${currentPlayer.name} memborgol lawan!* Giliran lawan berikutnya akan terlewati.`;
-  }
-  saveDB();
-  return await sendBunkerBoard(sock, ctx, chatId, game, itemEffectNotice, quotedMsg);
-}
-async function executeDealerTurn(sock, ctx, chatId, game, previousNotice, quotedMsg) {
-  const decision = getDealerDecision(game);
-  if (decision.type === "item") {
-    const used = game.player2.items.splice(decision.index, 1)[0];
-    if (!used) {
-      return await handleShootAction(sock, ctx, chatId, "OPPONENT", "BOT", quotedMsg);
-    }
-    let aiItemLog = "";
-    if (used.id === "cigarette") {
-      game.player2.hp = Math.min(MAX_HP, game.player2.hp + 1);
-      aiItemLog = `🤖 *The Dealer menyalakan Rokok!* (+1 HP)`;
-    } else if (used.id === "beer") {
-      if (game.magazine.length === 0) game.magazine = loadNewShotgunMagazine();
-      const ejected = game.magazine.shift();
-      aiItemLog = `🤖 *The Dealer meneguk Bir!* Peluru yang keluar: *${ejected === "LIVE" ? "LIVE" : "BLANK"}*`;
-    } else if (used.id === "saw") {
-      game.isSawed = true;
-      aiItemLog = `🤖 *The Dealer menggergaji laras shotgun!* (2x DAMAGE)`;
-    } else if (used.id === "magnifier") {
-      game.knownShell = game.magazine[0] || null;
-      aiItemLog = `🤖 *The Dealer mengintip bilik dengan Kaca Pembesar!*`;
-    }
-    saveDB();
-    return await executeDealerTurn(
-      sock,
-      ctx,
-      chatId,
-      game,
-      `${previousNotice}\n${aiItemLog}`,
-      quotedMsg
-    );
-  }
-  const targetType = decision.type === "shoot_opponent" ? "OPPONENT" : "SELF";
-  return await handleShootAction(sock, ctx, chatId, targetType, "BOT", quotedMsg);
-}
-async function sendBunkerBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
-  const prefix = ctx?.prefix || ".";
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const currentTurnJid =
-    game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
-  const currentTurnName =
-    game.turn === 1
-      ? game.player1.name
-      : game.isBot
-        ? "The Dealer 🤖"
-        : game.player2?.name || "Lawan";
-  const buttons = [
-    {
-      name: "quick_reply",
-      display_text: "💥 Tembak Lawan",
-      id: `${prefix}buckshot lawan`
-    },
-    {
-      name: "quick_reply",
-      display_text: "🎯 Tembak Diri Sendiri",
-      id: `${prefix}buckshot diri`
-    },
-    {
-      name: "quick_reply",
-      display_text: "📦 Pakai Item 1",
-      id: `${prefix}buckshot item 1`
-    }
-  ];
-  const boardStatusText = `Hi Survivors!
-${noticeText}
-
-–  *B U N K E R  S T A T U S*
-
-┌  ◦  *Giliran Aktif* : ${currentTurnName}
-│  ◦  *Shotgun* : 12-Gauge (${game.isSawed ? "Gergaji 2x DMG 🔥" : "Laras Standar"})
-│  ◦  *Amunisi Sisa* : ${game.magazine.length} Peluru
-└  ◦  *Timeout* : 60 Detik
-
-_Pilih tombol aksi di bawah atau balas chat dengan *lawan*, *diri*, atau *item 1*!_`;
-  const canvasHtml = buildBuckHtml(game, "TURN ACTIVE");
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  const mentions = currentTurnJid && currentTurnJid !== "BOT" ? [currentTurnJid] : [];
-  return await sendNeoxrBuckshot(
-    sock,
-    ctx,
-    chatId,
-    boardStatusText,
-    footerText,
-    buttons,
-    quotedMsg,
-    mentions,
-    buffer,
-    url
-  );
-}

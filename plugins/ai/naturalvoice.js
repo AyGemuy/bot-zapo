@@ -1,8 +1,8 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v64`,
@@ -46,7 +46,7 @@ async function reqNatVoiceAPI(action, payload = {}) {
     const { data } = await axios.post(
       CONFIG.API_URL,
       {
-        action: action,
+        action,
         ...payload
       },
       {
@@ -76,7 +76,7 @@ async function sendAudioResponse(sock, targetJid, audioUrl, quotedMsg) {
       try {
         await sendPTT(sock, targetJid, audioUrl, quotedMsg);
         return;
-      } catch (_) {}
+      } catch {}
     }
 
     await sock.sendMessage(
@@ -259,7 +259,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR MODEL TOKOH (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -316,7 +316,7 @@ export default {
       if (isMedia && (mediaType.includes("audio") || ctx.quoted?.isAudio)) {
         try {
           audioBuffer = await ctx.download();
-        } catch (_) {}
+        } catch {}
       }
 
       // 5. Voice Cloning Instan dari Audio

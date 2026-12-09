@@ -1,18 +1,8 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
 
-function isDuplicateMessage(msgId) {
-  if (!msgId) return false;
-  if (processedMsgIds.has(msgId)) return true;
-  processedMsgIds.add(msgId);
-  if (processedMsgIds.size > 200) {
-    const firstItem = processedMsgIds.values().next().value;
-    processedMsgIds.delete(firstItem);
-  }
-  return false;
-}
 const SNAKES_AND_LADDERS = [
   {
     start: 29,
@@ -59,7 +49,9 @@ const SNAKES_AND_LADDERS = [
     end: 78
   }
 ];
+
 const BG_IMAGE_URL = "https://i.pinimg.com/originals/2f/68/a7/2f68a7e1eee18556b055418f7305b3c0.jpg";
+
 const PLAYER_ROLES = [
   {
     key: "red",
@@ -87,6 +79,17 @@ const PLAYER_ROLES = [
   }
 ];
 
+function isDuplicateMessage(msgId) {
+  if (!msgId) return false;
+  if (processedMsgIds.has(msgId)) return true;
+  processedMsgIds.add(msgId);
+  if (processedMsgIds.size > 200) {
+    const firstItem = processedMsgIds.values().next().value;
+    processedMsgIds.delete(firstItem);
+  }
+  return false;
+}
+
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
   if (!app.db.user) app.db.user = {};
@@ -97,12 +100,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -169,12 +166,13 @@ function checkSnakeOrLadder(pos) {
   const isLadder = portal.end > portal.start;
   return {
     end: portal.end,
-    isLadder: isLadder,
+    isLadder,
     note: isLadder
       ? `🪜 *Menaiki Tangga!* Naik dari kotak ${portal.start} ke *${portal.end}*!`
       : `🐍 *Digigit Ular!* Meluncur turun dari kotak ${portal.start} ke *${portal.end}*!`
   };
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -216,7 +214,7 @@ async function sendCTA(
   if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
       return await ctx.send.cta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+    } catch {}
   }
   try {
     return await ctx.send.to(
@@ -224,7 +222,7 @@ async function sendCTA(
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -233,7 +231,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -250,14 +248,14 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
       return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
@@ -268,7 +266,7 @@ async function sendCTA(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -619,6 +617,7 @@ function generateBoardHTML(players, lastDice = null, lastActionNote = "") {
 </body>
 </html>`;
 }
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -628,6 +627,7 @@ function getNextTurn(players, currentId) {
   const nextIdx = (idx + 1) % players.length;
   return players[nextIdx].id;
 }
+
 async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const playersData = session.players.map(p => ({
@@ -666,12 +666,13 @@ async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
     })
   });
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleRollDice(sock, ctx, chatId, sender) {
   const session = app.db.snakes?.[chatId];
   if (!session || session.state !== "PLAYING") {
@@ -731,6 +732,7 @@ async function handleRollDice(sock, ctx, chatId, sender) {
     await handleBotTurn(sock, ctx, chatId, session);
   }
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
@@ -782,6 +784,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 2e3);
 }
+
 async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   clearSession(chatId);
   const botName = app.config?.name || "WudysoftBot";
@@ -807,8 +810,8 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   app.db.snakes[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     turn: players[0].id,
     lastDice: null,
     createdAt: now,
@@ -826,6 +829,7 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
     await handleBotTurn(sock, ctx, chatId, app.db.snakes[chatId]);
   }
 }
+
 export default {
   name: "ulartangga",
   aliases: ["snakes", "snakeladder", "ut"],

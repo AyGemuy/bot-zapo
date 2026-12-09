@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
 import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
@@ -41,10 +42,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -75,7 +76,7 @@ async function buildStickerBuffer(buffer, exif) {
 async function callSearchEmojiApi(emoji) {
   const res = await axios.get(CONFIG.API_URL, {
     params: {
-      emoji: emoji
+      emoji
     },
     headers: {
       "User-Agent": CONFIG.USER_AGENT
@@ -117,7 +118,7 @@ export default {
         ""
       ).trim();
       const { flags, cleanPrompt: initialPrompt } = parseFlags(rawText);
-      let cleanPrompt = initialPrompt || quotedText;
+      const cleanPrompt = initialPrompt || quotedText;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const authorName = app.config?.author?.name || "SearchEmoji";
@@ -177,7 +178,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg
@@ -202,7 +203,7 @@ export default {
         await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
             quoted: msg

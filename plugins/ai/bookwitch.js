@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/bookwitch`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -60,7 +60,7 @@ function recordSession(chatId, messageId, stateToken, messagesCount = 0) {
     if (!app.db.bookwitch[chatId]) {
       app.db.bookwitch[chatId] = {
         state: stateToken || null,
-        messagesCount: messagesCount,
+        messagesCount,
         msgIds: [],
         lastMsgId: null,
         updatedAt: Date.now(),

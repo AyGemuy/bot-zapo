@@ -62,7 +62,7 @@ export default {
           targetJid,
           {
             ...videoPayload,
-            caption: caption,
+            caption,
             gifPlayback: true,
             gifAttribution: Math.floor(2 * Math.random()) + 1
           },
@@ -90,7 +90,7 @@ export default {
           targetJid,
           {
             ...videoPayload,
-            caption: caption,
+            caption,
             mimetype: "video/mp4"
           },
           {
@@ -108,7 +108,7 @@ export default {
           targetJid,
           {
             image: imageBuffer,
-            caption: caption,
+            caption,
             mimetype: "image/png"
           },
           {

@@ -3,7 +3,7 @@ import * as textsticker from "@/media/textsticker.js";
 
 function parse(raw = "") {
   let color = null;
-  let rest = raw.replace(/(?:^|\s)--(?:color|warna|c)[=\s]+(\S+)/i, (_, v) => {
+  const rest = raw.replace(/(?:^|\s)--(?:color|warna|c)[=\s]+(\S+)/i, (_, v) => {
     color = v;
     return " ";
   });

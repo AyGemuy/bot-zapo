@@ -13,7 +13,7 @@ function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
 }
 
 function extSoundcloudUrl(text = "") {
@@ -148,7 +148,7 @@ Audio sedang dikirimkan ke chat.`;
             url: audioData.downloadUrl
           },
           mimetype: "audio/mpeg",
-          fileName: `${audioData.title.replace(/[\\/:*?"<>|]/g, "_")}.mp3`,
+          fileName: `${audioData.title.replaceAll(/[\\/:*?"<>|]/g, "_")}.mp3`,
           ptt: false
         },
         {

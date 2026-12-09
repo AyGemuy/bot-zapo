@@ -1,4 +1,5 @@
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
+
 const CURSE_TYPES = {
   tuyul: {
     id: "tuyul",
@@ -32,12 +33,6 @@ function initDB(jid = null) {
     app.db.user[jid] = {
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -181,7 +176,7 @@ Modal mahar tidak mencukupi.
         addExp(senderJid, -WARD_COST);
         const expireAt = now + 24 * 60 * 60 * 1e3;
         app.db.wards[senderJid] = {
-          expireAt: expireAt,
+          expireAt,
           wardName: "Rajah Kebal Santet"
         };
         saveDB();

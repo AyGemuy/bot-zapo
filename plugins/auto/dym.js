@@ -1,5 +1,6 @@
 import similarity from "similarity";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
 
 function initDB() {
   if (!app.db) app.db = {};
@@ -7,11 +8,6 @@ function initDB() {
   if (!app.db.user) app.db.user = {};
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 export default {
   name: "didyoumean",
   aliases: ["dym"],
@@ -51,7 +47,7 @@ export default {
       const parts = textToParse.split(/\s+/).filter(Boolean);
       if (parts.length !== 1) return;
       const inputCmd = parts[0].toLowerCase().trim();
-      const cleanInput = inputCmd.replace(/[^a-z0-9]/gi, "").toLowerCase();
+      const cleanInput = inputCmd.replaceAll(/[^a-z0-9]/gi, "").toLowerCase();
       if (
         !cleanInput ||
         cleanInput.length < 2 ||
@@ -94,7 +90,7 @@ export default {
         }
       }
       if (commandMap.has(inputCmd) || commandMap.has(cleanInput)) return;
-      const allTargets = Array.from(commandMap.keys());
+      const allTargets = [...commandMap.keys()];
       if (allTargets.length === 0) return;
       const chatId = ctx.chat || ctx.id;
       const sender = ctx.sender;
@@ -107,13 +103,13 @@ export default {
       const minSimilarity = hasPrefix ? 0.58 : 0.65;
       const matches = [];
       for (const target of allTargets) {
-        const cleanTarget = target.replace(/[^a-z0-9]/gi, "").toLowerCase();
+        const cleanTarget = target.replaceAll(/[^a-z0-9]/gi, "").toLowerCase();
         if (!cleanTarget || cleanTarget.length < 2) continue;
         if (cleanInput[0] !== cleanTarget[0]) continue;
         const score = similarity(cleanInput, cleanTarget);
         if (score >= minSimilarity && score < 1) {
           matches.push({
-            target: target,
+            target,
             canonical: commandMap.get(target),
             rating: score
           });
@@ -174,7 +170,7 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
                 sections: [
                   {
                     title: "DAFTAR SARAN PERINTAH",
-                    rows: rows
+                    rows
                   }
                 ]
               })
@@ -197,7 +193,7 @@ Pilih perintah yang sesuai melalui menu di bawah.`;
             quoted: msg
           });
           sent = true;
-        } catch (_) {}
+        } catch {}
       }
       if (!sent) {
         const treeLines = uniqueMatches
@@ -221,6 +217,6 @@ Ketik salah satu perintah yang disarankan di atas.`;
         });
       }
       return true;
-    } catch (_) {}
+    } catch {}
   }
 };

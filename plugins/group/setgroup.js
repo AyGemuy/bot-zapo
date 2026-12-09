@@ -1,5 +1,5 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
 const GROUP_FEATURES = {
   welcome: {
     name: "Welcome Message",
@@ -112,8 +112,8 @@ function parseFlags(input = "") {
     flags[key] = val;
   }
   return {
-    flags: flags,
-    cleanPrompt: input.replace(flagRegex, "").trim()
+    flags,
+    cleanPrompt: input.replaceAll(flagRegex, "").trim()
   };
 }
 export default {
@@ -317,8 +317,8 @@ ${allKeys}`);
         try {
           const groupPayload = {
             sub_title: "PROTOCOL: ENCRYPTED_COMM",
-            title_l: title_l,
-            title_r: title_r,
+            title_l,
+            title_r,
             version: "WHATSAPP V2.9",
             est: estDate,
             users: `${(groupMetadata.participants || []).length || 1}`,
@@ -359,7 +359,7 @@ ${allKeys}`);
             }
           );
           if (data) mediaOutput = Buffer.from(data);
-        } catch (_) {}
+        } catch {}
         let featureStatusText = "";
         for (const [, item] of Object.entries(GROUP_FEATURES)) {
           const val = groupData[item.key];

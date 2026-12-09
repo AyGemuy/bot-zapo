@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/luzia`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3; // 25 Menit
@@ -172,7 +172,7 @@ async function deliverResponse({ sock, ctx, chatId, msg, answerText, mediaUrls }
     if (typeof ctx.send.cta === "function") {
       try {
         sentMsg = await ctx.send.cta(bodyText, "", buttons, { quoted: msg });
-      } catch (_) {
+      } catch {
         sentMsg = null;
       }
     }
@@ -250,7 +250,7 @@ export default {
             uploadedMedia =
               uploadRes?.status && uploadRes?.url ? uploadRes.url : buffer.toString("base64");
           }
-        } catch (_) {}
+        } catch {}
       }
 
       const currentChar = resolveCharacter(sessionData.character);
@@ -278,7 +278,7 @@ export default {
       }
 
       const resResult = data.result || {};
-      let contentRaw = resResult.content || resResult;
+      const contentRaw = resResult.content || resResult;
       let answerText = (
         typeof contentRaw === "string" ? contentRaw : "Respon berhasil diterima."
       ).trim();
@@ -297,7 +297,7 @@ export default {
         if (extracted && !mediaList.includes(extracted)) {
           mediaList.push(extracted);
         }
-        answerText = answerText.replace(/!\[image\]\([^)]+\)/g, "").trim();
+        answerText = answerText.replaceAll(/!\[image\]\([^)]+\)/g, "").trim();
       }
 
       const sentMsg = await deliverResponse({
@@ -415,7 +415,7 @@ export default {
               sections: [
                 {
                   title: "PILIHAN KARAKTER RESMI",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -435,7 +435,7 @@ export default {
                 quoted: msg
               }
             );
-          } catch (_) {}
+          } catch {}
         }
         return ctx.reply(guideText, { quoted: msg });
       }
@@ -451,7 +451,7 @@ export default {
             uploadedMedia =
               uploadRes?.status && uploadRes?.url ? uploadRes.url : buffer.toString("base64");
           }
-        } catch (_) {}
+        } catch {}
       }
 
       const existingSession = app.db.luzia[chatId];
@@ -484,7 +484,7 @@ export default {
       }
 
       const resResult = data.result || {};
-      let contentRaw = resResult.content || resResult;
+      const contentRaw = resResult.content || resResult;
       let answerText = (
         typeof contentRaw === "string" ? contentRaw : "Respon berhasil diterima."
       ).trim();
@@ -503,7 +503,7 @@ export default {
         if (extracted && !mediaList.includes(extracted)) {
           mediaList.push(extracted);
         }
-        answerText = answerText.replace(/!\[image\]\([^)]+\)/g, "").trim();
+        answerText = answerText.replaceAll(/!\[image\]\([^)]+\)/g, "").trim();
       }
 
       const sentMsg = await deliverResponse({

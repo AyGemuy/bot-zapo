@@ -1,4 +1,7 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -38,16 +41,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       }
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted,
+          quoted,
           ...options
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
       return await sock.sendAlbumMessage(jid, formattedList, quoted);
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -56,11 +59,11 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
         albumMessage: formattedList
       },
       {
-        albumDelay: albumDelay,
-        quoted: quoted
+        albumDelay,
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
     await sock.sendMessage(jid, msgPayload, {
@@ -71,9 +74,7 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     }
   }
 }
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
+
 function formatDate(timestamp) {
   if (!timestamp) return "-";
   return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
@@ -106,7 +107,7 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
       await ctx.react("⏳");
       const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/tiktok/v21`, {
         params: {
-          url: url
+          url
         },
         timeout: 3e4
       });
@@ -202,7 +203,7 @@ ${desc}`;
               quoted: msg
             }
           );
-        } catch (_) {}
+        } catch {}
       }
       await ctx.react("✅");
     } catch (e) {

@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const GAME_TYPES = {
   gambar: {
     name: "Tebak Gambar",
@@ -232,19 +234,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -357,7 +346,7 @@ async function sendNeoxrTebak(
         quoted: quotedMsg
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       chatId,
@@ -461,7 +450,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winMessage.trim(),
               mentions: senderJid ? [senderJid] : []
@@ -579,7 +568,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
@@ -718,7 +707,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       if (selectedKey === "gambar") {
         question = `Tebak susunan kata dari gambar berikut (Level #${data.index || "Acak"})`;
         answer = data.jawaban || data.answer || "";
-        clue = answer.replace(/[a-zA-Z0-9]/g, "_ ");
+        clue = answer.replaceAll(/[a-zA-Z0-9]/g, "_ ");
         hintMessage = data.deskripsi || data.description || "";
         rawImageUrl = data.img || data.image || "";
       } else if (selectedKey === "genshin") {
@@ -745,7 +734,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       const canvasHtml = buildTebakShowcase(
         gameConfig.name,
         rawImageUrl,
-        clue || answer.replace(/[a-zA-Z0-9]/g, "_ "),
+        clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
         question,
         "QUESTION"
       );
@@ -756,7 +745,7 @@ Perhatikan visual yang ditampilkan dan tebak jawabannya!
 –  *${gameTitleNeoxr}*
 
 ┌  ◦  *Pertanyaan* : ${question || "Tebak objek pada gambar terlampir"}
-│  ◦  *Petunjuk Huruf* : ${clue || answer.replace(/[a-zA-Z0-9]/g, "_ ")}
+│  ◦  *Petunjuk Huruf* : ${clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ ")}
 │  ◦  *Timeout* : ${TIMEOUT_SECONDS} Detik
 └  ◦  *Reward* : +250 EXP
 
@@ -790,14 +779,14 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
       );
       const questionMsgId = sentMsg?.key?.id;
       app.db.tebak[chatId] = {
-        questionMsgId: questionMsgId,
+        questionMsgId,
         gameKey: selectedKey,
         gameName: gameConfig.name,
         answer: answer.trim(),
-        clue: clue || answer.replace(/[a-zA-Z0-9]/g, "_ "),
-        question: question,
-        hintMessage: hintMessage,
-        rawImageUrl: rawImageUrl,
+        clue: clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
+        question,
+        hintMessage,
+        rawImageUrl,
         startTime: Date.now(),
         expireTime: Date.now() + TIMEOUT_SECONDS * 1e3
       };
@@ -830,7 +819,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutMsg
             });

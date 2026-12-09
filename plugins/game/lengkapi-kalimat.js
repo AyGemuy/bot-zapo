@@ -1,7 +1,9 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { normalizeText, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/lengkapi-kalimat`;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -15,12 +17,12 @@ function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = 
   const statusLabel = isCorrect ? "TERLENGKAPI" : isTimeout ? "TERBONGKAR" : "KATA RUMPANG";
   let sentenceDisplay = pertanyaan;
   if (isCorrect || isTimeout) {
-    sentenceDisplay = pertanyaan.replace(
+    sentenceDisplay = pertanyaan.replaceAll(
       /_{2,}/g,
       `<span class="highlight-slot solved">${displayClueOrWord.toUpperCase()}</span>`
     );
   } else {
-    sentenceDisplay = pertanyaan.replace(
+    sentenceDisplay = pertanyaan.replaceAll(
       /_{2,}/g,
       `<span class="highlight-slot pending">? ? ?</span>`
     );
@@ -230,20 +232,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function generateClue(answer) {
   const chars = answer.trim().split("");
   return chars
@@ -360,7 +348,7 @@ async function sendNeoxrLengkapi(
                   text: footerText
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -371,7 +359,7 @@ async function sendNeoxrLengkapi(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
@@ -460,7 +448,7 @@ export default {
           app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 100;
         }
         saveDB();
-        const completedSentence = session.pertanyaan.replace(
+        const completedSentence = session.pertanyaan.replaceAll(
           /_{2,}/g,
           `*${session.jawaban.toUpperCase()}*`
         );
@@ -490,7 +478,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winText,
               mentions: [senderJid]
@@ -556,7 +544,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
       ) {
         if (app.db.lengkapiKalimat[chatId]) {
           const session = app.db.lengkapiKalimat[chatId];
-          const completedSentence = session.pertanyaan.replace(
+          const completedSentence = session.pertanyaan.replaceAll(
             /_{2,}/g,
             `*${session.jawaban.toUpperCase()}*`
           );
@@ -582,7 +570,7 @@ _Gunakan perintah \`${prefix}lengkapikalimat\` untuk memulai game baru._`;
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
@@ -664,7 +652,7 @@ _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
           Date.now() >= app.db.lengkapiKalimat[chatId].expireTime
         ) {
           const activeSession = app.db.lengkapiKalimat[chatId];
-          const completed = activeSession.pertanyaan.replace(
+          const completed = activeSession.pertanyaan.replaceAll(
             /_{2,}/g,
             `*${activeSession.jawaban.toUpperCase()}*`
           );
@@ -688,7 +676,7 @@ _Ketik \`${prefix}lengkapikalimat\` untuk bermain lagi!_`;
           if (buffer || url) {
             await ctx.send.to(chatId, {
               image: buffer || {
-                url: url
+                url
               },
               caption: timeoutText
             });

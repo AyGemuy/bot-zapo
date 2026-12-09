@@ -1,14 +1,13 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
 import { downloadContentFromMessage } from "@/client/wa/index.js";
-import db from "@/db/index.js";
+import { escapeHtml, parseFlags } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/qhtml-html");
@@ -32,15 +31,6 @@ function initDB(jid, name) {
 
 function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
-}
-
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 function emojiToImgHtml(escapedText) {
@@ -81,7 +71,7 @@ function listTemplates() {
 }
 
 function loadTemplate(name) {
-  const safe = String(name || "").replace(/[^a-z0-9_-]/gi, "");
+  const safe = String(name || "").replaceAll(/[^a-z0-9_-]/gi, "");
   if (!safe) throw new Error("Nama template tidak valid");
   const file = path.join(TEMPLATE_DIR, `${safe}.html`);
   if (!fs.existsSync(file)) throw new Error(`Template "${safe}" tidak ditemukan.`);
@@ -128,7 +118,7 @@ async function extractMediaBase64(ctx, msg) {
         target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
       if (imgMsg) {
         const stream = await downloadContentFromMessage(imgMsg, "image");
-        let chunks = [];
+        const chunks = [];
         for await (const chunk of stream) chunks.push(chunk);
         buffer = Buffer.concat(chunks);
         mime = imgMsg.mimetype || mime;
@@ -157,7 +147,7 @@ function buildAutoValues(flags, cleanText, ctx, mediaBase64 = null) {
     : "";
   const defaults = {
     carrier: "Telkomsel... LTE",
-    clock: clock,
+    clock,
     time: clock,
     battery: "100%",
     date: now.toLocaleDateString("id-ID"),
@@ -219,7 +209,7 @@ function buildAutoValues(flags, cleanText, ctx, mediaBase64 = null) {
 function applyPlaceholders(template, values) {
   const lookup = {};
   for (const [k, v] of Object.entries(values)) lookup[k.toLowerCase()] = v;
-  return template.replace(/\{\{(\w+)\}\}/g, (m, k) =>
+  return template.replaceAll(/\{\{(\w+)\}\}/g, (m, k) =>
     k.toLowerCase() in lookup ? lookup[k.toLowerCase()] : m
   );
 }
@@ -324,7 +314,7 @@ export default {
               sections: [
                 {
                   title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

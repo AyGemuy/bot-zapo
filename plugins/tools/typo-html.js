@@ -1,13 +1,12 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import db from "@/db/index.js";
+import { escapeHtml, parseFlags } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/typo-html");
@@ -43,15 +42,6 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function listTemplates() {
   try {
     if (!fs.existsSync(TEMPLATE_DIR))
@@ -68,7 +58,7 @@ function listTemplates() {
 }
 
 function loadTemplate(name = DEFAULT_TPL) {
-  const safe = String(name || "").replace(/[^a-z0-9_-]/gi, "");
+  const safe = String(name || "").replaceAll(/[^a-z0-9_-]/gi, "");
   let file = path.join(TEMPLATE_DIR, `${safe}.html`);
   if (!fs.existsSync(file)) file = path.join(TEMPLATE_DIR, `${DEFAULT_TPL}.html`);
   if (!fs.existsSync(file))
@@ -214,7 +204,7 @@ export default {
               sections: [
                 {
                   title: `TEMA TERSEDIA (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -299,7 +289,7 @@ export default {
         SIDE_TEXT: escapeHtml(flags.side || DEFAULTS.SIDE_TEXT)
       };
       let template = loadTemplate(tplName);
-      template = template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
+      template = template.replaceAll(/\{\{(\w+)\}\}/g, (match, key) => {
         const upper = key.toUpperCase();
         return upper in placeholders ? placeholders[upper] : match;
       });

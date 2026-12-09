@@ -1,5 +1,5 @@
-import sPR from "@/core/spr.js";
 import { decodeJid } from "@/client/serialize.js";
+import sPR from "@/core/spr.js";
 export default {
   name: "spr",
   aliases: ["privaterelay", "secretmsg", "pesanrahasia", "stealth"],
@@ -19,8 +19,8 @@ export default {
       const rawText = ctx.text || ctx.args?.join(" ") || "";
       const isExclude = rawText.includes("--exclude");
       const cleanText = rawText
-        .replace(/--exclude/gi, "")
-        .replace(/@\d+/g, "")
+        .replaceAll(/--exclude/gi, "")
+        .replaceAll(/@\d+/g, "")
         .trim();
       let targets = [];
       if (ctx.mentionedJid && ctx.mentionedJid.length > 0) {

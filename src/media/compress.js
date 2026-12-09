@@ -7,11 +7,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-
 import { fileTypeFromBuffer } from "file-type";
-
-import { app } from "@/core/state.js";
 import * as custom from "@/core/custom.js";
+import { app } from "@/core/state.js";
 import * as ffmpeg from "./ffmpeg.js";
 
 const DEFAULTS = {
@@ -20,20 +18,27 @@ const DEFAULTS = {
   audio: false,
   minBytes: 150 * 1024,
   minGain: 0.03,
-  jpegQuality: 90,
+  psnrMin: 38, // JPEG: pakai kualitas terendah yang masih ≥ 38 dB (hampir tak terbedakan)
   videoCrf: 20
 };
+
+const THUMB = 384;
+
+const LOSSLESS_AUDIO = new Set(["wav", "aiff", "flac"]);
 
 /** Pengaturan aktif: bawaan ← config.js (compress) ← pengaturan runtime (.compress auto …). */
 function getCompressConfig() {
   const c = { ...DEFAULTS, ...(app.config?.compress || {}), ...(custom.store().compress || {}) };
   return c;
 }
+
 function setCompressConfig(patch = {}) {
   const cur = custom.store().compress || {};
   const next = { ...cur };
   for (const k of ["image", "video", "audio"])
     if (typeof patch[k] === "boolean") next[k] = patch[k];
+  if (Number.isFinite(patch.minBytes))
+    next.minBytes = Math.max(0, Math.min(50 * 1048576, Math.trunc(patch.minBytes)));
   custom.store().compress = next;
   custom.save();
   return getCompressConfig();
@@ -49,9 +54,9 @@ const result = (original, buffer, method, extra = {}) => ({
   kept: buffer === original,
   ...extra
 });
+
 const keep = (original, why) => result(original, original, why);
 
-const THUMB = 384;
 /** Piksel RGB gambar diperkecil (maks 384px) untuk pembandingan cepat. */
 const thumbPixels = (buf, w, h) =>
   ffmpeg.ffmpegBuffer(buf, [
@@ -64,6 +69,7 @@ const thumbPixels = (buf, w, h) =>
     "-pix_fmt",
     "rgb24"
   ]);
+
 /** PSNR (dB) dua gambar pada ukuran kecil (cepat). ≥ 38 dB ≈ tak terbedakan mata. */
 async function psnr(a, b) {
   const [x, y] = await Promise.all([thumbPixels(a), thumbPixels(b)]);
@@ -203,7 +209,6 @@ async function compressVideo(buffer, opts = {}) {
   });
 }
 
-const LOSSLESS_AUDIO = new Set(["wav", "aiff", "flac"]);
 async function compressAudio(buffer) {
   const type = await fileTypeFromBuffer(buffer);
   const ext = type?.ext || "";

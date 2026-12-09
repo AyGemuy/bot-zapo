@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/nonton-anime/v1`,
   TIMEOUT: 45e3,
@@ -273,7 +274,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "ongoing",
-            page: page
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -295,7 +296,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai memutar video!`;
               sections: [
                 {
                   title: `SEDANG TAYANG (Halaman ${page})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -369,7 +370,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
             }));
             sections.push({
               title: `🗓️ ${day.toUpperCase()} (${val.date_text || ""})`,
-              rows: rows
+              rows
             });
           }
         });
@@ -378,7 +379,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episode.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 LIHAT JADWAL HARI INI",
-              sections: sections
+              sections
             })
           }
         ];
@@ -410,7 +411,7 @@ Silakan klik tombol di bawah untuk memilih anime berdasarkan hari tayang!`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -432,7 +433,7 @@ Silakan klik tombol di bawah untuk memilih anime berdasarkan hari tayang!`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Halaman ${page})`,
-                rows: rows
+                rows
               }
             ]
           })

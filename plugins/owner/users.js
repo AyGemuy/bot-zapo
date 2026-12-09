@@ -7,7 +7,7 @@ function resolveTargetUser(ctx, msg) {
   } else if (ctx.mentionedJid && ctx.mentionedJid.length > 0) {
     target = ctx.mentionedJid[0];
   } else if (ctx.args && ctx.args.length > 0) {
-    const rawNumber = ctx.args.join(" ").replace(/[^0-9]/g, "");
+    const rawNumber = ctx.args.join(" ").replaceAll(/[^0-9]/g, "");
     if (rawNumber.length >= 7 && rawNumber.length <= 16) {
       target = `${rawNumber}@s.whatsapp.net`;
     }
@@ -48,7 +48,7 @@ export default {
         return await ctx.send.to(
           ctx.id,
           {
-            text: text,
+            text,
             contextInfo: {
               ...botContext,
               ...options.contextInfo
@@ -61,7 +61,7 @@ export default {
         );
       }
       if (["checkwa", "checkstatus"].includes(cmd)) {
-        const query = (ctx.query || ctx.args?.join("") || "").replace(/[^0-9]/g, "");
+        const query = (ctx.query || ctx.args?.join("") || "").replaceAll(/[^0-9]/g, "");
         if (!query) {
           return replyWithContext(
             `–  *C H E C K  N U M B E R*\n\nMasukkan nomor WhatsApp yang ingin dicek.\n\n┌  ◦  *Contoh* : \`${prefix + cmd} 6281234567890\``
@@ -105,7 +105,7 @@ export default {
       if (["profile", "user", "bizprofile"].includes(cmd)) {
         const target = resolveTargetUser(ctx, msg) || ctx.sender;
         ctx.react?.("⏳");
-        const numOnly = target.split("@")[0].replace(/[^0-9]/g, "");
+        const numOnly = target.split("@")[0].replaceAll(/[^0-9]/g, "");
         const ppUrl = await sock.profilePictureUrl(target, "image").catch(() => null);
         const bioData = await sock.fetchStatus(target).catch(() => null);
         const bizData = await sock.getBusinessProfile(target).catch(() => null);
@@ -264,7 +264,7 @@ export default {
               newUname,
               pin
                 ? {
-                    pin: pin
+                    pin
                   }
                 : undefined
             );

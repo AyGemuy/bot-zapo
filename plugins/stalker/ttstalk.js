@@ -47,7 +47,7 @@ export default {
       const avatarUrl = user.avatar || user.avatar_larger || user.avatar_medium || null;
       const profileUrl =
         resData.profile_url || `https://www.tiktok.com/@${user.unique_id || username}`;
-      let caption = `–  *T I K T O K  S T A L K*
+      const caption = `–  *T I K T O K  S T A L K*
 
 Informasi profil kreator untuk *@${user.unique_id || username}*.
 
@@ -110,7 +110,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg

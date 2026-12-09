@@ -1,4 +1,4 @@
-import * as subcmd from "@/core/subcmd.js";
+import * as subcmd from "@/core/magic.js";
 
 const fmt = ms => (ms ? new Date(ms < 1e12 ? ms * 1e3 : ms).toLocaleString("id-ID") : "-");
 

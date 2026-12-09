@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
-import { parseFlags } from "@/core/flags.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -21,12 +21,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -50,13 +44,13 @@ function genLyricsHtml(song, lyricsText) {
     song.song_art_image_url ||
     song.header_image_url ||
     "https://images.genius.com/e7de8aadc81bfe774a7bb5393c29044d.1000x1000x1.png";
-  const title = (song.title || "Unknown Title").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const title = (song.title || "Unknown Title").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const artist = (song.artist_names || "Unknown Artist")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
   const formattedLyrics = lyricsText
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
     .split("\n")
     .map(line => {
       if (line.startsWith("[") && line.endsWith("]")) {
@@ -178,7 +172,7 @@ function genLyricsHtml(song, lyricsText) {
 }
 async function requestLyrics(params = {}) {
   const { data } = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -511,7 +505,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
           description: `${artist} • ID: ${song.id}`.slice(0, 60)
         };
       });
-      let baseCmd = `${prefix}lyrics ${searchQuery}`;
+      const baseCmd = `${prefix}lyrics ${searchQuery}`;
       const buttons = [
         {
           name: "single_select",
@@ -520,7 +514,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
             sections: [
               {
                 title: `HASIL: "${searchQuery.toUpperCase()}" (Hal ${page}/${totalPages})`,
-                rows: rows
+                rows
               }
             ]
           })

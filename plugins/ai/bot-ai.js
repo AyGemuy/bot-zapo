@@ -1,4 +1,5 @@
-import db from "@/db/index.js";
+import { saveDB, sleep } from "@/core/util.js";
+
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -42,15 +43,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function getBotList() {
   return Object.entries(AI_BOT_CONFIG).map(([key, val]) => ({
-    key: key,
+    key,
     ...val
   }));
 }
@@ -69,7 +64,7 @@ function normJid(jid = "") {
   return String(jid)
     .split(":")[0]
     .split("@")[0]
-    .replace(/[^0-9]/g, "");
+    .replaceAll(/[^0-9]/g, "");
 }
 
 function findBotByJid(jid = "") {
@@ -78,15 +73,11 @@ function findBotByJid(jid = "") {
   for (const [key, val] of Object.entries(AI_BOT_CONFIG)) {
     if (normJid(val.jid) === clean)
       return {
-        key: key,
+        key,
         ...val
       };
   }
   return null;
-}
-
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
 }
 
 function autoDetectBot(senderId, chatId) {
@@ -118,7 +109,7 @@ async function doCopyNForward(sock, targetJid, msg, quoted) {
         forwardingScore: 0
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   } catch {
@@ -128,7 +119,7 @@ async function doCopyNForward(sock, targetJid, msg, quoted) {
         forward: msg
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -169,8 +160,8 @@ export default {
         if (!session.awaitingResponse) continue;
         if (normJid(session.botJid) !== normJid(senderBot.jid)) continue;
         matchedList.push({
-          sessionChatId: sessionChatId,
-          session: session
+          sessionChatId,
+          session
         });
       }
       if (!matchedList.length) return;
@@ -290,7 +281,7 @@ export default {
               sections: [
                 {
                   title: "AIBOT ROSTER",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -318,7 +309,7 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
         if (typeof ctx.send.cta === "function") {
           await ctx.send.cta(bodyText, "", buttons, options);
         } else {
-          let fallback =
+          const fallback =
             `${bodyText}\n\n` +
             rows.map(r => `• *${r.title}*\n  ${r.description}\n  \`${r.id}\``).join("\n\n");
           await ctx.reply(fallback);
@@ -401,7 +392,7 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
             s.updatedAt = Date.now();
             saveDB();
           }
-        } catch (_) {}
+        } catch {}
       }, RESPONSE_TIMEOUT);
     } catch (error) {
       console.error("[AIBOT ERROR]:", error?.message || error);

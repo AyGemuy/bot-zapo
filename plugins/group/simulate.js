@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 import * as serialize from "@/client/serialize.js";
 const SIMULATE_EVENTS = {
   welcome: {

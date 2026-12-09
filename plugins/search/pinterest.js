@@ -39,16 +39,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       }
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted,
+          quoted,
           ...options
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
       return await sock.sendAlbumMessage(jid, formattedList, quoted);
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -57,11 +57,11 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
         albumMessage: formattedList
       },
       {
-        albumDelay: albumDelay,
-        quoted: quoted
+        albumDelay,
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
     await sock.sendMessage(jid, msgPayload, {
@@ -100,7 +100,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").replace(/\s+/g, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").replaceAll(/\s+/g, " ").trim();
   let urlFromPrompt = null;
   const urlMatch = cleanPrompt.match(
     /https?:\/\/(?:[a-zA-Z0-9_-]+\.)?pinterest\.[a-z]{2,4}\/pin\/[^\s]+|https?:\/\/pin\.it\/[^\s]+/i
@@ -109,9 +109,9 @@ function parseFlags(input = "") {
     urlFromPrompt = urlMatch[0];
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt,
-    urlFromPrompt: urlFromPrompt
+    flags,
+    cleanPrompt,
+    urlFromPrompt
   };
 }
 export default {

@@ -2,23 +2,41 @@
 // Menambahkan viewport + auto-fit agar konten tidak melebar/keluar layar, membatasi render serentak, dan memakai satu axios keep-alive.
 
 import https from "node:https";
-
 import axios from "axios";
-
-import { app } from "@/core/state.js";
 import { apiBase } from "./api-base.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
+
 // v5 sebagai tebakan awal tercepat; sisanya v1..v26 hanya dipakai sebagai fallback/hasil pengukuran.
 const VERSIONS = [
   "v5",
   ...Array.from({ length: 26 }, (_, i) => "v" + (i + 1)).filter(v => v !== "v5")
 ];
+
 const BASE_CSS =
   "*,*::before,*::after{box-sizing:border-box}html,body{margin:0;max-width:100vw;overflow-x:hidden;-webkit-font-smoothing:antialiased}img,canvas,svg,video{max-width:100%;height:auto}";
+
 // Bila konten lebih lebar dari layar, kecilkan proporsional (zoom) — mencegah teks/tabel terpotong.
 const FIT_JS =
   "(function(){function f(){var b=document.body,w=window.innerWidth,s=Math.max(b.scrollWidth,document.documentElement.scrollWidth);if(s>w+2){b.style.zoom=(w/s).toFixed(4);}}if(document.readyState==='complete')f();else addEventListener('load',f);setTimeout(f,150);})();";
+
+const waiters = [];
+
+// ───────── Pemilih engine tercepat (adaptif) ─────────
+// Tiap versi endpoint (v1..v26) dicatat latensinya (EMA). Render memakai versi yang paling cepat dulu;
+// versi yang gagal beruntun di-"cooldown" (dicoba paling akhir) tapi tidak pernah dibuang total,
+// sehingga fallback tetap menjangkau semua versi dan tidak ada render yang eror selama ada satu versi hidup.
+const stats = new Map(); // ver -> { ema, ok, fail, streak, failAt }
+
+// Endpoint bisa membalas redirect (301/302/307/308 — mis. normalisasi trailing-slash Next.js/Netlify atau pindah domain).
+// Diikuti manual: metode + body POST dipertahankan, dan tujuan akhir DIINGAT agar permintaan berikutnya langsung ke sana
+// (tanpa lompatan redirect tiap render). Tujuan yang gagal dilupakan lagi supaya tidak mengunci alamat basi.
+const learned = new Map(); // url awal → { to, at }
+
+const LEARN_TTL = 6e5;
+
+// Antrean sederhana: maksimal 2 render serentak supaya RAM/CPU tidak melonjak saat banyak pemain.
+let active = 0;
 
 function fitHtml(html = "") {
   let h = String(html);
@@ -33,25 +51,19 @@ function fitHtml(html = "") {
   return /<\/body>/i.test(h) ? h.replace(/<\/body>/i, tail + "</body>") : h + tail;
 }
 
-// Antrean sederhana: maksimal 2 render serentak supaya RAM/CPU tidak melonjak saat banyak pemain.
-let active = 0;
-const waiters = [];
 function acquire() {
   return active < 2 ? (active++, Promise.resolve()) : new Promise(r => waiters.push(r));
 }
+
 function release() {
   const n = waiters.shift();
   n ? n() : active--;
 }
 
-// ───────── Pemilih engine tercepat (adaptif) ─────────
-// Tiap versi endpoint (v1..v26) dicatat latensinya (EMA). Render memakai versi yang paling cepat dulu;
-// versi yang gagal beruntun di-"cooldown" (dicoba paling akhir) tapi tidak pernah dibuang total,
-// sehingga fallback tetap menjangkau semua versi dan tidak ada render yang eror selama ada satu versi hidup.
-const stats = new Map(); // ver -> { ema, ok, fail, streak, failAt }
 function prior(ver) {
   return 6000 + Math.max(0, VERSIONS.indexOf(ver)) * 100;
 } // sebelum ada data: urutan bawaan (v5 dulu)
+
 function cooling(st) {
   return (
     !!st && st.streak >= 2 && Date.now() - st.failAt < Math.min(3e4 * 2 ** (st.streak - 2), 6e5)
@@ -85,24 +97,10 @@ function rankVersions(first = null) {
   return order;
 }
 
-function getRenderStats() {
-  return Object.fromEntries(
-    [...stats].map(([v, s]) => [
-      v,
-      { ...s, ema: s.ema == null ? null : Math.round(s.ema), cooling: cooling(s) }
-    ])
-  );
-}
-
 function html2imgBase() {
   return apiBase() + "/api/tools/html2img/";
 }
 
-// Endpoint bisa membalas redirect (301/302/307/308 — mis. normalisasi trailing-slash Next.js/Netlify atau pindah domain).
-// Diikuti manual: metode + body POST dipertahankan, dan tujuan akhir DIINGAT agar permintaan berikutnya langsung ke sana
-// (tanpa lompatan redirect tiap render). Tujuan yang gagal dilupakan lagi supaya tidak mengunci alamat basi.
-const learned = new Map(); // url awal → { to, at }
-const LEARN_TTL = 6e5;
 async function postFollow(url, payload, opt, maxHops = 5) {
   const L = learned.get(url);
   let cur = L && Date.now() - L.at < LEARN_TTL ? L.to : url;
@@ -128,9 +126,6 @@ async function postFollow(url, payload, opt, maxHops = 5) {
       e.message = `redirect ${e.response.status} → ${e.response.headers?.location || "?"}`;
     throw e;
   }
-}
-function getRedirectCache() {
-  return Object.fromEntries([...learned].map(([k, v]) => [k, v.to]));
 }
 
 function pickUrl(d) {
@@ -258,6 +253,7 @@ async function renderHtml(
     release();
   }
 }
+
 export default renderHtml;
 
-export { fitHtml, rankVersions, getRenderStats, getRedirectCache, renderViaApi, renderHtml };
+export { fitHtml, rankVersions, renderViaApi, renderHtml };

@@ -1,14 +1,15 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundinstants`;
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
+
 function formatSize(bytes) {
   if (!bytes || bytes === 0) return "-";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 
 function parseFlags(input = "") {
@@ -42,10 +43,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -184,7 +185,7 @@ export default {
       const postPayload = {
         action: actionType,
         page: 1,
-        limit: limit,
+        limit,
         ...(actionType === "search" && {
           query: searchQuery
         })
@@ -268,7 +269,7 @@ export default {
         {
           name: "single_select",
           title: `🔊 Pilih & Putar Suara (${currentPageItems.length})`,
-          sections: sections
+          sections
         }
       ];
       const baseCmd =

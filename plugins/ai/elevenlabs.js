@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { sendPTT } from "@/media/audio.js";
-import { parseFlags } from "@/core/flags.js";
 
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v65`,
@@ -113,7 +113,7 @@ async function sendAudioResponse(sock, targetJid, audioBuffer, quotedMsg) {
       try {
         await sendPTT(sock, targetJid, audioBuffer, quotedMsg);
         return;
-      } catch (_) {}
+      } catch {}
     }
 
     await sock.sendMessage(
@@ -312,7 +312,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR MODEL ELEVENLABS (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })

@@ -1,7 +1,6 @@
+import { sleep } from "@/core/util.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+
 async function getJoinedGroups(sock) {
   const groupsMap = new Map();
   if (sock && typeof sock.groupFetchAllParticipating === "function") {
@@ -15,7 +14,7 @@ async function getJoinedGroups(sock) {
         }
         return groupsMap;
       }
-    } catch (_) {}
+    } catch {}
   }
   if (app.caches.group) {
     for (const [jid, cacheObj] of app.caches.group.entries()) {
@@ -145,7 +144,7 @@ export default {
         isBotAdmin = Boolean(ctx.isBotAdmin);
       } else {
         const botNumber =
-          (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "") +
+          (sock.user?.id || sock.user?.jid || "").split(":")[0].replaceAll(/\D/g, "") +
           "@s.whatsapp.net";
         const botData = groupMeta?.participants?.find(p =>
           (p.id || p.jid || "").includes(botNumber.split("@")[0])
@@ -155,8 +154,7 @@ export default {
       const store = app.caches.messages || sock.msgStore || ctx.msgStore;
       const groupSavedMessages = [];
       if (store) {
-        const allStoredMsgs =
-          store instanceof Map ? Array.from(store.values()) : Object.values(store);
+        const allStoredMsgs = store instanceof Map ? [...store.values()] : Object.values(store);
         for (const item of allStoredMsgs) {
           const chatJid = item.chat || item.from || item.id || item.key?.remoteJid;
           if (chatJid === targetJid && item.key) {

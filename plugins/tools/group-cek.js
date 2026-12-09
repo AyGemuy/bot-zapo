@@ -1,4 +1,3 @@
-import axios from "axios";
 import { renderHtml } from "@/render/index.js";
 function formatDate(timestamp) {
   if (!timestamp) return "-";
@@ -13,11 +12,11 @@ function formatDate(timestamp) {
 
 function escapeHTML(str) {
   return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -378,7 +377,7 @@ export default {
         try {
           const code = await sock.groupInviteCode(target);
           if (code) inviteLink = `https://chat.whatsapp.com/${code}`;
-        } catch (_) {
+        } catch {
           inviteLink =
             groupInfo.desc?.match(/https:\/\/chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i)?.[0] ||
             "";
@@ -420,19 +419,19 @@ export default {
         if (groupId !== "-") {
           groupPic = await sock.profilePictureUrl(groupId, "image");
         }
-      } catch (_) {}
+      } catch {}
       const htmlContent = generateGroupCardHTML({
-        subject: subject,
-        groupId: groupId,
-        ownerNumber: ownerNumber,
-        creationDate: creationDate,
-        memberCount: memberCount,
-        adminCount: adminCount,
-        isAnnounce: isAnnounce,
-        isRestrict: isRestrict,
-        isCommunity: isCommunity,
-        desc: desc,
-        groupPic: groupPic
+        subject,
+        groupId,
+        ownerNumber,
+        creationDate,
+        memberCount,
+        adminCount,
+        isAnnounce,
+        isRestrict,
+        isCommunity,
+        desc,
+        groupPic
       });
       const { buffer: imgBuffer } = await renderHtmlToImage(htmlContent);
       const bodyText =
@@ -467,9 +466,9 @@ export default {
       });
       await sendCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         image: imgBuffer || groupPic,
-        mentions: mentions,
+        mentions,
         quoted: msg
       });
       await ctx.react("✅");

@@ -1,6 +1,8 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
+
 import axios from "axios";
+
 import { toPTT } from "@/media/audio.js";
 
 function extractYtId(input) {
@@ -82,7 +84,7 @@ Silakan masukkan tautan audio YouTube yang valid.
           statusMsg = await ctx.reply(text);
         } else {
           await ctx.send.to(ctx.id, {
-            text: text,
+            text,
             edit: statusMsg.key
           });
         }
@@ -129,8 +131,8 @@ Silakan masukkan tautan audio YouTube yang valid.
           {
             document: mp3Buf,
             mimetype: "audio/mpeg",
-            fileName: `${(result.title || "YouTube_Audio").replace(/[\\/:*?"<>|]/g, "")}.mp3`,
-            caption: caption
+            fileName: `${(result.title || "YouTube_Audio").replaceAll(/[\\/:*?"<>|]/g, "")}.mp3`,
+            caption
           },
           {
             quoted: msg

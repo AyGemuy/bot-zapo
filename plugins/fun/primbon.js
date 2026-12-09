@@ -98,17 +98,17 @@ async function sendPrimbonCta(sock, ctx, targetJid, bodyText, footerText, button
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
@@ -305,7 +305,7 @@ ${m.watak_kelahiran?.trim() || "-"}`;
         return ctx.reply(out);
       }
       if (["nomerhoki", "nohoki", "nomer_hoki"].includes(subFeature)) {
-        const cleanPhone = queryValue.replace(/[^0-9]/g, "");
+        const cleanPhone = queryValue.replaceAll(/[^0-9]/g, "");
         if (!cleanPhone || cleanPhone.length < 8) {
           return ctx.warn(
             `Masukkan nomor handphone yang valid!\nContoh: \`${prefix}primbon nomerhoki 081234567890\``

@@ -1,17 +1,18 @@
 // Server HTTP bawaan (tanpa framework): dashboard web + API + health check.
 // Port: env PORT / SERVER_PORT (panel hosting) > config.web.port > 3000. Host: 0.0.0.0.
-import http from "http";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { app } from "@/core/state.js";
-import * as logger from "@/ui/logger.js";
+import * as logger from "@/ui/console.js";
 import * as api from "./api.js";
 import { HttpError } from "./api.js";
 import * as auth from "./auth.js";
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web");
+
 const PAGES = {
   "/": "index.html",
   "/appearance": "appearance.html",
@@ -27,8 +28,11 @@ const PAGES = {
   "/groups": "groups.html",
   "/users": "users.html",
   "/settings": "settings.html",
+  "/vault": "vault.html",
+  "/media": "media.html",
   "/login": "login.html"
 };
+
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -39,13 +43,14 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".woff2": "font/woff2"
 };
+
 const SECURITY = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
 
 // [method, pola, handler, opsi]
@@ -97,18 +102,29 @@ const ROUTES = [
   ["POST", "/api/privacy", api.privacySet],
   ["POST", "/api/privacy/unblock", api.privacyUnblock],
   ["GET", "/api/features", () => api.featuresGet()],
-  ["POST", "/api/features", api.featuresSet]
+  ["POST", "/api/features", api.featuresSet],
+  ["GET", "/api/vault", () => api.vaultList()],
+  ["GET", "/api/vault/:id/file", api.vaultFile],
+  ["DELETE", "/api/vault/:id", api.vaultDelete],
+  ["POST", "/api/vault/clear", () => api.vaultClear()],
+  ["GET", "/api/messages/:id", api.messageGet],
+  ["POST", "/api/compress/test", api.compressTest],
+  ["GET", "/api/compress", () => api.compressStatus()],
+  ["POST", "/api/compress", api.compressSet]
 ].map(([method, pattern, handler]) => {
   const keys = [];
   const re = new RegExp(
-    "^" + pattern.replace(/:([a-z]+)/gi, (_, k) => (keys.push(k), "([^/]+)")) + "$"
+    "^" + pattern.replaceAll(/:([a-z]+)/gi, (_, k) => (keys.push(k), "([^/]+)")) + "$"
   );
   return { method, re, keys, handler };
 });
 
+let server = null;
+
 function clientIp(req) {
   return req.socket.remoteAddress || "?";
 }
+
 function sendJson(res, status, data, extra = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
@@ -119,6 +135,7 @@ function sendJson(res, status, data, extra = {}) {
   });
   res.end(body);
 }
+
 function readBody(req, max = 65536) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -140,6 +157,7 @@ function readBody(req, max = 65536) {
     req.on("error", reject);
   });
 }
+
 function serveFile(res, file, cacheable) {
   fs.readFile(file, (err, data) => {
     if (err) {
@@ -287,12 +305,21 @@ async function route(req, res) {
       body,
       query: Object.fromEntries(url.searchParams)
     });
+    if (out?.__raw) {
+      const { buffer, mime, filename } = out.__raw;
+      res.writeHead(200, {
+        ...SECURITY,
+        "Content-Type": mime,
+        "Content-Length": buffer.length,
+        "Content-Disposition": filename ? `attachment; filename="${filename}"` : "inline"
+      });
+      return res.end(buffer);
+    }
     return sendJson(res, 200, out);
   }
   return sendJson(res, 404, { error: "Endpoint tidak ditemukan." });
 }
 
-let server = null;
 function resolvePort() {
   const n = +(process.env.PORT || process.env.SERVER_PORT || app.config?.web?.port || 3000);
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : 3000;
@@ -348,16 +375,4 @@ async function startWebServer() {
   return server;
 }
 
-function stopWebServer() {
-  api.stopStatsSampler();
-  return new Promise(r =>
-    server
-      ? server.close(() => {
-          server = null;
-          r();
-        })
-      : r()
-  );
-}
-
-export { resolvePort, startWebServer, stopWebServer, server as webServer };
+export { resolvePort, startWebServer, server as webServer };

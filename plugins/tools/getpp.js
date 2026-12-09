@@ -8,7 +8,7 @@ export default {
   async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
-      let targets = [];
+      const targets = [];
       if (Array.isArray(ctx.mentionedJid) && ctx.mentionedJid.length > 0) {
         targets.push(...ctx.mentionedJid);
       }
@@ -56,7 +56,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
       }
       await ctx.react("⏳");
       const targetMap = new Map();
-      for (let raw of targets) {
+      for (const raw of targets) {
         let clean = serialize.decodeJid(String(raw || "").trim());
         if (!clean) continue;
         if (clean.endsWith("@lid")) {
@@ -68,7 +68,8 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
             clean = await serialize.resolveLidToJid(clean, sock);
           }
         }
-        const userKey = clean.split("@")[0].split(":")[0].replace(/\D/g, "") || clean.split("@")[0];
+        const userKey =
+          clean.split("@")[0].split(":")[0].replaceAll(/\D/g, "") || clean.split("@")[0];
         if (!userKey) continue;
         const server = clean.split("@")[1] || "s.whatsapp.net";
         const formattedJid = `${userKey}@${server}`;
@@ -80,7 +81,7 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
           targetMap.set(userKey, formattedJid);
         }
       }
-      const uniqueTargets = Array.from(targetMap.values());
+      const uniqueTargets = [...targetMap.values()];
       let successCount = 0;
       for (let jid of uniqueTargets) {
         try {

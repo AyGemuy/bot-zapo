@@ -1,7 +1,10 @@
-import fs from "fs";
-import path from "path";
-import chalk from "chalk";
+import fs from "node:fs";
+import path from "node:path";
+
 import Database from "better-sqlite3";
+import chalk from "chalk";
+
+import { app } from "@/core/state.js";
 import { lazyRequire } from "@/core/util.js";
 const createClient = lazyRequire("@libsql/client", "createClient");
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -19,73 +22,16 @@ const RETRY_CONFIG = {
   pendingData: null
 };
 
-function safeStringify(obj, indent = 2) {
-  const seen = new WeakSet();
-  return JSON.stringify(
-    obj,
-    (key, value) => {
-      if (typeof value === "bigint") {
-        return value.toString();
-      }
-      if (typeof value === "function" || typeof value === "symbol") {
-        return undefined;
-      }
-      if (value === null || typeof value !== "object") {
-        return value;
-      }
-      if (value instanceof Map) {
-        return Object.fromEntries(value.entries());
-      }
-      if (value instanceof Set) {
-        return Array.from(value.values());
-      }
-      if (value instanceof Error) {
-        return {
-          name: value.name,
-          message: value.message,
-          stack: value.stack
-        };
-      }
-      if (Buffer.isBuffer(value)) {
-        if (value.length > 64 * 1024) {
-          return `[Buffer: ${value.length} bytes omitted]`;
-        }
-        return value.toJSON();
-      }
-      const constructorName = value.constructor?.name;
-      if (
-        constructorName === "Timeout" ||
-        constructorName === "Immediate" ||
-        constructorName === "Timer" ||
-        constructorName === "TimersList" ||
-        constructorName === "Socket" ||
-        constructorName === "TLSSocket" ||
-        constructorName === "EventEmitter" ||
-        constructorName === "ClientRequest" ||
-        constructorName === "IncomingMessage" ||
-        constructorName === "Agent" ||
-        (key === "timer" && typeof value.unref === "function") ||
-        typeof value.then === "function" ||
-        typeof value.pipe === "function"
-      ) {
-        return undefined;
-      }
-      if (seen.has(value)) {
-        return undefined;
-      }
-      seen.add(value);
-      return value;
-    },
-    indent
-  );
-}
-
 function getTursoClient() {
   if (turso) return turso;
-  const config = { ...(global.bot?.turso || {}) };
+  const config = { ...(app.config?.turso || {}) };
   if (process.env.TURSO_URL) config.url = process.env.TURSO_URL;
   if (process.env.TURSO_TOKEN) config.token = process.env.TURSO_TOKEN;
-  if (!config.url || (!config.token && !/^file:/.test(config.url)) || config.enabled === false) {
+  if (
+    !config.url ||
+    (!config.token && !config.url.startsWith("file:")) ||
+    config.enabled === false
+  ) {
     return null;
   }
   try {
@@ -281,7 +227,7 @@ async function migrateToSqlite({ force = false } = {}) {
 }
 function DEFAULT_USER(name = "User") {
   return {
-    name: name,
+    name,
     ownerAcces: false,
     registered: false,
     registeredAt: null,
@@ -291,7 +237,7 @@ function DEFAULT_USER(name = "User") {
       status: false,
       expiredAt: null
     },
-    limit: global.bot?.defaultLimit || 20,
+    limit: app.config?.defaultLimit || 20,
     hits: 0,
     level: 1,
     exp: 0,
@@ -593,12 +539,12 @@ const db = {
   write(data) {
     if (writeTimeout) clearTimeout(writeTimeout);
     writeTimeout = setTimeout(async () => {
-      await db.writeImmediate(data || global.db);
+      await db.writeImmediate(data || app.db);
     }, 250);
     return Promise.resolve(true);
   },
   async writeImmediate(data) {
-    const payload = data || global.db || {};
+    const payload = data || app.db || {};
     let next;
     try {
       ({ next } = writeToSqlite(payload));
@@ -646,10 +592,10 @@ const db = {
     if (retryTimeout) return;
     retryTimeout = setTimeout(async () => {
       retryTimeout = null;
-      if (!RETRY_CONFIG.pendingData && !global.db) return;
+      if (!RETRY_CONFIG.pendingData && !app.db) return;
       console.log(chalk.cyan("[ RETRY QUEUE ] Mencoba sinkronisasi ulang database ke Turso..."));
       try {
-        const dataToSave = RETRY_CONFIG.pendingData || global.db;
+        const dataToSave = RETRY_CONFIG.pendingData || app.db;
         RETRY_CONFIG.pendingData = null;
         await db.writeImmediate(dataToSave);
       } catch (e) {
@@ -658,18 +604,18 @@ const db = {
     }, 15e3);
   },
   ensureUser(jid, name = "User") {
-    if (!global.db) return;
-    if (!global.db.user) global.db.user = {};
-    if (!global.db.user[jid]) {
-      global.db.user[jid] = DEFAULT_USER(name);
+    if (!app.db) return;
+    if (!app.db.user) app.db.user = {};
+    if (!app.db.user[jid]) {
+      app.db.user[jid] = DEFAULT_USER(name);
     }
-    const u = global.db.user[jid];
+    const u = app.db.user[jid];
     if (!u.name) u.name = name;
     if (u.banned === undefined) u.banned = false;
     if (u.banReason === undefined) u.banReason = "";
     if (u.registered === undefined) u.registered = false;
     if (u.registeredAt === undefined) u.registeredAt = null;
-    if (u.limit === undefined) u.limit = global.bot?.defaultLimit || 20;
+    if (u.limit === undefined) u.limit = app.config?.defaultLimit || 20;
     if (u.hits === undefined) u.hits = 0;
     if (!u.premium) {
       u.premium = {
@@ -695,37 +641,37 @@ const db = {
     }
   },
   ensureGroup(jid) {
-    if (!global.db) return;
-    if (!global.db.group) global.db.group = {};
-    if (!global.db.group[jid]) {
-      global.db.group[jid] = DEFAULT_GROUP(jid);
+    if (!app.db) return;
+    if (!app.db.group) app.db.group = {};
+    if (!app.db.group[jid]) {
+      app.db.group[jid] = DEFAULT_GROUP(jid);
     }
-    const g = global.db.group[jid];
+    const g = app.db.group[jid];
     if (g.bans === undefined) g.bans = false;
     if (g.mute === undefined) g.mute = false;
     if (g.welcome === undefined) g.welcome = false;
     if (g.antilink === undefined) g.antilink = false;
     if (g.nsfw === undefined) g.nsfw = false;
   },
-  resetAllLimits(defaultLimit = global.bot?.defaultLimit || 20) {
-    if (!global.db || !global.db.user) return 0;
+  resetAllLimits(defaultLimit = app.config?.defaultLimit || 20) {
+    if (!app.db || !app.db.user) return 0;
     let count = 0;
-    for (const jid in global.db.user) {
-      const u = global.db.user[jid];
+    for (const jid in app.db.user) {
+      const u = app.db.user[jid];
       if (!u.ownerAcces && !u.premium?.status) {
         u.limit = defaultLimit;
         count++;
       }
     }
-    db.write(global.db);
+    db.write(app.db);
     return count;
   },
   checkPremiumExpiry() {
-    if (!global.db || !global.db.user) return 0;
+    if (!app.db || !app.db.user) return 0;
     const now = Date.now();
     let count = 0;
-    for (const jid in global.db.user) {
-      const u = global.db.user[jid];
+    for (const jid in app.db.user) {
+      const u = app.db.user[jid];
       if (
         u.premium?.status &&
         u.premium.expiredAt !== Number.MAX_SAFE_INTEGER &&
@@ -736,12 +682,194 @@ const db = {
         count++;
       }
     }
-    if (count > 0) db.write(global.db);
+    if (count > 0) db.write(app.db);
     return count;
   },
-  DEFAULT_USER: DEFAULT_USER,
-  DEFAULT_GROUP: DEFAULT_GROUP
+  DEFAULT_USER,
+  DEFAULT_GROUP
 };
+/* ---------- API ringkas bergaya objek: db.get/create/save/update/delete/… ({ col, id, data }) ----------
+   `db` juga global (seperti `app`): plugin cukup memakai `db` tanpa impor.
+   Contoh:
+     db.create({ col: "user", id: jid, data: { name: "Budi" } })      // buat bila belum ada
+     db.save({ col: "game", id: chat, data: { turn: 1 } })             // gabung ke dokumen (replace: true = timpa)
+     db.get({ col: "game", id: chat })  ·  db.has(...)  ·  db.delete({ col: "game", id: chat })
+     db.update({ col: "user", id: jid, data: u => { u.exp += 10; } })  // atau objek patch
+     db.inc({ col: "user", id: jid, key: "exp", by: 10 })              // juga mendukung "a.b" bersarang
+     db.find({ col: "user", where: { banned: true } })                 // → { id, doc } | null
+     db.filter({ col: "user", where: (u, id) => u.exp > 100, limit: 10 })  // → [{ id, doc }]
+     db.count({ col }) · db.all({ col }) · db.clear({ col })
+     db.col("game").save({ id, data })                                 // handle per koleksi
+     db.user(jid, name) · db.group(jid)                                // dokumen user/grup yang sudah dipastikan ada
+   Semua penulisan dijadwalkan otomatis (debounce 250 ms); db.flush() menulis seketika. */
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+function merge(target, patch) {
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (isObj(v) && isObj(target[k])) merge(target[k], v);
+    else target[k] = isObj(v) ? merge({}, v) : v;
+  }
+  return target;
+}
+function colOf(col, create = false) {
+  if (!col || typeof col !== "string")
+    throw new TypeError("db: `col` (nama koleksi) wajib berupa string");
+  app.db ||= EMPTY();
+  if (create) app.db[col] = isObj(app.db[col]) ? app.db[col] : {};
+  return app.db[col];
+}
+function idOf(id) {
+  if (id === undefined || id === null || id === "") throw new TypeError("db: `id` wajib diisi");
+  return String(id);
+}
+function pathGet(o, p) {
+  return String(p)
+    .split(".")
+    .reduce((x, k) => x?.[k], o);
+}
+function pathSet(o, p, v) {
+  const keys = String(p).split(".");
+  const last = keys.pop();
+  const host = keys.reduce((x, k) => (x[k] = isObj(x[k]) ? x[k] : {}), o);
+  host[last] = v;
+}
+const matcher = where => {
+  if (typeof where === "function") return where;
+  if (!where) return () => true;
+  return doc => Object.entries(where).every(([k, v]) => pathGet(doc, k) === v);
+};
+const resolveData = (data, doc) => (typeof data === "function" ? data(doc) : data);
+
+Object.assign(db, {
+  /** Ambil dokumen (atau `def`, bila tidak ada). */
+  get({ col, id, def } = {}) {
+    return colOf(col)?.[idOf(id)] ?? def;
+  },
+  has({ col, id } = {}) {
+    return colOf(col) ? idOf(id) in colOf(col) : false;
+  },
+  /** Buat dokumen bila belum ada (tidak menimpa). `data` boleh objek atau fungsi (id) => objek. Mengembalikan dokumen. */
+  create({ col, id, data = {} } = {}) {
+    const c = colOf(col, true);
+    const key = idOf(id);
+    if (!c[key]) {
+      c[key] = merge({}, typeof data === "function" ? data(key) : data);
+      db.write();
+    }
+    return c[key];
+  },
+  /** Simpan dokumen: gabung ke yang ada (atau timpa dengan replace: true). Mengembalikan dokumen. */
+  save({ col, id, data = {}, replace = false } = {}) {
+    const c = colOf(col, true);
+    const key = idOf(id);
+    const val = resolveData(data, c[key]);
+    c[key] = replace || !isObj(c[key]) ? merge({}, val) : merge(c[key], val);
+    db.write();
+    return c[key];
+  },
+  /** Ubah dokumen: `data` = objek patch atau fungsi (doc) => void|objek. `upsert` (default true) membuat bila belum ada. */
+  update({ col, id, data = {}, upsert = true } = {}) {
+    const c = colOf(col, true);
+    const key = idOf(id);
+    if (!c[key]) {
+      if (!upsert) return null;
+      c[key] = {};
+    }
+    if (typeof data === "function") {
+      const out = data(c[key]);
+      if (isObj(out) && out !== c[key]) c[key] = out;
+    } else merge(c[key], data);
+    db.write();
+    return c[key];
+  },
+  /** Hapus dokumen. Mengembalikan true bila ada yang dihapus. */
+  delete({ col, id } = {}) {
+    const c = colOf(col);
+    const key = idOf(id);
+    if (!c || !(key in c)) return false;
+    delete c[key];
+    db.write();
+    return true;
+  },
+  /** Tambah/kurangi angka pada `key` (mendukung "a.b"). Mengembalikan nilai baru. `min`/`max` opsional. */
+  inc({ col, id, key, by = 1, min = -Infinity, max = Infinity } = {}) {
+    const doc = db.create({ col, id });
+    const v = Math.min(max, Math.max(min, (Number(pathGet(doc, key)) || 0) + by));
+    pathSet(doc, key, v);
+    db.write();
+    return v;
+  },
+  /** Seluruh koleksi sebagai objek { id: dokumen } (referensi langsung — hati-hati saat mengubah). */
+  all({ col } = {}) {
+    return colOf(col, true);
+  },
+  /** Daftar [{ id, doc }] yang cocok. where = objek (cocok persis, "a.b" didukung) atau fungsi (doc, id) => boolean. */
+  filter({ col, where, limit = Infinity, sort } = {}) {
+    const ok = matcher(where);
+    let out = Object.entries(colOf(col) || {})
+      .filter(([id, doc]) => ok(doc, id))
+      .map(([id, doc]) => ({ id, doc }));
+    if (sort)
+      out = out.sort((a, b) =>
+        typeof sort === "function"
+          ? sort(a.doc, b.doc)
+          : (pathGet(b.doc, sort) ?? 0) - (pathGet(a.doc, sort) ?? 0)
+      );
+    return out.slice(0, limit);
+  },
+  find({ col, where } = {}) {
+    return db.filter({ col, where, limit: 1 })[0] ?? null;
+  },
+  count({ col, where } = {}) {
+    return where ? db.filter({ col, where }).length : Object.keys(colOf(col) || {}).length;
+  },
+  /** Kosongkan satu koleksi. Mengembalikan jumlah dokumen yang dibuang. */
+  clear({ col } = {}) {
+    const c = colOf(col);
+    const n = c ? Object.keys(c).length : 0;
+    if (n) {
+      app.db[col] = {};
+      db.write();
+    }
+    return n;
+  },
+  /** Handle per koleksi: db.col("game").save({ id, data }) */
+  col(col) {
+    const bind =
+      fn =>
+      (args = {}) =>
+        fn({ ...args, col });
+    return {
+      get: bind(db.get),
+      has: bind(db.has),
+      create: bind(db.create),
+      save: bind(db.save),
+      update: bind(db.update),
+      delete: bind(db.delete),
+      inc: bind(db.inc),
+      all: bind(db.all),
+      filter: bind(db.filter),
+      find: bind(db.find),
+      count: bind(db.count),
+      clear: bind(db.clear)
+    };
+  },
+  /** Dokumen user/grup yang sudah dipastikan ada (+ nilai bawaan). */
+  user(jid, name = "User") {
+    db.ensureUser(jid, name);
+    return app.db.user[jid];
+  },
+  group(jid) {
+    db.ensureGroup(jid);
+    return app.db.group[jid];
+  },
+  /** Tulis ke disk/Turso sekarang juga. */
+  flush() {
+    return db.writeImmediate(app.db);
+  }
+});
+
+globalThis.db = db;
+
 export default db;
 
 export { readLegacyJson, migrateToSqlite };

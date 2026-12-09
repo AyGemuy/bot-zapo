@@ -37,17 +37,17 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function callKwaiApi(action, payload = {}) {
   const res = await axios.post(
     CONFIG.API_URL,
     {
-      action: action,
+      action,
       ...payload
     },
     {
@@ -312,7 +312,7 @@ export default {
         return ctx.react("✅");
       }
       const data = await callKwaiApi("search", {
-        query: query
+        query
       });
       const items = data?.result?.items || [];
       if (!items.length) {

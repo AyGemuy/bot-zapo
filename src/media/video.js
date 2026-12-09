@@ -1,11 +1,18 @@
 // Pengolahan video (ffmpeg modern, tanpa shell): mode "asli" (kualitas/warna/frame-rate tetap), HD (filter peningkatan),
 // dan kompres. Semua lewat runFfmpeg → argumen array (aman dari quoting), timeout, opsi sesuai versi ffmpeg.
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import { fallbackOrThrow } from "./fallback-api.js";
 import * as ffmpeg from "./ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/video");
+
+// Filter HD (di-escape untuk argumen langsung, bukan untuk shell).
+const HD_FILTER =
+  "hqdn3d=1.5:1.5:4:4,unsharp=5:5:0.8:5:5:0.0,eq=brightness=0.03:contrast=1.12:saturation=1.2,scale=min(1920\\,trunc(iw*1.2/2)*2):-2:flags=lanczos,format=yuv420p";
+
+const AUDIO_SYNC = "aresample=async=1:first_pts=0";
+
 async function ensureTmpDir() {
   try {
     await fs.promises.mkdir(TMP_DIR, { recursive: true });
@@ -14,13 +21,15 @@ async function ensureTmpDir() {
     throw new Error(`Gagal membuat direktori temporary: ${err?.message || err}`);
   }
 }
+
 function tmpName(tag) {
-  const id = Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+  const id = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
   return {
     input: path.join(TMP_DIR, `${id}_in.mp4`),
     output: path.join(TMP_DIR, `${id}_${tag}.mp4`)
   };
 }
+
 /** Jalankan satu proses file→file dengan pembersihan otomatis. build(input, output, info) → argumen ffmpeg. */
 async function processVideo(buffer, tag, build, encOpts = {}) {
   let paths = null;
@@ -49,39 +58,6 @@ async function processVideo(buffer, tag, build, encOpts = {}) {
   }
 }
 
-// Filter HD (di-escape untuk argumen langsung, bukan untuk shell).
-const HD_FILTER =
-  "hqdn3d=1.5:1.5:4:4,unsharp=5:5:0.8:5:5:0.0,eq=brightness=0.03:contrast=1.12:saturation=1.2,scale=min(1920\\,trunc(iw*1.2/2)*2):-2:flags=lanczos,format=yuv420p";
-const AUDIO_SYNC = "aresample=async=1:first_pts=0";
-// Opsi HD bawaan (CPU, libx264) — tetap diekspor untuk pemakai lama; jalur utama memakai encoder otomatis.
-const HD_VIDEO_OPTIONS = [
-  "-map",
-  "0:v:0",
-  "-map",
-  "0:a?",
-  "-vf",
-  HD_FILTER,
-  "-c:v",
-  "libx264",
-  "-profile:v",
-  "high",
-  "-level",
-  "4.1",
-  "-preset",
-  "veryfast",
-  "-crf",
-  "21",
-  "-af",
-  AUDIO_SYNC,
-  "-fps_mode",
-  "passthrough",
-  "-c:a",
-  "aac",
-  "-b:a",
-  "128k",
-  "-movflags",
-  "+faststart"
-];
 async function enhanceHDVideo(buffer, customOptions) {
   if (customOptions)
     return processVideo(buffer, "hd", (input, output) => ["-i", input, ...customOptions, output]);
@@ -124,6 +100,7 @@ function canRemux(info) {
   if (v.width % 2 || v.height % 2) return false;
   return !info.audio || info.audio.codec === "aac";
 }
+
 /**
  * Video NORMAL / ASLI: tidak ada filter warna/ketajaman, resolusi & frame-rate asli, metadata & rotasi dipertahankan.
  * H.264+AAC → salin langsung (tanpa re-encode, tanpa penurunan kualitas, sangat cepat) + faststart;
@@ -199,4 +176,4 @@ async function compressVideo(buffer, targetCrf = 28) {
   );
 }
 
-export { HD_VIDEO_OPTIONS, enhanceHDVideo, canRemux, normalizeVideo, compressVideo };
+export { enhanceHDVideo, canRemux, normalizeVideo, compressVideo };

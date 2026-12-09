@@ -9,7 +9,7 @@ const CONFIG = {
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
-const nhCache = new Map();
+
 let cdnCache = null;
 
 function apiBase() {
@@ -61,7 +61,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.id) {
     const idMatch =
       cleanPrompt.match(/nhentai\.net\/g\/(\d+)/i) ||
@@ -70,8 +70,8 @@ function parseFlags(input = "") {
     if (idMatch) flags.id = idMatch[1];
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function apiGet(action, params = {}) {
@@ -81,7 +81,7 @@ async function apiGet(action, params = {}) {
   }
   const res = await axios.get(url, {
     params: {
-      action: action,
+      action,
       ...params
     },
     timeout: CONFIG.API_TIMEOUT,
@@ -99,7 +99,7 @@ async function apiGet(action, params = {}) {
 
 function truncate(text = "", max = 100) {
   const str = String(text || "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   return str.length > max ? `${str.slice(0, max - 1)}…` : str;
 }
@@ -250,7 +250,7 @@ Halo ${userName}, berikut cara penggunaan:
         const sections = [
           {
             title: "📚 PILIH GALLERY",
-            rows: rows
+            rows
           }
         ];
         function buildPageCmd(nextPage) {
@@ -269,7 +269,7 @@ Halo ${userName}, berikut cara penggunaan:
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 DAFTAR GALLERY",
-              sections: sections
+              sections
             })
           }
         ];
@@ -357,7 +357,7 @@ Pilih gallery lewat menu di bawah.
       }
       async function showDetail(id) {
         const data = await apiGet("detail", {
-          id: id
+          id
         });
         const gid = data?.id || id;
         const title = galleryTitle(data);
@@ -494,7 +494,7 @@ Pilih gallery lewat menu di bawah.
       if (flags.tags) {
         const query = flags.query || cleanPrompt || "";
         const data = await apiGet("tags", {
-          query: query
+          query
         });
         const tags = data?.result || [];
         if (!tags.length) {
@@ -549,7 +549,7 @@ Pilih gallery lewat menu di bawah.
         return showList({
           action: "search",
           params: {
-            query: query,
+            query,
             page: Number(flags.page) || 1,
             sort: flags.sort || "date"
           },

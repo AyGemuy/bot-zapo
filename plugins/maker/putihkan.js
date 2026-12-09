@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const PRESET_PROMPT =
   "ubah warna objek dan karakter menjadi putih bersih cerah, glowing, natural, realistis, detail tinggi 4k, soft lighting";

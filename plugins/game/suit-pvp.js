@@ -1,6 +1,6 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 const SUIT_CHOICES = {
   batu: {
     name: "✊ Batu",
@@ -18,17 +18,20 @@ const SUIT_CHOICES = {
     beats: "batu"
   }
 };
+
 function getRandomChoice() {
   const choices = ["batu", "gunting", "kertas"];
   return choices[Math.floor(Math.random() * choices.length)];
 }
+
 function escapeHtml(str = "") {
   return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -381,11 +384,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function handlePlayerChoice(sock, ctx, senderJid, choice) {
   initDB();
   const activeEntry = Object.entries(app.db.suit || {}).find(
@@ -422,6 +420,7 @@ _Hasil pertandingan akan diumumkan di grup!_`;
   await updateGroupStatus(sock, ctx, groupId);
   return true;
 }
+
 async function sendNeoxrSuit(
   sock,
   ctx,
@@ -525,7 +524,7 @@ async function sendNeoxrSuit(
           quoted: quoted || undefined
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (imagePayload) {
     return await ctx.send.to(
@@ -533,7 +532,7 @@ async function sendNeoxrSuit(
       {
         ...imagePayload,
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -544,13 +543,210 @@ async function sendNeoxrSuit(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
       quoted: quoted || undefined
     }
   );
 }
+
+async function finishBotMatch(sock, ctx, groupId, game) {
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  const p1 = game.player1;
+  const p2 = game.player2;
+  const bet = game.bet || 500;
+  initDB(p1.jid, p1.name);
+  const u1 = app.db.user[p1.jid];
+  let resultStatus = "";
+  let rewardText = "";
+  let winnerText = "";
+  if (p1.choice === p2.choice) {
+    resultStatus = "MATCH DRAW";
+    winnerText = "Keduanya mengeluarkan jagoan yang sama!";
+    if (u1) u1.exp = (Number(u1.exp) || 0) + 15;
+    rewardText = "Mendapatkan +15 EXP (Taruhan kembali).";
+  } else if (SUIT_CHOICES[p1.choice].beats === p2.choice) {
+    resultStatus = "PLAYER 1 WINS";
+    winnerText = `@${p1.jid.split("@")[0]} berhasil mengalahkan ${p2.name}!`;
+    if (u1) {
+      u1.money = (Number(u1.money) || 0) + bet;
+      u1.exp = (Number(u1.exp) || 0) + 50;
+    }
+    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
+  } else {
+    resultStatus = "PLAYER 2 WINS";
+    winnerText = `${p2.name} berhasil mengalahkan @${p1.jid.split("@")[0]}!`;
+    if (u1) {
+      u1.money = Math.max(0, (Number(u1.money) || 0) - bet);
+    }
+    rewardText = `-Rp ${bet.toLocaleString()}`;
+  }
+  saveDB();
+  const canvasHtml = buildSuitCanvasHtml(game, resultStatus, p1.choice, p2.choice);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const finalAnnouncement = `Hi Survivors!
+Pertandingan Suit melawan Bot telah selesai!
+
+–  *M A T C H  R E S U L T*
+
+┌  ◦  *Player* : @${p1.jid.split("@")[0]} (${SUIT_CHOICES[p1.choice].name})
+│  ◦  *Bot* : ${p2.name} (${SUIT_CHOICES[p2.choice].name})
+└  ◦  *Status* : ${resultStatus}
+
+–  *O U T C O M E*
+
+${winnerText}
+🎁 *Hasil:* ${rewardText}
+
+_Ketik \`${prefix}suit bot\` untuk bermain lagi!_`;
+  await sendNeoxrSuit(
+    sock,
+    ctx,
+    groupId,
+    finalAnnouncement,
+    footerText,
+    [
+      {
+        name: "quick_reply",
+        display_text: "🎮 Main Lagi",
+        id: `${prefix}suit bot`
+      }
+    ],
+    null,
+    [p1.jid],
+    buffer,
+    url
+  );
+}
+
+async function updateGroupStatus(sock, ctx, groupId) {
+  initDB();
+  const game = app.db.suit[groupId];
+  if (!game) return;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  const p1 = game.player1;
+  const p2 = game.player2;
+  if (game.isBot) {
+    if (!p1.choice) return;
+    delete app.db.suit[groupId];
+    saveDB();
+    return await finishBotMatch(sock, ctx, groupId, game);
+  }
+  const p1Status = p1.choice ? "Sudah Memilih ✅" : "Menunggu Memilih ⏳";
+  const p2Status = p2.choice ? "Sudah Memilih ✅" : "Menunggu Memilih ⏳";
+  if (!p1.choice || !p2.choice) {
+    const progressText = `Hi Survivors!
+Berikut pembaruan status pemilihan jagoan suit.
+
+–  *S T A T U S  C H O I C E*
+
+┌  ◦  @${p1.jid.split("@")[0]} : ${p1Status}
+└  ◦  @${p2.jid.split("@")[0]} : ${p2Status}
+
+_Pemain yang belum memilih silakan buka Private Chat dengan bot!_`;
+    const canvasHtml = buildSuitCanvasHtml(game, "VS MATCH IN PROGRESS");
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    return await sendNeoxrSuit(
+      sock,
+      ctx,
+      groupId,
+      progressText,
+      footerText,
+      [
+        {
+          name: "quick_reply",
+          display_text: "❌ Batalkan",
+          id: `${prefix}suit tolak`
+        }
+      ],
+      null,
+      [p1.jid, p2.jid],
+      buffer,
+      url
+    );
+  }
+  delete app.db.suit[groupId];
+  saveDB();
+  const c1 = p1.choice;
+  const c2 = p2.choice;
+  const bet = game.bet || 500;
+  initDB(p1.jid, p1.name);
+  initDB(p2.jid, p2.name);
+  const u1 = app.db.user[p1.jid];
+  const u2 = app.db.user[p2.jid];
+  let resultStatus = "";
+  let rewardText = "";
+  let winnerText = "";
+  if (c1 === c2) {
+    resultStatus = "MATCH DRAW";
+    winnerText = "Keduanya mengeluarkan jagoan yang sama!";
+    if (u1 && u2) {
+      u1.exp = (Number(u1.exp) || 0) + 15;
+      u2.exp = (Number(u2.exp) || 0) + 15;
+    }
+    rewardText = "Masing-masing pemain mendapatkan +15 EXP (Taruhan kembali).";
+  } else if (SUIT_CHOICES[c1].beats === c2) {
+    resultStatus = "PLAYER 1 WINS";
+    winnerText = `@${p1.jid.split("@")[0]} berhasil mengalahkan @${p2.jid.split("@")[0]}!`;
+    if (u1 && u2) {
+      u1.money = (Number(u1.money) || 0) + bet;
+      u2.money = Math.max(0, (Number(u2.money) || 0) - bet);
+      u1.exp = (Number(u1.exp) || 0) + 50;
+    }
+    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
+  } else {
+    resultStatus = "PLAYER 2 WINS";
+    winnerText = `@${p2.jid.split("@")[0]} berhasil mengalahkan @${p1.jid.split("@")[0]}!`;
+    if (u1 && u2) {
+      u2.money = (Number(u2.money) || 0) + bet;
+      u1.money = Math.max(0, (Number(u1.money) || 0) - bet);
+      u2.exp = (Number(u2.exp) || 0) + 50;
+    }
+    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
+  }
+  saveDB();
+  const canvasHtml = buildSuitCanvasHtml(game, resultStatus, c1, c2);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  const finalAnnouncement = `Hi Survivors!
+Pertandingan Suit PvP telah selesai!
+
+–  *M A T C H  R E S U L T*
+
+┌  ◦  *Player 1* : @${p1.jid.split("@")[0]} (${SUIT_CHOICES[c1].name})
+│  ◦  *Player 2* : @${p2.jid.split("@")[0]} (${SUIT_CHOICES[c2].name})
+└  ◦  *Status* : ${resultStatus}
+
+–  *O U T C O M E*
+
+${winnerText}
+🎁 *Reward:* ${rewardText}
+
+_Ketik \`${prefix}suit\` untuk bermain kembali!_`;
+  await sendNeoxrSuit(
+    sock,
+    ctx,
+    groupId,
+    finalAnnouncement,
+    footerText,
+    [
+      {
+        name: "quick_reply",
+        display_text: "🎮 Main Lagi",
+        id: `${prefix}suit`
+      }
+    ],
+    null,
+    [p1.jid, p2.jid],
+    buffer,
+    url
+  );
+}
+
 export default {
   name: "suit",
   aliases: ["suitpvp", "rps", "jankenpon"],
@@ -755,7 +951,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
       }
       let betAmount = 500;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -783,7 +979,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         if (directChoice) {
           if (typeof ctx?.react === "function") await ctx.react("🎮");
           const gameObj = {
-            groupId: groupId,
+            groupId,
             bet: betAmount,
             player1: {
               jid: senderJid,
@@ -800,7 +996,7 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         }
         if (typeof ctx?.react === "function") await ctx.react("🎮");
         app.db.suit[groupId] = {
-          groupId: groupId,
+          groupId,
           status: "PLAYING",
           isBot: true,
           targetJid: botJid,
@@ -882,9 +1078,9 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
       }
       if (typeof ctx?.react === "function") await ctx.react("🎮");
       app.db.suit[groupId] = {
-        groupId: groupId,
+        groupId,
         status: "WAITING",
-        targetJid: targetJid,
+        targetJid,
         bet: betAmount,
         expireTime: Date.now() + 60 * 1e3,
         player1: {
@@ -954,197 +1150,3 @@ _Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
     }
   }
 };
-async function finishBotMatch(sock, ctx, groupId, game) {
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  const p1 = game.player1;
-  const p2 = game.player2;
-  const bet = game.bet || 500;
-  initDB(p1.jid, p1.name);
-  const u1 = app.db.user[p1.jid];
-  let resultStatus = "";
-  let rewardText = "";
-  let winnerText = "";
-  if (p1.choice === p2.choice) {
-    resultStatus = "MATCH DRAW";
-    winnerText = "Keduanya mengeluarkan jagoan yang sama!";
-    if (u1) u1.exp = (Number(u1.exp) || 0) + 15;
-    rewardText = "Mendapatkan +15 EXP (Taruhan kembali).";
-  } else if (SUIT_CHOICES[p1.choice].beats === p2.choice) {
-    resultStatus = "PLAYER 1 WINS";
-    winnerText = `@${p1.jid.split("@")[0]} berhasil mengalahkan ${p2.name}!`;
-    if (u1) {
-      u1.money = (Number(u1.money) || 0) + bet;
-      u1.exp = (Number(u1.exp) || 0) + 50;
-    }
-    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
-  } else {
-    resultStatus = "PLAYER 2 WINS";
-    winnerText = `${p2.name} berhasil mengalahkan @${p1.jid.split("@")[0]}!`;
-    if (u1) {
-      u1.money = Math.max(0, (Number(u1.money) || 0) - bet);
-    }
-    rewardText = `-Rp ${bet.toLocaleString()}`;
-  }
-  saveDB();
-  const canvasHtml = buildSuitCanvasHtml(game, resultStatus, p1.choice, p2.choice);
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  const finalAnnouncement = `Hi Survivors!
-Pertandingan Suit melawan Bot telah selesai!
-
-–  *M A T C H  R E S U L T*
-
-┌  ◦  *Player* : @${p1.jid.split("@")[0]} (${SUIT_CHOICES[p1.choice].name})
-│  ◦  *Bot* : ${p2.name} (${SUIT_CHOICES[p2.choice].name})
-└  ◦  *Status* : ${resultStatus}
-
-–  *O U T C O M E*
-
-${winnerText}
-🎁 *Hasil:* ${rewardText}
-
-_Ketik \`${prefix}suit bot\` untuk bermain lagi!_`;
-  await sendNeoxrSuit(
-    sock,
-    ctx,
-    groupId,
-    finalAnnouncement,
-    footerText,
-    [
-      {
-        name: "quick_reply",
-        display_text: "🎮 Main Lagi",
-        id: `${prefix}suit bot`
-      }
-    ],
-    null,
-    [p1.jid],
-    buffer,
-    url
-  );
-}
-async function updateGroupStatus(sock, ctx, groupId) {
-  initDB();
-  const game = app.db.suit[groupId];
-  if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  const p1 = game.player1;
-  const p2 = game.player2;
-  if (game.isBot) {
-    if (!p1.choice) return;
-    delete app.db.suit[groupId];
-    saveDB();
-    return await finishBotMatch(sock, ctx, groupId, game);
-  }
-  const p1Status = p1.choice ? "Sudah Memilih ✅" : "Menunggu Memilih ⏳";
-  const p2Status = p2.choice ? "Sudah Memilih ✅" : "Menunggu Memilih ⏳";
-  if (!p1.choice || !p2.choice) {
-    const progressText = `Hi Survivors!
-Berikut pembaruan status pemilihan jagoan suit.
-
-–  *S T A T U S  C H O I C E*
-
-┌  ◦  @${p1.jid.split("@")[0]} : ${p1Status}
-└  ◦  @${p2.jid.split("@")[0]} : ${p2Status}
-
-_Pemain yang belum memilih silakan buka Private Chat dengan bot!_`;
-    const canvasHtml = buildSuitCanvasHtml(game, "VS MATCH IN PROGRESS");
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    return await sendNeoxrSuit(
-      sock,
-      ctx,
-      groupId,
-      progressText,
-      footerText,
-      [
-        {
-          name: "quick_reply",
-          display_text: "❌ Batalkan",
-          id: `${prefix}suit tolak`
-        }
-      ],
-      null,
-      [p1.jid, p2.jid],
-      buffer,
-      url
-    );
-  }
-  delete app.db.suit[groupId];
-  saveDB();
-  const c1 = p1.choice;
-  const c2 = p2.choice;
-  const bet = game.bet || 500;
-  initDB(p1.jid, p1.name);
-  initDB(p2.jid, p2.name);
-  const u1 = app.db.user[p1.jid];
-  const u2 = app.db.user[p2.jid];
-  let resultStatus = "";
-  let rewardText = "";
-  let winnerText = "";
-  if (c1 === c2) {
-    resultStatus = "MATCH DRAW";
-    winnerText = "Keduanya mengeluarkan jagoan yang sama!";
-    if (u1 && u2) {
-      u1.exp = (Number(u1.exp) || 0) + 15;
-      u2.exp = (Number(u2.exp) || 0) + 15;
-    }
-    rewardText = "Masing-masing pemain mendapatkan +15 EXP (Taruhan kembali).";
-  } else if (SUIT_CHOICES[c1].beats === c2) {
-    resultStatus = "PLAYER 1 WINS";
-    winnerText = `@${p1.jid.split("@")[0]} berhasil mengalahkan @${p2.jid.split("@")[0]}!`;
-    if (u1 && u2) {
-      u1.money = (Number(u1.money) || 0) + bet;
-      u2.money = Math.max(0, (Number(u2.money) || 0) - bet);
-      u1.exp = (Number(u1.exp) || 0) + 50;
-    }
-    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
-  } else {
-    resultStatus = "PLAYER 2 WINS";
-    winnerText = `@${p2.jid.split("@")[0]} berhasil mengalahkan @${p1.jid.split("@")[0]}!`;
-    if (u1 && u2) {
-      u2.money = (Number(u2.money) || 0) + bet;
-      u1.money = Math.max(0, (Number(u1.money) || 0) - bet);
-      u2.exp = (Number(u2.exp) || 0) + 50;
-    }
-    rewardText = `+Rp ${bet.toLocaleString()} & +50 EXP`;
-  }
-  saveDB();
-  const canvasHtml = buildSuitCanvasHtml(game, resultStatus, c1, c2);
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  const finalAnnouncement = `Hi Survivors!
-Pertandingan Suit PvP telah selesai!
-
-–  *M A T C H  R E S U L T*
-
-┌  ◦  *Player 1* : @${p1.jid.split("@")[0]} (${SUIT_CHOICES[c1].name})
-│  ◦  *Player 2* : @${p2.jid.split("@")[0]} (${SUIT_CHOICES[c2].name})
-└  ◦  *Status* : ${resultStatus}
-
-–  *O U T C O M E*
-
-${winnerText}
-🎁 *Reward:* ${rewardText}
-
-_Ketik \`${prefix}suit\` untuk bermain kembali!_`;
-  await sendNeoxrSuit(
-    sock,
-    ctx,
-    groupId,
-    finalAnnouncement,
-    footerText,
-    [
-      {
-        name: "quick_reply",
-        display_text: "🎮 Main Lagi",
-        id: `${prefix}suit`
-      }
-    ],
-    null,
-    [p1.jid, p2.jid],
-    buffer,
-    url
-  );
-}

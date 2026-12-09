@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { renderHtml } from "@/render/index.js";
 const V17_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v17`;
 const V18_URL = `${app.config?.api?.wudysoft}/api/tools/cek-resi/v18`;
@@ -93,7 +94,7 @@ function parseResiFlags(rawStr) {
     cleanText = cleanText.replace(match[0], "");
   }
   return {
-    rest: rest,
+    rest,
     cleanText: cleanText.trim()
   };
 }
@@ -326,7 +327,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {
-      let rawText = (ctx.query || "").trim();
+      const rawText = (ctx.query || "").trim();
       const { rest, cleanText } = parseResiFlags(rawText);
       let expedisi = rest.exp || rest.expedisi || rest.courier || "";
       let resi = rest.resi || rest.no || "";
@@ -381,7 +382,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR KURIR LOGISTIK (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -458,7 +459,7 @@ export default {
           const v17Check = await axios.get(`${V17_URL}?action=check`, {
             params: {
               expedisi: courierFormat,
-              resi: resi
+              resi
             },
             timeout: 3e4
           });
@@ -474,8 +475,8 @@ export default {
       if (!useV17) {
         const v18Check = await axios.get(`${V18_URL}?action=check`, {
           params: {
-            expedisi: expedisi,
-            resi: resi
+            expedisi,
+            resi
           },
           timeout: 3e4
         });

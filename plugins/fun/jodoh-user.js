@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 import { badwordList } from "@/media/badword.js";
 const pendingProposals = new Map();
 const validBadwords = Array.isArray(badwordList) ? badwordList : [];
@@ -367,7 +366,7 @@ Lamaran cinta dari @${senderNum} kepada @${target.split("@")[0]} telah kedaluwar
         pendingProposals.set(target, {
           proposer: senderJid,
           groupId: chatId,
-          timer: timer,
+          timer,
           createdAt: Date.now()
         });
         const body = `–  *C O N F E S S I O N*

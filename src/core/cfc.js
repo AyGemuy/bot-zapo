@@ -13,11 +13,21 @@
 //  - Entri bundel yang dikirim murni metadata sisi klien (participant/timestamp/isi bebas kita isi) — WhatsApp tidak
 //    memverifikasi bahwa participant itu "benar-benar" mengirim pesan tsb, sama seperti perilaku CFC versi lama.
 
-import crypto from "crypto";
-
+import crypto from "node:crypto";
 import { proto } from "@/client/wa/index.js";
 
 const NOT_GROUP = "CFC hanya bisa dipakai di dalam grup (groupJid harus diakhiri @g.us).";
+
+class CFC {
+  constructor(sock) {
+    if (!sock) throw new Error("sock wajib diisi");
+    this.sock = sock;
+  }
+  /** `groupJid` opsional di sini — bisa juga diisi saat `.send(groupJid, toJids)`. */
+  builder(groupJid) {
+    return new CFCBuilder(this.sock, groupJid);
+  }
+}
 
 function genId() {
   return "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
@@ -130,16 +140,6 @@ class CFCBuilder {
   }
 }
 
-class CFC {
-  constructor(sock) {
-    if (!sock) throw new Error("sock wajib diisi");
-    this.sock = sock;
-  }
-  /** `groupJid` opsional di sini — bisa juga diisi saat `.send(groupJid, toJids)`. */
-  builder(groupJid) {
-    return new CFCBuilder(this.sock, groupJid);
-  }
-}
 export default CFC;
 
 export { CFCBuilder, CFC };

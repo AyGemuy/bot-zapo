@@ -1,34 +1,33 @@
-import crypto from "crypto";
-import fs from "fs";
-import { createRequire } from "module";
-import path from "path";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
 import axios from "axios";
 import chalk from "chalk";
 
-import { app } from "@/core/state.js";
-import * as buttonsMod from "@/ui/buttons.js";
-import * as reactions from "@/ui/reactions.js";
-import * as loading from "@/ui/loading.js";
-import * as richMod from "@/ui/rich.js";
-import * as brand from "@/ui/brand.js";
-import * as template from "@/ui/template.js";
-import * as compress from "@/media/compress.js";
 import * as Wa from "@/client/wa/index.js";
+import { app } from "@/core/state.js";
+import { lazyRequire, sleep } from "@/core/util.js";
+import * as vault from "@/db/vault.js";
+import * as compress from "@/media/compress.js";
+import * as brand from "@/ui/brand.js";
+import * as buttonsMod from "@/ui/buttons.js";
+import * as richMod from "@/ui/rich.js";
+import * as loading from "@/ui/status.js";
+import * as template from "@/ui/template.js";
+
 import {
+  A2UI,
+  AIRich,
   Button,
   ButtonV2,
   Carousel as BuilderCarousel,
-  AIRich,
+  MESSAGE_BUILDER_VERSION,
   Poll,
-  Toolkit,
-  A2UI,
   sendA2UIWidget,
-  MESSAGE_BUILDER_VERSION
+  Toolkit
 } from "./msg-builder.js";
-import { lazyRequire } from "@/core/util.js";
 
-const require = createRequire(import.meta.url);
 const Jimp = lazyRequire("jimp");
 const {
   generateWAMessage,
@@ -44,11 +43,25 @@ const {
   jidNormalizedUser
 } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+
 app.caches.lidToPhone = app.caches.lidToPhone || new Map();
 app.caches.messages = app.caches.messages || new Map();
+/** Pesan dari cache RAM, atau (setelah restart / cache habis) dari store persisten di disk. */
+function cachedMsg(id) {
+  if (!id) return undefined;
+  const c = app.caches.messages?.get(id);
+  if (c) return c;
+  const p = app.getMessage?.(id);
+  return p
+    ? {
+        rawMessage: p.message,
+        message: p.message,
+        msg: { key: p.key, message: p.message },
+        sender: p.sender,
+        timestamp: p.timestamp
+      }
+    : undefined;
+}
 app.caches.album = app.caches.album || new Map();
 const inFlightLidLookups = new Map();
 if (!Button.prototype.setHeader) {
@@ -192,7 +205,7 @@ function cleanId(id) {
   return id ? id.split("@")[0].split(":")[0] + "@" + (id.split("@")[1] || "s.whatsapp.net") : "";
 }
 function extractNum(id) {
-  return id ? String(id).split("@")[0].split(":")[0].replace(/\D/g, "") : "";
+  return id ? String(id).split("@")[0].split(":")[0].replaceAll(/\D/g, "") : "";
 }
 async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, timeoutMs = 5e3) {
   if (!sock || !lid)
@@ -244,7 +257,7 @@ async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, t
       cache?.set(cleanLid, jid);
       return {
         status: "resolved",
-        jid: jid
+        jid
       };
     }
   }
@@ -349,7 +362,7 @@ async function resolveLidToJid(targetJid = "", sock = null, altJid = null, group
     );
     if (found) {
       if (found.phoneNumber) {
-        const num = String(found.phoneNumber).replace(/\D/g, "");
+        const num = String(found.phoneNumber).replaceAll(/\D/g, "");
         if (num.length >= 6) {
           const res = `${num}@s.whatsapp.net`;
           app.caches.lidToPhone.set(cleanTarget, res);
@@ -375,7 +388,7 @@ async function resolveLidToJid(targetJid = "", sock = null, altJid = null, group
     for (const p of ptcps) {
       if (decodeJid(p?.lid) === cleanTarget || decodeJid(p?.id) === cleanTarget) {
         if (p.phoneNumber) {
-          const num = String(p.phoneNumber).replace(/\D/g, "");
+          const num = String(p.phoneNumber).replaceAll(/\D/g, "");
           if (num.length >= 6) {
             const res = `${num}@s.whatsapp.net`;
             app.caches.lidToPhone.set(cleanTarget, res);
@@ -652,7 +665,7 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
       }
     ];
     const relayOpts = {
-      messageId: messageId,
+      messageId,
       useCachedGroupMetadata: options.useCachedGroupMetadata,
       statusJidList: options.statusJidList,
       additionalNodes: options.additionalNodes || (isInteractive ? defaultBizNodes : undefined),
@@ -695,7 +708,7 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
           ...relayOpts,
           messageId: editMsg.key.id
         });
-      } catch (err) {}
+      } catch {}
     }
     return result;
   } catch (err) {
@@ -815,7 +828,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
               else if (app.caches.lidToPhone?.has(clean)) clean = app.caches.lidToPhone.get(clean);
             }
             if (clean.endsWith("@s.whatsapp.net") || clean.endsWith("@lid")) return clean;
-            const num = clean.replace(/\D/g, "");
+            const num = clean.replaceAll(/\D/g, "");
             return num.length >= 7 ? `${num}@s.whatsapp.net` : null;
           })
           .filter(Boolean)
@@ -1041,7 +1054,7 @@ async function autoFixGroupSession(sock, groupJid) {
   try {
     const cleanId = decodeJid(groupJid);
     if (!cleanId.endsWith("@g.us")) return;
-    const cleanNumId = cleanId.split("@")[0].replace(/\D/g, "");
+    const cleanNumId = cleanId.split("@")[0].replaceAll(/\D/g, "");
     if (app.caches.group) app.caches.group.delete(cleanId);
     if (app.jadibot.groupCache) app.jadibot.groupCache.delete(cleanId);
     if (app.caches.authKeys) {
@@ -1063,7 +1076,7 @@ async function autoFixGroupSession(sock, groupJid) {
       for (const f of badFiles) {
         try {
           fs.unlinkSync(path.join(sessionDir, f));
-        } catch (_) {}
+        } catch {}
       }
     }
     if (typeof sock?.groupMetadata === "function") {
@@ -1078,7 +1091,7 @@ async function autoFixGroupSession(sock, groupJid) {
         });
       }
     }
-  } catch (_) {}
+  } catch {}
 }
 const NON_CONTENT_KEYS = new Set([
   "delete",
@@ -1120,9 +1133,9 @@ function buildMusicAnnotation(music = {}) {
     ],
     embeddedMusic: {
       musicContentMediaId: String(music.mediaId || songId),
-      songId: songId,
-      author: author,
-      title: title,
+      songId,
+      author,
+      title,
       artistAttribution: author,
       isExplicit: Boolean(music.isExplicit || false),
       artworkDirectPath: music.artworkDirectPath || undefined
@@ -1281,7 +1294,7 @@ function getMessagePayload(m) {
       };
   }
   const keys = Object.keys(unwrapped).filter(k => !PROTOCOL_KEYS.has(k) && unwrapped[k] != null);
-  let mtype =
+  const mtype =
     keys.find(k => k.endsWith("Message")) ||
     keys.find(k => ["album", "conversation", "text", "pollCreationMessage"].includes(k)) ||
     keys[0] ||
@@ -1294,7 +1307,7 @@ function getMessagePayload(m) {
     };
   }
   return {
-    mtype: mtype,
+    mtype,
     msg: payload
   };
 }
@@ -1698,7 +1711,7 @@ async function appendTextMessage(sock, message, text, chatUpdate = {}) {
   const generated = await generateWAMessage(
     targetJid,
     {
-      text: text,
+      text,
       mentions: message.mentionedJid || message.mentions || [senderJid]
     },
     {
@@ -1853,7 +1866,7 @@ function describeQuoted(raw) {
   const mediaType = isMedia
     ? mediaNode
       ? resolveMediaType(mediaNode)
-      : mtype.replace(/Message/gi, "").toLowerCase()
+      : mtype.replaceAll(/Message/gi, "").toLowerCase()
     : null;
   const text = extractMessageText(raw) || "";
   return {
@@ -2056,7 +2069,7 @@ async function SerializeMessage(sock, msg) {
   const isGroup = isJidGroup ? isJidGroup(remoteJid) : remoteJid.endsWith("@g.us");
   const isStatus = Boolean(remoteJid === "status@broadcast" || remoteJid.startsWith("status@"));
   const isChannel = Boolean(remoteJid.endsWith("@newsletter"));
-  let rawSender = isGroup
+  const rawSender = isGroup
     ? participantJid || msg.key?.participant || msg.participant || participantAlt || ""
     : remoteJidAlt || participantJid || msg.key?.participant || remoteJid;
   const rawSenderAlt = participantJid || participantAlt || remoteJidAlt || null;
@@ -2116,7 +2129,7 @@ async function SerializeMessage(sock, msg) {
   const ownerNumbers = new Set();
   const ownerJids = new Set();
   for (const o of rawOwners) {
-    const num = String(o).replace(/\D/g, "");
+    const num = String(o).replaceAll(/\D/g, "");
     if (num.length >= 6) {
       ownerNumbers.add(num);
       ownerJids.add(`${num}@s.whatsapp.net`);
@@ -2170,7 +2183,7 @@ async function SerializeMessage(sock, msg) {
   ctx.body = ctx.text;
   ctx.mentionedJid = extractMentions(rawMessage, sock);
   ctx.mentions = ctx.mentionedJid;
-  ctx.link = Array.from(new Set(ctx.text.match(/https?:\/\/[^\s]+/gi) || []));
+  ctx.link = [...new Set(ctx.text.match(/https?:\/\/[^\s]+/gi) || [])];
   ctx.reaction = m.reactionMessage
     ? {
         emoji: m.reactionMessage.text,
@@ -2223,7 +2236,7 @@ async function SerializeMessage(sock, msg) {
           : "") ||
         ""
     ).trim();
-    const cachedQuoted = app.caches.messages?.get(quotedStanzaId);
+    const cachedQuoted = cachedMsg(quotedStanzaId);
     let groupParticipantsList = [];
     if (ctx.isGroup) {
       groupParticipantsList =
@@ -2264,7 +2277,7 @@ async function SerializeMessage(sock, msg) {
         }
       }
     } else {
-      let rawQuotedSender = contextInfo.participant || contextInfo.participantAlt || "";
+      const rawQuotedSender = contextInfo.participant || contextInfo.participantAlt || "";
       cleanQuotedSender = await resolveLidToJid(
         decodeJid(rawQuotedSender),
         sock,
@@ -2322,7 +2335,7 @@ async function SerializeMessage(sock, msg) {
       });
       let nextInfo = ctxOf(nestedRaw);
       if (!nextInfo?.quotedMessage && stanza) {
-        const c = app.caches.messages?.get(stanza);
+        const c = cachedMsg(stanza);
         const cm = c?.message || c?.rawMessage;
         nextInfo = cm ? ctxOf(cm) : null;
       }
@@ -2370,8 +2383,9 @@ async function SerializeMessage(sock, msg) {
     }
     const qCleanText = qPrefix ? quotedText.slice(qPrefix.length).trim() : quotedText;
     const qParts =
-      qCleanText.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replace(/^["']|["']$/g, "")) ||
-      [];
+      qCleanText
+        .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
     const quotedMentions = extractMentions(rawQuoted, sock);
     ctx.quoted = buildQuotedObj(sock, ctx, qd, {
       raw: rawQuoted,
@@ -2395,6 +2409,28 @@ async function SerializeMessage(sock, msg) {
         query: qCleanText.slice((qParts[0] || "").length).trim()
       }
     });
+  }
+  if (ctx.quoted?.id) {
+    // Kutipan WhatsApp membuang mediaKey (terutama View Once). Pakai salinan asli dari cache/store/vault bila ada,
+    // sehingga ctx.quoted.download() tetap bekerja walau sudah restart atau media sudah dibuka.
+    const q = ctx.quoted;
+    const qid = q.id;
+    const origDownload = q.download;
+    const original = () => cachedMsg(qid)?.message || null;
+    q.original = original; // fungsi: pesan asli (mentah, lengkap kunci media) atau null
+    q.vault = () => vault.vaultGet(qid);
+    q.download = async (...a) => {
+      const saved = vault.vaultRead(qid);
+      if (saved?.buffer?.length) return saved.buffer;
+      const orig = original();
+      if (orig) {
+        try {
+          const buf = await downloadMediaNode(orig);
+          if (buf?.length) return buf;
+        } catch {}
+      }
+      return origDownload ? origDownload.apply(q, a) : null;
+    };
   }
   const mediaContent = ctx.msg;
   const directMime = mediaContent?.mimetype || "";
@@ -2464,14 +2500,15 @@ async function SerializeMessage(sock, msg) {
     const parts =
       withoutPrefix
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-        ?.map(p => p.replace(/^["']|["']$/g, "")) || [];
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
     ctx.cmd = parts[0]?.toLowerCase() || null;
     ctx.command = ctx.cmd;
     ctx.args = parts.slice(1);
     ctx.query = withoutPrefix.slice((parts[0] || "").length).trim();
   } else {
     const parts =
-      text.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replace(/^["']|["']$/g, "")) || [];
+      text.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replaceAll(/^["']|["']$/g, "")) ||
+      [];
     ctx.cmd = parts[0]?.toLowerCase() || null;
     ctx.command = ctx.cmd;
     ctx.args = parts.slice(1);
@@ -2538,7 +2575,7 @@ async function SerializeMessage(sock, msg) {
     for (const p of adminParticipants) {
       const pJid = decodeJid(p.id || p.jid);
       const pLid = p.lid ? decodeJid(p.lid) : null;
-      const pPhone = p.phoneNumber ? `${p.phoneNumber.replace(/\D/g, "")}@s.whatsapp.net` : null;
+      const pPhone = p.phoneNumber ? `${p.phoneNumber.replaceAll(/\D/g, "")}@s.whatsapp.net` : null;
       const pAllIdentities = [pJid, pLid, pPhone].filter(Boolean);
       let realJid = pJid;
       if (realJid.endsWith("@lid") && typeof resolveLidToJid === "function") {
@@ -2564,10 +2601,10 @@ async function SerializeMessage(sock, msg) {
     ctx.participants = participants;
     ctx.groupAdmins = admins;
     return {
-      isAdmin: isAdmin,
-      isBotAdmin: isBotAdmin,
-      participants: participants,
-      admins: admins
+      isAdmin,
+      isBotAdmin,
+      participants,
+      admins
     };
   };
   ctx.isAdmin = false;
@@ -2608,8 +2645,8 @@ async function SerializeMessage(sock, msg) {
       ...(Array.isArray(options.contextInfo?.mentionedJid) ? options.contextInfo.mentionedJid : [])
     ].filter(Boolean);
     const uniqueMentions = [...new Set(mentions.map(j => decodeJid(j)))];
-    let rawQuoted = options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined;
-    let safeQuoted = cleanQuotedForTarget(rawQuoted, targetChat);
+    const rawQuoted = options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined;
+    const safeQuoted = cleanQuotedForTarget(rawQuoted, targetChat);
     return safeSendMessage(
       sock,
       targetChat,
@@ -2639,12 +2676,12 @@ async function SerializeMessage(sock, msg) {
   for (const kind of Object.keys(template.KINDS))
     ctx[kind] = (text, options = {}) => ctx.reply(template.render(kind, text), options);
   ctx.react = (emoji, key = null) => {
-    const k = reactions.reactionKey(emoji);
-    if (k && !reactions.WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
-    if (reactions.getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
+    const k = loading.reactionKey(emoji);
+    if (k && !loading.WAIT_KEYS.includes(k)) ctx._finalReaction = k; // handler (mode otomatis) tidak menimpa hasil akhir yang sudah diberi plugin
+    if (loading.getReactions().mode === "off" && emoji !== "") return Promise.resolve(null); // mode mati: tak ada reaksi
     // Mode "edit": status pada pesan perintah diganti pesan loading yang di-edit (core/loading.js)
-    if (k && !key && reactions.getReactions().mode === "edit") {
-      if (reactions.WAIT_KEYS.includes(k)) {
+    if (k && !key && loading.getReactions().mode === "edit") {
+      if (loading.WAIT_KEYS.includes(k)) {
         loading.startLoading(ctx, k);
         return Promise.resolve(null);
       }
@@ -2665,7 +2702,7 @@ async function SerializeMessage(sock, msg) {
     }).catch(() => null);
   ctx.edit = (text, options = {}) =>
     safeSendMessage(sock, ctx.chat, {
-      text: text,
+      text,
       edit: msg.key,
       ...options
     });
@@ -2742,9 +2779,9 @@ async function SerializeMessage(sock, msg) {
       return await sock.sendImagePoll(
         targetJid,
         {
-          name: name,
+          name,
           selectableCount: options.selectableCount || 1,
-          values: values
+          values
         },
         {
           quoted: options.quoted || (msg?.key ? msg : undefined),
@@ -2779,7 +2816,7 @@ async function SerializeMessage(sock, msg) {
         targetJid,
         {
           poll: {
-            name: name,
+            name,
             values: Array.isArray(values)
               ? values.map(v => (typeof v === "string" ? v : String(v.optionName || v.name || v)))
               : [String(values)],
@@ -2880,7 +2917,7 @@ async function SerializeMessage(sock, msg) {
       }
     });
     const messager = await generateWAMessageFromContent(jid, messageContent, {
-      userJid: userJid,
+      userJid,
       quoted: options.quoted || (msg?.key ? msg : undefined),
       upload: sock?.waUploadToServer || sock?.waUp,
       ephemeralExpiration: WA_DEFAULT_EPHEMERAL,
@@ -3175,7 +3212,7 @@ async function SerializeMessage(sock, msg) {
     buttonsMod.sendButtons(ctx, textOrOpts, items, opts);
   ctx.sendButton = async (text = "", footer = "", media = null, buttons = [], options = {}) => {
     return await ctx.send.cta(text, footer, buttons, {
-      media: media,
+      media,
       ...options
     });
   };
@@ -3350,7 +3387,7 @@ async function SerializeMessage(sock, msg) {
         forwarded: options.forwarded !== false,
         ...(typeof options === "object" ? options : {})
       });
-    } catch (err) {
+    } catch {
       const fallbackText = `${textBefore ? `${textBefore}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${textAfter ? `\n\n${textAfter}` : ""}`;
       return await safeSendMessage(
         sock,
@@ -3494,10 +3531,10 @@ async function SerializeMessage(sock, msg) {
     }
     if (!Array.isArray(data)) return null;
     if (!Array.isArray(data[0]) && typeof data[0] === "string") data = [data];
-    let contacts = [];
-    for (let [number, name] of data) {
+    const contacts = [];
+    for (const [number, name] of data) {
       if (!number) continue;
-      const cleanNumber = String(number).replace(/[^0-9]/g, "");
+      const cleanNumber = String(number).replaceAll(/[^0-9]/g, "");
       const njid = cleanNumber + "@s.whatsapp.net";
       const displayName = String(name || cleanNumber);
       let biz = {};
@@ -3519,28 +3556,28 @@ async function SerializeMessage(sock, msg) {
           }
         } catch {}
       }
-      let vcard = [
+      const vcard = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        `FN:${displayName.replace(/\n/g, "\\n")}`,
+        `FN:${displayName.replaceAll("\n", "\\n")}`,
         "ORG:",
         `item1.TEL;waid=${cleanNumber}:+${cleanNumber}`,
         "item1.X-ABLabel:Ponsel",
-        biz.email ? `item2.EMAIL;type=INTERNET:${(biz.email || "").replace(/\n/g, "\\n")}` : "",
+        biz.email ? `item2.EMAIL;type=INTERNET:${(biz.email || "").replaceAll("\n", "\\n")}` : "",
         biz.email ? "item2.X-ABLabel:Email" : "",
         photoBase64 ? `PHOTO;BASE64:${photoBase64}` : "",
         biz.description
-          ? `X-WA-BIZ-DESCRIPTION:${(biz.description || "").replace(/\n/g, "\\n")}`
+          ? `X-WA-BIZ-DESCRIPTION:${(biz.description || "").replaceAll("\n", "\\n")}`
           : "",
-        `X-WA-BIZ-NAME:${displayName.replace(/\n/g, "\\n")}`,
+        `X-WA-BIZ-NAME:${displayName.replaceAll("\n", "\\n")}`,
         "END:VCARD"
       ]
         .filter(Boolean)
         .join("\n")
         .trim();
       contacts.push({
-        vcard: vcard,
-        displayName: displayName
+        vcard,
+        displayName
       });
     }
     return await safeSendMessage(
@@ -3552,11 +3589,11 @@ async function SerializeMessage(sock, msg) {
           ...options,
           displayName:
             contacts.length >= 2 ? `${contacts.length} kontak` : contacts[0]?.displayName || null,
-          contacts: contacts
+          contacts
         }
       },
       {
-        quoted: quoted,
+        quoted,
         ...options
       }
     );

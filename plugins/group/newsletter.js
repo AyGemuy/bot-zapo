@@ -15,7 +15,7 @@ export default {
         return await ctx.send.to(
           ctx.id,
           {
-            text: text,
+            text,
             contextInfo: {
               ...botContext,
               ...options.contextInfo
@@ -50,7 +50,7 @@ export default {
             const check = await sock.newsletterCanPostStatus(meta.id);
             if (check?.canPost) canPostText = "Ya (Admin/Owner)";
           }
-        } catch (_) {}
+        } catch {}
         ctx.react?.("✅");
         const role = meta.viewer_metadata?.role || "GUEST";
         const isMuted = meta.viewer_metadata?.mute === "YES";
@@ -314,9 +314,9 @@ Saluran WhatsApp resmi berhasil dibuat!
         const isAiContent = textContent.includes("--ai");
         const isQuestion = textContent.includes("--question");
         const noAttr = textContent.includes("--noattr");
-        textContent = textContent.replace(/--(ai|question|noattr)/gi, "").trim();
+        textContent = textContent.replaceAll(/--(ai|question|noattr)/gi, "").trim();
         ctx.react?.("⏳");
-        let target = ctx.quoted && ctx.quoted.isMedia ? ctx.quoted : ctx;
+        const target = ctx.quoted && ctx.quoted.isMedia ? ctx.quoted : ctx;
         let sent;
         const options = {
           aiContent: isAiContent,
@@ -467,7 +467,7 @@ Saluran WhatsApp resmi berhasil dibuat!
           return replyWithContext(`Format: \`${prefix}ch statuses [Count] [ChannelJID]\``);
         ctx.react?.("⏳");
         const list = await sock.newsletterFetchStatus(targetJid, {
-          count: count
+          count
         });
         ctx.react?.("✅");
         if (!list?.length) return replyWithContext("ℹ️ Tidak ada status ditemukan.");
@@ -637,7 +637,7 @@ Saluran WhatsApp resmi berhasil dibuat!
         ctx.react?.("⏳");
         const list = await sock
           .newsletterFollowers?.(targetJid, {
-            count: count
+            count
           })
           .catch(() => []);
         ctx.react?.("✅");

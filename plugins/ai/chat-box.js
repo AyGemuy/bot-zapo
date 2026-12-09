@@ -1,7 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chat-box`;
 const SESSION_TIMEOUT = 25 * 60 * 1000; // 25 Menit
@@ -149,10 +149,10 @@ async function getWudysoftFilters() {
 async function validateFilter(filterInput = "") {
   try {
     const available = await getWudysoftFilters();
-    const raw = (filterInput || "").toString().trim().toUpperCase().replace(/\s+/g, "_");
+    const raw = (filterInput || "").toString().trim().toUpperCase().replaceAll(/\s+/g, "_");
     const matched = available.find(f => {
       const cleanName = (f?.name || "").toUpperCase();
-      return cleanName === raw || cleanName.replace(/_/g, "") === raw.replace(/_/g, "");
+      return cleanName === raw || cleanName.replaceAll("_", "") === raw.replaceAll("_", "");
     });
     return {
       valid: Boolean(matched),
@@ -525,7 +525,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
           );
         }
 
-        let inputFilter = (flags.filter || cleanPrompt || "").toString().trim();
+        const inputFilter = (flags.filter || cleanPrompt || "").toString().trim();
         if (
           !inputFilter ||
           inputFilter.toUpperCase() === "TRUE" ||
@@ -535,7 +535,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
           const filterRows = liveFilters.map(f => {
             const tag = f.isViral ? "🔥 Viral" : f.isFree ? "🆓 Free" : "✨ Filter";
             return {
-              title: f.name.replace(/_/g, " "),
+              title: f.name.replaceAll("_", " "),
               id: `${prefix}chatbox --mode filter ${f.name} --media "${targetMedia}"`,
               description: `Status: ${tag}`
             };

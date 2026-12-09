@@ -65,7 +65,7 @@ Silakan masukkan tautan YouTube yang valid.
       const { data: resData } = await axios.post(
         API_URL,
         {
-          url: url,
+          url,
           quality: reqQuality,
           type: reqType
         },
@@ -175,7 +175,7 @@ Silakan masukkan tautan YouTube yang valid.
           name: "cta_url",
           buttonParamsJson: JSON.stringify({
             display_text: "🎬 Tonton di YouTube",
-            url: url,
+            url,
             merchant_url: url
           })
         }

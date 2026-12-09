@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/samehadaku/v3`,
   TIMEOUT: 45e3,
@@ -217,12 +218,12 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
             })
           });
         }
-        if (allEpisodes[allEpisodes.length - 1]?.url && allEpisodes.length > 1) {
+        if (allEpisodes.at(-1)?.url && allEpisodes.length > 1) {
           buttons.push({
             name: "quick_reply",
             buttonParamsJson: JSON.stringify({
               display_text: "🔥 Episode Paling Baru",
-              id: `${prefix}samehadaku -e ${allEpisodes[allEpisodes.length - 1].url}`
+              id: `${prefix}samehadaku -e ${allEpisodes.at(-1).url}`
             })
           });
         }
@@ -294,7 +295,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
               sections: [
                 {
                   title: `🔥 JADWAL RILIS (${schedules.length} Anime)`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -364,7 +365,7 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
               sections: [
                 {
                   title: `🔥 SAMEHADAKU (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -431,7 +432,7 @@ Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })

@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
@@ -132,7 +133,7 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
       const returnedState = String(resObj.state || data.state || "");
       const usedModel = String(resObj.model || model || "Default");
       const usedPrompt = String(resObj.prompt || prompt);
-      let bodyText = `–  *I M A G E  T O  I M A G E  A I*
+      const bodyText = `–  *I M A G E  T O  I M A G E  A I*
 
 Proses olah visual berhasil diselesaikan.
 

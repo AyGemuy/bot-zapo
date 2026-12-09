@@ -1,6 +1,6 @@
 import axios from "axios";
-import db from "@/db/index.js";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/naturalreaders`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -38,12 +38,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 

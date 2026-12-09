@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import * as uploadMod from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/tools/web2app/v6`;
 export default {
@@ -13,7 +14,7 @@ export default {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     try {
-      let text = (ctx.query || ctx.text || "").trim();
+      const text = (ctx.query || ctx.text || "").trim();
       const targetMedia = ctx.quoted?.isMedia ? ctx.quoted : ctx.isMedia ? ctx : null;
       if (!text && !targetMedia) {
         const helpText =
@@ -115,7 +116,7 @@ export default {
           restParams[key] = value;
         }
       }
-      targetUrl = text.replace(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
+      targetUrl = text.replaceAll(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
       if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
         await ctx.react("❌");
         return ctx.reply(

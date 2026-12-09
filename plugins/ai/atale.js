@@ -1,6 +1,6 @@
 import axios from "axios";
-import db from "@/db/index.js";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags, saveDB } from "@/core/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/atale`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -19,12 +19,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -236,7 +230,7 @@ Layanan percakapan karakter fiksi bertenaga AI dengan memori percakapan berlanju
           txt += `┌  ◦  *${i + 1}. ${bot.displayName}*\n`;
           txt += `│  ◦  *ID* : \`${bot.id}\`\n`;
           txt += `│  ◦  *Tags* : ${bot.tags || "-"}\n`;
-          txt += `└  ◦  *Intro* : ${bot.description ? bot.description.slice(0, 90).replace(/\n/g, " ") + "..." : "-"}\n\n`;
+          txt += `└  ◦  *Intro* : ${bot.description ? bot.description.slice(0, 90).replaceAll("\n", " ") + "..." : "-"}\n\n`;
         });
         txt += `Ketik: \`${prefix}atale <pesan> --botid <ID>\` untuk memulai chat.`;
         if (limitRes[0]?.avatar) {

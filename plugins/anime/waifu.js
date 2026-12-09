@@ -7,12 +7,12 @@ function parseFlags(input) {
   const vMatch = input.match(/--v(\d+)/i);
   if (vMatch) {
     version = `v${vMatch[1]}`;
-    input = input.replace(/--v\d+/gi, "").trim();
+    input = input.replaceAll(/--v\d+/gi, "").trim();
   }
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1];
+    const key = match[1];
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
@@ -29,11 +29,11 @@ function parseFlags(input) {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    version: version,
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    version,
+    flags,
+    cleanPrompt
   };
 }
 export default {

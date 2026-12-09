@@ -1,5 +1,7 @@
 import axios from "axios";
-import db from "@/db/index.js";
+
+import { saveDB } from "@/core/util.js";
+
 const FALLBACK = {
   Subuh: "04:39",
   Dzuhur: "11:54",
@@ -38,12 +40,6 @@ function initDB(chatId = null) {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function stopActiveReminder() {
   initDB();
   app.db.sholat.activeReminder = {
@@ -61,7 +57,7 @@ function stopActiveReminder() {
 function to24(t = "") {
   const m = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (!m) return t.trim();
-  let [_, h, min, mer] = m;
+  const [_, h, min, mer] = m;
   let hour = parseInt(h, 10);
   if (mer.toUpperCase() === "PM" && hour < 12) hour += 12;
   if (mer.toUpperCase() === "AM" && hour === 12) hour = 0;
@@ -251,7 +247,7 @@ _(Pemberitahuan aktif selama 5 detik, klik tombol untuk mematikan)_`;
           break;
         }
       }
-    } catch (_) {}
+    } catch {}
   },
   async execute({ sock, ctx, msg }) {
     initDB(ctx.chat);

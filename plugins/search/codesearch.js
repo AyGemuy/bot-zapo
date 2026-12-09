@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const codeCache = new Map();
 
 async function fetchFullRawCode(rawUrl, fallbackCode = "") {
@@ -48,7 +49,7 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
       ctx.id,
       {
         document: fileBuffer,
-        fileName: fileName,
+        fileName,
         mimetype: "text/plain",
         caption: headerText
       },
@@ -62,10 +63,10 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
       ctx.id,
       {
         aiRich: {
-          language: language,
+          language,
           code: fullCode,
           header: headerText,
-          footer: footer
+          footer
         }
       },
       {
@@ -209,8 +210,8 @@ export default {
         total = userCached.total || results.length;
       } else {
         const payload = {
-          query: query,
-          page: page,
+          query,
+          page,
           limit: flags.limit || 30,
           ...flags
         };
@@ -244,8 +245,8 @@ export default {
         if (codeCache.size > 50) codeCache.clear();
         codeCache.set(senderId, {
           query: query.toLowerCase(),
-          results: results,
-          total: total
+          results,
+          total
         });
       }
       const totalPages = Math.ceil(results.length / limit) || 1;

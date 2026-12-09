@@ -1,6 +1,6 @@
-import axios from "axios";
-import db from "@/db/index.js";
+import { saveDB } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
+
 function renderHtmlToImage(html) {
   return renderHtml(html);
 }
@@ -266,11 +266,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function sendNeoxrRoulette(
   sock,
   ctx,
@@ -363,10 +358,10 @@ async function sendNeoxrRoulette(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
     return await ctx.send.to(
       targetJid,
@@ -375,10 +370,10 @@ async function sendNeoxrRoulette(
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -386,13 +381,256 @@ async function sendNeoxrRoulette(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
+
+async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
+  initDB();
+  const game = app.db.roulette[groupId];
+  if (!game) return;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  if (game.turnJid !== senderJid) {
+    return ctx.reply(
+      `⚠️ Bukan giliranmu! Saat ini giliran @${game.turnJid.split("@")[0]} memegang pistol.`,
+      {
+        mentions: [game.turnJid]
+      }
+    );
+  }
+  const isBullet = game.chambers[game.currentChamber];
+  const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
+  const opponent = game.player1.jid === senderJid ? game.player2 : game.player1;
+  if (isBullet) {
+    delete app.db.roulette[groupId];
+    saveDB();
+    await ctx.react("💥");
+    const canvasHtml = buildRouletteHtml(game, "BOOM! SHOT DEAD", "100%");
+    const { buffer, url } = await renderHtmlToImage(canvasHtml);
+    const boomText = `Hi All!
+DUAAARRRRRRRRRR! Peluru tajam meletus! 💥
+
+–  *F A T A L  S H O T*
+
+┌  ◦  *Korban* : @${currentPlayer.jid.split("@")[0]}
+│  ◦  *Ruang Silinder* : #${game.currentChamber + 1}
+└  ◦  *Pemenang Duel* : @${opponent.jid.split("@")[0]}
+
+_Peluru menembus kepala! Duel selesai._`;
+    return await handleGameOver(
+      sock,
+      ctx,
+      groupId,
+      game,
+      opponent,
+      currentPlayer,
+      "shot",
+      boomText,
+      buffer,
+      url
+    );
+  }
+  game.currentChamber += 1;
+  const remainingSlots = 6 - game.currentChamber;
+  const nextChance = ((1 / remainingSlots) * 100).toFixed(1);
+  game.turnJid = opponent.jid;
+  game.expireTime = Date.now() + 45 * 1e3;
+  saveDB();
+  startTurnTimer(sock, ctx, groupId);
+  await ctx.react("😅");
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "💥 Tarik Pelatuk",
+      id: `${prefix}roulette shoot`
+    }
+  ];
+  if (!opponent.hasSpun) {
+    buttons.push({
+      name: "quick_reply",
+      display_text: "🔄 Putar Silinder (1x)",
+      id: `${prefix}roulette spin`
+    });
+  }
+  const safeText = `Hi ${currentPlayer.name}!
+*KLIK...!* Ruang silinder #${game.currentChamber} KOSONG! 😮‍💨
+
+–  *S U R V I V E D*
+
+┌  ◦  *Selamat* : @${currentPlayer.jid.split("@")[0]}
+│  ◦  *Sisa Slot* : ${remainingSlots} Ruang Silinder
+└  ◦  *Peluang Maut Berikutnya* : 1/${remainingSlots} (${nextChance}%)
+
+–  *N E X T  T U R N*
+
+👉 Revolver diserahkan ke: @${opponent.jid.split("@")[0]}
+_Ketuk tombol di bawah atau ketik "tembak" di chat!_`;
+  const canvasHtml = buildRouletteHtml(game, "CLICK! EMPTY", `${nextChance}%`);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    safeText,
+    footerText,
+    buttons,
+    quotedMsg,
+    [currentPlayer.jid, opponent.jid],
+    buffer,
+    url
+  );
+}
+
+async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
+  initDB();
+  const game = app.db.roulette[groupId];
+  if (!game) return;
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  if (game.turnJid !== senderJid) {
+    return ctx.warn("Bukan giliranmu untuk memutar silinder!");
+  }
+  const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
+  if (currentPlayer.hasSpun) {
+    return ctx.fail("Kamu sudah pernah menggunakan hak 1x memutar silinder!");
+  }
+  currentPlayer.hasSpun = true;
+  const remaining = 6 - game.currentChamber;
+  const newChambers = new Array(remaining).fill(false);
+  const newBulletIdx = Math.floor(Math.random() * remaining);
+  newChambers[newBulletIdx] = true;
+  for (let i = 0; i < remaining; i++) {
+    game.chambers[game.currentChamber + i] = newChambers[i];
+  }
+  saveDB();
+  await ctx.react("🔄");
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "💥 Tarik Pelatuk Sekarang",
+      id: `${prefix}roulette shoot`
+    }
+  ];
+  const spinnerText = `Hi ${currentPlayer.name}!
+SREEEKKK...! Silinder revolver berhasil diputar ulang! 🔄
+
+–  *C Y L I N D E R  S P U N*
+
+┌  ◦  *Pemutar* : @${currentPlayer.jid.split("@")[0]}
+└  ◦  *Posisi Peluru* : Diacak kembali di sisa ${remaining} slot
+
+_Silinder telah berhenti berputar. Pelatuk tetap harus ditarik!_`;
+  const chance = ((1 / remaining) * 100).toFixed(1);
+  const canvasHtml = buildRouletteHtml(game, "CYLINDER SPUN", `${chance}%`);
+  const { buffer, url } = await renderHtmlToImage(canvasHtml);
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    spinnerText,
+    footerText,
+    buttons,
+    quotedMsg,
+    [currentPlayer.jid],
+    buffer,
+    url
+  );
+}
+
+function startTurnTimer(sock, ctx, groupId) {
+  setTimeout(async () => {
+    initDB();
+    const g = app.db.roulette[groupId];
+    if (g && g.status === "PLAYING" && Date.now() >= g.expireTime) {
+      delete app.db.roulette[groupId];
+      saveDB();
+      const loser = g.player1.jid === g.turnJid ? g.player1 : g.player2;
+      const winner = g.player1.jid === g.turnJid ? g.player2 : g.player1;
+      const timeoutText = `Hi All!
+Waktu giliran telah habis! ⌛
+
+–  *T I M E O U T*
+
+┌  ◦  *Pengecut* : @${loser.jid.split("@")[0]}
+└  ◦  *Pemenang Duel* : @${winner.jid.split("@")[0]}
+
+_Peserta kabur karena ketakutan. Kemenangan otomatis diberikan!_`;
+      await handleGameOver(sock, ctx, groupId, g, winner, loser, "timeout", timeoutText);
+    }
+  }, 45 * 1e3);
+}
+
+async function handleGameOver(
+  sock,
+  ctx,
+  groupId,
+  game,
+  winner,
+  loser,
+  reason,
+  customHeader = "",
+  imageBuffer = null,
+  imageUrl = null
+) {
+  const botName = app.config?.name || "WudysoftBot";
+  const footerText = `${app.config?.footer || botName}`;
+  const prefix = ctx?.prefix || ".";
+  initDB(winner.jid, winner.name);
+  initDB(loser.jid, loser.name);
+  const wUser = app.db.user[winner.jid];
+  const lUser = app.db.user[loser.jid];
+  let rewardMsg = "";
+  if (game.bet > 0) {
+    if (wUser && lUser) {
+      wUser.money = (Number(wUser.money) || 0) + game.bet;
+      lUser.money = Math.max(0, (Number(lUser.money) || 0) - game.bet);
+      wUser.exp = (Number(wUser.exp) || 0) + 60;
+    }
+    rewardMsg = `+Rp ${(game.bet * 2).toLocaleString()} & +60 EXP`;
+  } else {
+    if (wUser) {
+      wUser.money = (Number(wUser.money) || 0) + 5e3;
+      wUser.exp = (Number(wUser.exp) || 0) + 40;
+    }
+    rewardMsg = `+Rp 5.000 & +40 EXP`;
+  }
+  saveDB();
+  let finalContent = customHeader ? `${customHeader}\n\n` : "";
+  finalContent += `–  *D U E L  R E S U L T*
+
+┌  ◦  *Champion* : @${winner.jid.split("@")[0]}
+│  ◦  *Fallen* : @${loser.jid.split("@")[0]}
+└  ◦  *Reward* : ${rewardMsg}
+
+_Ketik \`${prefix}roulette\` untuk menantang lawan baru!_`;
+  const buttons = [
+    {
+      name: "quick_reply",
+      display_text: "🔁 Tantang Lagi",
+      id: `${prefix}roulette`
+    }
+  ];
+  return await sendNeoxrRoulette(
+    sock,
+    ctx,
+    groupId,
+    finalContent,
+    footerText,
+    buttons,
+    null,
+    [winner.jid, loser.jid],
+    imageBuffer,
+    imageUrl
+  );
+}
+
 export default {
   name: "roulette",
   aliases: ["russianroulette", "rr", "revolver", "duel"],
@@ -603,7 +841,7 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       }
       let betAmount = 0;
       for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
         if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
           betAmount = cleanNum;
           break;
@@ -622,12 +860,12 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
       const bulletIndex = Math.floor(Math.random() * 6);
       chambers[bulletIndex] = true;
       app.db.roulette[groupId] = {
-        groupId: groupId,
+        groupId,
         status: "WAITING",
         bet: betAmount,
-        chambers: chambers,
+        chambers,
         currentChamber: 0,
-        targetJid: targetJid,
+        targetJid,
         expireTime: Date.now() + 60 * 1e3,
         player1: {
           jid: senderJid,
@@ -694,242 +932,3 @@ _Ketuk tombol di bawah atau ketik \`${prefix}roulette join\` untuk bertaruh nyaw
     }
   }
 };
-async function handlePullTrigger(sock, ctx, groupId, senderJid, quotedMsg) {
-  initDB();
-  const game = app.db.roulette[groupId];
-  if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  if (game.turnJid !== senderJid) {
-    return ctx.reply(
-      `⚠️ Bukan giliranmu! Saat ini giliran @${game.turnJid.split("@")[0]} memegang pistol.`,
-      {
-        mentions: [game.turnJid]
-      }
-    );
-  }
-  const isBullet = game.chambers[game.currentChamber];
-  const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
-  const opponent = game.player1.jid === senderJid ? game.player2 : game.player1;
-  if (isBullet) {
-    delete app.db.roulette[groupId];
-    saveDB();
-    await ctx.react("💥");
-    const canvasHtml = buildRouletteHtml(game, "BOOM! SHOT DEAD", "100%");
-    const { buffer, url } = await renderHtmlToImage(canvasHtml);
-    const boomText = `Hi All!
-DUAAARRRRRRRRRR! Peluru tajam meletus! 💥
-
-–  *F A T A L  S H O T*
-
-┌  ◦  *Korban* : @${currentPlayer.jid.split("@")[0]}
-│  ◦  *Ruang Silinder* : #${game.currentChamber + 1}
-└  ◦  *Pemenang Duel* : @${opponent.jid.split("@")[0]}
-
-_Peluru menembus kepala! Duel selesai._`;
-    return await handleGameOver(
-      sock,
-      ctx,
-      groupId,
-      game,
-      opponent,
-      currentPlayer,
-      "shot",
-      boomText,
-      buffer,
-      url
-    );
-  }
-  game.currentChamber += 1;
-  const remainingSlots = 6 - game.currentChamber;
-  const nextChance = ((1 / remainingSlots) * 100).toFixed(1);
-  game.turnJid = opponent.jid;
-  game.expireTime = Date.now() + 45 * 1e3;
-  saveDB();
-  startTurnTimer(sock, ctx, groupId);
-  await ctx.react("😅");
-  const buttons = [
-    {
-      name: "quick_reply",
-      display_text: "💥 Tarik Pelatuk",
-      id: `${prefix}roulette shoot`
-    }
-  ];
-  if (!opponent.hasSpun) {
-    buttons.push({
-      name: "quick_reply",
-      display_text: "🔄 Putar Silinder (1x)",
-      id: `${prefix}roulette spin`
-    });
-  }
-  const safeText = `Hi ${currentPlayer.name}!
-*KLIK...!* Ruang silinder #${game.currentChamber} KOSONG! 😮‍💨
-
-–  *S U R V I V E D*
-
-┌  ◦  *Selamat* : @${currentPlayer.jid.split("@")[0]}
-│  ◦  *Sisa Slot* : ${remainingSlots} Ruang Silinder
-└  ◦  *Peluang Maut Berikutnya* : 1/${remainingSlots} (${nextChance}%)
-
-–  *N E X T  T U R N*
-
-👉 Revolver diserahkan ke: @${opponent.jid.split("@")[0]}
-_Ketuk tombol di bawah atau ketik "tembak" di chat!_`;
-  const canvasHtml = buildRouletteHtml(game, "CLICK! EMPTY", `${nextChance}%`);
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  return await sendNeoxrRoulette(
-    sock,
-    ctx,
-    groupId,
-    safeText,
-    footerText,
-    buttons,
-    quotedMsg,
-    [currentPlayer.jid, opponent.jid],
-    buffer,
-    url
-  );
-}
-async function handleSpinCylinder(sock, ctx, groupId, senderJid, quotedMsg) {
-  initDB();
-  const game = app.db.roulette[groupId];
-  if (!game) return;
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  if (game.turnJid !== senderJid) {
-    return ctx.warn("Bukan giliranmu untuk memutar silinder!");
-  }
-  const currentPlayer = game.player1.jid === senderJid ? game.player1 : game.player2;
-  if (currentPlayer.hasSpun) {
-    return ctx.fail("Kamu sudah pernah menggunakan hak 1x memutar silinder!");
-  }
-  currentPlayer.hasSpun = true;
-  const remaining = 6 - game.currentChamber;
-  const newChambers = new Array(remaining).fill(false);
-  const newBulletIdx = Math.floor(Math.random() * remaining);
-  newChambers[newBulletIdx] = true;
-  for (let i = 0; i < remaining; i++) {
-    game.chambers[game.currentChamber + i] = newChambers[i];
-  }
-  saveDB();
-  await ctx.react("🔄");
-  const buttons = [
-    {
-      name: "quick_reply",
-      display_text: "💥 Tarik Pelatuk Sekarang",
-      id: `${prefix}roulette shoot`
-    }
-  ];
-  const spinnerText = `Hi ${currentPlayer.name}!
-SREEEKKK...! Silinder revolver berhasil diputar ulang! 🔄
-
-–  *C Y L I N D E R  S P U N*
-
-┌  ◦  *Pemutar* : @${currentPlayer.jid.split("@")[0]}
-└  ◦  *Posisi Peluru* : Diacak kembali di sisa ${remaining} slot
-
-_Silinder telah berhenti berputar. Pelatuk tetap harus ditarik!_`;
-  const chance = ((1 / remaining) * 100).toFixed(1);
-  const canvasHtml = buildRouletteHtml(game, "CYLINDER SPUN", `${chance}%`);
-  const { buffer, url } = await renderHtmlToImage(canvasHtml);
-  return await sendNeoxrRoulette(
-    sock,
-    ctx,
-    groupId,
-    spinnerText,
-    footerText,
-    buttons,
-    quotedMsg,
-    [currentPlayer.jid],
-    buffer,
-    url
-  );
-}
-
-function startTurnTimer(sock, ctx, groupId) {
-  setTimeout(async () => {
-    initDB();
-    const g = app.db.roulette[groupId];
-    if (g && g.status === "PLAYING" && Date.now() >= g.expireTime) {
-      delete app.db.roulette[groupId];
-      saveDB();
-      const loser = g.player1.jid === g.turnJid ? g.player1 : g.player2;
-      const winner = g.player1.jid === g.turnJid ? g.player2 : g.player1;
-      const timeoutText = `Hi All!
-Waktu giliran telah habis! ⌛
-
-–  *T I M E O U T*
-
-┌  ◦  *Pengecut* : @${loser.jid.split("@")[0]}
-└  ◦  *Pemenang Duel* : @${winner.jid.split("@")[0]}
-
-_Peserta kabur karena ketakutan. Kemenangan otomatis diberikan!_`;
-      await handleGameOver(sock, ctx, groupId, g, winner, loser, "timeout", timeoutText);
-    }
-  }, 45 * 1e3);
-}
-async function handleGameOver(
-  sock,
-  ctx,
-  groupId,
-  game,
-  winner,
-  loser,
-  reason,
-  customHeader = "",
-  imageBuffer = null,
-  imageUrl = null
-) {
-  const botName = app.config?.name || "WudysoftBot";
-  const footerText = `${app.config?.footer || botName}`;
-  const prefix = ctx?.prefix || ".";
-  initDB(winner.jid, winner.name);
-  initDB(loser.jid, loser.name);
-  const wUser = app.db.user[winner.jid];
-  const lUser = app.db.user[loser.jid];
-  let rewardMsg = "";
-  if (game.bet > 0) {
-    if (wUser && lUser) {
-      wUser.money = (Number(wUser.money) || 0) + game.bet;
-      lUser.money = Math.max(0, (Number(lUser.money) || 0) - game.bet);
-      wUser.exp = (Number(wUser.exp) || 0) + 60;
-    }
-    rewardMsg = `+Rp ${(game.bet * 2).toLocaleString()} & +60 EXP`;
-  } else {
-    if (wUser) {
-      wUser.money = (Number(wUser.money) || 0) + 5e3;
-      wUser.exp = (Number(wUser.exp) || 0) + 40;
-    }
-    rewardMsg = `+Rp 5.000 & +40 EXP`;
-  }
-  saveDB();
-  let finalContent = customHeader ? `${customHeader}\n\n` : "";
-  finalContent += `–  *D U E L  R E S U L T*
-
-┌  ◦  *Champion* : @${winner.jid.split("@")[0]}
-│  ◦  *Fallen* : @${loser.jid.split("@")[0]}
-└  ◦  *Reward* : ${rewardMsg}
-
-_Ketik \`${prefix}roulette\` untuk menantang lawan baru!_`;
-  const buttons = [
-    {
-      name: "quick_reply",
-      display_text: "🔁 Tantang Lagi",
-      id: `${prefix}roulette`
-    }
-  ];
-  return await sendNeoxrRoulette(
-    sock,
-    ctx,
-    groupId,
-    finalContent,
-    footerText,
-    buttons,
-    null,
-    [winner.jid, loser.jid],
-    imageBuffer,
-    imageUrl
-  );
-}

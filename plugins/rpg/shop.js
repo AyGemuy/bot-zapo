@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const SHOP_ITEMS = {
   bait: {
@@ -397,7 +395,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     const html = generateShopHTML({
       playerName: userName,
       type: "SELL",
-      item: item,
+      item,
       qty: finalQty,
       totalPrice: totalSell,
       balance: user.money,
@@ -475,9 +473,9 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     const html = generateShopHTML({
       playerName: userName,
       type: "BUY",
-      item: item,
+      item,
       qty: finalQty,
-      totalPrice: totalPrice,
+      totalPrice,
       balance: user.money,
       statusText: "PEMBAYARAN DITERIMA & BARANG DIKIRIM"
     });
@@ -598,7 +596,7 @@ export default {
       for (const [key, val] of Object.entries(SHOP_ITEMS)) {
         if (!grouped[val.category]) grouped[val.category] = [];
         grouped[val.category].push({
-          key: key,
+          key,
           ...val
         });
       }
@@ -623,7 +621,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🛒 BUKA KATALOG BELANJA TOKO",
-            sections: sections
+            sections
           })
         },
         {

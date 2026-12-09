@@ -20,27 +20,7 @@ const CATEGORIES = [
   "NSFW",
   "Auto"
 ];
-const CATEGORY_ICON = {
-  Main: "🏠",
-  AI: "🤖",
-  Voice: "🎙️",
-  Anime: "🎌",
-  Film: "🎬",
-  Downloader: "📥",
-  Search: "🔎",
-  Sticker: "🎨",
-  Maker: "🖼️",
-  Tools: "🛠️",
-  Game: "🎮",
-  RPG: "⚔️",
-  Fun: "🎉",
-  Group: "👥",
-  Owner: "👑",
-  Info: "ℹ️",
-  Stalker: "🕵️",
-  NSFW: "🔞",
-  Auto: "⚙️"
-};
+
 // nama lama / variasi → kanonik (nama lama tetap dikenali agar pengaturan tersimpan tidak rusak)
 const ALIAS = {
   general: "Main",
@@ -141,4 +121,4 @@ function detectCategory({ declared, dir, owner, group, admin, nsfw, name = "", d
   return byDir || (declared ? String(declared).trim() : "Main");
 }
 
-export { CATEGORIES, CATEGORY_ICON, canonical, detectCategory };
+export { CATEGORIES, canonical, detectCategory };

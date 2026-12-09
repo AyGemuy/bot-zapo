@@ -52,7 +52,7 @@ export default {
             image: {
               url: first.cover
             },
-            caption: caption
+            caption
           },
           {
             quoted: msg

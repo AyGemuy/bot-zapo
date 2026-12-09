@@ -23,7 +23,7 @@ function parseTranslateFlags(rawStr) {
     cleanText = cleanText.replace(match[0], "");
   }
   return {
-    rest: rest,
+    rest,
     cleanText: cleanText.trim()
   };
 }
@@ -46,7 +46,7 @@ export default {
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
     try {
-      let rawText = (ctx.query || "").trim();
+      const rawText = (ctx.query || "").trim();
       let quotedText = "";
       if (ctx.quoted?.text) {
         quotedText = ctx.quoted.text.trim();
@@ -60,7 +60,7 @@ export default {
       }
       const { rest, cleanText } = parseTranslateFlags(rawText);
       let targetLang = rest.to || rest.lang || rest.target || "";
-      let sourceLang = rest.from || rest.source || "auto";
+      const sourceLang = rest.from || rest.source || "auto";
       let textToTranslate = rest.text || cleanText || "";
       if (!targetLang && textToTranslate) {
         const args = textToTranslate.split(/\s+/);

@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const activeHeists = new Map();
 const HEIST_TARGETS = [
   {
@@ -215,8 +214,8 @@ Pilih posisi spesialis melalui menu di bawah untuk bergabung.`;
           })
         });
         return {
-          body: body,
-          buttons: buttons,
+          body,
+          buttons,
           mentions: [heist.leader, ...Object.values(heist.roster).filter(Boolean)]
         };
       }
@@ -276,7 +275,7 @@ Operasi perampokan resmi dibatalkan oleh kapten sindikat.`);
         heist.roster[roleTarget] = senderJid;
         const { body, buttons, mentions } = renderLobbyMessage(heist);
         return await sendInteractive(body, botFooter, buttons, {
-          mentions: mentions,
+          mentions,
           title: `✦ Peran Diamankan ✦`,
           buttonTitle: "Pilih Peran Lain"
         });
@@ -388,7 +387,7 @@ ${prisonerLines}`;
         const heist = activeHeists.get(chatId);
         const { body, buttons, mentions } = renderLobbyMessage(heist);
         return await sendInteractive(body, botFooter, buttons, {
-          mentions: mentions,
+          mentions,
           title: `✦ Lobi Masih Berjalan ✦`,
           buttonTitle: "Ambil Peran"
         });
@@ -399,7 +398,7 @@ ${prisonerLines}`;
         return ctx.fail(`kamu masih berada di dalam sel tahanan selama *${remaining} detik* lagi.`);
       }
       const targetArg = (ctx.args?.[0] || "").toLowerCase();
-      let chosenTarget = HEIST_TARGETS.find(t => t.id === targetArg);
+      const chosenTarget = HEIST_TARGETS.find(t => t.id === targetArg);
       if (!chosenTarget) {
         const helpBody = `Hi ${userName}!
 Bentuk kru sindikat profesional, jebol brankas, dan bagi hasil EXP jarahan.
@@ -470,12 +469,12 @@ Waktu perekrutan kru 90 detik telah habis. Sindikat membubarkan diri.`;
           muscle: null,
           driver: null
         },
-        timer: timer
+        timer
       };
       activeHeists.set(chatId, newHeist);
       const { body, buttons, mentions } = renderLobbyMessage(newHeist);
       return await sendInteractive(body, botFooter, buttons, {
-        mentions: mentions,
+        mentions,
         title: `✦ Persiapan Perampokan ✦`,
         buttonTitle: "Ambil Peran Spesialis"
       });

@@ -1,5 +1,4 @@
 import * as serialize from "@/client/serialize.js";
-import db from "@/db/index.js";
 
 function sanitizeMentions(list = []) {
   if (!Array.isArray(list)) return [];
@@ -27,7 +26,7 @@ export default {
       const groupId = rawGroupId.endsWith("@g.us")
         ? rawGroupId
         : `${rawGroupId.split("@")[0]}@g.us`;
-      const groupNumId = groupId.split("@")[0].replace(/\D/g, "");
+      const groupNumId = groupId.split("@")[0].replaceAll(/\D/g, "");
       const quotedMsg = serialize.cleanQuotedForTarget(msg, groupId);
       const botContext = app.config?.utils?.contextInfo || {};
       const cachedMeta = app.caches.group?.get(groupId)?.data;
@@ -45,7 +44,7 @@ export default {
         app.config?.author?.number
       ].filter(Boolean);
       const ownerNumbers = new Set(
-        rawOwners.map(o => String(o).replace(/\D/g, "")).filter(n => n.length >= 6)
+        rawOwners.map(o => String(o).replaceAll(/\D/g, "")).filter(n => n.length >= 6)
       );
       const usersDb = app.db?.user || db?.user || {};
       const userMap = new Map();
@@ -88,7 +87,7 @@ export default {
           jid: cleanJid,
           name: uData.name || cleanNumber,
           isOwner: isOwnerAccount,
-          isOfficialBot: isOfficialBot,
+          isOfficialBot,
           isBot: isExternalBot,
           count: 0
         };
@@ -98,7 +97,7 @@ export default {
         if (isExternalBot) currentData.isBot = true;
         userMap.set(cleanJid, currentData);
       }
-      const chatStats = Array.from(userMap.values());
+      const chatStats = [...userMap.values()];
       chatStats.sort((a, b) => b.count - a.count);
       ctx.react?.("✅");
       let responseText = `–  *T O T A L  C H A T  M E M B E R*\n\n`;

@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/film/dracinema`,
   TIMEOUT: 45e3,
@@ -272,7 +273,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming!`;
               sections: [
                 {
                   title: "DRAMA PILIHAN POPULER",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -339,7 +340,7 @@ Silakan klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
             sections: [
               {
                 title: `🔎 Pencarian: "${querySearch}" (${searchList.length} Ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })

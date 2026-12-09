@@ -64,8 +64,8 @@ Contoh:
                 joinLink: locationOrLink.startsWith("http")
                   ? locationOrLink
                   : "https://whatsapp.com",
-                startTime: startTime,
-                endTime: endTime,
+                startTime,
+                endTime,
                 hasReminder: true,
                 reminderOffsetSec: 1800
               }
@@ -103,7 +103,7 @@ Contoh:
                 currency: "IDR",
                 amount: amountInThousand,
                 from: ctx.sender,
-                note: note
+                note
               }
             },
             {
@@ -119,7 +119,7 @@ Contoh:
         const title = args.slice(2).join(" ") || "Paket Layanan Premium";
         ctx.react?.("⏳");
         const payload = {
-          orderId: orderId,
+          orderId,
           itemCount: 1,
           totalAmount1000: price * 1e3,
           totalCurrencyCode: "IDR",

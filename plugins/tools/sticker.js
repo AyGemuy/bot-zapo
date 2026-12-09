@@ -1,5 +1,7 @@
 import axios from "axios";
+
 import * as exifMod from "@/media/exif.js";
+
 import stickerAudioPlugin, { hasActiveSession } from "../sticker/stickeraudio.js";
 
 // Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
@@ -54,10 +56,10 @@ function parseStickerInput(input = "") {
     }
     flags[key] = val;
   }
-  const cleanText = input.replace(flagRegex, "").trim();
+  const cleanText = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanText: cleanText
+    flags,
+    cleanText
   };
 }
 

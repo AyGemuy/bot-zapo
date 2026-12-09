@@ -1,4 +1,5 @@
 import axios from "axios";
+
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/audio/clean-voice`;
 export default {
@@ -125,7 +126,7 @@ export default {
           }
         );
         await ctx.react("✅");
-      } catch (mediaErr) {
+      } catch {
         if (typeof ctx.send.cta === "function") {
           const fallbackText =
             `– *C L E A N  V O I C E*\n\n` +

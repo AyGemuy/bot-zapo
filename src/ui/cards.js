@@ -1,20 +1,8 @@
 // Kartu & "pill" untuk log konsol: lebar mengikuti ukuran terminal saat ini (auto-resize), aman di pipe/pm2 (tanpa warna).
 
-import * as consoleTheme from "./console-theme.js";
+import * as consoleTheme from "./console.js";
 
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
-function ESCNAME(n) {
-  return typeof n === "string" ? n : "white";
-}
-function strip(s) {
-  return String(s).replace(ANSI, "");
-}
-function paint(s, name, extra = "") {
-  return consoleTheme.fg(ESCNAME(name), s, /1/.test(extra));
-}
-function badge(s, name) {
-  return consoleTheme.chip(ESCNAME(name), s);
-}
 
 // Banyak panel web hosting (dashboard VPS/bot) menjalankan proses dalam pty yang kolomnya dipatok ke default
 // (umumnya 80) dan TIDAK PERNAH mengirim resize meski layar aslinya jauh lebih sempit (khususnya di HP) —
@@ -23,10 +11,49 @@ function badge(s, name) {
 // di-resize ke nilai lain, berarti panelnya memang melaporkan ukuran asli → dipakai apa adanya.
 // Override manual: env CONSOLE_WIDTH=<n>.
 const SAFE_DEFAULT_WIDTH = 46;
+
+const TAGS = {
+  PLUGIN: "cyan",
+  BOOT: "magenta",
+  POLL: "magenta",
+  GROUP: "green",
+  CONNECTION: "yellow",
+  WATCHDOG: "yellow",
+  ERROR: "red",
+  MENU: "blue",
+  CMD: "blue",
+  WEB: "cyan",
+  DB: "gray",
+  SESSION: "green",
+  RECONNECT: "yellow",
+  CONNECTED: "green",
+  CALL: "magenta",
+  TURSO: "gray"
+};
+
+const CARD_MARK = "⁣";
+
+function ESCNAME(n) {
+  return typeof n === "string" ? n : "white";
+}
+
+function strip(s) {
+  return String(s).replace(ANSI, "");
+}
+
+function paint(s, name, extra = "") {
+  return consoleTheme.fg(ESCNAME(name), s, /1/.test(extra));
+}
+
+function badge(s, name) {
+  return consoleTheme.chip(ESCNAME(name), s);
+}
+
 function envWidth() {
   const n = parseInt(process.env.CONSOLE_WIDTH || "", 10);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
+
 function termWidth(min = 44, max = 110) {
   const reported = process.stdout.columns;
   const cols = envWidth() ?? (reported && reported !== 80 ? reported : SAFE_DEFAULT_WIDTH);
@@ -36,38 +63,11 @@ function termWidth(min = 44, max = 110) {
 function vlen(s) {
   return [...strip(s)].length;
 } // lebar tampilan sederhana (emoji ±1)
+
 /** Potong teks POLOS ke `n` kolom (tanpa menjaga warna — dipakai utk tag/label yg memang tanpa ANSI). */
 function clip(s, n) {
   const a = [...strip(s)];
   return a.length > n ? a.slice(0, Math.max(0, n - 1)).join("") + "…" : a.join("");
-}
-
-/**
- * Potong teks yang MUNGKIN mengandung kode ANSI ke `n` kolom tampilan, sambil mempertahankan warnanya
- * (dibanding `clip()` yang membuang semua warna). Kode escape tidak dihitung sebagai lebar. Menutup dengan
- * reset warna kalau terpotong di tengah segmen berwarna, agar warna tidak "bocor" ke teks berikutnya.
- */
-function clipAnsi(s, n) {
-  const str = String(s);
-  if (vlen(str) <= n) return str; // sudah muat, tak perlu apa-apa
-  const budget = Math.max(0, n - 1); // sisakan 1 kolom utk "…" agar hasil akhir tetap ≤ n
-  let visible = 0,
-    out = "",
-    i = 0;
-  ANSI.lastIndex = 0;
-  while (i < str.length && visible < budget) {
-    ANSI.lastIndex = i;
-    const m = ANSI.exec(str);
-    if (m && m.index === i) {
-      out += m[0];
-      i += m[0].length;
-      continue;
-    }
-    out += str[i];
-    visible++;
-    i++;
-  }
-  return out + "…\x1b[0m";
 }
 
 /** Bungkus teks POLOS ke beberapa baris sepanjang maks `n` kolom, pada batas spasi (tidak memotong kata). */
@@ -123,7 +123,7 @@ function wrapAnsi(input, n) {
     const [tok, ansi, nl, sp, word] = m;
     if (ansi) {
       cur += tok;
-      if (/m$/.test(tok)) active = /^\x1B\[0?m$/.test(tok) ? "" : active + tok;
+      if (tok.endsWith("m")) active = /^\x1B\[0?m$/.test(tok) ? "" : active + tok;
     } else if (nl) brk();
     else if (sp) {
       if (fresh && lines.length) continue; // spasi di awal baris lanjutan dibuang
@@ -143,28 +143,10 @@ function wrapAnsi(input, n) {
       fresh = false;
     }
   }
-  if (cur.replace(/\x1B\[[0-9;?]*[ -/]*[@-~]/g, "") !== "" || !lines.length) lines.push(cur);
+  if (cur.replaceAll(/\x1B\[[0-9;?]*[ -/]*[@-~]/g, "") !== "" || !lines.length) lines.push(cur);
   return lines;
 }
 
-const TAGS = {
-  PLUGIN: "cyan",
-  BOOT: "magenta",
-  POLL: "magenta",
-  GROUP: "green",
-  CONNECTION: "yellow",
-  WATCHDOG: "yellow",
-  ERROR: "red",
-  MENU: "blue",
-  CMD: "blue",
-  WEB: "cyan",
-  DB: "gray",
-  SESSION: "green",
-  RECONNECT: "yellow",
-  CONNECTED: "green",
-  CALL: "magenta",
-  TURSO: "gray"
-};
 function tagColor(tag) {
   return (
     TAGS[
@@ -255,7 +237,6 @@ function card({ time, tag, color, rows = [] }) {
     );
   return [top, ...body, paint(bl + h.repeat(W - 2) + br, col)].join("\n");
 }
-const CARD_MARK = "⁣";
 
 export {
   strip,
@@ -263,7 +244,6 @@ export {
   badge,
   termWidth,
   clip,
-  clipAnsi,
   wrapWords,
   wrapAnsi,
   tagColor,

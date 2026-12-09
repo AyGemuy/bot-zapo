@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const GUILD_RANKS = [
   {
@@ -448,7 +446,7 @@ async function sendQuestCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleQuestAction(sock, ctx, msg, sender, rawText) {
@@ -507,7 +505,7 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
       `• Reputasi Guild: +${questData.rewardRep} REP${rankUpMsg}`;
     return await sendQuestCTA(sock, ctx, ctx.id, {
       text: claimNotice,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -547,7 +545,7 @@ async function renderGuildBoardHUD(user, userName) {
   });
   const html = genQuestBoardHTML({
     playerName: userName,
-    rankData: rankData,
+    rankData,
     currentRep: user.guild.rep || 0,
     quests: questsWithState
   });
@@ -612,7 +610,7 @@ export default {
         `_Selesaikan misi di atas menggunakan hasil tambang, pancingan, buruan, tempaan, atau peliharaanmu!_`;
       await sendQuestCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });

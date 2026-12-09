@@ -1,8 +1,8 @@
 import axios from "axios";
+
+import { formatNumber } from "@/core/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/soundboard`;
-function formatNumber(num) {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -35,10 +35,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -184,7 +184,7 @@ export default {
       }
       await ctx.react("⏳");
       let actionType = "trending";
-      let queryParam = {};
+      const queryParam = {};
       const page = Number(flags.page) || 1;
       if (flags.new) {
         actionType = "new_sounds";
@@ -203,7 +203,7 @@ export default {
       const { data: res } = await axios.get(API_URL, {
         params: {
           action: actionType,
-          page: page,
+          page,
           ...queryParam
         },
         headers: {
@@ -268,7 +268,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `🔊 Pilih & Putar (${soundRows.length})`,
-            sections: sections
+            sections
           })
         }
       ];

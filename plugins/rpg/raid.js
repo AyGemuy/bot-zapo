@@ -1,5 +1,3 @@
-import axios from "axios";
-import db from "@/db/index.js";
 import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
@@ -108,8 +106,8 @@ function calcRaidFightStats(user) {
     (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
-    totalAtk: totalAtk,
-    totalDef: totalDef
+    totalAtk,
+    totalDef
   };
 }
 
@@ -362,7 +360,7 @@ async function sendRaidCTA(
   return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleRaidAction(sock, ctx, msg, sender, rawText) {
@@ -492,7 +490,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     return await sendRaidCTA(sock, ctx, chatId, {
       text: winText,
       buttons: endButtons,
-      mentions: mentions
+      mentions
     });
   }
   saveDB();
@@ -501,7 +499,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     bossHp: session.boss.hp,
     bossMaxHp: session.boss.hpMax,
     players: session.players,
-    battleLog: battleLog
+    battleLog
   });
   const { buffer } = await renderHtmlToImage(html);
   const statusText =
@@ -545,7 +543,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     text: statusText,
     buttons: combatButtons,
     imageBuffer: buffer,
-    mentions: mentions
+    mentions
   });
 }
 export default {

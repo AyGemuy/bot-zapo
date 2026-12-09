@@ -37,10 +37,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -56,7 +56,7 @@ export default {
     const botFooter = app.config?.footer || `${botName} • Command Analytics`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
     try {
-      let rawText = ctx.args?.join(" ")?.trim() || "";
+      const rawText = ctx.args?.join(" ")?.trim() || "";
       const { flags, cleanPrompt } = parseFlags(rawText);
       const loaderCmd = app.runtime.loader || app.runtime.loader;
       const cmdMap = new Map();
@@ -112,8 +112,8 @@ export default {
           error: eCount,
           total: totalCmdHits,
           rate: Number(rate),
-          lastHit: lastHit,
-          lastError: lastError
+          lastHit,
+          lastError
         });
       }
       let filtered = statsList;
@@ -148,7 +148,7 @@ export default {
       const sections = [
         {
           title: `STATISTIK COMMAND (Hal ${page}/${totalPages})`,
-          rows: rows
+          rows
         }
       ];
       const bodyText = `Hi ${userName}!
@@ -169,7 +169,7 @@ _Pilih salah satu command dari tombol di bawah untuk menjalankannya:_`;
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `📊 Pilih Command (${pageItems.length})`,
-            sections: sections
+            sections
           })
         }
       ];

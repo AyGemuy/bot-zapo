@@ -1,6 +1,7 @@
 import axios from "axios";
+
+import { parseFlags } from "@/core/util.js";
 import { upload } from "@/media/upload.js";
-import { parseFlags } from "@/core/flags.js";
 const CONFIG = {
   DEFAULT_MODEL: "clothes_change_ai",
   TIMEOUT: 12e4,
@@ -81,9 +82,9 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
         targetImageUrl = uploadRes.url;
       }
       const body = {
-        prompt: prompt,
-        model: model,
-        outputCount: outputCount
+        prompt,
+        model,
+        outputCount
       };
       if (targetImageUrl) body.image = targetImageUrl;
       if (clothes) body.clothes = clothes;
@@ -103,7 +104,7 @@ Layanan kecerdasan buatan untuk mengganti busana, pakaian, atau kostum pada subj
           `Gagal memproses ganti baju: ${data?.message || "API tidak mengembalikan hasil gambar."}`
         );
       }
-      let caption = `–  *C L O T H E S  C H A N G E*
+      const caption = `–  *C L O T H E S  C H A N G E*
 
 Proses ganti pakaian berhasil diselesaikan.
 

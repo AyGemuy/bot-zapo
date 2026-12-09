@@ -1,5 +1,6 @@
 import axios from "axios";
-import { parseFlags } from "@/core/flags.js";
+
+import { parseFlags } from "@/core/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/terabox/v21`,
   API_TIMEOUT: 6e4,
@@ -107,7 +108,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
         if (teraCache.size > 50) teraCache.clear();
         teraCache.set(senderId, {
           url: targetUrl,
-          files: files,
+          files,
           total: files.length
         });
       }
@@ -139,7 +140,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
               image: {
                 url: targetItem.download_url
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -154,7 +155,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
               },
               fileName: fullFileName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -182,7 +183,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
               image: {
                 url: singleItem.download_url
               },
-              caption: caption
+              caption
             },
             {
               quoted: msg
@@ -197,7 +198,7 @@ Silakan masukkan tautan berkas TeraBox yang valid.
               },
               fileName: fullFileName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
               quoted: msg

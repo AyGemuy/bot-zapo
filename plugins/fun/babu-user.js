@@ -1,4 +1,3 @@
-import db from "@/db/index.js";
 const pendingOffers = new Map();
 const FOOD_MENU = [
   {
@@ -239,7 +238,7 @@ Pilih tindakan yang ingin kamu lakukan melalui menu di bawah.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "🐾 MENU BABU & MAJIKAN",
-              sections: sections
+              sections
             })
           },
           {
@@ -298,7 +297,7 @@ Tawaran adopsi dari @${senderNum} kepada @${target.split("@")[0]} telah kedaluwa
           ownerJid: senderJid,
           groupId: chatId,
           petName: petAlias,
-          timer: timer
+          timer
         });
         const body = `–  *P R O P O S A L*
 

@@ -1,7 +1,7 @@
-import { createRequire } from "module";
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { format } from "util";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { format } from "node:util";
 
 import axios from "axios";
 import syntaxerror from "syntax-error";
@@ -54,15 +54,15 @@ export default {
         return await ctx.send.to(
           chatId,
           {
-            text: text
+            text
           },
           {
             quoted: customQuoted
           }
         );
-      } catch (err) {
+      } catch {
         return await ctx.send.to(chatId, {
-          text: text
+          text
         });
       }
     }
@@ -152,7 +152,7 @@ export default {
       }
       try {
         let i = 15;
-        let f = {
+        const f = {
           exports: {}
         };
         _return = await exec.call(
@@ -192,7 +192,7 @@ export default {
         if (err) _syntax = "```\n" + err + "\n```\n\n";
         _return = e;
       }
-      let output = _syntax + format(_return);
+      const output = _syntax + format(_return);
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
         await ctx.send.to(

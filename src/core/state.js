@@ -11,7 +11,7 @@
 //
 // Plugin lama tetap memakai `global.db`, `global.bot`, dst. — nama-nama itu kini ALIAS (getter/setter) ke `app`,
 // jadi tidak ada dua sumber kebenaran. Plugin baru sebaiknya memakai `app` langsung.
-import { EventEmitter } from "events";
+import { EventEmitter } from "node:events";
 
 /** Map dengan batas ukuran (FIFO, entri terlama dibuang) + TTL opsional — mencegah cache tumbuh tanpa batas. */
 class BoundedMap extends Map {
@@ -119,7 +119,6 @@ app.events.setMaxListeners(0);
 /** nama global lama -> jalur di `app` */
 const LEGACY_GLOBALS = Object.freeze({
   bot: ["config"],
-  db: ["db"],
   loader: ["runtime", "loader"],
   cmd: ["runtime", "loader"],
   conn: ["runtime", "conn"],
@@ -165,7 +164,7 @@ const LEGACY_GLOBALS = Object.freeze({
 function installLegacyGlobals(target = globalThis) {
   for (const [name, p] of Object.entries(LEGACY_GLOBALS)) {
     const parents = p.slice(0, -1),
-      leaf = p[p.length - 1];
+      leaf = p.at(-1);
     function holder() {
       return parents.reduce((o, k) => o?.[k], app);
     }

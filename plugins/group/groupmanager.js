@@ -15,7 +15,7 @@ export default {
         return await ctx.send.to(
           ctx.id,
           {
-            text: text,
+            text,
             contextInfo: {
               ...botContext,
               ...options.contextInfo
@@ -114,7 +114,7 @@ Grup Meta AI resmi berhasil dibuat!
             const meta = await sock.aiGroupMetadata(chatId).catch(() => null);
             return Boolean(meta?.isAiGroup);
           }
-        } catch (_) {}
+        } catch {}
         return false;
       }
       if (["addbot", "metaai", "tambahbot"].includes(action)) {
@@ -289,7 +289,7 @@ Target: *${adminOnly ? "Hanya Admin Grup 🔒" : "Seluruh Anggota Grup 👥"}*`)
           } else if (typeof sock.aiGroupToggleEphemeral === "function") {
             await sock.aiGroupToggleEphemeral(chatId, seconds);
           }
-        } catch (_) {
+        } catch {
           await ctx.send.to(chatId, {
             disappearingMessagesInChat: seconds || false
           });
@@ -330,7 +330,7 @@ Tautan Baru: https://chat.whatsapp.com/${newCode || (await sock.groupInviteCode(
       if (action === "revokev4" || action === "cancelinvite") {
         let target = ctx.quoted?.sender || (ctx.mentionedJid && ctx.mentionedJid[0]);
         if (!target && args[1]) {
-          target = args[1].replace(/[^0-9]/g, "") + "@s.whatsapp.net";
+          target = args[1].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net";
         }
         if (!target)
           return replyWithContext(

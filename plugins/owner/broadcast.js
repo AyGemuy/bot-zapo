@@ -1,6 +1,5 @@
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
+import { sleep } from "@/core/util.js";
+
 async function getActiveGroups(sock) {
   const dbGroups = app.db?.group || {};
   const activeList = [];
@@ -12,18 +11,18 @@ async function getActiveGroups(sock) {
           if (!jid.endsWith("@g.us")) continue;
           if (dbGroups[jid]?.bans === true) continue;
           activeList.push({
-            jid: jid,
+            jid,
             subject: meta?.subject || dbGroups[jid]?.subject || "WhatsApp Group"
           });
         }
         return activeList;
       }
     }
-  } catch (_) {}
+  } catch {}
   for (const [jid, data] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && data?.bans !== true && (data?.subject || data?.name)) {
       activeList.push({
-        jid: jid,
+        jid,
         subject: data?.subject || data?.name
       });
     }
@@ -33,11 +32,11 @@ async function getActiveGroups(sock) {
 
 function getActPrivUsers(sock) {
   const dbUsers = app.db?.user || {};
-  const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "");
+  const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replaceAll(/\D/g, "");
   const userList = [];
   for (const [jid, data] of Object.entries(dbUsers)) {
     const cleanJid = jid.includes("@")
-      ? jid.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+      ? jid.split(":")[0].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net"
       : jid;
     if (!cleanJid.endsWith("@s.whatsapp.net")) continue;
     if (cleanJid.includes(botNumber)) continue;
@@ -88,12 +87,12 @@ export default {
     async function replyInApp(text, title = "B R O A D C A S T  M E S S A G E") {
       try {
         return await ctx.reply(text, {
-          title: title,
+          title,
           footer: footerText,
           interactiveButtons: inAppButtons,
           mentions: [ctx.sender]
         });
-      } catch (_) {
+      } catch {
         const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
         try {
           return await ctx.send.to(
@@ -106,7 +105,7 @@ export default {
               quoted: msg
             }
           );
-        } catch (_) {
+        } catch {
           return null;
         }
       }
