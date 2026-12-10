@@ -127,7 +127,7 @@ Semua di `src/core/config.js`:
 
 - `vault` — `{ enabled, store, maxMessages, maxItems, maxMB, ttlDays, maxFileMB }`
 - `compress` — `{ image, video, audio, minBytes }` (juga lewat `/media`)
-- `commandTimeout` — batas waktu perintah (detik), `rich` + `richMode` (`edit` | `direct` | `both`), `log`, `repo` (untuk `.sc`)
+- `commandTimeout` — batas waktu perintah (detik), `rich` + `richMode` (`both` default = relay lalu edit | `direct` | `edit`), `log`, `repo` (untuk `.sc`)
 - ffmpeg (env): `FFMPEG_PATH` `FFPROBE_PATH` `FFMPEG_HW=off` `FFMPEG_JOBS` `FFMPEG_THREADS` `FFMPEG_TIMEOUT_MS`
 
 ## Keamanan

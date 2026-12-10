@@ -259,8 +259,7 @@ const editEnvelope = (jid, id, message) =>
         protocolMessage: {
           key: { remoteJid: jid, fromMe: true, id },
           type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-          editedMessage: message,
-          timestampMs: Date.now()
+          editedMessage: message
         }
       }
     }
@@ -310,8 +309,8 @@ async function relayRichViaEdit(sock, jid, message, relayOpts = {}) {
   return id;
 }
 
-/** Mode kirim rich: "edit" (default, placeholder → edit) · "direct" (relay langsung) · "both" (langsung + edit susulan). */
-const richMode = () => app.config?.richMode || "edit";
+/** Mode kirim rich: "both" (default, alur lama: relay rich langsung + edit susulan agar verifikasi signature hilang) · "direct" (tanpa edit) · "edit" (placeholder → edit; eksperimental). */
+const richMode = () => app.config?.richMode || "both";
 
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
   const relayOpts = {
@@ -343,7 +342,9 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
         { userJid: sock.user?.id, messageId: newMsgId(sock, jid) }
       );
       await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
-    } catch {}
+    } catch (e) {
+      console.warn("[rich] edit susulan gagal:", e?.message || e);
+    }
   }
   return fullMsg;
 }

@@ -672,7 +672,7 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
     );
     let mode = options.richMode || richMode();
     let result;
-    // Rich → "edit relay": bubble placeholder dulu, lalu di-edit menjadi rich (lihat relayRichViaEdit di msg-builder)
+    // Mode "edit" (eksperimental): bubble placeholder dulu, lalu di-edit menjadi rich (lihat relayRichViaEdit di msg-builder)
     if (hasRich && mode === "edit" && options.bypassDownload !== false) {
       try {
         await relayRichViaEdit(sock, targetJid, finalMessage, relayOpts);
@@ -710,7 +710,9 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
             ...relayOpts,
             messageId: editMsg.key.id
           });
-        } catch {}
+        } catch (e) {
+          console.warn("[rich] edit susulan gagal:", e?.message || e);
+        }
       }
     }
     return result;
