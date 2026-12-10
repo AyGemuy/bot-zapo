@@ -1,6 +1,6 @@
 // Kartu & "pill" untuk log konsol: lebar mengikuti ukuran terminal saat ini (auto-resize), aman di pipe/pm2 (tanpa warna).
 
-import * as consoleTheme from "./console.js";
+import * as consoleTheme from "@/ui/console.js";
 
 const ANSI = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 
@@ -50,7 +50,7 @@ function badge(s, name) {
 }
 
 function envWidth() {
-  const n = parseInt(process.env.CONSOLE_WIDTH || "", 10);
+  const n = parseInt(process.env.CONSOLE_WIDTH ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 

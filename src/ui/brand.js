@@ -40,7 +40,7 @@ const MSG_DEFAULTS = {
 };
 
 function cfg() {
-  return app.config || {};
+  return app.config ?? {};
 }
 
 function brandName() {
@@ -53,7 +53,7 @@ function brandFooter(sub) {
 }
 
 function brandSettings() {
-  return { ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts || {}) };
+  return { ...BRAND_DEFAULTS, ...(app.db?.custom?.brandOpts ?? {}) };
 }
 
 /** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
@@ -99,7 +99,7 @@ function applyBrand(profile = {}) {
 /** Ambil pesan standar: config.msg[key] bila diisi, jika tidak bawaan. Placeholder: {prefix} {reason} {cmd} {user}. */
 function botMsg(key, vars = {}) {
   const raw = cfg().msg?.[key];
-  const t = typeof raw === "string" && raw.trim() ? raw : MSG_DEFAULTS[key] || "";
+  const t = typeof raw === "string" && raw.trim() ? raw : (MSG_DEFAULTS[key] ?? "");
   return t.replaceAll(/\{(\w+)\}/g, (m, k) =>
     vars[k] != null ? String(vars[k]) : k === "prefix" ? "." : m
   );

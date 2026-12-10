@@ -347,20 +347,18 @@ async function sendA2UIWidget(
 ) {
   if (!client) throw new Error("Socket is required");
   if (!(a2ui instanceof A2UI)) throw new TypeError("a2ui must be an A2UI instance");
-  const nativeFlowMessage =
-    buttons && buttons.length
-      ? {
-          buttons: buttons.map(b => ({
-            name: b.name ?? "cta_url",
-            buttonParamsJson:
-              typeof b.params === "string" ? b.params : JSON.stringify(b.params ?? {})
-          })),
-          messageParamsJson: "{}",
-          messageVersion: 1
-        }
-      : {
-          messageParamsJson: ""
-        };
+  const nativeFlowMessage = buttons?.length
+    ? {
+        buttons: buttons.map(b => ({
+          name: b.name ?? "cta_url",
+          buttonParamsJson: typeof b.params === "string" ? b.params : JSON.stringify(b.params ?? {})
+        })),
+        messageParamsJson: "{}",
+        messageVersion: 1
+      }
+    : {
+        messageParamsJson: ""
+      };
   const headerMediaData = header?.image
     ? {
         image: header.image

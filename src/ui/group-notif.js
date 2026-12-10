@@ -97,7 +97,7 @@ function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Ad
 }
 async function generateWelcomeCard(params) {
   try {
-    const baseApi = (app.config?.api?.wudysoft || "").replace(/\/+$/, "");
+    const baseApi = (app.config?.api?.wudysoft ?? "").replace(/\/+$/, "");
     const selectedModel = params.model ?? Math.floor(Math.random() * 17) + 1;
     const uniqueUserId =
       params.userid || `UID-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;

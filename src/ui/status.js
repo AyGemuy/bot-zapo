@@ -124,8 +124,8 @@ function clamp(n, a, b) {
 }
 
 function glyphs(L) {
-  const f = [...String(L.fill || "")][0],
-    e = [...String(L.empty || "")][0];
+  const f = [...String(L.fill ?? "")][0],
+    e = [...String(L.empty ?? "")][0];
   const base = BAR_STYLES[L.style] || BAR_STYLES.block;
   return [f || base[0], e || base[1]];
 }
@@ -147,7 +147,7 @@ function estimate(sec) {
 function renderLoading(L, { key = "wait", sec = 0, pct, tick = 0, icon = "⏳" } = {}) {
   const p = pct ?? estimate(sec);
   const text = L.texts?.[key] || L.text;
-  return String(L.template || "")
+  return String(L.template ?? "")
     .replaceAll("{icon}", icon)
     .replaceAll("{text}", text)
     .replaceAll("{dots}", DOTS[tick % 4])
@@ -219,7 +219,7 @@ class Loader {
     if (!k) return;
     const L = this.rx.loading;
     const mode = silent ? "delete" : finishMode(L, kind);
-    const label = L.done?.[kind] || "";
+    const label = L.done?.[kind] ?? "";
     try {
       if (mode === "edit") await this._edit(label || this._text(100));
       else if (mode === "keep")
@@ -254,7 +254,7 @@ function normalize(r) {
 }
 
 function layer(db = true) {
-  const c = app.config?.react || {},
+  const c = app.config?.react ?? {},
     d = (db && app.db?.custom?.reactions) || {};
   return normalize({
     ...REACTION_DEFAULTS,
@@ -262,10 +262,10 @@ function layer(db = true) {
     ...d,
     // loading digabung per tingkat: bawaan < config < dashboard
     loading: {
-      ...(c.loading || {}),
-      ...(d.loading || {}),
-      texts: { ...(c.loading?.texts || {}), ...(d.loading?.texts || {}) },
-      done: { ...(c.loading?.done || {}), ...(d.loading?.done || {}) }
+      ...(c.loading ?? {}),
+      ...(d.loading ?? {}),
+      texts: { ...(c.loading?.texts ?? {}), ...(d.loading?.texts ?? {}) },
+      done: { ...(c.loading?.done ?? {}), ...(d.loading?.done ?? {}) }
     }
   });
 }
@@ -285,7 +285,7 @@ function isEmoji(s) {
 
 /** Kunci status untuk emoji kanonik atau nama; selain itu null. */
 function reactionKey(e) {
-  return REACTION_KEYS.includes(e) ? e : CANON[e] || null;
+  return REACTION_KEYS.includes(e) ? e : (CANON[e] ?? null);
 }
 
 /**

@@ -188,7 +188,7 @@ function status() {
     bot: {
       name: app.config?.name,
       version: app.config?.version,
-      owner: (app.config?.owner || []).length
+      owner: (app.config?.owner ?? []).length
     },
     connection: app.runtime.connection,
     user: s?.user ? { id: s.user.jid || s.user.id, name: s.user.name } : null,
@@ -211,8 +211,8 @@ function status() {
     },
     counts: {
       commands: uniqueCommands().length,
-      users: Object.keys(app.db?.user || {}).length,
-      groups: Object.keys(app.db?.group || {}).length,
+      users: Object.keys(app.db?.user ?? {}).length,
+      groups: Object.keys(app.db?.group ?? {}).length,
       jadibot: jb.length,
       jadibotOnline: jb.filter(b => b.status === "ONLINE").length
     },
@@ -221,7 +221,7 @@ function status() {
     calls: {
       anticall: Boolean(app.config?.anticall),
       block: Boolean(app.config?.anticallBlock),
-      lastCallAt: app.runtime.lastCallAt || null
+      lastCallAt: app.runtime.lastCallAt ?? null
     },
     login: {
       numberSet: botNumbers().size > 0,
@@ -396,7 +396,7 @@ async function sessionPair({ body }) {
 }
 
 function sessionAction({ params, body }) {
-  const a = app.runtime.actions || {};
+  const a = app.runtime.actions ?? {};
   const act = params.action;
   if (act === "reconnect") {
     if (!a.reconnect) bad("Belum siap.", 503);
@@ -505,13 +505,13 @@ async function jadibotDelete({ params }) {
 function commands() {
   const list = uniqueCommands().map(c => ({
     name: c.name,
-    aliases: c.aliases || [],
+    aliases: c.aliases ?? [],
     category: c.category || "Lainnya",
-    description: c.description || "",
-    example: c.example || "",
-    needs: [].concat(c.needs || []),
-    cooldown: c.cooldown || 0,
-    timeout: c.timeout || 0,
+    description: c.description ?? "",
+    example: c.example ?? "",
+    needs: [].concat(c.needs ?? []),
+    cooldown: c.cooldown ?? 0,
+    timeout: c.timeout ?? 0,
     flags: [
       "owner",
       "premium",
@@ -534,7 +534,7 @@ function commands() {
 
 async function groups({ query }) {
   const s = sock();
-  const dbGroups = app.db?.group || {};
+  const dbGroups = app.db?.group ?? {};
   let source = "db";
   if (
     s &&
@@ -558,7 +558,7 @@ async function groups({ query }) {
       size: g.size,
       announce: g.announce,
       restrict: g.restrict,
-      ephemeral: g.ephemeralDuration || 0,
+      ephemeral: g.ephemeralDuration ?? 0,
       community: Boolean(g.isCommunity)
     }));
   } else
@@ -574,11 +574,11 @@ async function groups({ query }) {
       .map(([k]) => k)
       .slice(0, 12)
   }));
-  const q = String(query.q || "").toLowerCase();
+  const q = String(query.q ?? "").toLowerCase();
   if (q) list = list.filter(g => `${g.subject} ${g.id}`.toLowerCase().includes(q));
   return {
     source,
-    fetchedAt: liveGroups.at || null,
+    fetchedAt: liveGroups.at ?? null,
     total: list.length,
     groups: list.sort((a, b) => String(a.subject).localeCompare(String(b.subject))).slice(0, 500)
   };
@@ -601,13 +601,13 @@ function numOf(id) {
 function isOwnerUser(id, u) {
   return (
     u?.ownerAcces === true ||
-    (app.config?.owner || []).some(o => digits(o) === numOf(id)) ||
+    (app.config?.owner ?? []).some(o => digits(o) === numOf(id)) ||
     (mainAuthor() !== "" && mainAuthor() === numOf(id))
   );
 }
 
 function premiumView(u) {
-  const p = u?.premium || {};
+  const p = u?.premium ?? {};
   const exp = p.expiredAt ?? null;
   return {
     status: Boolean(p.status),
@@ -631,8 +631,8 @@ function userRow(id, u) {
 }
 
 function users({ query }) {
-  const all = Object.entries(app.db?.user || {});
-  const q = String(query.q || "").toLowerCase();
+  const all = Object.entries(app.db?.user ?? {});
+  const q = String(query.q ?? "").toLowerCase();
   let rows = all.map(([id, u]) => userRow(id, u));
   if (q) rows = rows.filter(r => `${r.id} ${r.name}`.toLowerCase().includes(q));
   if (query.filter === "banned") rows = rows.filter(r => r.banned);
@@ -686,7 +686,7 @@ function userGet({ params }) {
   try {
     expNeeded = u?.level != null ? tools.getExpNeeded(u.level) : null;
   } catch {}
-  const extra = Object.entries(u || {})
+  const extra = Object.entries(u ?? {})
     .filter(
       ([k, v]) => !KNOWN_USER_KEYS.has(k) && ["string", "number", "boolean"].includes(typeof v)
     )
@@ -715,7 +715,7 @@ function userGet({ params }) {
     def: u?.def ?? null,
     premium: premiumView(u),
     banned: u?.banned === true,
-    banReason: u?.banReason || "",
+    banReason: u?.banReason ?? "",
     owner: isOwnerUser(id, u),
     ownerPermanent: mainAuthor() !== "" && mainAuthor() === numOf(id),
     equipped: plain(u?.equipped) || {},
@@ -752,7 +752,7 @@ function userAction({ params, body }) {
   const act = params.action;
   if (!["ban", "premium", "owner"].includes(act)) bad("Aksi tidak dikenal.", 404);
   if (!app.db) bad("Database belum siap.", 503);
-  if (!app.db.user) app.db.user = {};
+  app.db.user ||= {};
   // user yang belum pernah memakai bot tetap bisa di-ban / diberi premium / dijadikan owner
   if (!app.db.user[id]) tools.ensureUser(id, body?.name || numOf(id));
   const u = app.db.user[id];
@@ -760,10 +760,10 @@ function userAction({ params, body }) {
     const value = body.value !== false;
     if (value && isOwnerUser(id, u)) bad("Owner tidak bisa di-ban. Cabut akses owner dulu.", 409);
     u.banned = value;
-    u.banReason = value ? String(body.reason || "").slice(0, 200) : "";
+    u.banReason = value ? String(body.reason ?? "").slice(0, 200) : "";
     if (!value) u.unbannedBotAt = Date.now();
   } else if (act === "premium") {
-    if (!u.premium) u.premium = { status: false, expiredAt: null };
+    u.premium ||= { status: false, expiredAt: null };
     if (body.remove === true) {
       u.premium.status = false;
       u.premium.expiredAt = 0;
@@ -795,12 +795,12 @@ function userAction({ params, body }) {
     }
   }
   saveDb();
-  return { ...userRow(id, u), premiumInfo: premiumView(u), banReason: u.banReason || "" };
+  return { ...userRow(id, u), premiumInfo: premiumView(u), banReason: u.banReason ?? "" };
 }
 
 /* ---------- settings ---------- */
 function settings() {
-  const c = app.config || {};
+  const c = app.config ?? {};
   return {
     toggles: Object.entries(TOGGLES).map(([key, label]) => ({
       key,
@@ -811,7 +811,7 @@ function settings() {
       name: c.name,
       version: c.version,
       footer: c.footer,
-      owner: (c.owner || []).map(o => String(o).replace(/(\d{4})\d+(\d{3})/, "$1•••$2")),
+      owner: (c.owner ?? []).map(o => String(o).replace(/(\d{4})\d+(\d{3})/, "$1•••$2")),
       cooldown: c.cooldown,
       defaultLimit: c.defaultLimit
     },
@@ -832,7 +832,7 @@ function settingSet({ body }) {
 }
 
 function parseSource(body) {
-  let mime = body.mimetype || "",
+  let mime = body.mimetype ?? "",
     buf = null;
   if (body.dataUrl) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(String(body.dataUrl));
@@ -850,7 +850,7 @@ function parseSource(body) {
 }
 
 function detectType(body, src) {
-  const mime = String(src?.mime || "").toLowerCase(),
+  const mime = String(src?.mime ?? "").toLowerCase(),
     name = String(body.fileName || body.url || "")
       .toLowerCase()
       .split("?")[0];
@@ -943,14 +943,14 @@ function buildSendContent(body) {
         location: {
           degreesLatitude: lat,
           degreesLongitude: lng,
-          name: body.name || undefined,
-          address: body.address || undefined
+          name: body.name ?? undefined,
+          address: body.address ?? undefined
         }
       };
       break;
     }
     case "contact": {
-      const list = (body.contacts || []).map(x => ({
+      const list = (body.contacts ?? []).map(x => ({
         displayName: String(x.name || x.number),
         vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replaceAll("\n", " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD`
       }));
@@ -959,8 +959,8 @@ function buildSendContent(body) {
       break;
     }
     case "poll": {
-      const p = body.poll || {};
-      const opts = (p.options || []).map(String).filter(Boolean);
+      const p = body.poll ?? {};
+      const opts = (p.options ?? []).map(String).filter(Boolean);
       if (!p.name || opts.length < 2) bad("Poll butuh judul dan minimal 2 opsi.");
       c = {
         poll: {
@@ -972,7 +972,7 @@ function buildSendContent(body) {
       break;
     }
     case "react": {
-      const r = body.react || {};
+      const r = body.react ?? {};
       if (!r.id) bad("react.id (ID pesan) wajib.");
       c = {
         react: {
@@ -1000,7 +1000,7 @@ function buildSendContent(body) {
 async function send({ body }) {
   const s = sock();
   if (!s || !s.client?.getState?.().connected) bad("Bot belum terhubung.", 503);
-  let to = String(body.to || "").trim();
+  let to = String(body.to ?? "").trim();
   if (!to.includes("@")) {
     const n = digits(to);
     if (n.length < 8) bad("Tujuan tidak valid.");
@@ -1034,12 +1034,12 @@ function loader() {
 
 function categoryList() {
   try {
-    const c = (loader() || {}).getCommandsByCategory?.() || {};
+    const c = (loader() || {}).getCommandsByCategory?.() ?? {};
     return Object.entries(c).map(([name, cmds]) => ({
       name,
       commands: cmds.map(x => ({
         name: x.name,
-        description: x.description || "",
+        description: x.description ?? "",
         file: x.filePath ? path.relative(process.cwd(), x.filePath).split(path.sep).join("/") : ""
       }))
     }));
@@ -1109,7 +1109,7 @@ function themeDelete({ params }) {
 }
 
 function themeActive({ body }) {
-  custom.setActiveTheme(String(body.id || ""));
+  custom.setActiveTheme(String(body.id ?? ""));
   return customAll();
 }
 
@@ -1124,9 +1124,9 @@ function eventReset({ params }) {
 }
 
 function menuPreview({ body }) {
-  return previewMenu(body?.menu || {}, {
+  return previewMenu(body?.menu ?? {}, {
     kind: body?.kind === "all" ? "all" : "main",
-    cat: String(body?.cat || "").slice(0, 40)
+    cat: String(body?.cat ?? "").slice(0, 40)
   });
 }
 
@@ -1156,7 +1156,7 @@ async function profileGet() {
   const out = {
     connected: open,
     jid: s?.user ? meJid(s) : null,
-    name: s?.user?.name || null,
+    name: s?.user?.name ?? null,
     about: null,
     picture: null,
     cfg: custom.getProfileCfg(),
@@ -1205,7 +1205,7 @@ async function profilePicture({ body }) {
     await s.removeProfilePicture();
     return { ok: true, removed: true };
   }
-  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl ?? ""));
   if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
@@ -1237,7 +1237,7 @@ async function privacySet({ body }) {
 
 async function privacyUnblock({ body }) {
   const s = needSock();
-  const jid = String(body.jid || "");
+  const jid = String(body.jid ?? "");
   if (!/@/.test(jid)) bad("jid tidak valid.");
   await s.updateBlockStatus(jid, "unblock");
   return privacyGet();
@@ -1347,24 +1347,24 @@ async function groupGet({ params }) {
   const id = groupIdOf(params.id);
   const s = needSock();
   const meta = await groupMeta(id, true);
-  const parts = meta.participants || [];
+  const parts = meta.participants ?? [];
   const me = botParticipantKeys(s);
   const botP = parts.find(p => matchesAny(p, me));
-  const dbg = app.db?.group?.[id] || {};
+  const dbg = app.db?.group?.[id] ?? {};
   const ownerJid = stripDevice(meta.ownerPn || meta.owner || "");
   return {
     id,
-    subject: meta.subject || "",
-    desc: meta.desc || "",
+    subject: meta.subject ?? "",
+    desc: meta.desc ?? "",
     size: meta.size ?? parts.length,
     admins: parts.filter(p => p.admin).length,
-    creation: meta.creation || null,
+    creation: meta.creation ?? null,
     ownerNumber: ownerJid ? numOf(ownerJid) : "",
     announce: Boolean(meta.announce),
     restrict: Boolean(meta.restrict),
     joinApprovalMode: Boolean(meta.joinApprovalMode),
     memberAddMode: Boolean(meta.memberAddMode),
-    ephemeral: meta.ephemeralDuration || 0,
+    ephemeral: meta.ephemeralDuration ?? 0,
     community: Boolean(meta.isCommunity),
     botAdmin: Boolean(botP?.admin),
     botMember: Boolean(botP),
@@ -1380,15 +1380,15 @@ async function groupMembers({ params, query }) {
   const id = groupIdOf(params.id);
   const meta = await groupMeta(id, query.refresh === "1");
   const me = botParticipantKeys(needSock());
-  const all = (meta.participants || []).map(p => memberRow(p, me));
-  const q = String(query.q || "")
+  const all = (meta.participants ?? []).map(p => memberRow(p, me));
+  const q = String(query.q ?? "")
     .toLowerCase()
     .trim();
   let rows = all;
   if (query.role === "admin") rows = rows.filter(r => r.role !== "member");
   if (q)
     rows = rows.filter(r =>
-      `${r.number} ${r.name} ${r.id} ${r.lid || ""}`.toLowerCase().includes(q)
+      `${r.number} ${r.name} ${r.id} ${r.lid ?? ""}`.toLowerCase().includes(q)
     );
   rows = [...rows].sort(
     (a, b) =>
@@ -1448,7 +1448,7 @@ async function groupPicture({ params, body }) {
     await wa(() => s.removeProfilePicture(id));
     return { ok: true, removed: true };
   }
-  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl ?? ""));
   if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
@@ -1472,7 +1472,7 @@ async function groupMemberAction({ params, body }) {
   const results = [],
     targets = [];
   for (const j of wanted) {
-    const p = (meta.participants || []).find(x => matchesAny(x, new Set([j])));
+    const p = (meta.participants ?? []).find(x => matchesAny(x, new Set([j])));
     if (!p) results.push({ jid: j, ok: false, error: "Bukan anggota grup ini." });
     else if (matchesAny(p, me))
       results.push({ jid: j, ok: false, error: "Tidak bisa dilakukan pada bot sendiri." });
@@ -1493,7 +1493,7 @@ async function groupMemberAction({ params, body }) {
       )
     );
     for (const t of targets) {
-      const r = (res || []).find(x => stripDevice(x.jid) === stripDevice(t.id));
+      const r = (res ?? []).find(x => stripDevice(x.jid) === stripDevice(t.id));
       const status = String(r?.status ?? "200");
       results.push({
         jid: t.ask,
@@ -1566,7 +1566,7 @@ function compressSet({ body }) {
 
 /** Uji kompres dari unggahan dasbor: body { kind, data(base64) } → ukuran sebelum/sesudah. */
 async function compressTest({ body }) {
-  const buf = Buffer.from(String(body.data || "").replace(/^data:[^,]+,/, ""), "base64");
+  const buf = Buffer.from(String(body.data ?? "").replace(/^data:[^,]+,/, ""), "base64");
   if (!buf.length) bad("Data kosong.");
   const r = await compress.compressMedia(buf, { minBytes: 0 });
   return {

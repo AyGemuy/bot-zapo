@@ -59,7 +59,7 @@ console.error = (...a) => {
   _nativeError(...a);
 };
 const GROUP_NOTIF_MAX = 5;
-state.app.caches.messages = state.app.caches.messages || new state.BoundedMap(1500, 6 * 3600e3);
+state.app.caches.messages ||= new state.BoundedMap(1500, 6 * 3600e3);
 try {
   const n = vault.hydrate();
   state.app.getMessage = vault.getMessage; // app.getMessage(id) → pesan mentah dari cache RAM / store disk
@@ -67,11 +67,11 @@ try {
 } catch (e) {
   console.warn("[STORE] hydrate gagal:", e?.message || e);
 }
-state.app.caches.avatar = state.app.caches.avatar || new state.BoundedMap(500);
+state.app.caches.avatar ||= new state.BoundedMap(500);
 state.app.caches.avatarTtlMs = 30 * 60 * 1e3;
-state.app.caches.lidToPhone = state.app.caches.lidToPhone || new state.BoundedMap(5000);
-state.app.caches.phoneToLid = state.app.caches.phoneToLid || new state.BoundedMap(5000);
-state.app.caches.group = state.app.caches.group || new state.BoundedMap(400, 30 * 60e3);
+state.app.caches.lidToPhone ||= new state.BoundedMap(5000);
+state.app.caches.phoneToLid ||= new state.BoundedMap(5000);
+state.app.caches.group ||= new state.BoundedMap(400, 30 * 60e3);
 const GROUP_CACHE_FILE = path.join(process.cwd(), "data", "group-cache.json");
 const GROUP_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
@@ -120,7 +120,7 @@ function loadGrpCacheDisk() {
     const now = Date.now();
     let loaded = 0;
     for (const item of arr) {
-      if (item?.jid && item?.data && now - (item.time || 0) < GROUP_CACHE_TTL_MS) {
+      if (item?.jid && item?.data && now - (item.time ?? 0) < GROUP_CACHE_TTL_MS) {
         state.app.caches.group.set(item.jid, {
           data: item.data,
           time: item.time || now
@@ -135,7 +135,11 @@ function loadGrpCacheDisk() {
     }
   } catch {}
 }
+let _exiting = false;
 async function safeExit(signal) {
+  if (_exiting) return; // sinyal ganda (Ctrl+C dua kali) tidak menjalankan shutdown dua kali
+  _exiting = true;
+  setTimeout(() => process.exit(1), 10e3).unref(); // pagar: paksa keluar bila flush macet
   console.log(chalk.yellow(`\n[ SYSTEM ] Sinyal ${signal} diterima...`));
   try {
     flushGroupCacheToDisk();
@@ -190,11 +194,11 @@ function flushGroupCacheToDisk() {
     fs.writeFileSync(GROUP_CACHE_FILE, JSON.stringify(arr));
   } catch {}
 }
-state.app.caches.presence = state.app.caches.presence || new state.BoundedMap(1000, 10 * 60e3);
+state.app.caches.presence ||= new state.BoundedMap(1000, 10 * 60e3);
 state.app.runtime.startTime = Date.now();
-state.app.runtime.jidPool = state.app.runtime.jidPool || new Set();
-state.app.runtime.eventLocks = state.app.runtime.eventLocks || new Set();
-state.app.caches.authKeys = state.app.caches.authKeys || {};
+state.app.runtime.jidPool ||= new Set();
+state.app.runtime.eventLocks ||= new Set();
+state.app.caches.authKeys ??= {};
 state.app.runtime.lastActivity = Date.now();
 let currentSock = null;
 let mainSock = null;
@@ -394,9 +398,9 @@ function replacePlaceholders(text = "", data = {}) {
   return String(text)
     .replaceAll(/@user/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
     .replaceAll(/{user}/gi, data.user ? `@${serialize.extractNum(data.user)}` : "")
-    .replaceAll(/{group}/gi, data.group || "")
-    .replaceAll(/{desc}/gi, data.desc || "")
-    .replaceAll(/{total}/gi, String(data.total || 0))
+    .replaceAll(/{group}/gi, data.group ?? "")
+    .replaceAll(/{desc}/gi, data.desc ?? "")
+    .replaceAll(/{total}/gi, String(data.total ?? 0))
     .replaceAll(/{admin}/gi, data.admin ? `@${serialize.extractNum(data.admin)}` : "")
     .replaceAll(/{date}/gi, new Date().toLocaleDateString("id-ID"))
     .replaceAll(
@@ -492,19 +496,19 @@ async function createSessionZip(sessionDir) {
   const saved = (await db.read()) || {};
   ui.step("db", "ok", `database siap (${db.status?.().mode || "lokal"})`);
   state.app.db = {
-    user: saved?.user || {},
-    group: saved?.group || {},
-    cmd: saved?.cmd || {},
-    stats: saved?.stats || {},
-    contacts: saved?.contacts || {},
-    domino: saved?.domino || {},
-    mines: saved?.mines || {},
-    arena: saved?.arena || {},
-    stickerCmd: saved?.stickerCmd || {},
-    jadibot: saved?.jadibot || {},
-    auth: saved?.auth || {},
-    custom: saved?.custom || {},
-    totalHits: saved?.totalHits || 0
+    user: saved?.user ?? {},
+    group: saved?.group ?? {},
+    cmd: saved?.cmd ?? {},
+    stats: saved?.stats ?? {},
+    contacts: saved?.contacts ?? {},
+    domino: saved?.domino ?? {},
+    mines: saved?.mines ?? {},
+    arena: saved?.arena ?? {},
+    stickerCmd: saved?.stickerCmd ?? {},
+    jadibot: saved?.jadibot ?? {},
+    auth: saved?.auth ?? {},
+    custom: saved?.custom ?? {},
+    totalHits: saved?.totalHits ?? 0
   };
   customCfg.applyProfileCfg();
   wa.setQuoteResolver(customCfg.resolveQuote);
@@ -527,8 +531,7 @@ async function createSessionZip(sessionDir) {
       let logger = createNoopLogger();
       if (state.app.config?.debug)
         logger = await createPinoLogger({ level: "info", pretty: true }).catch(() => logger);
-      if (!zapoStore)
-        zapoStore = await wa.createZapoStore({ file: path.join(sessionDir, "zapo.sqlite") });
+      zapoStore ||= await wa.createZapoStore({ file: path.join(sessionDir, "zapo.sqlite") });
       state.app.stores.zapo = zapoStore;
       let mediaProcessor;
       try {
@@ -599,7 +602,7 @@ async function createSessionZip(sessionDir) {
         try {
           return await _origChatModify(mod, jid);
         } catch (err) {
-          if (String(err?.message || "").includes("myAppStateKey")) {
+          if (String(err?.message ?? "").includes("myAppStateKey")) {
             if (sock.authState?.creds && !sock.authState.creds.myAppStateKeyId) {
               sock.authState.creds.myAppStateKeyId = "AAAAAIDq";
             }
@@ -624,7 +627,7 @@ async function createSessionZip(sessionDir) {
       });
     }
     sock.ev.on("lid-mapping.update", map => {
-      for (const [lid, phoneNumber] of Object.entries(map || {})) {
+      for (const [lid, phoneNumber] of Object.entries(map ?? {})) {
         const lidClean = lid.split("@")[0].split(":")[0];
         const phoneClean = String(phoneNumber).split("@")[0].split(":")[0].replaceAll(/[^\d]/g, "");
         state.app.caches.lidToPhone.set(lidClean, phoneClean);
@@ -637,7 +640,7 @@ async function createSessionZip(sessionDir) {
           ...sock.authState.creds.me
         };
       if (sock.user) {
-        const rawId = sock.user.id || "";
+        const rawId = sock.user.id ?? "";
         const cleanJid = serialize.decodeJid(rawId);
         const cleanNum = serialize.extractNum(cleanJid);
         const cleanLid = sock.user.lid ? serialize.decodeJid(sock.user.lid) : null;
@@ -829,7 +832,7 @@ async function createSessionZip(sessionDir) {
         state.app.runtime.connection = {
           status: connection,
           since: Date.now(),
-          reason: lastDisconnect?.error?.reason || null,
+          reason: lastDisconnect?.error?.reason ?? null,
           code: lastDisconnect?.error?.output?.statusCode ?? null
         };
         if (connection === "open") {
@@ -850,7 +853,7 @@ async function createSessionZip(sessionDir) {
       }
       if (connection === "close") {
         const reason = lastDisconnect?.error?.output?.statusCode;
-        const why = lastDisconnect?.error?.reason || "";
+        const why = lastDisconnect?.error?.reason ?? "";
         const REASONS = {
           401: "sesi dikeluarkan/logout",
           408: "timeout koneksi",
@@ -873,8 +876,8 @@ async function createSessionZip(sessionDir) {
           const now = Date.now();
           // 401 tepat setelah panggilan dipakai/dihentikan = hampir pasti sementara; JANGAN pindahkan/hapus sesi
           if (
-            now - (state.app.runtime.lastCallAt || 0) < 120e3 &&
-            (state.app.runtime.callAuthRetries = (state.app.runtime.callAuthRetries || 0) + 1) <= 4
+            now - (state.app.runtime.lastCallAt ?? 0) < 120e3 &&
+            (state.app.runtime.callAuthRetries = (state.app.runtime.callAuthRetries ?? 0) + 1) <= 4
           ) {
             console.log(
               chalk.yellow(
@@ -937,7 +940,7 @@ async function createSessionZip(sessionDir) {
         const botPhone = sock.user?.number || sock.user?.jid?.split("@")[0] || "Unknown";
         const botPushName = sock.user?.name || state.app.config?.name || "Bot";
         {
-          const cats = state.app.runtime.loader?.getCommandsByCategory?.() || {};
+          const cats = state.app.runtime.loader?.getCommandsByCategory?.() ?? {};
           ui.setInfo({
             name: botPushName,
             number: botPhone,
@@ -959,7 +962,7 @@ async function createSessionZip(sessionDir) {
         setTimeout(async () => {
           try {
             const allGroups = await sock.groupFetchAllParticipating();
-            for (const [jid, meta] of Object.entries(allGroups || {})) {
+            for (const [jid, meta] of Object.entries(allGroups ?? {})) {
               state.app.caches.group.set(serialize.decodeJid(jid), {
                 data: meta,
                 time: Date.now()
@@ -968,7 +971,7 @@ async function createSessionZip(sessionDir) {
             saveGroupCacheToDisk();
             console.log(
               chalk.gray(`[ SYNC ] `) +
-                chalk.cyan(`${Object.keys(allGroups || {}).length} grup tersinkronisasi.`)
+                chalk.cyan(`${Object.keys(allGroups ?? {}).length} grup tersinkronisasi.`)
             );
           } catch {}
         }, 5e3);
@@ -1054,7 +1057,7 @@ async function createSessionZip(sessionDir) {
           if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
           if (state.app.db.contacts) {
             state.app.db.contacts[id] = {
-              ...(state.app.db.contacts[id] || {}),
+              ...(state.app.db.contacts[id] ?? {}),
               ...c,
               isContact: true
             };
@@ -1139,7 +1142,7 @@ async function createSessionZip(sessionDir) {
               ? [state.app.config.prefix]
               : [".", "!", "/", "#"];
           const _hasPrefix = _text && _prefixes.some(p => _text.startsWith(p));
-          const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() || "";
+          const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() ?? "";
           const _isNoprefix = Boolean(
             state.app.config?.noprefix && loader?.getCommand?.(_firstWord)
           );
@@ -1148,9 +1151,9 @@ async function createSessionZip(sessionDir) {
             try {
               const _t =
                 ctx.msgType ||
-                Object.keys(rawMessageObj || {}).find(k => k !== "messageContextInfo") ||
+                Object.keys(rawMessageObj ?? {}).find(k => k !== "messageContextInfo") ||
                 "unknown";
-              const _inner = rawMessageObj?.[_t] || {};
+              const _inner = rawMessageObj?.[_t] ?? {};
               const _label = msgTypeLabel(_t, { upper: true });
               const _tag =
                 _t === "audioMessage" && _inner.ptt
@@ -1290,7 +1293,7 @@ async function createSessionZip(sessionDir) {
             const groupCfg = state.app.db?.group?.[chatId];
             if (cached && groupCfg?.antidelete === true && chatId?.endsWith("@g.us")) {
               let senderJid = cached.sender || cached.key?.participant || cached.participant;
-              if (senderJid && senderJid.endsWith("@lid")) {
+              if (senderJid?.endsWith("@lid")) {
                 senderJid = await withTimeout(
                   serialize.resolveLidToJid(senderJid, sock, null, []),
                   2500
@@ -1319,7 +1322,7 @@ async function createSessionZip(sessionDir) {
                     participant: senderJid
                   },
                   message: cached.rawMessage || {
-                    conversation: cached.text || ""
+                    conversation: cached.text ?? ""
                   },
                   messageTimestamp: cached.timestamp || Date.now()
                 };
@@ -1364,7 +1367,7 @@ async function createSessionZip(sessionDir) {
         );
         const botAdded =
           action === "add" &&
-          (participants || []).some(p =>
+          (participants ?? []).some(p =>
             selfIds.has(
               serialize.extractNum(
                 serialize.decodeJid(
@@ -1377,7 +1380,7 @@ async function createSessionZip(sessionDir) {
         // sehingga bot yang baru dijadikan admin tetap terbaca "bukan admin").
         invalidateGroupCaches(id, cleanChatId);
         if (typeof db.ensureGroup === "function") db.ensureGroup(cleanChatId);
-        const cfg = state.app.db?.group?.[cleanChatId] || {};
+        const cfg = state.app.db?.group?.[cleanChatId] ?? {};
         const enabled = botAdded
           ? cfg.botjoin !== false
           : action === "add"
@@ -1386,7 +1389,7 @@ async function createSessionZip(sessionDir) {
               ? cfg.leave !== false && cfg.goodbye !== false
               : cfg.detect !== false;
         if (!enabled) return;
-        const jids = (participants || [])
+        const jids = (participants ?? [])
           .map(p => (typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || ""))
           .filter(Boolean)
           .slice(0, GROUP_NOTIF_MAX);
@@ -1405,7 +1408,7 @@ async function createSessionZip(sessionDir) {
           time: Date.now()
         });
         const groupName = metadata.subject || "Group WhatsApp";
-        const totalMember = metadata.participants?.length || 0;
+        const totalMember = metadata.participants?.length ?? 0;
         let actorJid = null;
         if (author) {
           actorJid = serialize.decodeJid(author);
@@ -1414,7 +1417,7 @@ async function createSessionZip(sessionDir) {
               actorJid,
               sock,
               null,
-              metadata?.participants || []
+              metadata?.participants ?? []
             );
             actorJid = resolvedActor.endsWith("@lid") ? null : resolvedActor;
           }
@@ -1424,12 +1427,12 @@ async function createSessionZip(sessionDir) {
           // Bot dimasukkan ke grup → satu sapaan khusus (bukan welcome member), tanpa menyapa bot sebagai "member baru".
           if (!acquireTypedLock("botjoin", cleanChatId, 3e4)) return;
           const n = customCfg.buildNotif("join", {
-            userNum: serialize.extractNum(sock.user?.jid || ""),
+            userNum: serialize.extractNum(sock.user?.jid ?? ""),
             userName: sock.user?.name,
             groupName,
             totalMember,
             actorTag,
-            desc: metadata.desc || ""
+            desc: metadata.desc ?? ""
           });
           if (!n) return;
           const mentions = actorJid ? [actorJid] : [];
@@ -1486,7 +1489,7 @@ async function createSessionZip(sessionDir) {
                 cleanUserJid,
                 sock,
                 null,
-                metadata?.participants || []
+                metadata?.participants ?? []
               );
               cleanUserJid = resolvedUser;
             }
@@ -1500,7 +1503,7 @@ async function createSessionZip(sessionDir) {
                 groupName,
                 totalMember,
                 actorTag,
-                desc: metadata.desc || ""
+                desc: metadata.desc ?? ""
               });
             } catch (e) {
               console.error(chalk.yellow("[ EVENT TEMPLATE ]"), e?.message || e);
@@ -1511,7 +1514,7 @@ async function createSessionZip(sessionDir) {
             const ctxData = {
               user: cleanUserJid,
               group: groupName,
-              desc: metadata.desc || "",
+              desc: metadata.desc ?? "",
               total: totalMember,
               admin: actorJid ? `@${serialize.extractNum(actorJid)}` : ""
             };
@@ -1524,8 +1527,7 @@ async function createSessionZip(sessionDir) {
                   : typeof cfg.goodbye === "string"
                     ? cfg.goodbye
                     : null;
-              if (customLeave && customLeave.trim())
-                bodyText = replacePlaceholders(customLeave, ctxData);
+              if (customLeave?.trim()) bodyText = replacePlaceholders(customLeave, ctxData);
             }
             const mentions = [cleanUserJid];
             if (actorJid && actorJid !== cleanUserJid) mentions.push(actorJid);
@@ -1626,7 +1628,7 @@ async function createSessionZip(sessionDir) {
           } else if (
             update.desc !== undefined &&
             oldCachedMeta &&
-            update.desc !== (oldCachedMeta.desc || "")
+            update.desc !== (oldCachedMeta.desc ?? "")
           ) {
             updateType = "desc";
             title = "–  D E S C  U P D A T E";
@@ -1767,7 +1769,7 @@ async function createSessionZip(sessionDir) {
         const cleanChatId = serialize.decodeJid(id);
         const cleanPart = serialize.decodeJid(participant);
         if (!acquireTypedLock(`joinreq_${action}`, `${cleanChatId}_${cleanPart}`, 8e3)) return;
-        const cfg = state.app.db?.group?.[id] || {};
+        const cfg = state.app.db?.group?.[id] ?? {};
         if (cfg.detect === false) return;
         if (action !== "created") return;
         const defaultBg = state.app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
@@ -1783,7 +1785,7 @@ async function createSessionZip(sessionDir) {
           cleanPart,
           sock,
           null,
-          metadata?.participants || []
+          metadata?.participants ?? []
         );
         const userNum = serialize.extractNum(userJid) || userJid?.split("@")[0] || "User";
         const userName = getUserName(sock, userJid, userNum);
@@ -1872,7 +1874,7 @@ async function createSessionZip(sessionDir) {
         if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
         if (state.app.db.contacts) {
           state.app.db.contacts[id] = {
-            ...(state.app.db.contacts[id] || {}),
+            ...(state.app.db.contacts[id] ?? {}),
             ...c,
             isContact: true
           };
@@ -1888,7 +1890,7 @@ async function createSessionZip(sessionDir) {
         if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
         if (state.app.db.contacts) {
           state.app.db.contacts[id] = {
-            ...(state.app.db.contacts[id] || {}),
+            ...(state.app.db.contacts[id] ?? {}),
             ...c
           };
         }
@@ -1916,7 +1918,7 @@ async function createSessionZip(sessionDir) {
         const userPhoneJid = senderNumber ? `${senderNumber}@s.whatsapp.net` : cleanSender;
         let u = state.app.db?.user?.[userPhoneJid] || state.app.db?.user?.[cleanSender];
         if (!u && senderNumber) {
-          for (const [key, val] of Object.entries(state.app.db?.user || {})) {
+          for (const [key, val] of Object.entries(state.app.db?.user ?? {})) {
             if (serialize.extractNum(key) === senderNumber) {
               u = val;
               break;
@@ -2052,7 +2054,7 @@ async function createSessionZip(sessionDir) {
       state.app.caches.blocklist = new Set(blocklist.map(serialize.decodeJid));
     }
     function onBlocklistUpdate({ blocklist, type }) {
-      state.app.caches.blocklist = state.app.caches.blocklist || new Set();
+      state.app.caches.blocklist ||= new Set();
       for (const jid of blocklist) {
         const clean = serialize.decodeJid(jid);
         if (type === "add") state.app.caches.blocklist.add(clean);
@@ -2110,11 +2112,11 @@ async function createSessionZip(sessionDir) {
   setInterval(() => {
     try {
       if (!currentSock || isRestarting || !state.app.runtime.lastOpenAt) return (deadTicks = 0);
-      const st = currentSock.client?.getState?.() || {};
+      const st = currentSock.client?.getState?.() ?? {};
       if (st.connected) {
         deadTicks = 0;
         // Probe ringan: bila 10 menit tanpa aktivitas, kirim presence agar koneksi basi ketahuan lebih cepat.
-        if (Date.now() - (state.app.runtime.lastActivity || 0) > 10 * 60e3) {
+        if (Date.now() - (state.app.runtime.lastActivity ?? 0) > 10 * 60e3) {
           state.app.runtime.lastActivity = Date.now();
           currentSock.sendPresenceUpdate?.("available").catch(() => {
             if (!isRestarting) globalReconnect?.(2e3);
@@ -2122,7 +2124,7 @@ async function createSessionZip(sessionDir) {
         }
         return;
       }
-      const downFor = Date.now() - (state.app.runtime.connection?.since || 0);
+      const downFor = Date.now() - (state.app.runtime.connection?.since ?? 0);
       if (++deadTicks >= 3 && downFor > 90e3) {
         deadTicks = 0;
         console.log(

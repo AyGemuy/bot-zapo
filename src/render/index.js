@@ -3,7 +3,7 @@
 
 import https from "node:https";
 import axios from "axios";
-import { apiBase } from "./api-base.js";
+import { apiBase } from "@/render/api-base.js";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 6 });
 
@@ -88,7 +88,7 @@ function record(ver, ms, success) {
 function rankVersions(first = null) {
   function score(v) {
     const st = stats.get(v);
-    return st?.ema != null ? st.ema + st.streak * 3000 : prior(v) + (st?.streak || 0) * 3000;
+    return st?.ema != null ? st.ema + st.streak * 3000 : prior(v) + (st?.streak ?? 0) * 3000;
   }
   const ok = VERSIONS.filter(v => !cooling(stats.get(v))).sort((a, b) => score(a) - score(b));
   const bad = VERSIONS.filter(v => cooling(stats.get(v))).sort((a, b) => score(a) - score(b));

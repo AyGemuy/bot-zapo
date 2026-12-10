@@ -98,7 +98,7 @@ function parseButton(b) {
       const sections =
         typeof b.list.sections === "string"
           ? parseSections(b.list.sections)
-          : b.list.sections || [];
+          : (b.list.sections ?? []);
       return mk("single_select", { title: t(b.list.title || b.text || "Pilih"), sections });
     }
     const label = b.reply || b.text || b.label || b.title || b.display_text;
@@ -187,7 +187,7 @@ function toNative(b) {
     if (type === "cta_copy") return mk("cta_copy", { display_text: text, copy_code: param });
     if (type === "cta_call") return mk("cta_call", { display_text: text, phone_number: param });
     if (type === "single_select")
-      return mk("single_select", { title: text, sections: param || [] });
+      return mk("single_select", { title: text, sections: param ?? [] });
     return mk("quick_reply", { display_text: text, id: param || text });
   }
   if (typeof b === "object" && b.name && b.buttonParamsJson) return b;
@@ -248,13 +248,13 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
   const raw = items.filter(x => x.kind === "raw");
   const selects = items.filter(x => x.kind === "select");
   // gabungkan semua daftar jadi satu
-  let sel = selects[0] || null;
+  let sel = selects[0] ?? null;
   if (sel) {
     for (const extra of selects.slice(1))
-      sel.p.sections = [...(sel.p.sections || []), ...(extra.p.sections || [])];
+      sel.p.sections = [...(sel.p.sections ?? []), ...(extra.p.sections ?? [])];
   }
   if (!doFold) {
-    if (sel) sel.p.sections = (sel.p.sections || []).slice(0, ROWS_MAX);
+    if (sel) sel.p.sections = (sel.p.sections ?? []).slice(0, ROWS_MAX);
     return items
       .filter(x => x.kind !== "select" || x === sel)
       .slice(0, 10)
@@ -286,13 +286,13 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
         i: Number.MAX_SAFE_INTEGER
       };
     } else {
-      sel.p.sections = [...(sel.p.sections || []), { title: "Lainnya", highlight_label: "", rows }];
+      sel.p.sections = [...(sel.p.sections ?? []), { title: "Lainnya", highlight_label: "", rows }];
     }
   }
   if (sel) {
     let left = ROWS_MAX;
-    sel.p.sections = (sel.p.sections || [])
-      .map(s => ({ ...s, rows: (s.rows || []).slice(0, Math.max(left, 0)) }))
+    sel.p.sections = (sel.p.sections ?? [])
+      .map(s => ({ ...s, rows: (s.rows ?? []).slice(0, Math.max(left, 0)) }))
       .map(s => ((left -= s.rows.length), s))
       .filter(s => s.rows.length);
     if (!sel.p.sections.length) sel = null;

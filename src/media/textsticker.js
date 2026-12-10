@@ -6,8 +6,8 @@ import path from "node:path";
 
 import { findFont } from "@/render/fallback.js";
 
-import { injectExif } from "./exif.js";
-import { runFfmpeg } from "./ffmpeg.js";
+import { injectExif } from "@/media/exif.js";
+import { runFfmpeg } from "@/media/ffmpeg.js";
 
 const SIZE = 512;
 const RAINBOW = [

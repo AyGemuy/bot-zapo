@@ -56,7 +56,7 @@ function mimeForExt(e) {
 }
 
 function extOfName(name) {
-  return (String(name || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] || "").toLowerCase();
+  return (String(name || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] ?? "").toLowerCase();
 }
 
 async function jimp() {

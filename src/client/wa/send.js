@@ -1,9 +1,9 @@
 import { registerStyler } from "@/core/util.js";
 import { stripForwardBranding } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
-import * as messages from "./messages.js";
-import * as utils from "./utils.js";
-import { proto } from "./utils.js";
+import * as messages from "@/client/wa/messages.js";
+import * as utils from "@/client/wa/utils.js";
+import { proto } from "@/client/wa/utils.js";
 
 const MEDIA = ["image", "video", "audio", "document", "sticker"];
 
@@ -67,14 +67,14 @@ function toList(...arrs) {
 
 function splitContext(content, options) {
   const ci = stripForwardBranding({
-    ...(content.contextInfo || {}),
-    ...(options.contextInfo || {})
+    ...(content.contextInfo ?? {}),
+    ...(options.contextInfo ?? {})
   });
   const mentions = toList(
-    content.mentions || [],
-    options.mentions || [],
-    ci.mentionedJid || [],
-    options.mentionedJid || []
+    content.mentions ?? [],
+    options.mentions ?? [],
+    ci.mentionedJid ?? [],
+    options.mentionedJid ?? []
   );
   for (const k of ["stanzaId", "participant", "quotedMessage", "remoteJid", "mentionedJid"])
     delete ci[k];
@@ -88,7 +88,7 @@ async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
   if (utils.isJidStatusBroadcast(jid)) {
     return client.status.send({
       content: zcontent,
-      recipients: toList(extra.statusJidList || []),
+      recipients: toList(extra.statusJidList ?? []),
       options: zopts
     });
   }
@@ -104,7 +104,7 @@ async function buildRaw(sock, content, options = {}) {
   const { raw, mentions } = splitContext(content, options);
   const ci =
     raw || mentions.length
-      ? { ...(raw || {}), ...(mentions.length ? { mentionedJid: mentions } : {}) }
+      ? { ...(raw ?? {}), ...(mentions.length ? { mentionedJid: mentions } : {}) }
       : undefined;
   const kind = MEDIA.find(k => content[k] != null);
   if (kind) {
@@ -124,7 +124,7 @@ async function buildRaw(sock, content, options = {}) {
 }
 
 function buildContacts(c, ci) {
-  const list = c.contacts || [];
+  const list = c.contacts ?? [];
   if (list.length === 1)
     return {
       contactMessage: {
@@ -154,14 +154,13 @@ function setTextStyler(fn) {
 function buildQuote(q, jid) {
   if (quoteResolver) q = quoteResolver(q, jid);
   if (!q || typeof q !== "object") return undefined;
-  const key = { ...(q.key || {}) };
+  const key = { ...(q.key ?? {}) };
   if (!q.key && !q.message) return undefined;
-  if (!key.id)
-    key.id =
-      "3EB0" +
-      Math.random().toString(16).slice(2, 14).toUpperCase() +
-      Date.now().toString(16).toUpperCase().slice(-6);
-  key.remoteJid = key.remoteJid || jid;
+  key.id ||=
+    "3EB0" +
+    Math.random().toString(16).slice(2, 14).toUpperCase() +
+    Date.now().toString(16).toUpperCase().slice(-6);
+  key.remoteJid ||= jid;
   if (jid.endsWith("@g.us") || jid.endsWith("@broadcast")) {
     key.participant =
       key.participant ||
@@ -365,7 +364,7 @@ async function translate(sock, jid, content, options) {
 function toWebMessageInfo(sock, jid, id, message, result) {
   return {
     key: { remoteJid: jid, fromMe: true, id, participant: undefined },
-    message: message || {},
+    message: message ?? {},
     messageTimestamp: Math.floor(Date.now() / 1000),
     status: 1,
     ack: result?.ack,
@@ -417,7 +416,7 @@ function normalizeTarget(jid) {
 /* ---------- album ---------- */
 async function sendAlbum(sock, jid, items, options = {}) {
   const to = normalizeTarget(jid);
-  const list = (items || []).filter(Boolean);
+  const list = (items ?? []).filter(Boolean);
   const imgs = list.filter(i => i.image).length,
     vids = list.filter(i => i.video).length;
   const parent = await sendMessage(

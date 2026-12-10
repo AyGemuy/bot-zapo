@@ -193,7 +193,7 @@ function cleanRows(rows) {
 
 function cleanLayout(l = {}) {
   l = l && typeof l === "object" ? l : {};
-  const L = l.list || {};
+  const L = l.list ?? {};
   const out = {
     enabled: l.enabled === true,
     textIn: oneOf(l.textIn, ["body", "footer"], "body"), // footer = isi menu di footer, body kosong (seperti contoh)

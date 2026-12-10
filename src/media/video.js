@@ -2,8 +2,8 @@
 // dan kompres. Semua lewat runFfmpeg → argumen array (aman dari quoting), timeout, opsi sesuai versi ffmpeg.
 import fs from "node:fs";
 import path from "node:path";
-import { fallbackOrThrow } from "./fallback-api.js";
-import * as ffmpeg from "./ffmpeg.js";
+import { fallbackOrThrow } from "@/media/fallback-api.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/video");
 

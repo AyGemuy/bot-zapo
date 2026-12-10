@@ -10,7 +10,7 @@ function normalizeBase(v, fallback = DEFAULT_API_DOMAIN) {
   let s = String(v ?? "")
     .trim()
     .replace(/\/+$/, "");
-  if (!s) s = fallback;
+  s ||= fallback;
   if (!/^https?:\/\//i.test(s)) s = "https://" + s;
   return s.replace(/\/api$/i, "").replace(/\/+$/, "");
 }

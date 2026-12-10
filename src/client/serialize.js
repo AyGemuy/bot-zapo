@@ -24,9 +24,11 @@ import {
   Carousel as BuilderCarousel,
   MESSAGE_BUILDER_VERSION,
   Poll,
+  relayRichViaEdit,
+  richMode,
   sendA2UIWidget,
   Toolkit
-} from "./msg-builder.js";
+} from "@/client/msg-builder.js";
 
 const Jimp = lazyRequire("jimp");
 const {
@@ -44,8 +46,8 @@ const {
 } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 
-app.caches.lidToPhone = app.caches.lidToPhone || new Map();
-app.caches.messages = app.caches.messages || new Map();
+app.caches.lidToPhone ||= new Map();
+app.caches.messages ||= new Map();
 /** Pesan dari cache RAM, atau (setelah restart / cache habis) dari store persisten di disk. */
 function cachedMsg(id) {
   if (!id) return undefined;
@@ -62,38 +64,30 @@ function cachedMsg(id) {
       }
     : undefined;
 }
-app.caches.album = app.caches.album || new Map();
+app.caches.album ||= new Map();
 const inFlightLidLookups = new Map();
-if (!Button.prototype.setHeader) {
-  Button.prototype.setHeader = function (title = "", subtitle = "") {
-    this.setTitle(String(title || ""));
-    this.setSubtitle(String(subtitle || ""));
-    return this;
-  };
-}
-if (!Button.prototype.setJid) {
-  Button.prototype.setJid = function (jid) {
-    this._jid = jid;
-    return this;
-  };
-}
-if (!Button.prototype.makeSections) {
-  Button.prototype.makeSections = function (title = "", highlight_label = "") {
-    return this.makeSection(title, highlight_label);
-  };
-}
-if (!Button.prototype.addList) {
-  Button.prototype.addList = function (title, sections = []) {
-    this.addSelection(title);
-    for (const sec of sections) {
-      this.makeSection(sec.title || "", sec.highlight_label || "");
-      for (const row of sec.rows || []) {
-        this.makeRow(row.header || "", row.title || "", row.description || "", row.id || "");
-      }
+Button.prototype.setHeader ||= function (title = "", subtitle = "") {
+  this.setTitle(String(title || ""));
+  this.setSubtitle(String(subtitle || ""));
+  return this;
+};
+Button.prototype.setJid ||= function (jid) {
+  this._jid = jid;
+  return this;
+};
+Button.prototype.makeSections ||= function (title = "", highlight_label = "") {
+  return this.makeSection(title, highlight_label);
+};
+Button.prototype.addList ||= function (title, sections = []) {
+  this.addSelection(title);
+  for (const sec of sections) {
+    this.makeSection(sec.title ?? "", sec.highlight_label ?? "");
+    for (const row of sec.rows ?? []) {
+      this.makeRow(row.header ?? "", row.title ?? "", row.description ?? "", row.id ?? "");
     }
-    return this;
-  };
-}
+  }
+  return this;
+};
 class CustomCarousel extends BuilderCarousel {
   #client;
   constructor(client) {
@@ -220,7 +214,7 @@ async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, t
       jid: cleanLid
     };
   }
-  if (cache && cache.has(cleanLid)) {
+  if (cache?.has(cleanLid)) {
     return {
       status: "cached",
       jid: cache.get(cleanLid)
@@ -290,7 +284,7 @@ async function resolveLidProactively(sock, lid, cache = app.caches.lidToPhone, t
       const hit = Array.isArray(lookup)
         ? lookup.find(item => item?.jid && item?.exists) || lookup[0]
         : null;
-      if (hit && hit.jid) {
+      if (hit?.jid) {
         const resolvedJid = decodeJid(hit.jid);
         cache?.set(cleanLid, resolvedJid);
         return {
@@ -416,7 +410,7 @@ async function resolveLidToJid(targetJid = "", sock = null, altJid = null, group
       return res;
     }
   }
-  const dbUsers = app.db?.user || {};
+  const dbUsers = app.db?.user ?? {};
   for (const [dbJid, u] of Object.entries(dbUsers)) {
     if (
       dbJid.endsWith("@s.whatsapp.net") &&
@@ -592,7 +586,7 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
             text: options.text || options.body || ""
           },
           bloksWidget: msgPayload.bloksWidget,
-          contextInfo: options.contextInfo || {}
+          contextInfo: options.contextInfo ?? {}
         }
       };
     }
@@ -671,48 +665,57 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
       additionalNodes: options.additionalNodes || (isInteractive ? defaultBizNodes : undefined),
       ...options
     };
-    const result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
     const hasRich = Boolean(
       message?.botForwardedMessage?.message?.richResponseMessage ||
       message?.richResponseMessage ||
       finalMessage?.botForwardedMessage?.message?.richResponseMessage
     );
-    if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
+    let mode = options.richMode || richMode();
+    let result;
+    // Rich → "edit relay": bubble placeholder dulu, lalu di-edit menjadi rich (lihat relayRichViaEdit di msg-builder)
+    if (hasRich && mode === "edit" && options.bypassDownload !== false) {
       try {
-        const editContent = proto.Message.fromObject({
-          botForwardedMessage: {
-            message: {
-              protocolMessage: {
-                key: {
-                  remoteJid: targetJid,
-                  fromMe: true,
-                  id: messageId
-                },
-                type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-                editedMessage: finalMessage
+        await relayRichViaEdit(sock, targetJid, finalMessage, relayOpts);
+        result = { key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId } };
+      } catch (e) {
+        console.warn("[rich] edit relay gagal, kirim langsung:", e?.message || e);
+        relayOpts.messageId = generateMessageID?.() ?? relayOpts.messageId;
+        mode = "direct";
+      }
+    }
+    if (!result) {
+      result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
+      if (
+        options.bypassDownload !== false &&
+        mode !== "direct" &&
+        (options.forceRichEdit || hasRich)
+      ) {
+        try {
+          const editContent = proto.Message.fromObject({
+            botForwardedMessage: {
+              message: {
+                protocolMessage: {
+                  key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId },
+                  type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
+                  editedMessage: finalMessage
+                }
               }
             }
-          }
-        });
-        const editMessageId =
-          typeof generateMessageIDV2 === "function"
-            ? generateMessageIDV2(sock.user?.id || targetJid)
-            : typeof generateMessageID === "function"
-              ? generateMessageID()
-              : undefined;
-        const editMsg = generateWAMessageFromContent(targetJid, editContent, {
-          userJid: sock.user?.id,
-          messageId: editMessageId
-        });
-        await sock.relayMessage(targetJid, editMsg.message, {
-          ...relayOpts,
-          messageId: editMsg.key.id
-        });
-      } catch {}
+          });
+          const editMsg = generateWAMessageFromContent(targetJid, editContent, {
+            userJid: sock.user?.id,
+            messageId: generateMessageIDV2?.(sock.user?.id || targetJid) ?? generateMessageID?.()
+          });
+          await sock.relayMessage(targetJid, editMsg.message, {
+            ...relayOpts,
+            messageId: editMsg.key.id
+          });
+        } catch {}
+      }
     }
     return result;
   } catch (err) {
-    const errorMsg = String(err?.message || "").toLowerCase();
+    const errorMsg = String(err?.message ?? "").toLowerCase();
     const statusCode = err?.output?.statusCode || err?.status;
     if (
       retries > 0 &&
@@ -741,7 +744,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       const c = { ...content };
       if (Buffer.isBuffer(c.image)) c.image = await compress.autoCompress("image", c.image);
       if (Buffer.isBuffer(c.video)) c.video = await compress.autoCompress("video", c.video);
-      if (Buffer.isBuffer(c.audio) && !c.ptt && !/wav|flac|aiff/i.test(c.mimetype || ""))
+      if (Buffer.isBuffer(c.audio) && !c.ptt && !/wav|flac|aiff/i.test(c.mimetype ?? ""))
         c.audio = await compress.autoCompress("audio", c.audio);
       content = c;
     }
@@ -839,8 +842,8 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       typeof content === "object" &&
       Object.keys(content).some(k => NON_CONTENT_KEYS.has(k));
     if (!isControl && content && typeof content === "object") {
-      const botCfg = app.config || {};
-      const botUtils = botCfg.utils || {};
+      const botCfg = app.config ?? {};
+      const botUtils = botCfg.utils ?? {};
       const brandOpts = brand.brandSettings();
       if (brandOpts.title) {
         if (content.title === undefined && botUtils.title) content.title = botUtils.title;
@@ -863,9 +866,9 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
         content.interactiveButtons = customButtons;
       }
       content.contextInfo = {
-        ...brand.stripForwardBranding(botUtils.contextInfo || {}),
-        ...(content.contextInfo || {}),
-        ...(options.contextInfo || {}),
+        ...brand.stripForwardBranding(botUtils.contextInfo ?? {}),
+        ...(content.contextInfo ?? {}),
+        ...(options.contextInfo ?? {}),
         mentionedJid: finalMentions
       };
       content.mentions = finalMentions;
@@ -879,7 +882,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       for (const key of interactiveKeys) {
         if (content[key] && typeof content[key] === "object") {
           content[key].contextInfo = {
-            ...(content[key].contextInfo || {}),
+            ...(content[key].contextInfo ?? {}),
             ...content.contextInfo,
             mentionedJid: finalMentions
           };
@@ -908,13 +911,13 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       content.mentions = finalMentions;
       options.mentions = finalMentions;
       content.contextInfo = {
-        ...(content.contextInfo || {}),
+        ...(content.contextInfo ?? {}),
         mentionedJid: finalMentions
       };
     }
     if (finalMentions.length > 0) {
       options.mentions = finalMentions;
-      if (!options.contextInfo) options.contextInfo = {};
+      options.contextInfo ||= {};
       options.contextInfo.mentionedJid = finalMentions;
     }
     if (options.quoted && typeof options.quoted === "object") {
@@ -990,7 +993,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
     return await sock.sendMessage(targetJid, content, options);
   } catch (err) {
     const statusCode = err?.output?.statusCode || err?.status;
-    const errorText = String(err?.message || "").toLowerCase();
+    const errorText = String(err?.message ?? "").toLowerCase();
     const isStaleSession =
       statusCode === 479 ||
       errorText.includes("479") ||
@@ -1026,7 +1029,7 @@ function cleanQuotedForTarget(quoted, targetJid) {
   if (!quoted || !quoted.key) return quoted;
   const isTargetGroup = String(targetJid).endsWith("@g.us");
   let participant = quoted.key.participant || quoted.participant;
-  if (participant && participant.endsWith("@lid")) {
+  if (participant?.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
     const cachedNum = app.caches.lidToPhone?.get(lidNum);
     participant = cachedNum ? `${cachedNum}@s.whatsapp.net` : undefined;
@@ -1138,7 +1141,7 @@ function buildMusicAnnotation(music = {}) {
       title,
       artistAttribution: author,
       isExplicit: Boolean(music.isExplicit || false),
-      artworkDirectPath: music.artworkDirectPath || undefined
+      artworkDirectPath: music.artworkDirectPath ?? undefined
     }
   };
 }
@@ -1450,10 +1453,10 @@ function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
         builder.addCall(displayText, param);
       } else if (type === "single_select") {
         builder.addSelection(displayText);
-        for (const sec of param || []) {
-          builder.makeSection(sec.title || "", sec.highlight_label || "");
-          for (const row of sec.rows || []) {
-            builder.makeRow(row.header || "", row.title || "", row.description || "", row.id || "");
+        for (const sec of param ?? []) {
+          builder.makeSection(sec.title ?? "", sec.highlight_label ?? "");
+          for (const row of sec.rows ?? []) {
+            builder.makeRow(row.header ?? "", row.title ?? "", row.description ?? "", row.id ?? "");
           }
         }
       } else {
@@ -1486,15 +1489,15 @@ function applyButtonsToBuilder(builder, buttons = [], opts = {}) {
       } else if (type === "address_message") {
         builder.addAddress(displayText, b.id || displayText);
       } else if (type === "send_location") {
-        builder.addLocation(b.params || {});
+        builder.addLocation(b.params ?? {});
       } else if (type === "request_contact_info") {
         builder.addButton("request_contact_info", "{}");
       } else if (type === "single_select") {
         builder.addSelection(b.title || displayText || "Select Option");
-        for (const sec of b.sections || []) {
-          builder.makeSection(sec.title || "", sec.highlight_label || "");
-          for (const row of sec.rows || []) {
-            builder.makeRow(row.header || "", row.title || "", row.description || "", row.id || "");
+        for (const sec of b.sections ?? []) {
+          builder.makeSection(sec.title ?? "", sec.highlight_label ?? "");
+          for (const row of sec.rows ?? []) {
+            builder.makeRow(row.header ?? "", row.title ?? "", row.description ?? "", row.id ?? "");
           }
         }
       } else {
@@ -1591,7 +1594,7 @@ function findMediaNode(obj, depth = 0) {
 }
 
 function resolveMediaType(node) {
-  const mime = String(node?.mimetype || "").toLowerCase();
+  const mime = String(node?.mimetype ?? "").toLowerCase();
   if (node?.isAnimated !== undefined || mime.includes("webp") || mime.includes("sticker"))
     return "sticker";
   if (mime.startsWith("image/")) return "image";
@@ -1659,7 +1662,7 @@ async function downloadMediaNode(target, customType = null) {
     if (downloadType === "ptv") downloadType = "video";
     const allowedTypes = new Set(["image", "video", "audio", "sticker", "document"]);
     if (!allowedTypes.has(downloadType)) {
-      const mime = (mediaNode.mimetype || "").toLowerCase();
+      const mime = (mediaNode.mimetype ?? "").toLowerCase();
       if (mime.startsWith("image/webp")) downloadType = "sticker";
       else if (mime.startsWith("image/")) downloadType = "image";
       else if (mime.startsWith("video/")) downloadType = "video";
@@ -1794,8 +1797,8 @@ async function copyNForward(
     const mtype = Object.keys(forwardContent)[0];
     if (!mtype || !forwardContent[mtype]) return null;
     if (forwardContent[mtype].viewOnce) delete forwardContent[mtype].viewOnce;
-    if (!forwardContent[mtype].contextInfo) forwardContent[mtype].contextInfo = {};
-    Object.assign(forwardContent[mtype].contextInfo, options.contextInfo || {});
+    forwardContent[mtype].contextInfo ||= {};
+    Object.assign(forwardContent[mtype].contextInfo, options.contextInfo ?? {});
     if (forwardingScore) {
       forwardContent[mtype].contextInfo.isForwarded = true;
       forwardContent[mtype].contextInfo.forwardingScore =
@@ -1848,8 +1851,8 @@ function describeQuoted(raw) {
   const { mtype, msg: parsed } = getMessagePayload(msg);
   const media =
     mediaNode ||
-    (typeof parsed === "string" ? { text: parsed, conversation: parsed } : parsed || {});
-  const mimetype = media?.mimetype || "";
+    (typeof parsed === "string" ? { text: parsed, conversation: parsed } : (parsed ?? {}));
+  const mimetype = media?.mimetype ?? "";
   const isMedia = Boolean(
     mediaNode ||
     (media &&
@@ -1887,7 +1890,7 @@ function describeQuoted(raw) {
       media?.viewOnce
     ),
     isAnimated: Boolean(msg?.stickerMessage?.isAnimated || media?.isAnimated),
-    fileName: media?.fileName || null,
+    fileName: media?.fileName ?? null,
     fileSize: media?.fileLength ? Number(media.fileLength) : null
   };
 }
@@ -1905,7 +1908,7 @@ function quotedKeyOf(ctx, { stanzaId, sender, isFromMe, raw, msg }) {
       : { conversation: extractMessageText(raw) || " " };
   const fakeObj = proto.WebMessageInfo.fromObject({
     key,
-    message: msg !== undefined ? msg : payload,
+    message: msg ?? payload,
     messageTimestamp: Math.floor(Date.now() / 1e3)
   });
   return { key, fakeObj };
@@ -1973,13 +1976,13 @@ async function SerializeMessage(sock, msg) {
       sender: msg.key?.participant || msg.participant || msg.key?.remoteJid,
       timestamp: Date.now()
     });
-    const rawMsg = msg.message || {};
+    const rawMsg = msg.message ?? {};
     if (rawMsg.albumMessage) {
       if (!app.caches.album.has(msg.key.id)) {
         app.caches.album.set(msg.key.id, {
           expectedCount:
-            (rawMsg.albumMessage.expectedImageCount || 0) +
-            (rawMsg.albumMessage.expectedVideoCount || 0),
+            (rawMsg.albumMessage.expectedImageCount ?? 0) +
+            (rawMsg.albumMessage.expectedVideoCount ?? 0),
           items: []
         });
       }
@@ -2009,7 +2012,7 @@ async function SerializeMessage(sock, msg) {
   const botLid = sock?.user?.lid ? decodeJid(sock?.user?.lid) : null;
   const botNumber = extractNum(botId);
   let isEdited = false;
-  let rawMessage = msg.message || {};
+  let rawMessage = msg.message ?? {};
   const isStubEdit = Boolean(msg.messageStubType === 68 || msg.stubType === 68);
   const protocolMsg = rawMessage?.protocolMessage;
   const isProtoEdit =
@@ -2049,17 +2052,17 @@ async function SerializeMessage(sock, msg) {
   }
   const m = unwrapMessage(rawMessage) || rawMessage;
   const ctx = {};
-  ctx.key = msg.key || {};
+  ctx.key = msg.key ?? {};
   ctx.sock = sock;
   ctx.isEdited = isEdited;
   ctx.botId = botId;
   ctx.botLid = botLid;
   ctx.botJid = botId;
   ctx.botNumber = botNumber;
-  const remoteJid = msg.key?.remoteJid || "";
-  const remoteJidAlt = msg.key?.remoteJidAlt || null;
-  const participantJid = msg.key?.participantJid || null;
-  const participantAlt = msg.key?.participantAlt || null;
+  const remoteJid = msg.key?.remoteJid ?? "";
+  const remoteJidAlt = msg.key?.remoteJidAlt ?? null;
+  const participantJid = msg.key?.participantJid ?? null;
+  const participantAlt = msg.key?.participantAlt ?? null;
   if (msg.key?.participant && participantJid) {
     app.caches.lidToPhone.set(decodeJid(msg.key.participant), decodeJid(participantJid));
   }
@@ -2113,7 +2116,7 @@ async function SerializeMessage(sock, msg) {
     ctx.id = ctx.userPhoneJid;
     ctx.from = ctx.userPhoneJid;
   }
-  ctx.pushName = msg.pushName || null;
+  ctx.pushName = msg.pushName ?? null;
   ctx.pushname = ctx.pushName;
   ctx.fromMe = Boolean(msg.key?.fromMe);
   ctx.isFromMe = ctx.fromMe;
@@ -2163,8 +2166,8 @@ async function SerializeMessage(sock, msg) {
   ]);
   const userData = app.db?.user?.[ctx.userPhoneJid] || app.db?.user?.[ctx.sender] || null;
   ctx.user = userData;
-  ctx.groupData = ctx.isGroup ? app.db?.group?.[ctx.chat] || null : null;
-  ctx.db = app.db || {};
+  ctx.groupData = ctx.isGroup ? (app.db?.group?.[ctx.chat] ?? null) : null;
+  ctx.db = app.db ?? {};
   ctx.isROwner = isOwnerJid || ctx.isFromMe;
   ctx.isOwner = ctx.isFromMe || ctx.isBot || isOwnerJid || userData?.ownerAcces === true;
   ctx.isPremium = Boolean(userData?.premium?.status || ctx.isOwner);
@@ -2194,11 +2197,11 @@ async function SerializeMessage(sock, msg) {
   let selectedId = null;
   let selectedRowId = null;
   if (m.buttonsResponseMessage) {
-    selectedId = m.buttonsResponseMessage.selectedButtonId || null;
+    selectedId = m.buttonsResponseMessage.selectedButtonId ?? null;
   } else if (m.templateButtonReplyMessage) {
-    selectedId = m.templateButtonReplyMessage.selectedId || null;
+    selectedId = m.templateButtonReplyMessage.selectedId ?? null;
   } else if (m.listResponseMessage) {
-    selectedRowId = m.listResponseMessage.singleSelectReply?.selectedRowId || null;
+    selectedRowId = m.listResponseMessage.singleSelectReply?.selectedRowId ?? null;
     selectedId = selectedRowId;
   } else if (m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson) {
     try {
@@ -2350,7 +2353,7 @@ async function SerializeMessage(sock, msg) {
         ...nk
       });
     }
-    let nestedQuoted = cachedQuoted?.quoted || null;
+    let nestedQuoted = cachedQuoted?.quoted ?? null;
     if (!nestedQuoted) {
       const cachedMsg = cachedQuoted?.message || cachedQuoted?.rawMessage || cachedQuoted;
       const cachedUnwrapped = unwrapMessage(cachedMsg) || cachedMsg;
@@ -2375,7 +2378,7 @@ async function SerializeMessage(sock, msg) {
       detectForeignBot(quotedStanzaId);
     let qPrefix = null;
     if (prefixConfig instanceof RegExp) {
-      qPrefix = quotedText.match(prefixConfig)?.[0] || null;
+      qPrefix = quotedText.match(prefixConfig)?.[0] ?? null;
     } else if (Array.isArray(prefixConfig)) {
       qPrefix = prefixConfig.find(p => quotedText.startsWith(p)) || null;
     } else if (typeof prefixConfig === "string" && quotedText.startsWith(prefixConfig)) {
@@ -2385,7 +2388,7 @@ async function SerializeMessage(sock, msg) {
     const qParts =
       qCleanText
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
     const quotedMentions = extractMentions(rawQuoted, sock);
     ctx.quoted = buildQuotedObj(sock, ctx, qd, {
       raw: rawQuoted,
@@ -2403,10 +2406,10 @@ async function SerializeMessage(sock, msg) {
         mentions: quotedMentions,
         mentionedJid: quotedMentions,
         prefix: qPrefix,
-        command: qParts[0]?.toLowerCase() || null,
-        cmd: qParts[0]?.toLowerCase() || null,
+        command: qParts[0]?.toLowerCase() ?? null,
+        cmd: qParts[0]?.toLowerCase() ?? null,
         args: qParts.slice(1),
-        query: qCleanText.slice((qParts[0] || "").length).trim()
+        query: qCleanText.slice((qParts[0] ?? "").length).trim()
       }
     });
   }
@@ -2416,7 +2419,7 @@ async function SerializeMessage(sock, msg) {
     const q = ctx.quoted;
     const qid = q.id;
     const origDownload = q.download;
-    const original = () => cachedMsg(qid)?.message || null;
+    const original = () => cachedMsg(qid)?.message ?? null;
     q.original = original; // fungsi: pesan asli (mentah, lengkap kunci media) atau null
     q.vault = () => vault.vaultGet(qid);
     q.download = async (...a) => {
@@ -2433,7 +2436,7 @@ async function SerializeMessage(sock, msg) {
     };
   }
   const mediaContent = ctx.msg;
-  const directMime = mediaContent?.mimetype || "";
+  const directMime = mediaContent?.mimetype ?? "";
   const isAlbumParent = Boolean(ctx.msgType === "albumMessage" || m?.albumMessage);
   const isAlbumChild = Boolean(contextInfo?.messageAssociation?.associationType === 1);
   const isAlbum = isAlbumParent || isAlbumChild;
@@ -2475,20 +2478,20 @@ async function SerializeMessage(sock, msg) {
     ? "album"
     : directIsMedia
       ? ctx.msgType?.replace(/Message/gi, "").toLowerCase()
-      : ctx.quoted?.mediaType || null;
+      : (ctx.quoted?.mediaType ?? null);
   ctx.fileName = mediaContent?.fileName || ctx.quoted?.fileName || null;
   ctx.fileSize = mediaContent?.fileLength
     ? Number(mediaContent.fileLength)
-    : ctx.quoted?.fileSize || null;
+    : (ctx.quoted?.fileSize ?? null);
   ctx.isViewOnce = isViewOnce;
   ctx.isAnimated = Boolean(
     m?.stickerMessage?.isAnimated || mediaContent?.isAnimated || ctx.quoted?.isAnimated || false
   );
-  ctx.media = directIsMedia ? mediaContent : ctx.quoted?.media || null;
-  const text = (ctx.text || "").trim();
+  ctx.media = directIsMedia ? mediaContent : (ctx.quoted?.media ?? null);
+  const text = (ctx.text ?? "").trim();
   let matchedPrefix = null;
   if (prefixConfig instanceof RegExp) {
-    matchedPrefix = text.match(prefixConfig)?.[0] || null;
+    matchedPrefix = text.match(prefixConfig)?.[0] ?? null;
   } else if (Array.isArray(prefixConfig)) {
     matchedPrefix = prefixConfig.find(p => text.startsWith(p)) || null;
   } else if (typeof prefixConfig === "string" && text.startsWith(prefixConfig)) {
@@ -2500,21 +2503,21 @@ async function SerializeMessage(sock, msg) {
     const parts =
       withoutPrefix
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
-    ctx.cmd = parts[0]?.toLowerCase() || null;
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
+    ctx.cmd = parts[0]?.toLowerCase() ?? null;
     ctx.command = ctx.cmd;
     ctx.args = parts.slice(1);
-    ctx.query = withoutPrefix.slice((parts[0] || "").length).trim();
+    ctx.query = withoutPrefix.slice((parts[0] ?? "").length).trim();
   } else {
     const parts =
-      text.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replaceAll(/^["']|["']$/g, "")) ||
+      text.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)?.map(p => p.replaceAll(/^["']|["']$/g, "")) ??
       [];
-    ctx.cmd = parts[0]?.toLowerCase() || null;
+    ctx.cmd = parts[0]?.toLowerCase() ?? null;
     ctx.command = ctx.cmd;
     ctx.args = parts.slice(1);
-    ctx.query = text.slice((parts[0] || "").length).trim();
+    ctx.query = text.slice((parts[0] ?? "").length).trim();
   }
-  app.caches.groupMeta = app.caches.groupMeta || new Map();
+  app.caches.groupMeta ||= new Map();
   ctx.groupMetadata = async () => {
     if (!ctx.isGroup) return null;
     const now = Date.now();
@@ -2546,7 +2549,7 @@ async function SerializeMessage(sock, msg) {
       };
     }
     const meta = await ctx.groupMetadata();
-    const participants = meta?.participants || [];
+    const participants = meta?.participants ?? [];
     const adminParticipants = participants.filter(
       p => p.admin === "admin" || p.admin === "superadmin"
     );
@@ -2582,19 +2585,15 @@ async function SerializeMessage(sock, msg) {
         realJid = await resolveLidToJid(realJid, sock, null, participants);
       }
       admins.push(realJid);
-      if (!isBotAdmin) {
-        isBotAdmin = pAllIdentities.some(
-          id =>
-            botIdentities.has(id) ||
-            areJidsSameUser(id, botId) ||
-            (rawBotLid && areJidsSameUser(id, rawBotLid))
-        );
-      }
-      if (!isAdmin) {
-        isAdmin = pAllIdentities.some(
-          id => senderIdentities.has(id) || areJidsSameUser(id, ctx.sender)
-        );
-      }
+      isBotAdmin ||= pAllIdentities.some(
+        id =>
+          botIdentities.has(id) ||
+          areJidsSameUser(id, botId) ||
+          (rawBotLid && areJidsSameUser(id, rawBotLid))
+      );
+      isAdmin ||= pAllIdentities.some(
+        id => senderIdentities.has(id) || areJidsSameUser(id, ctx.sender)
+      );
     }
     ctx.isAdmin = isAdmin;
     ctx.isBotAdmin = isBotAdmin;
@@ -2645,7 +2644,7 @@ async function SerializeMessage(sock, msg) {
       ...(Array.isArray(options.contextInfo?.mentionedJid) ? options.contextInfo.mentionedJid : [])
     ].filter(Boolean);
     const uniqueMentions = [...new Set(mentions.map(j => decodeJid(j)))];
-    const rawQuoted = options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined;
+    const rawQuoted = options.quoted ?? (msg?.key ? msg : undefined);
     const safeQuoted = cleanQuotedForTarget(rawQuoted, targetChat);
     return safeSendMessage(
       sock,
@@ -2726,10 +2725,7 @@ async function SerializeMessage(sock, msg) {
       ...(options.fileName ? { fileName: options.fileName } : {})
     };
     return safeSendMessage(sock, ctx.chat, content, {
-      quoted: cleanQuotedForTarget(
-        options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined,
-        ctx.chat
-      ),
+      quoted: cleanQuotedForTarget(options.quoted ?? (msg?.key ? msg : undefined), ctx.chat),
       ...options
     });
   }
@@ -2888,7 +2884,7 @@ async function SerializeMessage(sock, msg) {
   };
   ctx.sendPayment = async (amount = 1e4, currency = "IDR", note = "Payment Note", options = {}) => {
     const jid = decodeJid(options.jid || ctx.chat);
-    const userJid = sock.user?.id ? decodeJid(sock.user.id) : sock.user?.jid || "";
+    const userJid = sock.user?.id ? decodeJid(sock.user.id) : (sock.user?.jid ?? "");
     let backgroundFile = undefined;
     if (options.image) {
       backgroundFile = Buffer.isBuffer(options.image)
@@ -3001,7 +2997,7 @@ async function SerializeMessage(sock, msg) {
   };
   ctx.sendA2UI = async (a2uiInstance, options = {}) => {
     const targetChat = options.jid || ctx.chat;
-    const finalQuoted = options.quoted !== undefined ? options.quoted : msg?.key ? msg : undefined;
+    const finalQuoted = options.quoted ?? (msg?.key ? msg : undefined);
     return await sendA2UIWidget(sock, targetChat, {
       a2ui: a2uiInstance,
       quoted: finalQuoted,
@@ -3041,7 +3037,7 @@ async function SerializeMessage(sock, msg) {
     } else if (params.documentMessage || params.document) {
       btnV2.setDocument(params.documentMessage || params.document);
     }
-    for (const b of params.buttons || []) {
+    for (const b of params.buttons ?? []) {
       if (b.buttonId && b.buttonText) {
         btnV2.addRawButton(b);
       } else {
@@ -3075,7 +3071,7 @@ async function SerializeMessage(sock, msg) {
       location.name || title || app.config?.name || "Location Card",
       location.address || `📍 ${new Date().toLocaleDateString("id-ID")}`
     );
-    for (const b of buttons || []) {
+    for (const b of buttons ?? []) {
       if (b.nativeFlowInfo || (b.buttonId && b.buttonText)) {
         btnV2.addRawButton(b);
       } else {
@@ -3116,26 +3112,26 @@ async function SerializeMessage(sock, msg) {
       if (footer) btn.setFooter(String(footer));
       if (options.title || options.header)
         btn.setTitle(String(options.title || options.header || ""));
-      if (options.subtitle) btn.setSubtitle(String(options.subtitle || ""));
+      if (options.subtitle) btn.setSubtitle(String(options.subtitle ?? ""));
       const loc = options.locationMessage || options.location;
       if (loc && typeof loc === "object") {
         await btn.setLocation(
           loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl,
           loc.name || options.title || "",
-          loc.address || ""
+          loc.address ?? ""
         );
       } else if (options.media || options.image || options.video || options.document) {
         const mediaTarget = options.media || options.image || options.video || options.document;
         const isVideo =
-          options.video || options.mediaType === "video" || /video/i.test(options.mime || "");
+          options.video || options.mediaType === "video" || /video/i.test(options.mime ?? "");
         const isDocument =
           options.document ||
           options.mediaType === "document" ||
-          /document|pdf/i.test(options.mime || "");
+          /document|pdf/i.test(options.mime ?? "");
         // mediaOpts: opsi tambahan node media header (mis. { gifPlayback: true } video GIF, { annotations } chip musik)
-        if (isDocument) btn.setDocument(mediaTarget, options.docOpts || {});
-        else if (isVideo) btn.setVideo(mediaTarget, options.mediaOpts || {});
-        else btn.setImage(mediaTarget, options.mediaOpts || {});
+        if (isDocument) btn.setDocument(mediaTarget, options.docOpts ?? {});
+        else if (isVideo) btn.setVideo(mediaTarget, options.mediaOpts ?? {});
+        else btn.setImage(mediaTarget, options.mediaOpts ?? {});
       }
       applyButtonsToBuilder(btn, buttons, {
         sheet: Boolean(options.params?.bottom_sheet),
@@ -3154,7 +3150,7 @@ async function SerializeMessage(sock, msg) {
       ].filter(Boolean);
       const uniqueCtaMentions = [...new Set(ctaMentions.map(j => decodeJid(j)))];
       const ctaContextInfo = {
-        ...(options.contextInfo || {}),
+        ...(options.contextInfo ?? {}),
         mentionedJid: uniqueCtaMentions
       };
       btn.setContextInfo(ctaContextInfo);
@@ -3167,7 +3163,7 @@ async function SerializeMessage(sock, msg) {
         ...options
       });
     } catch (err) {
-      const errorMsg = String(err?.message || "").toLowerCase();
+      const errorMsg = String(err?.message ?? "").toLowerCase();
       const statusCode = err?.output?.statusCode || err?.status;
       if (
         retries > 0 &&
@@ -3254,20 +3250,20 @@ async function SerializeMessage(sock, msg) {
     let sections = [];
     if (Array.isArray(listSections?.[0]) && typeof listSections?.[0]?.[0] === "string") {
       sections = listSections.map(section => ({
-        title: section?.[0] || "",
-        rows: (section?.[1] || []).map(row => ({
-          title: row?.[0] || "",
+        title: section?.[0] ?? "",
+        rows: (section?.[1] ?? []).map(row => ({
+          title: row?.[0] ?? "",
           id: row?.[1] || row?.[0] || "",
-          description: row?.[2] || ""
+          description: row?.[2] ?? ""
         }))
       }));
     } else {
-      sections = (listSections || []).map(section => ({
-        title: section.title || "",
-        rows: (section.rows || []).map(row => ({
+      sections = (listSections ?? []).map(section => ({
+        title: section.title ?? "",
+        rows: (section.rows ?? []).map(row => ({
           title: row.title || row.id || "",
           id: row.id || row.rowId || row.title || "",
-          description: row.description || ""
+          description: row.description ?? ""
         }))
       }));
     }
@@ -3334,10 +3330,10 @@ async function SerializeMessage(sock, msg) {
           if (cardFooter) card.setFooter(cardFooter);
           if (buffer) card.setImage(buffer);
           else card.setImage("https://telegra.ph/file/0c42ec76100c5c4e9e048.jpg");
-          (buttons || []).forEach(([btnText, id]) => card.addReply(btnText, id));
-          (copy || []).forEach(([copyText]) => card.addCopy("Copy", copyText));
-          (urls || []).forEach(([urlText, url]) => card.addUrl(urlText, url));
-          (list || []).forEach(([listTitle, sections]) => card.addList(listTitle, sections));
+          (buttons ?? []).forEach(([btnText, id]) => card.addReply(btnText, id));
+          (copy ?? []).forEach(([copyText]) => card.addCopy("Copy", copyText));
+          (urls ?? []).forEach(([urlText, url]) => card.addUrl(urlText, url));
+          (list ?? []).forEach(([listTitle, sections]) => card.addList(listTitle, sections));
           const compiled = await card.toCard();
           carousel.addCard(compiled);
         } else if (item instanceof Button || item?.toCard) {
@@ -3407,7 +3403,7 @@ async function SerializeMessage(sock, msg) {
         ? {
             html: params
           }
-        : params || {};
+        : (params ?? {});
     const {
       title = "Interactive App",
       html = "",
@@ -3458,7 +3454,7 @@ async function SerializeMessage(sock, msg) {
     const lines = [
       spec.title && `*${spec.title}*`,
       spec.text,
-      ...(spec.fields || []).map(([k, v]) => `◦ *${k}* : ${v}`),
+      ...(spec.fields ?? []).map(([k, v]) => `◦ *${k}* : ${v}`),
       spec.tip && `_${spec.tip}_`,
       spec.footer && `_${spec.footer}_`
     ];
@@ -3563,11 +3559,11 @@ async function SerializeMessage(sock, msg) {
         "ORG:",
         `item1.TEL;waid=${cleanNumber}:+${cleanNumber}`,
         "item1.X-ABLabel:Ponsel",
-        biz.email ? `item2.EMAIL;type=INTERNET:${(biz.email || "").replaceAll("\n", "\\n")}` : "",
+        biz.email ? `item2.EMAIL;type=INTERNET:${(biz.email ?? "").replaceAll("\n", "\\n")}` : "",
         biz.email ? "item2.X-ABLabel:Email" : "",
         photoBase64 ? `PHOTO;BASE64:${photoBase64}` : "",
         biz.description
-          ? `X-WA-BIZ-DESCRIPTION:${(biz.description || "").replaceAll("\n", "\\n")}`
+          ? `X-WA-BIZ-DESCRIPTION:${(biz.description ?? "").replaceAll("\n", "\\n")}`
           : "",
         `X-WA-BIZ-NAME:${displayName.replaceAll("\n", "\\n")}`,
         "END:VCARD"
@@ -3588,7 +3584,7 @@ async function SerializeMessage(sock, msg) {
         contacts: {
           ...options,
           displayName:
-            contacts.length >= 2 ? `${contacts.length} kontak` : contacts[0]?.displayName || null,
+            contacts.length >= 2 ? `${contacts.length} kontak` : (contacts[0]?.displayName ?? null),
           contacts
         }
       },
@@ -3674,7 +3670,7 @@ async function SerializeMessage(sock, msg) {
   });
   async function resolveQuotedFromStore(targetId) {
     if (!targetId) return null;
-    const store = app.caches.messages || null;
+    const store = app.caches.messages ?? null;
     if (!store) return null;
     let cached = store.get(targetId);
     if (!cached) {

@@ -74,7 +74,7 @@ function parseCookies(h) {
   );
 }
 function isAuthed(req) {
-  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? "");
   if (bearer && checkToken(bearer[1].trim())) return true;
   const c = parseCookies(req.headers.cookie)[COOKIE];
   return Boolean(c) && eq(c, sessionValue());

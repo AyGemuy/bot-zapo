@@ -1,5 +1,5 @@
 // Daftar kategori hasil auto-detect vs deklarasi plugin:  node scripts/audit-categories.mjs
-import { CommandLoader } from "../src/core/loader.js";
+import { CommandLoader } from "@/core/loader.js";
 const l = new CommandLoader({ dir: "./plugins" });
 await l.loadAll();
 const by = {};

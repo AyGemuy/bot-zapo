@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { app } from "./state.js";
+import { app } from "@/core/state.js";
 
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -328,24 +328,20 @@ function makeJid(input) {
 }
 function ensureUser(jid, name) {
   if (!app.db) return;
-  if (!app.db.user[jid]) {
-    app.db.user[jid] = newUserTemplate(name);
-  }
+  app.db.user[jid] ||= newUserTemplate(name);
   const u = app.db.user[jid];
-  if (!u.premium)
-    u.premium = {
-      status: false,
-      expiredAt: null
-    };
-  if (u.limit === undefined) u.limit = 20;
-  if (!u.cooldown)
-    u.cooldown = {
-      daily: 0,
-      adventure: 0,
-      mine: 0,
-      fish: 0,
-      rest: 0
-    };
+  u.premium ||= {
+    status: false,
+    expiredAt: null
+  };
+  u.limit ??= 20;
+  u.cooldown ||= {
+    daily: 0,
+    adventure: 0,
+    mine: 0,
+    fish: 0,
+    rest: 0
+  };
 }
 function getExpNeeded(level) {
   return Math.floor(100 * 1.5 ** (level - 1));

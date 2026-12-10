@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileTypeFromBuffer } from "file-type";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
-import * as ffmpeg from "./ffmpeg.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
 
 const DEFAULTS = {
   image: true,
@@ -28,7 +28,7 @@ const LOSSLESS_AUDIO = new Set(["wav", "aiff", "flac"]);
 
 /** Pengaturan aktif: bawaan ← config.js (compress) ← pengaturan runtime (.compress auto …). */
 function getCompressConfig() {
-  const c = { ...DEFAULTS, ...(app.config?.compress || {}), ...(custom.store().compress || {}) };
+  const c = { ...DEFAULTS, ...(app.config?.compress ?? {}), ...(custom.store().compress || {}) };
   return c;
 }
 
@@ -123,7 +123,7 @@ const jpegArgs = q => [
 async function compressImage(buffer, opts = {}) {
   const cfg = { ...getCompressConfig(), ...opts };
   const type = await fileTypeFromBuffer(buffer).catch(() => null);
-  const fmt = (type?.ext || "").toLowerCase();
+  const fmt = (type?.ext ?? "").toLowerCase();
   if (fmt === "jpg" || fmt === "jpeg") {
     const ori = exifOrientation(buffer);
     if (ori > 1) return keep(buffer, "jpeg-berotasi-exif-dilewati"); // re-encode membuang EXIF → arah foto salah
@@ -211,7 +211,7 @@ async function compressVideo(buffer, opts = {}) {
 
 async function compressAudio(buffer) {
   const type = await fileTypeFromBuffer(buffer);
-  const ext = type?.ext || "";
+  const ext = type?.ext ?? "";
   if (LOSSLESS_AUDIO.has(ext)) {
     return withTmp(buffer, ".flac", async (input, output) => {
       await ffmpeg.runFfmpeg([
@@ -268,7 +268,7 @@ async function compressMedia(buffer, opts = {}) {
     return result(Buffer.alloc(0), buffer || Buffer.alloc(0), "kosong");
   try {
     const type = await fileTypeFromBuffer(buffer);
-    const mime = type?.mime || "";
+    const mime = type?.mime ?? "";
     if (mime.startsWith("image/")) return await compressImage(buffer, opts);
     if (mime.startsWith("video/")) return await compressVideo(buffer, opts);
     if (mime.startsWith("audio/")) return await compressAudio(buffer, opts);

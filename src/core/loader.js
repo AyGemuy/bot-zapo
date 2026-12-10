@@ -7,8 +7,8 @@ import chokidar from "chokidar";
 
 import { ui } from "@/ui/ui.js";
 
-import { detectCategory } from "./categories.js";
-import { app } from "./state.js";
+import { detectCategory } from "@/core/categories.js";
+import { app } from "@/core/state.js";
 
 // execute({ sock, ctx, msg, ... }) → true; execute(sock, ctx, msg) (gaya lama) → false
 function isObjStyle(fn) {
@@ -62,8 +62,8 @@ class CommandLoader {
         {
           name: primaryName ? String(primaryName).toLowerCase() : null,
           aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
-          description: fn.description || "",
-          example: fn.example || "",
+          description: fn.description ?? "",
+          example: fn.example ?? "",
           category: detectCategory({
             declared: fn.tags?.[0] || fn.category,
             dir: folderName,
@@ -74,7 +74,7 @@ class CommandLoader {
             name: primaryName,
             description: fn.description
           }),
-          tags: fn.tags || [],
+          tags: fn.tags ?? [],
           help: helpNames,
           cooldown: Number(fn.cooldown) || 0,
           limit: Boolean(fn.limit),
@@ -86,8 +86,8 @@ class CommandLoader {
           admin: Boolean(fn.admin),
           botAdmin: Boolean(fn.botAdmin),
           nsfw: Boolean(fn.nsfw),
-          command: fn.command || null,
-          before: fn.before || null,
+          command: fn.command ?? null,
+          before: fn.before ?? null,
           async execute(sock, ctx, msg) {
             const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "")
               .split("@")[0]
@@ -110,8 +110,8 @@ class CommandLoader {
               app.db?.user?.[ctx.sender]?.ownerAcces === true;
             if (fn.command instanceof RegExp) {
               const withoutPrefix = ctx.prefix
-                ? (ctx.text || "").slice(ctx.prefix.length).trim()
-                : (ctx.text || "").trim();
+                ? (ctx.text ?? "").slice(ctx.prefix.length).trim()
+                : (ctx.text ?? "").trim();
               fn.command.lastIndex = 0;
               if (!fn.command.test(withoutPrefix.split(" ")[0])) return;
               fn.command.lastIndex = 0;
@@ -120,12 +120,12 @@ class CommandLoader {
               sock,
               ctx,
               db: {
-                data: app.db?.cmd || {}
+                data: app.db?.cmd ?? {}
               },
-              args: ctx.args || [],
-              text: ctx.query || "",
+              args: ctx.args ?? [],
+              text: ctx.query ?? "",
               command: ctx.cmd,
-              usedPrefix: ctx.prefix || "",
+              usedPrefix: ctx.prefix ?? "",
               isOwner,
               isROwner: isOwner
             });
@@ -172,10 +172,10 @@ class CommandLoader {
         {
           name,
           aliases,
-          description: cmd.description || "",
-          example: cmd.example || "",
+          description: cmd.description ?? "",
+          example: cmd.example ?? "",
           category,
-          tags: cmd.tags || [],
+          tags: cmd.tags ?? [],
           help: cmd.help || (name ? [name] : []),
           cooldown: Number(cmd.cooldown) || 0,
           limit: Boolean(cmd.limit),
@@ -187,7 +187,7 @@ class CommandLoader {
           admin: Boolean(cmd.admin),
           botAdmin: Boolean(cmd.botAdmin),
           nsfw: Boolean(cmd.nsfw),
-          command: cmd.command || null,
+          command: cmd.command ?? null,
           before: beforeFn,
           execute: executeFn,
           obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
@@ -384,10 +384,10 @@ class CommandLoader {
       if (!cmd.name || seen.has(cmd.name)) continue;
       seen.add(cmd.name);
       const cat = cmd.category || "Main";
-      if (!cats[cat]) cats[cat] = [];
+      cats[cat] ||= [];
       cats[cat].push({
         name: cmd.name,
-        aliases: cmd.aliases || [],
+        aliases: cmd.aliases ?? [],
         description: cmd.description,
         example: cmd.example,
         premium: cmd.premium,

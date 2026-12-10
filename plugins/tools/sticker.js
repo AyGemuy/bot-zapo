@@ -2,7 +2,7 @@ import axios from "axios";
 
 import * as exifMod from "@/media/exif.js";
 
-import stickerAudioPlugin, { hasActiveSession } from "../sticker/stickeraudio.js";
+import stickerAudioPlugin, { hasActiveSession } from "@plugins/sticker/stickeraudio.js";
 
 // Flag penanda "stiker bersuara". Dicek paling awal sebelum parsing flag stiker biasa, lalu token-nya dibuang
 // (bukan lewat parseStickerInput supaya --crop/--mute/pack|author utuh untuk logika stickeraudio di bawah).

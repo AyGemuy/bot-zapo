@@ -39,14 +39,14 @@ async function upload(buffer) {
       },
       timeout: 25e3
     });
-    const fileData = response?.data?.files?.[0] || null;
-    const directUrl = fileData?.url || null;
+    const fileData = response?.data?.files?.[0] ?? null;
+    const directUrl = fileData?.url ?? null;
     if (response?.data?.success && directUrl) {
       return {
         status: true,
         url: directUrl,
         filename: fileData.filename || filename,
-        hash: fileData.hash || null,
+        hash: fileData.hash ?? null,
         size: fileData.size || buffer.length,
         formattedSize: formatBytes(fileData.size || buffer.length),
         ext,

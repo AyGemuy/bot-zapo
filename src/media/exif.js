@@ -8,10 +8,10 @@ import webp from "node-webpmux";
 
 import { app } from "@/core/state.js";
 
-import * as ffmpegMod from "./ffmpeg.js";
-import { upload } from "./upload.js";
+import * as ffmpegMod from "@/media/ffmpeg.js";
+import { upload } from "@/media/upload.js";
 
-const BASE_API = app.config?.api?.wudysoft || "";
+const BASE_API = app.config?.api?.wudysoft ?? "";
 const EZGIF_URL = `${BASE_API}/api/tools/ezgif`;
 const PRIMARY_REMOVEBG_API = `${BASE_API}/api/tools/remove-bg/v18`;
 const FALLBACK_REMOVEBG_API = `${BASE_API}/api/tools/remove-bg/v12`;
@@ -278,7 +278,7 @@ function buildVideoFilters(opts = {}, isVideo = false) {
 
 function buildFullExif(metadata = {}) {
   try {
-    const botConfig = app.config || {};
+    const botConfig = app.config ?? {};
     const hasPackname = "packname" in metadata || "packName" in metadata || "title" in metadata;
     const hasAuthor = "author" in metadata || "publisher" in metadata || "creator" in metadata;
     const packname = hasPackname
@@ -530,7 +530,7 @@ async function writeExifVid(media, metadata = {}, opts = {}) {
 async function writeExif(media, metadata = {}, opts = {}) {
   try {
     const buffer = media?.data || media;
-    const mime = (media?.mimetype || "").toLowerCase();
+    const mime = (media?.mimetype ?? "").toLowerCase();
     const options = typeof opts === "object" && opts !== null ? opts : {};
     if (Buffer.isBuffer(buffer)) {
       const isWebp = isWebpBuffer(buffer);

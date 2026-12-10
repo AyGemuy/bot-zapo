@@ -16,7 +16,7 @@ import {
   REACTION_MODES
 } from "@/ui/status.js";
 import * as style from "@/ui/style.js";
-import { app } from "./state.js";
+import { app } from "@/core/state.js";
 
 /* ======================= TEMA ======================= */
 // titleStyle: spaced = "W E L C O M E" | bold = *Welcome* | plain = Welcome
@@ -335,7 +335,7 @@ function listThemes() {
     out[id] = {
       ...t,
       modified: Boolean(custom[id]),
-      ...(custom[id] || {}),
+      ...(custom[id] ?? {}),
       id,
       builtin: true
     };
@@ -745,8 +745,8 @@ function buildNotif(action, v) {
     name: v.userName || v.userNum,
     group: v.groupName,
     total: v.totalMember,
-    admin: v.actorTag || "",
-    desc: v.desc || ""
+    admin: v.actorTag ?? "",
+    desc: v.desc ?? ""
   };
   function f(s) {
     return fill(s, vars);
@@ -762,8 +762,8 @@ function buildNotif(action, v) {
     bodyText: f(t.body),
     footer: f(t.footer),
     card: t.card !== false,
-    image: t.image || "",
-    buttons: (t.buttons || []).map(b => ({
+    image: t.image ?? "",
+    buttons: (t.buttons ?? []).map(b => ({
       name: "quick_reply",
       display_text: f(b.text),
       id: b.id
@@ -834,7 +834,7 @@ function cleanMenu(m = {}) {
 function getMenu() {
   return {
     // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
-    ...cleanMenu({ ...(app.config?.menu || {}), ...(store().menu || {}) }),
+    ...cleanMenu({ ...(app.config?.menu ?? {}), ...(store().menu || {}) }),
     defaultTemplate: defaultMenuTemplate(),
     vars: MENU_VARS,
     headers: MENU_HEADERS,
@@ -890,8 +890,8 @@ function isDisabled(cmd) {
   const f = store().features;
   if (!f || !cmd) return false;
   return (
-    (f.commands || []).includes(String(cmd.name).toLowerCase()) ||
-    (f.categories || []).includes(String(cmd.category || "Main").toLowerCase())
+    (f.commands ?? []).includes(String(cmd.name).toLowerCase()) ||
+    (f.categories ?? []).includes(String(cmd.category || "Main").toLowerCase())
   );
 }
 
@@ -903,7 +903,7 @@ function setFeature(type, name, disabled) {
     .toLowerCase()
     .trim();
   if (!n) throw Object.assign(new Error("name wajib."), { status: 400 });
-  const set = new Set(f[key] || []);
+  const set = new Set(f[key] ?? []);
   disabled ? set.add(n) : set.delete(n);
   f[key] = [...set];
   save();
@@ -926,7 +926,7 @@ function cleanFake(f, i = 0) {
     number: str(f.number, 20).replaceAll(/[^\d]/g, ""),
     text: str(f.text, 500),
     ext: fakeThumb.cleanExt(f.ext), // untuk kind "document"
-    thumb: /^https?:\/\//i.test(String(f.thumb || "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
+    thumb: /^https?:\/\//i.test(String(f.thumb ?? "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
     enabled: f.enabled !== false
   };
 }
@@ -971,7 +971,7 @@ function warmFakeThumbs() {
 }
 
 function origText(m) {
-  const x = m?.message || {};
+  const x = m?.message ?? {};
   return (
     x.conversation ||
     x.extendedTextMessage?.text ||
@@ -1002,7 +1002,7 @@ function buildFakeQuote(f, orig, jid) {
     name: orig?.pushName || String(senderJid).split("@")[0],
     number: String(senderJid).split("@")[0],
     text: origText(orig).slice(0, 200),
-    command: (origText(orig).trim().split(/\s+/)[0] || "").replace(/^[^\w]+/, "")
+    command: (origText(orig).trim().split(/\s+/)[0] ?? "").replace(/^[^\w]+/, "")
   };
   const name = fill(f.name, vars) || "Wudysoft",
     text = fill(f.text, vars);

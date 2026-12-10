@@ -9,7 +9,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import axios from "axios";
 import * as ffmpeg from "@/media/ffmpeg.js";
-import { renderHtml } from "./index.js";
+import { renderHtml } from "@/render/index.js";
 
 const run = promisify(execFile);
 
@@ -118,14 +118,14 @@ function welcome(p) {
     <div class="col" style="flex:1;gap:12px;min-width:0">
       <div><span class="chip">${esc(clip(p.title || "Welcome", 18))}</span></div>
       <div class="big" style="font-size:54px;line-height:1.05;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(clip(p.username || "User", 24))}</div>
-      <div class="muted" style="font-size:22px;line-height:1.4">${esc(clip(p.message || "", 120))}</div>
+      <div class="muted" style="font-size:22px;line-height:1.4">${esc(clip(p.message ?? "", 120))}</div>
       <div class="row" style="gap:14px;margin-top:auto;font-size:16px" >
         <span class="dot"></span><span>${esc(clip(p.group_name || "WhatsApp Group", 30))}</span>
-        <span class="muted" style="margin-left:auto">${esc(clip(p.foot_up || "", 40))}</span>
+        <span class="muted" style="margin-left:auto">${esc(clip(p.foot_up ?? "", 40))}</span>
       </div>
     </div>
   </div>
-  <div class="muted" style="position:absolute;right:44px;bottom:12px;font-size:12px">${esc(clip(p.foot_end || "", 60))}</div>
+  <div class="muted" style="position:absolute;right:44px;bottom:12px;font-size:12px">${esc(clip(p.foot_end ?? "", 60))}</div>
 </div>`
     )
   };
@@ -134,7 +134,7 @@ function welcome(p) {
 function info(p) {
   const w = 1000,
     h = 460;
-  const title = `${p.title_l || p.header || ""}${p.title_r || ""}`.trim() || "INFO";
+  const title = `${p.title_l || p.header || ""}${p.title_r ?? ""}`.trim() || "INFO";
   const tags = ["tag_a", "tag_b", "tag_c"].map(k => p[k]).filter(Boolean);
   const stats = [
     [p.avg_title, p.avg_count],
@@ -156,17 +156,17 @@ function info(p) {
   <div class="row" style="gap:32px">
     ${av(p.avatar, title, 150)}
     <div class="col" style="gap:8px;flex:1;min-width:0">
-      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="chip">${esc(clip(p.sub_title || "", 36))}</span>${tags.map(t => `<span class="chip" style="background:rgba(255,255,255,.14);color:#f4f6ff">${esc(clip(t, 16))}</span>`).join("")}</div>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="chip">${esc(clip(p.sub_title ?? "", 36))}</span>${tags.map(t => `<span class="chip" style="background:rgba(255,255,255,.14);color:#f4f6ff">${esc(clip(t, 16))}</span>`).join("")}</div>
       <div class="big" style="font-size:50px;line-height:1.05">${esc(clip(title, 22))}</div>
-      <div class="muted" style="font-size:19px;line-height:1.35">${esc(clip(p.desc || "", 150))}</div>
+      <div class="muted" style="font-size:19px;line-height:1.35">${esc(clip(p.desc ?? "", 150))}</div>
     </div>
-    <div class="col" style="align-items:flex-end"><div class="big" style="font-size:44px">${esc(clip(p.users || "", 10))}</div><div class="muted" style="font-size:14px">${esc(clip(p.u_title || "", 20))}</div></div>
+    <div class="col" style="align-items:flex-end"><div class="big" style="font-size:44px">${esc(clip(p.users ?? "", 10))}</div><div class="muted" style="font-size:14px">${esc(clip(p.u_title ?? "", 20))}</div></div>
   </div>
   <div class="row" style="gap:20px;margin-top:26px">
-    <div class="glass col" style="flex:1;padding:18px 22px;gap:8px"><div class="muted" style="font-size:13px;letter-spacing:.12em">${esc(p.adm_title || "ADMIN")}</div>${adm.map(a => `<div class="row" style="justify-content:space-between;font-size:17px"><span>${esc(clip(a[0], 16))}</span><span class="muted">${esc(a[1] || "")}</span></div>`).join("")}</div>
-    <div class="glass col" style="flex:1;padding:18px 22px;gap:8px"><div class="muted" style="font-size:13px;letter-spacing:.12em">${esc(p.act_title || "STATS")}</div>${stats.map(a => `<div class="row" style="justify-content:space-between;font-size:17px"><span>${esc(a[0])}</span><b>${esc(a[1] || "")}</b></div>`).join("")}</div>
+    <div class="glass col" style="flex:1;padding:18px 22px;gap:8px"><div class="muted" style="font-size:13px;letter-spacing:.12em">${esc(p.adm_title || "ADMIN")}</div>${adm.map(a => `<div class="row" style="justify-content:space-between;font-size:17px"><span>${esc(clip(a[0], 16))}</span><span class="muted">${esc(a[1] ?? "")}</span></div>`).join("")}</div>
+    <div class="glass col" style="flex:1;padding:18px 22px;gap:8px"><div class="muted" style="font-size:13px;letter-spacing:.12em">${esc(p.act_title || "STATS")}</div>${stats.map(a => `<div class="row" style="justify-content:space-between;font-size:17px"><span>${esc(a[0])}</span><b>${esc(a[1] ?? "")}</b></div>`).join("")}</div>
   </div>
-  <div class="muted" style="position:absolute;right:38px;bottom:12px;font-size:12px">${esc(p.version || "")} ${esc(p.est || "")}</div>
+  <div class="muted" style="position:absolute;right:38px;bottom:12px;font-size:12px">${esc(p.version ?? "")} ${esc(p.est ?? "")}</div>
 </div>`
     )
   };
@@ -191,12 +191,12 @@ function idcard(p) {
       w,
       h,
       `<div class="glass" style="position:absolute;inset:24px;padding:30px 36px">
-  <div class="row" style="justify-content:space-between"><span class="chip">${esc(clip(p.info_pre || p.header || "ID CARD", 24))}</span><span class="muted" style="font-size:15px">${esc(clip(p.badge || "", 26))}</span></div>
+  <div class="row" style="justify-content:space-between"><span class="chip">${esc(clip(p.info_pre || p.header || "ID CARD", 24))}</span><span class="muted" style="font-size:15px">${esc(clip(p.badge ?? "", 26))}</span></div>
   <div class="row" style="gap:34px;margin-top:22px">
     ${av(p.avatar, p.name, 190)}
     <div class="col" style="gap:6px;flex:1;min-width:0">
       <div class="big" style="font-size:42px;line-height:1.05">${esc(clip(p.name || "USER", 18))}</div>
-      <div class="muted" style="font-size:18px;margin-bottom:8px">${esc(clip(p.badge_line || "", 36))} ${p.info_badge ? "· " + esc(clip(p.info_badge, 16)) : ""}</div>
+      <div class="muted" style="font-size:18px;margin-bottom:8px">${esc(clip(p.badge_line ?? "", 36))} ${p.info_badge ? "· " + esc(clip(p.info_badge, 16)) : ""}</div>
       ${rows.map(r => `<div class="row" style="font-size:17px;gap:12px"><span class="muted" style="width:70px">${r[0]}</span><span>${esc(clip(r[1], 34))}</span></div>`).join("")}
     </div>
   </div>
@@ -278,7 +278,7 @@ function ktp(p) {
     ["NIK", p.nik],
     ["Nama", p.nama],
     ["Tempat/Tgl Lahir", p.ttl],
-    ["Jenis Kelamin", `${p.gender || ""}   Gol. Darah: ${p.darah || ""}`],
+    ["Jenis Kelamin", `${p.gender ?? ""}   Gol. Darah: ${p.darah ?? ""}`],
     ["Alamat", p.alamat],
     ["RT/RW", p.rt],
     ["Kel/Desa", p.desa],
@@ -296,10 +296,10 @@ function ktp(p) {
       w,
       h,
       `<div class="glass" style="position:absolute;inset:18px;padding:22px 30px">
-  <div style="text-align:center;font-weight:800;letter-spacing:.12em;font-size:20px">PROVINSI ${esc(p.provinsi || "")}<br>KABUPATEN ${esc(p.kabupaten || "")}</div>
+  <div style="text-align:center;font-weight:800;letter-spacing:.12em;font-size:20px">PROVINSI ${esc(p.provinsi ?? "")}<br>KABUPATEN ${esc(p.kabupaten ?? "")}</div>
   <div class="row" style="gap:28px;margin-top:14px;align-items:flex-start">
     <div class="col" style="flex:1;gap:4px;font-size:16px">${rows.map(r => `<div class="row" style="gap:10px"><span class="muted" style="width:190px">${r[0]}</span><span>: ${esc(clip(r[1], 40))}</span></div>`).join("")}</div>
-    <div class="col" style="align-items:center;gap:10px;width:220px"><div class="av" style="width:200px;height:260px;border-radius:14px">${initial(p.nama)}${p.photo ? `<img src="${esc(p.photo)}" onerror="this.remove()">` : ""}</div><div class="muted" style="font-size:14px">${esc(p.dibuat || "")}, ${esc(p.terbuat || "")}</div><i style="font-family:cursive;font-size:22px">${esc(p.sign || "")}</i></div>
+    <div class="col" style="align-items:center;gap:10px;width:220px"><div class="av" style="width:200px;height:260px;border-radius:14px">${initial(p.nama)}${p.photo ? `<img src="${esc(p.photo)}" onerror="this.remove()">` : ""}</div><div class="muted" style="font-size:14px">${esc(p.dibuat ?? "")}, ${esc(p.terbuat ?? "")}</div><i style="font-family:cursive;font-size:22px">${esc(p.sign ?? "")}</i></div>
   </div></div>`
     )
   };
@@ -335,7 +335,7 @@ function msgbox(p) {
       h,
       `<div class="glass" style="position:absolute;inset:18px;padding:0;overflow:hidden">
   <div style="padding:12px 18px;font-weight:700;background:linear-gradient(90deg,${hex(p.barStart, "000080")},${hex(p.barEnd, "1084d0")});color:${hex(p.barText, "ffffff")}">${esc(clip(p.title || "Message", 30))}</div>
-  <div style="padding:22px 20px;font-size:18px;line-height:1.4;min-height:84px">${esc(clip(p.text || "", 160))}</div>
+  <div style="padding:22px 20px;font-size:18px;line-height:1.4;min-height:84px">${esc(clip(p.text ?? "", 160))}</div>
   <div class="row" style="gap:10px;justify-content:center;padding-bottom:14px">${btns.map(b => `<span class="chip" style="letter-spacing:.04em">${esc(clip(b.trim(), 12))}</span>`).join("")}</div></div>`
     )
   };
@@ -352,14 +352,14 @@ function chat(p, kind) {
       w,
       h,
       `<div class="col" style="position:absolute;inset:22px;gap:12px;justify-content:center">
-  ${kind === "ngl" ? `<div class="chip" style="align-self:center">anonymous message</div>` : `<div class="muted" style="text-align:center;font-size:14px">${esc(p.carrier || "")} ${esc(t)}</div>`}
-  <div class="glass" style="padding:24px 28px;font-size:26px;line-height:1.35;${kind === "ngl" && p.backgroundColor ? `background:${hex(p.backgroundColor, "7c5cff")}55` : ""}">${esc(clip(p.text || "", 220))}</div></div>`
+  ${kind === "ngl" ? `<div class="chip" style="align-self:center">anonymous message</div>` : `<div class="muted" style="text-align:center;font-size:14px">${esc(p.carrier ?? "")} ${esc(t)}</div>`}
+  <div class="glass" style="padding:24px 28px;font-size:26px;line-height:1.35;${kind === "ngl" && p.backgroundColor ? `background:${hex(p.backgroundColor, "7c5cff")}55` : ""}">${esc(clip(p.text ?? "", 220))}</div></div>`
     )
   };
 }
 
 function carbon(p) {
-  const lines = String(p.code || "")
+  const lines = String(p.code ?? "")
     .split("\n")
     .slice(0, 28);
   const w = 900,
@@ -493,13 +493,13 @@ function matchRoute(url = "") {
 function payloadOf(cfg) {
   let body = {};
   try {
-    body = typeof cfg.data === "string" ? JSON.parse(cfg.data) : cfg.data || {};
+    body = typeof cfg.data === "string" ? JSON.parse(cfg.data) : (cfg.data ?? {});
   } catch {}
   const q = {};
   try {
     new URL(cfg.url, "http://x").searchParams.forEach((v, k) => (q[k] = v));
   } catch {}
-  return { ...q, ...(cfg.params || {}), ...(body && typeof body === "object" ? body : {}) };
+  return { ...q, ...(cfg.params ?? {}), ...(body && typeof body === "object" ? body : {}) };
 }
 
 const isImage = d => {

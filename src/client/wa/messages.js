@@ -7,8 +7,8 @@ import axios from "axios";
 import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
 import { Jimp } from "jimp";
 import { downloadMediaMessage } from "zapo-js";
-import * as utils from "./utils.js";
-import { proto } from "./utils.js";
+import * as utils from "@/client/wa/utils.js";
+import { proto } from "@/client/wa/utils.js";
 
 /* ---------------- sumber media ---------------- */
 const TMP = path.join(os.tmpdir(), "zapo-bot-media");
@@ -74,7 +74,7 @@ async function resolveMediaSource(src) {
   if (url instanceof URL) url = url.toString();
   if (typeof url !== "string") throw new Error("Invalid media source");
   if (url.startsWith("data:")) {
-    const b = Buffer.from(url.split(",")[1] || "", "base64");
+    const b = Buffer.from(url.split(",")[1] ?? "", "base64");
     out.media = b;
     out.mimetype = await sniffMime(b);
     return out;
@@ -97,7 +97,7 @@ async function resolveMediaSource(src) {
     });
     out.media = file;
     out.cleanup = () => fs.rm(file, { force: true }, () => {});
-    const ct = String(res.headers?.["content-type"] || "")
+    const ct = String(res.headers?.["content-type"] ?? "")
       .split(";")[0]
       .trim();
     out.mimetype =
@@ -217,7 +217,7 @@ function generateWAMessageFromContent(jid, message, options = {}) {
       const qc = { ...(qm[qt] && typeof qm[qt] === "object" ? qm[qt] : {}) };
       const quotedMessage =
         qt === "conversation" ? { conversation: qm[qt] } : { [qt]: (delete qc.contextInfo, qc) };
-      const ci = inner[key].contextInfo || {};
+      const ci = inner[key].contextInfo ?? {};
       ci.participant = utils.jidNormalizedUser(participant);
       ci.stanzaId = quoted.key.id || "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
       ci.quotedMessage = quotedMessage;
@@ -235,7 +235,7 @@ function generateWAMessageFromContent(jid, message, options = {}) {
     typeof inner[key] === "object"
   ) {
     inner[key].contextInfo = {
-      ...(inner[key].contextInfo || {}),
+      ...(inner[key].contextInfo ?? {}),
       expiration: options.ephemeralExpiration
     };
   }
@@ -262,14 +262,14 @@ function generateForwardMessageContent(message, forceForward) {
   if (!content) throw new Error("no content in message");
   content = { ...content };
   let key = Object.keys(content)[0];
-  let score = content?.[key]?.contextInfo?.forwardingScore || 0;
+  let score = content?.[key]?.contextInfo?.forwardingScore ?? 0;
   score += message.key?.fromMe && !forceForward ? 0 : 1;
   if (key === "conversation") {
     content.extendedTextMessage = { text: content[key] };
     delete content.conversation;
     key = "extendedTextMessage";
   }
-  const node = { ...(content[key] || {}) };
+  const node = { ...(content[key] ?? {}) };
   node.contextInfo = score > 0 ? { forwardingScore: score, isForwarded: true } : {};
   content[key] = node;
   return content;

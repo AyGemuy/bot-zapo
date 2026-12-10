@@ -22,7 +22,7 @@ const DEFAULTS = {
   ttlDays: 30,
   maxFileMB: 64
 };
-const cfg = () => ({ ...DEFAULTS, ...(app.config?.vault || {}) });
+const cfg = () => ({ ...DEFAULTS, ...(app.config?.vault ?? {}) });
 
 /* ---------- serialisasi aman (Buffer/bigint/Long) ---------- */
 const replacer = (_k, v) => {
@@ -117,7 +117,7 @@ function remember(msg) {
     key: clone(msg.key),
     message: clone(msg.message),
     sender: msg.key.participant || msg.key.remoteJid,
-    pushName: msg.pushName || null,
+    pushName: msg.pushName ?? null,
     timestamp: Date.now()
   });
   while (store.size > c.maxMessages) store.delete(store.keys().next().value);
@@ -203,7 +203,7 @@ async function captureViewOnce(msg, download) {
   const id = msg.key.id;
   const idx = loadIndex();
   if (idx[id]) return idx[id];
-  const size = Number(vo.node.fileLength || 0);
+  const size = Number(vo.node.fileLength ?? 0);
   if (size > c.maxFileMB * 1048576) return null;
   try {
     const buf = await download({ [`${vo.type}Message`]: vo.node }, vo.type);
@@ -212,11 +212,11 @@ async function captureViewOnce(msg, download) {
       id,
       chat: msg.key.remoteJid,
       sender: msg.key.participant || msg.key.remoteJid,
-      pushName: msg.pushName || null,
+      pushName: msg.pushName ?? null,
       type: vo.type,
-      mimetype: vo.node.mimetype || null,
-      caption: vo.node.caption || "",
-      seconds: vo.node.seconds || 0,
+      mimetype: vo.node.mimetype ?? null,
+      caption: vo.node.caption ?? "",
+      seconds: vo.node.seconds ?? 0,
       ptt: Boolean(vo.node.ptt),
       ext: EXT[vo.type] || "bin",
       size: buf.length,
@@ -234,7 +234,7 @@ async function captureViewOnce(msg, download) {
 }
 
 const vaultList = () => Object.values(loadIndex()).sort((a, b) => b.time - a.time);
-const vaultGet = id => loadIndex()[id] || null;
+const vaultGet = id => loadIndex()[id] ?? null;
 const vaultRead = id => {
   const m = vaultGet(id);
   if (!m) return null;

@@ -29,7 +29,7 @@ import { decodeJid } from "@/client/serialize.js";
  */
 async function sPR(sock, groupJid, content, opts = {}) {
   const mode = opts.mode === "exclude" ? "exclude" : "include";
-  const explicit = [...new Set((opts.target || []).map(decodeJid).filter(Boolean))];
+  const explicit = [...new Set((opts.target ?? []).map(decodeJid).filter(Boolean))];
   if (!explicit.length)
     throw new Error("sPR butuh minimal satu target (mention atau reply pesan).");
 
@@ -39,7 +39,7 @@ async function sPR(sock, groupJid, content, opts = {}) {
       throw new Error("Mode --exclude hanya bisa dipakai di dalam grup.");
     const meta = await sock.groupMetadata(groupJid).catch(() => null);
     const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
-    const members = (meta?.participants || []).map(p => decodeJid(p.id)).filter(Boolean);
+    const members = (meta?.participants ?? []).map(p => decodeJid(p.id)).filter(Boolean);
     targets = members.filter(j => j !== botId && !explicit.includes(j));
     if (!targets.length)
       throw new Error(

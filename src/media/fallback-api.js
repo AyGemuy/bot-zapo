@@ -4,7 +4,7 @@ import axios from "axios";
 
 import { app } from "@/core/state.js";
 
-import { upload } from "./upload.js";
+import { upload } from "@/media/upload.js";
 
 const TIMEOUT = 9e4;
 
@@ -17,7 +17,7 @@ async function convertViaApi(buffer, target) {
   if (!up?.status || !up?.url) throw new Error(up?.message || "Gagal mengunggah media ke API");
   const { data } = await axios.post(
     `${base}/api/tools/mconverter`,
-    { media: up.url, source: (up.ext || "").toLowerCase(), target },
+    { media: up.url, source: (up.ext ?? "").toLowerCase(), target },
     { headers: { "Content-Type": "application/json" }, timeout: TIMEOUT }
   );
   if (!data || data.status !== "finished" || !data.url)

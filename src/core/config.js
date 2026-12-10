@@ -1,7 +1,7 @@
 import { normalizeBase } from "@/render/api-base.js";
 import { MSG_DEFAULTS } from "@/ui/brand.js";
 
-import { app } from "./state.js";
+import { app } from "@/core/state.js";
 
 // ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
 //   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.
@@ -72,6 +72,8 @@ app.config = {
   compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },
   // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
   rich: true,
+  // Cara kirim rich: "edit" (placeholder → di-edit jadi rich, default) · "direct" (relay langsung) · "both" (langsung + edit susulan)
+  richMode: "edit",
   // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
   //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal

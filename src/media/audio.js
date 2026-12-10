@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import axios from "axios";
-import { fallbackOrThrow } from "./fallback-api.js";
-import { runFfmpeg } from "./ffmpeg.js";
+import { fallbackOrThrow } from "@/media/fallback-api.js";
+import { runFfmpeg } from "@/media/ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/audio");
 

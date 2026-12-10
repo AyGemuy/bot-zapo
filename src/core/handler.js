@@ -13,14 +13,14 @@ import * as cards from "@/ui/cards.js";
 import { finishLoading, getReactions } from "@/ui/status.js";
 import { runWithStyle } from "@/ui/style.js";
 
-import { isDisabled as isFeatureDisabled } from "./custom.js";
-import * as magic from "./magic.js";
-import { app } from "./state.js";
-import { getExpNeeded } from "./tools.js";
-import { msgTypeLabel } from "./util.js";
+import { isDisabled as isFeatureDisabled } from "@/core/custom.js";
+import * as magic from "@/core/magic.js";
+import { app } from "@/core/state.js";
+import { getExpNeeded } from "@/core/tools.js";
+import { msgTypeLabel } from "@/core/util.js";
 
 const cooldowns = new Map();
-app.caches.avatar = app.caches.avatar || new Map();
+app.caches.avatar ||= new Map();
 const AVATAR_CACHE_TTL = 30 * 60 * 1e3;
 function withTimeout(promise, ms = 2e3) {
   let timer;
@@ -86,7 +86,7 @@ function sanitizeMentions(list = []) {
 function sanitizeQuotedMsg(msg, targetJid, isGroup) {
   if (!msg || !msg.key) return msg;
   let participant = msg.key.participant || msg.participant;
-  if (participant && participant.endsWith("@lid")) {
+  if (participant?.endsWith("@lid")) {
     const lidNum = participant.split("@")[0].split(":")[0];
     const cachedNum = app.caches.lidToPhone?.get(lidNum);
     if (cachedNum) {
@@ -210,7 +210,7 @@ async function sendUiViewOnce(
   }
 }
 async function normalizeLidCtx(ctx, sock = null) {
-  const groupPtcp = ctx.participants || [];
+  const groupPtcp = ctx.participants ?? [];
   const botLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
   const botJid = sock?.user?.id ? wa.jidNormalizedUser(serialize.decodeJid(sock.user.id)) : null;
   const [newSender, newChat, newUserPhone] = await Promise.all([
@@ -250,7 +250,9 @@ async function normalizeLidCtx(ctx, sock = null) {
   if (ctx.quoted) {
     const rawBotId = sock?.user?.id || sock?.user?.jid || ctx.botId || "";
     const activeBotJid = rawBotId ? wa.jidNormalizedUser(serialize.decodeJid(rawBotId)) : botJid;
-    const activeBotLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : ctx.botLid || null;
+    const activeBotLid = sock?.user?.lid
+      ? serialize.decodeJid(sock.user.lid)
+      : (ctx.botLid ?? null);
     ctx.quoted.chat = ctx.chat;
     ctx.quoted.from = ctx.chat;
     const validQuotedId = String(
@@ -429,7 +431,7 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
 const USAGE_RE = /(usage|cara pakai|penggunaan|contoh|example|format)/i;
 /** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi tombol: coba contoh + menu. */
 function withUsageButtons(ctx, command) {
-  const raw = String(command?.example || "")
+  const raw = String(command?.example ?? "")
     .split("\n")[0]
     .trim();
   if (!raw || typeof ctx.reply !== "function") return;
@@ -444,7 +446,7 @@ function withUsageButtons(ctx, command) {
       !opts?.interactiveButtons &&
       !opts?.noButtons
     ) {
-      opts = { ...(opts || {}), interactiveButtons: [`▶️ Coba Contoh|${ex}`, `📋 Menu|${P}menu`] };
+      opts = { ...(opts ?? {}), interactiveButtons: [`▶️ Coba Contoh|${ex}`, `📋 Menu|${P}menu`] };
     }
     return orig.call(ctx, text, opts, ...rest);
   };
@@ -470,7 +472,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   if (!ctx || !msg) return;
   app.runtime.loader = cmd;
   app.runtime.loader = cmd;
-  app.caches.messages = app.caches.messages || new Map();
+  app.caches.messages ||= new Map();
   const keyId = msg.key?.id || ctx.key?.id;
   if (keyId) {
     const existingCache = app.caches.messages.get(keyId);
@@ -485,7 +487,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       text: ctx.text || serialize.extractMessageText(msg.message || msg) || "",
       isEdited: Boolean(ctx.isEdited),
       isFromMe: Boolean(msg.key?.fromMe || ctx.isFromMe),
-      quoted: ctx.quoted || null,
+      quoted: ctx.quoted ?? null,
       timestamp: Date.now()
     });
     if (app.caches.messages.size > 2500) {
@@ -507,7 +509,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       : sender;
   const senderNumber = serialize.extractNum(userPhoneJid);
   if (isGroup && msg.key) {
-    if (msg.key.participant && msg.key.participant.endsWith("@lid")) {
+    if (msg.key.participant?.endsWith("@lid")) {
       msg.key.participant = userPhoneJid;
     }
     delete msg.key.participantAlt;
@@ -581,7 +583,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       /^([0-9A-F]{21}|[0-9A-F]{32})$/i.test(msgId) ||
       /^(3EB0.{16}|3EB0.{18})$/.test(msgId))
   );
-  app.runtime.jidPool = app.runtime.jidPool || new Set();
+  app.runtime.jidPool ||= new Set();
   const cleanTargetJid = serialize.decodeJid(userPhoneJid);
   const targetUserDb = app.db?.user?.[cleanTargetJid];
   if (isOwner || isBotMyself || isRealUserDevice) {
@@ -612,9 +614,9 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     if (!jid) return null;
     const clean = serialize.decodeJid(jid);
     db.ensureUser?.(clean, name);
-    if (!app.db) app.db = {};
-    if (!app.db.user) app.db.user = {};
-    if (!app.db.user[clean]) app.db.user[clean] = {};
+    app.db ||= {};
+    app.db.user ||= {};
+    app.db.user[clean] ||= {};
     const u = app.db.user[clean];
     if (typeof u.chatCount !== "object" || !u.chatCount) u.chatCount = {};
     if (typeof u.exp !== "number") u.exp = 0;
@@ -623,7 +625,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     if (typeof u.limit !== "number")
       u.limit = app.config?.limit?.free || app.config?.defaultLimit || 20;
     if (typeof u.registered !== "boolean") u.registered = false;
-    if (!u.name) u.name = name || serialize.extractNum(clean);
+    u.name ||= name || serialize.extractNum(clean);
     if (isBotMyself) {
       u.isBot = false;
       u.isOfficialBot = true;
@@ -641,12 +643,12 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   if (isGroup && chatId) {
     try {
       db.ensureGroup?.(chatId);
-      groupData = app.db?.group?.[chatId] || null;
+      groupData = app.db?.group?.[chatId] ?? null;
       const targetChatJid = isBotMyself ? botJid : userPhoneJid;
       const targetName = isBotMyself ? app.config?.name || "Bot" : rawSenderName || senderNumber;
       const uDb = autoEnsureUserDb(targetChatJid, targetName);
       if (uDb) {
-        uDb.chatCount[chatId] = (uDb.chatCount[chatId] || 0) + 1;
+        uDb.chatCount[chatId] = (uDb.chatCount[chatId] ?? 0) + 1;
       }
     } catch {}
   }
@@ -691,7 +693,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       }
       if (cachedMeta) {
         ctx.groupMetadata = async () => cachedMeta;
-        ctx.participants = cachedMeta.participants || [];
+        ctx.participants = cachedMeta.participants ?? [];
       }
       if (typeof ctx.getAdminStatus === "function") {
         await withTimeout(ctx.getAdminStatus(), 2500);
@@ -729,7 +731,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       if (pollCreation) {
         const userJid = sock?.user?.lid
           ? wa.jidNormalizedUser(sock.user.lid)
-          : wa.jidNormalizedUser(sock?.user?.id || "");
+          : wa.jidNormalizedUser(sock?.user?.id ?? "");
         const aggregate = wa.getAggregateVotesInPollMessage(
           {
             message: pollCreation,
@@ -744,15 +746,13 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       }
     }
   }
-  if (!textBody) {
-    textBody = (
-      ctx.selectedId ||
-      ctx.selectedRowId ||
-      (typeof ctx.text === "string" && ctx.text.trim()) ||
-      serialize.getBody(ctx.rawMessage || msg?.message || msg) ||
-      ""
-    ).trim();
-  }
+  textBody ||= (
+    ctx.selectedId ||
+    ctx.selectedRowId ||
+    (typeof ctx.text === "string" && ctx.text.trim()) ||
+    serialize.getBody(ctx.rawMessage || msg?.message || msg) ||
+    ""
+  ).trim();
   ctx.text = textBody;
   ctx.body = textBody;
   const isAntiBotActive = isGroup && (app.config?.antiBot === true || groupData?.antibot === true);
@@ -819,7 +819,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         serialize.decodeJid(jid),
         sock,
         null,
-        ctx.participants || []
+        ctx.participants ?? []
       );
       const targetUser = app.db?.user?.[phoneJid];
       const targetAfkTime = Number(targetUser?.afk?.afkTime || targetUser?.afk?.time || 0);
@@ -887,7 +887,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const prefixConfig = groupPrefix || app.config?.prefix || ["!", ".", "/", "#"];
   let matchedPrefix = null;
   if (prefixConfig instanceof RegExp) {
-    matchedPrefix = textBody.match(prefixConfig)?.[0] || null;
+    matchedPrefix = textBody.match(prefixConfig)?.[0] ?? null;
   } else if (Array.isArray(prefixConfig)) {
     matchedPrefix = prefixConfig.find(p => textBody.startsWith(p)) || null;
   } else if (typeof prefixConfig === "string" && textBody.startsWith(prefixConfig)) {
@@ -898,15 +898,15 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     const parts =
       rawWithoutPrefix
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
-    const cmdName = (parts[0] || "").toLowerCase();
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
+    const cmdName = (parts[0] ?? "").toLowerCase();
     const findCmd = cmd?.getCommand?.(cmdName);
     if (findCmd) {
       ctx.prefix = matchedPrefix;
       ctx.cmd = cmdName;
       ctx.command = cmdName;
       ctx.args = parts.slice(1);
-      ctx.query = rawWithoutPrefix.slice((parts[0] || "").length).trim();
+      ctx.query = rawWithoutPrefix.slice((parts[0] ?? "").length).trim();
       command = findCmd;
     }
   }
@@ -914,15 +914,15 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     const parts =
       textBody
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
-    const firstWord = (parts[0] || "").toLowerCase();
+        ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
+    const firstWord = (parts[0] ?? "").toLowerCase();
     const directCmd = cmd?.getCommand?.(firstWord);
     if (directCmd) {
       ctx.prefix = "";
       ctx.cmd = firstWord;
       ctx.command = firstWord;
       ctx.args = parts.slice(1);
-      ctx.query = textBody.slice((parts[0] || "").length).trim();
+      ctx.query = textBody.slice((parts[0] ?? "").length).trim();
       command = directCmd;
     }
   }
@@ -932,7 +932,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       const parts =
         textBody
           .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
-          ?.map(p => p.replaceAll(/^["']|["']$/g, "")) || [];
+          ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
       ctx.cmd = command.name || parts[0]?.toLowerCase() || "";
       ctx.command = ctx.cmd;
       ctx.args = parts.slice(1);
@@ -950,7 +950,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       }
     );
   }
-  const beforeHandlers = cmd?.getBeforeHandlers?.() || [];
+  const beforeHandlers = cmd?.getBeforeHandlers?.() ?? [];
   if (beforeHandlers.length) {
     const results = await Promise.all(
       beforeHandlers.map(({ fn }) => {
@@ -960,7 +960,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           msg,
           app,
           cmd,
-          db: { data: app.db?.cmd || {} },
+          db: { data: app.db?.cmd ?? {} },
           isOwner,
           isROwner,
           isPremium
@@ -1027,7 +1027,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const chatText = isGroup
     ? chalk.cyan(String(ctx.groupMetadata?.subject || groupData?.subject || "Group").slice(0, 28))
     : chalk.green("Private Chat");
-  const commandText = chalk.yellowBright.bold(`${ctx.prefix || ""}${ctx.cmd}`);
+  const commandText = chalk.yellowBright.bold(`${ctx.prefix ?? ""}${ctx.cmd}`);
   // Info tambahan utk kartu log "trending": jenis pesan, panjang teks, pengirim (bot/user), & total pesan —
   // dibungkus badge (label berlatar warna) biar langsung kebaca sekilas. Total pesan PERSISTEN (tersimpan di
   // app.db, bukan cuma penghitung sesi) — global (seluruh bot) & per-user, nambah 1 tiap perintah diproses,
@@ -1188,7 +1188,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     (app.config?.log?.process ?? app.config?.logCommands) !== false &&
     process.env.LOG_COMMANDS !== "0";
   const _cmdT0 = Date.now();
-  const _who = (ctx.sender || "").split("@")[0] || "?";
+  const _who = (ctx.sender ?? "").split("@")[0] || "?";
   if (_cmdLogOn)
     console.log(`[CMD] ${ctx.cmd} mulai · dari ${_who} di ${ctx.isGroup ? "grup" : "pribadi"}`);
   try {
@@ -1200,11 +1200,11 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       dbModule: db,
       saveDb: ctx.saveDb,
       simpleQuoted: ctx.simpleQuoted,
-      args: ctx.args || [],
-      text: ctx.query || "",
-      query: ctx.query || "",
+      args: ctx.args ?? [],
+      text: ctx.query ?? "",
+      query: ctx.query ?? "",
       command: ctx.cmd,
-      prefix: ctx.prefix || "",
+      prefix: ctx.prefix ?? "",
       isOwner: ctx.isOwner,
       isROwner: ctx.isROwner,
       isPremium: ctx.isPremium,
@@ -1258,7 +1258,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       command.timeout ?? app.config?.commandTimeout ?? 300,
       `Perintah ${ctx.cmd}`
     );
-    app.db.stats = app.db.stats || {};
+    app.db.stats ??= {};
     if (typeof app.db.stats[ctx.cmd] !== "object") {
       const oldHits = Number(app.db.stats[ctx.cmd]) || 0;
       app.db.stats[ctx.cmd] = {
@@ -1269,21 +1269,21 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     }
     if (autoReact && !ctx._finalReaction) ctx.react("success");
     else if (ctx._loader) finishLoading(ctx, ctx._finalReaction || "success"); // plugin memulai loading tapi tak menutupnya
-    app.db.stats[ctx.cmd].success = (app.db.stats[ctx.cmd].success || 0) + 1;
+    app.db.stats[ctx.cmd].success = (app.db.stats[ctx.cmd].success ?? 0) + 1;
     app.db.stats[ctx.cmd].lastHit = Date.now();
-    app.db.totalHits = (app.db.totalHits || 0) + 1;
-    app.db.totalSuccess = (app.db.totalSuccess || 0) + 1;
+    app.db.totalHits = (app.db.totalHits ?? 0) + 1;
+    app.db.totalSuccess = (app.db.totalSuccess ?? 0) + 1;
     if (userData) {
       const multiplier = isPremium ? 2 : 1;
-      userData.exp = (userData.exp || 0) + (Math.floor(Math.random() * 15) + 5) * multiplier;
-      userData.money = (userData.money || 0) + (Math.floor(Math.random() * 10) + 2) * multiplier;
+      userData.exp = (userData.exp ?? 0) + (Math.floor(Math.random() * 15) + 5) * multiplier;
+      userData.money = (userData.money ?? 0) + (Math.floor(Math.random() * 10) + 2) * multiplier;
       db.write(app.db).catch(() => {});
     }
     if (_cmdLogOn) console.log(`[CMD] ${ctx.cmd} selesai · ${Date.now() - _cmdT0}ms`);
   } catch (err) {
     console.error(chalk.redBright(`[CMD] ${ctx.cmd} gagal · ${Date.now() - _cmdT0}ms`));
     console.error(chalk.redBright(`[COMMAND ERROR : ${ctx.cmd}]`), err);
-    app.db.stats = app.db.stats || {};
+    app.db.stats ??= {};
     if (typeof app.db.stats[ctx.cmd] !== "object") {
       const oldHits = Number(app.db.stats[ctx.cmd]) || 0;
       app.db.stats[ctx.cmd] = {
@@ -1292,11 +1292,11 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         lastHit: Date.now()
       };
     }
-    app.db.stats[ctx.cmd].error = (app.db.stats[ctx.cmd].error || 0) + 1;
+    app.db.stats[ctx.cmd].error = (app.db.stats[ctx.cmd].error ?? 0) + 1;
     app.db.stats[ctx.cmd].lastError = String(err?.message || err).slice(0, 150);
     app.db.stats[ctx.cmd].lastErrorTime = Date.now();
-    app.db.totalHits = (app.db.totalHits || 0) + 1;
-    app.db.totalError = (app.db.totalError || 0) + 1;
+    app.db.totalHits = (app.db.totalHits ?? 0) + 1;
+    app.db.totalError = (app.db.totalError ?? 0) + 1;
     db.write(app.db).catch(() => {});
     if (getReactions().auto && ctx._finalReaction !== "error") ctx.react("error");
     else if (ctx._loader) finishLoading(ctx, "error");

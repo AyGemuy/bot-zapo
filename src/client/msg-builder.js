@@ -127,7 +127,7 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
             font_height = 50,
             padding = 8;
           const match = raw.match(/^(.*?)(?:\|(\d+)\|(\d+)(?:\|(\d+)(?:\|(\d+))?)?)?$/);
-          if (match && match[2] && match[3]) {
+          if (match?.[2] && match[3]) {
             txt = match[1];
             width = Number(match[2]);
             height = Number(match[3]);
@@ -231,47 +231,118 @@ async function waitAllPromises(input) {
   }
   return deep(await input);
 }
+const RICH_PLACEHOLDER = "\u200e"; // karakter tak terlihat: bubble sementara sebelum di-edit menjadi rich
+const newMsgId = (sock, jid) =>
+  typeof wa.generateMessageIDV2 === "function"
+    ? wa.generateMessageIDV2(sock.user?.id || jid)
+    : crypto.randomBytes(16).toString("hex").toUpperCase();
+/** contextInfo pertama (quote/mention) di dalam pesan — dipindahkan ke placeholder agar quote tetap tampil setelah di-edit. */
+function findContextInfo(obj, depth = 0) {
+  if (!obj || typeof obj !== "object" || depth > 6 || Buffer.isBuffer(obj)) return null;
+  if (obj.contextInfo && typeof obj.contextInfo === "object") return obj.contextInfo;
+  for (const v of Object.values(obj)) {
+    const c = findContextInfo(v, depth + 1);
+    if (c) return c;
+  }
+  return null;
+}
+const hasRichPayload = m =>
+  Boolean(
+    m?.botForwardedMessage?.message?.richResponseMessage ||
+    m?.richResponseMessage ||
+    m?.interactiveMessage?.bloksWidget
+  );
+const editEnvelope = (jid, id, message) =>
+  wa.proto.Message.fromObject({
+    botForwardedMessage: {
+      message: {
+        protocolMessage: {
+          key: { remoteJid: jid, fromMe: true, id },
+          type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
+          editedMessage: message,
+          timestampMs: Date.now()
+        }
+      }
+    }
+  });
+
+/**
+ * "Edit relay": kirim bubble placeholder biasa (diterima server tanpa syarat), lalu relay EDIT yang
+ * menggantinya dengan payload rich. Mengembalikan id pesan. Melempar galat bila edit gagal (pemanggil boleh fallback).
+ */
+async function relayRichViaEdit(sock, jid, message, relayOpts = {}) {
+  const id = relayOpts.messageId || newMsgId(sock, jid);
+  const ctxInfo = findContextInfo(message);
+  const placeholder = wa.generateWAMessageFromContent(
+    jid,
+    wa.proto.Message.fromObject({
+      extendedTextMessage: { text: RICH_PLACEHOLDER, ...(ctxInfo ? { contextInfo: ctxInfo } : {}) }
+    }),
+    { userJid: sock.user?.id, messageId: id }
+  );
+  const { additionalNodes: _biz, ...base } = relayOpts;
+  await sock.relayMessage(jid, placeholder.message, { ...base, messageId: id });
+  try {
+    const editMsg = wa.generateWAMessageFromContent(jid, editEnvelope(jid, id, message), {
+      userJid: sock.user?.id,
+      messageId: newMsgId(sock, jid)
+    });
+    await sock.relayMessage(jid, editMsg.message, {
+      ...relayOpts,
+      messageId: editMsg.key.id
+    });
+  } catch (e) {
+    // edit gagal → buang placeholder supaya tidak menyisakan bubble kosong, lalu biarkan pemanggil memilih fallback
+    try {
+      await sock.relayMessage(
+        jid,
+        wa.proto.Message.fromObject({
+          protocolMessage: {
+            key: { remoteJid: jid, fromMe: true, id },
+            type: wa.proto.Message.ProtocolMessage.Type.REVOKE
+          }
+        }),
+        { messageId: newMsgId(sock, jid) }
+      );
+    } catch {}
+    throw e;
+  }
+  return id;
+}
+
+/** Mode kirim rich: "edit" (default, placeholder → edit) · "direct" (relay langsung) · "both" (langsung + edit susulan). */
+const richMode = () => app.config?.richMode || "edit";
+
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
   const relayOpts = {
     messageId: fullMsg.key.id,
     useCachedGroupMetadata: options.useCachedGroupMetadata,
     statusJidList: options.statusJidList,
     additionalNodes: options.additionalNodes,
-    ...(options.relayOptions || {})
+    ...(options.relayOptions ?? {})
   };
-  await sock.relayMessage(jid, fullMsg.message, relayOpts);
-  const hasRich =
-    !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
-    !!fullMsg.message?.interactiveMessage?.bloksWidget;
-  if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
+  const hasRich = hasRichPayload(fullMsg.message);
+  let mode = options.richMode || richMode();
+  if (hasRich && mode === "edit" && options.bypassDownload !== false) {
     try {
-      const editContent = wa.proto.Message.fromObject({
-        botForwardedMessage: {
-          message: {
-            protocolMessage: {
-              key: {
-                remoteJid: jid,
-                fromMe: true,
-                id: fullMsg.key.id
-              },
-              type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-              editedMessage: fullMsg.message
-            }
-          }
-        }
-      });
-      const editMessageId =
-        typeof wa.generateMessageIDV2 === "function"
-          ? wa.generateMessageIDV2(sock.user?.id || jid)
-          : crypto.randomBytes(16).toString("hex").toUpperCase();
-      const editMsg = wa.generateWAMessageFromContent(jid, editContent, {
-        userJid: sock.user?.id,
-        messageId: editMessageId
-      });
-      await sock.relayMessage(jid, editMsg.message, {
-        ...relayOpts,
-        messageId: editMsg.key.id
-      });
+      await relayRichViaEdit(sock, jid, fullMsg.message, relayOpts);
+      return fullMsg;
+    } catch (e) {
+      console.warn("[rich] edit relay gagal, kirim langsung:", e?.message || e);
+      relayOpts.messageId = newMsgId(sock, jid);
+      fullMsg.key.id = relayOpts.messageId;
+      mode = "direct"; // edit sudah gagal sekali: jangan ulangi edit susulan
+    }
+  }
+  await sock.relayMessage(jid, fullMsg.message, relayOpts);
+  if (options.bypassDownload !== false && mode !== "direct" && (options.forceRichEdit || hasRich)) {
+    try {
+      const editMsg = wa.generateWAMessageFromContent(
+        jid,
+        editEnvelope(jid, fullMsg.key.id, fullMsg.message),
+        { userJid: sock.user?.id, messageId: newMsgId(sock, jid) }
+      );
+      await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
     } catch {}
   }
   return fullMsg;
@@ -367,7 +438,7 @@ class Toolkit {
     try {
       const parsedUrl = new URL(url);
       if (parsedUrl.hostname === "latex.codecogs.com") {
-        const query = parsedUrl.search || "";
+        const query = parsedUrl.search ?? "";
         formula = decodeURIComponent(query.replace(/^\?/, ""));
         formula = formula
           .replaceAll(/\\dpi\{\d+\}/g, "")
@@ -377,9 +448,7 @@ class Toolkit {
           .trim();
       }
     } catch {}
-    if (!formula) {
-      formula = url.split("/").pop() || "";
-    }
+    formula ||= url.split("/").pop() || "";
     const cleanExpr = formula.replaceAll(/\\[a-zA-Z]+/g, " ");
     const charCount = Math.max(5, cleanExpr.length);
     const estWidth = Math.max(30, charCount * 8.5);
@@ -1107,7 +1176,7 @@ class Button extends BaseBuilder {
         flow_action: flow.action || "navigate",
         flow_action_payload: flow.actionPayload || {
           screen: flow.screen || "WELCOME",
-          data: flow.data || {}
+          data: flow.data ?? {}
         }
       })
     });
@@ -1430,18 +1499,16 @@ class ButtonV2 extends BaseBuilder {
         buttonsMessage: {
           contentText: styleOutgoing(this._body),
           footerText: this._footer,
-          ...(this._data
-            ? this._data
-            : {
-                headerType: 6,
-                locationMessage: {
-                  degreesLatitude: 0,
-                  degreesLongitude: 0,
-                  name: this._title,
-                  address: this._subtitle,
-                  jpegThumbnail: _thumbnail
-                }
-              }),
+          ...(this._data || {
+            headerType: 6,
+            locationMessage: {
+              degreesLatitude: 0,
+              degreesLongitude: 0,
+              name: this._title,
+              address: this._subtitle,
+              jpegThumbnail: _thumbnail
+            }
+          }),
           viewOnce: true,
           contextInfo,
           buttons: [...this._buttons]
@@ -3247,6 +3314,9 @@ class Poll extends BaseBuilder {
   }
 }
 export {
+  relayRichViaEdit,
+  hasRichPayload,
+  richMode,
   AIRich,
   Button,
   ButtonV2,

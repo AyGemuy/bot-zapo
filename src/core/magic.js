@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseFlags } from "@/core/util.js";
+import httpClient from "@/core/http.js";
 
 // "Magic" — fungsi pintar yang otomatis tersedia di ctx (dan dipakai handler untuk opsi deklaratif plugin).
 //
@@ -69,7 +70,7 @@ function isTransient(e) {
   const st = e?.response?.status ?? e?.status;
   if (st) return st === 408 || st === 425 || st === 429 || st >= 500;
   return /ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|UND_ERR|socket hang up|fetch failed|ETIMEOUT/i.test(
-    `${e?.code || ""} ${e?.message || ""}`
+    `${e?.code ?? ""} ${e?.message ?? ""}`
   );
 }
 
@@ -89,7 +90,7 @@ async function http(
   } = {}
 ) {
   const u = new URL(url);
-  for (const [k, v] of Object.entries(query || {})) if (v != null) u.searchParams.set(k, v);
+  for (const [k, v] of Object.entries(query ?? {})) if (v != null) u.searchParams.set(k, v);
   const init = {
     method,
     headers: { "User-Agent": "Mozilla/5.0 (WhatsApp-Bot)", ...headers },
@@ -136,8 +137,8 @@ function cooldown(key, sec) {
 
 /** Pasang semua helper pintar ke ctx. Aman dipanggil berulang. */
 function installMagic(ctx, { sock, app } = {}) {
-  const args = () => ctx.args || [];
-  const text = () => ctx.query || "";
+  const args = () => ctx.args ?? [];
+  const text = () => ctx.query ?? "";
 
   /** Target pengguna otomatis: @mention → reply → nomor di teks → (fallback) diri sendiri / null. */
   ctx.target = ({ self = false, index = 0 } = {}) => {
@@ -165,8 +166,8 @@ function installMagic(ctx, { sock, app } = {}) {
     return Math.min(max, Math.max(min, v));
   };
   /** Semua URL pada teks perintah + teks yang di-reply. */
-  ctx.urls = () => [...new Set(`${text()} ${ctx.quoted?.text || ""}`.match(URL_RE) || [])];
-  ctx.url = () => ctx.urls()[0] || null;
+  ctx.urls = () => [...new Set(`${text()} ${ctx.quoted?.text ?? ""}`.match(URL_RE) || [])];
+  ctx.url = () => ctx.urls()[0] ?? null;
   /** Flag gaya CLI: `--hd` → true, `--lang=id` → "id", `-q 80` hanya bila short + value:true. Tidak ada → undefined. */
   ctx.flag = (name, { short, value = false } = {}) => {
     const a = args();
@@ -200,16 +201,75 @@ function installMagic(ctx, { sock, app } = {}) {
           buffer,
           type,
           mime: src.mimetype || src.msg?.mimetype || "",
-          fileName: src.fileName || null
+          fileName: src.fileName ?? null
         }
       : null;
   };
+
+  /**
+   * Ringkasan terkelompok & rapi dari ctx (read-only, dihitung saat diakses; tidak ikut tercetak/ter-spread).
+   * ctx.info.chat · .sender · .bot · .message · .command — nama lama (ctx.sender, ctx.isGroup, ...) tetap berlaku.
+   */
+  Object.defineProperty(ctx, "info", {
+    configurable: true,
+    enumerable: false,
+    get: () =>
+      Object.freeze({
+        chat: Object.freeze({
+          id: ctx.chat,
+          isGroup: Boolean(ctx.isGroup),
+          isPrivate: Boolean(ctx.isPrivate),
+          isChannel: Boolean(ctx.isChannel),
+          isStatus: Boolean(ctx.isStatus),
+          participants: ctx.participants ?? []
+        }),
+        sender: Object.freeze({
+          jid: ctx.sender,
+          number: ctx.senderNumber,
+          phoneJid: ctx.userPhoneJid ?? null,
+          name: ctx.pushName ?? ctx.pushname ?? "",
+          isOwner: Boolean(ctx.isOwner),
+          isRealOwner: Boolean(ctx.isROwner),
+          isPremium: Boolean(ctx.isPremium),
+          isAdmin: Boolean(ctx.isAdmin),
+          isBot: Boolean(ctx.isBot)
+        }),
+        bot: Object.freeze({
+          jid: ctx.botJid,
+          lid: ctx.botLid ?? null,
+          number: ctx.botNumber,
+          isAdmin: Boolean(ctx.isBotAdmin)
+        }),
+        message: Object.freeze({
+          key: ctx.key,
+          id: ctx.key?.id,
+          type: ctx.msgType ?? ctx.mtype,
+          text: ctx.text ?? ctx.body ?? "",
+          timestamp: ctx.messageTimestamp ?? ctx.timestamp,
+          isEdited: Boolean(ctx.isEdited),
+          isFromMe: Boolean(ctx.isFromMe),
+          isMedia: Boolean(ctx.isMedia),
+          mediaType: ctx.mediaType ?? null,
+          mimetype: ctx.mimetype ?? null,
+          isViewOnce: Boolean(ctx.isViewOnce),
+          quoted: ctx.quoted ?? null,
+          mentions: ctx.mentionedJid ?? ctx.mentions ?? []
+        }),
+        command: Object.freeze({
+          prefix: ctx.prefix ?? "",
+          name: ctx.command ?? ctx.cmd ?? "",
+          args: ctx.args ?? [],
+          text: ctx.q ?? ctx.query ?? ctx.text ?? ""
+        })
+      })
+  });
 
   ctx.cooldown = (key, sec) => cooldown(`${ctx.sender}:${key}`, sec);
   ctx.sleep = ms => sleep(ms);
   ctx.retry = retry;
   ctx.timeout = withTimeout;
   ctx.http = http;
+  ctx.axios = httpClient; // klien axios (class Http): get/post/put/delete/buffer, error → HttpError
   ctx.pick = arr => arr[Math.floor(Math.random() * arr.length)];
   ctx.mentionTag = jid => `@${jidNum(jid)}`;
   ctx.jidNumber = jidNum;
@@ -232,12 +292,12 @@ function checkRequirements(ctx, command) {
       : "";
   const a = command.args;
   if (a) {
-    const n = ctx.args?.length || 0;
+    const n = ctx.args?.length ?? 0;
     if (a.min != null && n < a.min && !ctx.quoted?.text)
       return `Argumen kurang (butuh minimal ${a.min}).${hint}`;
     if (a.max != null && n > a.max) return `Argumen terlalu banyak (maksimal ${a.max}).${hint}`;
   }
-  const needs = [command.needs || []].flat();
+  const needs = [command.needs ?? []].flat();
   const type = src => String(src?.mediaType || src?.mtype || "").toLowerCase();
   const media = ctx.quoted?.isMedia ? ctx.quoted : ctx.isMedia ? ctx : null;
   for (const need of needs) {

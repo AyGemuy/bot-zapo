@@ -8,13 +8,13 @@ import { createNoopLogger, createStore, WaClient } from "zapo-js";
 
 import { app } from "@/core/state.js";
 
-import { attachEvents } from "./events.js";
-import { installExtras } from "./extras.js";
-import * as messages from "./messages.js";
-import { downloadMediaMessage } from "./messages.js";
-import * as send from "./send.js";
-import * as jidMod from "./utils.js";
-import { generateMessageIDV2 } from "./utils.js";
+import { attachEvents } from "@/client/wa/events.js";
+import { installExtras } from "@/client/wa/extras.js";
+import * as messages from "@/client/wa/messages.js";
+import { downloadMediaMessage } from "@/client/wa/messages.js";
+import * as send from "@/client/wa/send.js";
+import * as jidMod from "@/client/wa/utils.js";
+import { generateMessageIDV2 } from "@/client/wa/utils.js";
 
 // Fasad "sock" di atas WaClient (zapo-js).
 
@@ -85,7 +85,7 @@ class LidMapping extends EventEmitter {
   }
   store(pairs) {
     const added = [];
-    for (const { lid, pn } of pairs || []) {
+    for (const { lid, pn } of pairs ?? []) {
       if (!lid || !pn) continue;
       const l = jidMod.jidNormalizedUser(lid),
         p = jidMod.jidNormalizedUser(pn);
@@ -128,7 +128,7 @@ function unsupported(name) {
 
 function mapGroupMetadata(m) {
   if (!m) return m;
-  const parts = (m.participants || []).map(p => ({
+  const parts = (m.participants ?? []).map(p => ({
     id: p.jid,
     lid: p.lid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
     phoneNumber: p.phoneNumber || (!jidMod.isLidUser(p.jid) ? p.jid : undefined),
@@ -276,7 +276,7 @@ class WaSocket {
   _refreshUser() {
     const c = this.client.getCredentials?.();
     if (!c?.meJid) return;
-    this.user = Object.assign(this.user || {}, {
+    this.user = Object.assign(this.user ?? {}, {
       id: c.meJid,
       lid: c.meLid,
       name: c.pushName || c.meDisplayName || this.user?.name,
@@ -310,15 +310,15 @@ class WaSocket {
     };
 
     /* -------- pengiriman -------- */
-    def("sendMessage", (jid, content, options) => send.sendMessage(S, jid, content, options || {}));
-    def("relayMessage", (jid, message, opts) => send.relayMessage(S, jid, message, opts || {}));
-    def("album", (jid, items, o) => send.sendAlbum(S, jid, items, o || {}));
-    def("sendAlbumMessage", (jid, items, o) => send.sendAlbum(S, jid, items, o || {}));
+    def("sendMessage", (jid, content, options) => send.sendMessage(S, jid, content, options ?? {}));
+    def("relayMessage", (jid, message, opts) => send.relayMessage(S, jid, message, opts ?? {}));
+    def("album", (jid, items, o) => send.sendAlbum(S, jid, items, o ?? {}));
+    def("sendAlbumMessage", (jid, items, o) => send.sendAlbum(S, jid, items, o ?? {}));
     def("sendStatusMentions", (content, jids = []) =>
       send.sendMessage(S, "status@broadcast", content, { statusJidList: jids })
     );
     def("sendGroupStatusMessage", (jid, content, o) =>
-      send.sendMessage(S, jid, { groupStatus: content }, o || {})
+      send.sendMessage(S, jid, { groupStatus: content }, o ?? {})
     );
     def("sendPresenceUpdate", async (type, jid) => {
       if (type === "available" || type === "unavailable") return c.presence.send(type);
@@ -330,9 +330,9 @@ class WaSocket {
     def("presenceSubscribe", jid => c.presence.subscribe(send.normalizeTarget(jid)));
     def("readMessages", async keys => {
       const groups = new Map();
-      for (const k of keys || []) {
+      for (const k of keys ?? []) {
         if (!k?.id || !k.remoteJid) continue;
-        const g = `${k.remoteJid}|${k.participant || ""}`;
+        const g = `${k.remoteJid}|${k.participant ?? ""}`;
         if (!groups.has(g))
           groups.set(g, { jid: k.remoteJid, participant: k.participant, ids: [] });
         groups.get(g).ids.push(k.id);
@@ -395,7 +395,7 @@ class WaSocket {
       }[action];
       if (!fn) throw new Error(`aksi tidak dikenal: ${action}`);
       const r = await c.group[fn](jid, participants);
-      return (r || []).map(x => ({
+      return (r ?? []).map(x => ({
         status: x.status === "ok" ? "200" : String(x.code ?? "400"),
         jid: x.jid,
         content: x.raw
@@ -544,7 +544,7 @@ class WaSocket {
         wid: p.jid,
         description: p.description,
         email: p.email,
-        website: (p.websites || []).map(w => w.url),
+        website: (p.websites ?? []).map(w => w.url),
         category: p.categories?.[0]?.name,
         address: p.address,
         business_hours: p.businessHours
@@ -722,7 +722,7 @@ class WaSocket {
         console.warn(`[wa] rejectCall gagal: ${e?.message || e}`);
       }
     });
-    def("buildRaw", (content, options) => send.buildRaw(S, content, options || {}));
+    def("buildRaw", (content, options) => send.buildRaw(S, content, options ?? {}));
   }
 }
 
@@ -783,8 +783,8 @@ async function makeWASocket({
             }
           }
         : {}),
-      ...(config.client || {}),
-      ...(globalThis.__zapoClientOverrides || {}) // hook override klien (opsional)
+      ...(config.client ?? {}),
+      ...(globalThis.__zapoClientOverrides ?? {}) // hook override klien (opsional)
     },
     logger || createNoopLogger()
   );

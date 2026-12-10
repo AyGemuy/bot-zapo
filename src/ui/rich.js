@@ -148,12 +148,12 @@ function buildRich(rich, spec = {}) {
   if (spec.table?.length) rich.addTable(spec.table.map(r => r.map(String)));
   if (spec.code) rich.addCode(spec.code.lang || "text", String(spec.code.code ?? ""));
   if (spec.latex) rich.addLatex(spec.latex);
-  for (const t of spec.tasks || []) rich.addTask(t);
+  for (const t of spec.tasks ?? []) rich.addTask(t);
   if (spec.reels?.length) rich.addReels(spec.reels);
   if (spec.sources?.length) rich.addSource(spec.sources);
   if (spec.tip) rich.addTip(String(spec.tip));
   if (spec.suggest?.length) rich.addSuggest(spec.suggest.map(String).slice(0, 6));
-  const links = (spec.links || []).filter(l => l?.url && l?.text);
+  const links = (spec.links ?? []).filter(l => l?.url && l?.text);
   if (links.length)
     rich.addFooterAction(
       links.slice(0, 5).map(l => ({ text: String(l.text), url: String(l.url) }))
@@ -190,7 +190,7 @@ function ctaToSpec(body, footer, buttons, options = {}) {
     if (name === "cta_url" && p.url)
       links.push({ text: p.display_text || p.title || "Buka", url: p.url });
     else if (name === "quick_reply") {
-      const t = String(p.id || "").trim();
+      const t = String(p.id ?? "").trim();
       if (!/^[.!#/]\S/.test(t) || t.length > 40) return null; // pil saran mengirim TEKS: hanya cocok untuk id berupa perintah
       suggest.push(t);
     } else if (name === "cta_copy") copy = true;

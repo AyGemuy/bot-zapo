@@ -120,9 +120,9 @@ function getAggregateVotesInPollMessage({ message, pollUpdates }) {
       message?.pollCreationMessageV3 ||
       message?.pollCreationMessageV5 ||
       message?.pollCreationMessageV6
-    )?.options || [];
+    )?.options ?? [];
   const map = new Map(opts.map(o => [o.optionName, { name: o.optionName, voters: [] }]));
-  for (const u of pollUpdates || []) {
+  for (const u of pollUpdates ?? []) {
     const voter =
       u.pollUpdateMessageKey?.participant || u.pollUpdateMessageKey?.remoteJid || u.voter;
     for (const name of u.vote?.selectedOptions || u.selectedOptions || []) {

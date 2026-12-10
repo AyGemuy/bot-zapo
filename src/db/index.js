@@ -24,7 +24,7 @@ const RETRY_CONFIG = {
 
 function getTursoClient() {
   if (turso) return turso;
-  const config = { ...(app.config?.turso || {}) };
+  const config = { ...(app.config?.turso ?? {}) };
   if (process.env.TURSO_URL) config.url = process.env.TURSO_URL;
   if (process.env.TURSO_TOKEN) config.token = process.env.TURSO_TOKEN;
   if (
@@ -154,7 +154,7 @@ function writeToSqlite(data) {
     ),
     del = d.prepare("DELETE FROM rows WHERE col=? AND id=?");
   const next = new Map();
-  for (const [col, val] of Object.entries(data || {})) {
+  for (const [col, val] of Object.entries(data ?? {})) {
     if (val instanceof Map || val instanceof Set || typeof val === "function" || val === undefined)
       continue;
     if (val && typeof val === "object" && !Array.isArray(val)) {
@@ -605,53 +605,43 @@ const db = {
   },
   ensureUser(jid, name = "User") {
     if (!app.db) return;
-    if (!app.db.user) app.db.user = {};
-    if (!app.db.user[jid]) {
-      app.db.user[jid] = DEFAULT_USER(name);
-    }
+    app.db.user ||= {};
+    app.db.user[jid] ||= DEFAULT_USER(name);
     const u = app.db.user[jid];
-    if (!u.name) u.name = name;
-    if (u.banned === undefined) u.banned = false;
-    if (u.banReason === undefined) u.banReason = "";
-    if (u.registered === undefined) u.registered = false;
-    if (u.registeredAt === undefined) u.registeredAt = null;
-    if (u.limit === undefined) u.limit = app.config?.defaultLimit || 20;
-    if (u.hits === undefined) u.hits = 0;
-    if (!u.premium) {
-      u.premium = {
-        status: false,
-        expiredAt: null
-      };
-    }
-    if (!u.cooldown) {
-      u.cooldown = {
-        daily: 0,
-        adventure: 0,
-        mine: 0,
-        fish: 0,
-        rest: 0
-      };
-    }
-    if (!u.afk) {
-      u.afk = {
-        status: false,
-        reason: "",
-        time: 0
-      };
-    }
+    u.name ||= name;
+    u.banned ??= false;
+    u.banReason ??= "";
+    u.registered ??= false;
+    u.registeredAt ??= null;
+    u.limit ??= app.config?.defaultLimit || 20;
+    u.hits ??= 0;
+    u.premium ||= {
+      status: false,
+      expiredAt: null
+    };
+    u.cooldown ||= {
+      daily: 0,
+      adventure: 0,
+      mine: 0,
+      fish: 0,
+      rest: 0
+    };
+    u.afk ||= {
+      status: false,
+      reason: "",
+      time: 0
+    };
   },
   ensureGroup(jid) {
     if (!app.db) return;
-    if (!app.db.group) app.db.group = {};
-    if (!app.db.group[jid]) {
-      app.db.group[jid] = DEFAULT_GROUP(jid);
-    }
+    app.db.group ||= {};
+    app.db.group[jid] ||= DEFAULT_GROUP(jid);
     const g = app.db.group[jid];
-    if (g.bans === undefined) g.bans = false;
-    if (g.mute === undefined) g.mute = false;
-    if (g.welcome === undefined) g.welcome = false;
-    if (g.antilink === undefined) g.antilink = false;
-    if (g.nsfw === undefined) g.nsfw = false;
+    g.bans ??= false;
+    g.mute ??= false;
+    g.welcome ??= false;
+    g.antilink ??= false;
+    g.nsfw ??= false;
   },
   resetAllLimits(defaultLimit = app.config?.defaultLimit || 20) {
     if (!app.db || !app.db.user) return 0;
@@ -704,7 +694,7 @@ const db = {
    Semua penulisan dijadwalkan otomatis (debounce 250 ms); db.flush() menulis seketika. */
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);
 function merge(target, patch) {
-  for (const [k, v] of Object.entries(patch || {})) {
+  for (const [k, v] of Object.entries(patch ?? {})) {
     if (isObj(v) && isObj(target[k])) merge(target[k], v);
     else target[k] = isObj(v) ? merge({}, v) : v;
   }

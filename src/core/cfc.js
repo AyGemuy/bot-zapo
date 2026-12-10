@@ -42,7 +42,7 @@ function attachQuoted(message, quoted) {
   };
   const holder = message.extendedTextMessage || message.imageMessage || message.videoMessage;
   if (holder) {
-    holder.contextInfo = { ...(holder.contextInfo || {}), ...ctx };
+    holder.contextInfo = { ...(holder.contextInfo ?? {}), ...ctx };
   } else if (typeof message.conversation === "string") {
     message.extendedTextMessage = { text: message.conversation, contextInfo: ctx };
     delete message.conversation;
@@ -95,7 +95,7 @@ class CFCBuilder {
     });
     const message = {
       imageMessage: {
-        caption: opts.caption || "",
+        caption: opts.caption ?? "",
         mimetype: up.mimetype || "image/jpeg",
         url: up.url,
         directPath: up.directPath,
@@ -123,7 +123,7 @@ class CFCBuilder {
 
   /** Kirim bundel yang sudah disusun ke `toJids` (satu JID atau array), lewat `shareGroupHistory` resmi zapo-js. */
   async send(groupJid, toJids) {
-    groupJid = groupJid || this.groupJid;
+    groupJid ||= this.groupJid;
     if (!groupJid?.endsWith("@g.us")) throw new Error(NOT_GROUP);
     if (!this.messages.length)
       throw new Error("Builder kosong: tambahkan pesan dengan addText/addImage/addReaction dulu.");

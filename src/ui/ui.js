@@ -5,8 +5,8 @@ import os from "node:os";
 
 import { app } from "@/core/state.js";
 
-import * as cards from "./cards.js";
-import * as consoleTheme from "./console.js";
+import * as cards from "@/ui/cards.js";
+import * as consoleTheme from "@/ui/console.js";
 
 const STEPS = [
   ["init", "Init"],
@@ -80,7 +80,7 @@ const FONT = {
 };
 /** Pengaturan banner dari config.log.banner (env LOG_BANNER=0 mematikan). */
 function bannerCfg() {
-  const c = app.config?.log?.banner || {};
+  const c = app.config?.log?.banner ?? {};
   return {
     enabled: c.enabled !== false && process.env.LOG_BANNER !== "0",
     style: c.style === "line" ? "line" : "block",
@@ -170,7 +170,7 @@ function render(frameOnly = false) {
     const left = `  ${ICON(st, th)}  ${st.s === "wait" ? consoleTheme.dim(label.padEnd(10)) : consoleTheme.bold(label.padEnd(10))}`;
     const pc = `${String(p).padStart(3)}%`;
     const room = Math.max(10, W - (narrow ? 20 : 20 + bw + 6));
-    const [d0, ...dRest] = cards.wrapWords(String(st.t || ""), room); // detail panjang dibungkus, tidak dipotong
+    const [d0, ...dRest] = cards.wrapWords(String(st.t ?? ""), room); // detail panjang dibungkus, tidak dipotong
     function paintD(d) {
       return st.s === "err" ? consoleTheme.fg("red", d) : consoleTheme.dim(d);
     }
@@ -401,7 +401,7 @@ const ui = {
             : level === "ok"
               ? "OK"
               : "LOG",
-      text: named ? m[2] || "" : plain,
+      text: named ? (m[2] ?? "") : plain,
       level
     };
     const layout = process.env.LOG_LAYOUT || app.config?.log?.layout;

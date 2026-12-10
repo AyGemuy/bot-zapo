@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { app } from "@/core/state.js";
-import * as jidMod from "./utils.js";
-import { proto } from "./utils.js";
+import * as jidMod from "@/client/wa/utils.js";
+import { proto } from "@/client/wa/utils.js";
 
 // Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 
@@ -171,7 +171,7 @@ class PollRegistry {
       this.map.get(id) ||
       app.sessions.pollMappings?.[id]?.options?.map?.(o => o.optionName || o.name || o) ||
       null;
-    const hex = (hashes || []).map(h => Buffer.from(h).toString("hex"));
+    const hex = (hashes ?? []).map(h => Buffer.from(h).toString("hex"));
     if (!opts) return hex;
     const byHash = new Map(opts.map(n => [sha256hex(n), n]));
     return hex.map(h => byHash.get(h)).filter(Boolean);
@@ -227,7 +227,7 @@ function attachEvents(sock) {
   });
 
   client.on("message", e => {
-    const m = e.message || {};
+    const m = e.message ?? {};
     polls.remember(e.key.id, m);
     const wm = toWebMessage(e);
     learnPair(sock, e.key.participant, e.key.participantAlt);
@@ -315,7 +315,7 @@ function attachEvents(sock) {
     } else if (d.kind === "poll_vote") {
       clearTimeout(pendingVotes.get(e.key.id));
       pendingVotes.delete(e.key.id);
-      const hashes = d.pollVote?.selectedOptions || [];
+      const hashes = d.pollVote?.selectedOptions ?? [];
       const names = d.selectedOptionNames?.length
         ? d.selectedOptionNames
         : polls.names(e.targetMessageId, hashes);
@@ -353,7 +353,7 @@ function attachEvents(sock) {
     const status = { delivered: 3, read: 4, played: 5, inactive: 3 }[e.status] ?? 3;
     ev.emit(
       "message-receipt.update",
-      (e.messageIds || []).map(id => ({
+      (e.messageIds ?? []).map(id => ({
         key: { remoteJid: e.chatJid, id, fromMe: true },
         receipt: {
           userJid: e.participantJid || e.chatJid,
@@ -368,7 +368,7 @@ function attachEvents(sock) {
     const id = e.groupJid || e.chatJid;
     if (!id) return;
     const author = e.authorJid;
-    const parts = (e.participants || []).map(p => ({
+    const parts = (e.participants ?? []).map(p => ({
       id: p.jid || p.lidJid || p.phoneJid,
       lid: p.lidJid || (jidMod.isLidUser(p.jid) ? p.jid : undefined),
       phoneNumber: p.phoneJid || (p.jid && !jidMod.isLidUser(p.jid) ? p.jid : undefined),
@@ -404,7 +404,7 @@ function attachEvents(sock) {
       return;
     }
     if (e.action === "created_membership_requests") {
-      for (const r of e.membershipRequests || []) {
+      for (const r of e.membershipRequests ?? []) {
         ev.emit("group.join-request", {
           id,
           author: r.jid,
@@ -416,7 +416,7 @@ function attachEvents(sock) {
         });
       }
     } else if (e.action === "revoked_membership_requests") {
-      for (const r of e.membershipRequests || [])
+      for (const r of e.membershipRequests ?? [])
         ev.emit("group.join-request", { id, author, participant: r.jid, action: "revoked" });
     } else if (e.action === "create") {
       sock._invalidateGroup(id);
@@ -492,7 +492,7 @@ function attachEvents(sock) {
     });
   });
 
-  client.on("blocklist", r => ev.emit("blocklist.set", { blocklist: r.jids || [] }));
+  client.on("blocklist", r => ev.emit("blocklist.set", { blocklist: r.jids ?? [] }));
   client.on("stanza_error", e => ev.emit("stanza.error", e));
 
   function forward(name) {

@@ -16,6 +16,9 @@ const ALIAS = { conversation: "text" };
 // Opsi: alias { kanonik: [nama...] } · raw true = nilai tetap string (tanpa konversi true/false/angka).
 const RE = /(?<![\w-])--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!--)[^\s]+))?/g;
 
+const RE_SINGLE =
+  /(?<![\w-])--?([a-zA-Z][a-zA-Z0-9_-]*)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!-)[^\s]+))?/g;
+
 // Penata teks keluar (tema + font + rapikan sintaks) yang dipakai bersama oleh jalur teks/caption (core/wa/send.js)
 // dan pesan tombol (core/msg-builder.js). Modul terpisah agar tidak ada impor melingkar.
 let styler = null;
@@ -82,6 +85,10 @@ function unquote(v) {
   return (q === '"' || q === "'") && v.at(-1) === q && v.length > 1 ? v.slice(1, -1) : v;
 }
 
+function coerceBool(v) {
+  return v === "true" ? true : v === "false" ? false : v;
+}
+
 function coerce(v, raw) {
   if (raw) return v;
   if (v === "true") return true;
@@ -90,20 +97,34 @@ function coerce(v, raw) {
   return v;
 }
 
-function parseFlags(input = "", { alias = {}, raw = false } = {}) {
+/**
+ * Urai flag `--nama nilai` / `--nama=nilai` dari teks perintah.
+ * Opsi: alias { kanonik: ["a","b"] } · raw (nilai apa adanya) · numbers:false (angka tetap string) · keepCase (pertahankan huruf besar-kecil kunci)
+ *       single (juga terima `-p nilai`) · values:false (flag tak mengambil nilai, selalu true).
+ * Mengembalikan { flags, rest, text, cleanText, cleanPrompt, prompt } (rest = teks tanpa flag).
+ */
+function parseFlags(
+  input = "",
+  { alias = {}, raw = false, numbers = true, keepCase = false, single = false, values = true } = {}
+) {
   const names = {};
   for (const [canon, list] of Object.entries(alias))
     for (const n of [list].flat()) names[String(n).toLowerCase()] = canon;
   const flags = {};
+  const re = single ? RE_SINGLE : RE;
   const rest = String(input ?? "")
-    .replaceAll(RE, (_, key, val) => {
-      const k = key.toLowerCase();
-      flags[names[k] || k] = val === undefined ? true : coerce(unquote(val.trim()), raw);
+    .replaceAll(re, (_, key, val) => {
+      const lower = key.toLowerCase();
+      const name = names[lower] || (keepCase ? key : lower);
+      if (val === undefined || !values) flags[name] = true;
+      else {
+        const v = unquote(val.trim());
+        flags[name] = numbers ? coerce(v, raw) : raw ? v : coerceBool(v);
+      }
       return "";
     })
     .trim();
-  // rest = teks tanpa flag; text/cleanText/cleanPrompt = nama lain yang dipakai plugin lama
-  return { flags, rest, text: rest, cleanText: rest, cleanPrompt: rest };
+  return { flags, rest, text: rest, cleanText: rest, cleanPrompt: rest, prompt: rest };
 }
 
 function saveDB() {

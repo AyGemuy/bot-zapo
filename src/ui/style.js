@@ -215,7 +215,7 @@ function themeSegment(text, th, mark, bul) {
         /^(\s*)([┌│└├])[ \t]+◦[ \t]+/gm,
         (_, sp, c) => `${sp}${mark[c]}${mark[c] ? "  " : ""}${bul}`
       )
-      .replaceAll(/^([ \t]*)([┌│└├])[ \t]+◦[ \t]*$/gm, (_, sp, c) => `${sp}${mark[c] || ""}`) // baris penutup kosong "└ ◦"
+      .replaceAll(/^([ \t]*)([┌│└├])[ \t]+◦[ \t]*$/gm, (_, sp, c) => `${sp}${mark[c] ?? ""}`) // baris penutup kosong "└ ◦"
       // rel / cabang pohon tanpa ◦ ("│", "├ `--opsi`", "│  └ keterangan"): hanya karakter rel di awal baris yang mengikuti tema
       .replaceAll(/^([ \t]*)([┌│└├])[ \t]*$/gm, (_, sp, c) =>
         RAIL_BOX.test(mark[c]) ? `${sp}${mark[c]}` : ""

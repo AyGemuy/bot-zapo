@@ -122,7 +122,7 @@ async function uploadToServer(
     if (!mediaConn) throw new Error("media_conn tidak ditemukan dari WhatsApp");
     const auth = mediaConn.attrs?.auth;
     if (!auth) throw new Error("auth token upload tidak ditemukan");
-    const hosts = (mediaConn.content || [])
+    const hosts = (mediaConn.content ?? [])
       .filter(v => v?.tag === "host")
       .map(v => v.attrs?.hostname)
       .filter(Boolean);
@@ -226,7 +226,7 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
       return {
         buffer: buf,
         emoji: item.emoji || "✨",
-        isAnimated: item.isAnimated !== undefined ? item.isAnimated : isAnimatedWebP(buf)
+        isAnimated: item.isAnimated ?? isAnimatedWebP(buf)
       };
     });
     const chunks = [];
@@ -294,18 +294,12 @@ async function stickerPack(sock, jid, stickers = [], options = {}) {
           const hash = sha256(s.buffer).toString("hex");
           return !usedCoverHashes.has(hash) && !s.isAnimated;
         });
-        if (!candidate) {
-          candidate = chunk.find(s => !s.isAnimated);
-        }
-        if (!candidate) {
-          candidate = chunk.find(s => {
-            const hash = sha256(s.buffer).toString("hex");
-            return !usedCoverHashes.has(hash);
-          });
-        }
-        if (!candidate) {
-          candidate = chunk[idx % chunk.length] || chunk[0];
-        }
+        candidate ||= chunk.find(s => !s.isAnimated);
+        candidate ||= chunk.find(s => {
+          const hash = sha256(s.buffer).toString("hex");
+          return !usedCoverHashes.has(hash);
+        });
+        candidate ||= chunk[idx % chunk.length] || chunk[0];
         trayBuffer = candidate.buffer;
         usedCoverHashes.add(sha256(trayBuffer).toString("hex"));
       }

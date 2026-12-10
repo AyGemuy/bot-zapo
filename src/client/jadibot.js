@@ -10,7 +10,7 @@ import { UpsertMsgHandle } from "@/core/handler.js";
 import { app } from "@/core/state.js";
 import { saveDB } from "@/core/util.js";
 
-import * as serialize from "./serialize.js";
+import * as serialize from "@/client/serialize.js";
 
 const JADIBOT_DIR = path.resolve("./session_jadibot");
 const REGISTRY_FILE = path.join(JADIBOT_DIR, "registry.json");
@@ -32,22 +32,20 @@ function setRegistered(num, on) {
 }
 // Jadibot memakai file SQLite TERPISAH dari sesi utama, sehingga logout/penghapusan sesi utama tidak menyentuh sub-bot.
 async function getSharedStore() {
-  if (!app.stores.zapoJadi) {
-    app.stores.zapoJadi = await wa.createZapoStore({
-      file: path.join(JADIBOT_DIR, "jadibots.sqlite")
-    });
-  }
+  app.stores.zapoJadi ||= await wa.createZapoStore({
+    file: path.join(JADIBOT_DIR, "jadibots.sqlite")
+  });
   return app.stores.zapoJadi;
 }
 const MAX_ATTEMPTS = 3;
-app.jadibot.bots = app.jadibot.bots || new Map();
-app.runtime.jidPool = app.runtime.jidPool || new Set();
-app.runtime.eventLocks = app.runtime.eventLocks || new Set();
-app.jadibot.reconnectTimers = app.jadibot.reconnectTimers || new Map();
-app.caches.messages = app.caches.messages || new Map();
-app.caches.lidToPhone = app.caches.lidToPhone || new Map();
-app.caches.phoneToLid = app.caches.phoneToLid || new Map();
-app.jadibot.groupCache = app.jadibot.groupCache || new Map();
+app.jadibot.bots ||= new Map();
+app.runtime.jidPool ||= new Set();
+app.runtime.eventLocks ||= new Set();
+app.jadibot.reconnectTimers ||= new Map();
+app.caches.messages ||= new Map();
+app.caches.lidToPhone ||= new Map();
+app.caches.phoneToLid ||= new Map();
+app.jadibot.groupCache ||= new Map();
 const JADIBOT_CACHE_FILE = path.join(process.cwd(), "data", "jadibot-group-cache.json");
 const JADIBOT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
@@ -61,7 +59,7 @@ function loadJadibotGroupCache() {
     for (const item of arr) {
       if (!item?.jid || item.jid.startsWith("__grp_sync__")) continue;
       if (!item.data) continue;
-      if (now - (item.time || 0) >= JADIBOT_CACHE_TTL_MS) continue;
+      if (now - (item.time ?? 0) >= JADIBOT_CACHE_TTL_MS) continue;
       app.jadibot.groupCache.set(item.jid, {
         data: item.data,
         time: item.time || now
@@ -104,8 +102,8 @@ function flushJadibotGroupCache() {
     fs.writeFileSync(JADIBOT_CACHE_FILE, JSON.stringify(arr));
   } catch {}
 }
-if (!app.db) app.db = {};
-if (!app.db.jadibot) app.db.jadibot = {};
+app.db ||= {};
+app.db.jadibot ||= {};
 
 function ensureJadibotDir() {
   try {
@@ -195,7 +193,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
       try {
         return await _origChatModify(mod, jid);
       } catch (err) {
-        if (String(err?.message || "").includes("myAppStateKey")) {
+        if (String(err?.message ?? "").includes("myAppStateKey")) {
           if (sock.authState?.creds && !sock.authState.creds.myAppStateKeyId) {
             sock.authState.creds.myAppStateKeyId = "AAAAAIDq";
           }
@@ -220,7 +218,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
     });
   }
   sock.ev.on("lid-mapping.update", map => {
-    for (const [lid, phoneNumber] of Object.entries(map || {})) {
+    for (const [lid, phoneNumber] of Object.entries(map ?? {})) {
       const lidClean = lid.split("@")[0].split(":")[0];
       const phoneClean = String(phoneNumber).split("@")[0].split(":")[0].replaceAll(/[^\d]/g, "");
       app.caches.lidToPhone.set(lidClean, phoneClean);
@@ -233,7 +231,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
         ...sock.authState.creds.me
       };
     if (sock.user) {
-      const rawId = sock.user.id || "";
+      const rawId = sock.user.id ?? "";
       const cleanJid = serialize.decodeJid(rawId);
       const userNum = serialize.extractNum(cleanJid);
       const cleanLid = sock.user.lid ? serialize.decodeJid(sock.user.lid) : null;
@@ -362,7 +360,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
           try {
             app.jadibot.groupCache.set(syncKey, Date.now());
             const allGroups = await sock.groupFetchAllParticipating();
-            for (const [jid, meta] of Object.entries(allGroups || {})) {
+            for (const [jid, meta] of Object.entries(allGroups ?? {})) {
               app.jadibot.groupCache.set(serialize.decodeJid(jid), {
                 data: meta,
                 time: Date.now()
@@ -520,7 +518,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
             ? [app.config.prefix]
             : [".", "!", "/", "#"];
         const _hasPrefix = _text && _prefixes.some(p => _text.startsWith(p));
-        const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() || "";
+        const _firstWord = _text.split(/\s+/)[0]?.toLowerCase() ?? "";
         const _isNoprefix = Boolean(
           app.config?.noprefix && app.runtime.loader?.getCommand?.(_firstWord)
         );
@@ -611,12 +609,12 @@ function stopJadiBot(number) {
 function getJadiBotsList() {
   ensureJadibotDir();
   const diskSessions = Object.keys(readRegistry());
-  const dbSessions = Object.keys(app.db?.jadibot || {});
+  const dbSessions = Object.keys(app.db?.jadibot ?? {});
   const allNumbers = [...new Set([...diskSessions, ...dbSessions])];
   return allNumbers.map(num => {
     const isLive = app.jadibot.bots.has(num) && app.jadibot.bots.get(num).status === "ONLINE";
     const instance = app.jadibot.bots.get(num);
-    const dbRecord = app.db?.jadibot?.[num] || {};
+    const dbRecord = app.db?.jadibot?.[num] ?? {};
     const connectedAt = dbRecord.connectedAt || instance?.startTime || null;
     return {
       number: num,

@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { app } from "@/core/state.js";
 import * as logger from "@/ui/console.js";
-import * as api from "./api.js";
-import { HttpError } from "./api.js";
-import * as auth from "./auth.js";
+import * as api from "@/server/api.js";
+import { HttpError } from "@/server/api.js";
+import * as auth from "@/server/auth.js";
 
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web");
 
@@ -248,7 +248,7 @@ async function route(req, res) {
   // Info untuk halaman login (tanpa autentikasi): hanya nomor tersamar & apakah auto-login berlaku untuk klien ini
   if (p === "/api/login-info") {
     const nums = [...api.botNumbers()],
-      first = nums[0] || "";
+      first = nums[0] ?? "";
     return sendJson(res, 200, {
       hasNumber: nums.length > 0,
       hint: first ? `${first.slice(0, 4)}••••${first.slice(-3)}` : null,
@@ -327,7 +327,7 @@ function resolvePort() {
 
 async function startWebServer() {
   if (server) return server;
-  const cfg = app.config?.web || {};
+  const cfg = app.config?.web ?? {};
   if (cfg.enabled === false || process.env.WEB_ENABLED === "false") {
     console.log(chalk.gray("[ WEB ] Dashboard dinonaktifkan."));
     return null;

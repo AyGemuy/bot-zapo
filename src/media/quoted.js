@@ -1,6 +1,6 @@
 import { app } from "@/core/state.js";
 import "@/core/config.js";
-import * as fakeThumb from "./fake-thumb.js";
+import * as fakeThumb from "@/media/fake-thumb.js";
 fakeThumb.warmThumbs(); // siapkan thumbnail di latar belakang (tidak pernah melempar)
 function getBaseKey() {
   return {

@@ -23,7 +23,7 @@ async function works(cmd) {
 function packaged(name) {
   try {
     const m = require(name);
-    return typeof m === "string" ? m : m?.path || null;
+    return typeof m === "string" ? m : (m?.path ?? null);
   } catch {
     return null; // paket opsional belum terpasang
   }
@@ -49,15 +49,14 @@ getBinaries().catch(() => {}); // pemanasan: resolusi biner berjalan sejak modul
 
 /** Versi ffmpeg terpasang → { major, minor, raw } (0.0 bila tak terbaca). Di-cache. */
 function ffmpegVersion() {
-  if (!versionP)
-    versionP = getBinaries()
-      .then(b => execFileAsync(b.ffmpeg, ["-hide_banner", "-version"], { timeout: 15e3 }))
-      .then(r => {
-        const raw = String(r.stdout).split("\n")[0] || "";
-        const m = raw.match(/version\s+(?:n|N-)?(\d+)\.(\d+)/);
-        return { major: m ? +m[1] : 0, minor: m ? +m[2] : 0, raw };
-      })
-      .catch(() => ({ major: 0, minor: 0, raw: "" }));
+  versionP ||= getBinaries()
+    .then(b => execFileAsync(b.ffmpeg, ["-hide_banner", "-version"], { timeout: 15e3 }))
+    .then(r => {
+      const raw = String(r.stdout).split("\n")[0] ?? "";
+      const m = raw.match(/version\s+(?:n|N-)?(\d+)\.(\d+)/);
+      return { major: m ? +m[1] : 0, minor: m ? +m[2] : 0, raw };
+    })
+    .catch(() => ({ major: 0, minor: 0, raw: "" }));
   return versionP;
 }
 /** Argumen mode frame: -fps_mode (ffmpeg ≥ 5.1) atau -vsync (lama). mode: cfr | vfr | passthrough. */
@@ -90,11 +89,10 @@ function release() {
   waiters.shift()?.();
 }
 async function hasNice() {
-  if (niceOk === null)
-    niceOk = await execFileAsync("nice", ["-n", "0", "true"], { timeout: 5e3 }).then(
-      () => true,
-      () => false
-    );
+  niceOk ??= await execFileAsync("nice", ["-n", "0", "true"], { timeout: 5e3 }).then(
+    () => true,
+    () => false
+  );
   return niceOk;
 }
 /** Jalankan ffmpeg tanpa shell lewat antrean. Melempar Error berisi ekor stderr bila gagal. */
@@ -122,7 +120,7 @@ async function runFfmpeg(args, { timeout = TIMEOUT_MS } = {}) {
       .trim()
       .slice(-300);
     const err = new Error(`ffmpeg gagal: ${tail || e?.code || "tidak diketahui"}`);
-    err.stderr = String(e?.stderr || "");
+    err.stderr = String(e?.stderr ?? "");
     throw err;
   } finally {
     release();
@@ -170,7 +168,7 @@ const num = v => {
 };
 /** Ubah keluaran ffprobe JSON jadi { duration, start, video, audio } (murni, bisa diuji). */
 function parseProbe(j) {
-  const streams = j?.streams || [];
+  const streams = j?.streams ?? [];
   const pick = type => {
     const s = streams.find(x => x.codec_type === type);
     if (!s) return null;
@@ -178,10 +176,10 @@ function parseProbe(j) {
       .split("/")
       .map(Number);
     return {
-      codec: s.codec_name || "",
-      pixFmt: s.pix_fmt || "",
-      width: s.width || 0,
-      height: s.height || 0,
+      codec: s.codec_name ?? "",
+      pixFmt: s.pix_fmt ?? "",
+      width: s.width ?? 0,
+      height: s.height ?? 0,
       fps: b ? a / b : 0,
       start: num(s.start_time) ?? 0,
       duration: num(s.duration)
@@ -220,7 +218,7 @@ function videoSyncFilter() {
 /** Filter audio selaras dengan video: nol-kan awal, sesuaikan offset, resample tanpa drift. */
 function audioSyncFilter(plan, rate = 48000) {
   const parts = ["asetpts=PTS-STARTPTS"];
-  const off = plan?.offset || 0;
+  const off = plan?.offset ?? 0;
   if (off > 0.02) {
     const ms = Math.round(off * 1000);
     parts.push(`adelay=${ms}:all=1`);
@@ -292,7 +290,7 @@ async function probeDuration(file) {
 /** Lebar/tinggi video/gambar pertama lewat ffprobe → { width, height } (0 bila gagal). */
 async function probeSize(file) {
   const v = (await probeMedia(file))?.video;
-  return { width: v?.width || 0, height: v?.height || 0 };
+  return { width: v?.width ?? 0, height: v?.height ?? 0 };
 }
 
 // ───────────── Encoder H.264 otomatis: GPU (NVENC / QSV / VideoToolbox) bila benar-benar jalan, kalau tidak libx264 ─────────────
@@ -300,43 +298,42 @@ async function probeSize(file) {
 const HW_CANDIDATES = ["h264_nvenc", "h264_qsv", "h264_videotoolbox"];
 let encoderP = null;
 async function pickEncoder() {
-  if (!encoderP)
-    encoderP = (async () => {
-      if (/^(off|0|false|no)$/i.test(process.env.FFMPEG_HW || "")) return "libx264";
-      const bin = (await getBinaries()).ffmpeg;
-      const list = await execFileAsync(bin, ["-hide_banner", "-encoders"], { timeout: 15e3 }).then(
-        r => String(r.stdout),
-        () => ""
+  encoderP ||= (async () => {
+    if (/^(off|0|false|no)$/i.test(process.env.FFMPEG_HW ?? "")) return "libx264";
+    const bin = (await getBinaries()).ffmpeg;
+    const list = await execFileAsync(bin, ["-hide_banner", "-encoders"], { timeout: 15e3 }).then(
+      r => String(r.stdout),
+      () => ""
+    );
+    for (const name of HW_CANDIDATES) {
+      if (!list.includes(name)) continue;
+      const ok = await execFileAsync(
+        bin,
+        [
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "color=c=black:s=256x256:d=0.1",
+          "-frames:v",
+          "1",
+          "-c:v",
+          name,
+          "-f",
+          "null",
+          "-"
+        ],
+        { timeout: 2e4 }
+      ).then(
+        () => true,
+        () => false
       );
-      for (const name of HW_CANDIDATES) {
-        if (!list.includes(name)) continue;
-        const ok = await execFileAsync(
-          bin,
-          [
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-f",
-            "lavfi",
-            "-i",
-            "color=c=black:s=256x256:d=0.1",
-            "-frames:v",
-            "1",
-            "-c:v",
-            name,
-            "-f",
-            "null",
-            "-"
-          ],
-          { timeout: 2e4 }
-        ).then(
-          () => true,
-          () => false
-        );
-        if (ok) return name;
-      }
-      return "libx264";
-    })();
+      if (ok) return name;
+    }
+    return "libx264";
+  })();
   return encoderP;
 }
 // quality: fast (cepat, untuk stiker/GIF/konversi) · balanced (bawaan) · best (kualitas tertinggi)

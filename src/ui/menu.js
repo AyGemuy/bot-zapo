@@ -5,7 +5,7 @@ import * as fakeThumb from "@/media/fake-thumb.js";
 import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
 import { cardUrl } from "@/render/fallback.js";
-import * as style from "./style.js";
+import * as style from "@/ui/style.js";
 
 const NUL = "\0"; // judul tombol kosong: WhatsApp memakai ikon bawaan
 
@@ -39,13 +39,13 @@ function greeting(h = new Date().getHours()) {
 }
 
 function userInfo(ctx) {
-  const num = String(ctx.sender || "")
+  const num = String(ctx.sender ?? "")
     .split("@")[0]
     .split(":")[0];
   const u = app.db?.user?.[ctx.sender];
   const isOwner =
     u?.ownerAcces === true ||
-    (app.config?.owner || []).flat(Infinity).some(o => String(o).replaceAll(/\D/g, "") === num);
+    (app.config?.owner ?? []).flat(Infinity).some(o => String(o).replaceAll(/\D/g, "") === num);
   const isPremium = u?.premium?.status === true || isOwner;
   return {
     num,
@@ -108,7 +108,7 @@ function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {
     return custom.quote(s, th);
   }
   if (cat) {
-    const cmds = cats[cat] || [];
+    const cmds = cats[cat] ?? [];
     return [
       q(`Hi @${user.num}!\nBerikut daftar perintah kategori *${upper(cat)}*.`),
       "",
@@ -224,7 +224,7 @@ function sel(title, sections, icon = "DEFAULT") {
 
 function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   if (kind === "cat") {
-    const rows = (cats[cat] || []).map(catCmd).map(c => ({
+    const rows = (cats[cat] ?? []).map(catCmd).map(c => ({
       title:
         `${prefix}${c.name} ${[c.limit && "[LIMIT]", c.owner && "[OWNER]", c.premium && "[PREM]"].filter(Boolean).join(" ")}`.trim(),
       description: c.description || "Ketuk untuk menjalankan",
@@ -253,7 +253,7 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   }
   const catRows = shown.map(c => ({
     title: `${cfg.categoryIcon} ${upper(c)}`,
-    description: `Koleksi ${cats[c]?.length || 0} menu perintah`,
+    description: `Koleksi ${cats[c]?.length ?? 0} menu perintah`,
     id: `${prefix}allmenu ${c}`
   }));
   return [
@@ -310,7 +310,7 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
   const out = [];
   if (L.emptyButton) out.push({ name: "", params: {} });
   const rows = shown.map(c => {
-    const row = { name: c, count: cats[c]?.length || 0, icon: cfg.categoryIcon };
+    const row = { name: c, count: cats[c]?.length ?? 0, icon: cfg.categoryIcon };
     return drop({
       header: L.list.icons[c.toLowerCase()] || L.list.rowHeader,
       title: f(L.list.rowTitle, row),
@@ -445,7 +445,7 @@ function composeMenu({
       ? mainText({ vars, cfg, th })
       : allText({ vars, cats, cat: matched, cfg, th, prefix, user, bot });
   if (k === "main" && cfg.mode === "text")
-    text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length || 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
+    text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length ?? 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
   text = sty(text);
   const L = cfg.layout?.enabled ? cfg.layout : null;
   const buttons =
@@ -477,7 +477,7 @@ function composeMenu({
 async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   const cfg = custom.getMenu(),
     prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
-  const cats = app.runtime.loader?.getCommandsByCategory?.() || {};
+  const cats = app.runtime.loader?.getCommandsByCategory?.() ?? {};
   const user = userInfo(ctx);
   try {
     user.avatar = await sock.profilePictureUrl(ctx.sender, "image");
@@ -641,13 +641,12 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       break;
     case "offer": {
       opts.image = img;
-      if (!opts.params.limited_time_offer)
-        opts.params.limited_time_offer = {
-          text: cfg.offerText,
-          url: cfg.offerUrl || undefined,
-          copy_code: cfg.offerCode || undefined,
-          expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400
-        };
+      opts.params.limited_time_offer ||= {
+        text: cfg.offerText,
+        url: cfg.offerUrl ?? undefined,
+        copy_code: cfg.offerCode ?? undefined,
+        expiration_time: Math.floor(Date.now() / 1e3) + 7 * 86400
+      };
       break;
     }
     case "video":
@@ -697,7 +696,7 @@ function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
       offer: `🏷️ ${cfg.offerText}`,
       a2ui: "🧩 Kartu A2UI",
       none: ""
-    }[mc.header] || "";
+    }[mc.header] ?? "";
   return {
     header: mc.header,
     headerLabel: hdr,

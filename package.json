@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 index.js",
-    "migrate": "node scripts/migrate.mjs",
+    "migrate": "node --import ./src/alias.js scripts/migrate.mjs",
     "dev": "node --watch-path=src index.js",
-    "codemod:globals": "node scripts/codemod-globals.mjs",
+    "codemod:globals": "node --import ./src/alias.js scripts/codemod-globals.mjs",
     "beautify": "prettier --write \"**/*.{js,mjs,cjs}\" --log-level warn",
     "beautify:check": "prettier --check \"**/*.{js,mjs,cjs}\""
   },

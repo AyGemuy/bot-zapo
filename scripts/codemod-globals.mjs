@@ -6,7 +6,7 @@
 import fs from "fs";
 import path from "path";
 
-import { LEGACY_GLOBALS } from "../src/core/state.js";
+import { LEGACY_GLOBALS } from "@/core/state.js";
 
 const write = process.argv.includes("--write");
 function toExpr(p) {

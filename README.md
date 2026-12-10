@@ -39,7 +39,7 @@ Data lama (`data/database.json`)? `npm run migrate` sekali.
 ```
 index.js            titik masuk → src/app.js
 src/
-  alias.js          alias "@/" → src/  (satu berkas)
+  alias.js          alias "@/" → src/, "@plugins/" → plugins/  (satu berkas)
   app.js            bootstrap: sesi, koneksi, event, dashboard
   core/             state, config, handler, loader, magic (helper ctx), util, tools, custom
   client/           wa/ (lapisan zapo-js), serialize, msg-builder, jadibot, voip
@@ -127,7 +127,7 @@ Semua di `src/core/config.js`:
 
 - `vault` — `{ enabled, store, maxMessages, maxItems, maxMB, ttlDays, maxFileMB }`
 - `compress` — `{ image, video, audio, minBytes }` (juga lewat `/media`)
-- `commandTimeout` — batas waktu perintah (detik), `rich`, `log`, `repo` (untuk `.sc`)
+- `commandTimeout` — batas waktu perintah (detik), `rich` + `richMode` (`edit` | `direct` | `both`), `log`, `repo` (untuk `.sc`)
 - ffmpeg (env): `FFMPEG_PATH` `FFPROBE_PATH` `FFMPEG_HW=off` `FFMPEG_JOBS` `FFMPEG_THREADS` `FFMPEG_TIMEOUT_MS`
 
 ## Keamanan
@@ -135,3 +135,15 @@ Semua di `src/core/config.js`:
 `src/core/config.js` (kredensial) dan `session/` (kunci perangkat) **jangan dibagikan**. Pasang dashboard di belakang HTTPS bila terbuka ke internet. `.getscript` (owner) mengekspor source tanpa `node_modules`, sesi, token, dan database.
 
 Riwayat perubahan: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+## Struktur `ctx` & `app`
+
+```js
+ctx.info.chat      // { id, isGroup, isPrivate, isChannel, isStatus, participants }
+ctx.info.sender    // { jid, number, phoneJid, name, isOwner, isRealOwner, isPremium, isAdmin, isBot }
+ctx.info.bot       // { jid, lid, number, isAdmin }
+ctx.info.message   // { key, id, type, text, timestamp, isEdited, isFromMe, isMedia, mediaType, mimetype, isViewOnce, quoted, mentions }
+ctx.info.command   // { prefix, name, args, text }
+
+app.config · app.db · app.runtime · app.jadibot · app.caches · app.stores · app.sessions · app.events
+```
