@@ -168,6 +168,34 @@ function installMagic(ctx, { sock, app } = {}) {
   /** Semua URL pada teks perintah + teks yang di-reply. */
   ctx.urls = () => [...new Set(`${text()} ${ctx.quoted?.text ?? ""}`.match(URL_RE) || [])];
   ctx.url = () => ctx.urls()[0] ?? null;
+  /**
+   * Flag bertipe + default dalam satu panggilan:  const f = ctx.flags({ v: 65, hd: false, scale: 2, style: "" })
+   * `--v 12 --hd --scale=4 --style anime teks bebas` → { v: 12, hd: true, scale: 4, style: "anime", _: "teks bebas" }.
+   * Tipe nilai mengikuti default (number/boolean/string/array); flag di luar default ikut sebagai string. `_` = teks tanpa flag.
+   * Opsi kedua: { alias: { v: ["ver"] } }.
+   */
+  ctx.flags = (defaults = {}, { alias = {} } = {}) => {
+    const { flags, rest } = parseFlags(text(), { alias, numbers: false });
+    const out = { ...defaults };
+    for (const [k, raw] of Object.entries(flags)) {
+      const d = defaults[k];
+      if (typeof d === "number")
+        out[k] = Number.isFinite(Number(raw)) && raw !== true ? Number(raw) : d;
+      else if (typeof d === "boolean")
+        out[k] = raw === true || /^(1|true|ya|yes|on)$/i.test(String(raw));
+      else if (Array.isArray(d))
+        out[k] =
+          raw === true
+            ? d
+            : String(raw)
+                .split(/[,|]/)
+                .map(x => x.trim())
+                .filter(Boolean);
+      else out[k] = raw === true && typeof d === "string" ? d : raw;
+    }
+    out._ = rest;
+    return out;
+  };
   /** Flag gaya CLI: `--hd` → true, `--lang=id` → "id", `-q 80` hanya bila short + value:true. Tidak ada → undefined. */
   ctx.flag = (name, { short, value = false } = {}) => {
     const a = args();

@@ -231,21 +231,10 @@ async function waitAllPromises(input) {
   }
   return deep(await input);
 }
-const RICH_PLACEHOLDER = "\u200e"; // karakter tak terlihat: bubble sementara sebelum di-edit menjadi rich
 const newMsgId = (sock, jid) =>
   typeof wa.generateMessageIDV2 === "function"
     ? wa.generateMessageIDV2(sock.user?.id || jid)
     : crypto.randomBytes(16).toString("hex").toUpperCase();
-/** contextInfo pertama (quote/mention) di dalam pesan — dipindahkan ke placeholder agar quote tetap tampil setelah di-edit. */
-function findContextInfo(obj, depth = 0) {
-  if (!obj || typeof obj !== "object" || depth > 6 || Buffer.isBuffer(obj)) return null;
-  if (obj.contextInfo && typeof obj.contextInfo === "object") return obj.contextInfo;
-  for (const v of Object.values(obj)) {
-    const c = findContextInfo(v, depth + 1);
-    if (c) return c;
-  }
-  return null;
-}
 const hasRichPayload = m =>
   Boolean(
     m?.botForwardedMessage?.message?.richResponseMessage ||
@@ -266,52 +255,9 @@ const editEnvelope = (jid, id, message) =>
   });
 
 /**
- * "Edit relay": kirim bubble placeholder biasa (diterima server tanpa syarat), lalu relay EDIT yang
- * menggantinya dengan payload rich. Mengembalikan id pesan. Melempar galat bila edit gagal (pemanggil boleh fallback).
+ * Rich: relay pesan apa adanya, lalu relay EDIT (id baru) yang menunjuk id pesan pertama —
+ * edit inilah yang menghilangkan "verifikasi signature" pada bubble rich.
  */
-async function relayRichViaEdit(sock, jid, message, relayOpts = {}) {
-  const id = relayOpts.messageId || newMsgId(sock, jid);
-  const ctxInfo = findContextInfo(message);
-  const placeholder = wa.generateWAMessageFromContent(
-    jid,
-    wa.proto.Message.fromObject({
-      extendedTextMessage: { text: RICH_PLACEHOLDER, ...(ctxInfo ? { contextInfo: ctxInfo } : {}) }
-    }),
-    { userJid: sock.user?.id, messageId: id }
-  );
-  const { additionalNodes: _biz, ...base } = relayOpts;
-  await sock.relayMessage(jid, placeholder.message, { ...base, messageId: id });
-  try {
-    const editMsg = wa.generateWAMessageFromContent(jid, editEnvelope(jid, id, message), {
-      userJid: sock.user?.id,
-      messageId: newMsgId(sock, jid)
-    });
-    await sock.relayMessage(jid, editMsg.message, {
-      ...relayOpts,
-      messageId: editMsg.key.id
-    });
-  } catch (e) {
-    // edit gagal → buang placeholder supaya tidak menyisakan bubble kosong, lalu biarkan pemanggil memilih fallback
-    try {
-      await sock.relayMessage(
-        jid,
-        wa.proto.Message.fromObject({
-          protocolMessage: {
-            key: { remoteJid: jid, fromMe: true, id },
-            type: wa.proto.Message.ProtocolMessage.Type.REVOKE
-          }
-        }),
-        { messageId: newMsgId(sock, jid) }
-      );
-    } catch {}
-    throw e;
-  }
-  return id;
-}
-
-/** Mode kirim rich: "both" (default, alur lama: relay rich langsung + edit susulan agar verifikasi signature hilang) · "direct" (tanpa edit) · "edit" (placeholder → edit; eksperimental). */
-const richMode = () => app.config?.richMode || "both";
-
 async function relayRichMessage(sock, jid, fullMsg, options = {}) {
   const relayOpts = {
     messageId: fullMsg.key.id,
@@ -320,21 +266,11 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     additionalNodes: options.additionalNodes,
     ...(options.relayOptions ?? {})
   };
-  const hasRich = hasRichPayload(fullMsg.message);
-  let mode = options.richMode || richMode();
-  if (hasRich && mode === "edit" && options.bypassDownload !== false) {
-    try {
-      await relayRichViaEdit(sock, jid, fullMsg.message, relayOpts);
-      return fullMsg;
-    } catch (e) {
-      console.warn("[rich] edit relay gagal, kirim langsung:", e?.message || e);
-      relayOpts.messageId = newMsgId(sock, jid);
-      fullMsg.key.id = relayOpts.messageId;
-      mode = "direct"; // edit sudah gagal sekali: jangan ulangi edit susulan
-    }
-  }
   await sock.relayMessage(jid, fullMsg.message, relayOpts);
-  if (options.bypassDownload !== false && mode !== "direct" && (options.forceRichEdit || hasRich)) {
+  const hasRich =
+    !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
+    !!fullMsg.message?.interactiveMessage?.bloksWidget;
+  if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
       const editMsg = wa.generateWAMessageFromContent(
         jid,
@@ -3315,9 +3251,7 @@ class Poll extends BaseBuilder {
   }
 }
 export {
-  relayRichViaEdit,
   hasRichPayload,
-  richMode,
   AIRich,
   Button,
   ButtonV2,

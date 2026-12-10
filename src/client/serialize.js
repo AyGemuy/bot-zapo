@@ -24,8 +24,6 @@ import {
   Carousel as BuilderCarousel,
   MESSAGE_BUILDER_VERSION,
   Poll,
-  relayRichViaEdit,
-  richMode,
   sendA2UIWidget,
   Toolkit
 } from "@/client/msg-builder.js";
@@ -670,49 +668,30 @@ async function safeRelayInteractive(sock, jid, message, options = {}, retries = 
       message?.richResponseMessage ||
       finalMessage?.botForwardedMessage?.message?.richResponseMessage
     );
-    let mode = options.richMode || richMode();
-    let result;
-    // Mode "edit" (eksperimental): bubble placeholder dulu, lalu di-edit menjadi rich (lihat relayRichViaEdit di msg-builder)
-    if (hasRich && mode === "edit" && options.bypassDownload !== false) {
+    const result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
+    if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
       try {
-        await relayRichViaEdit(sock, targetJid, finalMessage, relayOpts);
-        result = { key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId } };
-      } catch (e) {
-        console.warn("[rich] edit relay gagal, kirim langsung:", e?.message || e);
-        relayOpts.messageId = generateMessageID?.() ?? relayOpts.messageId;
-        mode = "direct";
-      }
-    }
-    if (!result) {
-      result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
-      if (
-        options.bypassDownload !== false &&
-        mode !== "direct" &&
-        (options.forceRichEdit || hasRich)
-      ) {
-        try {
-          const editContent = proto.Message.fromObject({
-            botForwardedMessage: {
-              message: {
-                protocolMessage: {
-                  key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId },
-                  type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-                  editedMessage: finalMessage
-                }
+        const editContent = proto.Message.fromObject({
+          botForwardedMessage: {
+            message: {
+              protocolMessage: {
+                key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId },
+                type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
+                editedMessage: finalMessage
               }
             }
-          });
-          const editMsg = generateWAMessageFromContent(targetJid, editContent, {
-            userJid: sock.user?.id,
-            messageId: generateMessageIDV2?.(sock.user?.id || targetJid) ?? generateMessageID?.()
-          });
-          await sock.relayMessage(targetJid, editMsg.message, {
-            ...relayOpts,
-            messageId: editMsg.key.id
-          });
-        } catch (e) {
-          console.warn("[rich] edit susulan gagal:", e?.message || e);
-        }
+          }
+        });
+        const editMsg = generateWAMessageFromContent(targetJid, editContent, {
+          userJid: sock.user?.id,
+          messageId: generateMessageIDV2?.(sock.user?.id || targetJid) ?? generateMessageID?.()
+        });
+        await sock.relayMessage(targetJid, editMsg.message, {
+          ...relayOpts,
+          messageId: editMsg.key.id
+        });
+      } catch (e) {
+        console.warn("[rich] edit susulan gagal:", e?.message || e);
       }
     }
     return result;

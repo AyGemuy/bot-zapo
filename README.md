@@ -127,7 +127,7 @@ Semua di `src/core/config.js`:
 
 - `vault` — `{ enabled, store, maxMessages, maxItems, maxMB, ttlDays, maxFileMB }`
 - `compress` — `{ image, video, audio, minBytes }` (juga lewat `/media`)
-- `commandTimeout` — batas waktu perintah (detik), `rich` + `richMode` (`both` default = relay lalu edit | `direct` | `edit`), `log`, `repo` (untuk `.sc`)
+- `commandTimeout` — batas waktu perintah (detik), `rich`, `log`, `repo` (untuk `.sc`)
 - ffmpeg (env): `FFMPEG_PATH` `FFPROBE_PATH` `FFMPEG_HW=off` `FFMPEG_JOBS` `FFMPEG_THREADS` `FFMPEG_TIMEOUT_MS`
 
 ## Keamanan
@@ -147,3 +147,16 @@ ctx.info.command   // { prefix, name, args, text }
 
 app.config · app.db · app.runtime · app.jadibot · app.caches · app.stores · app.sessions · app.events
 ```
+
+## API wudysoft otomatis
+
+Endpoint `pages/api` yang belum punya plugin dan hasilnya dikenali (480 perintah) tersedia otomatis (katalog `src/api/catalog.json`):
+
+```
+.nano-banana kucing lucu --v 56 --style anime     # versi API lewat --v
+.nano-banana --v list                             # daftar versi + param
+.dracinema search --query cinta                   # action pertama = kata awal
+.apilist ai/nano-banana                           # lihat param/versi · .apilist ai = daftar per kategori
+```
+
+Perbarui katalog setelah API berubah: `npm i && npm run gen:api <folder pages/api>`. Di plugin sendiri: `const f = ctx.flags({ v: 65, hd: false })`.

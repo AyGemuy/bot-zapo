@@ -29,12 +29,13 @@ export class Http {
   /** Request umum → response axios penuh. Retry otomatis untuk error jaringan / 408 / 429 / 5xx. */
   async request(config) {
     let last;
-    for (let i = 0; i <= this.retries; i++) {
+    const { retries = this.retries, ...req } = config; // retries per-request (set 0 untuk POST non-idempoten)
+    for (let i = 0; i <= retries; i++) {
       try {
-        return await this.client.request(config);
+        return await this.client.request(req);
       } catch (e) {
         last = this.normalize(e, config);
-        if (!this.transient(last) || i === this.retries) break;
+        if (!this.transient(last) || i === retries) break;
         await new Promise(r => setTimeout(r, 400 * 2 ** i));
       }
     }
@@ -109,7 +110,20 @@ export class Http {
     if (e instanceof HttpError) return e;
     const status = e?.response?.status ?? 0;
     const url = config?.url ?? e?.config?.url ?? "";
-    const data = e?.response?.data ?? null;
+    let data = e?.response?.data ?? null;
+    if (
+      data &&
+      typeof data === "object" &&
+      (Buffer.isBuffer(data) || data instanceof ArrayBuffer)
+    ) {
+      // responseType "arraybuffer": coba decode badan error (JSON/teks) supaya pesan dari server terbaca
+      const raw = Buffer.from(data).toString("utf8");
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = raw.length < 2000 && !raw.includes("\u0000") ? raw : null;
+      }
+    }
     const detail =
       typeof data === "string" ? data.slice(0, 200) : (data?.message ?? data?.error ?? "");
     const msg = status

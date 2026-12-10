@@ -4,11 +4,15 @@ Ringkas, terbaru di atas.
 
 ## 2.1 — Rapi & pintar
 
+- **Fitur baru dari API wudysoft:** `src/api/catalog.json` (dibuat dari kode `pages/api` lewat `npm run gen:api <folder pages/api>`) memuat 1557 keluarga endpoint; yang dijadikan perintah hanya yang **belum punya plugin** dan **bentuk hasilnya dikenali** dari kode (ada `result`/`url`/`image`/… → 480 perintah di `plugins/api/wudysoft.js`). Versi API dipilih dengan flag `--v` (`--v list` = daftar), param lain `--nama nilai`, `--action x`, `--raw`; media/URL/teks hasil dikirim otomatis. Jelajahi lewat `.apilist [kategori|kategori/nama]`. Dimuat paling akhir agar tidak menimpa plugin lain.
+- **`ctx.flags({ v: 65, hd: false, scale: 2 })`:** flag bertipe + default dalam satu panggilan; hasil `{ v, hd, scale, …flagLain, _: teksBebas }`.
+- Plugin bisa memakai `hidden: true` (dipakai tapi tidak tampil di menu). `Http.request` punya opsi `retries` per-request.
+
 - **Data terstruktur:** `app` kini selalu punya semua cabang dengan nilai awal bertipe tetap (`caches.blocklist` Set, `caches.album`/`groupMeta` Map, `sessions.*` Map) dan header dokumentasi baru. `ctx.info` = ringkasan terkelompok read-only: `chat · sender · bot · message · command` (nama lama tetap jalan).
 - **Mesin lebih modern:** ±560 pola diganti (termasuk `|| ""`/`|| 0` → `?? …` dan `if (!x) x = y` → `x ||= y`) otomatis (AST) ke `??`, `?.`, `||=`/`??=`; ternary default → `??`. Class `Http` baru (`@/core/http.js`, axios, tanpa static/private, try/catch, error → `HttpError`, retry transient) — tersedia sebagai `ctx.axios`. Shutdown kini idempoten + pagar 10 dtk.
 - **Semua import pakai alias:** tidak ada lagi `./` / `../` di `src`, `plugins`, `scripts`. `@/…` → `src/`, `@plugins/…` → `plugins/`. Skrip `migrate` & `codemod:globals` otomatis memakai `--import ./src/alias.js`.
 
-- **AIRich (relay → edit):** default kembali ke alur lama: pesan rich di-relay langsung, lalu dikirim **edit** (id baru) agar verifikasi signature hilang. Atur lewat `config.richMode`: `"both"` (default) · `"direct"` (tanpa edit) · `"edit"` (placeholder → edit, eksperimental). Kegagalan edit kini tercatat sebagai peringatan, bukan diam.
+- **AIRich (relay → edit):** pesan rich di-relay apa adanya, lalu dikirim **edit** (id baru, menunjuk id pesan pertama) agar verifikasi signature hilang — persis alur lama, di `relayRichMessage` dan `safeRelayInteractive`. Kegagalan edit dicatat sebagai peringatan. Opsi `richMode` dan mode placeholder dihapus.
 - `parseFlags` bersama kini punya opsi `numbers`, `keepCase`, `single` (`-p`), `values`; hasil menyertakan `prompt`.
 
 - **`db` bergaya objek & global** (tanpa impor, seperti `app`): `db.create/save/update/delete/get/has/inc/find/filter/count/all/clear/col/user/group/flush({ col, id, data })`. API lama (`db.write`, `ensureUser`, …) tetap.

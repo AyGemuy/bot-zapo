@@ -187,6 +187,7 @@ class CommandLoader {
           admin: Boolean(cmd.admin),
           botAdmin: Boolean(cmd.botAdmin),
           nsfw: Boolean(cmd.nsfw),
+          hidden: Boolean(cmd.hidden), // tetap bisa dipakai, tapi tidak dicantumkan di menu
           command: cmd.command ?? null,
           before: beforeFn,
           execute: executeFn,
@@ -290,7 +291,11 @@ class CommandLoader {
   /** Muat semua plugin → satu progress bar animasi (TTY) lalu satu baris ringkasan; kegagalan dirinci di bawahnya. */
   async loadAll() {
     this._ensureDir();
-    const files = this._walkDir(this.pluginsDir);
+    // plugins/api (perintah otomatis dari katalog) dimuat paling akhir: nama yang sudah dipakai plugin lain tidak ditimpa
+    const isApi = f => path.relative(this.pluginsDir, f).split(path.sep)[0] === "api";
+    const files = this._walkDir(this.pluginsDir).sort(
+      (a, b) => Number(isApi(a)) - Number(isApi(b))
+    );
     const t0 = Date.now(),
       tty = process.stdout.isTTY && !process.env.NO_COLOR;
     this._quiet = true;
@@ -381,7 +386,7 @@ class CommandLoader {
     const cats = {};
     const seen = new Set();
     for (const [, cmd] of this.commandMap) {
-      if (!cmd.name || seen.has(cmd.name)) continue;
+      if (!cmd.name || cmd.hidden || seen.has(cmd.name)) continue;
       seen.add(cmd.name);
       const cat = cmd.category || "Main";
       cats[cat] ||= [];

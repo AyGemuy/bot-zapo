@@ -72,8 +72,6 @@ app.config = {
   compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },
   // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
   rich: true,
-  // Cara kirim rich: "both" (default, alur lama: relay rich langsung + edit susulan agar verifikasi signature hilang) · "direct" (tanpa edit) · "edit" (placeholder → edit, eksperimental)
-  richMode: "both",
   // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
   //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
