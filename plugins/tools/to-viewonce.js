@@ -1,6 +1,6 @@
 import { decodeJid } from "@/client/serialize.js";
 import * as Wa from "@/client/wa/index.js";
-const { proto, generateWAMessageFromContent } = Wa;
+const { proto, buildMsg } = Wa;
 const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
   name: "toviewonce",
@@ -37,7 +37,7 @@ export default {
           message: innerMessage
         }
       });
-      const gen = await generateWAMessageFromContent(targetJid, viewOnceContent, {
+      const gen = await buildMsg(targetJid, viewOnceContent, {
         quoted: msg,
         ephemeralExpiration: WA_DEFAULT_EPHEMERAL
       });

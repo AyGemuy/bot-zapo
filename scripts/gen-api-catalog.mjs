@@ -1,5 +1,5 @@
-// Membangun src/api/catalog.json dari kode sumber pages/api milik wudysoft (analisis statis AST).
-//   node scripts/gen-api-catalog.mjs <folder pages/api> [keluaran=src/api/catalog.json] [folder plugins=plugins]
+// Membangun scripts/api-catalog.json dari kode sumber pages/api milik wudysoft (analisis statis AST).
+//   node scripts/gen-api-catalog.mjs <folder pages/api> [keluaran=scripts/api-catalog.json] [folder plugins=plugins]
 // Tiap keluarga ditandai `known` (bentuk respons dikenali dari kode: ada kunci result/url/image/…) dan `covered` (sudah dipakai plugin lama).
 // Katalog = daftar "keluarga" endpoint (mis. ai/nano-banana dengan versi 2..73) + parameter, parameter wajib, action, dan metode.
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import * as acorn from "acorn";
 import * as walk from "acorn-walk";
 
-const [, , dirArg, outArg = "src/api/catalog.json", pluginsArg = "plugins"] = process.argv;
+const [, , dirArg, outArg = "scripts/api-catalog.json", pluginsArg = "plugins"] = process.argv;
 if (!dirArg)
   throw new Error("pemakaian: node scripts/gen-api-catalog.mjs <folder pages/api> [keluaran]");
 const ROOT = path.resolve(dirArg);

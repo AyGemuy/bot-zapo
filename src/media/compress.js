@@ -27,12 +27,12 @@ const THUMB = 384;
 const LOSSLESS_AUDIO = new Set(["wav", "aiff", "flac"]);
 
 /** Pengaturan aktif: bawaan ← config.js (compress) ← pengaturan runtime (.compress auto …). */
-function getCompressConfig() {
+function compressCfg() {
   const c = { ...DEFAULTS, ...(app.config?.compress ?? {}), ...(custom.store().compress || {}) };
   return c;
 }
 
-function setCompressConfig(patch = {}) {
+function setCompressCfg(patch = {}) {
   const cur = custom.store().compress || {};
   const next = { ...cur };
   for (const k of ["image", "video", "audio"])
@@ -41,7 +41,7 @@ function setCompressConfig(patch = {}) {
     next.minBytes = Math.max(0, Math.min(50 * 1048576, Math.trunc(patch.minBytes)));
   custom.store().compress = next;
   custom.save();
-  return getCompressConfig();
+  return compressCfg();
 }
 
 const result = (original, buffer, method, extra = {}) => ({
@@ -121,7 +121,7 @@ const jpegArgs = q => [
 ];
 
 async function compressImage(buffer, opts = {}) {
-  const cfg = { ...getCompressConfig(), ...opts };
+  const cfg = { ...compressCfg(), ...opts };
   const type = await fileTypeFromBuffer(buffer).catch(() => null);
   const fmt = (type?.ext ?? "").toLowerCase();
   if (fmt === "jpg" || fmt === "jpeg") {
@@ -173,7 +173,7 @@ async function withTmp(buffer, ext, fn) {
 }
 
 async function compressVideo(buffer, opts = {}) {
-  const cfg = { ...getCompressConfig(), ...opts };
+  const cfg = { ...compressCfg(), ...opts };
   return withTmp(buffer, ".mp4", async (input, output) => {
     const info = await ffmpeg.probeMedia(input);
     if (!info?.video) return keep(buffer, "bukan-video");
@@ -280,7 +280,7 @@ async function compressMedia(buffer, opts = {}) {
 
 /** Dipakai jalur kirim: kompres otomatis sesuai pengaturan (image/video/audio) dan ambang ukuran minimum. */
 async function autoCompress(kind, buffer) {
-  const cfg = getCompressConfig();
+  const cfg = compressCfg();
   if (!cfg[kind] || !Buffer.isBuffer(buffer) || buffer.length < cfg.minBytes) return buffer;
   const fn = { image: compressImage, video: compressVideo, audio: compressAudio }[kind];
   try {
@@ -292,8 +292,8 @@ async function autoCompress(kind, buffer) {
 
 export {
   DEFAULTS,
-  getCompressConfig,
-  setCompressConfig,
+  compressCfg,
+  setCompressCfg,
   compressImage,
   compressVideo,
   compressAudio,

@@ -46,11 +46,8 @@ export default {
             let cleanJid = serialize.decodeJid(jid);
             if (cleanJid.endsWith("@lid")) {
               let resolved = await serialize.resolveLidToJid(cleanJid, sock, null, []);
-              if (
-                resolved.endsWith("@lid") &&
-                typeof serialize.resolveLidProactively === "function"
-              ) {
-                const pro = await serialize.resolveLidProactively(sock, resolved);
+              if (resolved.endsWith("@lid") && typeof serialize.resolveLid === "function") {
+                const pro = await serialize.resolveLid(sock, resolved);
                 if (pro.jid) resolved = pro.jid;
               }
               cleanJid = resolved;
@@ -101,8 +98,8 @@ export default {
           if (userJid.endsWith("@lid")) {
             userJid = await serialize.resolveLidToJid(rawJid, sock, null, participants);
           }
-          if (userJid.endsWith("@lid") && typeof serialize.resolveLidProactively === "function") {
-            const pro = await serialize.resolveLidProactively(sock, userJid);
+          if (userJid.endsWith("@lid") && typeof serialize.resolveLid === "function") {
+            const pro = await serialize.resolveLid(sock, userJid);
             if (pro.jid) userJid = pro.jid;
           }
           if (userJid.endsWith("@lid")) {

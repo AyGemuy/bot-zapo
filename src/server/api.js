@@ -161,7 +161,7 @@ function uniqueCommands() {
   return map ? [...new Set(map.values())] : [];
 }
 
-function loadRuntimeSettings() {
+function loadSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
     for (const [k, v] of Object.entries(saved))
@@ -253,7 +253,7 @@ function sample() {
   if (history.length > HIST_MAX) history.shift();
 }
 
-function startStatsSampler() {
+function sampleStats() {
   if (sampler) return;
   logger.logBus.on("log", onStatLog);
   sample();
@@ -863,7 +863,7 @@ function detectType(body, src) {
   return "document";
 }
 
-function buildSendContent(body) {
+function sendContent(body) {
   let type = String(body.type || "auto").toLowerCase();
   const src = parseSource(body);
   const text = body.text != null ? String(body.text) : "";
@@ -1006,7 +1006,7 @@ async function send({ body }) {
     if (n.length < 8) bad("Tujuan tidak valid.");
     to = `${n}@s.whatsapp.net`;
   }
-  const { type, content } = buildSendContent(body);
+  const { type, content } = sendContent(body);
   if (content.react) content.react.key.remoteJid = to;
   const options = {};
   if (body.quoted?.id)
@@ -1065,7 +1065,7 @@ function customAll() {
       ...custom.getStyle(),
       fonts: custom.FONT_LIST(),
       categories: CATEGORIES,
-      consoleThemes: custom.CONSOLE_THEME_LIST()
+      consoleThemes: custom.THEME_IDS()
     },
     menu: custom.getMenu(),
     menuModes: custom.MENU_MODES,
@@ -1457,7 +1457,7 @@ async function groupPicture({ params, body }) {
   return { ok: true };
 }
 
-async function groupMemberAction({ params, body }) {
+async function memberAction({ params, body }) {
   const id = groupIdOf(params.id);
   const act = MEMBER_ACTIONS[params.action];
   if (!act) bad("Aksi tidak dikenal.", 404);
@@ -1555,12 +1555,12 @@ function messageGet({ params }) {
 
 /* ---------- kompres media ---------- */
 const compressStatus = () => ({
-  config: compress.getCompressConfig(),
+  config: compress.compressCfg(),
   defaults: compress.DEFAULTS
 });
 
 function compressSet({ body }) {
-  compress.setCompressConfig(body);
+  compress.setCompressCfg(body);
   return compressStatus();
 }
 
@@ -1590,9 +1590,9 @@ export {
   compressTest,
   HttpError,
   TOGGLES,
-  loadRuntimeSettings,
+  loadSettings,
   status,
-  startStatsSampler,
+  sampleStats,
   stats,
   logs,
   logsClear,
@@ -1615,7 +1615,7 @@ export {
   userAction,
   settings,
   settingSet,
-  buildSendContent,
+  sendContent,
   send,
   customAll,
   styleSave,
@@ -1642,5 +1642,5 @@ export {
   groupMembers,
   groupEdit,
   groupPicture,
-  groupMemberAction
+  memberAction
 };

@@ -70,7 +70,7 @@ export default {
           "Media View Once ini tidak bisa diunduh: bot tidak menerima pesan aslinya (terkirim sebelum bot aktif / cache sudah habis / sudah dibuka & kedaluwarsa).\n_Tip: .rvo hanya bisa membuka View Once yang diterima bot selama bot online, dan segera setelah dikirim._"
         );
       }
-      const buf = await serialize.downloadMediaNode({ [found.key]: found.node }, found.type);
+      const buf = await serialize.dlNode({ [found.key]: found.node }, found.type);
       if (!buf?.length) throw new Error("hasil unduhan kosong");
       const content = { [found.type]: buf, caption: found.node.caption || "" };
       if (found.node.mimetype) content.mimetype = found.node.mimetype;

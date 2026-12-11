@@ -58,7 +58,7 @@ function isMp4Buffer(buf) {
 function spawnFFmpeg(buffer, args = []) {
   return ffmpegMod.ffmpegBuffer(buffer, args);
 }
-async function convertToWebpViaApi(buffer, isVideo = false) {
+async function webpViaApi(buffer, isVideo = false) {
   try {
     console.warn("[FFmpeg fallback] Mengalihkan konversi ke Online Ezgif API...");
     const uploadRes = await upload(buffer);
@@ -114,7 +114,7 @@ async function convertToWebpViaApi(buffer, isVideo = false) {
     }
     throw new Error("Hasil download API bukan WebP valid");
   } catch (error) {
-    console.error("[convertToWebpViaApi Error]:", error?.message || error);
+    console.error("[webpViaApi Error]:", error?.message || error);
     throw error;
   }
 }
@@ -426,7 +426,7 @@ async function imageToWebp(media, opts = {}) {
       "[FFmpeg Image Gagal, beralih ke Fallback Online API]:",
       localError?.message || localError
     );
-    return await convertToWebpViaApi(sourceMedia, false);
+    return await webpViaApi(sourceMedia, false);
   }
 }
 /** Durasi media (detik) lewat ffprobe; null kalau gagal/tak diketahui. Dipakai cuma utk memilih titik awal tangga kompresi, bukan utk memotong durasi. */
@@ -502,7 +502,7 @@ async function videoToWebp(media, opts = {}) {
       "[FFmpeg Video Gagal, beralih ke Fallback Online API]:",
       localError?.message || localError
     );
-    return await convertToWebpViaApi(media, true);
+    return await webpViaApi(media, true);
   }
 }
 async function writeExifImg(media, metadata = {}, opts = {}) {
@@ -653,5 +653,5 @@ export {
   getWebpUrl,
   spawnFFmpeg as ffmpeg,
   removeBgBuffer,
-  convertToWebpViaApi
+  webpViaApi
 };

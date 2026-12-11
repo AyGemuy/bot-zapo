@@ -235,7 +235,7 @@ function attachEvents(sock) {
     const who = e.key.fromMe ? null : e.key.participant || e.key.remoteJid;
     if (who && e.pushName && names.get(who) !== e.pushName) {
       names.set(who, e.pushName);
-      const c = { id: jidMod.jidNormalizedUser(who), notify: e.pushName };
+      const c = { id: jidMod.jidNorm(who), notify: e.pushName };
       sock.contacts[c.id] = { ...(sock.contacts[c.id] || {}), ...c };
       ev.emit("contacts.update", [c]);
     }

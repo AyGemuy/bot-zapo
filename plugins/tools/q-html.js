@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import { downloadContentFromMessage } from "@/client/wa/index.js";
+import { dlContent } from "@/client/wa/index.js";
 import { escapeHtml, parseFlags } from "@/core/util.js";
 import { renderHtml } from "@/render/index.js";
 
@@ -117,7 +117,7 @@ async function extractMediaBase64(ctx, msg) {
         target?.imageMessage ||
         target?.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
       if (imgMsg) {
-        const stream = await downloadContentFromMessage(imgMsg, "image");
+        const stream = await dlContent(imgMsg, "image");
         const chunks = [];
         for await (const chunk of stream) chunks.push(chunk);
         buffer = Buffer.concat(chunks);

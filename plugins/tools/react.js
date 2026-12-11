@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import * as serialize from "@/client/serialize.js";
-import { prepareWAMessageMedia } from "@/client/wa/index.js";
+import { prepMedia } from "@/client/wa/index.js";
 import * as exifMod from "@/media/exif.js";
 
 function parseStickerInput(input = "") {
@@ -164,7 +164,7 @@ export default {
           }
         } else {
           // Download media langsung dari pesan pengirim (bukan quoted)
-          buffer = await serialize.downloadMediaNode(ctx.rawMessage || ctx.message || ctx.msg);
+          buffer = await serialize.dlNode(ctx.rawMessage || ctx.message || ctx.msg);
         }
 
         if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
@@ -242,7 +242,7 @@ export default {
 
         // Upload media ke server WhatsApp
         const uploadFn = sock.waUploadToServer || sock.waUp;
-        const media = await prepareWAMessageMedia({ sticker: stickerBuffer }, { upload: uploadFn });
+        const media = await prepMedia({ sticker: stickerBuffer }, { upload: uploadFn });
 
         // Susun parent key pesan yang di-react
         const parentJid = ctx.quoted.chat || ctx.chat;

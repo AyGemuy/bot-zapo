@@ -232,8 +232,8 @@ async function waitAllPromises(input) {
   return deep(await input);
 }
 const newMsgId = (sock, jid) =>
-  typeof wa.generateMessageIDV2 === "function"
-    ? wa.generateMessageIDV2(sock.user?.id || jid)
+  typeof wa.newId === "function"
+    ? wa.newId(sock.user?.id || jid)
     : crypto.randomBytes(16).toString("hex").toUpperCase();
 const hasRichPayload = m =>
   Boolean(
@@ -272,11 +272,10 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     !!fullMsg.message?.interactiveMessage?.bloksWidget;
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
-      const editMsg = wa.generateWAMessageFromContent(
-        jid,
-        editEnvelope(jid, fullMsg.key.id, fullMsg.message),
-        { userJid: sock.user?.id, messageId: newMsgId(sock, jid) }
-      );
+      const editMsg = wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
+        userJid: sock.user?.id,
+        messageId: newMsgId(sock, jid)
+      });
       await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
     } catch (e) {
       console.warn("[rich] edit susulan gagal:", e?.message || e);
@@ -401,7 +400,7 @@ class Toolkit {
   }
   static async toUrl(_client, path, mediaType = "document") {
     if (!path) throw new Error("Url or buffer needed");
-    const media = await wa.prepareWAMessageMedia(
+    const media = await wa.prepMedia(
       {
         [mediaType]: Buffer.isBuffer(path)
           ? path
@@ -643,7 +642,7 @@ class BaseBuilder {
     if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
       throw new TypeError("ContextInfo must be a plain object");
     }
-    this._contextInfo = brand.stripForwardBranding(obj);
+    this._contextInfo = brand.stripBrand(obj);
     return this;
   }
   addPayload(obj) {
@@ -1268,7 +1267,7 @@ class Button extends BaseBuilder {
         hasMediaAttachment: !!this._data,
         ...(this._data
           ? await wa
-              .prepareWAMessageMedia(this._data, {
+              .prepMedia(this._data, {
                 upload: this.#client.waUploadToServer
               })
               .catch(e => {
@@ -1290,7 +1289,7 @@ class Button extends BaseBuilder {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    return wa.generateWAMessageFromContent(
+    return wa.buildMsg(
       jid,
       {
         ...this._extraPayload,
@@ -1429,7 +1428,7 @@ class ButtonV2 extends BaseBuilder {
       ...this._contextInfo
     };
     if (mentions?.length) contextInfo.mentionedJid = mentions;
-    const msg = wa.generateWAMessageFromContent(
+    const msg = wa.buildMsg(
       jid,
       {
         ...this._extraPayload,
@@ -1516,7 +1515,7 @@ class Carousel extends BaseBuilder {
     return this;
   }
   build(jid, { ...options } = {}) {
-    return wa.generateWAMessageFromContent(
+    return wa.buildMsg(
       jid,
       {
         ...this._extraPayload,
@@ -2312,7 +2311,7 @@ class AIRich extends BaseBuilder {
     if (!client) throw new Error("Socket is required");
     if (!image || !video)
       throw new TypeError('sendPairedMedia() requires both "image" and "video"');
-    const imagePrepared = await wa.prepareWAMessageMedia(
+    const imagePrepared = await wa.prepMedia(
       {
         image:
           typeof image === "string"
@@ -2325,7 +2324,7 @@ class AIRich extends BaseBuilder {
         upload: client.waUploadToServer
       }
     );
-    const videoPrepared = await wa.prepareWAMessageMedia(
+    const videoPrepared = await wa.prepMedia(
       {
         video:
           typeof video === "string"
@@ -2338,7 +2337,7 @@ class AIRich extends BaseBuilder {
         upload: client.waUploadToServer
       }
     );
-    const imageMsg = wa.generateWAMessageFromContent(
+    const imageMsg = wa.buildMsg(
       jid,
       {
         imageMessage: {
@@ -2471,7 +2470,7 @@ class AIRich extends BaseBuilder {
       includesSubmessages,
       ...options
     });
-    const fullMsg = wa.generateWAMessageFromContent(jid, content, {
+    const fullMsg = wa.buildMsg(jid, content, {
       userJid: this.#client.user?.id,
       ...options
     });

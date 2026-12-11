@@ -38,11 +38,11 @@ function delay(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
-function unixTimestampSeconds(d = new Date()) {
+function toUnix(d = new Date()) {
   return Math.floor(d.getTime() / 1000);
 }
 
-function generateMessageIDV2(userId) {
+function newId(userId) {
   const data = Buffer.alloc(8 + 20 + 16);
   data.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000)));
   if (userId) {
@@ -53,7 +53,7 @@ function generateMessageIDV2(userId) {
   return "3EB0" + crypto.createHash("sha256").update(data).digest("hex").slice(0, 18).toUpperCase();
 }
 
-function generateMessageID() {
+function newId1() {
   return "3EB0" + crypto.randomBytes(18).toString("hex").toUpperCase();
 }
 
@@ -69,7 +69,7 @@ function getDevice(id) {
           : "unknown";
 }
 
-function normalizeMessageContent(content) {
+function normContent(content) {
   if (!content) return undefined;
   for (let i = 0; i < 5; i++) {
     const inner = WRAPPERS.map(k => content?.[k]).find(Boolean);
@@ -79,9 +79,9 @@ function normalizeMessageContent(content) {
   return content;
 }
 
-function extractMessageContent(content) {
+function getContent(content) {
   function pick(c) {
-    c = normalizeMessageContent(c);
+    c = normContent(c);
     if (c?.buttonsMessage)
       return pick({
         [Object.keys(c.buttonsMessage).find(k => k.endsWith("Message") && c.buttonsMessage[k]) ||
@@ -112,7 +112,7 @@ async function toBuffer(stream) {
   return Buffer.concat(chunks);
 }
 
-function getAggregateVotesInPollMessage({ message, pollUpdates }) {
+function pollVotes({ message, pollUpdates }) {
   const opts =
     (
       message?.pollCreationMessage ||
@@ -153,7 +153,7 @@ function areJidsSameUser(a, b) {
   return jidDecode(a)?.user === jidDecode(b)?.user;
 }
 
-function jidNormalizedUser(jid) {
+function jidNorm(jid) {
   const r = jidDecode(jid);
   if (!r) return "";
   return jidEncode(r.user, r.server === "c.us" ? "s.whatsapp.net" : r.server);
@@ -167,7 +167,7 @@ function isJidGroup(jid) {
   return typeof jid === "string" && jid.endsWith("@g.us");
 }
 
-function isJidStatusBroadcast(jid) {
+function isStatusJid(jid) {
   return jid === STORIES_JID;
 }
 
@@ -237,22 +237,22 @@ function wrap(v) {
 export {
   DisconnectReason,
   delay,
-  unixTimestampSeconds,
-  generateMessageIDV2,
-  generateMessageID,
+  toUnix,
+  newId,
+  newId1,
   getDevice,
-  normalizeMessageContent,
-  extractMessageContent,
+  normContent,
+  getContent,
   getContentType,
   toBuffer,
-  getAggregateVotesInPollMessage,
+  pollVotes,
   STORIES_JID,
   jidEncode,
   jidDecode,
   areJidsSameUser,
-  jidNormalizedUser,
+  jidNorm,
   isJidGroup,
-  isJidStatusBroadcast,
+  isStatusJid,
   isJidNewsletter,
   isLidUser,
   isPnUser,

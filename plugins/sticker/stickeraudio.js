@@ -215,8 +215,7 @@ function hasAudioStickerWireTags(encodedBytes) {
 
 function unwrapMessage(rawMsg) {
   if (!rawMsg || typeof rawMsg !== "object") return null;
-  let current =
-    typeof wa.normalizeMessageContent === "function" ? wa.normalizeMessageContent(rawMsg) : rawMsg;
+  let current = typeof wa.normContent === "function" ? wa.normContent(rawMsg) : rawMsg;
 
   for (let i = 0; i < 5 && current; i++) {
     if (current.viewOnceMessage?.message) {
@@ -784,7 +783,7 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
   const to = String(targetChat).includes("@")
     ? targetChat
     : `${String(targetChat).replaceAll(/\D/g, "")}@s.whatsapp.net`;
-  const id = wa.generateMessageIDV2(sock?.user?.id || to);
+  const id = wa.newId(sock?.user?.id || to);
   await client.message.send(to, message, { id });
 }
 

@@ -236,9 +236,9 @@ function installMagic(ctx, { sock, app } = {}) {
 
   /**
    * Ringkasan terkelompok & rapi dari ctx (read-only, dihitung saat diakses; tidak ikut tercetak/ter-spread).
-   * ctx.info.chat · .sender · .bot · .message · .command — nama lama (ctx.sender, ctx.isGroup, ...) tetap berlaku.
+   * ctx.meta.chat · .sender · .bot · .message · .command — nama lama (ctx.sender, ctx.isGroup, ...) tetap berlaku.
    */
-  Object.defineProperty(ctx, "info", {
+  Object.defineProperty(ctx, "meta", {
     configurable: true,
     enumerable: false,
     get: () =>
@@ -309,7 +309,7 @@ function installMagic(ctx, { sock, app } = {}) {
  *   needs: "media" | "image" | "video" | "audio" | "sticker" | "quoted" | "text" | "mention" | "url" | "target" | ["image","text"]
  *   args : { min, max, usage, example }
  */
-function checkRequirements(ctx, command) {
+function checkNeeds(ctx, command) {
   const P = ctx.prefix || ".";
   const name = command.name || ctx.cmd;
   const usage = command.args?.usage || command.usage;
@@ -436,7 +436,7 @@ async function runSub(sock, ctx, { title, table, usage }) {
 
 export {
   installMagic,
-  checkRequirements,
+  checkNeeds,
   withTimeout,
   retry,
   http,

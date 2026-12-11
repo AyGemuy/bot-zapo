@@ -22,10 +22,10 @@ export default {
         return ctx.ok(`Tema aktif: *${v}*`);
       }
       if (["console", "konsol", "log"].includes(k) && v) {
-        if (!custom.CONSOLE_THEME_LIST().some(t => t.id === v))
+        if (!custom.THEME_IDS().some(t => t.id === v))
           return ctx.reply(
             `Tema konsol: ${custom
-              .CONSOLE_THEME_LIST()
+              .THEME_IDS()
               .map(t => t.id)
               .join(", ")}`
           );

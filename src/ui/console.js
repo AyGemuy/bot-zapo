@@ -70,7 +70,7 @@ function pushLog(level, args) {
 }
 
 let installed = false;
-function installLogCapture() {
+function captureLogs() {
   if (installed) return;
   installed = true;
   for (const [m, level] of [
@@ -320,7 +320,7 @@ export {
   stripAnsi,
   redact,
   pushLog,
-  installLogCapture,
+  captureLogs,
   getLogs,
   clearLogs,
   CONSOLE_THEMES,

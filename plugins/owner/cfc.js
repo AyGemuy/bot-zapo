@@ -1,4 +1,4 @@
-import { getMessagePayload } from "@/client/serialize.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 import { CFC } from "@/core/cfc.js";
 
 function normalizeJid(input = "") {
@@ -104,7 +104,7 @@ export default {
       let hasImage = false;
       if (ctx.quoted) {
         const qMsg = ctx.quoted.message || ctx.quoted.msg || ctx.quoted;
-        const meta = getMessagePayload(qMsg) || {};
+        const meta = payloadOfMsg(qMsg) || {};
         const isImg = detectImage(
           meta?.mtype || ctx.quoted.mtype || "",
           ctx.quoted.mimetype || meta?.msg?.mimetype || ""

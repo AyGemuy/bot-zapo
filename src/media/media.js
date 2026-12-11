@@ -132,7 +132,7 @@ async function webpToPNG(buffer) {
 }
 /** Ekstrak frame WebP animasi (demux sendiri, tanpa libvips) lalu susun jadi MP4 (frame-rate asli). */
 async function framesToMp4(buf, outputPath, fps) {
-  const anim = await decodeAnimatedWebp(buf);
+  const anim = await decodeWebp(buf);
   const dir = await fs.promises.mkdtemp(path.join(TMP_DIR, "fr_"));
   try {
     for (const [i, f] of anim.frames.entries())
@@ -433,7 +433,7 @@ async function decodeRgba(webp, dims) {
   return { width, height, rgba };
 }
 
-async function decodeAnimatedWebp(buf) {
+async function decodeWebp(buf) {
   if (buf.toString("latin1", 0, 4) !== "RIFF" || buf.toString("latin1", 8, 12) !== "WEBP")
     throw new Error("Bukan berkas WebP");
   let cw = 0;
@@ -499,4 +499,4 @@ function frameToPng(rgba, width, height) {
   });
 }
 
-export { isAnimatedWebp, webpToPNG, webpToMP4, webpToGIF, decodeAnimatedWebp, frameToPng };
+export { isAnimatedWebp, webpToPNG, webpToMP4, webpToGIF, decodeWebp, frameToPng };

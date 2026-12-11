@@ -1,6 +1,6 @@
 import * as serialize from "@/client/serialize.js";
 
-function sanitizeMentions(list = []) {
+function tidyMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
@@ -27,7 +27,7 @@ export default {
         ? rawGroupId
         : `${rawGroupId.split("@")[0]}@g.us`;
       const groupNumId = groupId.split("@")[0].replaceAll(/\D/g, "");
-      const quotedMsg = serialize.cleanQuotedForTarget(msg, groupId);
+      const quotedMsg = serialize.cleanQuoted(msg, groupId);
       const botContext = app.config?.utils?.contextInfo || {};
       const cachedMeta = app.caches.group?.get(groupId)?.data;
       const groupData = app.db?.group?.[groupId];
@@ -128,7 +128,7 @@ export default {
       } else {
         responseText += `_Belum ada riwayat akumulasi chat yang terdaftar untuk grup ini._`;
       }
-      const safeMentions = sanitizeMentions(mentionedJids);
+      const safeMentions = tidyMentions(mentionedJids);
       return await ctx.send.to(
         ctx.id,
         {

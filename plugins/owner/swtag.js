@@ -1,4 +1,4 @@
-import { getMessagePayload } from "@/client/serialize.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
@@ -160,7 +160,7 @@ export default {
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
-      const meta = getMessagePayload(targetMsg) || {};
+      const meta = payloadOfMsg(targetMsg) || {};
       const mediaType = detectMedia(
         meta?.mtype || target.mtype || "",
         target.mimetype || meta?.msg?.mimetype

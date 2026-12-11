@@ -101,7 +101,7 @@ function documentQuoted(ctx, ext = pick(DOC_EXTS)) {
   };
 }
 /** Fake dokumen dengan PRATINJAU GAMBAR (gambar thumb bot) — tampil seperti file yang bisa dibuka. */
-function documentImageQuoted(ctx, ext = pick(["pdf", "docx", "pptx"])) {
+function docQuoted(ctx, ext = pick(["pdf", "docx", "pptx"])) {
   const e = fakeThumb.cleanExt(ext);
   const fileName = `${botName()} Preview.${e}`;
   return {
@@ -179,7 +179,7 @@ function productQuoted(ctx) {
     }
   };
 }
-function liveLocationQuoted(ctx) {
+function liveQuoted(ctx) {
   return {
     key: getBaseKey(),
     message: {
@@ -224,11 +224,11 @@ function simpleQuoted(ctx) {
     textQuoted,
     extendedQuoted,
     documentQuoted,
-    documentImageQuoted,
+    docQuoted,
     imageQuoted,
     orderQuoted,
     productQuoted,
-    liveLocationQuoted,
+    liveQuoted,
     pollQuoted
   ];
   const randomIndex = Math.floor(Math.random() * quotedList.length);
@@ -242,11 +242,11 @@ export {
   locationQuoted,
   extendedQuoted,
   documentQuoted,
-  documentImageQuoted,
+  docQuoted,
   imageQuoted,
   orderQuoted,
   productQuoted,
-  liveLocationQuoted,
+  liveQuoted,
   pollQuoted,
   simpleQuoted
 };

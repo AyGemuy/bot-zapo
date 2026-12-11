@@ -4,7 +4,7 @@ import axios from "axios";
 import * as serialize from "@/client/serialize.js";
 import { app } from "@/core/state.js";
 
-function sanitizeMentions(list = []) {
+function tidyMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
@@ -95,7 +95,7 @@ function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Ad
   }
   return null;
 }
-async function generateWelcomeCard(params) {
+async function welcomeCard(params) {
   try {
     const baseApi = (app.config?.api?.wudysoft ?? "").replace(/\/+$/, "");
     const selectedModel = params.model ?? Math.floor(Math.random() * 17) + 1;
@@ -134,13 +134,13 @@ async function generateWelcomeCard(params) {
     return null;
   }
 }
-async function sendGroupCtaMessage(
+async function ctaMsg(
   sock,
   jid,
   { title = "", subtitle = "", body = "", footer = "", media = null, buttons = [], mentions = [] }
 ) {
   const cleanJid = serialize.decodeJid(jid);
-  const safeMentions = sanitizeMentions(mentions);
+  const safeMentions = tidyMentions(mentions);
   try {
     const btn = new serialize.Button(sock);
     if (title) btn.setTitle(title);
@@ -148,7 +148,7 @@ async function sendGroupCtaMessage(
     if (body) btn.setBody(body);
     if (footer) btn.setFooter(footer);
     if (media) btn.setImage(media);
-    serialize.applyButtonsToBuilder(btn, buttons);
+    serialize.applyButtons(btn, buttons);
     if (safeMentions.length > 0) {
       btn.setContextInfo({
         mentionedJid: safeMentions
@@ -167,4 +167,4 @@ async function sendGroupCtaMessage(
   }
 }
 
-export { sanitizeMentions, buildGroupNotif, generateWelcomeCard, sendGroupCtaMessage };
+export { tidyMentions, buildGroupNotif, welcomeCard, ctaMsg };

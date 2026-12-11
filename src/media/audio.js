@@ -31,7 +31,7 @@ async function ensureTmpDir() {
   }
 }
 
-async function fetchAudioBuffer(url) {
+async function fetchAudio(url) {
   try {
     const { data } = await axios.get(url, {
       responseType: "arraybuffer",
@@ -45,7 +45,7 @@ async function fetchAudioBuffer(url) {
     }
     return Buffer.from(data);
   } catch (err) {
-    console.error("[fetchAudioBuffer Error]:", err?.message || err);
+    console.error("[fetchAudio Error]:", err?.message || err);
     throw new Error(`Gagal mengunduh audio dari URL: ${err?.message || err}`);
   }
 }
@@ -177,7 +177,7 @@ async function to8DAudio(buffer, customOptions = EIGHT_D_OPTIONS) {
   }
 }
 
-async function applyAudioFilter(buffer, filterType = "bassboost") {
+async function filterAudio(buffer, filterType = "bassboost") {
   let inputPath = null;
   let outputPath = null;
   try {
@@ -219,7 +219,7 @@ async function applyAudioFilter(buffer, filterType = "bassboost") {
     }
     throw new Error(`FFmpeg gagal menerapkan filter audio: ${filterType}`);
   } catch (err) {
-    console.error("[applyAudioFilter Error]:", err?.message || err);
+    console.error("[filterAudio Error]:", err?.message || err);
     throw err;
   } finally {
     await Promise.allSettled([
@@ -235,7 +235,7 @@ async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = null) {
     if (Buffer.isBuffer(audioBufferOrUrl)) {
       rawBuffer = audioBufferOrUrl;
     } else if (typeof audioBufferOrUrl === "string") {
-      rawBuffer = await fetchAudioBuffer(audioBufferOrUrl);
+      rawBuffer = await fetchAudio(audioBufferOrUrl);
     } else {
       throw new Error("Parameter audioBufferOrUrl harus berupa Buffer atau String URL valid");
     }
@@ -275,4 +275,4 @@ async function sendPTT(sock, targetJid, audioBufferOrUrl, quotedMsg = null) {
   }
 }
 
-export { EIGHT_D_OPTIONS, fetchAudioBuffer, toPTT, toMP3, to8DAudio, applyAudioFilter, sendPTT };
+export { EIGHT_D_OPTIONS, fetchAudio, toPTT, toMP3, to8DAudio, filterAudio, sendPTT };

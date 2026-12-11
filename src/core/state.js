@@ -161,7 +161,7 @@ const LEGACY_GLOBALS = Object.freeze({
   owner: ["config", "owner"]
 });
 
-function installLegacyGlobals(target = globalThis) {
+function legacyGlobals(target = globalThis) {
   for (const [name, p] of Object.entries(LEGACY_GLOBALS)) {
     const parents = p.slice(0, -1),
       leaf = p.at(-1);
@@ -183,7 +183,7 @@ function installLegacyGlobals(target = globalThis) {
 }
 // `app` juga global: plugin cukup memakai `app` (atau menerimanya dari execute/before({ app })) tanpa impor.
 globalThis.app = app;
-installLegacyGlobals();
+legacyGlobals();
 export default app;
 
-export { BoundedMap, app, LEGACY_GLOBALS, installLegacyGlobals };
+export { BoundedMap, app, LEGACY_GLOBALS, legacyGlobals };

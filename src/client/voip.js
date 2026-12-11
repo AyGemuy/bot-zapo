@@ -146,7 +146,7 @@ function attachVoipUI(sock) {
 }
 
 /** Pemisah access unit Annex-B: tiap AUD (NAL tipe 9) memulai unit baru. Mengembalikan { units, rest }. */
-function splitAccessUnits(buf) {
+function splitAUs(buf) {
   const starts = [];
   for (let i = 0; i + 4 < buf.length; i++) {
     if (buf[i] !== 0 || buf[i + 1] !== 0) continue;
@@ -238,7 +238,7 @@ function startVideoFeed({
     if (stopped) return;
     try {
       rest = Buffer.concat([rest, chunk]);
-      const r = splitAccessUnits(rest);
+      const r = splitAUs(rest);
       rest = Buffer.from(r.rest);
       for (const u of r.units) {
         const ts = Math.round((frames++ * 1e6) / fps);
@@ -278,4 +278,4 @@ function startVideoFeed({
   };
 }
 
-export { sendCallPanel, attachVoipUI, splitAccessUnits, buildFfmpegArgs, startVideoFeed };
+export { sendCallPanel, attachVoipUI, splitAUs, buildFfmpegArgs, startVideoFeed };

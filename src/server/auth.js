@@ -60,7 +60,7 @@ function isPrivateIp(ip) {
 function cookieHeader() {
   return `${COOKIE}=${sessionValue()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${30 * 86400}`;
 }
-function clearCookieHeader() {
+function clearCookie() {
   return `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
@@ -110,7 +110,7 @@ export {
   checkCredential,
   isPrivateIp,
   cookieHeader,
-  clearCookieHeader,
+  clearCookie,
   isAuthed,
   loginAllowed,
   loginFailed,

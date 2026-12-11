@@ -75,7 +75,7 @@ const ROUTES = [
   ["GET", "/api/groups/:id/members", api.groupMembers],
   ["POST", "/api/groups/:id/edit", api.groupEdit],
   ["POST", "/api/groups/:id/picture", api.groupPicture],
-  ["POST", "/api/groups/:id/members/:action", api.groupMemberAction],
+  ["POST", "/api/groups/:id/members/:action", api.memberAction],
   ["GET", "/api/users", api.users],
   ["GET", "/api/users/:id", api.userGet],
   ["POST", "/api/users/:id/:action", api.userAction],
@@ -263,7 +263,7 @@ async function route(req, res) {
     return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.cookieHeader() });
   }
   if (p === "/api/logout" && req.method === "POST")
-    return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.clearCookieHeader() });
+    return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.clearCookie() });
 
   if (PAGES[p]) {
     if (p !== "/login" && !auth.isAuthed(req)) {
@@ -332,8 +332,8 @@ async function startWebServer() {
     console.log(chalk.gray("[ WEB ] Dashboard dinonaktifkan."));
     return null;
   }
-  api.loadRuntimeSettings();
-  api.startStatsSampler();
+  api.loadSettings();
+  api.sampleStats();
   const token = auth.resolveToken(cfg.token);
   const port = resolvePort();
   const host = process.env.HOST || cfg.host || "0.0.0.0";

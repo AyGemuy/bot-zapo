@@ -411,7 +411,7 @@ function syncConsoleOn() {
 }
 
 /** Terapkan pasangan konsol dari tema bot aktif bila sinkron aktif (default aktif). */
-function applyConsoleSync() {
+function syncCon() {
   if (!syncConsoleOn()) return null;
   const pair = consolePairOf(activeThemeId());
   if (pair) {
@@ -425,7 +425,7 @@ function setActiveTheme(id) {
   if (!listThemes().some(t => t.id === id))
     throw Object.assign(new Error("Tema tidak ditemukan."), { status: 404 });
   store().activeTheme = id;
-  applyConsoleSync();
+  syncCon();
   save();
 }
 
@@ -522,12 +522,12 @@ function setStyle(input = {}) {
     if (input.syncConsole !== true) st.syncConsole = false;
     consoleTheme.setConsoleTheme(input.consoleTheme);
   }
-  applyConsoleSync();
+  syncCon();
   save();
   return getStyle();
 }
 
-function CONSOLE_THEME_LIST() {
+function THEME_IDS() {
   return consoleTheme.CONSOLE_THEME_IDS.map(id => ({
     id,
     name: consoleTheme.CONSOLE_THEMES[id].name
@@ -771,7 +771,7 @@ function buildNotif(action, v) {
   };
 }
 
-function defaultMenuTemplate(th = activeTheme()) {
+function menuTpl(th = activeTheme()) {
   return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu kamu mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
     [
       ["Name", "{bot}"],
@@ -835,7 +835,7 @@ function getMenu() {
   return {
     // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
     ...cleanMenu({ ...(app.config?.menu ?? {}), ...(store().menu || {}) }),
-    defaultTemplate: defaultMenuTemplate(),
+    defaultTemplate: menuTpl(),
     vars: MENU_VARS,
     headers: MENU_HEADERS,
     lists: MENU_LISTS,
@@ -1209,7 +1209,7 @@ export {
   CONSOLE_PAIR,
   consolePairOf,
   syncConsoleOn,
-  applyConsoleSync,
+  syncCon,
   setActiveTheme,
   spaced,
   title,
@@ -1219,7 +1219,7 @@ export {
   quote,
   getStyle,
   setStyle,
-  CONSOLE_THEME_LIST,
+  THEME_IDS,
   FONT_LIST,
   textStyler,
   fill,
@@ -1230,7 +1230,7 @@ export {
   resetEvent,
   buildNotif,
   MENU_VARS,
-  defaultMenuTemplate,
+  menuTpl,
   MENU_MODES,
   MENU_HEADERS,
   MENU_LISTS,

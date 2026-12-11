@@ -13,7 +13,7 @@ import { setTextStyler } from "@/client/wa/index.js";
 import { parseButton } from "@/ui/buttons.js";
 import * as state from "@/core/state.js";
 import { attachVoipUI } from "@/client/voip.js";
-import { installLogCapture } from "@/ui/console.js";
+import { captureLogs } from "@/ui/console.js";
 import { install as installCardFallback } from "@/render/fallback.js";
 import { ui } from "@/ui/ui.js";
 import { startWebServer } from "@/server/index.js";
@@ -103,7 +103,7 @@ function sweepTmp(maxAgeMs = 30 * 60 * 1e3) {
 function invalidateGroupCaches(...ids) {
   for (const raw of ids) {
     if (!raw) continue;
-    for (const k of new Set([raw, serialize.decodeJid(raw), wa.jidNormalizedUser(raw)])) {
+    for (const k of new Set([raw, serialize.decodeJid(raw), wa.jidNorm(raw)])) {
       state.app.caches.group?.delete(k);
       state.app.caches.groupMeta?.delete(k);
       try {
@@ -144,7 +144,7 @@ async function safeExit(signal) {
   try {
     flushGroupCacheToDisk();
     try {
-      jadibot.flushJadibotGroupCache();
+      jadibot.flushGroups();
     } catch {}
     if (state.app.db && typeof db?.write === "function") {
       await db.write(state.app.db);
@@ -382,7 +382,7 @@ function saveKnownPairingNum(n) {
   } catch {}
 }
 
-installLogCapture();
+captureLogs();
 installCardFallback(); // API maker/canvas gagal (500, dll.) → kartu HTML modern via html2img
 
 function formatRuntime(seconds) {
@@ -511,7 +511,7 @@ async function createSessionZip(sessionDir) {
     totalHits: saved?.totalHits ?? 0
   };
   customCfg.applyProfileCfg();
-  wa.setQuoteResolver(customCfg.resolveQuote);
+  wa.setQuoter(customCfg.resolveQuote);
   customCfg.warmFakeThumbs(); // thumbnail fake dokumen/gambar disiapkan di latar belakang
   ui.setTheme(customCfg.getStyle().consoleTheme); // tema konsol dari dashboard
   setTextStyler(customCfg.textStyler); // tema + font dashboard berlaku untuk semua balasan plugin // mode reply normal/fake/random untuk semua balasan
@@ -1053,8 +1053,8 @@ async function createSessionZip(sessionDir) {
     function onMessagingHistorySet({ contacts }) {
       if (Array.isArray(contacts)) {
         for (const c of contacts) {
-          const id = wa.jidNormalizedUser(c.id);
-          if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+          const id = wa.jidNorm(c.id);
+          if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNorm(c.lid), id);
           if (state.app.db.contacts) {
             state.app.db.contacts[id] = {
               ...(state.app.db.contacts[id] ?? {}),
@@ -1101,7 +1101,7 @@ async function createSessionZip(sessionDir) {
           // store persisten + tangkap View Once (di latar belakang, tidak menunda perintah)
           try {
             vault.remember(msg);
-            vault.captureViewOnce(msg, serialize.downloadMediaNode).catch(() => {});
+            vault.captureViewOnce(msg, serialize.dlNode).catch(() => {});
           } catch {}
           if (rawMessageObj) {
             state.app.caches.messages.set(msgId, {
@@ -1120,14 +1120,14 @@ async function createSessionZip(sessionDir) {
                 serialize.decodeJid(msg.key.participant),
                 serialize.decodeJid(rawSender)
               );
-            } else if (typeof serialize.resolveLidProactively === "function") {
-              serialize.resolveLidProactively(sock, msg.key.participant).catch(() => {});
+            } else if (typeof serialize.resolveLid === "function") {
+              serialize.resolveLid(sock, msg.key.participant).catch(() => {});
             }
           }
           let ctx = null;
           try {
             ctx = await Promise.race([
-              serialize.SerializeMessage(sock, msg),
+              serialize.smsg(sock, msg),
               new Promise((_, rej) => setTimeout(() => rej(new Error("serialize_timeout")), 6e3))
             ]);
           } catch {
@@ -1271,7 +1271,7 @@ async function createSessionZip(sessionDir) {
                 cached.message = editedMsgPayload;
                 cached.rawMessage = editedMsgPayload;
               }
-              const ctx = await serialize.SerializeMessage(sock, editMsg);
+              const ctx = await serialize.smsg(sock, editMsg);
               if (ctx) {
                 ctx.loader = loader;
                 ctx.isEdited = true;
@@ -1305,7 +1305,7 @@ async function createSessionZip(sessionDir) {
                 timeZone: "Asia/Jakarta"
               });
               const noticeText = `–  *A N T I - D E L E T E*\n\nTerdeteksi pesan yang baru saja dihapus oleh pengirim.\n\n┌  ◦  *Sender* : @${senderNum}\n└  ◦  *Time* : ${deleteTime} WIB\n\n_Pesan asli yang dihapus diteruskan di bawah ini:_`;
-              const safeMentions = groupNotif.sanitizeMentions([senderJid]);
+              const safeMentions = groupNotif.tidyMentions([senderJid]);
               const sentNotice = await serialize
                 .safeSendMessage(sock, chatId, {
                   text: noticeText,
@@ -1448,14 +1448,14 @@ async function createSessionZip(sessionDir) {
               .join("\n");
             return void (await serialize.safeSendMessage(sock, cleanChatId, {
               text,
-              mentions: groupNotif.sanitizeMentions(mentions)
+              mentions: groupNotif.tidyMentions(mentions)
             }));
           }
           const img =
             n.image ||
             (n.card !== false
               ? await withTimeout(
-                  groupNotif.generateWelcomeCard({
+                  groupNotif.welcomeCard({
                     group_avatar: groupPic,
                     group_name: groupName,
                     avatar: await getAvatar(sock, sock.user?.jid, defaultAvatar),
@@ -1471,7 +1471,7 @@ async function createSessionZip(sessionDir) {
                   4e3
                 ).catch(() => null)
               : null);
-          return void (await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
+          return void (await groupNotif.ctaMsg(sock, cleanChatId, {
             title: n.title,
             subtitle: n.subtitle,
             body: n.bodyText,
@@ -1552,7 +1552,7 @@ async function createSessionZip(sessionDir) {
               p.notif.image ||
               (wantCard
                 ? await withTimeout(
-                    groupNotif.generateWelcomeCard({
+                    groupNotif.welcomeCard({
                       group_avatar: groupPic,
                       group_name: groupName,
                       avatar: p.userPic,
@@ -1577,10 +1577,10 @@ async function createSessionZip(sessionDir) {
                 .join("\n");
               return serialize.safeSendMessage(sock, cleanChatId, {
                 text,
-                mentions: groupNotif.sanitizeMentions(p.mentions)
+                mentions: groupNotif.tidyMentions(p.mentions)
               });
             }
-            await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
+            await groupNotif.ctaMsg(sock, cleanChatId, {
               title: p.notif.title,
               subtitle: p.notif.subtitle,
               body: p.bodyText,
@@ -1601,7 +1601,7 @@ async function createSessionZip(sessionDir) {
           const id = update.id;
           if (!id) continue;
           const cleanChatId = serialize.decodeJid(id);
-          const normId = wa.jidNormalizedUser(id);
+          const normId = wa.jidNorm(id);
           const oldCachedMeta =
             state.app.caches.group.get(normId)?.data ||
             state.app.caches.group.get(cleanChatId)?.data ||
@@ -1731,7 +1731,7 @@ async function createSessionZip(sessionDir) {
             state.app.config?.media?.banner2 || "https://files.catbox.moe/g2e6i5.jpg";
           const groupPic = await getAvatar(sock, cleanChatId, defaultBg);
           const bannerImage = await withTimeout(
-            groupNotif.generateWelcomeCard({
+            groupNotif.welcomeCard({
               group_avatar: groupPic,
               group_name: groupName,
               avatar: groupPic,
@@ -1747,7 +1747,7 @@ async function createSessionZip(sessionDir) {
             }),
             4e3
           ).catch(() => null);
-          await groupNotif.sendGroupCtaMessage(sock, cleanChatId, {
+          await groupNotif.ctaMsg(sock, cleanChatId, {
             title,
             subtitle,
             body,
@@ -1790,7 +1790,7 @@ async function createSessionZip(sessionDir) {
         const userNum = serialize.extractNum(userJid) || userJid?.split("@")[0] || "User";
         const userName = getUserName(sock, userJid, userNum);
         const bannerImage = await withTimeout(
-          groupNotif.generateWelcomeCard({
+          groupNotif.welcomeCard({
             group_avatar: groupPic,
             group_name: groupName,
             avatar: userPic,
@@ -1806,7 +1806,7 @@ async function createSessionZip(sessionDir) {
           `┌  ◦  *User* : @${userNum}\n` +
           `└  ◦  *Group* : *${groupName}*\n\n` +
           `_Harap admin meninjau permintaan bergabung ini._`;
-        await groupNotif.sendGroupCtaMessage(sock, id, {
+        await groupNotif.ctaMsg(sock, id, {
           title: "–  J O I N  R E Q U E S T",
           subtitle: groupName,
           body,
@@ -1870,8 +1870,8 @@ async function createSessionZip(sessionDir) {
     }
     function onContactsUpsert(contacts) {
       for (const c of contacts) {
-        const id = wa.jidNormalizedUser(c.id);
-        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+        const id = wa.jidNorm(c.id);
+        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNorm(c.lid), id);
         if (state.app.db.contacts) {
           state.app.db.contacts[id] = {
             ...(state.app.db.contacts[id] ?? {}),
@@ -1886,8 +1886,8 @@ async function createSessionZip(sessionDir) {
     }
     function onContactsUpdate(contacts) {
       for (const c of contacts) {
-        const id = wa.jidNormalizedUser(c.id);
-        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNormalizedUser(c.lid), id);
+        const id = wa.jidNorm(c.id);
+        if (c.lid && id) state.app.caches.lidToPhone.set(wa.jidNorm(c.lid), id);
         if (state.app.db.contacts) {
           state.app.db.contacts[id] = {
             ...(state.app.db.contacts[id] ?? {}),
@@ -2025,7 +2025,7 @@ async function createSessionZip(sessionDir) {
     }
     function onChatsDelete(chatIds) {
       for (const id of chatIds) {
-        state.app.caches.group.delete(wa.jidNormalizedUser(id));
+        state.app.caches.group.delete(wa.jidNorm(id));
       }
     }
     async function onMessagesReaction(reactions) {

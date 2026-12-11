@@ -21,9 +21,9 @@ export default {
       const selectedNames = upd.selectedOptionNames || upd.vote?.selectedOptions || [];
       const voterSet = new Set();
       const rawVoter = m.key?.participant || m.key?.remoteJid || ctx.sender;
-      if (rawVoter && !rawVoter.endsWith("@g.us")) voterSet.add(wa.jidNormalizedUser(rawVoter));
+      if (rawVoter && !rawVoter.endsWith("@g.us")) voterSet.add(wa.jidNorm(rawVoter));
       const alt = m.key?.participantAlt || m.key?.remoteJidAlt;
-      if (alt) voterSet.add(wa.jidNormalizedUser(alt));
+      if (alt) voterSet.add(wa.jidNorm(alt));
       app.sessions.pollVoters = app.sessions.pollVoters || new Map();
       const voterKey =
         [...voterSet].find(j => j.endsWith("@s.whatsapp.net")) || [...voterSet][0] || ctx.sender;
@@ -82,7 +82,7 @@ export default {
         pushName: ctx.pushName || m.pushName || "User",
         messageTimestamp: Math.floor(Date.now() / 1e3)
       };
-      const fakeCtx = await serialize.SerializeMessage(sock, fakeMsg);
+      const fakeCtx = await serialize.smsg(sock, fakeMsg);
       if (fakeCtx) {
         fakeCtx.loader = cmd || app.runtime.loader;
         fakeCtx.isPollVote = true;

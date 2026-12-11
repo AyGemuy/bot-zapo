@@ -57,7 +57,7 @@ function brandSettings() {
 }
 
 /** Buang penanda "diteruskan dari saluran" dari contextInfo kecuali owner mengaktifkannya. */
-function stripForwardBranding(ci) {
+function stripBrand(ci) {
   if (!ci || typeof ci !== "object" || Array.isArray(ci) || brandSettings().forwarded) return ci;
   if (!FORWARD_KEYS.some(k => k in ci)) return ci;
   const out = { ...ci };
@@ -110,7 +110,7 @@ export {
   brandFooter,
   BRAND_DEFAULTS,
   brandSettings,
-  stripForwardBranding,
+  stripBrand,
   isBrandFooter,
   normalizeFooter,
   applyBrand,

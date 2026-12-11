@@ -1,5 +1,5 @@
 import { registerStyler } from "@/core/util.js";
-import { stripForwardBranding } from "@/ui/brand.js";
+import { stripBrand } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
 import * as messages from "@/client/wa/messages.js";
 import * as utils from "@/client/wa/utils.js";
@@ -9,7 +9,7 @@ const MEDIA = ["image", "video", "audio", "document", "sticker"];
 
 /* ---------- quote ---------- */
 // Menyiapkan quote untuk zapo. Tahan terhadap quote palsu (tanpa key.id) dan participant LID yang
-// dibuang oleh cleanQuotedForTarget (di grup, quote tanpa participant tidak tampil di WhatsApp).
+// dibuang oleh cleanQuoted (di grup, quote tanpa participant tidak tampil di WhatsApp).
 // Hook opsional (dipasang index.js): menukar `quoted` sesuai mode normal/fake/random dari dashboard.
 let quoteResolver = null;
 
@@ -60,13 +60,13 @@ function toList(...arrs) {
       arrs
         .flat()
         .filter(Boolean)
-        .map(j => utils.jidNormalizedUser(String(j)) || String(j))
+        .map(j => utils.jidNorm(String(j)) || String(j))
     )
   ];
 }
 
 function splitContext(content, options) {
-  const ci = stripForwardBranding({
+  const ci = stripBrand({
     ...(content.contextInfo ?? {}),
     ...(options.contextInfo ?? {})
   });
@@ -85,7 +85,7 @@ function splitContext(content, options) {
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
   const client = sock.client;
-  if (utils.isJidStatusBroadcast(jid)) {
+  if (utils.isStatusJid(jid)) {
     return client.status.send({
       content: zcontent,
       recipients: toList(extra.statusJidList ?? []),
@@ -108,7 +108,7 @@ async function buildRaw(sock, content, options = {}) {
       : undefined;
   const kind = MEDIA.find(k => content[k] != null);
   if (kind) {
-    const m = await messages.prepareWAMessageMedia(content, { client: sock.client });
+    const m = await messages.prepMedia(content, { client: sock.client });
     if (ci) m[`${kind}Message`].contextInfo = ci;
     return m;
   }
@@ -142,7 +142,7 @@ function buildContacts(c, ci) {
   };
 }
 
-function setQuoteResolver(fn) {
+function setQuoter(fn) {
   quoteResolver = typeof fn === "function" ? fn : null;
 }
 
@@ -177,7 +177,7 @@ function buildQuote(q, jid) {
 
 /* ---------- translator utama ---------- */
 async function translate(sock, jid, content, options) {
-  const id = options.messageId || utils.generateMessageIDV2(sock.user?.id);
+  const id = options.messageId || utils.newId(sock.user?.id);
   if (textStyler && !options.noStyle && !content.noStyle) {
     // tema + font dari dashboard untuk semua teks/caption plugin (kecuali pesan yang menandai noStyle)
     const st = textStyler;
@@ -262,7 +262,7 @@ async function translate(sock, jid, content, options) {
     return res;
   }
   if (content.forward) {
-    res.zcontent = messages.generateForwardMessageContent(content.forward, content.force);
+    res.zcontent = messages.fwdContent(content.forward, content.force);
     delete zopts.quote;
     return res;
   }
@@ -304,7 +304,7 @@ async function translate(sock, jid, content, options) {
   }
   const kind = MEDIA.find(k => content[k] != null);
   if (kind) {
-    const r = await messages.resolveMediaSource(content[kind]);
+    const r = await messages.mediaSrc(content[kind]);
     cleanups.push(r.cleanup);
     const mimetype =
       content.mimetype ||
@@ -361,7 +361,7 @@ async function translate(sock, jid, content, options) {
 }
 
 /* ---------- WebMessageInfo hasil kirim ---------- */
-function toWebMessageInfo(sock, jid, id, message, result) {
+function toWebMsg(sock, jid, id, message, result) {
   return {
     key: { remoteJid: jid, fromMe: true, id, participant: undefined },
     message: message ?? {},
@@ -390,7 +390,7 @@ async function sendMessage(sock, jid, content, options = {}) {
     const result = await dispatch(sock, to, t.zcontent, t.zopts, t);
     const id = result?.id || t.id;
     const message = sock._takeOutgoing(id) || (t.zcontent?.type ? {} : t.zcontent);
-    return toWebMessageInfo(sock, to, id, message, result);
+    return toWebMsg(sock, to, id, message, result);
   } finally {
     t.cleanups.forEach(f => f());
   }
@@ -398,7 +398,7 @@ async function sendMessage(sock, jid, content, options = {}) {
 
 async function relayMessage(sock, jid, message, opts = {}) {
   const to = normalizeTarget(jid);
-  const id = opts.messageId || utils.generateMessageIDV2(sock.user?.id);
+  const id = opts.messageId || utils.newId(sock.user?.id);
   const body = message?.message && message?.key ? message.message : message;
   const result = await dispatch(sock, to, body, { id }, { statusJidList: opts.statusJidList });
   return result?.id || id;
@@ -452,11 +452,11 @@ export {
   toList,
   dispatch,
   buildRaw,
-  setQuoteResolver,
+  setQuoter,
   setTextStyler,
   buildQuote,
   translate,
-  toWebMessageInfo,
+  toWebMsg,
   sendMessage,
   relayMessage,
   normalizeTarget,

@@ -11,7 +11,8 @@
     "codemod:globals": "node --import ./src/alias.js scripts/codemod-globals.mjs",
     "beautify": "prettier --write \"**/*.{js,mjs,cjs}\" --log-level warn",
     "beautify:check": "prettier --check \"**/*.{js,mjs,cjs}\"",
-    "gen:api": "node scripts/gen-api-catalog.mjs"
+    "gen:api": "node scripts/gen-api-catalog.mjs",
+    "gen:api-plugins": "node --import ./src/alias.js scripts/gen-api-plugins.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

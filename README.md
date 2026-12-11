@@ -139,24 +139,23 @@ Riwayat perubahan: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 ## Struktur `ctx` & `app`
 
 ```js
-ctx.info.chat      // { id, isGroup, isPrivate, isChannel, isStatus, participants }
-ctx.info.sender    // { jid, number, phoneJid, name, isOwner, isRealOwner, isPremium, isAdmin, isBot }
-ctx.info.bot       // { jid, lid, number, isAdmin }
-ctx.info.message   // { key, id, type, text, timestamp, isEdited, isFromMe, isMedia, mediaType, mimetype, isViewOnce, quoted, mentions }
-ctx.info.command   // { prefix, name, args, text }
+ctx.meta.chat      // { id, isGroup, isPrivate, isChannel, isStatus, participants }
+ctx.meta.sender    // { jid, number, phoneJid, name, isOwner, isRealOwner, isPremium, isAdmin, isBot }
+ctx.meta.bot       // { jid, lid, number, isAdmin }
+ctx.meta.message   // { key, id, type, text, timestamp, isEdited, isFromMe, isMedia, mediaType, mimetype, isViewOnce, quoted, mentions }
+ctx.meta.command   // { prefix, name, args, text }
 
 app.config · app.db · app.runtime · app.jadibot · app.caches · app.stores · app.sessions · app.events
 ```
 
-## API wudysoft otomatis
+## Fitur dari API wudysoft
 
-Endpoint `pages/api` yang belum punya plugin dan hasilnya dikenali (480 perintah) tersedia otomatis (katalog `src/api/catalog.json`):
+Tiap endpoint `pages/api` yang belum punya plugin dibuatkan **satu berkas plugin sendiri** (`plugins/<kategori>/<nama>.js`, bertanda `@generated wudysoft-api`) — bisa diedit seperti plugin lain:
 
 ```
 .nano-banana kucing lucu --v 56 --style anime     # versi API lewat --v
 .nano-banana --v list                             # daftar versi + param
 .dracinema search --query cinta                   # action pertama = kata awal
-.apilist ai/nano-banana                           # lihat param/versi · .apilist ai = daftar per kategori
 ```
 
-Perbarui katalog setelah API berubah: `npm i && npm run gen:api <folder pages/api>`. Di plugin sendiri: `const f = ctx.flags({ v: 65, hd: false })`.
+Perbarui setelah API berubah: `npm i && npm run gen:api <folder pages/api> && npm run gen:api-plugins`. Di plugin sendiri: `const f = ctx.flags({ v: 65, hd: false })`.

@@ -291,11 +291,7 @@ class CommandLoader {
   /** Muat semua plugin → satu progress bar animasi (TTY) lalu satu baris ringkasan; kegagalan dirinci di bawahnya. */
   async loadAll() {
     this._ensureDir();
-    // plugins/api (perintah otomatis dari katalog) dimuat paling akhir: nama yang sudah dipakai plugin lain tidak ditimpa
-    const isApi = f => path.relative(this.pluginsDir, f).split(path.sep)[0] === "api";
-    const files = this._walkDir(this.pluginsDir).sort(
-      (a, b) => Number(isApi(a)) - Number(isApi(b))
-    );
+    const files = this._walkDir(this.pluginsDir);
     const t0 = Date.now(),
       tty = process.stdout.isTTY && !process.env.NO_COLOR;
     this._quiet = true;

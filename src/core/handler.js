@@ -75,7 +75,7 @@ setInterval(
 );
 const userSpamMap = new Map();
 
-function sanitizeMentions(list = []) {
+function tidyMentions(list = []) {
   if (!Array.isArray(list)) return [];
   return list
     .filter(Boolean)
@@ -134,8 +134,8 @@ async function sendUiViewOnce(
 ) {
   const cleanJid = serialize.decodeJid(jid);
   const isGroup = cleanJid.endsWith("@g.us");
-  const safeMentions = sanitizeMentions(mentions);
-  const botContext = brand.stripForwardBranding({
+  const safeMentions = tidyMentions(mentions);
+  const botContext = brand.stripBrand({
     ...app.config?.utils?.contextInfo,
     mentionedJid: safeMentions,
     forwardingScore: 999,
@@ -149,7 +149,7 @@ async function sendUiViewOnce(
     if (title) btn.setTitle(title);
     if (subtitle) btn.setSubtitle(subtitle);
     if (media) btn.setImage(media);
-    serialize.applyButtonsToBuilder(btn, buttons);
+    serialize.applyButtons(btn, buttons);
     btn.setContextInfo(botContext);
     return await btn.send(cleanJid, {
       quoted: safeQuoted,
@@ -212,7 +212,7 @@ async function sendUiViewOnce(
 async function normalizeLidCtx(ctx, sock = null) {
   const groupPtcp = ctx.participants ?? [];
   const botLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
-  const botJid = sock?.user?.id ? wa.jidNormalizedUser(serialize.decodeJid(sock.user.id)) : null;
+  const botJid = sock?.user?.id ? wa.jidNorm(serialize.decodeJid(sock.user.id)) : null;
   const [newSender, newChat, newUserPhone] = await Promise.all([
     (async () => {
       if (ctx.sender?.endsWith("@lid")) {
@@ -245,11 +245,11 @@ async function normalizeLidCtx(ctx, sock = null) {
     ctx.senderNumber = serialize.extractNum(newUserPhone);
   }
   if (ctx.botId && !ctx.botId.endsWith("@lid")) {
-    ctx.botJid = wa.jidNormalizedUser(ctx.botId);
+    ctx.botJid = wa.jidNorm(ctx.botId);
   }
   if (ctx.quoted) {
     const rawBotId = sock?.user?.id || sock?.user?.jid || ctx.botId || "";
-    const activeBotJid = rawBotId ? wa.jidNormalizedUser(serialize.decodeJid(rawBotId)) : botJid;
+    const activeBotJid = rawBotId ? wa.jidNorm(serialize.decodeJid(rawBotId)) : botJid;
     const activeBotLid = sock?.user?.lid
       ? serialize.decodeJid(sock.user.lid)
       : (ctx.botLid ?? null);
@@ -430,7 +430,7 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
 }
 const USAGE_RE = /(usage|cara pakai|penggunaan|contoh|example|format)/i;
 /** Balasan "cara pakai" (tanpa tombol sendiri) otomatis diberi tombol: coba contoh + menu. */
-function withUsageButtons(ctx, command) {
+function withUsage(ctx, command) {
   const raw = String(command?.example ?? "")
     .split("\n")[0]
     .trim();
@@ -484,7 +484,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       message: msg.message || ctx.rawMessage,
       sender: ctx.sender || msg.key?.participant || msg.key?.remoteJid,
       chat: ctx.id || ctx.chat || msg.key?.remoteJid,
-      text: ctx.text || serialize.extractMessageText(msg.message || msg) || "",
+      text: ctx.text || serialize.msgText(msg.message || msg) || "",
       isEdited: Boolean(ctx.isEdited),
       isFromMe: Boolean(msg.key?.fromMe || ctx.isFromMe),
       quoted: ctx.quoted ?? null,
@@ -524,7 +524,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const isFromMe = Boolean(msg.key?.fromMe || ctx.isFromMe);
   const botId = serialize.decodeJid(sock.user?.id || sock.user?.jid || "");
   const botLid = sock.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
-  const botJid = wa.jidNormalizedUser(botId || "");
+  const botJid = wa.jidNorm(botId || "");
   const isBotMyself = Boolean(
     isFromMe ||
     wa.areJidsSameUser(sender, botJid) ||
@@ -552,7 +552,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       return (
         ownerJids.has(cleanCand) ||
         ownerNumbers.has(candNum) ||
-        ownerJids.has(wa.jidNormalizedUser(cleanCand))
+        ownerJids.has(wa.jidNorm(cleanCand))
       );
     });
   }
@@ -730,9 +730,9 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       const pollCreation = ctx.quoted?.message || ctx.quoted?.rawMessage;
       if (pollCreation) {
         const userJid = sock?.user?.lid
-          ? wa.jidNormalizedUser(sock.user.lid)
-          : wa.jidNormalizedUser(sock?.user?.id ?? "");
-        const aggregate = wa.getAggregateVotesInPollMessage(
+          ? wa.jidNorm(sock.user.lid)
+          : wa.jidNorm(sock?.user?.id ?? "");
+        const aggregate = wa.pollVotes(
           {
             message: pollCreation,
             pollUpdates: pUpdates
@@ -1093,7 +1093,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             ctx.chat || ctx.id,
             {
               text: fallback,
-              mentions: sanitizeMentions([ctx.sender])
+              mentions: tidyMentions([ctx.sender])
             },
             {
               quoted: msg
@@ -1143,7 +1143,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   magic.installMagic(ctx, { sock, app });
   {
     // opsi deklaratif `needs` / `args`: validasi otomatis sebelum execute (gagal validasi tidak memotong limit)
-    const problem = magic.checkRequirements(ctx, command);
+    const problem = magic.checkNeeds(ctx, command);
     if (problem) return await replyInApp(`⚠️ ${problem}`, "USAGE");
   }
   if (command.limit && !isOwner && !isPremium) {
@@ -1241,7 +1241,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         return typeof sock.order === "function" ? sock.order() : null;
       }
     };
-    withUsageButtons(ctx, command);
+    withUsage(ctx, command);
     const rx = getReactions();
     const autoReact = rx.enabled && rx.auto && command.noReact !== true;
     if (autoReact) ctx.react("wait"); // tanpa await: tidak menunda perintah (mode edit → pesan loading)
@@ -1468,6 +1468,6 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     }
   }
 }
-const __test = { refreshAdminData, withUsageButtons };
+const __test = { refreshAdminData, withUsage };
 
-export { withUsageButtons, UpsertMsgHandle, __test };
+export { withUsage, UpsertMsgHandle, __test };

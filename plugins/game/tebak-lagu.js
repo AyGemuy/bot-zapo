@@ -275,7 +275,7 @@ function initDB(jid = null, name = "") {
   }
 }
 
-async function fetchAudioBuffer(url) {
+async function fetchAudio(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
     const res = await axios.get(url, {
@@ -644,7 +644,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
         });
       }
       const questionMsgId = sentMsg?.key?.id;
-      const audioBuffer = await fetchAudioBuffer(rawAudioUrl);
+      const audioBuffer = await fetchAudio(rawAudioUrl);
       let sentAudioMsg = null;
       if (audioBuffer) {
         sentAudioMsg = await ctx.send.to(

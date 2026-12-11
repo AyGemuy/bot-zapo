@@ -1,4 +1,4 @@
-/* ---------------- perapian tombol (dipasang di applyButtonsToBuilder → berlaku untuk SEMUA jalur kirim) ---------------- */
+/* ---------------- perapian tombol (dipasang di applyButtons → berlaku untuk SEMUA jalur kirim) ---------------- */
 const INLINE_MAX = 3; // tombol yang tampil langsung di bawah pesan; sisanya dilipat jadi satu daftar
 
 const LABEL_MAX = 24; // batas tampilan label tombol di WhatsApp
@@ -108,7 +108,7 @@ function parseButton(b) {
   throw new Error("Format tombol tidak dikenal.");
 }
 
-function normalizeButtons(list = []) {
+function normButtons(list = []) {
   return (Array.isArray(list) ? list : [list]).map(parseButton);
 }
 
@@ -150,7 +150,7 @@ async function sendButtons(ctx, textOrOpts, items, opts = {}) {
     typeof textOrOpts === "object" && textOrOpts !== null
       ? { ...textOrOpts }
       : { text: textOrOpts, buttons: items, ...opts };
-  const buttons = normalizeButtons(o.buttons || items || []);
+  const buttons = normButtons(o.buttons || items || []);
   if (!buttons.length) throw new Error("Minimal satu tombol diperlukan.");
   const { text = "", footer = "", buttons: _b, ...rest } = o;
   const list = buttons.length > 10 ? buttons.slice(0, 10) : buttons;
@@ -213,7 +213,7 @@ function keyOf(n, p) {
  *  - lebih dari 3 tombol balasan cepat → 2 tombol pertama tetap tampil, sisanya masuk satu daftar "Pilihan Lain"
  *  - beberapa daftar digabung jadi satu (maks 10 baris); URL/salin/telepon tidak dilipat (maks 3)
  *  - { fold:false } (pemanggil sudah memakai params.bottom_sheet): tanpa pelipatan, tetap dedupe & maks 10 tombol
- * Mengembalikan array siap pakai untuk applyButtonsToBuilder.
+ * Mengembalikan array siap pakai untuk applyButtons.
  */
 function tidyButtons(list = [], { fold: doFold = true } = {}) {
   if (!Array.isArray(list) || !list.length) return list;
@@ -306,7 +306,7 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
 export {
   parseSections,
   parseButton,
-  normalizeButtons,
+  normButtons,
   parseButtonSpec,
   sendButtons,
   INLINE_MAX,

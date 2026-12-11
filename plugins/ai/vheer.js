@@ -1,0 +1,28 @@
+// @generated wudysoft-api — /api/ai/vheer (bentuk hasil belum dikenali: dirender otomatis)
+import { callApi } from "@/api/wudysoft.js";
+
+const API = {
+  id: "ai/vheer",
+  name: "vheer",
+  params: ["action"],
+  required: ["action"],
+  actions: ["txt2img", "img2img", "img2vid", "status"],
+  primary: null,
+  image: null,
+  title: "Vheer"
+};
+
+export default {
+  name: "vheer",
+  aliases: [],
+  description: "Vheer (API ai)",
+  example: "vheer",
+  category: "AI",
+  limit: true,
+  nsfw: false,
+  cooldown: 5,
+  hidden: true,
+  async execute({ ctx }) {
+    return callApi(ctx, API);
+  }
+};

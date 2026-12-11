@@ -1,4 +1,4 @@
-import { downloadMediaNode } from "@/client/serialize.js";
+import { dlNode } from "@/client/serialize.js";
 import { writeExif } from "@/media/exif.js";
 app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
@@ -125,7 +125,7 @@ export default {
     }
     if (!effectKey || !STICKER_EFFECTS[effectKey]) {
       await ctx.react("📥");
-      const downloadedBuffer = await downloadMediaNode(mediaTarget);
+      const downloadedBuffer = await dlNode(mediaTarget);
       if (!downloadedBuffer) {
         await ctx.react("❌");
         return ctx.reply(
@@ -176,9 +176,7 @@ export default {
     }
     await ctx.react("⏳");
     const selected = STICKER_EFFECTS[effectKey];
-    const finalBuffer = hasValidSession
-      ? cachedSession.buffer
-      : await downloadMediaNode(mediaTarget);
+    const finalBuffer = hasValidSession ? cachedSession.buffer : await dlNode(mediaTarget);
     const finalMime = hasValidSession ? cachedSession.mime : mime;
     if (!finalBuffer) {
       await ctx.react("❌");

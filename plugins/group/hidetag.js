@@ -1,4 +1,4 @@
-import { getMessagePayload } from "@/client/serialize.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 export default {
   name: "hidetag",
   aliases: ["ht", "h", "totag", "tagall"],
@@ -20,7 +20,7 @@ export default {
       }
       const target = ctx.quoted || ctx;
       const rawMsgObj = target.message || target.msg || target;
-      const { mtype, msg: innerMsg } = getMessagePayload(rawMsgObj);
+      const { mtype, msg: innerMsg } = payloadOfMsg(rawMsgObj);
       const cleanType = String(mtype || "")
         .replace(/Message$/i, "")
         .toLowerCase();

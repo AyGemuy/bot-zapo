@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
-function getBizBinaryNode(message) {
+function bizNode(message) {
   let content = message;
   for (let i = 0; i < 5 && content; i++) {
     const inner =
@@ -386,7 +386,7 @@ async function sendA2UIWidget(
     hasMediaAttachment: !!headerMediaData,
     ...(headerMediaData
       ? await wa
-          .prepareWAMessageMedia(headerMediaData, {
+          .prepMedia(headerMediaData, {
             upload: client.waUploadToServer
           })
           .catch(e => {
@@ -445,7 +445,7 @@ async function sendA2UIWidget(
             }
           : {})
       };
-  const msg = wa.generateWAMessageFromContent(
+  const msg = wa.buildMsg(
     jid,
     {
       messageContextInfo: {
@@ -459,8 +459,8 @@ async function sendA2UIWidget(
   );
   await client.relayMessage(msg.key.remoteJid, msg.message, {
     messageId: msg.key.id,
-    additionalNodes: [getBizBinaryNode(msg.message)]
+    additionalNodes: [bizNode(msg.message)]
   });
   return msg;
 }
-export { A2UI, sendA2UIWidget, getBizBinaryNode };
+export { A2UI, sendA2UIWidget, bizNode };

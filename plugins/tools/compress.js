@@ -19,9 +19,9 @@ export default {
         if (!isOwner) return ctx.warn("Hanya owner yang dapat mengubah kompresi otomatis.");
         if (!["image", "video", "audio"].includes(kind) || !["on", "off"].includes(val))
           return ctx.usage(`${prefix}compress auto <image|video|audio> <on|off>`);
-        compress.setCompressConfig({ [kind]: val === "on" });
+        compress.setCompressCfg({ [kind]: val === "on" });
       }
-      const c = compress.getCompressConfig();
+      const c = compress.compressCfg();
       const on = v => (v ? "aktif" : "mati");
       return ctx.info(
         `Kompresi otomatis saat bot mengirim media\n┌ ◦ *Gambar* : ${on(c.image)}\n│ ◦ *Video* : ${on(c.video)} _(lebih lambat)_\n└ ◦ *Audio* : ${on(c.audio)}\n\nUbah: ${prefix}compress auto video on`

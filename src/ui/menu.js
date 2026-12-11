@@ -100,7 +100,7 @@ function catBlock(cat, cmds, { prefix, cfg, th }) {
 }
 
 function mainText({ vars, cfg, th }) {
-  return custom.fill(cfg.template || custom.defaultMenuTemplate(th), vars);
+  return custom.fill(cfg.template || custom.menuTpl(th), vars);
 }
 
 function allText({ vars, cats, cat, cfg, th, prefix, user, bot }) {

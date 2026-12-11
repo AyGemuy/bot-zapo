@@ -14,7 +14,7 @@ import * as messages from "@/client/wa/messages.js";
 import { downloadMediaMessage } from "@/client/wa/messages.js";
 import * as send from "@/client/wa/send.js";
 import * as jidMod from "@/client/wa/utils.js";
-import { generateMessageIDV2 } from "@/client/wa/utils.js";
+import { newId } from "@/client/wa/utils.js";
 
 // Fasad "sock" di atas WaClient (zapo-js).
 
@@ -87,8 +87,8 @@ class LidMapping extends EventEmitter {
     const added = [];
     for (const { lid, pn } of pairs ?? []) {
       if (!lid || !pn) continue;
-      const l = jidMod.jidNormalizedUser(lid),
-        p = jidMod.jidNormalizedUser(pn);
+      const l = jidMod.jidNorm(lid),
+        p = jidMod.jidNorm(pn);
       if (this.lid2pn.get(l) === p) continue;
       this.lid2pn.set(l, p);
       this.pn2lid.set(p, l);
@@ -104,10 +104,10 @@ class LidMapping extends EventEmitter {
     }
   }
   async getPNForLID(lid) {
-    return this.lid2pn.get(jidMod.jidNormalizedUser(lid)) || null;
+    return this.lid2pn.get(jidMod.jidNorm(lid)) || null;
   }
   async getLIDForPN(pn) {
-    const p = jidMod.jidNormalizedUser(pn);
+    const p = jidMod.jidNorm(pn);
     if (this.pn2lid.has(p)) return this.pn2lid.get(p);
     try {
       const [r] = await this.sock.client.profile.getLidsByPhoneNumbers([p.split("@")[0]]);
@@ -126,7 +126,7 @@ function unsupported(name) {
   };
 }
 
-function mapGroupMetadata(m) {
+function mapGroup(m) {
   if (!m) return m;
   const parts = (m.participants ?? []).map(p => ({
     id: p.jid,
@@ -207,7 +207,7 @@ class WaSocket {
     };
     this.waUploadToServer = Object.assign(
       async () => {
-        throw new Error("gunakan prepareWAMessageMedia");
+        throw new Error("gunakan prepMedia");
       },
       { client }
     );
@@ -280,7 +280,7 @@ class WaSocket {
       id: c.meJid,
       lid: c.meLid,
       name: c.pushName || c.meDisplayName || this.user?.name,
-      jid: jidMod.jidNormalizedUser(c.meJid)
+      jid: jidMod.jidNorm(c.meJid)
     });
   }
   async connect() {
@@ -299,7 +299,7 @@ class WaSocket {
       .catch?.(() => {});
   }
   generateMessageTag() {
-    return generateMessageIDV2(this.user?.id);
+    return newId(this.user?.id);
   }
 
   _installMethods() {
@@ -353,7 +353,7 @@ class WaSocket {
 
     /* -------- grup -------- */
     async function gm(jid) {
-      return mapGroupMetadata(await c.group.queryGroupMetadata(jid));
+      return mapGroup(await c.group.queryGroupMetadata(jid));
     }
     def("groupMetadata", async jid => {
       if (S._groupInflight.has(jid)) return S._groupInflight.get(jid);
@@ -374,14 +374,14 @@ class WaSocket {
       const list = await c.group.queryAllGroups();
       const out = {};
       for (const m of list) {
-        const x = mapGroupMetadata(m);
+        const x = mapGroup(m);
         out[x.id] = x;
         S.store.groupMetadata[x.id] = x;
       }
       return out;
     });
     def("groupCreate", async (subject, participants) =>
-      mapGroupMetadata(await c.group.createGroup(subject, participants))
+      mapGroup(await c.group.createGroup(subject, participants))
     );
     def("groupLeave", jid => c.group.leaveGroup([jid]));
     def("groupUpdateSubject", (jid, s) => c.group.setSubject(jid, s));
@@ -452,7 +452,7 @@ class WaSocket {
     // komunitas
     def("communityMetadata", gm);
     def("communityCreate", async (subject, body) =>
-      mapGroupMetadata(await c.group.createCommunity(subject, { description: body }))
+      mapGroup(await c.group.createCommunity(subject, { description: body }))
     );
     def("communityLinkGroup", (g, parent) => c.group.linkSubGroups(parent, [g]));
     def("communityUnlinkGroup", (g, parent) => c.group.unlinkSubGroups(parent, [g]));
@@ -462,7 +462,7 @@ class WaSocket {
     def("communityLeave", jid => c.group.leaveGroup([jid]));
     // fungsi zapo-js lain yang belum punya padanan baileys (status, privasi, profil, bisnis, email, bot, siaran, low-level)
     installExtras(def, c, async media => {
-      const r = await messages.resolveMediaSource(media);
+      const r = await messages.mediaSrc(media);
       try {
         return typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
       } finally {
@@ -492,7 +492,7 @@ class WaSocket {
       return r?.url;
     });
     def("updateProfilePicture", async (jid, content) => {
-      const r = await messages.resolveMediaSource(content);
+      const r = await messages.mediaSrc(content);
       try {
         const bytes = typeof r.media === "string" ? fs.readFileSync(r.media) : r.media;
         // zapo-js mendukung foto grup lewat targetJid; tanpa targetJid = foto profil akun sendiri
@@ -637,7 +637,7 @@ class WaSocket {
     def("newsletterUpdateName", (j, name) => nl.update(j, { name }));
     def("newsletterUpdateDescription", (j, description) => nl.update(j, { description }));
     def("newsletterUpdatePicture", async (j, content) => {
-      const r = await messages.resolveMediaSource(content);
+      const r = await messages.mediaSrc(content);
       try {
         return await nl.update(j, {
           picture: typeof r.media === "string" ? fs.readFileSync(r.media) : r.media
@@ -794,4 +794,4 @@ async function makeWASocket({
   return sock;
 }
 
-export { createZapoStore, mapGroupMetadata, WaSocket, makeWASocket };
+export { createZapoStore, mapGroup, WaSocket, makeWASocket };

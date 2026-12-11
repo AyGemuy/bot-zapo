@@ -1,4 +1,4 @@
-import { downloadMediaNode } from "@/client/serialize.js";
+import { dlNode } from "@/client/serialize.js";
 import { ffmpeg } from "@/media/exif.js";
 app.sessions.audioFx = app.sessions.audioFx || new Map();
 const FILTERS = {
@@ -120,7 +120,7 @@ export default {
     }
     if (!effectKey || !FILTERS[effectKey]) {
       await ctx.react("📥");
-      const downloadedBuffer = await downloadMediaNode(mediaTarget);
+      const downloadedBuffer = await dlNode(mediaTarget);
       if (!downloadedBuffer) {
         await ctx.react("❌");
         return ctx.reply(
@@ -171,9 +171,7 @@ export default {
     }
     await ctx.react("⏳");
     const selected = FILTERS[effectKey];
-    const finalBuffer = hasValidSession
-      ? cachedSession.buffer
-      : await downloadMediaNode(mediaTarget);
+    const finalBuffer = hasValidSession ? cachedSession.buffer : await dlNode(mediaTarget);
     if (!finalBuffer) {
       await ctx.react("❌");
       return ctx.reply(

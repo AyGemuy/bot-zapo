@@ -80,10 +80,10 @@ function scheduleFlushJadibotGroupCache() {
   if (_jadibotCacheSaveTimer) return;
   _jadibotCacheSaveTimer = setTimeout(() => {
     _jadibotCacheSaveTimer = null;
-    flushJadibotGroupCache();
+    flushGroups();
   }, 2e3);
 }
-function flushJadibotGroupCache() {
+function flushGroups() {
   try {
     const dir = path.dirname(JADIBOT_CACHE_FILE);
     if (!fs.existsSync(dir))
@@ -114,7 +114,7 @@ function ensureJadibotDir() {
     }
   } catch {}
 }
-function cleanJadibotSession() {}
+function cleanSession() {}
 
 function acquireLock(key, ttlMs = 5e3) {
   if (!key) return false;
@@ -140,7 +140,7 @@ function unregisterBotPool(jid) {
   if (num) app.runtime.jidPool.delete(`${num}@s.whatsapp.net`);
 }
 loadJadibotGroupCache();
-function isSessionRegistered(number) {
+function sessionReady(number) {
   const cleanNum = String(number).replaceAll(/\D/g, "");
   return Boolean(readRegistry()[cleanNum]);
 }
@@ -160,7 +160,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
   const targetPhoneJid = `${cleanNum}@s.whatsapp.net`;
   const sessionPath = path.join(JADIBOT_DIR, cleanNum);
   const mode = (options.mode || "pair").toLowerCase();
-  cleanJadibotSession(sessionPath);
+  cleanSession(sessionPath);
   if (app.jadibot.reconnectTimers.has(cleanNum)) {
     clearTimeout(app.jadibot.reconnectTimers.get(cleanNum));
     app.jadibot.reconnectTimers.delete(cleanNum);
@@ -293,7 +293,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
     }
     const timer = setTimeout(() => {
       app.jadibot.reconnectTimers.delete(cleanNum);
-      if (isSessionRegistered(cleanNum)) {
+      if (sessionReady(cleanNum)) {
         const activeParent = app.runtime.mainSock || parentSock;
         startJadiBot(activeParent, targetPhoneJid, options).catch(e => {
           console.error(chalk.red(`[JADIBOT RECONNECT ERROR: ${cleanNum}]`), e.message);
@@ -441,7 +441,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
         deleteJadiBot(cleanNum);
         return;
       }
-      if (isSessionRegistered(cleanNum)) {
+      if (sessionReady(cleanNum)) {
         return triggerEndlessReconnect(5e3);
       } else {
         deleteJadiBot(cleanNum);
@@ -475,7 +475,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
           if (senderClean === parentBotJid) continue;
           if (app.runtime.jidPool.has(senderClean)) continue;
         }
-        const extracted = wa.extractMessageContent(msg.message) || msg.message;
+        const extracted = wa.getContent(msg.message) || msg.message;
         if (!extracted) continue;
         if (app.config?.autoRead !== false && !msg.key.fromMe) {
           setTimeout(
@@ -505,7 +505,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
             );
           }
         }
-        const ctx = await serialize.SerializeMessage(sock, msg);
+        const ctx = await serialize.smsg(sock, msg);
         if (!ctx) continue;
         ctx.loader = app.runtime.loader;
         ctx.isJadiBot = true;
@@ -638,7 +638,7 @@ async function initAllJadiBots(parentSock) {
   );
   for (const bot of list) {
     try {
-      if (isSessionRegistered(bot.number)) {
+      if (sessionReady(bot.number)) {
         await startJadiBot(app.runtime.mainSock, bot.jid, {
           mode: "pair"
         });
@@ -662,7 +662,7 @@ setInterval(() => {
       if (!inst.sock) continue;
       if (app.jadibot.reconnectTimers.has(num)) continue;
       const isSocketDead = !inst.sock.ws || inst.sock.ws.readyState !== 1;
-      if (isSocketDead && isSessionRegistered(num)) {
+      if (isSocketDead && sessionReady(num)) {
         console.log(
           chalk.yellow(`⚠️ [JADIBOT WATCHDOG] WebSocket terputus (+${num}) — Reconnecting...`)
         );
@@ -680,9 +680,9 @@ export {
   JADIBOT_DIR,
   setRegistered,
   getSharedStore,
-  flushJadibotGroupCache,
-  cleanJadibotSession,
-  isSessionRegistered,
+  flushGroups,
+  cleanSession,
+  sessionReady,
   startJadiBot,
   deleteJadiBot,
   stopJadiBot,
