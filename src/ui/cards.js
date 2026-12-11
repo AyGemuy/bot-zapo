@@ -157,37 +157,99 @@ function tagColor(tag) {
   );
 }
 
-/** Pill log: `14:02:11 │ TAG  pesan…` — pesan panjang dibungkus ke baris berikutnya (sesuai lebar terminal), tidak dipotong. */
+// Gaya baris log per tema konsol (theme.log). Tiap gaya memberi awalan baris pertama / lanjutan / terakhir / tunggal.
+// Kolom: t = waktu, g = tag polos, c = warna tag, k = chip level (ERR/WARN) — semua sudah dilukis kecuali g.
+const INV = (s, c) =>
+  (consoleTheme.colorOn() ? `\x1b[1;7m ${s} \x1b[0m` : `[${s}]`) + (c ? "" : "");
+const STAMP = (s, fg, bg) =>
+  consoleTheme.colorOn() ? `\x1b[1;38;5;${fg};48;5;${bg}m ${s} \x1b[0m` : `[${s}]`;
+const LOG_STYLES = {
+  pill: ({ t, g, c, k }) => {
+    const first = `${paint(t, "gray")} ${paint("│", "gray")} ${badge(g, c)} ${k}`;
+    const pad = " ".repeat(vlen(t)) + paint(" │ ", "gray") + " ".repeat(vlen(g) + 3);
+    return { single: first, first, mid: pad, last: pad };
+  },
+  curved: ({ t, g, c, k }) => {
+    const tag = `${paint("❮", c)}${paint(g, c, "1")}${paint("❯", c)}`;
+    const pad = " ".repeat(vlen(t) + 1);
+    return {
+      single: `${paint(t, "gray")} ${paint("╶─", c)} ${tag} ${k}`,
+      first: `${paint(t, "gray")} ${paint("╭─", c)} ${tag} ${k}`,
+      mid: `${pad}${paint("│ ", c)}`,
+      last: `${pad}${paint("╰─ ", c)}`
+    };
+  },
+  arrow: ({ t, g, c, k }) => {
+    const pad = " ".repeat(vlen(t) + 1);
+    const head = `${paint(t, "gray")} ${paint("▸", c, "1")} ${paint(g, c, "1")} ${paint("➜", "gray")} ${k}`;
+    return {
+      single: head,
+      first: head,
+      mid: `${pad}${paint("  ↳ ", "gray")}`,
+      last: `${pad}${paint("  ↳ ", "gray")}`
+    };
+  },
+  supreme: ({ t, g, k }) => {
+    const head = `${STAMP(g, 231, 196)} ${paint(t, "gray")} ${k}`;
+    const pad = " ".repeat(vlen(g) + 3 + vlen(t) + 1);
+    return { single: head, first: head, mid: pad, last: pad };
+  },
+  brutalist: ({ t, g, c, k }) => {
+    const head = `${paint("█▌", c)}${INV(g)}${paint("▐█", c)} ${paint(t, "gray")} ${paint("▌", c)} ${k}`;
+    const pad = " ".repeat(vlen(g) + 8 + vlen(t) + 2);
+    return { single: head, first: head, mid: pad + paint("▌ ", c), last: pad + paint("▌ ", c) };
+  },
+  bracket: ({ t, g, c, k }) => {
+    const head = `${paint(`[${t}]`, "gray")} ${paint(`[${g}]`, c, "1")} ${k}`;
+    const pad = " ".repeat(vlen(t) + vlen(g) + 5);
+    return { single: head, first: head, mid: pad, last: pad };
+  },
+  dots: ({ t, g, c, k }) => {
+    const head = `${paint(t, "gray")} ${paint("●", c)} ${paint(g, c, "1")} ${paint("·", "gray")} ${k}`;
+    const pad = " ".repeat(vlen(t) + 3 + vlen(g) + 3);
+    return { single: head, first: head, mid: pad, last: pad };
+  },
+  minimal: ({ t, g, c, k }) => {
+    const head = `${paint(t, "gray")}  ${paint(g.toLowerCase().padEnd(7), c)} ${k}`;
+    const pad = " ".repeat(vlen(t) + 2 + 8);
+    return { single: head, first: head, mid: pad, last: pad };
+  },
+  retro: ({ t, g, c, k }) => {
+    const head = `${paint("░▒▓", c)} ${paint(g, c, "1")} ${paint("»", "gray")} ${paint(t, "gray")} ${paint("»", "gray")} ${k}`;
+    const pad = " ".repeat(vlen(g) + 4 + vlen(t) + 3 + 1);
+    return { single: head, first: head, mid: pad, last: pad };
+  }
+};
+const LOG_STYLE_IDS = Object.keys(LOG_STYLES);
+
+/** Baris log bergaya (sesuai tema konsol aktif): pesan panjang dibungkus ke baris berikutnya, tidak dipotong. */
 function pill({ time, tag, text, level = "info" }) {
   const W = termWidth(40, 160),
     tagTxt = String(tag).toUpperCase();
-  const lead = `${time} │ ${tagTxt} `;
-  const room = Math.max(
-    10,
-    W - vlen(lead) - 3 - (level === "error" ? 6 : level === "warn" ? 7 : 0)
-  );
+  const th = consoleTheme.getConsoleTheme();
+  const st = (LOG_STYLES[process.env.LOG_STYLE] ?? LOG_STYLES[th.log] ?? LOG_STYLES.pill)({
+    t: time,
+    g: tagTxt,
+    c: tagColor(tag),
+    k:
+      level === "error"
+        ? badge("ERR", "red") + " "
+        : level === "warn"
+          ? badge("WARN", "yellow") + " "
+          : ""
+  });
+  const room = Math.max(10, W - vlen(st.single) - 2);
   const lv = { error: "red", warn: "yellow", ok: "green", info: "white" }[level] || "white";
   const lines = String(text)
     .split("\n")
     .flatMap(l => wrapAnsi(l, room));
-  const pad = " ".repeat(vlen(time)) + paint(" │ ", "gray") + " ".repeat(vlen(tagTxt) + 3);
   // warn/error: isi pesan diberi LATAR (tint) agar menonjol; info/ok: teks berwarna biasa
-  function body(t) {
-    return level === "error" || level === "warn" ? consoleTheme.tint(lv, t) : paint(t, lv);
-  }
-  const lvChip =
-    level === "error"
-      ? badge("ERR", "red") + " "
-      : level === "warn"
-        ? badge("WARN", "yellow") + " "
-        : "";
-  return (
-    `${paint(time, "gray")} ${paint("│", "gray")} ${badge(tagTxt, tagColor(tag))} ${lvChip}${body(lines[0])}` +
-    lines
-      .slice(1)
-      .map(l => `\n${pad}${body(l)}`)
-      .join("")
-  );
+  const body = t =>
+    level === "error" || level === "warn" ? consoleTheme.tint(lv, t) : paint(t, lv);
+  if (lines.length === 1) return st.single + body(lines[0]);
+  return lines
+    .map((l, i) => (i === 0 ? st.first : i === lines.length - 1 ? st.last : st.mid) + body(l))
+    .join("\n");
 }
 
 /**
@@ -248,6 +310,7 @@ export {
   wrapAnsi,
   tagColor,
   pill,
+  LOG_STYLE_IDS,
   line,
   card,
   CARD_MARK

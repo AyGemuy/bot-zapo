@@ -128,6 +128,7 @@ function mk(p, extra = {}) {
 const CONSOLE_THEMES = {
   trending: {
     name: "Trending",
+    log: "pill",
     ...mk(
       { red: 204, green: 78, yellow: 221, blue: 75, magenta: 177, cyan: 87, gray: 245, white: 255 },
       { bar: ["━", "─"], grad: [201, 165, 129, 93, 57, 51] }
@@ -135,6 +136,7 @@ const CONSOLE_THEMES = {
   },
   modern: {
     name: "Modern",
+    log: "pill",
     ...mk(
       {
         red: 203,
@@ -151,6 +153,7 @@ const CONSOLE_THEMES = {
   },
   neon: {
     name: "Neon",
+    log: "brutalist",
     ...mk(
       { red: 197, green: 46, yellow: 226, blue: 39, magenta: 201, cyan: 51, gray: 242, white: 231 },
       { bar: ["▰", "▱"], grad: [201, 207, 213, 219, 225], box: ["┏", "┓", "┗", "┛", "━", "┃"] }
@@ -159,6 +162,7 @@ const CONSOLE_THEMES = {
   // Pasangan tema bot (WhatsApp) → konsol, supaya log dan pesan WhatsApp satu gaya
   soft: {
     name: "Soft",
+    log: "curved",
     ...mk(
       {
         red: 217,
@@ -175,6 +179,7 @@ const CONSOLE_THEMES = {
   },
   neoxr: {
     name: "Neoxr",
+    log: "bracket",
     ...mk(
       { red: 196, green: 40, yellow: 220, blue: 33, magenta: 129, cyan: 45, gray: 243, white: 255 },
       { bar: ["▮", "▯"], grad: [196, 202, 208, 214, 220], box: ["╔", "╗", "╚", "╝", "═", "║"] }
@@ -182,6 +187,7 @@ const CONSOLE_THEMES = {
   },
   arrow: {
     name: "Arrow",
+    log: "arrow",
     ...mk(
       { red: 203, green: 77, yellow: 185, blue: 74, magenta: 139, cyan: 80, gray: 244, white: 253 },
       { bar: ["▸", "·"], grad: [74, 80, 86, 122, 158] }
@@ -189,6 +195,7 @@ const CONSOLE_THEMES = {
   },
   royal: {
     name: "Royal",
+    log: "bracket",
     ...mk(
       { red: 160, green: 71, yellow: 220, blue: 62, magenta: 97, cyan: 74, gray: 245, white: 230 },
       { bar: ["═", "─"], grad: [94, 136, 178, 220, 222], box: ["╔", "╗", "╚", "╝", "═", "║"] }
@@ -196,6 +203,7 @@ const CONSOLE_THEMES = {
   },
   tech: {
     name: "Tech",
+    log: "dots",
     ...mk(
       { red: 203, green: 48, yellow: 191, blue: 39, magenta: 135, cyan: 51, gray: 242, white: 231 },
       { bar: ["■", "□"], grad: [22, 28, 34, 40, 46], box: ["┏", "┓", "┗", "┛", "━", "┃"] }
@@ -203,6 +211,7 @@ const CONSOLE_THEMES = {
   },
   glass: {
     name: "Glass",
+    log: "curved",
     ...mk(
       {
         red: 211,
@@ -219,6 +228,7 @@ const CONSOLE_THEMES = {
   },
   aurora: {
     name: "Aurora",
+    log: "dots",
     ...mk(
       { red: 204, green: 84, yellow: 227, blue: 69, magenta: 171, cyan: 86, gray: 244, white: 255 },
       { bar: ["━", "╌"], grad: [48, 42, 36, 99, 135, 171] }
@@ -226,13 +236,132 @@ const CONSOLE_THEMES = {
   },
   cyber: {
     name: "Cyber",
+    log: "retro",
     ...mk(
       { red: 197, green: 46, yellow: 226, blue: 27, magenta: 201, cyan: 51, gray: 240, white: 231 },
       { bar: ["▰", "▱"], grad: [201, 165, 129, 51, 45], box: ["┏", "┓", "┗", "┛", "━", "┃"] }
     )
   },
+  curved: {
+    name: "Curved",
+    log: "curved",
+    ...mk(
+      {
+        red: 210,
+        green: 115,
+        yellow: 222,
+        blue: 110,
+        magenta: 176,
+        cyan: 116,
+        gray: 245,
+        white: 254
+      },
+      { bar: ["━", "╌"], grad: [110, 116, 122, 158, 194], box: ["╭", "╮", "╰", "╯", "─", "│"] }
+    )
+  },
+  supreme: {
+    name: "Supreme",
+    log: "supreme",
+    ...mk(
+      { red: 196, green: 40, yellow: 226, blue: 27, magenta: 200, cyan: 45, gray: 244, white: 231 },
+      { bar: ["█", "░"], grad: [196, 160, 124, 231, 196], box: ["┏", "┓", "┗", "┛", "━", "┃"] }
+    )
+  },
+  brutalist: {
+    name: "Brutalist",
+    log: "brutalist",
+    ...mk(
+      { red: 196, green: 46, yellow: 220, blue: 21, magenta: 201, cyan: 51, gray: 245, white: 255 },
+      { bar: ["█", "▒"], grad: [231, 250, 244, 238, 232], box: ["█", "█", "█", "█", "▀", "█"] }
+    )
+  },
+  sunset: {
+    name: "Sunset",
+    log: "arrow",
+    ...mk(
+      {
+        red: 203,
+        green: 150,
+        yellow: 215,
+        blue: 105,
+        magenta: 170,
+        cyan: 174,
+        gray: 244,
+        white: 255
+      },
+      { bar: ["▰", "▱"], grad: [196, 202, 208, 214, 175, 135] }
+    )
+  },
+  ocean: {
+    name: "Ocean",
+    log: "curved",
+    ...mk(
+      { red: 204, green: 79, yellow: 186, blue: 33, magenta: 104, cyan: 45, gray: 243, white: 255 },
+      { bar: ["▓", "░"], grad: [17, 24, 31, 38, 45, 51] }
+    )
+  },
+  dracula: {
+    name: "Dracula",
+    log: "dots",
+    ...mk(
+      {
+        red: 210,
+        green: 84,
+        yellow: 228,
+        blue: 111,
+        magenta: 212,
+        cyan: 117,
+        gray: 103,
+        white: 255
+      },
+      { bar: ["━", "─"], grad: [141, 177, 212, 219, 117] }
+    )
+  },
+  nord: {
+    name: "Nord",
+    log: "minimal",
+    ...mk(
+      {
+        red: 167,
+        green: 108,
+        yellow: 222,
+        blue: 110,
+        magenta: 139,
+        cyan: 116,
+        gray: 245,
+        white: 253
+      },
+      { bar: ["▬", "─"], grad: [110, 109, 108, 116, 152] }
+    )
+  },
+  matrix: {
+    name: "Matrix",
+    log: "retro",
+    ...mk(
+      { red: 196, green: 46, yellow: 190, blue: 34, magenta: 41, cyan: 48, gray: 28, white: 120 },
+      { bar: ["▌", " "], grad: [22, 28, 34, 40, 46, 83], box: ["┌", "┐", "└", "┘", "─", "│"] }
+    )
+  },
+  sakura: {
+    name: "Sakura",
+    log: "curved",
+    ...mk(
+      {
+        red: 204,
+        green: 150,
+        yellow: 223,
+        blue: 147,
+        magenta: 218,
+        cyan: 195,
+        gray: 245,
+        white: 255
+      },
+      { bar: ["❀", "·"], grad: [218, 219, 225, 224, 217], box: ["╭", "╮", "╰", "╯", "─", "│"] }
+    )
+  },
   classic: {
     name: "Klasik",
+    log: "bracket",
     ...mk(
       { red: 1, green: 2, yellow: 3, blue: 4, magenta: 5, cyan: 6, gray: 8, white: 7 },
       {
@@ -246,6 +375,7 @@ const CONSOLE_THEMES = {
   },
   mono: {
     name: "Monokrom",
+    log: "minimal",
     ...mk(
       {},
       {

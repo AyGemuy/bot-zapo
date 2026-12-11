@@ -4,6 +4,7 @@ import fs from "node:fs";
 import * as wa from "@/client/wa/index.js";
 import { lazyRequire, styleOutgoing } from "@/core/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
+import { thumb } from "@/media/thumb.js";
 import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";
 import * as brand from "@/ui/brand.js";
 
@@ -266,10 +267,12 @@ async function relayRichMessage(sock, jid, fullMsg, options = {}) {
     additionalNodes: options.additionalNodes,
     ...(options.relayOptions ?? {})
   };
-  await sock.relayMessage(jid, fullMsg.message, relayOpts);
   const hasRich =
     !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
     !!fullMsg.message?.interactiveMessage?.bloksWidget;
+  if (hasRich)
+    relayOpts.additionalNodes = wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options));
+  await sock.relayMessage(jid, fullMsg.message, relayOpts);
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
       const editMsg = wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
@@ -294,28 +297,7 @@ class Toolkit {
     });
   }
   static async resize(buffer, x, y, fit = "cover") {
-    if (!buffer || !Buffer.isBuffer(buffer)) return buffer;
-    if (!Jimp) return buffer;
-    try {
-      const image = await (typeof Jimp.read === "function" ? Jimp.read(buffer) : Jimp(buffer));
-      if (!image) return buffer;
-      if (fit === "contain" && typeof image.contain === "function") {
-        image.contain(x, y);
-      } else if (fit === "cover" && typeof image.cover === "function") {
-        image.cover(x, y);
-      } else if (typeof image.resize === "function") {
-        image.resize(x, y);
-      }
-      const mime = Jimp.MIME_PNG || "image/png";
-      if (typeof image.getBufferAsync === "function") {
-        return await image.getBufferAsync(mime);
-      }
-      return await new Promise((resolve, reject) => {
-        image.getBuffer(mime, (err, buf) => (err ? reject(err) : resolve(buf)));
-      });
-    } catch {
-      return buffer;
-    }
+    return await thumb(buffer, x, y, { fit, mime: "image/jpeg" });
   }
   static async waitAllPromises(input) {
     return await waitAllPromises(input);
@@ -738,7 +720,7 @@ class Button extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await BaseBuilder.resize(buf, 300, 300);
+        jpegThumbnail = await BaseBuilder.resize(buf, 150, 150);
       }
     }
     this._data = {
@@ -1400,7 +1382,7 @@ class ButtonV2 extends BaseBuilder {
             }
           );
       if (buf.length > 0) {
-        jpegThumbnail = await BaseBuilder.resize(buf, 300, 300);
+        jpegThumbnail = await BaseBuilder.resize(buf, 150, 150);
       }
     }
     this._title = name;
@@ -1420,8 +1402,8 @@ class ButtonV2 extends BaseBuilder {
                   silent: true
                 }
               ),
-          300,
-          300
+          150,
+          150
         )
       : null;
     const contextInfo = {
@@ -2421,43 +2403,46 @@ class AIRich extends BaseBuilder {
         ]
       : [...(await waitAllPromises(this._sections))];
     const richResponseSources = await waitAllPromises(this._richResponseSources);
-    return {
-      messageContextInfo: {
-        deviceListMetadata: {},
-        deviceListMetadataVersion: 2,
-        botMetadata: {
-          messageDisclaimerText: this._title,
-          richResponseSourcesMetadata: {
-            sources: richResponseSources
-          },
-          ...notif
-        }
-      },
-      ...this._extraPayload,
-      botForwardedMessage: {
-        message: {
-          richResponseMessage: {
-            messageType: 1,
-            submessages: includesSubmessages ? await waitAllPromises(this._submessages) : [],
-            unifiedResponse: {
-              data: includesUnifiedResponse
-                ? Buffer.from(
-                    JSON.stringify({
-                      response_id: crypto.randomUUID(),
-                      sections
-                    })
-                  ).toString("base64")
-                : ""
+    return wa.signContent(
+      {
+        messageContextInfo: {
+          deviceListMetadata: {},
+          deviceListMetadataVersion: 2,
+          botMetadata: {
+            messageDisclaimerText: this._title,
+            richResponseSourcesMetadata: {
+              sources: richResponseSources
             },
-            contextInfo: {
-              ...forward,
-              ...qObj,
-              ...this._contextInfo
+            ...notif
+          }
+        },
+        ...this._extraPayload,
+        botForwardedMessage: {
+          message: {
+            richResponseMessage: {
+              messageType: 1,
+              submessages: includesSubmessages ? await waitAllPromises(this._submessages) : [],
+              unifiedResponse: {
+                data: includesUnifiedResponse
+                  ? Buffer.from(
+                      JSON.stringify({
+                        response_id: crypto.randomUUID(),
+                        sections
+                      })
+                    ).toString("base64")
+                  : ""
+              },
+              contextInfo: {
+                ...forward,
+                ...qObj,
+                ...this._contextInfo
+              }
             }
           }
         }
-      }
-    };
+      },
+      wa.richSignOn(options)
+    );
   }
   async send(
     jid,

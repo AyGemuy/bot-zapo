@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { app } from "@/core/state.js";
+import { hasViewOnce, mediaEntries, mediaName, unwrap } from "@/client/wa/utils.js";
 
 const DIR = path.join(process.cwd(), "data", "store");
 const MEDIA_DIR = path.join(DIR, "vault");
@@ -73,34 +74,13 @@ const flushMessages = debounced(() => {
   }
 }, 4000);
 
-const unwrap = m => {
-  for (let i = 0; i < 5 && m; i++) {
-    const n =
-      m.ephemeralMessage?.message ||
-      m.viewOnceMessage?.message ||
-      m.viewOnceMessageV2?.message ||
-      m.viewOnceMessageV2Extension?.message ||
-      m.viewOnceMessageV3?.message ||
-      m.documentWithCaptionMessage?.message;
-    if (!n) break;
-    m = n;
-  }
-  return m;
-};
-const MEDIA_KEYS = ["imageMessage", "videoMessage", "audioMessage"];
 /** Info View Once dari pesan mentah → { type, node } atau null. */
 function viewOnceOf(message) {
   if (!message) return null;
-  const wrapped = Boolean(
-    message.viewOnceMessage ||
-    message.viewOnceMessageV2 ||
-    message.viewOnceMessageV2Extension ||
-    message.viewOnceMessageV3
-  );
+  const wrapped = hasViewOnce(message);
   const inner = unwrap(message);
-  for (const k of MEDIA_KEYS) {
-    const n = inner?.[k];
-    if (n && (wrapped || n.viewOnce === true)) return { type: k.replace("Message", ""), node: n };
+  for (const [k, n] of mediaEntries(inner)) {
+    if (wrapped || n.viewOnce === true) return { type: mediaName(k), node: n };
   }
   return null;
 }

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import * as serialize from "@/client/serialize.js";
-import { prepMedia } from "@/client/wa/index.js";
+import { isMediaType, mediaKeyOf, prepMedia } from "@/client/wa/index.js";
 import * as exifMod from "@/media/exif.js";
 
 function parseStickerInput(input = "") {
@@ -113,11 +113,7 @@ export default {
         ""
       ).toLowerCase();
       const isDirectMedia = Boolean(
-        directMime ||
-        ["imageMessage", "videoMessage", "stickerMessage"].includes(ctx.mtype) ||
-        ctx.rawMessage?.imageMessage ||
-        ctx.rawMessage?.videoMessage ||
-        ctx.rawMessage?.stickerMessage
+        directMime || isMediaType(ctx.mtype) || mediaKeyOf(ctx.rawMessage)
       );
 
       // Cek URL media pada argumen

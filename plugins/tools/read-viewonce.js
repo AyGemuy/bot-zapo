@@ -1,22 +1,11 @@
 import * as serialize from "@/client/serialize.js";
+import { mediaEntries, mediaName, unwrap } from "@/client/wa/utils.js";
 import * as vault from "@/db/vault.js";
 
-const unwrapVO = m => {
-  for (let i = 0; i < 4 && m; i++) {
-    const n =
-      m.viewOnceMessage?.message ||
-      m.viewOnceMessageV2?.message ||
-      m.viewOnceMessageV2Extension?.message ||
-      m.viewOnceMessageV3?.message ||
-      m.ephemeralMessage?.message;
-    if (!n) break;
-    m = n;
-  }
-  return m;
-};
+const unwrapVO = m => unwrap(m, { max: 4 });
 const mediaOf = m => {
-  const k = ["imageMessage", "videoMessage", "audioMessage"].find(x => m?.[x]);
-  return k ? { key: k, node: m[k], type: k.replace("Message", "") } : null;
+  const [key, node] = mediaEntries(m)[0] ?? [];
+  return key ? { key, node, type: mediaName(key) } : null;
 };
 const downloadable = n => Boolean(n?.mediaKey && (n.directPath || n.url));
 

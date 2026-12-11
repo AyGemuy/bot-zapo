@@ -1235,9 +1235,8 @@ async function createSessionZip(sessionDir) {
               };
               // Edit caption media: payload edit kadang tanpa kunci media → pinjam dari pesan asli di cache agar .s/.saudio tetap bisa mengunduh.
               try {
-                const KINDS = ["imageMessage", "videoMessage", "documentMessage", "audioMessage"];
                 const inner = editedMsgPayload.editedMessage?.message || editedMsgPayload;
-                const kind = KINDS.find(k => inner?.[k]);
+                const kind = wa.mediaKeyOf(inner);
                 const orig =
                   cached?.rawMessage &&
                   (cached.rawMessage.documentWithCaptionMessage?.message || cached.rawMessage)?.[

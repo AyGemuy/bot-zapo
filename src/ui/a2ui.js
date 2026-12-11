@@ -2,21 +2,10 @@ import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
 function bizNode(message) {
-  let content = message;
-  for (let i = 0; i < 5 && content; i++) {
-    const inner =
-      content.ephemeralMessage?.message ||
-      content.viewOnceMessage?.message ||
-      content.documentWithCaptionMessage?.message ||
-      content.viewOnceMessageV2?.message ||
-      content.viewOnceMessageV2Extension?.message ||
-      content.editedMessage?.message ||
-      content.groupStatusMentionMessage?.message ||
-      content.botInvokeMessage?.message ||
-      content.associatedChildMessage?.message;
-    if (!inner) break;
-    content = inner;
-  }
+  const content = wa.unwrap(message, {
+    skip: ["botForwardedMessage", "groupMentionedMessage"],
+    max: 5
+  });
 
   if (!content) {
     return { tag: "biz", attrs: {} };

@@ -1,5 +1,11 @@
 import crypto from "node:crypto";
 import { proto as zproto } from "zapo-js";
+import {
+  WA_BIZ_BOT_TYPES,
+  WA_BOT_DEFAULT_CAPABILITIES,
+  WA_BOT_MSG_SECRET_BYTES,
+  WA_BOT_NODE_ATTRS
+} from "zapo-js/protocol";
 
 const DisconnectReason = {
   connectionClosed: 428,
@@ -13,15 +19,6 @@ const DisconnectReason = {
   forbidden: 403,
   unavailableService: 503
 };
-
-const WRAPPERS = [
-  "ephemeralMessage",
-  "viewOnceMessage",
-  "documentWithCaptionMessage",
-  "viewOnceMessageV2",
-  "viewOnceMessageV2Extension",
-  "editedMessage"
-];
 
 const STORIES_JID = "status@broadcast";
 
@@ -69,14 +66,71 @@ function getDevice(id) {
           : "unknown";
 }
 
-function normContent(content) {
-  if (!content) return undefined;
-  for (let i = 0; i < 5; i++) {
-    const inner = WRAPPERS.map(k => content?.[k]).find(Boolean);
-    if (!inner?.message) break;
-    content = inner.message;
+/**
+ * Deteksi otomatis dari BENTUK pesan (tanpa daftar jenis manual):
+ *  - node media  = objek ber-akhiran "Message" yang membawa ciri berkas (mediaKey/directPath/mimetype/…): image, video, audio, sticker, document, ptv, …
+ *  - pembungkus  = objek ber-akhiran "Message" (atau MessageV2/V2Extension/V3…) yang berisi `.message` (ephemeral, viewOnce*, documentWithCaption, edited, botInvoke, …)
+ */
+const MEDIA_TRAITS = [
+  "mediaKey",
+  "directPath",
+  "mimetype",
+  "fileSha256",
+  "fileLength",
+  "url",
+  "seconds",
+  "caption",
+  "viewOnce",
+  "fileName",
+  "width",
+  "height"
+];
+const NOT_MEDIA = ["text", "matchedText", "vcard", "degreesLatitude"]; // teks / kontak / lokasi bukan media
+const isMediaNode = v =>
+  Boolean(v) &&
+  typeof v === "object" &&
+  !Array.isArray(v) &&
+  !Buffer.isBuffer(v) &&
+  !NOT_MEDIA.some(t => t in v) &&
+  MEDIA_TRAITS.some(t => v[t] != null);
+const mediaEntries = obj =>
+  Object.entries(obj ?? {}).filter(([k, v]) => k.endsWith("Message") && isMediaNode(v));
+const mediaKeyOf = obj => mediaEntries(obj)[0]?.[0] ?? null;
+/** Nama jenis dari tipe pesan: "imageMessage" → "image". */
+const mediaName = type =>
+  String(type ?? "")
+    .replace(/Message$/i, "")
+    .toLowerCase();
+/** Tipe (string) yang berarti media — dipakai hanya bila node pesannya tidak tersedia. */
+const isMediaType = t =>
+  /^(?:image|video|audio|sticker|lottieSticker|document|ptv)Message$/.test(String(t ?? ""));
+const wrapperKey = (c, skip = []) =>
+  c && typeof c === "object"
+    ? Object.keys(c).find(
+        k =>
+          !skip.includes(k) &&
+          /Message(?:V\d+\w*)?$/.test(k) &&
+          c[k] &&
+          typeof c[k] === "object" &&
+          c[k].message &&
+          typeof c[k].message === "object"
+      )
+    : undefined;
+/** Buka semua pembungkus (maks `max` lapis). */
+const unwrap = (content, { skip = [], max = 6 } = {}) => {
+  for (let i = 0; i < max && content; i++) {
+    const k = wrapperKey(content, skip);
+    if (!k) break;
+    content = content[k].message;
   }
   return content;
+};
+/** Ada pembungkus View Once (viewOnceMessage, V2, V2Extension, V3, …) pada objek ini? */
+const hasViewOnce = o =>
+  Boolean(o) && typeof o === "object" && Object.keys(o).some(k => /^viewOnceMessage/i.test(k));
+
+function normContent(content) {
+  return content ? unwrap(content, { skip: ["botForwardedMessage"], max: 5 }) : undefined;
 }
 
 function getContent(content) {
@@ -234,7 +288,42 @@ function wrap(v) {
   return p;
 }
 
+// ── Signature rich (mengikuti zapo-js): <bot biz_bot="1"/>, messageSecret 32 byte, capability bot ──
+const richSignOn = o => o?.richSign !== false && process.env.RICH_SIGN !== "0";
+/** Node stanza bot (1P) — menandai pesan rich sebagai respons bot agar klien tidak minta verifikasi. */
+const botNode = () => ({
+  tag: "bot",
+  attrs: { [WA_BOT_NODE_ATTRS.BIZ_BOT]: WA_BIZ_BOT_TYPES.ONE_P }
+});
+/** Gabungkan node bot ke additionalNodes (tanpa duplikat); `on=false` mengembalikan nodes apa adanya. */
+function signNodes(nodes, on = true) {
+  const list = Array.isArray(nodes) ? [...nodes] : [];
+  if (on && !list.some(n => n?.tag === "bot")) list.push(botNode());
+  return list.length ? list : undefined;
+}
+/** Lengkapi messageContextInfo pesan rich: messageSecret + capability bot (tidak menimpa yang sudah ada). */
+function signContent(content, on = true) {
+  if (!on || !content?.messageContextInfo) return content;
+  const ctx = content.messageContextInfo;
+  ctx.messageSecret ??= crypto.randomBytes(WA_BOT_MSG_SECRET_BYTES);
+  const bm = (ctx.botMetadata ??= {});
+  bm.capabilityMetadata ??= { capabilities: [...WA_BOT_DEFAULT_CAPABILITIES] };
+  return content;
+}
+
 export {
+  richSignOn,
+  botNode,
+  signNodes,
+  signContent,
+  isMediaNode,
+  mediaEntries,
+  mediaKeyOf,
+  mediaName,
+  isMediaType,
+  wrapperKey,
+  unwrap,
+  hasViewOnce,
   DisconnectReason,
   delay,
   toUnix,

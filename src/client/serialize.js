@@ -12,6 +12,7 @@ import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
+import { thumb } from "@/media/thumb.js";
 import * as richMod from "@/ui/rich.js";
 import * as loading from "@/ui/status.js";
 import * as template from "@/ui/template.js";
@@ -440,7 +441,7 @@ function lidToJid(targetJid = "", sock = null, altJid = null, groupParticipants 
   if (app.caches.lidToPhone?.has(cleanTarget)) return app.caches.lidToPhone.get(cleanTarget);
   return cleanTarget;
 }
-async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg") {
+async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg", fit = "stretch") {
   if (!input) return null;
   let buffer = null;
   try {
@@ -461,30 +462,17 @@ async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg"
         buffer = Buffer.from(cleanInput.replace(/^data:image\/[a-z]+;base64,/, ""), "base64");
       }
     }
-    if (!buffer || !Buffer.isBuffer(buffer) || !Jimp) return buffer;
-    const image = await (typeof Jimp.read === "function" ? Jimp.read(buffer) : Jimp(buffer));
-    if (!image) return buffer;
-    if (typeof image.resize === "function") {
-      image.resize(width, height);
-    }
-    const targetMime =
-      mime === "image/png" ? Jimp.MIME_PNG || "image/png" : Jimp.MIME_JPEG || "image/jpeg";
-    if (typeof image.getBufferAsync === "function") {
-      return await image.getBufferAsync(targetMime);
-    }
-    return await new Promise((resolve, reject) => {
-      image.getBuffer(targetMime, (err, buf) => (err ? reject(err) : resolve(buf)));
-    });
+    return Buffer.isBuffer(buffer) ? await thumb(buffer, width, height, { fit, mime }) : buffer;
   } catch {
     return buffer || input;
   }
 }
 async function thumbs(obj, depth = 0) {
   if (!obj || typeof obj !== "object" || depth > 8) return obj;
-  async function ensureCompressed(target) {
+  async function ensureCompressed(target, w = 300, h = 220, fit = "stretch") {
     if (!target) return null;
     if (Buffer.isBuffer(target) && target._isResized) return target;
-    const res = await resizeImage(target, 300, 220, "image/jpeg");
+    const res = await resizeImage(target, w, h, "image/jpeg", fit);
     if (res && Buffer.isBuffer(res)) {
       res._isResized = true;
       return res;
@@ -512,7 +500,7 @@ async function thumbs(obj, depth = 0) {
     const targetThumb =
       loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl;
     if (targetThumb) {
-      const resized = await ensureCompressed(targetThumb);
+      const resized = await ensureCompressed(targetThumb, 150, 150, "cover");
       if (resized) {
         loc.jpegThumbnail = resized;
         delete loc.thumbnail;
@@ -522,16 +510,13 @@ async function thumbs(obj, depth = 0) {
       }
     }
   }
-  const mediaKeys = ["documentMessage", "videoMessage", "audioMessage", "imageMessage"];
-  for (const mk of mediaKeys) {
-    if (obj[mk]) {
-      const target = obj[mk].jpegThumbnail || obj[mk].thumbnail;
-      if (target) {
-        const resized = await ensureCompressed(target);
-        if (resized) {
-          obj[mk].jpegThumbnail = resized;
-          delete obj[mk].thumbnail;
-        }
+  for (const [, node] of Wa.mediaEntries(obj)) {
+    const target = node.jpegThumbnail || node.thumbnail;
+    if (target) {
+      const resized = await ensureCompressed(target);
+      if (resized) {
+        node.jpegThumbnail = resized;
+        delete node.thumbnail;
       }
     }
   }
@@ -666,6 +651,8 @@ async function relayUi(sock, jid, message, options = {}, retries = 2) {
       message?.richResponseMessage ||
       finalMessage?.botForwardedMessage?.message?.richResponseMessage
     );
+    if (hasRich)
+      relayOpts.additionalNodes = Wa.signNodes(relayOpts.additionalNodes, Wa.richSignOn(options));
     const result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
     if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
       try {
@@ -1167,36 +1154,13 @@ function unwrapMessage(msg) {
       cur = cur.editedMessage.message || cur.editedMessage;
       continue;
     }
-    if (cur.ephemeralMessage?.message) {
-      cur = cur.ephemeralMessage.message;
-      continue;
-    }
-    if (cur.viewOnceMessage?.message) {
-      cur = cur.viewOnceMessage.message;
-      continue;
-    }
-    if (cur.viewOnceMessageV2?.message) {
-      cur = cur.viewOnceMessageV2.message;
-      continue;
-    }
-    if (cur.viewOnceMessageV2Extension?.message) {
-      cur = cur.viewOnceMessageV2Extension.message;
-      continue;
-    }
-    if (cur.viewOnceMessageV3?.message) {
-      cur = cur.viewOnceMessageV3.message;
-      continue;
-    }
-    if (cur.documentWithCaptionMessage?.message) {
-      cur = cur.documentWithCaptionMessage.message;
-      continue;
-    }
     if (cur.botForwardedMessage?.message) {
       cur = cur.botForwardedMessage.message;
       continue;
     }
-    if (cur.groupMentionedMessage?.message) {
-      cur = cur.groupMentionedMessage.message;
+    const wk = Wa.wrapperKey(cur); // ephemeral / viewOnce* / documentWithCaption / botForwarded / groupMentioned / … otomatis
+    if (wk) {
+      cur = cur[wk].message;
       continue;
     }
     if (cur.templateMessage && typeof cur.templateMessage === "object") {
@@ -1524,44 +1488,15 @@ function findMediaNode(obj, depth = 0) {
       if (found) return found;
     }
   }
-  const mediaKeys = [
-    "imageMessage",
-    "videoMessage",
-    "audioMessage",
-    "stickerMessage",
-    "documentMessage",
-    "ptvMessage",
-    "documentWithCaptionMessage",
-    "locationMessage"
-  ];
-  for (const key of mediaKeys) {
-    if (obj[key]) {
-      const res = findMediaNode(obj[key], depth + 1);
-      if (res) return res;
-    }
+  // Prioritas otomatis: node media → pembungkus pesan → sisanya (loop umum di bawah)
+  for (const [, node] of Wa.mediaEntries(obj)) {
+    const res = findMediaNode(node, depth + 1);
+    if (res) return res;
   }
-  const wrappers = [
-    "associatedChildMessage",
-    "viewOnceMessage",
-    "viewOnceMessageV2",
-    "viewOnceMessageV2Extension",
-    "viewOnceMessageV3",
-    "ephemeralMessage",
-    "interactiveMessage",
-    "botForwardedMessage",
-    "groupMentionedMessage",
-    "header",
-    "message",
-    "rawMessage",
-    "msg",
-    "media",
-    "fakeObj"
-  ];
-  for (const w of wrappers) {
-    if (obj[w]) {
-      const res = findMediaNode(obj[w], depth + 1);
-      if (res) return res;
-    }
+  const wk = Wa.wrapperKey(obj);
+  if (wk) {
+    const res = findMediaNode(obj[wk], depth + 1);
+    if (res) return res;
   }
   for (const k of Object.keys(obj)) {
     if (typeof obj[k] === "object" && obj[k] !== null && !Array.isArray(obj[k])) {
@@ -1602,29 +1537,12 @@ async function dlNode(target, customType = null) {
       if (results.length === 0) return null;
       return results.length === 1 ? results[0] : results;
     }
-    if (mediaNode?.ephemeralMessage?.message) mediaNode = mediaNode.ephemeralMessage.message;
-    if (mediaNode?.viewOnceMessage?.message) mediaNode = mediaNode.viewOnceMessage.message;
-    if (mediaNode?.viewOnceMessageV2?.message) mediaNode = mediaNode.viewOnceMessageV2.message;
-    if (mediaNode?.viewOnceMessageV2Extension?.message)
-      mediaNode = mediaNode.viewOnceMessageV2Extension.message;
-    if (mediaNode?.viewOnceMessageV3?.message) mediaNode = mediaNode.viewOnceMessageV3.message;
-    if (mediaNode?.documentWithCaptionMessage?.message)
-      mediaNode = mediaNode.documentWithCaptionMessage.message;
-    const mediaKeys = [
-      "imageMessage",
-      "videoMessage",
-      "audioMessage",
-      "stickerMessage",
-      "documentMessage",
-      "ptvMessage"
-    ];
+    mediaNode = Wa.unwrap(mediaNode) ?? mediaNode;
     let detectedType = null;
-    for (const key of mediaKeys) {
-      if (mediaNode?.[key]) {
-        detectedType = key.replace(/Message$/i, "").toLowerCase();
-        mediaNode = mediaNode[key];
-        break;
-      }
+    const [mediaKey, mediaInner] = Wa.mediaEntries(mediaNode)[0] ?? [];
+    if (mediaKey) {
+      detectedType = Wa.mediaName(mediaKey);
+      mediaNode = mediaInner;
     }
     if (!mediaNode || typeof mediaNode !== "object" || Buffer.isBuffer(mediaNode)) {
       return Buffer.isBuffer(mediaNode) ? mediaNode : null;
@@ -1829,16 +1747,7 @@ function describeQuoted(raw) {
   const mimetype = media?.mimetype ?? "";
   const isMedia = Boolean(
     mediaNode ||
-    (media &&
-      (/image|video|sticker|audio|document|webp/.test(mimetype) ||
-        [
-          "imageMessage",
-          "videoMessage",
-          "stickerMessage",
-          "audioMessage",
-          "documentMessage",
-          "ptvMessage"
-        ].includes(mtype)))
+    (media && (/image|video|sticker|audio|document|webp/.test(mimetype) || Wa.isMediaType(mtype)))
   );
   const mediaType = isMedia
     ? mediaNode
@@ -1854,15 +1763,7 @@ function describeQuoted(raw) {
     isMedia,
     mediaType,
     text,
-    isViewOnce: Boolean(
-      raw?.viewOnceMessage ||
-      raw?.viewOnceMessageV2 ||
-      raw?.viewOnceMessageV2Extension ||
-      raw?.viewOnceMessageV3 ||
-      msg?.viewOnceMessage ||
-      msg?.viewOnceMessageV2 ||
-      media?.viewOnce
-    ),
+    isViewOnce: Boolean(Wa.hasViewOnce(raw) || Wa.hasViewOnce(msg) || media?.viewOnce),
     isAnimated: Boolean(msg?.stickerMessage?.isAnimated || media?.isAnimated),
     fileName: media?.fileName ?? null,
     fileSize: media?.fileLength ? Number(media.fileLength) : null
@@ -2416,15 +2317,8 @@ async function smsg(sock, msg) {
     isAlbum ||
     (mediaContent &&
       (/image|video|sticker|audio|document|webp/.test(directMime) ||
-        [
-          "imageMessage",
-          "videoMessage",
-          "stickerMessage",
-          "audioMessage",
-          "documentMessage",
-          "ptvMessage",
-          "albumMessage"
-        ].includes(ctx.msgType)))
+        Wa.isMediaType(ctx.msgType) ||
+        ctx.msgType === "albumMessage"))
   );
   ctx.isAlbum = isAlbum;
   ctx.albumParentId = isAlbumChild
@@ -2433,15 +2327,7 @@ async function smsg(sock, msg) {
       ? ctx.key?.id
       : null;
   const isViewOnce = Boolean(
-    rawMessage?.viewOnceMessage ||
-    rawMessage?.viewOnceMessageV2 ||
-    rawMessage?.viewOnceMessageV2Extension ||
-    rawMessage?.viewOnceMessageV3 ||
-    m?.viewOnceMessage ||
-    m?.viewOnceMessageV2 ||
-    m?.viewOnceMessageV2Extension ||
-    mediaContent?.viewOnce ||
-    false
+    Wa.hasViewOnce(rawMessage) || Wa.hasViewOnce(m) || mediaContent?.viewOnce || false
   );
   ctx.mimetype = directMime || ctx.quoted?.mimetype || null;
   ctx.hasOwnMedia = directIsMedia;

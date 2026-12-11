@@ -12,14 +12,6 @@ const REVOKE = 0,
 
 const STUB_REVOKE = proto.WebMessageInfo?.StubType?.REVOKE ?? 1;
 
-const POLL_KEYS = [
-  "pollCreationMessage",
-  "pollCreationMessageV2",
-  "pollCreationMessageV3",
-  "pollCreationMessageV5",
-  "pollCreationMessageV6"
-];
-
 // Logout PERMANEN (akun/perangkat memang tidak valid lagi). Alasan logout lain dari zapo (syncd_failure, *_timeout,
 // storage_quota_exceeded, missing_*_salt, lid_migration_*, ...) bersifat internal & bisa pulih: jangan hapus sesi.
 const HARD_LOGOUT_REASONS = new Set([
@@ -130,7 +122,8 @@ function pollOf(m) {
     m?.viewOnceMessage?.message ||
     m?.documentWithCaptionMessage?.message ||
     m;
-  for (const k of POLL_KEYS) if (m?.[k]?.options) return m[k];
+  for (const k of Object.keys(m ?? {}))
+    if (k.startsWith("pollCreationMessage") && m[k]?.options) return m[k]; // V1…V6 otomatis
   return null;
 }
 

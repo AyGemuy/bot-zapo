@@ -4,6 +4,11 @@ Ringkas, terbaru di atas.
 
 ## 2.1 — Rapi & pintar
 
+- **Thumbnail lokasi 150×150:** thumbnail tombol/pesan lokasi di-crop tengah ke 150×150 JPEG agar pas di WA. Resize memakai `src/media/thumb.js` (Jimp v1) — sebelumnya memakai API Jimp lama sehingga gambar sebenarnya tidak pernah di-resize.
+- **Tema log lebih beragam:** tiap tema konsol punya gaya baris sendiri (`pill`, `curved` ╭─ │ ╰─, `arrow` ▸ ➜ ↳, `supreme` stempel merah, `brutalist` blok tebal, `bracket`, `dots`, `minimal`, `retro`). Tema baru: Curved, Supreme, Brutalist, Sunset, Ocean, Dracula, Nord, Matrix, Sakura. Paksa gaya tertentu dengan env `LOG_STYLE=<gaya>`.
+- **Signature rich sesuai zapo-js:** relay rich + edit-nya kini menyertakan node `<bot biz_bot="1"/>` (`WA_BIZ_BOT_TYPES.ONE_P`), `messageContextInfo.messageSecret` 32 byte, dan `botMetadata.capabilityMetadata` (`WA_BOT_DEFAULT_CAPABILITIES`). Berlaku untuk `AIRich` dan `relayUi`. Matikan dengan `richSign:false` per-kirim atau env `RICH_SIGN=0`.
+- **Auto media/wrapper:** `mediaEntries / mediaKeyOf / mediaName / isMediaType / unwrap / hasViewOnce` menggantikan daftar manual `mediaKeys`, `wrappers`, `POLL_KEYS`, dsb.
+
 - **Nama fungsi lebih singkat:** 60 fungsi/konstanta panjang diganti nama modern (mis. `generateWAMessageFromContent` → `buildMsg`, `jidNormalizedUser` → `jidNorm`, `SerializeMessage` → `smsg`, `safeRelayInteractive` → `relayUi`). Daftar lengkap: `docs/RENAMES.md`.
 
 - **Balasan API sesuai tipe & template bot:** hasil dikirim sebagai gambar/video/audio asli (kunci respons yang dikenal didahulukan), teks sebagai kartu jawaban (`ctx.answer`), daftar sebagai kartu bernomor, data datar sebagai kartu field (`ctx.card`); error/usage/proses lewat `ctx.fail`/`ctx.usage`/`ctx.wait`. JSON mentah hanya dengan `--raw`.
