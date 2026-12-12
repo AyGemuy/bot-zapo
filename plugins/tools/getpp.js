@@ -64,8 +64,8 @@ Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
           const cached = app.caches.lidToPhone?.get(lidNum);
           if (cached) {
             clean = `${cached}@s.whatsapp.net`;
-          } else if (typeof serialize.resolveLidToJid === "function") {
-            clean = await serialize.resolveLidToJid(clean, sock);
+          } else if (typeof serialize.lidToPn === "function") {
+            clean = await serialize.lidToPn(clean, sock);
           }
         }
         const userKey =

@@ -169,7 +169,7 @@ function loadSettings() {
   } catch {}
 }
 
-function saveRuntimeSetting(key, value) {
+function saveSetting(key, value) {
   let saved = {};
   try {
     saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
@@ -182,7 +182,7 @@ function saveRuntimeSetting(key, value) {
 /* ---------- status ---------- */
 function status() {
   const s = sock();
-  const jb = jadibot.getJadiBotsList();
+  const jb = jadibot.subBots();
   const mem = process.memoryUsage();
   return {
     bot: {
@@ -426,13 +426,13 @@ function dataUrl(buf) {
 }
 
 function jadiView(num) {
-  const row = jadibot.getJadiBotsList().find(b => b.number === num);
+  const row = jadibot.subBots().find(b => b.number === num);
   const pending = app.jadibot.pending.get(num) || null;
   return { ...(row || { number: num, status: pending ? "PAIRING" : "OFFLINE" }), pending };
 }
 
 function jadibotList() {
-  const list = jadibot.getJadiBotsList().map(b => ({
+  const list = jadibot.subBots().map(b => ({
     ...b,
     pending: app.jadibot.pending.get(b.number) || null
   }));
@@ -827,7 +827,7 @@ function settingSet({ body }) {
   if (!(body.key in TOGGLES) || typeof body.value !== "boolean") bad("Pengaturan tidak valid.");
   if (!app.config) bad("Config belum siap.", 503);
   app.config[body.key] = body.value;
-  saveRuntimeSetting(body.key, body.value);
+  saveSetting(body.key, body.value);
   return settings();
 }
 
@@ -1301,7 +1301,7 @@ function touchLive(id, patch) {
   if (g) Object.assign(g, patch);
 }
 
-function botParticipantKeys(s) {
+function botKeys(s) {
   return new Set([meJid(s), stripDevice(s.user?.lid), stripDevice(s.user?.id)].filter(Boolean));
 }
 
@@ -1348,7 +1348,7 @@ async function groupGet({ params }) {
   const s = needSock();
   const meta = await groupMeta(id, true);
   const parts = meta.participants ?? [];
-  const me = botParticipantKeys(s);
+  const me = botKeys(s);
   const botP = parts.find(p => matchesAny(p, me));
   const dbg = app.db?.group?.[id] ?? {};
   const ownerJid = stripDevice(meta.ownerPn || meta.owner || "");
@@ -1379,7 +1379,7 @@ async function groupGet({ params }) {
 async function groupMembers({ params, query }) {
   const id = groupIdOf(params.id);
   const meta = await groupMeta(id, query.refresh === "1");
-  const me = botParticipantKeys(needSock());
+  const me = botKeys(needSock());
   const all = (meta.participants ?? []).map(p => memberRow(p, me));
   const q = String(query.q ?? "")
     .toLowerCase()
@@ -1468,7 +1468,7 @@ async function memberAction({ params, body }) {
   if (!wanted.length) bad("Pilih minimal satu anggota (jids).");
   if (wanted.length > 50) bad("Maksimal 50 anggota per permintaan.");
   const meta = await groupMeta(id, true);
-  const me = botParticipantKeys(s);
+  const me = botKeys(s);
   const results = [],
     targets = [];
   for (const j of wanted) {

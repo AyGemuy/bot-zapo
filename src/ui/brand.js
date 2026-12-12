@@ -77,7 +77,7 @@ function isBrandFooter(f) {
   return LEGACY.test(t) || new RegExp(`^[–-]?\\s*${esc(brandName())}\\s*(?:[•·|]|$)`, "i").test(t);
 }
 
-function normalizeFooter(f) {
+function normFooter(f) {
   if (typeof f !== "string" || !f) return f;
   if (!brandSettings().footer && isBrandFooter(f)) return "";
   const name = brandName();
@@ -112,7 +112,7 @@ export {
   brandSettings,
   stripBrand,
   isBrandFooter,
-  normalizeFooter,
+  normFooter,
   applyBrand,
   MSG_DEFAULTS,
   botMsg

@@ -31,7 +31,7 @@ function withTimeout(promise, ms = 2e3) {
     () => clearTimeout(timer)
   );
 }
-async function getCachedAvatar(sock, jid, fallback = null) {
+async function cachedAvatar(sock, jid, fallback = null) {
   if (!jid) return fallback;
   let clean = serialize.decodeJid(jid);
   if (clean.endsWith("@lid")) {
@@ -83,7 +83,7 @@ function tidyMentions(list = []) {
     .filter(j => j.endsWith("@s.whatsapp.net") && !j.endsWith("@lid"));
 }
 
-function sanitizeQuotedMsg(msg, targetJid, isGroup) {
+function cleanQuote(msg, targetJid, isGroup) {
   if (!msg || !msg.key) return msg;
   let participant = msg.key.participant || msg.participant;
   if (participant?.endsWith("@lid")) {
@@ -141,7 +141,7 @@ async function sendUiViewOnce(
     forwardingScore: 999,
     isForwarded: true
   });
-  const safeQuoted = quoted ? sanitizeQuotedMsg(quoted, cleanJid, isGroup) : undefined;
+  const safeQuoted = quoted ? cleanQuote(quoted, cleanJid, isGroup) : undefined;
   try {
     const btn = new serialize.Button(sock);
     if (body) btn.setBody(body);
@@ -167,7 +167,7 @@ async function sendUiViewOnce(
                 url: media
               }
             : media;
-        return await serialize.safeSendMessage(
+        return await serialize.sendSafe(
           sock,
           cleanJid,
           {
@@ -181,7 +181,7 @@ async function sendUiViewOnce(
           }
         );
       }
-      return await serialize.safeSendMessage(
+      return await serialize.sendSafe(
         sock,
         cleanJid,
         {
@@ -195,7 +195,7 @@ async function sendUiViewOnce(
       );
     } catch {
       return await serialize
-        .safeSendMessage(
+        .sendSafe(
           sock,
           cleanJid,
           {
@@ -209,14 +209,14 @@ async function sendUiViewOnce(
     }
   }
 }
-async function normalizeLidCtx(ctx, sock = null) {
+async function normLid(ctx, sock = null) {
   const groupPtcp = ctx.participants ?? [];
   const botLid = sock?.user?.lid ? serialize.decodeJid(sock.user.lid) : null;
   const botJid = sock?.user?.id ? wa.jidNorm(serialize.decodeJid(sock.user.id)) : null;
   const [newSender, newChat, newUserPhone] = await Promise.all([
     (async () => {
       if (ctx.sender?.endsWith("@lid")) {
-        if (botLid && wa.areJidsSameUser(ctx.sender, botLid)) return botJid;
+        if (botLid && wa.sameUser(ctx.sender, botLid)) return botJid;
         return resolveLidFast(ctx.sender, sock, ctx.senderAlt || ctx.userPhoneJid, groupPtcp);
       }
       return ctx.sender;
@@ -270,12 +270,10 @@ async function normalizeLidCtx(ctx, sock = null) {
           validQuotedId.startsWith("3EB0") ||
           validQuotedId.startsWith("BAE5") ||
           quotedIsFromMe ||
-          (activeBotLid &&
-            quotedParticipant &&
-            wa.areJidsSameUser(quotedParticipant, activeBotLid)) ||
-          (activeBotJid && quotedParticipant && wa.areJidsSameUser(quotedParticipant, activeBotJid))
+          (activeBotLid && quotedParticipant && wa.sameUser(quotedParticipant, activeBotLid)) ||
+          (activeBotJid && quotedParticipant && wa.sameUser(quotedParticipant, activeBotJid))
         );
-        if (isBotMsg || !quotedParticipant || wa.areJidsSameUser(quotedParticipant, ctx.sender)) {
+        if (isBotMsg || !quotedParticipant || wa.sameUser(quotedParticipant, ctx.sender)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
         } else {
@@ -285,17 +283,15 @@ async function normalizeLidCtx(ctx, sock = null) {
       }
     } else {
       if (quotedParticipant) {
-        if (activeBotLid && wa.areJidsSameUser(quotedParticipant, activeBotLid)) {
+        if (activeBotLid && wa.sameUser(quotedParticipant, activeBotLid)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
-        } else if (activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid)) {
+        } else if (activeBotJid && wa.sameUser(quotedParticipant, activeBotJid)) {
           quotedParticipant = activeBotJid;
           quotedIsFromMe = true;
         } else if (quotedParticipant.endsWith("@lid")) {
           quotedParticipant = await resolveLidFast(quotedParticipant, sock, null, groupPtcp);
-          quotedIsFromMe = Boolean(
-            activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid)
-          );
+          quotedIsFromMe = Boolean(activeBotJid && wa.sameUser(quotedParticipant, activeBotJid));
         }
       } else {
         quotedParticipant = quotedIsFromMe ? activeBotJid : ctx.sender;
@@ -306,8 +302,7 @@ async function normalizeLidCtx(ctx, sock = null) {
     ctx.quoted.isFromMe = quotedIsFromMe;
     ctx.quoted.fromMe = quotedIsFromMe;
     ctx.quoted.isBot =
-      quotedIsFromMe ||
-      Boolean(activeBotJid && wa.areJidsSameUser(quotedParticipant, activeBotJid));
+      quotedIsFromMe || Boolean(activeBotJid && wa.sameUser(quotedParticipant, activeBotJid));
     if (ctx.quoted.key) {
       ctx.quoted.key.remoteJid = ctx.chat;
       ctx.quoted.key.id = validQuotedId || ctx.quoted.key.id;
@@ -331,7 +326,7 @@ async function normalizeLidCtx(ctx, sock = null) {
   }
 }
 
-function generateLevelUpCard({
+function levelCard({
   avatar,
   username = "Player",
   currentLevel = 1,
@@ -418,7 +413,7 @@ async function resolveLidFast(jid, sock, alt = null, participants = []) {
   }
   try {
     const resolved = await Promise.race([
-      serialize.resolveLidToJid(clean, sock, alt, participants),
+      serialize.lidToPn(clean, sock, alt, participants),
       new Promise((_, rej) => setTimeout(() => rej(new Error("lid_timeout")), LID_TIMEOUT))
     ]);
     if (resolved && !resolved.endsWith("@lid")) {
@@ -453,7 +448,7 @@ function withUsage(ctx, command) {
 }
 const _adminRefreshAt = new Map();
 /** Ambil metadata grup terbaru (abaikan semua cache) lalu hitung ulang ctx.isAdmin/isBotAdmin. */
-async function refreshAdminData(sock, ctx, chatId) {
+async function refreshAdmins(sock, ctx, chatId) {
   const last = _adminRefreshAt.get(chatId) || 0;
   if (Date.now() - last < 5000) return;
   _adminRefreshAt.set(chatId, Date.now());
@@ -468,7 +463,7 @@ async function refreshAdminData(sock, ctx, chatId) {
     await ctx.getAdminStatus();
   } catch {}
 }
-async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
+async function onMsg(sock, msg, ctx, { cmd }) {
   if (!ctx || !msg) return;
   app.runtime.loader = cmd;
   app.runtime.loader = cmd;
@@ -476,6 +471,19 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const keyId = msg.key?.id || ctx.key?.id;
   if (keyId) {
     const existingCache = app.caches.messages.get(keyId);
+    if (!ctx.isEdited) {
+      // edit tanpa perubahan teks tidak dieksekusi ulang (rumus sama dengan app.js onMsgUpdate)
+      const m0 = msg.message ?? {};
+      app.caches.editSeen?.set(
+        keyId,
+        String(
+          m0.conversation ||
+            m0.extendedTextMessage?.text ||
+            Object.values(m0).find(v => v?.caption)?.caption ||
+            ""
+        )
+      );
+    }
     app.caches.messages.set(keyId, {
       ...(typeof existingCache === "object" && existingCache !== null ? existingCache : {}),
       ...ctx,
@@ -527,10 +535,10 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const botJid = wa.jidNorm(botId || "");
   const isBotMyself = Boolean(
     isFromMe ||
-    wa.areJidsSameUser(sender, botJid) ||
-    (botLid && wa.areJidsSameUser(sender, botLid)) ||
-    (senderAlt && wa.areJidsSameUser(senderAlt, botJid)) ||
-    (senderAlt && botLid && wa.areJidsSameUser(senderAlt, botLid))
+    wa.sameUser(sender, botJid) ||
+    (botLid && wa.sameUser(sender, botLid)) ||
+    (senderAlt && wa.sameUser(senderAlt, botJid)) ||
+    (senderAlt && botLid && wa.sameUser(senderAlt, botLid))
   );
   const rawOwners = [
     ...(Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner]),
@@ -610,7 +618,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       app.runtime.jidPool.has(cleanTargetJid))
   );
   const isBot = isBotMyself || isExternalBot;
-  function autoEnsureUserDb(jid, name) {
+  function ensureUsr(jid, name) {
     if (!jid) return null;
     const clean = serialize.decodeJid(jid);
     db.ensureUser?.(clean, name);
@@ -646,14 +654,15 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       groupData = app.db?.group?.[chatId] ?? null;
       const targetChatJid = isBotMyself ? botJid : userPhoneJid;
       const targetName = isBotMyself ? app.config?.name || "Bot" : rawSenderName || senderNumber;
-      const uDb = autoEnsureUserDb(targetChatJid, targetName);
-      if (uDb) {
+      const uDb = ensureUsr(targetChatJid, targetName);
+      if (uDb && !ctx.isEdited) {
         uDb.chatCount[chatId] = (uDb.chatCount[chatId] ?? 0) + 1;
+        (uDb.lastChat ??= {})[chatId] = Date.now(); // dasar deteksi sider
       }
     } catch {}
   }
   if (isBotMyself && !app.config?.selfbot) return;
-  const userData = autoEnsureUserDb(userPhoneJid, rawSenderName || senderNumber);
+  const userData = ensureUsr(userPhoneJid, rawSenderName || senderNumber);
   if (userData?.ownerAcces === true) isOwner = true;
   let isPremium = Boolean(userData?.premium?.status || isOwner);
   if (userData && ctx.pushname && userData.name !== ctx.pushname) {
@@ -722,7 +731,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       console.error(chalk.yellow(`[GROUP SYNC WARNING] ${chatId}:`), grpErr?.message || grpErr);
     }
   }
-  await normalizeLidCtx(ctx, sock);
+  await normLid(ctx, sock);
   let textBody = "";
   if (msg.pollUpdates || ctx.pollUpdates || msg.update?.pollUpdates) {
     const pUpdates = msg.pollUpdates || ctx.pollUpdates || msg.update?.pollUpdates;
@@ -739,9 +748,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
           },
           userJid
         );
-        const chosen = aggregate.find(opt =>
-          opt.voters?.some(v => wa.areJidsSameUser(v, ctx.sender))
-        );
+        const chosen = aggregate.find(opt => opt.voters?.some(v => wa.sameUser(v, ctx.sender)));
         if (chosen?.name) textBody = chosen.name;
       }
     }
@@ -983,7 +990,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
   const spamKey = `${userPhoneJid}_${chatId}_spam`;
   const lastSpamTime = userSpamMap.get(spamKey) || 0;
   const SPAM_WINDOW = 1500;
-  if (Date.now() - lastSpamTime < SPAM_WINDOW && !isOwner) {
+  if (Date.now() - lastSpamTime < SPAM_WINDOW && !isOwner && !ctx.isEdited) {
     const lastCmd = userSpamMap.get(`${spamKey}_cmd`);
     if (lastCmd === ctx.cmd) return;
   }
@@ -1001,7 +1008,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         return await ctx.reply(cooldownText);
       } catch {
         return await serialize
-          .safeSendMessage(
+          .sendSafe(
             sock,
             chatId,
             {
@@ -1088,7 +1095,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
       const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
       try {
         return await serialize
-          .safeSendMessage(
+          .sendSafe(
             sock,
             ctx.chat || ctx.id,
             {
@@ -1129,7 +1136,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     isGroup &&
     ((command.botAdmin && !ctx.isBotAdmin) || (command.admin && !ctx.isAdmin && !isOwner))
   ) {
-    await refreshAdminData(sock, ctx, chatId);
+    await refreshAdmins(sock, ctx, chatId);
   }
   if (command.admin && !ctx.isAdmin && !isOwner) {
     return await replyInApp(brand.botMsg("admin"), "ADMIN ONLY");
@@ -1317,7 +1324,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
         .catch(() => ctx.reply(`${brand.botMsg("error")}\n\n${fence}${safeMsg}${fence}`));
     } catch {
       return await serialize
-        .safeSendMessage(sock, chatId, {
+        .sendSafe(sock, chatId, {
           text: `Error: ${safeMsg}`
         })
         .catch(() => null);
@@ -1357,7 +1364,7 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             : typeof quotedMod.contactQuoted === "function"
               ? quotedMod.contactQuoted(ctx)
               : msg?.key
-                ? sanitizeQuotedMsg(msg, chatId, isGroup)
+                ? cleanQuote(msg, chatId, isGroup)
                 : undefined;
         const rankName = getRankTitle(newLevel);
         const botName = app.config?.name || "Neoxr Bot";
@@ -1434,9 +1441,9 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
             })
           }
         ];
-        const userPic = await getCachedAvatar(sock, userPhoneJid, null);
+        const userPic = await cachedAvatar(sock, userPhoneJid, null);
         const bannerImageUrl = await cardUrl(
-          generateLevelUpCard({
+          levelCard({
             avatar: userPic,
             username: userName,
             currentLevel: oldLevel,
@@ -1468,6 +1475,6 @@ async function UpsertMsgHandle(sock, msg, ctx, { cmd }) {
     }
   }
 }
-const __test = { refreshAdminData, withUsage };
+const __test = { refreshAdmins, withUsage };
 
-export { withUsage, UpsertMsgHandle, __test };
+export { withUsage, onMsg, __test };

@@ -198,7 +198,7 @@ function readLegacyJson() {
   }
 }
 /** Impor database.json (dan, bila ada, snapshot Turso) ke SQLite. Aman diulang: hanya mengisi bila SQLite masih kosong, kecuali force. */
-async function migrateToSqlite({ force = false } = {}) {
+async function toSqlite({ force = false } = {}) {
   if (!force && sqliteCount() > 0)
     return { migrated: false, reason: "SQLite sudah berisi data", rows: sqliteCount() };
   let src = readLegacyJson(),
@@ -519,7 +519,7 @@ const db = {
       }
     }
     if (sqliteCount() === 0) {
-      const m = await migrateToSqlite();
+      const m = await toSqlite();
       if (m.migrated)
         console.log(
           chalk.green(`[ DATABASE ] Data lama (${m.from}) dipindah ke SQLite (${m.rows} baris).`)
@@ -862,4 +862,4 @@ globalThis.db = db;
 
 export default db;
 
-export { readLegacyJson, migrateToSqlite };
+export { readLegacyJson, toSqlite };

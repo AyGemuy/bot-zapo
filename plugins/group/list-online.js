@@ -45,7 +45,7 @@ export default {
           for (const [jid, data] of Object.entries(presences)) {
             let cleanJid = serialize.decodeJid(jid);
             if (cleanJid.endsWith("@lid")) {
-              let resolved = await serialize.resolveLidToJid(cleanJid, sock, null, []);
+              let resolved = await serialize.lidToPn(cleanJid, sock, null, []);
               if (resolved.endsWith("@lid") && typeof serialize.resolveLid === "function") {
                 const pro = await serialize.resolveLid(sock, resolved);
                 if (pro.jid) resolved = pro.jid;
@@ -96,7 +96,7 @@ export default {
             if (clean.length >= 6) userJid = `${clean}@s.whatsapp.net`;
           }
           if (userJid.endsWith("@lid")) {
-            userJid = await serialize.resolveLidToJid(rawJid, sock, null, participants);
+            userJid = await serialize.lidToPn(rawJid, sock, null, participants);
           }
           if (userJid.endsWith("@lid") && typeof serialize.resolveLid === "function") {
             const pro = await serialize.resolveLid(sock, userJid);

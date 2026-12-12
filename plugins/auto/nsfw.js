@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { areJidsSameUser } from "@/client/wa/index.js";
+import { sameUser } from "@/client/wa/index.js";
 import { upload } from "@/media/upload.js";
 
 const CONFIG = {
@@ -84,7 +84,7 @@ export default {
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
       const isFromMe = Boolean(
-        msg?.key?.fromMe || ctx?.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+        msg?.key?.fromMe || ctx?.isFromMe || (senderJid && myId && sameUser(senderJid, myId))
       );
       if (isFromMe) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};

@@ -5,7 +5,7 @@ import path from "node:path";
 import axios from "axios";
 
 import { parseFlags } from "@/core/util.js";
-import { fallbackOrThrow } from "@/media/fallback-api.js";
+import { orThrow } from "@/media/fallback-api.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/misc/tts/v54`,
@@ -459,7 +459,7 @@ export default {
         buf = fs.readFileSync(outFile);
         if (!buf.length) throw new Error("Hasil konversi ffmpeg kosong.");
       } catch (e) {
-        buf = await fallbackOrThrow(e, fs.readFileSync(inFile), "ogg", "ttsrich"); // gagal → API
+        buf = await orThrow(e, fs.readFileSync(inFile), "ogg", "ttsrich"); // gagal → API
       }
       const base64 = buf.toString("base64");
       const sizeKb = (buf.length / 1024).toFixed(1);

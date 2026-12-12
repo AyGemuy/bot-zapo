@@ -92,7 +92,7 @@ async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
       options: zopts
     });
   }
-  if (utils.isJidNewsletter(jid)) {
+  if (utils.isNewsletter(jid)) {
     const r = await client.newsletter.send(jid, zcontent);
     return { id: r?.id ?? zopts.id, ...r };
   }
@@ -384,7 +384,7 @@ async function sendMessage(sock, jid, content, options = {}) {
     if (emoji === null) return null;
     content = { ...content, react: { ...content.react, text: emoji } };
   }
-  const to = normalizeTarget(jid);
+  const to = normTarget(jid);
   const t = await translate(sock, to, content, options);
   try {
     const result = await dispatch(sock, to, t.zcontent, t.zopts, t);
@@ -397,14 +397,14 @@ async function sendMessage(sock, jid, content, options = {}) {
 }
 
 async function relayMessage(sock, jid, message, opts = {}) {
-  const to = normalizeTarget(jid);
+  const to = normTarget(jid);
   const id = opts.messageId || utils.newId(sock.user?.id);
   const body = message?.message && message?.key ? message.message : message;
   const result = await dispatch(sock, to, body, { id }, { statusJidList: opts.statusJidList });
   return result?.id || id;
 }
 
-function normalizeTarget(jid) {
+function normTarget(jid) {
   if (!jid) throw new Error("jid tujuan kosong");
   const s = String(jid);
   if (!s.includes("@")) return `${s.replaceAll(/\D/g, "")}@s.whatsapp.net`;
@@ -415,7 +415,7 @@ function normalizeTarget(jid) {
 
 /* ---------- album ---------- */
 async function sendAlbum(sock, jid, items, options = {}) {
-  const to = normalizeTarget(jid);
+  const to = normTarget(jid);
   const list = (items ?? []).filter(Boolean);
   const imgs = list.filter(i => i.image).length,
     vids = list.filter(i => i.video).length;
@@ -459,6 +459,6 @@ export {
   toWebMsg,
   sendMessage,
   relayMessage,
-  normalizeTarget,
+  normTarget,
   sendAlbum
 };

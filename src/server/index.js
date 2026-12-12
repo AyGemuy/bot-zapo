@@ -196,7 +196,7 @@ function handleSse(req, res) {
 }
 
 // Auto-login: web.autoLogin = true (semua klien) | "local" (default: loopback/jaringan privat) | false. Butuh nomor bot/sesi yang dikenal.
-function autoLoginAllowed(req) {
+function canAutoLogin(req) {
   const mode = app.config?.web?.autoLogin ?? "local";
   if (mode === false || !api.hasIdentity()) return false;
   return mode === true || auth.isPrivateIp(clientIp(req));
@@ -234,7 +234,7 @@ async function route(req, res) {
     if (!auth.loginAllowed(ip))
       return sendJson(res, 429, { error: "Terlalu banyak percobaan. Coba lagi 10 menit lagi." });
     const body = await readBody(req);
-    if (!auth.checkCredential(body.number ?? body.token, api.botNumbers())) {
+    if (!auth.checkCred(body.number ?? body.token, api.botNumbers())) {
       auth.loginFailed(ip);
       return sendJson(res, 401, {
         error: api.botNumbers().size
@@ -252,13 +252,13 @@ async function route(req, res) {
     return sendJson(res, 200, {
       hasNumber: nums.length > 0,
       hint: first ? `${first.slice(0, 4)}••••${first.slice(-3)}` : null,
-      auto: autoLoginAllowed(req)
+      auto: canAutoLogin(req)
     });
   }
   if (p === "/api/auto-login" && req.method === "POST") {
     if (req.headers["x-requested-with"] !== "webui")
       return sendJson(res, 403, { error: "Header X-Requested-With wajib." });
-    if (!autoLoginAllowed(req))
+    if (!canAutoLogin(req))
       return sendJson(res, 403, { error: "Auto-login tidak berlaku untuk klien ini." });
     return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.cookieHeader() });
   }

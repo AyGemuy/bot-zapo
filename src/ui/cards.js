@@ -226,7 +226,7 @@ const LOG_STYLE_IDS = Object.keys(LOG_STYLES);
 function pill({ time, tag, text, level = "info" }) {
   const W = termWidth(40, 160),
     tagTxt = String(tag).toUpperCase();
-  const th = consoleTheme.getConsoleTheme();
+  const th = consoleTheme.conTheme();
   const st = (LOG_STYLES[process.env.LOG_STYLE] ?? LOG_STYLES[th.log] ?? LOG_STYLES.pill)({
     t: time,
     g: tagTxt,
@@ -286,7 +286,7 @@ function line({ time, tag, text, level = "info", layout = "flat", indent = 2 }) 
 function card({ time, tag, color, rows = [] }) {
   const W = termWidth(44, 100),
     inner = W - 4,
-    [tl, tr, bl, br, h, v] = consoleTheme.getConsoleTheme().box;
+    [tl, tr, bl, br, h, v] = consoleTheme.conTheme().box;
   const col = color || tagColor(tag);
   const head = ` ${badge(String(tag).toUpperCase(), col)} ${paint(time, "gray")} `;
   const fill = Math.max(0, W - 3 - vlen(head));

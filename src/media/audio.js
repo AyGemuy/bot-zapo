@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import axios from "axios";
-import { fallbackOrThrow } from "@/media/fallback-api.js";
+import { orThrow } from "@/media/fallback-api.js";
 import { runFfmpeg } from "@/media/ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/audio");
@@ -93,7 +93,7 @@ async function toPTT(buffer) {
     throw new Error("FFmpeg tidak menghasilkan file PTT OGG");
   } catch (err) {
     console.error("[toPTT Error]:", err?.message || err);
-    return await fallbackOrThrow(err, buffer, "ogg", "toPTT"); // ffmpeg dulu, gagal → API
+    return await orThrow(err, buffer, "ogg", "toPTT"); // ffmpeg dulu, gagal → API
   } finally {
     await Promise.allSettled([
       inputPath ? fs.promises.unlink(inputPath).catch(() => {}) : Promise.resolve(),
@@ -139,7 +139,7 @@ async function toMP3(buffer) {
     throw new Error("FFmpeg tidak menghasilkan output MP3");
   } catch (err) {
     console.error("[toMP3 Error]:", err?.message || err);
-    return await fallbackOrThrow(err, buffer, "mp3", "toMP3");
+    return await orThrow(err, buffer, "mp3", "toMP3");
   } finally {
     await Promise.allSettled([
       inputPath ? fs.promises.unlink(inputPath).catch(() => {}) : Promise.resolve(),

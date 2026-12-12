@@ -1,6 +1,6 @@
 import chalk from "chalk";
 
-import { areJidsSameUser } from "@/client/wa/index.js";
+import { sameUser } from "@/client/wa/index.js";
 
 export default {
   name: "antivideo",
@@ -35,7 +35,7 @@ export default {
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
       const isFromMe = Boolean(
-        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && sameUser(senderJid, myId))
       );
       if (!isVideo || isFromMe) return;
       console.log(

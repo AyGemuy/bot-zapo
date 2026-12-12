@@ -44,7 +44,7 @@ function readJson(file, fallback) {
     return fallback;
   }
 }
-function writeJsonAtomic(file, data) {
+function writeJson(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, replacer));
@@ -68,7 +68,7 @@ function loadMessages() {
 }
 const flushMessages = debounced(() => {
   try {
-    writeJsonAtomic(MSG_FILE, Object.fromEntries(loadMessages()));
+    writeJson(MSG_FILE, Object.fromEntries(loadMessages()));
   } catch (e) {
     console.warn("[STORE] gagal menyimpan pesan:", e?.message || e);
   }
@@ -85,6 +85,30 @@ function viewOnceOf(message) {
   return null;
 }
 
+/** Waktu pesan (ms): messageTimestamp WhatsApp (detik) jika ada, jika tidak waktu terima. */
+function tsOf(msg) {
+  const t = Number(msg?.messageTimestamp?.low ?? msg?.messageTimestamp);
+  return t > 0 ? (t < 1e12 ? t * 1e3 : t) : Date.now();
+}
+/** Teks/caption pesan mentah (untuk pencarian & riwayat). */
+function textOf(message) {
+  const m = unwrap(message ?? {}, { max: 5 });
+  return (
+    m.conversation ??
+    m.extendedTextMessage?.text ??
+    Object.values(m).find(v => typeof v?.caption === "string")?.caption ??
+    ""
+  );
+}
+/** Jenis pesan: nama kunci pertama (mis. imageMessage → image). */
+function kindOf(message) {
+  const m = unwrap(message ?? {}, { max: 5 });
+  const k = Object.keys(m).find(x => x !== "messageContextInfo") ?? "unknown";
+  return k.replace(/Message$/, "").replace("extendedText", "text") || "text";
+}
+/** Waktu efektif entri store (pesan lama tanpa `ts` memakai waktu terima). */
+const timeOf = v => v.ts ?? v.timestamp ?? 0;
+
 /** Simpan pesan ke store persisten (dipanggil untuk setiap pesan masuk). */
 function remember(msg) {
   const c = cfg();
@@ -92,17 +116,91 @@ function remember(msg) {
   const store = loadMessages();
   if (msg.message.protocolMessage || msg.message.reactionMessage || msg.message.pollUpdateMessage)
     return;
+  const prev = store.get(msg.key.id);
   store.delete(msg.key.id);
   store.set(msg.key.id, {
     key: clone(msg.key),
     message: clone(msg.message),
     sender: msg.key.participant || msg.key.remoteJid,
+    chat: msg.key.remoteJid,
     pushName: msg.pushName ?? null,
-    timestamp: Date.now()
+    text: textOf(msg.message),
+    type: kindOf(msg.message),
+    ts: tsOf(msg),
+    timestamp: Date.now(),
+    ...(prev?.edits ? { edits: prev.edits } : {})
   });
   while (store.size > c.maxMessages) store.delete(store.keys().next().value);
   flushMessages();
 }
+/**
+ * Cari pesan di store, terurut tanggal.
+ * @param {object} o { chat, sender, q, type, from, to (ms), order: "desc"|"asc", limit, offset, edited }
+ * @returns {{ id, chat, sender, pushName, text, type, ts, edits }[]}
+ */
+function query({
+  chat,
+  sender,
+  q,
+  type,
+  from,
+  to,
+  order = "desc",
+  limit = 20,
+  offset = 0,
+  edited
+} = {}) {
+  const needle = q ? String(q).toLowerCase() : null;
+  const rows = [];
+  for (const [id, v] of loadMessages()) {
+    const t = timeOf(v);
+    if (chat && v.chat !== chat && v.key?.remoteJid !== chat) continue;
+    if (sender && !String(v.sender ?? "").startsWith(String(sender).split("@")[0])) continue;
+    if (type && (v.type ?? kindOf(v.message)) !== type) continue;
+    if (from && t < from) continue;
+    if (to && t > to) continue;
+    if (edited && !v.edits?.length) continue;
+    const text = v.text ?? textOf(v.message);
+    if (needle && !text.toLowerCase().includes(needle)) continue;
+    rows.push({
+      id,
+      chat: v.chat ?? v.key?.remoteJid,
+      sender: v.sender,
+      pushName: v.pushName,
+      text,
+      type: v.type ?? kindOf(v.message),
+      ts: t,
+      edits: v.edits ?? []
+    });
+  }
+  rows.sort((a, b) => (order === "asc" ? a.ts - b.ts : b.ts - a.ts));
+  return rows.slice(offset, offset + limit);
+}
+/** Catat edit pesan: isi store diganti versi terbaru, versi lama masuk `edits`. */
+function recordEdit(id, message, at = Date.now()) {
+  const v = loadMessages().get(id);
+  if (!v || !message) return false;
+  (v.edits ??= []).push({ text: v.text ?? textOf(v.message), at });
+  if (v.edits.length > 10) v.edits.shift();
+  v.message = clone(message);
+  v.text = textOf(message);
+  flushMessages();
+  return true;
+}
+/** Jumlah pesan per pengirim di satu chat (terurut terbanyak) + waktu pesan terakhir. */
+function activity(chat) {
+  const by = new Map();
+  for (const v of loadMessages().values()) {
+    if (v.chat !== chat && v.key?.remoteJid !== chat) continue;
+    const k = String(v.sender ?? "").split("@")[0];
+    const e = by.get(k) ?? { sender: k, count: 0, last: 0 };
+    e.count++;
+    e.last = Math.max(e.last, timeOf(v));
+    by.set(k, e);
+  }
+  return [...by.values()].sort((a, b) => b.count - a.count);
+}
+
 /** Ambil pesan (cache RAM → store disk). Mengembalikan { key, message, sender, ... } atau null. */
 function getMessage(id) {
   if (!id) return null;
@@ -117,7 +215,9 @@ function hydrate(limit = 800) {
   const map = app.caches?.messages;
   if (!map || !cfg().store) return 0;
   let n = 0;
-  const entries = [...loadMessages().entries()].slice(-limit);
+  const entries = [...loadMessages().entries()]
+    .sort((a, b) => timeOf(a[1]) - timeOf(b[1]))
+    .slice(-limit);
   for (const [id, v] of entries) {
     if (map.has(id)) continue;
     map.set(id, {
@@ -139,7 +239,7 @@ function loadIndex() {
 }
 const flushIndex = debounced(() => {
   try {
-    writeJsonAtomic(IDX_FILE, loadIndex());
+    writeJson(IDX_FILE, loadIndex());
   } catch (e) {
     console.warn("[VAULT] gagal menyimpan indeks:", e?.message || e);
   }
@@ -175,7 +275,7 @@ function prune() {
  * Tangkap View Once dari pesan masuk: unduh media & simpan. `download` = fungsi (node,type) → Buffer.
  * Mengembalikan meta (atau null bila bukan View Once / dimatikan / gagal).
  */
-async function captureViewOnce(msg, download) {
+async function grabVO(msg, download) {
   const c = cfg();
   if (!c.enabled || !msg?.key?.id || msg.key.fromMe) return null;
   const vo = viewOnceOf(msg.message);
@@ -251,10 +351,13 @@ const vaultStats = () => {
 
 export {
   remember,
+  query,
+  recordEdit,
+  activity,
   getMessage,
   hydrate,
   viewOnceOf,
-  captureViewOnce,
+  grabVO,
   vaultList,
   vaultGet,
   vaultRead,

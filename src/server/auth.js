@@ -36,7 +36,7 @@ function checkToken(t) {
   return Boolean(t) && eq(t, token);
 }
 /** Login dengan nomor bot (dari config/sesi). Token lama tetap diterima sebagai cadangan. */
-function checkCredential(input, numbers) {
+function checkCred(input, numbers) {
   const raw = String(input || "").trim();
   if (!raw) return false;
   if (checkToken(raw)) return true;
@@ -107,7 +107,7 @@ export {
   COOKIE,
   resolveToken,
   checkToken,
-  checkCredential,
+  checkCred,
   isPrivateIp,
   cookieHeader,
   clearCookie,

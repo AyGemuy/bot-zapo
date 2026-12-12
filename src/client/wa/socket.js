@@ -30,7 +30,7 @@ const DOMAINS = [
   "privacyToken"
 ];
 
-async function createZapoStore({ file, cacheLayer = true } = {}) {
+async function mkStore({ file, cacheLayer = true } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const providers = Object.fromEntries(DOMAINS.map(d => [d, "sqlite"]));
   Object.assign(providers, { messages: "none", threads: "none", contacts: "none" });
@@ -323,11 +323,11 @@ class WaSocket {
     def("sendPresenceUpdate", async (type, jid) => {
       if (type === "available" || type === "unavailable") return c.presence.send(type);
       if (!jid) return;
-      return c.presence.sendChatstate(send.normalizeTarget(jid), {
+      return c.presence.sendChatstate(send.normTarget(jid), {
         state: type === "paused" ? "paused" : type === "recording" ? "recording" : "composing"
       });
     });
-    def("presenceSubscribe", jid => c.presence.subscribe(send.normalizeTarget(jid)));
+    def("presenceSubscribe", jid => c.presence.subscribe(send.normTarget(jid)));
     def("readMessages", async keys => {
       const groups = new Map();
       for (const k of keys ?? []) {
@@ -789,9 +789,9 @@ async function makeWASocket({
     logger || createNoopLogger()
   );
   const sock = new WaSocket(client, { logger, sessionId, store });
-  if (!messages.getActiveClient()) messages.setActiveClient(client);
+  if (!messages.getClient()) messages.setClient(client);
   globalThis.__zapoOnSocket?.(sock);
   return sock;
 }
 
-export { createZapoStore, mapGroup, WaSocket, makeWASocket };
+export { mkStore, mapGroup, WaSocket, makeWASocket };

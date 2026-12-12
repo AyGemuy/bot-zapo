@@ -1,4 +1,4 @@
-import { parseButtonSpec } from "@/ui/buttons.js";
+import { btnSpec } from "@/ui/buttons.js";
 
 // .button — buat pesan tombol langsung dari chat (teks, gambar/video opsional, hingga 10 tombol).
 function HELP(p) {
@@ -38,7 +38,7 @@ export default {
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));
     let spec;
     try {
-      spec = parseButtonSpec(raw);
+      spec = btnSpec(raw);
     } catch (e) {
       return ctx.fail(`${e.message}\n\nKetik *${p}button* untuk melihat format.`);
     }

@@ -246,7 +246,7 @@ function applyTheme(text, th) {
 function styleText(text, { theme, font, tidy = true, structure = false } = {}) {
   if (typeof text !== "string" || !text) return text;
   const t = tidy ? tidyWaText(text) : text;
-  return applyFont(applyTheme(tidy && structure ? structureWaText(t) : t, theme), font);
+  return applyFont(applyTheme(tidy && structure ? structText(t) : t, theme), font);
 }
 
 function sample(fontId) {
@@ -254,7 +254,7 @@ function sample(fontId) {
 }
 
 /** Jalankan `fn` hanya pada bagian teks di luar blok kode & URL (yang dilindungi diganti placeholder). */
-function outsideProtected(text, fn) {
+function unprotected(text, fn) {
   const keep = [];
   function hold(m) {
     keep.push(m);
@@ -358,7 +358,7 @@ function readable(t) {
  */
 function tidyWaText(input) {
   if (typeof input !== "string" || !input) return input;
-  return outsideProtected(input.replaceAll(/\r\n?/g, "\n"), t => {
+  return unprotected(input.replaceAll(/\r\n?/g, "\n"), t => {
     t = t
       // judul "– *J U D U L*" (satu spasi) → bentuk baku "–  *J U D U L*" yang dikenali tema (satu baris utuh saja)
       .replaceAll(/^([ \t]*)–[ \t]{1,3}(\*[^*\n]+\*)[ \t]*$/gm, "$1–  $2")
@@ -419,7 +419,7 @@ function box(rows) {
     .join("\n");
 }
 
-function structureWaText(input) {
+function structText(input) {
   if (typeof input !== "string") return input;
   const text = input.replaceAll(/\r\n?/g, "\n").trim();
   if (!text || text.length > 700 || HAS_STRUCT.test(text)) return input;
@@ -477,5 +477,5 @@ export {
   sample,
   unspace,
   tidyWaText,
-  structureWaText
+  structText
 };

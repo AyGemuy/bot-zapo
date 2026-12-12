@@ -1,5 +1,5 @@
 // Cadangan konversi: ffmpeg lebih dulu; bila ffmpeg gagal / tidak tersedia, konversi dilakukan lewat API (MConverter).
-// Pemakaian: `return await fallbackOrThrow(err, buffer, "mp4", "label")` di catch fungsi ffmpeg, atau `withApiFallback(...)`.
+// Pemakaian: `return await orThrow(err, buffer, "mp4", "label")` di catch fungsi ffmpeg, atau `withApi(...)`.
 import axios from "axios";
 
 import { app } from "@/core/state.js";
@@ -32,7 +32,7 @@ async function convertViaApi(buffer, target) {
  * Dipanggil dari catch fungsi ffmpeg: coba API; berhasil → Buffer hasil, gagal → lempar error ffmpeg asli
  * (dengan catatan kegagalan API) supaya pesan akhirnya tetap jelas.
  */
-async function fallbackOrThrow(ffmpegError, buffer, target, label = "ffmpeg") {
+async function orThrow(ffmpegError, buffer, target, label = "ffmpeg") {
   console.warn(
     `[${label}] ffmpeg gagal (${ffmpegError?.message || ffmpegError}) → fallback API (${target})`
   );
@@ -48,12 +48,12 @@ async function fallbackOrThrow(ffmpegError, buffer, target, label = "ffmpeg") {
 }
 
 /** Bungkus fungsi ffmpeg `primary()`: jalankan dulu, bila error → API. */
-async function withApiFallback(label, buffer, target, primary) {
+async function withApi(label, buffer, target, primary) {
   try {
     return await primary();
   } catch (e) {
-    return await fallbackOrThrow(e, buffer, target, label);
+    return await orThrow(e, buffer, target, label);
   }
 }
 
-export { convertViaApi, fallbackOrThrow, withApiFallback };
+export { convertViaApi, orThrow, withApi };

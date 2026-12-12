@@ -38,7 +38,7 @@ const BUILDER = Symbol.for("wudysoft.saudio.builder");
 const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
 
 /** Durasi sumber (detik) lewat ffprobe; null kalau gagal/tak diketahui (tetap diproses, cuma mulai dari tangga teratas). */
-async function probeDurationSec(file) {
+async function probeSec(file) {
   try {
     return await ffmpeg.probeDuration(file);
   } catch {
@@ -550,8 +550,7 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
 
     if (kind === "video") {
       const info = await ffmpeg.probeMedia(tmpIn);
-      const durationSec =
-        info?.video?.duration ?? info?.duration ?? (await probeDurationSec(tmpIn));
+      const durationSec = info?.video?.duration ?? info?.duration ?? (await probeSec(tmpIn));
       const start = ladderStartFor(durationSec);
       // Visual & suara berasal dari video yang sama: awal timeline dinolkan dan panjangnya disamakan dengan audio,
       // sehingga stiker yang berulang tidak bergeser dari suara (sumber utama "tidak sinkron").
@@ -564,7 +563,7 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
           tmpIn,
           "-an",
           "-vf",
-          `${ffmpeg.videoSyncFilter()},fps=${fps},${vfScale.replaceAll("512", String(size))}`,
+          `${ffmpeg.vSync()},fps=${fps},${vfScale.replaceAll("512", String(size))}`,
           ...fpsMode,
           ...(sync.duration ? ["-t", String(sync.duration)] : []),
           "-c:v",
@@ -629,7 +628,7 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
       "-map_metadata",
       "-1",
       "-af",
-      ffmpeg.audioSyncFilter(sync, 48000),
+      ffmpeg.aSync(sync, 48000),
       ...(sync.duration ? ["-t", String(sync.duration)] : []),
       "-c:a",
       "libopus",
@@ -989,7 +988,7 @@ export default {
 };
 
 export {
-  probeDurationSec,
+  probeSec,
   ladderStartFor,
   hasActiveSession,
   installEncodeHook,

@@ -275,7 +275,7 @@ function getReactions() {
 }
 
 /** Pengaturan tanpa tindihan dashboard (bawaan + app.config.react) — dasar untuk "kembalikan bawaan" & simpan selisih. */
-function getReactionBase() {
+function reactBase() {
   return layer(false);
 }
 
@@ -314,7 +314,7 @@ export {
   REACTION_KEYS,
   WAIT_KEYS,
   getReactions,
-  getReactionBase,
+  reactBase,
   isEmoji,
   reactionKey,
   mapReaction

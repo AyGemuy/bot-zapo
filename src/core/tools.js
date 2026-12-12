@@ -205,7 +205,7 @@ function font(text = "", type = "smallcaps") {
     })
     .join("");
 }
-function newUserTemplate(name) {
+function newUser(name) {
   return {
     name: name || "User",
     ownerAcces: false,
@@ -328,7 +328,7 @@ function makeJid(input) {
 }
 function ensureUser(jid, name) {
   if (!app.db) return;
-  app.db.user[jid] ||= newUserTemplate(name);
+  app.db.user[jid] ||= newUser(name);
   const u = app.db.user[jid];
   u.premium ||= {
     status: false,
@@ -354,7 +354,7 @@ export {
   runtime,
   getBuffer,
   font,
-  newUserTemplate,
+  newUser,
   makeJid,
   ensureUser,
   getExpNeeded

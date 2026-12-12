@@ -1,10 +1,10 @@
 // npm run migrate — impor data/database.json (dan snapshot Turso bila ada) ke SQLite data/database.sqlite.
 // Aman dijalankan berulang: bila SQLite sudah berisi data, tidak ditimpa (pakai --force untuk menimpa).
 import "@/core/config.js";
-import { migrateToSqlite } from "@/db/index.js";
+import { toSqlite } from "@/db/index.js";
 
 const force = process.argv.includes("--force");
-const r = await migrateToSqlite({ force });
+const r = await toSqlite({ force });
 console.log(
   r.migrated
     ? `✔ Migrasi selesai dari ${r.from}: ${r.rows} baris → data/database.sqlite`

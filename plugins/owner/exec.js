@@ -40,7 +40,7 @@ export default {
     let rawCommand = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const safeQuoted = getSafeQuoted(msg, msg);
-    async function safeSendMessage(text, customQuoted = safeQuoted) {
+    async function sendSafe(text, customQuoted = safeQuoted) {
       try {
         return await ctx.send.to(
           chatId,
@@ -146,14 +146,11 @@ export default {
           }
         );
       } else {
-        await safeSendMessage("```\n" + output + "\n```");
+        await sendSafe("```\n" + output + "\n```");
       }
     } catch (errGlobal) {
       await ctx.react?.("❌");
-      await safeSendMessage(
-        `❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``,
-        undefined
-      );
+      await sendSafe(`❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
     }
   }
 };

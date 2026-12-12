@@ -212,7 +212,7 @@ function extractIE(text, { extract = true, hyperlink = true, citation = true, la
     inline_entities
   };
 }
-async function waitAllPromises(input) {
+async function awaitAll(input) {
   function isPromise(v) {
     return v && typeof v.then === "function";
   }
@@ -259,7 +259,7 @@ const editEnvelope = (jid, id, message) =>
  * Rich: relay pesan apa adanya, lalu relay EDIT (id baru) yang menunjuk id pesan pertama —
  * edit inilah yang menghilangkan "verifikasi signature" pada bubble rich.
  */
-async function relayRichMessage(sock, jid, fullMsg, options = {}) {
+async function relayRich(sock, jid, fullMsg, options = {}) {
   const relayOpts = {
     messageId: fullMsg.key.id,
     useCachedGroupMetadata: options.useCachedGroupMetadata,
@@ -299,8 +299,8 @@ class Toolkit {
   static async resize(buffer, x, y, fit = "cover") {
     return await thumb(buffer, x, y, { fit, mime: "image/jpeg" });
   }
-  static async waitAllPromises(input) {
-    return await waitAllPromises(input);
+  static async awaitAll(input) {
+    return await awaitAll(input);
   }
   static async fetchBuffer(url, options = {}, config = {}) {
     try {
@@ -617,7 +617,7 @@ class BaseBuilder {
     if (typeof footer !== "string") {
       throw new TypeError("Footer must be a string");
     }
-    this._footer = brand.normalizeFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
+    this._footer = brand.normFooter(footer); // "Wudysoft • Shop" lama → ikut nama bot saat ini
     return this;
   }
   setContextInfo(obj) {
@@ -1319,7 +1319,7 @@ class Button extends BaseBuilder {
       ],
       ...options
     };
-    return await relayRichMessage(this.#client, msg.key.remoteJid, msg, relayOpts);
+    return await relayRich(this.#client, msg.key.remoteJid, msg, relayOpts);
   }
   setButton(name, params) {
     return this.addButton(name, params);
@@ -2395,14 +2395,14 @@ class AIRich extends BaseBuilder {
       : {};
     const sections = this._footer
       ? [
-          ...(await waitAllPromises(this._sections)),
+          ...(await awaitAll(this._sections)),
           AIRich.newLayout("Single", {
             text: this._footer,
             __typename: "GenAIMetadataTextPrimitive"
           })
         ]
-      : [...(await waitAllPromises(this._sections))];
-    const richResponseSources = await waitAllPromises(this._richResponseSources);
+      : [...(await awaitAll(this._sections))];
+    const richResponseSources = await awaitAll(this._richResponseSources);
     return wa.signContent(
       {
         messageContextInfo: {
@@ -2421,7 +2421,7 @@ class AIRich extends BaseBuilder {
           message: {
             richResponseMessage: {
               messageType: 1,
-              submessages: includesSubmessages ? await waitAllPromises(this._submessages) : [],
+              submessages: includesSubmessages ? await awaitAll(this._submessages) : [],
               unifiedResponse: {
                 data: includesUnifiedResponse
                   ? Buffer.from(
@@ -2459,7 +2459,7 @@ class AIRich extends BaseBuilder {
       userJid: this.#client.user?.id,
       ...options
     });
-    return await relayRichMessage(this.#client, jid, fullMsg, options);
+    return await relayRich(this.#client, jid, fullMsg, options);
   }
   async run(jid, sock, options = {}) {
     return this.send(jid, options);

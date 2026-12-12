@@ -38,7 +38,7 @@ const {
   newId,
   dlContent,
   proto,
-  areJidsSameUser,
+  sameUser,
   jidDecode,
   isJidGroup,
   jidNorm
@@ -314,7 +314,7 @@ async function resolveLid(sock, lid, cache = app.caches.lidToPhone, timeoutMs = 
   inFlightLidLookups.set(cleanLid, lookupPromise);
   return await lookupPromise;
 }
-async function resolveLidToJid(targetJid = "", sock = null, altJid = null, groupParticipants = []) {
+async function lidToPn(targetJid = "", sock = null, altJid = null, groupParticipants = []) {
   if (!targetJid && !altJid) return "";
   const rawTarget = String(targetJid || "").trim();
   const rawAlt = String(altJid || "").trim();
@@ -469,7 +469,7 @@ async function resizeImage(input, width = 300, height = 220, mime = "image/jpeg"
 }
 async function thumbs(obj, depth = 0) {
   if (!obj || typeof obj !== "object" || depth > 8) return obj;
-  async function ensureCompressed(target, w = 300, h = 220, fit = "stretch") {
+  async function toThumb(target, w = 300, h = 220, fit = "stretch") {
     if (!target) return null;
     if (Buffer.isBuffer(target) && target._isResized) return target;
     const res = await resizeImage(target, w, h, "image/jpeg", fit);
@@ -483,7 +483,7 @@ async function thumbs(obj, depth = 0) {
     const ad = obj.externalAdReply;
     const targetThumb = ad.jpegThumbnail || ad.thumbnail || ad.thumbnailUrl || ad.image;
     if (targetThumb) {
-      const resized = await ensureCompressed(targetThumb);
+      const resized = await toThumb(targetThumb);
       if (resized) {
         ad.jpegThumbnail = resized;
         ad.thumbnail = resized;
@@ -500,7 +500,7 @@ async function thumbs(obj, depth = 0) {
     const targetThumb =
       loc.jpegThumbnail || loc.thumbnail || loc.image || loc.thumb || loc.thumbnailUrl;
     if (targetThumb) {
-      const resized = await ensureCompressed(targetThumb, 150, 150, "cover");
+      const resized = await toThumb(targetThumb, 150, 150, "cover");
       if (resized) {
         loc.jpegThumbnail = resized;
         delete loc.thumbnail;
@@ -513,16 +513,16 @@ async function thumbs(obj, depth = 0) {
   for (const [, node] of Wa.mediaEntries(obj)) {
     const target = node.jpegThumbnail || node.thumbnail;
     if (target) {
-      const resized = await ensureCompressed(target);
+      const resized = await toThumb(target);
       if (resized) {
         node.jpegThumbnail = resized;
         delete node.thumbnail;
       }
     }
   }
-  if (obj.jpegThumbnail) obj.jpegThumbnail = await ensureCompressed(obj.jpegThumbnail);
+  if (obj.jpegThumbnail) obj.jpegThumbnail = await toThumb(obj.jpegThumbnail);
   if (obj.thumbnail) {
-    const resized = await ensureCompressed(obj.thumbnail);
+    const resized = await toThumb(obj.thumbnail);
     if (resized) {
       obj.jpegThumbnail = resized;
       delete obj.thumbnail;
@@ -697,7 +697,7 @@ async function relayUi(sock, jid, message, options = {}, retries = 2) {
     throw err;
   }
 }
-async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
+async function sendSafe(sock, jid, content, options = {}, retries = 2) {
   const targetJid = decodeJid(jid);
   try {
     if (typeof content === "string")
@@ -740,7 +740,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       const targetAnnotations =
         content.annotations ||
         options.annotations ||
-        (musicData ? [buildMusicAnnotation(typeof musicData === "object" ? musicData : {})] : null);
+        (musicData ? [musicNote(typeof musicData === "object" ? musicData : {})] : null);
       if (targetAnnotations) {
         content.annotations = targetAnnotations;
         options.annotations = targetAnnotations;
@@ -751,7 +751,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
         content.videoMessage.annotations = targetAnnotations;
       const rawSidecar =
         content.musicSidecar || options.musicSidecar || musicData?.sidecar || musicData?.audio;
-      const sidecarBuffer = resolveMusicSidecar(rawSidecar);
+      const sidecarBuffer = sidecarOf(rawSidecar);
       content.musicSidecar = sidecarBuffer;
       options.musicSidecar = sidecarBuffer;
       if (content.imageMessage) content.imageMessage.musicSidecar = sidecarBuffer;
@@ -793,7 +793,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
           .map(item => {
             let clean = decodeJid(String(item).trim());
             if (clean.endsWith("@lid")) {
-              if (typeof resolveLidToJid === "function") clean = resolveLidToJid(clean, sock);
+              if (typeof lidToPn === "function") clean = lidToPn(clean, sock);
               else if (app.caches.lidToPhone?.has(clean)) clean = app.caches.lidToPhone.get(clean);
             }
             if (clean.endsWith("@s.whatsapp.net") || clean.endsWith("@lid")) return clean;
@@ -974,7 +974,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
       );
       await fixSession(sock, targetJid);
       await sleep(500);
-      return await safeSendMessage(sock, targetJid, content, options, retries - 1);
+      return await sendSafe(sock, targetJid, content, options, retries - 1);
     }
     if (
       retries > 0 &&
@@ -986,7 +986,7 @@ async function safeSendMessage(sock, jid, content, options = {}, retries = 2) {
         errorText.includes("timed out"))
     ) {
       await sleep(500);
-      return await safeSendMessage(sock, targetJid, content, options, retries - 1);
+      return await sendSafe(sock, targetJid, content, options, retries - 1);
     }
     throw err;
   }
@@ -1077,7 +1077,7 @@ const NON_CONTENT_KEYS = new Set([
   "pollResult"
 ]);
 
-function buildMusicAnnotation(music = {}) {
+function musicNote(music = {}) {
   const title = String(music.title || "Original Audio");
   const author = String(music.author || music.artist || app.config?.name || "Meta AI");
   const songId = String(music.songId || music.id || Math.floor(1e5 + Math.random() * 9e5));
@@ -1112,7 +1112,7 @@ function buildMusicAnnotation(music = {}) {
   };
 }
 
-function resolveMusicSidecar(sidecarInput) {
+function sidecarOf(sidecarInput) {
   if (Buffer.isBuffer(sidecarInput)) return sidecarInput;
   if (typeof sidecarInput === "string") {
     try {
@@ -1352,7 +1352,7 @@ function parseMention(text = "") {
   const matches = [...text.matchAll(/@([0-9]{5,20})(?:@s\.whatsapp\.net)?/g)];
   return matches.map(v => `${v[1]}@s.whatsapp.net`);
 }
-function extractMentions(message, sock = null) {
+function getMentions(message, sock = null) {
   if (!message) return [];
   const m = unwrapMessage(message) || message;
   const mentions = [];
@@ -1620,7 +1620,7 @@ async function pushText(sock, message, text, chatUpdate = {}) {
     }
   );
   const myJid = decodeJid(sock.user?.id || sock.user?.jid || "");
-  generated.key.fromMe = areJidsSameUser(senderJid, myJid);
+  generated.key.fromMe = sameUser(senderJid, myJid);
   generated.key.id = message.key?.id || generated.key.id;
   generated.pushName = message.pushName || message.name || message.pushname;
   if (isGroup) {
@@ -1832,7 +1832,7 @@ function buildQuotedObj(
       return copyNForward(sock, jid, fakeObj, forwardingScore, options);
     },
     async delete() {
-      return safeSendMessage(sock, ctx.chat, { delete: key });
+      return sendSafe(sock, ctx.chat, { delete: key });
     },
     getQuotedObj() {
       return nested || fakeObj;
@@ -1949,7 +1949,7 @@ async function smsg(sock, msg) {
     ? participantJid || msg.key?.participant || msg.participant || participantAlt || ""
     : remoteJidAlt || participantJid || msg.key?.participant || remoteJid;
   const rawSenderAlt = participantJid || participantAlt || remoteJidAlt || null;
-  let resolvedChat = await resolveLidToJid(remoteJid, sock, remoteJidAlt);
+  let resolvedChat = await lidToPn(remoteJid, sock, remoteJidAlt);
   if (resolvedChat.endsWith("@lid") && typeof resolveLid === "function") {
     const pro = await resolveLid(sock, resolvedChat);
     if (pro.jid) resolvedChat = pro.jid;
@@ -1966,7 +1966,7 @@ async function smsg(sock, msg) {
   ctx.messageTimestamp = msg.messageTimestamp
     ? parseInt(msg.messageTimestamp)
     : Math.floor(Date.now() / 1e3);
-  let resolvedSender = await resolveLidToJid(rawSender, sock, rawSenderAlt);
+  let resolvedSender = await lidToPn(rawSender, sock, rawSenderAlt);
   if (resolvedSender.endsWith("@lid") && typeof resolveLid === "function") {
     const pro = await resolveLid(sock, resolvedSender);
     if (pro.jid) resolvedSender = pro.jid;
@@ -1994,10 +1994,10 @@ async function smsg(sock, msg) {
   ctx.fromMe = Boolean(msg.key?.fromMe);
   ctx.isFromMe = ctx.fromMe;
   ctx.isBot =
-    areJidsSameUser(ctx.sender, botId) ||
-    (botLid && areJidsSameUser(ctx.sender, botLid)) ||
-    (ctx.senderAlt && areJidsSameUser(ctx.senderAlt, botId)) ||
-    (ctx.senderAlt && botLid && areJidsSameUser(ctx.senderAlt, botLid));
+    sameUser(ctx.sender, botId) ||
+    (botLid && sameUser(ctx.sender, botLid)) ||
+    (ctx.senderAlt && sameUser(ctx.senderAlt, botId)) ||
+    (ctx.senderAlt && botLid && sameUser(ctx.senderAlt, botLid));
   const rawOwners = [
     ...(Array.isArray(app.config?.owner) ? app.config.owner.flat(Infinity) : [app.config?.owner]),
     app.config?.author?.number
@@ -2057,7 +2057,7 @@ async function smsg(sock, msg) {
   ctx.isForeignBot = foreignBot(keyId);
   ctx.text = msgText(rawMessage) || msgText(m) || "";
   ctx.body = ctx.text;
-  ctx.mentionedJid = extractMentions(rawMessage, sock);
+  ctx.mentionedJid = getMentions(rawMessage, sock);
   ctx.mentions = ctx.mentionedJid;
   ctx.link = [...new Set(ctx.text.match(/https?:\/\/[^\s]+/gi) || [])];
   ctx.reaction = m.reactionMessage
@@ -2130,15 +2130,15 @@ async function smsg(sock, msg) {
       );
       if (contextInfo.participant) {
         const p = decodeJid(contextInfo.participant);
-        if (botLid && areJidsSameUser(p, botLid)) {
+        if (botLid && sameUser(p, botLid)) {
           cleanQuotedSender = botId;
           quotedIsFromMe = true;
-        } else if (botId && areJidsSameUser(p, botId)) {
+        } else if (botId && sameUser(p, botId)) {
           cleanQuotedSender = botId;
           quotedIsFromMe = true;
         } else {
-          cleanQuotedSender = await resolveLidToJid(p, sock, null, []);
-          quotedIsFromMe = areJidsSameUser(cleanQuotedSender, botId);
+          cleanQuotedSender = await lidToPn(p, sock, null, []);
+          quotedIsFromMe = sameUser(cleanQuotedSender, botId);
         }
       } else if (ctx.isFromMe) {
         cleanQuotedSender = ctx.chat;
@@ -2154,15 +2154,15 @@ async function smsg(sock, msg) {
       }
     } else {
       const rawQuotedSender = contextInfo.participant || contextInfo.participantAlt || "";
-      cleanQuotedSender = await resolveLidToJid(
+      cleanQuotedSender = await lidToPn(
         decodeJid(rawQuotedSender),
         sock,
         contextInfo.participantAlt,
         groupParticipantsList
       );
       quotedIsFromMe =
-        areJidsSameUser(cleanQuotedSender, botId) ||
-        (botLid ? areJidsSameUser(cleanQuotedSender, botLid) : false);
+        sameUser(cleanQuotedSender, botId) ||
+        (botLid ? sameUser(cleanQuotedSender, botLid) : false);
     }
     const { key: quotedKey, fakeObj } = quotedKeyOf(ctx, {
       stanzaId: quotedStanzaId,
@@ -2193,13 +2193,13 @@ async function smsg(sock, msg) {
       const nd = describeQuoted(nestedRaw);
       const senderRaw =
         info.participant || info.participantAlt || info.remoteJidAlt || info.remoteJid || "";
-      let sender = await resolveLidToJid(decodeJid(senderRaw), sock, null, groupParticipantsList);
+      let sender = await lidToPn(decodeJid(senderRaw), sock, null, groupParticipantsList);
       if (sender.endsWith("@lid") && typeof resolveLid === "function") {
         const pro = await resolveLid(sock, sender);
         if (pro.jid) sender = pro.jid;
       }
       const fromMe = sender
-        ? areJidsSameUser(sender, botId) || (botLid ? areJidsSameUser(sender, botLid) : false)
+        ? sameUser(sender, botId) || (botLid ? sameUser(sender, botLid) : false)
         : false;
       const stanza = String(info.stanzaId || info.id || "");
       const nk = quotedKeyOf(ctx, {
@@ -2246,8 +2246,8 @@ async function smsg(sock, msg) {
     const quotedSenderNumber = extractNum(cleanQuotedSender);
     const isQuotedOwner = checkIsOwner([cleanQuotedSender, quotedSenderNumber]);
     const isQuotedBot =
-      areJidsSameUser(cleanQuotedSender, botId) ||
-      (botLid && areJidsSameUser(cleanQuotedSender, botLid)) ||
+      sameUser(cleanQuotedSender, botId) ||
+      (botLid && sameUser(cleanQuotedSender, botLid)) ||
       foreignBot(quotedStanzaId);
     let qPrefix = null;
     if (prefixConfig instanceof RegExp) {
@@ -2262,7 +2262,7 @@ async function smsg(sock, msg) {
       qCleanText
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
         ?.map(p => p.replaceAll(/^["']|["']$/g, "")) ?? [];
-    const quotedMentions = extractMentions(rawQuoted, sock);
+    const quotedMentions = getMentions(rawQuoted, sock);
     ctx.quoted = buildQuotedObj(sock, ctx, qd, {
       raw: rawQuoted,
       info: innerContextInfo || contextInfo,
@@ -2439,19 +2439,14 @@ async function smsg(sock, msg) {
       const pPhone = p.phoneNumber ? `${p.phoneNumber.replaceAll(/\D/g, "")}@s.whatsapp.net` : null;
       const pAllIdentities = [pJid, pLid, pPhone].filter(Boolean);
       let realJid = pJid;
-      if (realJid.endsWith("@lid") && typeof resolveLidToJid === "function") {
-        realJid = await resolveLidToJid(realJid, sock, null, participants);
+      if (realJid.endsWith("@lid") && typeof lidToPn === "function") {
+        realJid = await lidToPn(realJid, sock, null, participants);
       }
       admins.push(realJid);
       isBotAdmin ||= pAllIdentities.some(
-        id =>
-          botIdentities.has(id) ||
-          areJidsSameUser(id, botId) ||
-          (rawBotLid && areJidsSameUser(id, rawBotLid))
+        id => botIdentities.has(id) || sameUser(id, botId) || (rawBotLid && sameUser(id, rawBotLid))
       );
-      isAdmin ||= pAllIdentities.some(
-        id => senderIdentities.has(id) || areJidsSameUser(id, ctx.sender)
-      );
+      isAdmin ||= pAllIdentities.some(id => senderIdentities.has(id) || sameUser(id, ctx.sender));
     }
     ctx.isAdmin = isAdmin;
     ctx.isBotAdmin = isBotAdmin;
@@ -2475,9 +2470,9 @@ async function smsg(sock, msg) {
   }
   ctx.sendMessage = (targetJidOrContent, contentOrOptions = {}, maybeOptions = {}) => {
     if (typeof targetJidOrContent === "string") {
-      return safeSendMessage(sock, targetJidOrContent, contentOrOptions, maybeOptions);
+      return sendSafe(sock, targetJidOrContent, contentOrOptions, maybeOptions);
     }
-    return safeSendMessage(sock, ctx.id, targetJidOrContent, contentOrOptions);
+    return sendSafe(sock, ctx.id, targetJidOrContent, contentOrOptions);
   };
   ctx.client = sock.client;
   ctx.zapo = sock.client;
@@ -2504,7 +2499,7 @@ async function smsg(sock, msg) {
     const uniqueMentions = [...new Set(mentions.map(j => decodeJid(j)))];
     const rawQuoted = options.quoted ?? (msg?.key ? msg : undefined);
     const safeQuoted = cleanQuoted(rawQuoted, targetChat);
-    return safeSendMessage(
+    return sendSafe(
       sock,
       targetChat,
       {
@@ -2522,7 +2517,7 @@ async function smsg(sock, msg) {
         chalk.yellow("[reply] kirim dengan quote gagal, ulang tanpa quote:"),
         err?.message || err
       );
-      return safeSendMessage(sock, targetChat, {
+      return sendSafe(sock, targetChat, {
         text: cleanText,
         mentions: uniqueMentions,
         ...options
@@ -2547,24 +2542,24 @@ async function smsg(sock, msg) {
     return ctx._react(emoji, key);
   };
   ctx._react = (emoji, key = null) =>
-    safeSendMessage(sock, ctx.chat, {
+    sendSafe(sock, ctx.chat, {
       react: {
         text: emoji,
         key: key || msg.key
       }
     }).catch(() => null);
   ctx.delete = (customKey = null) =>
-    safeSendMessage(sock, ctx.chat, {
+    sendSafe(sock, ctx.chat, {
       delete: customKey || msg.key
     }).catch(() => null);
   ctx.edit = (text, options = {}) =>
-    safeSendMessage(sock, ctx.chat, {
+    sendSafe(sock, ctx.chat, {
       text,
       edit: msg.key,
       ...options
     });
   ctx.forward = (jid, options = {}) =>
-    safeSendMessage(sock, jid, {
+    sendSafe(sock, jid, {
       forward: msg,
       ...options
     });
@@ -2582,7 +2577,7 @@ async function smsg(sock, msg) {
       ...(options.mimetype ? { mimetype: options.mimetype } : {}),
       ...(options.fileName ? { fileName: options.fileName } : {})
     };
-    return safeSendMessage(sock, ctx.chat, content, {
+    return sendSafe(sock, ctx.chat, content, {
       quoted: cleanQuoted(options.quoted ?? (msg?.key ? msg : undefined), ctx.chat),
       ...options
     });
@@ -2665,7 +2660,7 @@ async function smsg(sock, msg) {
         ...options
       });
     } catch {
-      return await safeSendMessage(
+      return await sendSafe(
         sock,
         targetJid,
         {
@@ -2700,7 +2695,7 @@ async function smsg(sock, msg) {
         { quoted: msg, caption: options.caption ?? name }
       );
     else
-      img = await safeSendMessage(
+      img = await sendSafe(
         sock,
         ctx.chat,
         { image: one(list[0]), caption: options.caption ?? name },
@@ -3237,7 +3232,7 @@ async function smsg(sock, msg) {
       });
     } catch {
       const fallbackText = `${textBefore ? `${textBefore}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${textAfter ? `\n\n${textAfter}` : ""}`;
-      return await safeSendMessage(
+      return await sendSafe(
         sock,
         customJid,
         {
@@ -3327,7 +3322,7 @@ async function smsg(sock, msg) {
       options
     );
   // Kirim aman ke jid mana pun (retry otomatis): ctx.send.to(jid, content, options)
-  ctx.safeSend = (jid, content, options = {}) => safeSendMessage(sock, jid, content, options);
+  ctx.safeSend = (jid, content, options = {}) => sendSafe(sock, jid, content, options);
   // Kartu musik rich: sampul, info lagu (tabel), saran/tautan, lalu audio asli yang bisa diputar.
   // spec: { title, artist, album, duration, year, cover, audio (URL|Buffer), links, suggest, tip, noAudio }
   ctx.sendMusic = async (spec = {}, options = {}) => {
@@ -3353,7 +3348,7 @@ async function smsg(sock, msg) {
     let audio = null;
     if (spec.audio && !spec.noAudio) {
       const src = Buffer.isBuffer(spec.audio) ? spec.audio : { url: String(spec.audio) };
-      audio = await safeSendMessage(
+      audio = await sendSafe(
         sock,
         options.jid || ctx.chat,
         {
@@ -3428,7 +3423,7 @@ async function smsg(sock, msg) {
         displayName
       });
     }
-    return await safeSendMessage(
+    return await sendSafe(
       sock,
       jid,
       {
@@ -3518,7 +3513,7 @@ async function smsg(sock, msg) {
     message: validVMPayload,
     messageTimestamp: ctx.messageTimestamp
   });
-  async function resolveQuotedFromStore(targetId) {
+  async function quotedFromStore(targetId) {
     if (!targetId) return null;
     const store = app.caches.messages ?? null;
     if (!store) return null;
@@ -3544,13 +3539,13 @@ async function smsg(sock, msg) {
   }
   ctx.getQuotedObj = async () => {
     if (!ctx.quoted?.id) return null;
-    const res = await resolveQuotedFromStore(ctx.quoted.id);
+    const res = await quotedFromStore(ctx.quoted.id);
     return res || ctx.quoted;
   };
   if (ctx.quoted) {
     ctx.quoted.getQuotedObj = async () => {
       if (ctx.quoted.quoted) return ctx.quoted.quoted;
-      const res = await resolveQuotedFromStore(ctx.quoted.id);
+      const res = await quotedFromStore(ctx.quoted.id);
       return res?.quoted || res || ctx.quoted;
     };
   }
@@ -3591,12 +3586,12 @@ export {
   cleanId,
   extractNum,
   resolveLid,
-  resolveLidToJid,
+  lidToPn,
   lidToJid,
   resizeImage,
   thumbs,
   relayUi,
-  safeSendMessage,
+  sendSafe,
   cleanQuoted,
   fixSession,
   unwrapMessage,
@@ -3604,7 +3599,7 @@ export {
   msgText,
   getBody,
   parseMention,
-  extractMentions,
+  getMentions,
   applyButtons,
   dlNode,
   detectDevice,

@@ -212,11 +212,11 @@ function planSync(info, { maxDuration = 0 } = {}) {
   return { offset, duration: duration ? +duration.toFixed(3) : null };
 }
 /** Filter video: awal timeline = 0 (menghapus start_time bawaan kontainer). */
-function videoSyncFilter() {
+function vSync() {
   return "setpts=PTS-STARTPTS";
 }
 /** Filter audio selaras dengan video: nol-kan awal, sesuaikan offset, resample tanpa drift. */
-function audioSyncFilter(plan, rate = 48000) {
+function aSync(plan, rate = 48000) {
   const parts = ["asetpts=PTS-STARTPTS"];
   const off = plan?.offset ?? 0;
   if (off > 0.02) {
@@ -460,6 +460,6 @@ export {
   probeMedia,
   parseProbe,
   planSync,
-  videoSyncFilter,
-  audioSyncFilter
+  vSync,
+  aSync
 };

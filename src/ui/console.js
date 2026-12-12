@@ -391,10 +391,10 @@ const CONSOLE_THEMES = {
 };
 const CONSOLE_THEME_IDS = Object.keys(CONSOLE_THEMES);
 let current = CONSOLE_THEMES[process.env.LOG_THEME] ? process.env.LOG_THEME : "trending";
-function getConsoleTheme() {
+function conTheme() {
   return { id: current, ...CONSOLE_THEMES[current] };
 }
-function setConsoleTheme(id) {
+function setConTheme(id) {
   if (CONSOLE_THEMES[id]) current = id;
   return current;
 }
@@ -455,8 +455,8 @@ export {
   clearLogs,
   CONSOLE_THEMES,
   CONSOLE_THEME_IDS,
-  getConsoleTheme,
-  setConsoleTheme,
+  conTheme,
+  setConTheme,
   colorOn,
   fg,
   chip,

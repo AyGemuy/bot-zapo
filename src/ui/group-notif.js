@@ -15,7 +15,7 @@ function tidyMentions(list = []) {
       return num.length >= 7 && num.length <= 16;
     });
 }
-function buildGroupNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
+function mkNotif(action, userNum, groupName, totalMember, actorTag = "Admin") {
   if (action === "add") {
     return {
       title: "–  W E L C O M E",
@@ -159,7 +159,7 @@ async function ctaMsg(
     });
   } catch {
     return await serialize
-      .safeSendMessage(sock, cleanJid, {
+      .sendSafe(sock, cleanJid, {
         text: `–  *${title}*\n\n${body}\n\n_${footer}_`.trim(),
         mentions: safeMentions
       })
@@ -167,4 +167,4 @@ async function ctaMsg(
   }
 }
 
-export { tidyMentions, buildGroupNotif, welcomeCard, ctaMsg };
+export { tidyMentions, mkNotif, welcomeCard, ctaMsg };

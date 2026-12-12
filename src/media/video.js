@@ -2,7 +2,7 @@
 // dan kompres. Semua lewat runFfmpeg → argumen array (aman dari quoting), timeout, opsi sesuai versi ffmpeg.
 import fs from "node:fs";
 import path from "node:path";
-import { fallbackOrThrow } from "@/media/fallback-api.js";
+import { orThrow } from "@/media/fallback-api.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 
 const TMP_DIR = path.resolve("./tmp/video");
@@ -48,7 +48,7 @@ async function processVideo(buffer, tag, build, encOpts = {}) {
   } catch (error) {
     console.error(`[video:${tag} Error]:`, error?.message || error);
     if (!Buffer.isBuffer(buffer) || !buffer.length) throw error;
-    return await fallbackOrThrow(error, buffer, "mp4", `video:${tag}`); // ffmpeg dulu, gagal → API (konversi ke MP4)
+    return await orThrow(error, buffer, "mp4", `video:${tag}`); // ffmpeg dulu, gagal → API (konversi ke MP4)
   } finally {
     if (paths)
       await Promise.allSettled([

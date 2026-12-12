@@ -371,7 +371,7 @@ function bind() {
   };
   $("#m_layoutOn").addEventListener("change", previewMenu);
   $("#tplDefault").onclick = () => {
-    $("#m_tpl").value = D.menu.defaultTemplate;
+    $("#m_tpl").value = D.menu.defTpl;
     previewMenu();
   };
   $("#tplClear").onclick = () => {

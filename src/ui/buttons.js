@@ -117,7 +117,7 @@ function normButtons(list = []) {
  *   baris 1 = isi pesan (tulis \\n untuk baris baru); `footer: …`, `title: …`, `image: https://…`; baris lain = tombol (lihat atas).
  *   Pemisah baris alternatif: " // " (untuk menulis dalam satu baris).
  */
-function parseButtonSpec(input) {
+function btnSpec(input) {
   const lines = String(input || "")
     .split(/\r?\n| \/\/ /)
     .map(s => s.trim())
@@ -307,7 +307,7 @@ export {
   parseSections,
   parseButton,
   normButtons,
-  parseButtonSpec,
+  btnSpec,
   sendButtons,
   INLINE_MAX,
   LABEL_MAX,

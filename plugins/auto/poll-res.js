@@ -2,7 +2,7 @@ import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
 import * as wa from "@/client/wa/index.js";
-import { UpsertMsgHandle } from "@/core/handler.js";
+import { onMsg } from "@/core/handler.js";
 
 export default {
   name: "pollresponse",
@@ -52,7 +52,7 @@ export default {
       let activeVoter = voterKey;
       if (activeVoter && activeVoter.endsWith("@lid")) {
         const resolved = await serialize
-          .resolveLidToJid(activeVoter, sock, null, ctx.participants || [])
+          .lidToPn(activeVoter, sock, null, ctx.participants || [])
           .catch(() => null);
         if (resolved && !resolved.endsWith("@lid")) activeVoter = resolved;
       }
@@ -68,7 +68,7 @@ export default {
           chalk.gray(` memilih: `) +
           chalk.greenBright.bold(`"${responseText}"`)
       );
-      const isFromMe = wa.areJidsSameUser(activeVoter, sock.user?.id);
+      const isFromMe = wa.sameUser(activeVoter, sock.user?.id);
       const fakeMsg = {
         key: {
           remoteJid: chatId,
@@ -88,7 +88,7 @@ export default {
         fakeCtx.isPollVote = true;
         fakeCtx.text = responseText;
         fakeCtx.body = responseText;
-        UpsertMsgHandle(sock, fakeMsg, fakeCtx, {
+        onMsg(sock, fakeMsg, fakeCtx, {
           cmd: cmd || app.runtime.loader
         }).catch(err => {
           console.error(chalk.red("[POLL EXEC ERROR]"), err.message);

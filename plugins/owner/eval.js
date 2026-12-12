@@ -49,7 +49,7 @@ export default {
     let rawCode = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const safeQuoted = getSafeQuoted(msg, msg);
-    async function safeSendMessage(text, customQuoted = safeQuoted) {
+    async function sendSafe(text, customQuoted = safeQuoted) {
       try {
         return await ctx.send.to(
           chatId,
@@ -160,7 +160,7 @@ export default {
           async (...args) => {
             if (--i < 1) return;
             console.log(...args);
-            return await safeSendMessage(format(...args));
+            return await sendSafe(format(...args));
           },
           sock,
           sock,
@@ -208,11 +208,11 @@ export default {
           }
         );
       } else {
-        await safeSendMessage(output);
+        await sendSafe(output);
       }
     } catch (errGlobal) {
       await ctx.react?.("❌");
-      await safeSendMessage(`❌ *Eval Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
+      await sendSafe(`❌ *Eval Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
     }
   }
 };

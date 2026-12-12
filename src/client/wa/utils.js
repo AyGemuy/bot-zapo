@@ -203,7 +203,7 @@ function jidDecode(jid) {
   return { server, user, domainType, device: device ? +device : undefined };
 }
 
-function areJidsSameUser(a, b) {
+function sameUser(a, b) {
   return jidDecode(a)?.user === jidDecode(b)?.user;
 }
 
@@ -225,7 +225,7 @@ function isStatusJid(jid) {
   return jid === STORIES_JID;
 }
 
-function isJidNewsletter(jid) {
+function isNewsletter(jid) {
   return typeof jid === "string" && jid.endsWith("@newsletter");
 }
 
@@ -338,11 +338,11 @@ export {
   STORIES_JID,
   jidEncode,
   jidDecode,
-  areJidsSameUser,
+  sameUser,
   jidNorm,
   isJidGroup,
   isStatusJid,
-  isJidNewsletter,
+  isNewsletter,
   isLidUser,
   isPnUser,
   isJidUser,

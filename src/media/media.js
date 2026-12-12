@@ -30,7 +30,7 @@ function isAnimatedWebp(buffer) {
   }
 }
 
-function cleanWebpBuffer(buffer) {
+function cleanWebp(buffer) {
   try {
     if (!Buffer.isBuffer(buffer) || buffer.length < 16) return buffer;
     if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WEBP") {
@@ -72,7 +72,7 @@ async function webpToPNG(buffer) {
       throw new Error("Buffer WebP tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const cleanBuffer = cleanWebpBuffer(buffer);
+    const cleanBuffer = cleanWebp(buffer);
     const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_in.webp`);
     outputPath = path.join(TMP_DIR, `${time}_out.png`);
@@ -170,7 +170,7 @@ async function webpToMP4(buffer) {
       throw new Error("Buffer WebP tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const cleanBuffer = cleanWebpBuffer(buffer);
+    const cleanBuffer = cleanWebp(buffer);
     const isAnim = isAnimatedWebp(cleanBuffer);
     const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_anim.webp`);
@@ -290,7 +290,7 @@ async function webpToGIF(buffer) {
       throw new Error("Buffer WebP tidak valid atau kosong");
     }
     await ensureTmpDir();
-    const cleanBuffer = cleanWebpBuffer(buffer);
+    const cleanBuffer = cleanWebp(buffer);
     const time = Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     inputPath = path.join(TMP_DIR, `${time}_anim.webp`);
     outputPath = path.join(TMP_DIR, `${time}_anim.gif`);

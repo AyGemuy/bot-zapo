@@ -369,7 +369,7 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
 }
 
 /** Anotasi chip musik pada media header (bentuk sama dengan pesan contoh). */
-function musicAnnotation({ title, author }) {
+function menuNote({ title, author }) {
   return [
     {
       polygonVertices: [],
@@ -596,7 +596,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
   }
   const music =
     L && (L.music.title || L.music.author)
-      ? musicAnnotation({
+      ? menuNote({
           title: lf(L.music.title || "{bot}"),
           author: lf(L.music.author || "{bot}")
         })
@@ -733,7 +733,7 @@ export {
   bannerUrl,
   buildButtons,
   layoutButtons,
-  musicAnnotation,
+  menuNote,
   productQuote,
   composeMenu,
   sendMenu,

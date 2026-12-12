@@ -165,7 +165,7 @@ function splitAUs(buf) {
 }
 
 /** Argumen ffmpeg: keluaran H.264 baseline, AUD + SPS/PPS di tiap keyframe, tanpa B-frame (latensi rendah). */
-function buildFfmpegArgs({ file, fps = 15, width = 480, loop = false, realtime = true } = {}) {
+function ffArgs({ file, fps = 15, width = 480, loop = false, realtime = true } = {}) {
   const w = Math.max(160, Math.min(1280, Math.round(width / 2) * 2));
   const vf = `scale=${w}:-2:force_original_aspect_ratio=decrease,fps=${fps},format=yuv420p`;
   const src = !file
@@ -226,7 +226,7 @@ function startVideoFeed({
     sent = 0,
     stopped = false;
   try {
-    proc = spawn(ffmpeg, buildFfmpegArgs({ file, fps, width, loop }), {
+    proc = spawn(ffmpeg, ffArgs({ file, fps, width, loop }), {
       stdio: ["ignore", "pipe", "pipe"]
     });
   } catch (e) {
@@ -278,4 +278,4 @@ function startVideoFeed({
   };
 }
 
-export { sendCallPanel, attachVoipUI, splitAUs, buildFfmpegArgs, startVideoFeed };
+export { sendCallPanel, attachVoipUI, splitAUs, ffArgs, startVideoFeed };

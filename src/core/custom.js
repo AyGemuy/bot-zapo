@@ -7,7 +7,7 @@ import * as consoleTheme from "@/ui/console.js";
 import { BUTTON_TYPES, cleanLayout, MENU_PRESETS, MENU_QUOTE_KINDS } from "@/ui/menu-layout.js";
 import {
   BAR_STYLE_IDS,
-  getReactionBase,
+  reactBase,
   getReactions,
   isEmoji,
   LOADING_DEFAULTS,
@@ -416,7 +416,7 @@ function syncCon() {
   const pair = consolePairOf(activeThemeId());
   if (pair) {
     store().consoleTheme = pair;
-    consoleTheme.setConsoleTheme(pair);
+    consoleTheme.setConTheme(pair);
   }
   return pair;
 }
@@ -490,7 +490,7 @@ function getStyle() {
     pair ||
     (consoleTheme.CONSOLE_THEME_IDS.includes(store().consoleTheme)
       ? store().consoleTheme
-      : consoleTheme.getConsoleTheme().id);
+      : consoleTheme.conTheme().id);
   return {
     consoleTheme: ct,
     syncConsole: syncConsoleOn(),
@@ -520,7 +520,7 @@ function setStyle(input = {}) {
   ) {
     st.consoleTheme = input.consoleTheme;
     if (input.syncConsole !== true) st.syncConsole = false;
-    consoleTheme.setConsoleTheme(input.consoleTheme);
+    consoleTheme.setConTheme(input.consoleTheme);
   }
   syncCon();
   save();
@@ -572,7 +572,7 @@ function fill(text, vars = {}) {
     .replaceAll(/@user\b/gi, all.user ?? "@user");
 }
 
-function defaultTemplate(action, th = activeTheme()) {
+function defTpl(action, th = activeTheme()) {
   function btn(text, id) {
     return { text, id };
   }
@@ -706,7 +706,7 @@ function getEvent(action) {
     mode: e.mode === "text" ? "text" : "cta",
     pick: e.pick === "first" ? "first" : "random",
     variants: Array.isArray(e.variants) ? e.variants : [],
-    default: defaultTemplate(action)
+    default: defTpl(action)
   };
 }
 
@@ -835,7 +835,7 @@ function getMenu() {
   return {
     // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
     ...cleanMenu({ ...(app.config?.menu ?? {}), ...(store().menu || {}) }),
-    defaultTemplate: menuTpl(),
+    defTpl: menuTpl(),
     vars: MENU_VARS,
     headers: MENU_HEADERS,
     lists: MENU_LISTS,
@@ -868,12 +868,12 @@ function getProfileCfg() {
 function setProfileCfg({ name, footer }) {
   const p = { name: str(name, 40).trim(), footer: str(footer, 200).trim() };
   store().profile = p;
-  applyProfileCfg();
+  applyProfile();
   save();
   return getProfileCfg();
 }
 
-function applyProfileCfg() {
+function applyProfile() {
   const p = store().profile;
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
@@ -1167,7 +1167,7 @@ function setReactions(input = {}) {
     next.loading = L;
   }
   // simpan hanya selisih terhadap dasar (bawaan + config)
-  const base = getReactionBase(),
+  const base = reactBase(),
     diff = {};
   for (const k of ["mode", "enabled", "auto", ...REACTION_KEYS])
     if (next[k] !== base[k]) diff[k] = next[k];
@@ -1224,7 +1224,7 @@ export {
   textStyler,
   fill,
   EVENT_ACTIONS,
-  defaultTemplate,
+  defTpl,
   getEvent,
   setEvent,
   resetEvent,
@@ -1240,7 +1240,7 @@ export {
   themeById,
   getProfileCfg,
   setProfileCfg,
-  applyProfileCfg,
+  applyProfile,
   isDisabled,
   setFeature,
   featureState,

@@ -175,7 +175,7 @@ export default {
       });
     }
     if (command === "listjadibot" || subCmd === "list") {
-      const list = jadibot.getJadiBotsList();
+      const list = jadibot.subBots();
       if (!list.length) {
         const emptyText = `Hi @${myNum}!\n–  *J A D I B O T*\n\nSaat ini belum ada sub-bot yang terdaftar atau online.\n\n┌  ◦  *Total* : 0 Sub-Bot\n└  ◦  *Action* : Tautkan nomor Anda via menu di bawah`;
         const buttons = [
@@ -301,7 +301,7 @@ export default {
       });
     }
     if (command === "infojadibot" || subCmd === "info") {
-      const list = jadibot.getJadiBotsList();
+      const list = jadibot.subBots();
       const botData = list.find(b => b.number === targetNum);
       if (!botData) {
         return ctx.reply(
@@ -630,7 +630,7 @@ export default {
         }
       });
     }
-    const list = jadibot.getJadiBotsList();
+    const list = jadibot.subBots();
     const myBot = list.find(b => b.number === myNum);
     const myBotStatus = myBot ? `Active (+${myBot.number})` : "Inactive";
     const bodyText = `Hi @${myNum}!\nSelamat datang di Jadibot Control Center.\n\n–  *C O N T R O L  H U B*\n\n┌  ◦  *User* : @${myNum}\n│  ◦  *Status Bot Anda* : ${myBotStatus}\n│  ◦  *Total Bots* : ${list.length} Sub-Bots\n└  ◦  *Engine* : Cloned Instance (Multi-Device)\n\n_Tips: Anda bisa tag/reply user lain untuk membuatkan sesi Jadibot (contoh: ${prefix}jadibot pair @user)._`;

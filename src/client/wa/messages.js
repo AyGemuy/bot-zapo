@@ -27,11 +27,11 @@ const MEDIA_KINDS = ["image", "video", "audio", "document", "sticker", "ptv"];
 /* ---------------- registri klien aktif ---------------- */
 let activeClient = null;
 
-function setActiveClient(c) {
+function setClient(c) {
   activeClient = c;
 }
 
-function getActiveClient() {
+function getClient() {
   return activeClient;
 }
 
@@ -198,7 +198,7 @@ function buildMsg(jid, message, options = {}) {
   const { quoted, userJid } = options;
   if (
     quoted?.key &&
-    !utils.isJidNewsletter(jid) &&
+    !utils.isNewsletter(jid) &&
     key &&
     inner[key] &&
     typeof inner[key] === "object"
@@ -230,7 +230,7 @@ function buildMsg(jid, message, options = {}) {
     key &&
     key !== "protocolMessage" &&
     key !== "ephemeralMessage" &&
-    !utils.isJidNewsletter(jid) &&
+    !utils.isNewsletter(jid) &&
     inner[key] &&
     typeof inner[key] === "object"
   ) {
@@ -290,8 +290,8 @@ async function dlMedia(m, type = "buffer") {
 }
 
 export {
-  setActiveClient,
-  getActiveClient,
+  setClient,
+  getClient,
   mediaSrc,
   DEFAULT_MIME,
   prepMedia,

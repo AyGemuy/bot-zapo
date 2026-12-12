@@ -156,7 +156,7 @@ function bar(pct, width, th, s) {
 }
 function render(frameOnly = false) {
   if (!canClear()) return;
-  const th = consoleTheme.getConsoleTheme(),
+  const th = consoleTheme.conTheme(),
     W = cards.termWidth(40, 100),
     narrow = W < 62,
     bw = Math.max(8, Math.min(26, W - 52));
@@ -225,7 +225,7 @@ setInterval(() => {
 
 /** Kartu "SIAP": ringkasan lengkap setelah tersambung (layar dibersihkan dulu di TTY). */
 function ready() {
-  const th = consoleTheme.getConsoleTheme(),
+  const th = consoleTheme.conTheme(),
     mu = process.memoryUsage();
   if (process.stdout.isTTY && process.env.LOG_CLEAR !== "0")
     process.stdout.write("\x1b[2J\x1b[3J\x1b[H");
@@ -293,7 +293,7 @@ const ui = {
     info = { ...info, ...o };
   },
   setTheme(id) {
-    consoleTheme.setConsoleTheme(id);
+    consoleTheme.setConTheme(id);
     render();
   },
   banner,

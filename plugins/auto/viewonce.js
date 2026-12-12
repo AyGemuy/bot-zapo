@@ -1,7 +1,7 @@
 import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
-import { areJidsSameUser } from "@/client/wa/index.js";
+import { sameUser } from "@/client/wa/index.js";
 
 export default {
   name: "antiviewonce",
@@ -46,7 +46,7 @@ export default {
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";
       const isFromMe = Boolean(
-        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && areJidsSameUser(senderJid, myId))
+        msg?.key?.fromMe || ctx.isFromMe || (senderJid && myId && sameUser(senderJid, myId))
       );
       if (isFromMe) return;
       console.log(

@@ -174,7 +174,7 @@ async function removeBgBuffer(buffer) {
   return buffer;
 }
 
-function buildVideoFilters(opts = {}, isVideo = false) {
+function videoFilters(opts = {}, isVideo = false) {
   try {
     const filters = [];
     const size = Math.min(Math.max(Number(opts.scale) || 512, 128), 512);
@@ -271,7 +271,7 @@ function buildVideoFilters(opts = {}, isVideo = false) {
     filters.push("format=yuva420p");
     return filters.join(",");
   } catch (err) {
-    console.error("[buildVideoFilters Error]:", err?.message || err);
+    console.error("[videoFilters Error]:", err?.message || err);
     return "scale=512:512:flags=lanczos,format=yuva420p";
   }
 }
@@ -333,7 +333,7 @@ function buildFullExif(metadata = {}) {
   }
 }
 
-function injectExifToAnimatedWebp(buffer, exif) {
+function exifWebp(buffer, exif) {
   try {
     if (!isWebpBuffer(buffer)) return buffer;
     const cloned = Buffer.from(buffer);
@@ -366,7 +366,7 @@ function injectExifToAnimatedWebp(buffer, exif) {
     const webpHeader = Buffer.from("WEBP");
     return Buffer.concat([riffHeader, riffSize, webpHeader, chunksBuffer]);
   } catch (err) {
-    console.error("[injectExifToAnimatedWebp Error]:", err?.message || err);
+    console.error("[exifWebp Error]:", err?.message || err);
     return buffer;
   }
 }
@@ -378,7 +378,7 @@ async function injectExif(webpBuffer, metadata = {}) {
     }
     const exifData = buildFullExif(metadata);
     if (isAnimatedWebp(finalBuffer)) {
-      return injectExifToAnimatedWebp(finalBuffer, exifData);
+      return exifWebp(finalBuffer, exifData);
     }
     try {
       const img = new webp.Image();
@@ -386,7 +386,7 @@ async function injectExif(webpBuffer, metadata = {}) {
       img.exif = exifData;
       return await img.save(null);
     } catch {
-      return injectExifToAnimatedWebp(finalBuffer, exifData);
+      return exifWebp(finalBuffer, exifData);
     }
   } catch (error) {
     console.error("[injectExif Error]:", error?.message || error);
@@ -400,7 +400,7 @@ async function imageToWebp(media, opts = {}) {
     if (opts.nobg || opts.removebg) {
       sourceMedia = await removeBgBuffer(media);
     }
-    const filterChain = buildVideoFilters(opts, false);
+    const filterChain = videoFilters(opts, false);
     const quality = Math.min(Math.max(Number(opts.quality) || 75, 1), 100);
     const args = [
       "-vcodec",
@@ -430,7 +430,7 @@ async function imageToWebp(media, opts = {}) {
   }
 }
 /** Durasi media (detik) lewat ffprobe; null kalau gagal/tak diketahui. Dipakai cuma utk memilih titik awal tangga kompresi, bukan utk memotong durasi. */
-async function probeDurationSec(buffer) {
+async function probeSec(buffer) {
   const tmp = join(tmpdir(), `${crypto.randomBytes(8).toString("hex")}_probe`);
   try {
     await writeFile(tmp, buffer);
@@ -462,7 +462,7 @@ async function videoToWebp(media, opts = {}) {
     // supaya tidak buang waktu decode ulang berkali-kali — tetap CEPAT walau videonya panjang.
     let start = 0;
     if (!duration && !(opts.ss || opts.start)) {
-      const dur = await probeDurationSec(media);
+      const dur = await probeSec(media);
       const steps = [6, 15, 30, 60, 120, 300, 600];
       start = dur ? Math.min(steps.filter(s => dur > s).length, ladder.length - 1) : 0;
     }
@@ -475,7 +475,7 @@ async function videoToWebp(media, opts = {}) {
         "-vcodec",
         "libwebp",
         "-vf",
-        buildVideoFilters({ ...opts, fps, scale }, true),
+        videoFilters({ ...opts, fps, scale }, true),
         "-loop",
         "0",
         "-preset",

@@ -4,6 +4,12 @@ Ringkas, terbaru di atas.
 
 ## 2.1 — Rapi & pintar
 
+- **Edit pesan → perintah (diperbaiki):** edit kini selalu dijalankan sebagai perintah baru. Penyebab sebelumnya: kunci waktu 4 dtk per pesan dan jendela anti-spam 1,5 dtk membuang edit cepat. Sekarang dedup per versi teks (teks asli dicatat saat pesan masuk, jadi edit tanpa perubahan tidak diulang), cooldown/anti-spam dilewati untuk edit, dan setiap edit tercatat di store (`edits`).
+- **`editedcmd` (plugin auto):** seperti `pollresponse` tetapi untuk edit — teks hasil edit yang berawalan prefix dijalankan ulang sebagai pesan baru (id baru, `ctx.isEditReplay`, `ctx.editOf`), dengan log `[ EDIT ]` berisi teks sebelumnya. Matikan dengan config `editResponse: false`.
+- **Store pesan berurut tanggal:** tiap pesan menyimpan `ts` (waktu asli), `chat`, `text`, `type`. API baru `vault.query({ chat, sender, q, type, from, to, order, limit, offset, edited })`, `vault.recordEdit`, `vault.activity(chat)`. Muat ulang saat start diurutkan menurut waktu.
+- **Fitur baru:** `.riwayat` (alias `.edits`) — riwayat pesan dikelompokkan per tanggal, filter `--hari --user --type --q --edited --asc --page`; `.sider` — member diam (belum pernah chat / lama tidak chat) dengan `--hari --top --never --tag`; `.verified` — nama terverifikasi akun bisnis (`fetchVerifiedNames`). Waktu chat terakhir kini dicatat per user per grup (`user.lastChat[grup]`).
+- **Nama fungsi lebih singkat (gelombang 2):** 90 nama lagi (mis. `UpsertMsgHandle` → `onMsg`, `safeSendMessage` → `sendSafe`, `areJidsSameUser` → `sameUser`). Daftar di `docs/RENAMES.md`.
+
 - **Thumbnail lokasi 150×150:** thumbnail tombol/pesan lokasi di-crop tengah ke 150×150 JPEG agar pas di WA. Resize memakai `src/media/thumb.js` (Jimp v1) — sebelumnya memakai API Jimp lama sehingga gambar sebenarnya tidak pernah di-resize.
 - **Tema log lebih beragam:** tiap tema konsol punya gaya baris sendiri (`pill`, `curved` ╭─ │ ╰─, `arrow` ▸ ➜ ↳, `supreme` stempel merah, `brutalist` blok tebal, `bracket`, `dots`, `minimal`, `retro`). Tema baru: Curved, Supreme, Brutalist, Sunset, Ocean, Dracula, Nord, Matrix, Sakura. Paksa gaya tertentu dengan env `LOG_STYLE=<gaya>`.
 - **Signature rich sesuai zapo-js:** relay rich + edit-nya kini menyertakan node `<bot biz_bot="1"/>` (`WA_BIZ_BOT_TYPES.ONE_P`), `messageContextInfo.messageSecret` 32 byte, dan `botMetadata.capabilityMetadata` (`WA_BOT_DEFAULT_CAPABILITIES`). Berlaku untuk `AIRich` dan `relayUi`. Matikan dengan `richSign:false` per-kirim atau env `RICH_SIGN=0`.
@@ -20,7 +26,7 @@ Ringkas, terbaru di atas.
 - **Mesin lebih modern:** ±560 pola diganti (termasuk `|| ""`/`|| 0` → `?? …` dan `if (!x) x = y` → `x ||= y`) otomatis (AST) ke `??`, `?.`, `||=`/`??=`; ternary default → `??`. Class `Http` baru (`@/core/http.js`, axios, tanpa static/private, try/catch, error → `HttpError`, retry transient) — tersedia sebagai `ctx.axios`. Shutdown kini idempoten + pagar 10 dtk.
 - **Semua import pakai alias:** tidak ada lagi `./` / `../` di `src`, `plugins`, `scripts`. `@/…` → `src/`, `@plugins/…` → `plugins/`. Skrip `migrate` & `codemod:globals` otomatis memakai `--import ./src/alias.js`.
 
-- **AIRich (relay → edit):** pesan rich di-relay apa adanya, lalu dikirim **edit** (id baru, menunjuk id pesan pertama) agar verifikasi signature hilang — persis alur lama, di `relayRichMessage` dan `relayUi`. Kegagalan edit dicatat sebagai peringatan. Opsi `richMode` dan mode placeholder dihapus.
+- **AIRich (relay → edit):** pesan rich di-relay apa adanya, lalu dikirim **edit** (id baru, menunjuk id pesan pertama) agar verifikasi signature hilang — persis alur lama, di `relayRich` dan `relayUi`. Kegagalan edit dicatat sebagai peringatan. Opsi `richMode` dan mode placeholder dihapus.
 - `parseFlags` bersama kini punya opsi `numbers`, `keepCase`, `single` (`-p`), `values`; hasil menyertakan `prompt`.
 
 - **`db` bergaya objek & global** (tanpa impor, seperti `app`): `db.create/save/update/delete/get/has/inc/find/filter/count/all/clear/col/user/group/flush({ col, id, data })`. API lama (`db.write`, `ensureUser`, …) tetap.

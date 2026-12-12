@@ -84,7 +84,7 @@ async function psnr(a, b) {
 }
 
 /** Orientasi EXIF JPEG (1 = normal, 0 = tak ada). */
-function exifOrientation(buf) {
+function exifRot(buf) {
   let o = 2;
   while (o + 4 < buf.length && buf[o] === 0xff) {
     const m = buf[o + 1];
@@ -125,7 +125,7 @@ async function compressImage(buffer, opts = {}) {
   const type = await fileTypeFromBuffer(buffer).catch(() => null);
   const fmt = (type?.ext ?? "").toLowerCase();
   if (fmt === "jpg" || fmt === "jpeg") {
-    const ori = exifOrientation(buffer);
+    const ori = exifRot(buffer);
     if (ori > 1) return keep(buffer, "jpeg-berotasi-exif-dilewati"); // re-encode membuang EXIF → arah foto salah
     // tangga kualitas (skala mjpeg 2=terbaik … 31): pilih yang TERKECIL yang masih lolos PSNR ≥ psnrMin
     for (const q of [6, 4, 3, 2]) {
