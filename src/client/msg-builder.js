@@ -1236,6 +1236,24 @@ class Button extends BaseBuilder {
   async toCard() {
     // bodi & judul ikut tema/font/rapikan-sintaks dashboard (footer = merek, dibiarkan polos); { noStyle:true } melewati
     const sty = t => (this._noStyle ? t : styleOutgoing(t));
+    // unggah header media; bila tetap gagal (mis. 400 / koneksi lambat) kirim tanpa media agar pesan tombol tetap sampai
+    let media = {};
+    let hasMedia = !!this._data;
+    if (this._data) {
+      try {
+        media = await wa.prepMedia(this._data, { upload: this.#client.waUploadToServer });
+      } catch (e) {
+        if (String(e).includes("Invalid media type")) media = this._data;
+        else {
+          console.warn(
+            "[button] media header gagal diunggah, dikirim tanpa media:",
+            e?.message || e
+          );
+          media = {};
+          hasMedia = false;
+        }
+      }
+    }
     return {
       body: {
         text: sty(this._body)
@@ -1246,17 +1264,8 @@ class Button extends BaseBuilder {
       header: {
         title: sty(this._title),
         subtitle: this._subtitle,
-        hasMediaAttachment: !!this._data,
-        ...(this._data
-          ? await wa
-              .prepMedia(this._data, {
-                upload: this.#client.waUploadToServer
-              })
-              .catch(e => {
-                if (String(e).includes("Invalid media type")) return this._data;
-                throw e;
-              })
-          : {})
+        hasMediaAttachment: hasMedia,
+        ...media
       },
       nativeFlowMessage: {
         messageParamsJson: JSON.stringify(this._params),
@@ -3236,6 +3245,9 @@ class Poll extends BaseBuilder {
 }
 export {
   hasRichPayload,
+  relayRich,
+  editEnvelope,
+  newMsgId,
   AIRich,
   Button,
   ButtonV2,

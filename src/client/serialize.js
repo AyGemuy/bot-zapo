@@ -13,6 +13,7 @@ import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
 import { thumb } from "@/media/thumb.js";
+import { UnifiedRich, sendUnified } from "@/client/unified.js";
 import * as richMod from "@/ui/rich.js";
 import * as loading from "@/ui/status.js";
 import * as template from "@/ui/template.js";
@@ -3609,6 +3610,14 @@ async function smsg(sock, msg) {
   for (const [short, long] of Object.entries(SEND))
     Object.defineProperty(ctx.send, short, { enumerable: true, get: () => ctx[long] });
   ctx.rich = () => new AIRich(sock);
+  // Rich "unified" bermedia (audio/gambar/video/dokumen) lewat relay + edit: ctx.unified().addText().addAudio(buf).send(jid)
+  ctx.unified = () => new UnifiedRich(sock);
+  ctx.sendUnified = (spec = {}, options = {}) =>
+    sendUnified(sock, options.jid || ctx.chat, {
+      quoted: msg?.key ? msg : undefined,
+      ...spec
+    });
+  ctx.send.unified = ctx.sendUnified;
   return ctx;
 }
 

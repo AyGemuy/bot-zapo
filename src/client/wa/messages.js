@@ -55,6 +55,45 @@ async function sniffMime(input) {
   }
 }
 
+/** Buffer dari pool Node (byteOffset ≠ 0) bisa merusak enkripsi → server WA membalas 400; salin ke Uint8Array mandiri. */
+function standalone(media) {
+  if (media instanceof Uint8Array) return new Uint8Array(media);
+  return media;
+}
+
+/**
+ * Unggah media dengan timeout longgar (koneksi lambat → "The operation was aborted") dan ulang bila gagal
+ * sementara (400/abort/timeout/koneksi). Buffer disalin tiap percobaan agar aman.
+ */
+async function uploadRetry(client, media, opts, tries = 3) {
+  const size = media instanceof Uint8Array ? media.byteLength : 0;
+  const timeoutMs = opts.timeoutMs ?? (size > 5e6 ? 3e5 : 1.2e5);
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await client.message.upload(standalone(media), {
+        ...opts,
+        timeoutMs
+      });
+    } catch (e) {
+      last = e;
+      const m = String(e?.message ?? e).toLowerCase();
+      const transient =
+        /status 4(00|08|29)|status 5\d\d|abort|timeout|timed out|closed|econn|socket|fetch failed|network/.test(
+          m
+        );
+      if (
+        !transient ||
+        i === tries - 1 ||
+        (typeof media === "object" && !(media instanceof Uint8Array))
+      )
+        break;
+      await new Promise(r => setTimeout(r, 700 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
 /** Mengubah berbagai bentuk input media menjadi input yang diterima zapo. */
 async function mediaSrc(src) {
   const out = { media: null, mimetype: undefined, cleanup() {} };
@@ -155,7 +194,7 @@ async function prepMedia(message, options = {}) {
   const r = await mediaSrc(src);
   try {
     const mime = mimetype || r.mimetype || DEFAULT_MIME[kind];
-    const up = await client.message.upload(r.media, {
+    const up = await uploadRetry(client, r.media, {
       type: kind === "audio" && ptt ? "ptt" : kind,
       mimetype: mime
     });

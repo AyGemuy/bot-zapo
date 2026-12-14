@@ -2,7 +2,14 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.2 — Rich bermedia (unified) & unggah lebih tahan banting
+
+- **Baru:** `src/client/unified.js` — `UnifiedRich` (teks + audio/gambar/video/dokumen dalam satu bubble rich, format `unifiedResponse` + `jarvis_envelope`). Dikirim lewat relay + edit susulan; `.edit(jid, key)` mengubah pesan yang sudah terkirim. Akses: `ctx.unified()`, `ctx.send.unified({title,text,items})`.
+- **Baru:** perintah `.richmedia` (alias `unified`, `rmedia`): reply media / `url <link>` / `edit <teks>`.
+- **Fix** `media upload failed with status 400` & `The operation was aborted`: unggah media memakai timeout longgar (2–5 menit), mengulang 3x untuk 400/timeout/koneksi, dan menyalin Buffer ke Uint8Array mandiri (Buffer berpool bisa merusak enkripsi). Pesan tombol tetap terkirim tanpa header media bila unggah tetap gagal.
+
 ## 2.1.1 — Fix mode self & respon semua orang
+
 - **Bug utama:** deteksi "bot lain" berbasis ID pesan (`3EB0…`) salah menandai pengguna WhatsApp Web/Desktop biasa; jid mereka masuk `jidPool` lalu pesan berikutnya dibuang diam-diam. Heuristik kini hanya menandai ID `BAE5…`/`XYZ0…`.
 - Pembuangan pesan dari `jidPool` kini hanya jika `ignoreBots: true` (default `false`).
 - **Mode `self`:** hanya owner + akun bot sendiri (wajib berprefix, anti-loop) yang diproses; pengguna lain diabaikan. Mode publik: semua orang bisa kirim perintah.
