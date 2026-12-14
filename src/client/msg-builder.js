@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 import * as wa from "@/client/wa/index.js";
-import { lazyRequire, styleOutgoing } from "@/core/util.js";
+import { lazyRequire, styleOutgoing } from "@/helper/utils/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
 import { thumb } from "@/media/thumb.js";
 import { A2UI, sendA2UIWidget } from "@/ui/a2ui.js";

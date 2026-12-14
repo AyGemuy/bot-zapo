@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import chalk from "chalk";
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 const stickerCooldowns = new Map();
 

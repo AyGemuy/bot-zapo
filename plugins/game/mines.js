@@ -1,4 +1,4 @@
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 
 const MULTIPLIERS = [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.2, 7.5, 11, 16.5, 26, 42, 75];

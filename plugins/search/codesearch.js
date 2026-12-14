@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 const codeCache = new Map();
 
 async function fetchFullRawCode(rawUrl, fallbackCode = "") {

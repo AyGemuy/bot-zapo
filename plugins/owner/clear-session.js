@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { formatSize, sleep } from "@/core/util.js";
+import { formatSize, sleep } from "@/helper/utils/util.js";
 
 function getAvailableSessionDirs() {
   const dirs = [];

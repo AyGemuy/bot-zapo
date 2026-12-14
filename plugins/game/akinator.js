@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";

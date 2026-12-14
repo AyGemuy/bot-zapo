@@ -16,26 +16,218 @@ const BUTTON_TYPES = {
 const MENU_PRESETS = {
   // Gaya cepat: kombinasi header × mode tombol (modul zapo-js: button / location / video gif / image).
   button: {
+    group: "Dasar",
+    desc: "Tombol balas-cepat tanpa header — paling ringan.",
     label: "Tombol — tanpa header, tombol cepat",
     menu: { mode: "button", header: "none" }
   },
   "location.button": {
+    group: "Lokasi",
+    desc: "Header lokasi dengan thumbnail 150×150 + tombol balas-cepat.",
     label: "Lokasi + tombol — header lokasi dengan thumbnail",
     menu: { mode: "button", header: "location" }
   },
   "gif.button": {
+    group: "Media",
+    desc: "Header video/GIF + tombol balas-cepat.",
     label: "GIF + tombol — header video GIF",
     menu: { mode: "button", header: "video", gif: true }
   },
   "image.button": {
+    group: "Media",
+    desc: "Header gambar + tombol balas-cepat.",
     label: "Gambar + tombol — header gambar",
     menu: { mode: "button", header: "image" }
   },
   "image.list": {
+    group: "Media",
+    desc: "Header gambar + daftar single-select.",
     label: "Gambar + daftar — single select",
     menu: { mode: "list", header: "image" }
   },
+
+  // ===== Template modern (gelombang 2): lokasi, dokumen, A2UI, select/daftar bertingkat, tombol klik =====
+  "loc.list": {
+    group: "Lokasi",
+    desc: "Header lokasi (thumbnail 150×150) + daftar kategori single-select.",
+    label: "Lokasi + daftar kategori",
+    menu: { mode: "list", header: "location" }
+  },
+  "loc.doc": {
+    group: "Lokasi",
+    desc: "Header lokasi + dokumen menu dikirim dulu sebagai media pendamping, lalu tombol.",
+    label: "Lokasi + dokumen + tombol",
+    menu: {
+      mode: "button",
+      header: "location",
+      sidecar: { kind: "document", caption: "{bot} • Menu" }
+    }
+  },
+  "loc.image": {
+    group: "Lokasi",
+    desc: "Header lokasi + gambar banner pendamping + daftar kategori.",
+    label: "Lokasi + gambar + daftar",
+    menu: {
+      mode: "list",
+      header: "location",
+      sidecar: { kind: "image", caption: "{greeting}, {name}!" }
+    }
+  },
+  "doc.button": {
+    group: "Dokumen",
+    desc: "Header dokumen (PDF palsu dengan thumbnail) + tombol balas-cepat.",
+    label: "Dokumen + tombol",
+    menu: { mode: "button", header: "document" }
+  },
+  "doc.list": {
+    group: "Dokumen",
+    desc: "Header dokumen + daftar kategori single-select.",
+    label: "Dokumen + daftar",
+    menu: { mode: "list", header: "document" }
+  },
+  "a2ui.button": {
+    group: "A2UI",
+    desc: "Kartu A2UI (gambar dalam kartu) + tombol balas-cepat.",
+    label: "A2UI + tombol",
+    menu: { mode: "button", header: "a2ui" }
+  },
+  "a2ui.list": {
+    group: "A2UI",
+    desc: "Kartu A2UI + daftar kategori.",
+    label: "A2UI + daftar",
+    menu: { mode: "list", header: "a2ui" }
+  },
+  "select.multi": {
+    group: "Daftar",
+    desc: "Beberapa daftar pilihan (selected): Kategori, Menu Utama, Bantuan — tiap daftar tombol sendiri.",
+    label: "Select ganda — kategori + utama + bantuan",
+    menu: {
+      mode: "list",
+      header: "image",
+      layout: {
+        enabled: true,
+        textIn: "body",
+        emptyButton: true,
+        list: {
+          button: "Kategori",
+          section: "{categories} Kategori",
+          highlight: "POPULER",
+          icon: "DEFAULT",
+          rowTitle: "{icon} {Name}",
+          rowDesc: "{count} fitur",
+          rowHeader: ""
+        },
+        selects: [
+          {
+            title: "Menu Utama",
+            section: "Navigasi",
+            highlight: "",
+            icon: "REVIEW",
+            rows: [
+              { title: "All Menu", description: "Semua perintah", id: "{prefix}allmenu" },
+              { title: "Speed Test", description: "Cek respon bot", id: "{prefix}ping" },
+              { title: "Owner", description: "Hubungi pemilik", id: "{prefix}owner" }
+            ]
+          },
+          {
+            title: "Bantuan",
+            section: "Butuh bantuan?",
+            highlight: "",
+            icon: "LIST",
+            rows: [
+              { title: "Cara pakai", description: "Panduan singkat", id: "{prefix}help" },
+              {
+                title: "Lapor masalah",
+                description: "Kirim laporan ke owner",
+                id: "{prefix}report"
+              }
+            ]
+          }
+        ],
+        buttons: []
+      }
+    }
+  },
+  "select.grouped": {
+    group: "Daftar",
+    desc: "Satu daftar dengan kategori dibagi per kelompok (section) agar mudah dicari.",
+    label: "Select berkelompok — section per 6 kategori",
+    menu: {
+      mode: "list",
+      header: "image",
+      layout: {
+        enabled: true,
+        emptyButton: true,
+        list: {
+          button: "Pilih kategori",
+          section: "Kelompok {n}",
+          highlight: "",
+          icon: "DEFAULT",
+          rowTitle: "{icon} {Name}",
+          rowDesc: "{count} fitur",
+          perSection: 6
+        },
+        selects: [],
+        buttons: []
+      }
+    }
+  },
+  "nested.list": {
+    group: "Bertingkat",
+    desc: "List dalam list: pilih kategori → muncul daftar perintah (dikelompokkan per 8) → ketuk untuk menjalankan.",
+    label: "Daftar bertingkat (kategori → perintah)",
+    menu: {
+      mode: "list",
+      header: "image",
+      sub: {
+        style: "grouped",
+        perSection: 8,
+        rowTitle: "{prefix}{cmd} {badges}",
+        rowDesc: "{desc}",
+        nav: true
+      }
+    }
+  },
+  "nested.loc": {
+    group: "Bertingkat",
+    desc: "Header lokasi + daftar bertingkat; submenu tanpa tombol navigasi (lebih ringkas).",
+    label: "Bertingkat + lokasi",
+    menu: {
+      mode: "list",
+      header: "location",
+      sub: { style: "grouped", perSection: 10, rowTitle: "{cmd}", rowDesc: "{desc}", nav: false }
+    }
+  },
+  "click.cta": {
+    group: "Tombol",
+    desc: "Tombol klik: All Menu (balas-cepat), Saluran (URL), Chat Owner (URL), Salin kode.",
+    label: "Tombol klik — URL + salin kode",
+    menu: {
+      mode: "list",
+      header: "image",
+      layout: {
+        enabled: true,
+        emptyButton: false,
+        list: {
+          button: "Menu",
+          section: "{categories} Kategori",
+          icon: "DEFAULT",
+          rowTitle: "{icon} {Name}",
+          rowDesc: "{count} fitur"
+        },
+        selects: [],
+        buttons: [
+          { type: "quick_reply", text: "All Menu", id: "{prefix}allmenu" },
+          { type: "cta_url", text: "Saluran", url: "https://whatsapp.com/channel/0000000000" },
+          { type: "cta_url", text: "Chat Owner", url: "https://wa.me/628000000000" },
+          { type: "cta_copy", text: "Salin Kode", code: "{bot}-{prefix}menu" }
+        ]
+      }
+    }
+  },
   contoh1: {
+    group: "Lengkap",
+    desc: "Video GIF, daftar kategori, daftar tambahan, teks di footer.",
     label: "Contoh 1 — Video GIF + daftar kategori + teks di footer",
     menu: {
       mode: "list",
@@ -91,6 +283,8 @@ const MENU_PRESETS = {
     }
   },
   contoh2: {
+    group: "Lengkap",
+    desc: "Gambar, chip musik, bottom-sheet, tap-target, banyak tombol URL.",
     label: "Contoh 2 — Gambar + chip musik + dashboard di footer + tombol URL",
     menu: {
       mode: "list",
@@ -191,6 +385,32 @@ function cleanRows(rows) {
   }));
 }
 
+/** Media pendamping: dikirim sebagai pesan terpisah tepat sebelum menu (mis. lokasi + dokumen / gambar). */
+const SIDECARS = { none: "Tanpa", image: "Gambar", document: "Dokumen", video: "Video" };
+function cleanSidecar(c = {}) {
+  c = c && typeof c === "object" ? c : {};
+  return {
+    kind: oneOf(c.kind, Object.keys(SIDECARS), "none"),
+    url: s(c.url, 500), // kosong = banner menu
+    name: s(c.name, 80), // nama file (dokumen)
+    caption: s(c.caption, 200)
+  };
+}
+
+/** Sub-daftar (kategori → perintah): gaya baris, pengelompokan, tombol navigasi. Placeholder: {prefix} {cmd} {desc} {badges} {category} {n}. */
+const SUB_STYLES = { commands: "Satu daftar perintah", grouped: "Dikelompokkan (section)" };
+function cleanSub(c = {}) {
+  c = c && typeof c === "object" ? c : {};
+  return {
+    style: oneOf(c.style, Object.keys(SUB_STYLES), "commands"),
+    perSection: n(c.perSection, 0, 50, 8),
+    rowTitle: s(c.rowTitle, 60) || "{prefix}{cmd} {badges}",
+    rowDesc: s(c.rowDesc, 100) || "{desc}",
+    sectionTitle: s(c.sectionTitle, 60) || "{category} {n}",
+    nav: c.nav !== false
+  };
+}
+
 function cleanLayout(l = {}) {
   l = l && typeof l === "object" ? l : {};
   const L = l.list ?? {};
@@ -245,6 +465,7 @@ function cleanLayout(l = {}) {
       rowTitle: s(L.rowTitle, 60) || "{icon} {NAME}",
       rowDesc: s(L.rowDesc, 100) || "Koleksi {count} menu perintah",
       rowHeader: s(L.rowHeader, 20),
+      perSection: n(L.perSection, 0, 50, 0), // 0 = satu section; >0 = kategori dibagi per N baris (section.title memakai {n})
       icons: Object.fromEntries(
         Object.entries(L.icons && typeof L.icons === "object" ? L.icons : {})
           .slice(0, 80)
@@ -272,4 +493,13 @@ function cleanLayout(l = {}) {
   return out;
 }
 
-export { MENU_QUOTE_KINDS, BUTTON_TYPES, cleanLayout, MENU_PRESETS };
+export {
+  MENU_QUOTE_KINDS,
+  BUTTON_TYPES,
+  SIDECARS,
+  SUB_STYLES,
+  cleanLayout,
+  cleanSidecar,
+  cleanSub,
+  MENU_PRESETS
+};

@@ -2,10 +2,21 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.1 — Fix mode self & respon semua orang
+- **Bug utama:** deteksi "bot lain" berbasis ID pesan (`3EB0…`) salah menandai pengguna WhatsApp Web/Desktop biasa; jid mereka masuk `jidPool` lalu pesan berikutnya dibuang diam-diam. Heuristik kini hanya menandai ID `BAE5…`/`XYZ0…`.
+- Pembuangan pesan dari `jidPool` kini hanya jika `ignoreBots: true` (default `false`).
+- **Mode `self`:** hanya owner + akun bot sendiri (wajib berprefix, anti-loop) yang diproses; pengguna lain diabaikan. Mode publik: semua orang bisa kirim perintah.
+- Hook `before` menerima `command`.
+- **Struktur:** util dipusatkan di `src/helper/utils/` — `core/util.js` → `util.js`, `core/tools.js` → `tools.js`, `client/wa/utils.js` → `wa.js`; semua import (200+) disesuaikan.
+- Tombol `inapp_signup` (native flow) dipakai kembali di semua balasan penolakan, di depan tombol kontekstual.
+- Audit: 1703 perintah dijalankan dengan ctx tiruan, tidak ada `ReferenceError`/`is not defined`; `no-undef` bersih.
+
 ## 2.1 — Rapi & pintar
 
 - **Edit pesan → perintah (diperbaiki):** edit kini selalu dijalankan sebagai perintah baru. Penyebab sebelumnya: kunci waktu 4 dtk per pesan dan jendela anti-spam 1,5 dtk membuang edit cepat. Sekarang dedup per versi teks (teks asli dicatat saat pesan masuk, jadi edit tanpa perubahan tidak diulang), cooldown/anti-spam dilewati untuk edit, dan setiap edit tercatat di store (`edits`).
-- **`editedcmd` (plugin auto):** seperti `pollresponse` tetapi untuk edit — teks hasil edit yang berawalan prefix dijalankan ulang sebagai pesan baru (id baru, `ctx.isEditReplay`, `ctx.editOf`), dengan log `[ EDIT ]` berisi teks sebelumnya. Matikan dengan config `editResponse: false`.
+- **Template menu modern (web + bot sinkron):** galeri _Tampilan › Template menu_ di dashboard dan `.setmenu <id>` di bot memakai satu sumber (`MENU_PRESETS`). Template baru: `loc.list`, `loc.doc`, `loc.image` (lokasi + thumbnail 150×150, + dokumen/gambar pendamping), `doc.button/list`, `a2ui.button/list`, `select.multi` (beberapa daftar), `select.grouped` (section per N kategori), `nested.list/loc` (daftar bertingkat kategori → perintah), `click.cta` (tombol URL/salin). Pengaturan baru: `menu.sidecar` (media dikirim sebelum menu), `menu.sub` (gaya sub-daftar: section, judul/deskripsi baris, navigasi), `layout.list.perSection`. Bot: `.setmenu media <jenis>`, `.setmenu sub <gaya> [N]`, `.setmenu subnav on|off`, `.setmenu section N`.
+- **Respons otomatis seragam (`src/core/respond.js`):** `toCommand` (kenali perintah dengan/tanpa prefix), `once` (anti-ganda), `runAs` (jalankan sebagai pesan baru), dipakai plugin auto `pollresponse`, `editedcmd`, dan **`buttonres`** (baru: tombol, list, native flow). `buttonres` menjalankan tombol yang id-nya bukan perintah tetapi label/judulnya perintah, serta id pada kunci lain (`row_id`, `button_id`, `cmd`, …); ekstraksi id dipusatkan di `serialize.replyOf`. Matikan dengan `buttonResponse: false`. Hook `before` kini menerima `command` (perintah yang sudah dikenali handler).
+- **`editedcmd` (plugin auto):** seperti `pollresponse` tetapi untuk edit — teks hasil edit yang merupakan perintah terdaftar (berprefix, atau nama perintah tanpa prefix; matikan dengan `editNoPrefix: false`) dijalankan ulang sebagai pesan baru (id baru, `ctx.isEditReplay`, `ctx.editOf`), dengan log `[ EDIT ]` berisi teks sebelumnya. Matikan dengan config `editResponse: false`.
 - **Store pesan berurut tanggal:** tiap pesan menyimpan `ts` (waktu asli), `chat`, `text`, `type`. API baru `vault.query({ chat, sender, q, type, from, to, order, limit, offset, edited })`, `vault.recordEdit`, `vault.activity(chat)`. Muat ulang saat start diurutkan menurut waktu.
 - **Fitur baru:** `.riwayat` (alias `.edits`) — riwayat pesan dikelompokkan per tanggal, filter `--hari --user --type --q --edited --asc --page`; `.sider` — member diam (belum pernah chat / lama tidak chat) dengan `--hari --top --never --tag`; `.verified` — nama terverifikasi akun bisnis (`fetchVerifiedNames`). Waktu chat terakhir kini dicatat per user per grup (`user.lastChat[grup]`).
 - **Nama fungsi lebih singkat (gelombang 2):** 90 nama lagi (mis. `UpsertMsgHandle` → `onMsg`, `safeSendMessage` → `sendSafe`, `areJidsSameUser` → `sameUser`). Daftar di `docs/RENAMES.md`.
@@ -32,7 +43,7 @@ Ringkas, terbaru di atas.
 - **`db` bergaya objek & global** (tanpa impor, seperti `app`): `db.create/save/update/delete/get/has/inc/find/filter/count/all/clear/col/user/group/flush({ col, id, data })`. API lama (`db.write`, `ensureUser`, …) tetap.
 - Bug diperbaiki: `rawSenderName` dipakai sebelum dideklarasikan di `handler.js` (galat "before initialization" pada pesan grup), kunci ganda di `custom.js`, referensi `metaQuoted`/`simpleQuoted` yang tak terdefinisi di `.limit`/`.levelup`; sisa kode mati di plugin dihapus.
 
-- **Rapi:** import/fungsi tak terpakai dihapus; helper duplikat (`saveDB`, `sleep`, `formatSize`, `escapeHtml`, …) dipusatkan di `@/core/util.js`; urutan tiap berkas: import → konstanta → state (`let`) → fungsi → export.
+- **Rapi:** import/fungsi tak terpakai dihapus; helper duplikat (`saveDB`, `sleep`, `formatSize`, `escapeHtml`, …) dipusatkan di `@/helper/utils/util.js`; urutan tiap berkas: import → konstanta → state (`let`) → fungsi → export.
 - **Gabung file sejenis:** `core/util` (+msgtype, flags), `core/magic` (+subcmd), `client/wa/utils` (+jid, proto), `ui/console` (logger + tema), `ui/status` (loading + reaksi), `ui/style` (+wa-format), `client/voip`, `media/media` (+webp-frames).
 - **Alias di `src/`:** satu berkas `src/alias.js` (menggantikan `alias.js` + `alias-hooks.js`). Skrip: `node --import ./src/alias.js <file>`.
 - **Vault View Once & store pesan** (`src/db/vault.js`): tangkap otomatis, tahan restart; `.rvo` & `.vault`; `app.getMessage(id)`; `ctx.quoted.download()/original()/vault()`.

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags, saveDB } from "@/core/util.js";
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;

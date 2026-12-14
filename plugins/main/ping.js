@@ -7,7 +7,7 @@ import util from "node:util";
 
 import axios from "axios";
 
-import { runtime } from "@/core/tools.js";
+import { runtime } from "@/helper/utils/tools.js";
 
 const execPromise = util.promisify(exec);
 const SPEEDTEST_SCRIPT_URL =

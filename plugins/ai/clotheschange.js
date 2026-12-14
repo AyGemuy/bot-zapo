@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "clothes_change_ai",

@@ -1,4 +1,4 @@
-import { sleep } from "@/core/util.js";
+import { sleep } from "@/helper/utils/util.js";
 
 async function getActiveGroups(sock) {
   const dbGroups = app.db?.group || {};

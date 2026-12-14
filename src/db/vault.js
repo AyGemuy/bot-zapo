@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { app } from "@/core/state.js";
-import { hasViewOnce, mediaEntries, mediaName, unwrap } from "@/client/wa/utils.js";
+import { hasViewOnce, mediaEntries, mediaName, unwrap } from "@/helper/utils/wa.js";
 
 const DIR = path.join(process.cwd(), "data", "store");
 const MEDIA_DIR = path.join(DIR, "vault");

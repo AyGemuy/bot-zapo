@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import axios from "axios";
 
-import { formatNumber, parseFlags } from "@/core/util.js";
+import { formatNumber, parseFlags } from "@/helper/utils/util.js";
 
 const API_URL = "https://api.silatech.site/api/downloader/download-youtube5";
 

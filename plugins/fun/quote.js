@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import { parseFlags, saveDB } from "@/core/util.js";
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

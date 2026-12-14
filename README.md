@@ -41,7 +41,8 @@ index.js            titik masuk → src/app.js
 src/
   alias.js          alias "@/" → src/, "@plugins/" → plugins/  (satu berkas)
   app.js            bootstrap: sesi, koneksi, event, dashboard
-  core/             state, config, handler, loader, magic (helper ctx), util, tools, custom
+  core/             state, config, handler, loader, magic (helper ctx), custom
+  helper/utils/     util (parseFlags, saveDB, …), tools, wa (utilitas jid/pesan WhatsApp)
   client/           wa/ (lapisan zapo-js), serialize, msg-builder, jadibot, voip
   media/            ffmpeg, media, audio, video, compress, exif, pack, quoted, upload
   db/               index (SQLite/Turso), vault (store pesan + View Once)
@@ -76,7 +77,7 @@ export default {
 
 **Helper `ctx`:** `target()` · `num()` · `arg()` · `flag()` · `input()` · `url()` · `getMedia(kind)` · `http()` · `retry()` · `cooldown()` · `pick()`
 **Balasan:** `ctx.ok/fail/warn/info/usage/wait` · `ctx.card({...})` · `ctx.send.{cta,list,poll,carousel,doc,music,…}`
-**Flag perintah:** `parseFlags` dari `@/core/util.js`.
+**Flag perintah:** `parseFlags` dari `@/helper/utils/util.js`.
 
 ## Database (`db`, global seperti `app`)
 

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { formatNumber } from "@/core/util.js";
+import { formatNumber } from "@/helper/utils/util.js";
 
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;

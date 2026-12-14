@@ -4,7 +4,16 @@ import db from "@/db/index.js";
 import * as fakeThumb from "@/media/fake-thumb.js";
 import { applyBrand, BRAND_DEFAULTS, brandSettings } from "@/ui/brand.js";
 import * as consoleTheme from "@/ui/console.js";
-import { BUTTON_TYPES, cleanLayout, MENU_PRESETS, MENU_QUOTE_KINDS } from "@/ui/menu-layout.js";
+import {
+  BUTTON_TYPES,
+  cleanLayout,
+  cleanSidecar,
+  cleanSub,
+  MENU_PRESETS,
+  MENU_QUOTE_KINDS,
+  SIDECARS,
+  SUB_STYLES
+} from "@/ui/menu-layout.js";
 import {
   BAR_STYLE_IDS,
   reactBase,
@@ -827,6 +836,8 @@ function cleanMenu(m = {}) {
     offerCode: str(m.offerCode, 40),
     videoUrl: str(m.videoUrl, 500), // header "video": URL mp4 (kosong = pakai URL banner)
     gif: m.gif !== false, // putar sebagai GIF (loop tanpa suara)
+    sidecar: cleanSidecar(m.sidecar), // media pendamping (pesan terpisah sebelum menu)
+    sub: cleanSub(m.sub), // gaya sub-daftar kategori → perintah
     layout: cleanLayout(m.layout) // layout lanjutan (core/menu-layout.js)
   };
 }
@@ -839,8 +850,13 @@ function getMenu() {
     vars: MENU_VARS,
     headers: MENU_HEADERS,
     lists: MENU_LISTS,
+    sidecars: SIDECARS,
+    subStyles: SUB_STYLES,
     presets: Object.fromEntries(
-      Object.entries(MENU_PRESETS).map(([k, v]) => [k, { label: v.label, menu: v.menu }])
+      Object.entries(MENU_PRESETS).map(([k, v]) => [
+        k,
+        { label: v.label, group: v.group ?? "Lainnya", desc: v.desc ?? "", menu: v.menu }
+      ])
     ),
     quoteKinds: MENU_QUOTE_KINDS,
     buttonTypes: BUTTON_TYPES
@@ -1233,6 +1249,8 @@ export {
   menuTpl,
   MENU_MODES,
   MENU_HEADERS,
+  SIDECARS,
+  SUB_STYLES,
   MENU_LISTS,
   cleanMenu,
   getMenu,

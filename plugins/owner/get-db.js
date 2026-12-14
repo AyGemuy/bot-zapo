@@ -1,6 +1,6 @@
 import { performance } from "node:perf_hooks";
 
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 
 const createClient = lazyRequire("@libsql/client", "createClient");
 

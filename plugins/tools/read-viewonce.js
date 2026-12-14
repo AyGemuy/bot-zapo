@@ -1,5 +1,5 @@
 import * as serialize from "@/client/serialize.js";
-import { mediaEntries, mediaName, unwrap } from "@/client/wa/utils.js";
+import { mediaEntries, mediaName, unwrap } from "@/helper/utils/wa.js";
 import * as vault from "@/db/vault.js";
 
 const unwrapVO = m => unwrap(m, { max: 4 });

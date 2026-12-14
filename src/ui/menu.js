@@ -1,6 +1,6 @@
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
-import { runtime } from "@/core/tools.js";
+import { runtime } from "@/helper/utils/tools.js";
 import * as fakeThumb from "@/media/fake-thumb.js";
 import * as quotedMod from "@/media/quoted.js";
 import { apiBase } from "@/render/api-base.js";
@@ -222,25 +222,63 @@ function sel(title, sections, icon = "DEFAULT") {
   };
 }
 
+/** Bagi array menjadi potongan berukuran n. */
+function chunk(arr, n) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+  return out;
+}
+
 function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   if (kind === "cat") {
+    const S = cfg.sub ?? {};
+    const fillRow = (t, c, n = "") =>
+      t
+        .replaceAll("{prefix}", prefix)
+        .replaceAll("{cmd}", c.name)
+        .replaceAll("{desc}", c.description || "Ketuk untuk menjalankan")
+        .replaceAll(
+          "{badges}",
+          [c.limit && "[LIMIT]", c.owner && "[OWNER]", c.premium && "[PREM]"]
+            .filter(Boolean)
+            .join(" ")
+        )
+        .replaceAll("{category}", upper(cat))
+        .replaceAll("{n}", String(n))
+        .replaceAll(/\s+/g, " ")
+        .trim();
     const rows = (cats[cat] ?? []).map(catCmd).map(c => ({
-      title:
-        `${prefix}${c.name} ${[c.limit && "[LIMIT]", c.owner && "[OWNER]", c.premium && "[PREM]"].filter(Boolean).join(" ")}`.trim(),
-      description: c.description || "Ketuk untuk menjalankan",
+      title: fillRow(S.rowTitle ?? "{prefix}{cmd} {badges}", c).slice(0, 60),
+      description: fillRow(S.rowDesc ?? "{desc}", c).slice(0, 100),
       id: `${prefix}${c.name}`
+    }));
+    const per = S.style === "grouped" && S.perSection > 0 ? S.perSection : 0;
+    const chunks = per ? chunk(rows, per) : [rows];
+    const sections = chunks.map((r, i) => ({
+      title: per
+        ? fillRow(S.sectionTitle ?? "{category} {n}", { name: "" }, i + 1).slice(0, 60)
+        : `${bot.name} • ${upper(cat)}`,
+      rows: r
     }));
     return [
       { name: "", params: {} },
-      sel(`${bot.name} • ${upper(cat)}`, rows),
-      sel(
-        `${bot.name} • NAVIGASI`,
-        [
-          { title: "All Menu", description: "Semua kategori perintah", id: `${prefix}allmenu` },
-          { title: "Menu Utama", description: "Kembali ke beranda", id: `${prefix}menu` }
-        ],
-        "REVIEW"
-      ),
+      { name: "single_select", params: { title: NUL, sections, icon: "DEFAULT" } },
+      ...(S.nav === false
+        ? []
+        : [
+            sel(
+              `${bot.name} • NAVIGASI`,
+              [
+                {
+                  title: "All Menu",
+                  description: "Semua kategori perintah",
+                  id: `${prefix}allmenu`
+                },
+                { title: "Menu Utama", description: "Kembali ke beranda", id: `${prefix}menu` }
+              ],
+              "REVIEW"
+            )
+          ]),
       qr(NUL, `${prefix}menu`)
     ];
   }
@@ -322,7 +360,13 @@ function layoutButtons({ L, cats, shown, vars, prefix, cfg, sty }) {
     name: "single_select",
     params: {
       title: L.list.button ? f(L.list.button) : NUL,
-      sections: [section(f(L.list.section), f(L.list.highlight), rows)],
+      sections: (L.list.perSection > 0 ? chunk(rows, L.list.perSection) : [rows]).map((r, i) =>
+        section(
+          f(L.list.section).replaceAll("{n}", String(i + 1)),
+          i === 0 ? f(L.list.highlight) : "",
+          r
+        )
+      ),
       icon: L.list.icon
     }
   });
@@ -471,6 +515,32 @@ function composeMenu({
     shown,
     layout: L
   };
+}
+
+/** Media pendamping (cfg.sidecar): gambar / dokumen / video dikirim sebagai pesan terpisah sebelum menu. */
+async function sendSidecar(sock, ctx, { cfg, img, vars, sty, quoted }) {
+  const c = cfg.sidecar;
+  if (!c || c.kind === "none") return;
+  const url = c.url || img;
+  const caption = c.caption ? sty(fx(c.caption, vars)) : undefined;
+  try {
+    if (c.kind === "image") await sock.sendMessage(ctx.id, { image: { url }, caption }, { quoted });
+    else if (c.kind === "video")
+      await sock.sendMessage(ctx.id, { video: { url }, caption, gifPlayback: cfg.gif }, { quoted });
+    else
+      await sock.sendMessage(
+        ctx.id,
+        {
+          document: { url },
+          mimetype: fakeThumb.mimeForExt(fakeThumb.extOfName(c.name || cfg.docName) || "pdf"),
+          fileName: c.name || cfg.docName,
+          caption
+        },
+        { quoted }
+      );
+  } catch (e) {
+    console.warn("[menu] media pendamping gagal:", e.message);
+  }
 }
 
 /* ---------- pengiriman ---------- */
@@ -659,6 +729,7 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
       opts.image = img; // image: teks panjang di body, ringkas di footer
       if (music) opts.mediaOpts = { annotations: music };
   }
+  await sendSidecar(sock, ctx, { cfg, img, vars: mc.vars, sty, quoted });
   opts.noStyle = true; // menu sudah menata sendiri (tema/font khusus menu) → jangan ditata ulang oleh tema global
   return ctx.send.cta(body, footer, ctaButtons, opts);
 }
@@ -716,6 +787,7 @@ function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
         name: b.name
       }))
       .filter(b => b.label && b.label !== NUL),
+    sidecar: cfg.sidecar?.kind !== "none" ? cfg.sidecar.kind : "",
     theme: mc.theme,
     font: mc.font,
     mode: mc.mode,

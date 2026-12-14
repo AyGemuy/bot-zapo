@@ -1,7 +1,7 @@
 // Pintu masuk lapisan zapo-native: API socket ringkas di atas WaClient (zapo-js).
-export * from "@/client/wa/utils.js";
-export * from "@/client/wa/utils.js";
-export { proto } from "@/client/wa/utils.js";
+export * from "@/helper/utils/wa.js";
+export * from "@/helper/utils/wa.js";
+export { proto } from "@/helper/utils/wa.js";
 export {
   prepMedia,
   buildMsg,

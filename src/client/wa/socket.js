@@ -13,8 +13,8 @@ import { installExtras } from "@/client/wa/extras.js";
 import * as messages from "@/client/wa/messages.js";
 import { downloadMediaMessage } from "@/client/wa/messages.js";
 import * as send from "@/client/wa/send.js";
-import * as jidMod from "@/client/wa/utils.js";
-import { newId } from "@/client/wa/utils.js";
+import * as jidMod from "@/helper/utils/wa.js";
+import { newId } from "@/helper/utils/wa.js";
 
 // Fasad "sock" di atas WaClient (zapo-js).
 

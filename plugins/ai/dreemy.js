@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { sleep } from "@/core/util.js";
+import { sleep } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
 
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/dreemy`;

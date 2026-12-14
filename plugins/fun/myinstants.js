@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { formatNumber } from "@/core/util.js";
+import { formatNumber } from "@/helper/utils/util.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/sound/myinstants`;
 

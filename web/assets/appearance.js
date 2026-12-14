@@ -83,6 +83,30 @@ function themeCard() {
   });
 }
 
+// ── Galeri template menu: kartu preset per grup; klik = isi form + pratinjau, "Pakai" = simpan (sinkron dengan .setmenu di bot) ──
+let tplGroup = "";
+function templateCard() {
+  const m = D.menu,
+    entries = Object.entries(m.presets),
+    groups = [...new Set(entries.map(([, v]) => v.group))];
+  const tiles = entries
+    .filter(([, v]) => !tplGroup || v.group === tplGroup)
+    .map(
+      ([k, v]) =>
+        `<button type="button" class="tcard ${m.style === k ? "on" : ""}" data-tpl="${esc(k)}"><b>${esc(v.label)}</b><span class="mut small">${esc(v.desc)}</span><span class="mut small"><code>.setmenu ${esc(k)}</code> · ${esc(v.group)}</span></button>`
+    )
+    .join("");
+  return kc({
+    i: "list",
+    t: "Template menu",
+    s: "Pilih gaya siap pakai (lokasi, dokumen, A2UI, select, bertingkat, tombol klik) — sama dengan .setmenu di bot",
+    id: "tplCard",
+    body: `<div class="tabs" id="tplGroups" style="margin-bottom:10px"><label class="chip ${tplGroup ? "" : "on"}" data-g="">Semua</label>${groups.map(g => `<label class="chip ${tplGroup === g ? "on" : ""}" data-g="${esc(g)}">${esc(g)}</label>`).join("")}</div>
+      <div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${tiles}</div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="tplUse" disabled>Pakai template terpilih</button><span class="mut small" id="tplNote">Klik kartu untuk melihat pratinjau di bawah, lalu “Pakai”.</span></div>`
+  });
+}
+
 function menuCard() {
   const m = D.menu;
   return kc({
@@ -126,6 +150,27 @@ function menuCard() {
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
       <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
       <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
+      <details class="stack" style="gap:8px" ${m.sidecar.kind !== "none" || m.sub.style !== "commands" ? "open" : ""}><summary class="mut small" style="cursor:pointer">MEDIA PENDAMPING & SUB-DAFTAR — media dikirim sebelum menu; gaya daftar perintah per kategori (list dalam list)</summary>
+        <div><div class="mut small" style="margin-bottom:6px">MEDIA PENDAMPING (pesan terpisah sebelum menu)</div><div class="seg wrap" id="mSide">${Object.entries(
+          D.menu.sidecars
+        )
+          .map(
+            ([k, v]) =>
+              `<button data-v="${k}" class="${m.sidecar.kind === k ? "on" : ""}">${esc(v)}</button>`
+          )
+          .join("")}</div></div>
+        <div class="row">${fld("m_scUrl", "URL MEDIA (kosong = banner)", m.sidecar.url, "https://…")}${fld("m_scName", "NAMA FILE (dokumen)", m.sidecar.name)}${fld("m_scCap", "CAPTION", m.sidecar.caption, "{greeting}, {name}!")}</div>
+        <div><div class="mut small" style="margin-bottom:6px">SUB-DAFTAR (isi kategori saat dipilih)</div><div class="seg wrap" id="mSub">${Object.entries(
+          D.menu.subStyles
+        )
+          .map(
+            ([k, v]) =>
+              `<button data-v="${k}" class="${m.sub.style === k ? "on" : ""}">${esc(v)}</button>`
+          )
+          .join("")}</div></div>
+        <div class="row">${fld("m_subPer", "PERINTAH PER SECTION", m.sub.perSection, "", 'type="number" min="0" max="50"')}${fld("m_subTitle", "JUDUL BARIS", m.sub.rowTitle, "{prefix}{cmd} {badges}")}${fld("m_subDesc", "DESKRIPSI BARIS", m.sub.rowDesc, "{desc}")}</div>
+        <label class="setrow"><span>Tombol navigasi (All Menu / Menu Utama) di sub-daftar</span><span class="sw"><input type="checkbox" id="m_subNav" ${m.sub.nav ? "checked" : ""}><span></span></span></label>
+        <div class="mut small">Placeholder baris: {prefix} {cmd} {desc} {badges} {category} {n}. Pengelompokan daftar utama: <code>layout.list.perSection</code> pada JSON layout.</div></details>
       <details class="stack" id="m_adv" style="gap:8px" ${m.layout.enabled ? "open" : ""}><summary class="mut small" style="cursor:pointer">LAYOUT LANJUTAN — meniru menu “kaya” (video/musik, teks di footer, banyak daftar & tombol URL, offer, tap-target, kutipan produk)</summary>
         <label class="setrow"><span>Aktifkan layout lanjutan</span><span class="sw"><input type="checkbox" id="m_layoutOn" ${m.layout.enabled ? "checked" : ""}><span></span></span></label>
         <div class="row" style="flex-wrap:wrap;gap:8px"><label class="field" style="min-width:220px"><span>PRESET (isi otomatis, lalu Simpan)</span><select id="m_preset"><option value="">— pilih preset —</option>${Object.entries(
@@ -201,6 +246,19 @@ const readMenu = () => ({
   showBadges: $("#m_badges").checked,
   videoUrl: $("#m_videoUrl").value,
   gif: $("#m_gif").checked,
+  sidecar: {
+    kind: $("#mSide .on")?.dataset.v || "none",
+    url: $("#m_scUrl").value,
+    name: $("#m_scName").value,
+    caption: $("#m_scCap").value
+  },
+  sub: {
+    style: $("#mSub .on")?.dataset.v || "commands",
+    perSection: +$("#m_subPer").value,
+    rowTitle: $("#m_subTitle").value,
+    rowDesc: $("#m_subDesc").value,
+    nav: $("#m_subNav").checked
+  },
   layout: readLayout()
 });
 function readLayout() {
@@ -242,7 +300,7 @@ function previewMenu() {
       `<div class="wa-foot">${esc(r.footer)}</div>` +
       btns;
     $("#mModeNote").textContent =
-      `Tema: ${r.theme} · Font: ${r.font}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
+      `Tema: ${r.theme} · Font: ${r.font}${r.sidecar ? ` · Media pendamping: ${r.sidecar} (dikirim sebelum menu)` : ""}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
   }, 120);
 }
 
@@ -329,7 +387,7 @@ function bind() {
         previewMenu();
       })
   );
-  for (const id of ["#mHeader", "#mList", "#mView"])
+  for (const id of ["#mHeader", "#mList", "#mView", "#mSide", "#mSub"])
     $$(id + " button").forEach(
       b =>
         (b.onclick = () => {
@@ -358,16 +416,59 @@ function bind() {
         previewMenu();
       })
   );
-  $("#m_presetApply").onclick = () => {
-    const p = D.menu.presets[$("#m_preset").value];
+  const applyPreset = id => {
+    const p = D.menu.presets[id];
     if (!p) return toast?.("Pilih preset dulu");
-    const pm = p.menu;
-    $$("#mMode button").forEach(x => x.classList.toggle("on", x.dataset.v === (pm.mode || "list")));
-    $$("#mHeader button").forEach(x => x.classList.toggle("on", x.dataset.v === pm.header));
+    const pm = p.menu,
+      on = (sel, v) =>
+        $$(sel + " button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+    on("#mMode", pm.mode || "list");
+    on("#mHeader", pm.header || "image");
+    on("#mSide", pm.sidecar?.kind || "none");
+    on("#mSub", pm.sub?.style || "commands");
     $("#m_gif").checked = pm.gif !== false;
-    $("#m_layoutOn").checked = true;
-    $("#m_layout").value = JSON.stringify(pm.layout, null, 2);
+    $("#m_scUrl").value = pm.sidecar?.url || "";
+    $("#m_scName").value = pm.sidecar?.name || "";
+    $("#m_scCap").value = pm.sidecar?.caption || "";
+    $("#m_subPer").value = pm.sub?.perSection ?? 8;
+    $("#m_subTitle").value = pm.sub?.rowTitle || "";
+    $("#m_subDesc").value = pm.sub?.rowDesc || "";
+    $("#m_subNav").checked = pm.sub?.nav !== false;
+    $("#m_layoutOn").checked = Boolean(pm.layout);
+    $("#m_layout").value = JSON.stringify(pm.layout || D.menu.layout, null, 2);
     previewMenu();
+  };
+  $("#m_presetApply").onclick = () => applyPreset($("#m_preset").value);
+  let tplPick = "";
+  $$("#tplGroups .chip").forEach(
+    c =>
+      (c.onclick = () => {
+        tplGroup = c.dataset.g;
+        draw();
+      })
+  );
+  $$("#tplCard [data-tpl]").forEach(
+    b =>
+      (b.onclick = () => {
+        tplPick = b.dataset.tpl;
+        $$("#tplCard [data-tpl]").forEach(x => x.classList.toggle("edit", x === b));
+        $("#tplUse").disabled = false;
+        $("#tplNote").textContent =
+          `Terpilih: ${D.menu.presets[tplPick].label} — pratinjau ada di kartu “Tampilan & mode menu”.`;
+        applyPreset(tplPick);
+      })
+  );
+  $("#tplUse").onclick = async () => {
+    if (!tplPick) return;
+    const body = { ...readMenu(), style: tplPick };
+    const r = await run(
+      () => api("/api/custom/menu", { method: "POST", body }),
+      "Template menu dipakai"
+    );
+    if (r) {
+      D = r;
+      draw();
+    }
   };
   $("#m_layoutOn").addEventListener("change", previewMenu);
   $("#tplDefault").onclick = () => {
@@ -780,7 +881,7 @@ function bindBrand() {
 }
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();

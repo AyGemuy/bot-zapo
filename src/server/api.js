@@ -7,7 +7,7 @@ import * as jadibot from "@/client/jadibot.js";
 import { CATEGORIES } from "@/core/categories.js";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
-import * as tools from "@/core/tools.js";
+import * as tools from "@/helper/utils/tools.js";
 import dbStore from "@/db/index.js";
 import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
@@ -25,7 +25,7 @@ const TOGGLES = {
   autoTyping: "Indikator mengetik otomatis",
   autoBio: "Update bio otomatis",
   logMessages: "Catat semua jenis pesan masuk di log (stiker, audio, gambar, dll.)",
-  self: "Mode self (hanya owner)",
+  self: "Mode self (hanya owner & akun bot sendiri)",
   maintenance: "Mode maintenance",
   noprefix: "Perintah tanpa prefix",
   antiBot: "Anti bot"

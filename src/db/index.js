@@ -5,7 +5,7 @@ import Database from "better-sqlite3";
 import chalk from "chalk";
 
 import { app } from "@/core/state.js";
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 const createClient = lazyRequire("@libsql/client", "createClient");
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "database.json"); // hanya untuk impor data lama (npm run migrate)

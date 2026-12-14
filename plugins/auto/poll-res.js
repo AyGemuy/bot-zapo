@@ -2,7 +2,7 @@ import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
 import * as wa from "@/client/wa/index.js";
-import { onMsg } from "@/core/handler.js";
+import { logRun, once, runAs, toCommand } from "@/core/respond.js";
 
 export default {
   name: "pollresponse",
@@ -43,12 +43,10 @@ export default {
         }
       }
       if (!responseText) return true;
-      // opsi poll tanpa prefix yang kata pertamanya adalah perintah (mis. "ping") → tambahkan prefix agar dieksekusi
-      if (
-        !/^[^\w\s]/.test(responseText) &&
-        (cmd || app.runtime.loader)?.getCommand?.(responseText.split(/\s+/)[0].toLowerCase())
-      )
-        responseText = (ctx.prefix || ".") + responseText;
+      const loader = cmd || app.runtime.loader;
+      // opsi poll: perintah (dengan/tanpa prefix) — kata pertama yang merupakan perintah otomatis diberi prefix
+      responseText =
+        toCommand(responseText, { loader, prefix: ctx.prefix || "." })?.text ?? responseText;
       let activeVoter = voterKey;
       if (activeVoter && activeVoter.endsWith("@lid")) {
         const resolved = await serialize
@@ -56,44 +54,19 @@ export default {
           .catch(() => null);
         if (resolved && !resolved.endsWith("@lid")) activeVoter = resolved;
       }
-      app.runtime.eventLocks = app.runtime.eventLocks || new Set();
-      const lockKey = `poll_action:${creationMsgKey.id}_${activeVoter}_${newlyAddedHash}`;
-      if (app.runtime.eventLocks.has(lockKey)) return true;
-      app.runtime.eventLocks.add(lockKey);
-      setTimeout(() => app.runtime.eventLocks.delete(lockKey), 3e3);
-      const voterNum = (activeVoter || "").split("@")[0] || ctx.senderNumber || "User";
-      console.log(
-        chalk.gray(`[ POLL ] `) +
-          chalk.cyan(`@${voterNum}`) +
-          chalk.gray(` memilih: `) +
-          chalk.greenBright.bold(`"${responseText}"`)
-      );
-      const isFromMe = wa.sameUser(activeVoter, sock.user?.id);
-      const fakeMsg = {
-        key: {
-          remoteJid: chatId,
-          fromMe: isFromMe,
-          id: `${creationMsgKey.id}_POLL_${Date.now().toString(36)}`,
-          participant: chatId.endsWith("@g.us") ? activeVoter : undefined
-        },
-        message: {
-          conversation: responseText
-        },
-        pushName: ctx.pushName || m.pushName || "User",
-        messageTimestamp: Math.floor(Date.now() / 1e3)
-      };
-      const fakeCtx = await serialize.smsg(sock, fakeMsg);
-      if (fakeCtx) {
-        fakeCtx.loader = cmd || app.runtime.loader;
-        fakeCtx.isPollVote = true;
-        fakeCtx.text = responseText;
-        fakeCtx.body = responseText;
-        onMsg(sock, fakeMsg, fakeCtx, {
-          cmd: cmd || app.runtime.loader
-        }).catch(err => {
-          console.error(chalk.red("[POLL EXEC ERROR]"), err.message);
-        });
-      }
+      if (!once("poll", `${creationMsgKey.id}_${activeVoter}`, newlyAddedHash)) return true;
+      logRun("POLL", activeVoter || ctx.senderNumber, "memilih", responseText);
+      await runAs({
+        sock,
+        ctx,
+        msg: m,
+        text: responseText,
+        kind: "poll",
+        from: activeVoter,
+        origId: creationMsgKey.id,
+        loader,
+        flags: { isPollVote: true }
+      });
       return true;
     } catch (e) {
       console.error(chalk.red("[POLL HANDLER ERROR]"), e);

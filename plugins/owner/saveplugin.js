@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,

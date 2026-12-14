@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { makeJid } from "@/core/tools.js";
+import { makeJid } from "@/helper/utils/tools.js";
 
 function createProgressBar(current, max, length = 8) {
   const safeCurrent = Math.max(0, current);

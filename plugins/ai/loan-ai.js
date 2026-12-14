@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,

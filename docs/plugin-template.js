@@ -1,6 +1,6 @@
 // Kerangka plugin terbaru. Salin ke plugins/<kategori>/<nama>.js atau buat otomatis dengan `.newplugin <nama> [kategori]`.
 // Ganti __NAME__ / __CATEGORY__ lalu isi `execute`. Hot-reload otomatis memuat file baru.
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 
 export default {
   name: "__NAME__",

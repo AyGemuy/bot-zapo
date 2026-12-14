@@ -1,4 +1,4 @@
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 import { badwordList } from "@/media/badword.js";
 
 const CAREER_LADDER = {

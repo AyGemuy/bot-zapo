@@ -1,4 +1,4 @@
-import { sleep } from "@/core/util.js";
+import { sleep } from "@/helper/utils/util.js";
 const INVISIBLE_PAYLOAD = "‎".repeat(10) + "​" + "⠀".repeat(5);
 
 async function getJoinedGroups(sock) {

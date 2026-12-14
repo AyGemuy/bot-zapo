@@ -1,4 +1,4 @@
-import * as tools from "@/core/tools.js";
+import * as tools from "@/helper/utils/tools.js";
 export default {
   name: "addowner",
   aliases: ["tambahowner"],

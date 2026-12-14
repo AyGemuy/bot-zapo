@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import axios from "axios";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 import { writeExifVid } from "@/media/exif.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 

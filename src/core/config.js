@@ -33,6 +33,8 @@ app.config = {
   cooldown: 3,
   self: false,
   selfbot: false,
+  // true = pesan dari JID yang pernah terdeteksi sebagai bot lain diabaikan total. Default false: semua orang bisa memakai perintah.
+  ignoreBots: false,
   maintenance: false,
   autoRead: false,
   autoTyping: true,

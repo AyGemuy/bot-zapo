@@ -7,7 +7,7 @@ import chalk from "chalk";
 
 import * as Wa from "@/client/wa/index.js";
 import { app } from "@/core/state.js";
-import { lazyRequire, sleep } from "@/core/util.js";
+import { lazyRequire, sleep } from "@/helper/utils/util.js";
 import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
 import * as brand from "@/ui/brand.js";
@@ -1276,14 +1276,7 @@ function msgText(message) {
         typeof nativeFlow.paramsJson === "string"
           ? JSON.parse(nativeFlow.paramsJson)
           : nativeFlow.paramsJson;
-      const res =
-        params.id ||
-        params.selected_id ||
-        params.command ||
-        params.response ||
-        params.text ||
-        params.name ||
-        "";
+      const res = firstOf(params, REPLY_ID_KEYS) || firstOf(params, REPLY_LABEL_KEYS) || "";
       if (res) return String(res).trim();
     } catch {}
   }
@@ -1345,6 +1338,58 @@ function msgText(message) {
     if (typeof msg.body?.text === "string" && msg.body.text.trim()) return msg.body.text.trim();
   }
   return "";
+}
+
+// Kunci id/label yang dikenal pada params native flow (quick_reply, single_select, dsb.), urut prioritas.
+const REPLY_ID_KEYS = [
+  "id",
+  "selected_id",
+  "selectedId",
+  "row_id",
+  "rowId",
+  "selectedRowId",
+  "button_id",
+  "buttonId",
+  "command",
+  "cmd",
+  "response",
+  "value"
+];
+const REPLY_LABEL_KEYS = ["display_text", "displayText", "title", "text", "name"];
+const parseParams = p => {
+  try {
+    return typeof p === "string" ? JSON.parse(p) : (p ?? {});
+  } catch {
+    return {};
+  }
+};
+const firstOf = (o, keys) =>
+  keys
+    .map(k => o?.[k])
+    .find(v => typeof v === "string" && v.trim())
+    ?.trim();
+
+/** Jawaban tombol/list/native flow → { id, label } (id = perintah yang dikirim tombol, label = teks tampil), atau null. */
+function replyOf(message) {
+  const m = unwrapMessage(message) || message || {};
+  const b = m.buttonsResponseMessage ?? m.templateButtonReplyMessage;
+  if (b)
+    return {
+      id: (b.selectedButtonId ?? b.selectedId ?? "").trim(),
+      label: (b.selectedDisplayText ?? "").trim()
+    };
+  const l = m.listResponseMessage;
+  if (l)
+    return { id: (l.singleSelectReply?.selectedRowId ?? "").trim(), label: (l.title ?? "").trim() };
+  const nf = m.interactiveResponseMessage?.nativeFlowResponseMessage;
+  if (nf) {
+    const p = parseParams(nf.paramsJson);
+    return {
+      id: firstOf(p, REPLY_ID_KEYS) ?? "",
+      label: firstOf(p, REPLY_LABEL_KEYS) ?? m.interactiveResponseMessage?.body?.text?.trim() ?? ""
+    };
+  }
+  return null;
 }
 const getBody = msgText;
 function parseMention(text = "") {
@@ -2067,21 +2112,10 @@ async function smsg(sock, msg) {
       }
     : null;
   ctx.isReaction = Boolean(ctx.reaction);
-  let selectedId = null;
-  let selectedRowId = null;
-  if (m.buttonsResponseMessage) {
-    selectedId = m.buttonsResponseMessage.selectedButtonId ?? null;
-  } else if (m.templateButtonReplyMessage) {
-    selectedId = m.templateButtonReplyMessage.selectedId ?? null;
-  } else if (m.listResponseMessage) {
-    selectedRowId = m.listResponseMessage.singleSelectReply?.selectedRowId ?? null;
-    selectedId = selectedRowId;
-  } else if (m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson) {
-    try {
-      const p = JSON.parse(m.interactiveResponseMessage.nativeFlowResponseMessage.paramsJson);
-      selectedId = p.id || p.selected_id || p.command || null;
-    } catch {}
-  }
+  const reply = replyOf(m);
+  const selectedId = reply?.id || null;
+  const selectedRowId = m.listResponseMessage ? selectedId : null;
+  ctx.replyInfo = reply; // { id, label } jawaban tombol/list (dipakai plugin buttonres)
   ctx.selectedId = selectedId;
   ctx.selectedRowId = selectedRowId;
   const prefixConfig = app.config?.prefix || ["!", ".", "/", "#"];
@@ -3579,6 +3613,7 @@ async function smsg(sock, msg) {
 }
 
 export {
+  replyOf,
   CustomCarousel,
   CtaButtonBuilder,
   CarouselCard,

@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import * as jadibot from "@/client/jadibot.js";
-import { runtime } from "@/core/tools.js";
-import { formatSize, saveDB } from "@/core/util.js";
+import { runtime } from "@/helper/utils/tools.js";
+import { formatSize, saveDB } from "@/helper/utils/util.js";
 
 app.jadibot.timers = app.jadibot.timers || new Map();
 

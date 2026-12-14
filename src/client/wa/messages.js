@@ -7,8 +7,8 @@ import axios from "axios";
 import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
 import { Jimp } from "jimp";
 import { downloadMediaMessage } from "zapo-js";
-import * as utils from "@/client/wa/utils.js";
-import { proto } from "@/client/wa/utils.js";
+import * as utils from "@/helper/utils/wa.js";
+import { proto } from "@/helper/utils/wa.js";
 
 /* ---------------- sumber media ---------------- */
 const TMP = path.join(os.tmpdir(), "zapo-bot-media");

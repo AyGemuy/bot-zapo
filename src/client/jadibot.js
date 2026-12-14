@@ -8,7 +8,7 @@ import { createNoopLogger } from "zapo-js";
 import * as wa from "@/client/wa/index.js";
 import { onMsg } from "@/core/handler.js";
 import { app } from "@/core/state.js";
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 import * as serialize from "@/client/serialize.js";
 

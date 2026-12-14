@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { formatNumber } from "@/core/util.js";
+import { formatNumber } from "@/helper/utils/util.js";
 
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;

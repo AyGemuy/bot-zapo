@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { normalizeText, saveDB } from "@/core/util.js";
+import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 import * as gameFeedback from "@/ui/game-feedback.js";
 

@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { app } from "@/core/state.js";
-import * as jidMod from "@/client/wa/utils.js";
-import { proto } from "@/client/wa/utils.js";
+import * as jidMod from "@/helper/utils/wa.js";
+import { proto } from "@/helper/utils/wa.js";
 
 // Menerjemahkan event WaClient (zapo) menjadi event ringkas pada sock.ev
 

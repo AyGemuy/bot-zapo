@@ -9,7 +9,7 @@ const SETTINGS = {
   },
   self: {
     name: "Self Mode",
-    desc: "Hanya merespon pesan Owner bot",
+    desc: "Hanya merespon Owner & akun bot sendiri (perintah berprefix)",
     key: "self",
     scope: "global"
   },

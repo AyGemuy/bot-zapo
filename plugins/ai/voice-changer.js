@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 import { sendPTT } from "@/media/audio.js";
 import { upload } from "@/media/upload.js";
 app.sessions.voicechanger = app.sessions.voicechanger || new Map();

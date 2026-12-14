@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekill`;
 const CONFIG = {
   TIMEOUT: 3e4,

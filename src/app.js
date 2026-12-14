@@ -27,8 +27,8 @@ import db from "@/db/index.js";
 import * as vault from "@/db/vault.js";
 import * as customCfg from "@/core/custom.js";
 import * as groupNotif from "@/ui/group-notif.js";
-import { lazyRequire, sleep, formatSize } from "@/core/util.js";
-import { msgTypeLabel } from "@/core/util.js";
+import { lazyRequire, sleep, formatSize } from "@/helper/utils/util.js";
+import { msgTypeLabel } from "@/helper/utils/util.js";
 
 const JSZip = lazyRequire("jszip");
 const _SUPPRESS_LOG_PREFIXES = [
@@ -1094,7 +1094,13 @@ async function zipSession(sessionDir) {
           }
           const senderRaw = msg.key?.participant || msg.participant || jid;
           const senderClean = serialize.decodeJid(senderRaw);
-          if (!msg.key.fromMe && state.app.runtime.jidPool.has(senderClean)) continue;
+          // abaikan bot lain hanya bila diminta (ignoreBots) — default mati agar pengguna biasa tidak pernah terblokir salah deteksi
+          if (
+            state.app.config?.ignoreBots === true &&
+            !msg.key.fromMe &&
+            state.app.runtime.jidPool.has(senderClean)
+          )
+            continue;
           const isGroup = jid.endsWith("@g.us");
           const msgLockType = isGroup ? `msg_grp_${type}` : `msg_pvt_${type}`;
           if (!getLock(msgLockType, `jid_${msgId}`, 3e3)) continue;

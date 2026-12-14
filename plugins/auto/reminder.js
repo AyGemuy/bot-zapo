@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 const FALLBACK = {
   Subuh: "04:39",

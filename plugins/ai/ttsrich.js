@@ -4,7 +4,7 @@ import path from "node:path";
 
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 import { orThrow } from "@/media/fallback-api.js";
 import * as ffmpeg from "@/media/ffmpeg.js";
 const CONFIG = {

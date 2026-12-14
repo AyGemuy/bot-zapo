@@ -1,9 +1,9 @@
-import { registerStyler } from "@/core/util.js";
+import { registerStyler } from "@/helper/utils/util.js";
 import { stripBrand } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
 import * as messages from "@/client/wa/messages.js";
-import * as utils from "@/client/wa/utils.js";
-import { proto } from "@/client/wa/utils.js";
+import * as utils from "@/helper/utils/wa.js";
+import { proto } from "@/helper/utils/wa.js";
 
 const MEDIA = ["image", "video", "audio", "document", "sticker"];
 

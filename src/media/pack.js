@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import https from "node:https";
 
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 const JSZip = lazyRequire("jszip");
 const httpsAgent = new https.Agent({
   keepAlive: true,

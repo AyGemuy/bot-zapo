@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 import httpClient from "@/core/http.js";
 
 // "Magic" — fungsi pintar yang otomatis tersedia di ctx (dan dipakai handler untuk opsi deklaratif plugin).

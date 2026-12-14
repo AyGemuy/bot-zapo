@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { parseFlags } from "@/core/util.js";
+import { parseFlags } from "@/helper/utils/util.js";
 import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/wanted/v2`;
 const DEFAULT_AVATAR = "https://files.catbox.moe/8ugr9a.jpg";

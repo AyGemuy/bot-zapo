@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import axios from "axios";
 
 import { dlContent } from "@/client/wa/index.js";
-import { escapeHtml, parseFlags } from "@/core/util.js";
+import { escapeHtml, parseFlags } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

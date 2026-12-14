@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 
 const cheerio = lazyRequire("cheerio");
 export default {

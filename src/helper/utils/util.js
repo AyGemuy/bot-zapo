@@ -11,7 +11,7 @@ const DROP = /^(extended|v\d+|extension|with|caption)$/i;
 const ALIAS = { conversation: "text" };
 
 // Pengurai flag perintah bersama: "teks --kunci nilai --bool --k=v --j \"dua kata\"" → { flags, rest }.
-// Pakai di plugin: import { parseFlags } from "@/core/util.js";
+// Pakai di plugin: import { parseFlags } from "@/helper/utils/util.js";
 //   const { flags, rest } = parseFlags(ctx.query, { alias: { url: ["link", "u"] } });
 // Opsi: alias { kanonik: [nama...] } · raw true = nilai tetap string (tanpa konversi true/false/angka).
 const RE = /(?<![\w-])--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|(?!--)[^\s]+))?/g;

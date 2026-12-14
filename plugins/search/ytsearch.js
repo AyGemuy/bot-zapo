@@ -1,4 +1,4 @@
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 
 const yts = lazyRequire("yt-search");
 export default {

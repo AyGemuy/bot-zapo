@@ -1,4 +1,4 @@
-import { lazyRequire } from "@/core/util.js";
+import { lazyRequire } from "@/helper/utils/util.js";
 
 // Thumbnail/resize gambar (Jimp v1): cover/contain/stretch → JPEG atau PNG. Gagal → buffer asli dikembalikan.
 const jimp = lazyRequire("jimp");

@@ -1,4 +1,4 @@
-import { saveDB, sleep } from "@/core/util.js";
+import { saveDB, sleep } from "@/helper/utils/util.js";
 
 const AI_BOT_CONFIG = {
   revoply: {

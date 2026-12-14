@@ -1,4 +1,4 @@
-import { makeJid } from "@/core/tools.js";
+import { makeJid } from "@/helper/utils/tools.js";
 
 export default {
   name: "addlimit",

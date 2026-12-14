@@ -2,7 +2,7 @@ import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
 import * as wa from "@/client/wa/index.js";
-import { getRankTitle } from "@/core/util.js";
+import { getRankTitle } from "@/helper/utils/util.js";
 import db from "@/db/index.js";
 import { badwordList } from "@/media/badword.js";
 import * as quotedMod from "@/media/quoted.js";
@@ -16,8 +16,8 @@ import { runWithStyle } from "@/ui/style.js";
 import { isDisabled as isFeatureDisabled } from "@/core/custom.js";
 import * as magic from "@/core/magic.js";
 import { app } from "@/core/state.js";
-import { getExpNeeded } from "@/core/tools.js";
-import { msgTypeLabel } from "@/core/util.js";
+import { getExpNeeded } from "@/helper/utils/tools.js";
+import { msgTypeLabel } from "@/helper/utils/util.js";
 
 const cooldowns = new Map();
 app.caches.avatar ||= new Map();
@@ -575,15 +575,14 @@ async function onMsg(sock, msg, ctx, { cmd }) {
     rawSender,
     rawSenderAlt
   ]);
-  let isOwner = isOwnerJid || (isFromMe && app.config?.selfbot === true) || ctx.isOwner === true;
-  let isROwner = isOwnerJid || (isFromMe && app.config?.selfbot === true) || ctx.isROwner === true;
+  // akun bot sendiri (fromMe) dianggap owner pada selfbot ATAU mode self (perintah wajib berprefix, lihat bawah)
+  const ownAcct = isFromMe && (app.config?.selfbot === true || app.config?.self === true);
+  let isOwner = isOwnerJid || ownAcct || ctx.isOwner === true;
+  let isROwner = isOwnerJid || ownAcct || ctx.isROwner === true;
+  // Penanda bot lain: hanya pola ID yang benar-benar khas (Baileys lama "BAE5…" 16 karakter, "XYZ0…").
+  // ID "3EB0…"/"B1E…" TIDAK dipakai: itu juga ID WhatsApp Web/Desktop/iOS pengguna biasa (dulu salah menandai orang sebagai bot).
   const isForeignBot = Boolean(
-    ctx.isForeignBot ||
-    (msgId &&
-      (msgId.startsWith("BAE5") ||
-        msgId.startsWith("B1E") ||
-        msgId.startsWith("XYZ0") ||
-        (msgId.startsWith("3EB0") && msgId.length >= 22 && !isOwner && !isBotMyself)))
+    ctx.isForeignBot || (msgId && (/^BAE5[0-9A-F]{12}$/i.test(msgId) || msgId.startsWith("XYZ0")))
   );
   const isRealUserDevice = Boolean(
     !isForeignBot &&
@@ -661,7 +660,7 @@ async function onMsg(sock, msg, ctx, { cmd }) {
       }
     } catch {}
   }
-  if (isBotMyself && !app.config?.selfbot) return;
+  if (isBotMyself && !app.config?.selfbot && app.config?.self !== true) return;
   const userData = ensureUsr(userPhoneJid, rawSenderName || senderNumber);
   if (userData?.ownerAcces === true) isOwner = true;
   let isPremium = Boolean(userData?.premium?.status || isOwner);
@@ -716,12 +715,8 @@ async function onMsg(sock, msg, ctx, { cmd }) {
           sender,
           userPhoneJid
         ]);
-        isOwner =
-          isOwnerJid ||
-          (isFromMe && app.config?.selfbot === true) ||
-          ctx.isOwner ||
-          userData?.ownerAcces === true;
-        isROwner = isOwnerJid || (isFromMe && app.config?.selfbot === true) || ctx.isROwner;
+        isOwner = isOwnerJid || ownAcct || ctx.isOwner || userData?.ownerAcces === true;
+        isROwner = isOwnerJid || ownAcct || ctx.isROwner;
         isPremium = Boolean(userData?.premium?.status || isOwner);
         ctx.isOwner = isOwner;
         ctx.isROwner = isROwner;
@@ -917,7 +912,10 @@ async function onMsg(sock, msg, ctx, { cmd }) {
       command = findCmd;
     }
   }
-  if (!command && (app.config?.noprefix || !matchedPrefix) && textBody) {
+  // mode self: akun bot sendiri hanya boleh memicu perintah berprefix (mencegah bot membalas balasannya sendiri)
+  const ownPrefixOnly = isFromMe && app.config?.self === true && app.config?.selfbot !== true;
+  if (ownPrefixOnly && !matchedPrefix) return;
+  if (!command && !ownPrefixOnly && (app.config?.noprefix || !matchedPrefix) && textBody) {
     const parts =
       textBody
         .match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g)
@@ -967,6 +965,7 @@ async function onMsg(sock, msg, ctx, { cmd }) {
           msg,
           app,
           cmd,
+          command, // perintah yang sudah dikenali handler (null bila pesan bukan perintah)
           db: { data: app.db?.cmd ?? {} },
           isOwner,
           isROwner,
@@ -1067,10 +1066,14 @@ async function onMsg(sock, msg, ctx, { cmd }) {
         ]
       })
   );
-  // Tombol kontekstual per alasan penolakan (menggantikan tombol "inapp_signup" yang tidak berguna).
+  // Tombol penolakan: `inapp_signup` (native flow) tetap dipakai, ditambah tombol kontekstual per alasan.
   const P = ctx.prefix || ".";
   const again = `${P}${ctx.cmd}${ctx.query ? " " + ctx.query : ""}`.slice(0, 200);
   const MENU = `📋 Menu|${P}menu`;
+  const SIGNUP = {
+    name: "inapp_signup",
+    buttonParamsJson: JSON.stringify({ display_text: "Daftar", id: `${P}register` })
+  };
   const BTN = {
     "OWNER ONLY": [MENU],
     "PREMIUM ONLY": [`👤 Hubungi Owner|${P}owner`, MENU],
@@ -1088,7 +1091,7 @@ async function onMsg(sock, msg, ctx, { cmd }) {
       // judul sudah ada di badan pesan (ikut tema) → jangan dipasang lagi sebagai header tombol
       return await ctx.reply(text, {
         footer: footerText,
-        interactiveButtons: BTN[title] || [MENU],
+        interactiveButtons: [SIGNUP, ...(BTN[title] || [MENU])],
         mentions: [ctx.sender]
       });
     } catch {

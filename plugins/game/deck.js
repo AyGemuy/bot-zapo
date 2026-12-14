@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;

@@ -1,4 +1,4 @@
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 function initDB(communityId = null) {
   if (!app.db) app.db = {};

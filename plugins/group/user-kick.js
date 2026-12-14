@@ -1,4 +1,4 @@
-import { formatTime, saveDB } from "@/core/util.js";
+import { formatTime, saveDB } from "@/helper/utils/util.js";
 
 function initDB(chatId = null) {
   if (!app.db) app.db = {};

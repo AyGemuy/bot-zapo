@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { sleep } from "@/core/util.js";
+import { sleep } from "@/helper/utils/util.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
 

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { getRankTitle } from "@/core/util.js";
+import { getRankTitle } from "@/helper/utils/util.js";
 
 export default {
   name: "levelup",

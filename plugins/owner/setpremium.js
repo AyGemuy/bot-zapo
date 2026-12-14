@@ -1,4 +1,4 @@
-import * as tools from "@/core/tools.js";
+import * as tools from "@/helper/utils/tools.js";
 
 function parseDuration(durationStr = "") {
   const d = String(durationStr).toLowerCase().trim();

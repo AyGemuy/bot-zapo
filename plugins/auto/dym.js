@@ -1,6 +1,6 @@
 import similarity from "similarity";
 
-import { saveDB } from "@/core/util.js";
+import { saveDB } from "@/helper/utils/util.js";
 
 function initDB() {
   if (!app.db) app.db = {};
