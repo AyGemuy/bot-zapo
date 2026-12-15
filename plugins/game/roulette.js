@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 function renderHtmlToImage(html) {
@@ -624,7 +625,7 @@ _Ketik \`${prefix}roulette\` untuk menantang lawan baru!_`;
     finalContent,
     footerText,
     buttons,
-    null,
+    reason === "timeout" ? lastSent() : null,
     [winner.jid, loser.jid],
     imageBuffer,
     imageUrl
@@ -880,10 +881,14 @@ _Ketuk tombol di bawah atau balas dengan kata "tembak"!_`;
         if (app.db.roulette[groupId]?.status === "WAITING") {
           delete app.db.roulette[groupId];
           saveDB();
-          await ctx.send.to(groupId, {
-            text: `⌛ Waktu tantangan duel habis! Tidak ada yang berani menerima tantangan dari @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            groupId,
+            {
+              text: `⌛ Waktu tantangan duel habis! Tidak ada yang berani menerima tantangan dari @${senderJid.split("@")[0]}.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

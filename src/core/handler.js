@@ -1,3 +1,4 @@
+import { runScoped } from "@/core/scope.js";
 import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
@@ -463,7 +464,27 @@ async function refreshAdmins(sock, ctx, chatId) {
     await ctx.getAdminStatus();
   } catch {}
 }
-async function onMsg(sock, msg, ctx, { cmd }) {
+/** Perintah yang tetap dilayani di chat yang di-banchat/mute (pembuka kunci + ban/unban). */
+const LOCK_EXEMPT = new Set([
+  "banchat",
+  "unbanchat",
+  "bangc",
+  "unbangc",
+  "botban",
+  "botunban",
+  "mute",
+  "unmute",
+  "mutegc",
+  "unmutegc",
+  "ban",
+  "unban",
+  "banuser",
+  "unbanuser"
+]);
+
+const onMsg = (sock, msg, ctx, opts) => runScoped(() => onMsgRun(sock, msg, ctx, opts));
+
+async function onMsgRun(sock, msg, ctx, { cmd }) {
   if (!ctx || !msg) return;
   app.runtime.loader = cmd;
   app.runtime.loader = cmd;
@@ -873,17 +894,8 @@ async function onMsg(sock, msg, ctx, { cmd }) {
       );
     }
   }
-  if (isGroup && groupData?.bans === true && !isOwner && !ctx.isAdmin) return;
-  if (isGroup && groupData?.mute === true && !isOwner && !ctx.isAdmin) return;
+  // mode self: hanya owner (dan akun bot sendiri) yang dilayani; mode public: semua orang
   if (app.config?.self === true && !isOwner) return;
-  if (app.config?.maintenance === true && !isOwner) {
-    return ctx.reply(brand.botMsg("maintenance"));
-  }
-  if (userData?.banned === true && !isOwner) {
-    return ctx.reply(
-      brand.botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
-    );
-  }
   let command = null;
   const groupPrefix = isGroup && groupData?.prefix ? [groupData.prefix] : null;
   const prefixConfig = groupPrefix || app.config?.prefix || ["!", ".", "/", "#"];
@@ -943,6 +955,22 @@ async function onMsg(sock, msg, ctx, { cmd }) {
       ctx.args = parts.slice(1);
       ctx.query = textBody;
     }
+  }
+  // ── gerbang per-chat & per-user (setelah perintah dikenali) ──
+  // chat yang di-banchat/mute: bot diam di sana, kecuali perintah pembuka kunci & ban/unban
+  {
+    const chatRow = app.db?.group?.[chatId];
+    const isLocked = () => chatRow?.bans === true || chatRow?.mute === true;
+    if (isLocked() && chatRow?.banTimer?.active) await app.runtime?.banTimerCheck?.(sock, chatId);
+    if (isLocked() && !(command && LOCK_EXEMPT.has(String(ctx.cmd || "").toLowerCase()))) return;
+  }
+  if (command && app.config?.maintenance === true && !isOwner) {
+    return ctx.reply(brand.botMsg("maintenance"));
+  }
+  if (command && userData?.banned === true && !isOwner && !LOCK_EXEMPT.has(String(ctx.cmd))) {
+    return ctx.reply(
+      brand.botMsg("banned", { reason: userData?.banReason || "Melanggar aturan penggunaan bot." })
+    );
   }
   if (command && !isOwner && isFeatureDisabled(command)) {
     return ctx.reply(

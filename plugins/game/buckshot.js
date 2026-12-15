@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 const MAX_HP = 4;
@@ -1004,10 +1005,14 @@ _Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
         if (app.db.buckshot[chatId]?.status === "WAITING") {
           delete app.db.buckshot[chatId];
           saveDB();
-          await ctx.send.to(chatId, {
-            text: `⌛ Waktu tantangan Buckshot Roulette habis! Tidak ada yang berani bertaruh nyawa dengan @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: `⌛ Waktu tantangan Buckshot Roulette habis! Tidak ada yang berani bertaruh nyawa dengan @${senderJid.split("@")[0]}.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

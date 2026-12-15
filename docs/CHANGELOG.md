@@ -2,6 +2,25 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.5
+
+- Mode **public** (semua orang bisa memakai perintah) dan **self** (hanya owner): `.mode`, `.self`, `.public`; tersimpan setelah restart.
+- Chat yang di-**banchat** atau di-**mute** tidak direspon sama sekali (termasuk admin/owner), kecuali `banchat/unbanchat/bangc/unbangc`, `mute/unmute`, dan `ban/unban`.
+- Perintah baru: `.mute/.unmute`, `.ban/.unban` (pengguna, global, `.ban list`), `.runtime` / `.rt`.
+- Pengguna yang diban atau mode maintenance hanya dibalas saat mengirim perintah (sebelumnya membalas setiap pesan).
+- Timer banchat tetap bisa membuka kunci otomatis di chat yang terkunci.
+
+## 2.1.4 — Menu gaya didyoumean, quote timeout game, HTML lebih bersih
+
+- **Menu:** tombol kini punya label terlihat (⚡ All Menu, 📂 Lihat Kategori, 🧰 Menu Utama / 🧭 Navigasi, 🏠 Menu Utama) dengan bottom sheet seperti didyoumean. Bila ada 3 tombol nyata, otomatis ditambah 1 tombol bernama kosong (`name: ""`) = 4 tombol agar tampil mendatar.
+- **Game:** pesan timeout/kedaluwarsa kini me-reply pesan game. Mekanisme: `src/core/scope.js` (AsyncLocalStorage) mencatat pesan terakhir yang dikirim bot per pesan masuk; `lastSent()` dipakai sebagai `quoted` (±30 titik di `plugins/game`).
+- **HTML:** `.ping` ditulis ulang (kartu datar, data apa adanya, tanpa blur/gradien/animasi palsu); `ttsrich` dan kartu `cuaca` disederhanakan (tanpa kaca/blob/glow).
+
+## 2.1.3 — Tema obrolan WhatsApp
+
+- **Baru:** `src/client/chat-theme.js` (`setChatTheme`) — ganti tema/wallpaper OBROLAN WhatsApp (bukan tema bot) lewat `ProtocolMessage` type 34 (`CHAT_THEME_SETTING`): warna solid (preset/#hex terang+gelap), default (doodle), stock, gambar custom, reset.
+- **Baru:** perintah `.chattheme` (alias `wallpaper`, `temachat`, `chatbg`). Catatan: dibuat dari spesifikasi proto zapo-js, belum diuji ke WhatsApp asli.
+
 ## 2.1.2 — Rich bermedia (unified) & unggah lebih tahan banting
 
 - **Baru:** `src/client/unified.js` — `UnifiedRich` (teks + audio/gambar/video/dokumen dalam satu bubble rich, format `unifiedResponse` + `jarvis_envelope`). Dikirim lewat relay + edit susulan; `.edit(jid, key)` mengubah pesan yang sudah terkirim. Akses: `ctx.unified()`, `ctx.send.unified({title,text,items})`.

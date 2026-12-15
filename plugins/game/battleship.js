@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 const GRID_SIZE = 5;
@@ -851,10 +852,14 @@ _Gunakan perintah \`${prefix}battleship\` untuk memulai pertempuran baru._`;
         if (app.db.battleship[chatId]?.status === "WAITING") {
           delete app.db.battleship[chatId];
           saveDB();
-          await ctx.send.to(chatId, {
-            text: `⌛ Waktu tantangan perang laut habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: `⌛ Waktu tantangan perang laut habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

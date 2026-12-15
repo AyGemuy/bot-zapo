@@ -215,11 +215,22 @@ function qr(text, id) {
   return { name: "quick_reply", params: { display_text: text, id } };
 }
 
-function sel(title, sections, icon = "DEFAULT") {
+function sel(title, sections, icon = "DEFAULT", label = NUL) {
   return {
     name: "single_select",
-    params: { title: NUL, sections: [{ title, rows: sections }], icon }
+    params: { title: label, sections: [{ title, rows: sections }], icon }
   };
+}
+
+/**
+ * Susunan mendatar: 3 tombol nyata + 1 tombol bernama kosong (`name: ""`) = 4 tombol,
+ * supaya WhatsApp menampilkannya berjajar (horizontal), bukan menumpuk vertikal.
+ */
+function horizontal(buttons) {
+  const blank = b => !b?.name;
+  const real = buttons.filter(b => !blank(b)).length;
+  if (real === 3 && !buttons.some(blank)) return [{ name: "", params: {} }, ...buttons];
+  return buttons;
 }
 
 /** Bagi array menjadi potongan berukuran n. */
@@ -262,7 +273,7 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
     }));
     return [
       { name: "", params: {} },
-      { name: "single_select", params: { title: NUL, sections, icon: "DEFAULT" } },
+      { name: "single_select", params: { title: `📂 Pilih Perintah`, sections, icon: "DEFAULT" } },
       ...(S.nav === false
         ? []
         : [
@@ -276,10 +287,11 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
                 },
                 { title: "Menu Utama", description: "Kembali ke beranda", id: `${prefix}menu` }
               ],
-              "REVIEW"
+              "REVIEW",
+              "🧭 Navigasi"
             )
           ]),
-      qr(NUL, `${prefix}menu`)
+      qr("🏠 Menu Utama", `${prefix}menu`)
     ];
   }
   if (cfg.mode === "button") {
@@ -296,7 +308,8 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
   }));
   return [
     { name: "", params: {} },
-    sel(`${bot.name} • ${cfg.listHeading}`, catRows),
+    qr("⚡ All Menu", `${prefix}allmenu`),
+    sel(`${bot.name} • ${cfg.listHeading}`, catRows, "DEFAULT", `📂 ${cfg.listTitle}`),
     sel(
       `${bot.name} • MENU UTAMA`,
       [
@@ -304,9 +317,9 @@ function buildButtons({ kind, cat, cats, cfg, prefix, bot, shown }) {
         { title: "Speed Test", description: "Cek kecepatan respon bot", id: `${prefix}ping` },
         { title: "Owner Bot", description: "Hubungi pemilik bot", id: `${prefix}owner` }
       ],
-      "REVIEW"
-    ),
-    qr(NUL, `${prefix}ping`)
+      "REVIEW",
+      "🧰 Menu Utama"
+    )
   ];
 }
 
@@ -492,12 +505,13 @@ function composeMenu({
     text += `\n\n${custom.heading("Kategori", th)}\n\n${shown.map(c => `${cfg.categoryIcon} ${prefix}allmenu ${c} — ${cats[c]?.length ?? 0} perintah`).join("\n")}${cfg.showAllMenu ? `\n\n${cfg.categoryIcon} ${prefix}allmenu — semua perintah` : ""}`;
   text = sty(text);
   const L = cfg.layout?.enabled ? cfg.layout : null;
-  const buttons =
+  const buttons = horizontal(
     L && k === "main" && cfg.mode !== "button"
       ? layoutButtons({ L, cats, shown, vars, prefix, cfg, sty })
       : k === "main" || k === "cat"
         ? buildButtons({ kind: k, cat: matched, cats, cfg, prefix, bot, shown })
-        : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown });
+        : buildButtons({ kind: "main", cats, cfg, prefix, bot, shown })
+  );
   const header = cfg.showBanner ? cfg.header : "none";
   return {
     kind: k,
@@ -782,7 +796,11 @@ function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
       .map(b => ({
         label:
           b.params?.display_text ||
-          (b.name === "single_select" ? b.params.sections?.[0]?.title : b.name) ||
+          (b.name === "single_select"
+            ? b.params.title && b.params.title !== NUL
+              ? b.params.title
+              : b.params.sections?.[0]?.title
+            : b.name) ||
           "",
         name: b.name
       }))

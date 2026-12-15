@@ -91,7 +91,7 @@ function ffmpegConvert(inputPath, outputPath, opts = {}) {
   });
 }
 
-function genVizHTML({ audioBase64, title, subtitle, accent = "#1ed760" }) {
+function genVizHTML({ audioBase64, title, subtitle, accent = "#2e7d5b" }) {
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -101,109 +101,42 @@ function genVizHTML({ audioBase64, title, subtitle, accent = "#1ed760" }) {
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;
-    font-family:'SF Pro Display','Inter',-apple-system,sans-serif;
-    background:radial-gradient(circle at 20% 20%,#0b1220 0%,#050810 50%,#000 100%);
-    color:#fff}
-  .stage{position:relative;width:100%;height:100vh;
-    display:flex;align-items:center;justify-content:center;padding:20px}
-
-  /* ---- Liquid blobs ---- */
-  .blob{position:absolute;border-radius:50%;filter:blur(60px);
-    opacity:.55;pointer-events:none;mix-blend-mode:screen}
-  .blob-1{width:320px;height:320px;background:${accent};top:-90px;left:-90px;
-    animation:float1 14s ease-in-out infinite}
-  .blob-2{width:280px;height:280px;background:#3b82f6;bottom:-110px;right:-90px;
-    animation:float2 16s ease-in-out infinite}
-  .blob-3{width:220px;height:220px;background:#a855f7;top:45%;left:60%;
-    animation:float3 18s ease-in-out infinite}
-  @keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,40px) scale(1.15)}}
-  @keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,-50px) scale(1.2)}}
-  @keyframes float3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-60px,30px) scale(1.1)}}
-
-  /* ---- Glassmorphism card ---- */
-  .glass{position:relative;width:100%;max-width:420px;
-    padding:32px 28px 28px;border-radius:32px;
-    background:rgba(255,255,255,0.06);
-    backdrop-filter:blur(30px) saturate(180%);
-    -webkit-backdrop-filter:blur(30px) saturate(180%);
-    border:1px solid rgba(255,255,255,0.12);
-    box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
-    overflow:hidden;z-index:10}
-  .glass::before{content:'';position:absolute;inset:0;border-radius:32px;
-    background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 40%,transparent 60%,rgba(255,255,255,.05) 100%);
-    pointer-events:none}
-
-  /* ---- Header ---- */
-  .header{display:flex;align-items:center;gap:12px;margin-bottom:22px;position:relative}
-  .mic-icon{width:48px;height:48px;border-radius:16px;
-    background:linear-gradient(135deg,${accent},#0ea5e9);
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 8px 24px ${accent}55;
-    animation:pulse 2s ease-in-out infinite}
-  .mic-icon svg{width:22px;height:22px;fill:#000}
-  @keyframes pulse{
-    0%,100%{transform:scale(1);box-shadow:0 8px 24px ${accent}55}
-    50%{transform:scale(1.05);box-shadow:0 8px 40px ${accent}88}}
-  .meta .label{font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55);
-    text-transform:uppercase;font-weight:600}
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#f4f5f7;color:#1f2328}
+  .stage{width:100%;height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .glass{width:100%;max-width:420px;padding:18px;border-radius:8px;
+    background:#fff;border:1px solid #d0d4da}
+  .header{margin-bottom:14px}
+  .mic-icon{display:none}
+  .meta .label{font-size:12px;color:#5c6570;font-weight:600}
   .meta .name{font-size:16px;font-weight:700;margin-top:2px}
-  .meta .sub{font-size:12px;color:rgba(255,255,255,.6);margin-top:2px}
-
-  /* ---- Visualizer ---- */
-  .viz-container{position:relative;width:100%;height:160px;
-    display:flex;align-items:center;justify-content:center;margin:12px 0 18px}
-  .viz-bars{display:flex;align-items:center;justify-content:center;
-    gap:4px;width:100%;height:100%}
-  .bar{width:6px;border-radius:6px;
-    background:linear-gradient(180deg,${accent} 0%,#0ea5e9 50%,#a855f7 100%);
-    height:8px;transition:height .08s ease-out;
-    box-shadow:0 0 12px ${accent}66}
-  .orb-wrap{position:absolute;top:50%;left:50%;
-    transform:translate(-50%,-50%);pointer-events:none;z-index:5}
-  .orb{width:70px;height:70px;border-radius:50%;
-    background:radial-gradient(circle at 30% 30%,#fff,${accent} 30%,#0ea5e9 70%,#1a1a1a);
-    box-shadow:0 0 60px ${accent},inset -8px -8px 20px rgba(0,0,0,.6);
-    animation:orbFloat 3s ease-in-out infinite;opacity:.9}
-  @keyframes orbFloat{
-    0%,100%{transform:translateY(0) scale(1)}
-    50%{transform:translateY(-6px) scale(1.06)}}
-
-  /* ---- Controls ---- */
-  .controls{display:flex;align-items:center;gap:14px;position:relative}
-  .btn-play{width:56px;height:56px;border-radius:50%;background:#fff;
-    border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 8px 24px rgba(255,255,255,.3);
-    transition:transform .15s;flex-shrink:0}
-  .btn-play:hover{transform:scale(1.08)}
-  .btn-play:active{transform:scale(.95)}
-  .btn-play svg{width:22px;height:22px;fill:#000;margin-left:2px}
+  .meta .sub{font-size:13px;color:#5c6570;margin-top:2px}
+  .viz-container{height:110px;display:flex;align-items:center;justify-content:center;margin:8px 0 14px}
+  .viz-bars{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%}
+  .bar{width:5px;border-radius:2px;background:${accent};height:8px;transition:height .08s ease-out}
+  .orb-wrap{display:none}
+  .controls{display:flex;align-items:center;gap:12px}
+  .btn-play{width:44px;height:44px;border-radius:50%;background:${accent};border:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .btn-play svg{width:18px;height:18px;fill:#fff;margin-left:2px}
   .btn-play.playing .play-icon{display:none}
   .btn-play:not(.playing) .pause-icon{display:none}
-  .btn-play:not(.playing) svg{margin-left:2px}
   .btn-play.playing svg{margin-left:0}
-  .progress-wrap{flex:1;height:6px;background:rgba(255,255,255,.15);
-    border-radius:3px;position:relative;cursor:pointer;overflow:hidden}
-  .progress-fill{height:100%;width:0%;border-radius:3px;
-    background:linear-gradient(90deg,${accent},#0ea5e9);
-    transition:width .1s linear}
-  .time{font-size:11px;color:rgba(255,255,255,.6);
-    font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
+  .progress-wrap{flex:1;height:6px;background:#dde1e6;border-radius:3px;cursor:pointer;overflow:hidden}
+  .progress-fill{height:100%;width:0%;background:${accent}}
+  .time{font-size:12px;color:#5c6570;font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
   audio{display:none}
 </style>
 </head>
 <body>
 <div class="stage">
-  <div class="blob blob-1"></div>
-  <div class="blob blob-2"></div>
-  <div class="blob blob-3"></div>
-
   <div class="glass">
     <div class="header">
       <div class="mic-icon">
         <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
       </div>
       <div class="meta">
-        <div class="label">AI Voice · TTS Rich</div>
+        <div class="label">Suara (TTS)</div>
         <div class="name">${title}</div>
         <div class="sub">${subtitle}</div>
       </div>
@@ -482,7 +415,7 @@ export default {
         audioBase64: base64,
         title: displayName,
         subtitle,
-        accent: "#1ed760"
+        accent: "#2e7d5b"
       });
       cleanup();
       await ctx.react("🎨");

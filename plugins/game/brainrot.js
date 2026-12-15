@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
@@ -622,9 +623,13 @@ ${ans?.description ? `│  ◦  *Info* : ${ans.description}\n` : ""}\
 └  ◦  *Status* : Tidak Terjawab Tepat Waktu
 
 _Gunakan perintah \`${prefix}brainrot\` untuk mencoba kuis kembali._`;
-          await ctx.send.to(chatId, {
-            text: timeoutText
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: timeoutText
+            },
+            { quoted: lastSent() }
+          );
         }
       }, TIMEOUT_SECONDS * 1e3);
       await ctx.react("🧠");

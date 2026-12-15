@@ -1,3 +1,4 @@
+import { noteSent } from "@/core/scope.js";
 import { registerStyler } from "@/helper/utils/util.js";
 import { stripBrand } from "@/ui/brand.js";
 import { mapReaction } from "@/ui/status.js";
@@ -390,7 +391,9 @@ async function sendMessage(sock, jid, content, options = {}) {
     const result = await dispatch(sock, to, t.zcontent, t.zopts, t);
     const id = result?.id || t.id;
     const message = sock._takeOutgoing(id) || (t.zcontent?.type ? {} : t.zcontent);
-    return toWebMsg(sock, to, id, message, result);
+    const sent = toWebMsg(sock, to, id, message, result);
+    if (!content.react && !content.delete) noteSent(sent);
+    return sent;
   } finally {
     t.cleanups.forEach(f => f());
   }
@@ -401,6 +404,7 @@ async function relayMessage(sock, jid, message, opts = {}) {
   const id = opts.messageId || utils.newId(sock.user?.id);
   const body = message?.message && message?.key ? message.message : message;
   const result = await dispatch(sock, to, body, { id }, { statusJidList: opts.statusJidList });
+  noteSent({ key: { remoteJid: to, fromMe: true, id: result?.id || id }, message: body });
   return result?.id || id;
 }
 

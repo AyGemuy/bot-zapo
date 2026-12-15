@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { saveDB } from "@/helper/utils/util.js";
 
@@ -292,9 +293,13 @@ Apakah tebakan Akinator tepat sasaran?`;
             const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada respon.`;
-            await ctx.send.to(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, 180 * 1e3);
         await sendAkiQ(sock, ctx, chatId, session, msg, ctx?.prefix || ".");
@@ -415,9 +420,13 @@ Apakah tebakan Akinator tepat sasaran?`;
               const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada respon.`;
-              await ctx.send.to(chatId, {
-                text: timeoutText
-              });
+              await ctx.send.to(
+                chatId,
+                {
+                  text: timeoutText
+                },
+                { quoted: lastSent() }
+              );
             }
           }, 180 * 1e3);
           await sendAkiQ(sock, ctx, chatId, session, msg, prefix);
@@ -501,9 +510,13 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
           const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
-          await ctx.send.to(chatId, {
-            text: timeoutText
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: timeoutText
+            },
+            { quoted: lastSent() }
+          );
         }
       }, TIMEOUT_SECONDS * 1e3);
       await sendAkiQ(sock, ctx, chatId, app.db.akinator[chatId], msg, prefix);

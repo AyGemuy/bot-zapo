@@ -127,6 +127,20 @@ async function sendActionMessage(sock, ctx, chatId, textContent, buttons = [], q
   }
   return sentMsg;
 }
+// dipanggil handler untuk chat yang sedang terkunci (pesan tidak sampai ke before-hook): jalankan timer yang sudah jatuh tempo
+app.runtime ||= {};
+app.runtime.banTimerCheck = async (sock, chatId) => {
+  try {
+    initDB(chatId);
+    const g = app.db.group[chatId];
+    if (g?.banTimer?.active && Date.now() >= g.banTimer.targetTime) {
+      await executeBanTimerDB(sock, chatId, g.banTimer.action);
+    }
+  } catch (e) {
+    console.error("[BANCHAT TIMER ERROR]:", e.message);
+  }
+};
+
 export default {
   name: "banchat",
   aliases: ["unbanchat", "bangc", "unbangc", "botban", "botunban"],

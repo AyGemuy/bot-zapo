@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 import { saveDB } from "@/helper/utils/util.js";
 import { apiBase } from "@/render/api-base.js";
 
@@ -233,7 +234,7 @@ Waktu giliran habis (AFK).
 ┌  ◦  *Player* : ${afkPlayer.color.emoji} ${afkPlayer.name}
 └  ◦  *Next Turn* : ${nextPlayer.color.emoji} ${nextPlayer.name}${nextPlayer.isBot ? " 🤖" : ""}`;
       resetTurnTimer(sock, ctx, chatId);
-      await sendLudoBoard(sock, ctx, chatId, session, timeoutCaption, null);
+      await sendLudoBoard(sock, ctx, chatId, session, timeoutCaption, lastSent());
       if (nextPlayer.isBot) {
         handleBotTurn(sock, ctx, chatId, session);
       }

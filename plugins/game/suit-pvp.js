@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 const SUIT_CHOICES = {
@@ -876,10 +877,14 @@ export default {
             const current = app.db.suit[groupId];
             delete app.db.suit[groupId];
             saveDB();
-            await ctx.send.to(groupId, {
-              text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
-              mentions: [current.player1.jid, current.player2.jid]
-            });
+            await ctx.send.to(
+              groupId,
+              {
+                text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
+                mentions: [current.player1.jid, current.player2.jid]
+              },
+              { quoted: lastSent() }
+            );
           }
         }, 90 * 1e3);
         const pcButtons = [
@@ -1022,9 +1027,13 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
           ) {
             delete app.db.suit[groupId];
             saveDB();
-            await ctx.send.to(groupId, {
-              text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
-            });
+            await ctx.send.to(
+              groupId,
+              {
+                text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
+              },
+              { quoted: lastSent() }
+            );
           }
         }, 60 * 1e3);
         const pcButtons = [
@@ -1099,10 +1108,14 @@ _Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
         ) {
           delete app.db.suit[groupId];
           saveDB();
-          await ctx.send.to(groupId, {
-            text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            groupId,
+            {
+              text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

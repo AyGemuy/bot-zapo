@@ -146,6 +146,15 @@ function generateWeatherHTML(viewMode, data) {
         border-radius: 9999px;
         letter-spacing: 0.8px;
       }
+      /* tampilan datar: tanpa blur/kaca/gradien/glow, kontras jelas */
+      :root { --bg-dark: #1b1f26; --glass-surface: #242a33; --glass-border: #343b46; --glass-specular: none; }
+      html, body, .canvas-wrapper { background: #1b1f26 !important; }
+      .canvas-wrapper { min-height: 0 !important; }
+      .ambient-blob { display: none !important; }
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      .temp-value { background: none !important; -webkit-text-fill-color: #fff !important; color: #fff !important; letter-spacing: 0 !important; }
+      .badge-mode { background: #343b46 !important; color: #dde3ea !important; }
+      .metric-value { color: #fff !important; }
     </style>
   `;
   if (viewMode === "hourly") {
@@ -489,7 +498,7 @@ function generateWeatherHTML(viewMode, data) {
 export default {
   name: "cuaca",
   aliases: ["weather", "accuweather", "infocuaca"],
-  description: "Informasi cuaca realtime, hourly, daily, & indeks dengan grafis Liquid Glass Dark",
+  description: "Informasi cuaca realtime, hourly, daily, & indeks dengan kartu gambar yang jelas",
   category: "Info",
   async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();

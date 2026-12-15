@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
@@ -546,9 +547,13 @@ _Memuat pertanyaan level berikutnya..._`;
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await ctx.send.to(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, timeLimit * 1e3);
         const nextCanvasHtml = buildAnimeQuizHtml(session, "NEXT QUESTION");
@@ -609,9 +614,13 @@ Tebakan "${chosenItem.name}" tidak tepat.
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await ctx.send.to(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, timeLimit * 1e3);
         return true;
@@ -686,9 +695,13 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
           delete app.db.animeQuiz[chatId];
           saveDB();
           const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-          await ctx.send.to(chatId, {
-            text: timeoutText
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: timeoutText
+            },
+            { quoted: lastSent() }
+          );
         }
       }, timeLimit * 1e3);
       const canvasHtml = buildAnimeQuizHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");

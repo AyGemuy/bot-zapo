@@ -1,4 +1,5 @@
 import { renderHtml } from "@/render/index.js";
+import { lastSent } from "@/core/scope.js";
 const TOTAL_STEPS = 8;
 function renderHtmlToImage(html) {
   return renderHtml(html);
@@ -733,10 +734,14 @@ export default {
         if (app.db.glassbridge[chatId]?.status === "WAITING") {
           delete app.db.glassbridge[chatId];
           saveDB();
-          await ctx.send.to(chatId, {
-            text: `⌛ Waktu persiapan Jembatan Kaca habis! Sesi dibatalkan.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: `⌛ Waktu persiapan Jembatan Kaca habis! Sesi dibatalkan.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

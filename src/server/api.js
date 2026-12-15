@@ -1580,6 +1580,7 @@ async function compressTest({ body }) {
 }
 
 export {
+  saveSetting,
   vaultList,
   vaultFile,
   vaultDelete,

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
@@ -655,16 +656,24 @@ Waktu menjawab kuis Cak Lontong telah habis! ⌛
 
 _Ketik \`${prefix}caklontong\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await ctx.send.to(chatId, {
-              image: buffer || {
-                url
+            await ctx.send.to(
+              chatId,
+              {
+                image: buffer || {
+                  url
+                },
+                caption: timeoutText
               },
-              caption: timeoutText
-            });
+              { quoted: lastSent() }
+            );
           } else {
-            await ctx.send.to(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }
       }, TIMEOUT_SECONDS * 1e3);

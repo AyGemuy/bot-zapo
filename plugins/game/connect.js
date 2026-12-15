@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 const ROWS = 6;
@@ -895,10 +896,14 @@ _Gunakan perintah \`${prefix}connect4\` untuk memulai duel baru._`;
         if (app.db.connect4[chatId]?.status === "WAITING") {
           delete app.db.connect4[chatId];
           saveDB();
-          await ctx.send.to(chatId, {
-            text: `⌛ Waktu tantangan Connect 4 habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: `⌛ Waktu tantangan Connect 4 habis! Tidak ada yang menerima tantangan dari @${senderJid.split("@")[0]}.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const buttons = [

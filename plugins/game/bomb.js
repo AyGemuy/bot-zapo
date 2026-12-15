@@ -1,4 +1,5 @@
 import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
 import { renderHtml } from "@/render/index.js";
 
 const WIRE_COLORS = [
@@ -782,7 +783,7 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
                 id: `${ctx?.prefix || "."}bomb`
               }
             ],
-            null,
+            lastSent(),
             [game.planterJid],
             buffer,
             url
@@ -911,10 +912,14 @@ _Bom meledak dan pemasang bom memenangkan sesi ini._`;
         if (app.db.bombs[groupId]?.status === "SETTING_UP") {
           delete app.db.bombs[groupId];
           saveDB();
-          await ctx.send.to(groupId, {
-            text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
-            mentions: [senderJid]
-          });
+          await ctx.send.to(
+            groupId,
+            {
+              text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
         }
       }, 60 * 1e3);
       const pcButtons = WIRE_COLORS.map(w => ({

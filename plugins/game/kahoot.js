@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
@@ -381,9 +382,13 @@ Waktu menjawab Soal #${qIndex} telah habis! ⌛
 
 ┌  ◦  *Soal* : #${qIndex}
 └  ◦  *Kunci Jawaban* : ${correctAnsText}`;
-      await ctx.send.to(chatId, {
-        text: timeoutMsg
-      });
+      await ctx.send.to(
+        chatId,
+        {
+          text: timeoutMsg
+        },
+        { quoted: lastSent() }
+      );
       activeSession.currentIndex++;
       if (activeSession.currentIndex < activeSession.questions.length) {
         saveDB();

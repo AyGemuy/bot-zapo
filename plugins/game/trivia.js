@@ -1,4 +1,5 @@
 import axios from "axios";
+import { lastSent } from "@/core/scope.js";
 
 import { normalizeText, saveDB } from "@/helper/utils/util.js";
 import { renderHtml } from "@/render/index.js";
@@ -618,16 +619,24 @@ Waktu menjawab soal #${activeSession.currentIndex + 1} telah habis! ⌛
 
 _Memuat pertanyaan berikutnya..._`;
       if (buffer || url) {
-        await ctx.send.to(chatId, {
-          image: buffer || {
-            url
+        await ctx.send.to(
+          chatId,
+          {
+            image: buffer || {
+              url
+            },
+            caption: timeoutMsg
           },
-          caption: timeoutMsg
-        });
+          { quoted: lastSent() }
+        );
       } else {
-        await ctx.send.to(chatId, {
-          text: timeoutMsg
-        });
+        await ctx.send.to(
+          chatId,
+          {
+            text: timeoutMsg
+          },
+          { quoted: lastSent() }
+        );
       }
       await nextTriviaQuestion(sock, ctx, chatId, activeSession, prefix);
     }
@@ -883,16 +892,24 @@ Waktu menjawab soal #${activeSession.currentIndex + 1} telah habis! ⌛
 
 _Memuat pertanyaan berikutnya..._`;
           if (buffer || url) {
-            await ctx.send.to(chatId, {
-              image: buffer || {
-                url
+            await ctx.send.to(
+              chatId,
+              {
+                image: buffer || {
+                  url
+                },
+                caption: timeoutMsg
               },
-              caption: timeoutMsg
-            });
+              { quoted: lastSent() }
+            );
           } else {
-            await ctx.send.to(chatId, {
-              text: timeoutMsg
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutMsg
+              },
+              { quoted: lastSent() }
+            );
           }
           await nextTriviaQuestion(sock, ctx, chatId, activeSession, prefix);
         }
