@@ -1,35 +1,27 @@
 // Kustomisasi bot lewat dashboard web: tema pesan, template event grup, tampilan/mode menu, profil, saklar fitur.
 // Semua disimpan di app.db.custom (ikut database: Turso/SQLite) dan dibaca saat pesan dibangun — tanpa restart.
-import db from "@/db/index.js";
-import * as fakeThumb from "@/media/fake-thumb.js";
-import { applyBrand, BRAND_DEFAULTS, brandSettings } from "@/ui/brand.js";
-import * as consoleTheme from "@/ui/console.js";
+import { app } from "./state.js";
+import db from "../../data/db.js";
+import { styleText, FONT_IDS, FONTS, sample, currentStyle } from "./style.js";
 import {
-  BUTTON_TYPES,
-  cleanLayout,
-  cleanSidecar,
-  cleanSub,
-  MENU_PRESETS,
-  MENU_QUOTE_KINDS,
-  SIDECARS,
-  SUB_STYLES
-} from "@/ui/menu-layout.js";
-import {
-  BAR_STYLE_IDS,
-  reactBase,
-  getReactions,
-  isEmoji,
-  LOADING_DEFAULTS,
-  REACTION_DEFAULTS,
-  REACTION_KEYS,
-  REACTION_MODES
-} from "@/ui/status.js";
-import * as style from "@/ui/style.js";
-import { app } from "@/core/state.js";
+  CONSOLE_THEMES,
+  CONSOLE_THEME_IDS,
+  setConsoleTheme,
+  getConsoleTheme
+} from "./console-theme.js";
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
+export const store = () => ((app.db ||= {}).custom ||= {});
+export const save = () => {
+  try {
+    db.write(app.db);
+  } catch {}
+};
 
 /* ======================= TEMA ======================= */
 // titleStyle: spaced = "W E L C O M E" | bold = *Welcome* | plain = Welcome
-const BUILTIN_THEMES = {
+export const BUILTIN_THEMES = {
   classic: {
     id: "classic",
     name: "Klasik",
@@ -200,151 +192,15 @@ const BUILTIN_THEMES = {
     footer: ""
   }
 };
-
-// Tema bot → tema konsol yang serasi (tema buatan sendiri tanpa pasangan tidak mengubah konsol)
-const CONSOLE_PAIR = { minimal: "mono" };
-
-/* ======================= EVENT GRUP ======================= */
-const EVENT_ACTIONS = {
-  add: "Welcome (member masuk)",
-  remove: "Leave (member keluar)",
-  promote: "Promote (jadi admin)",
-  demote: "Demote (dicabut admin)",
-  join: "Sapaan bot (bot masuk grup)"
-};
-
-/* ======================= MENU ======================= */
-const MENU_VARS = [
-  "greeting",
-  "user",
-  "name",
-  "bot",
-  "version",
-  "prefix",
-  "runtime",
-  "categories",
-  "commands",
-  "limit",
-  "level",
-  "status",
-  "footer",
-  "date",
-  "time"
-];
-
-const MENU_MODES = {
-  list: "Daftar (single select)",
-  button: "Tombol (quick reply)",
-  poll: "Poll (pilih = jalankan)",
-  text: "Teks biasa"
-};
-
-/** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
-const MENU_HEADERS = {
-  image: "Gambar",
-  video: "Video / GIF",
-  document: "Dokumen",
-  location: "Lokasi",
-  offer: "Offer (penawaran)",
-  a2ui: "Kartu A2UI",
-  none: "Tanpa header"
-};
-
-/** Gaya daftar perintah di allmenu: tree = ┌│└ per perintah, compact = satu baris per kategori, bullets = daftar bullet tema. */
-const MENU_LISTS = {
-  tree: "Pohon (┌│└)",
-  compact: "Ringkas (satu baris)",
-  bullets: "Bullet tema"
-};
-
-/* ======================= QUOTE / REPLY (normal | fake | random) ======================= */
-// Berlaku untuk SEMUA balasan bot yang mengutip pesan pengguna (ctx.reply, sock.sendMessage {quoted}, plugin apa pun).
-const QUOTE_MODES = {
-  normal: "Normal (kutip pesan pengguna)",
-  fake: "Fake quote (kutip pesan palsu)",
-  random: "Acak (normal / fake bergantian)"
-};
-
-const QUOTE_KINDS = {
-  text: "Teks",
-  contact: "Kontak",
-  location: "Lokasi",
-  order: "Pesanan",
-  document: "Dokumen (pdf/docx/xlsx/…)",
-  image: "Gambar (preview)"
-};
-
-const QUOTE_EXTS = fakeThumb.EXTS;
-
-const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
-
-const DEFAULT_FAKES = [
-  { id: "bot-contact", name: "{bot}", kind: "contact", number: "", text: "", enabled: true },
-  {
-    id: "verified",
-    name: "WhatsApp",
-    kind: "text",
-    number: "0",
-    text: "✓ Pesan terverifikasi",
-    enabled: true
-  },
-  { id: "order", name: "{bot}", kind: "order", number: "", text: "Pesanan: {text}", enabled: true },
-  { id: "echo", name: "{name}", kind: "text", number: "", text: "{text}", enabled: false },
-  {
-    id: "doc-docx",
-    name: "{bot} Laporan",
-    kind: "document",
-    ext: "docx",
-    number: "",
-    text: "",
-    enabled: true
-  },
-  {
-    id: "doc-pdf",
-    name: "{bot} Katalog",
-    kind: "document",
-    ext: "pdf",
-    number: "",
-    text: "Pratinjau dokumen",
-    enabled: true
-  },
-  { id: "photo", name: "{bot}", kind: "image", number: "", text: "{bot} • {name}", enabled: true }
-];
-
-/* ======================= REAKSI STATUS ======================= */
-const LOADING_NUM = {
-  width: [4, 30],
-  interval: [800, 10000],
-  maxEdits: [1, 200],
-  timeout: [5000, 600000]
-};
-
-function clone(o) {
-  return JSON.parse(JSON.stringify(o));
-}
-
-function str(v, max = 4000) {
-  return typeof v === "string" ? v.slice(0, max) : "";
-}
-
-function store() {
-  return ((app.db ||= {}).custom ||= {});
-}
-
-function save() {
-  try {
-    db.write(app.db);
-  } catch {}
-}
-
-function listThemes() {
+export function listThemes() {
   const custom = store().themes || {};
   const out = {};
   for (const [id, t] of Object.entries(BUILTIN_THEMES))
     out[id] = {
       ...t,
+      builtin: true,
       modified: Boolean(custom[id]),
-      ...(custom[id] ?? {}),
+      ...(custom[id] || {}),
       id,
       builtin: true
     };
@@ -352,25 +208,18 @@ function listThemes() {
     if (!BUILTIN_THEMES[id]) out[id] = { ...t, id, builtin: false };
   return Object.values(out);
 }
-
-function activeThemeId() {
+export const activeThemeId = () => {
   const id = store().activeTheme;
   return listThemes().some(t => t.id === id) ? id : "classic";
-}
-
-function activeTheme() {
-  return listThemes().find(t => t.id === activeThemeId()) || BUILTIN_THEMES.classic;
-}
-
-function clean1(v, d = "", n = 8) {
-  return typeof v === "string" ? v.slice(0, n) : d;
-}
-
-function upsertTheme(input) {
+};
+export const activeTheme = () =>
+  listThemes().find(t => t.id === activeThemeId()) || BUILTIN_THEMES.classic;
+const clean1 = (v, d = "", n = 8) => (typeof v === "string" ? v.slice(0, n) : d);
+export function upsertTheme(input) {
   const id = String(input.id || input.name || "")
     .toLowerCase()
-    .replaceAll(/[^a-z0-9_-]+/g, "-")
-    .replaceAll(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 32);
   if (!id) throw Object.assign(new Error("Nama/ID tema wajib diisi."), { status: 400 });
   const base = BUILTIN_THEMES[id] || BUILTIN_THEMES.classic;
@@ -393,8 +242,7 @@ function upsertTheme(input) {
   save();
   return t;
 }
-
-function deleteTheme(id) {
+export function deleteTheme(id) {
   const th = store().themes || {};
   if (!th[id])
     throw Object.assign(
@@ -409,57 +257,29 @@ function deleteTheme(id) {
   if (store().activeTheme === id && !BUILTIN_THEMES[id]) store().activeTheme = "classic";
   save();
 }
-
-function consolePairOf(id) {
-  const c = CONSOLE_PAIR[id] || id;
-  return consoleTheme.CONSOLE_THEME_IDS.includes(c) ? c : null;
-}
-
-function syncConsoleOn() {
-  return store().syncConsole !== false;
-}
-
-/** Terapkan pasangan konsol dari tema bot aktif bila sinkron aktif (default aktif). */
-function syncCon() {
-  if (!syncConsoleOn()) return null;
-  const pair = consolePairOf(activeThemeId());
-  if (pair) {
-    store().consoleTheme = pair;
-    consoleTheme.setConTheme(pair);
-  }
-  return pair;
-}
-
-function setActiveTheme(id) {
+export function setActiveTheme(id) {
   if (!listThemes().some(t => t.id === id))
     throw Object.assign(new Error("Tema tidak ditemukan."), { status: 404 });
   store().activeTheme = id;
-  syncCon();
   save();
 }
-
-function spaced(s) {
-  return String(s)
+export const spaced = s =>
+  String(s)
     .toUpperCase()
     .split(/\s+/)
     .map(w => [...w].join(" "))
     .join("  ");
-}
-
-function title(text, th = activeTheme()) {
+export function title(text, th = activeTheme()) {
   return th.titleStyle === "spaced"
     ? spaced(text)
     : th.titleStyle === "bold"
       ? `*${text}*`
       : String(text);
 }
-
-function heading(text, th = activeTheme()) {
-  return `${th.dash ? th.dash + "  " : ""}${title(text, th)}`;
-}
-
+export const heading = (text, th = activeTheme()) =>
+  `${th.dash ? th.dash + "  " : ""}${title(text, th)}`;
 /** rows: [[label, value], …] → kotak bergaya tema */
-function box(rows, th = activeTheme()) {
+export function box(rows, th = activeTheme()) {
   return rows
     .map(([l, v], i) => {
       const mark = rows.length === 1 || i === rows.length - 1 ? th.end : i === 0 ? th.top : th.mid;
@@ -467,98 +287,65 @@ function box(rows, th = activeTheme()) {
     })
     .join("\n");
 }
-
 /** daftar baris tanpa label, bergaya tema */
-function lines(arr, th = activeTheme()) {
-  return arr
+export const lines = (arr, th = activeTheme()) =>
+  arr
     .map((t, i) => {
       const mark = arr.length === 1 || i === arr.length - 1 ? th.end : i === 0 ? th.top : th.mid;
       return `${mark}${mark ? "  " : ""}${th.bullet ? th.bullet + "  " : ""}${t}`;
     })
     .join("\n");
-}
-
-function quote(t, th = activeTheme()) {
-  return `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
-}
+export const quote = (t, th = activeTheme()) =>
+  `${th.quoteOpen}${th.quoteOpen ? " " : ""}${t}${th.quoteClose ? " " : ""}${th.quoteClose}`;
 
 /* ======================= GAYA TEKS (font) ======================= */
-function cleanMap(m, ok) {
-  return Object.fromEntries(
+const cleanMap = (m, ok) =>
+  Object.fromEntries(
     Object.entries(m && typeof m === "object" ? m : {})
       .filter(([k, v]) => k && ok(String(v)))
       .slice(0, 60)
       .map(([k, v]) => [String(k).slice(0, 30), String(v)])
   );
-}
-
-function getStyle() {
+export const getStyle = () => {
   const f = store().font;
-  const pair = syncConsoleOn() ? consolePairOf(activeThemeId()) : null;
-  const ct =
-    pair ||
-    (consoleTheme.CONSOLE_THEME_IDS.includes(store().consoleTheme)
-      ? store().consoleTheme
-      : consoleTheme.conTheme().id);
+  const ct = CONSOLE_THEME_IDS.includes(store().consoleTheme)
+    ? store().consoleTheme
+    : getConsoleTheme().id;
   return {
     consoleTheme: ct,
-    syncConsole: syncConsoleOn(),
-    tidyText: store().tidyText !== false,
-    font: style.FONT_IDS.includes(f) ? f : "normal",
+    font: FONT_IDS.includes(f) ? f : "normal",
     themeOnPlugins: store().themeOnPlugins !== false,
     categoryThemes: cleanMap(store().categoryThemes, v => listThemes().some(t => t.id === v)),
-    categoryFonts: cleanMap(store().categoryFonts, v => style.FONT_IDS.includes(v))
+    categoryFonts: cleanMap(store().categoryFonts, v => FONT_IDS.includes(v))
   };
-}
-
-function setStyle(input = {}) {
-  const font = style.FONT_IDS.includes(input.font) ? input.font : "normal";
+};
+export function setStyle(input = {}) {
+  const font = FONT_IDS.includes(input.font) ? input.font : "normal";
   const st = store();
   st.font = font;
   st.themeOnPlugins = input.themeOnPlugins !== false;
   if (input.categoryThemes)
     st.categoryThemes = cleanMap(input.categoryThemes, v => listThemes().some(t => t.id === v));
   if (input.categoryFonts)
-    st.categoryFonts = cleanMap(input.categoryFonts, v => style.FONT_IDS.includes(v));
-  if (typeof input.syncConsole === "boolean") st.syncConsole = input.syncConsole;
-  if (typeof input.tidyText === "boolean") st.tidyText = input.tidyText;
-  // memilih tema konsol manual = melepas sinkron (kecuali sinkron diminta aktif di permintaan yang sama)
-  if (
-    consoleTheme.CONSOLE_THEME_IDS.includes(input.consoleTheme) &&
-    input.consoleTheme !== getStyle().consoleTheme
-  ) {
+    st.categoryFonts = cleanMap(input.categoryFonts, v => FONT_IDS.includes(v));
+  if (CONSOLE_THEME_IDS.includes(input.consoleTheme)) {
     st.consoleTheme = input.consoleTheme;
-    if (input.syncConsole !== true) st.syncConsole = false;
-    consoleTheme.setConTheme(input.consoleTheme);
+    setConsoleTheme(input.consoleTheme);
   }
-  syncCon();
   save();
   return getStyle();
 }
-
-function THEME_IDS() {
-  return consoleTheme.CONSOLE_THEME_IDS.map(id => ({
-    id,
-    name: consoleTheme.CONSOLE_THEMES[id].name
-  }));
-}
-
-function FONT_LIST() {
-  return style.FONT_IDS.map(id => ({ id, name: style.FONTS[id].name, sample: style.sample(id) }));
-}
-
+export const CONSOLE_THEME_LIST = () =>
+  CONSOLE_THEME_IDS.map(id => ({ id, name: CONSOLE_THEMES[id].name }));
+export const FONT_LIST = () =>
+  FONT_IDS.map(id => ({ id, name: FONTS[id].name, sample: sample(id) }));
 /** Dipasang ke lapisan kirim: tema + font diterapkan ke semua teks/caption keluar. */
-function textStyler(text) {
+export function textStyler(text) {
   const s = getStyle(),
-    cat = style.currentStyle().category;
+    cat = currentStyle().category;
   try {
     const th = s.themeOnPlugins ? themeById(s.categoryThemes[cat]) || activeTheme() : null;
-    return style.styleText(text, {
-      theme: th,
-      font: s.categoryFonts[cat] || s.font,
-      tidy: s.tidyText,
-      structure: app.config?.structureText !== false // pesan polos pendek → kartu terstruktur (matikan: config.structureText=false)
-    });
+    return styleText(text, { theme: th, font: s.categoryFonts[cat] || s.font });
   } catch {
     return text;
   }
@@ -566,7 +353,7 @@ function textStyler(text) {
 
 /* ======================= TEMPLATE ======================= */
 /** {user} {name} {number} {group} {desc} {total} {admin} {date} {time} {bot} … — yang tak dikenal dibiarkan. */
-function fill(text, vars = {}) {
+export function fill(text, vars = {}) {
   const now = new Date();
   const all = {
     date: now.toLocaleDateString("id-ID"),
@@ -575,16 +362,22 @@ function fill(text, vars = {}) {
     ...vars
   };
   return String(text ?? "")
-    .replaceAll(/\{(\w+)\}/g, (m, k) =>
+    .replace(/\{(\w+)\}/g, (m, k) =>
       k.toLowerCase() in all ? String(all[k.toLowerCase()] ?? "") : m
     )
-    .replaceAll(/@user\b/gi, all.user ?? "@user");
+    .replace(/@user\b/gi, all.user ?? "@user");
 }
 
-function defTpl(action, th = activeTheme()) {
-  function btn(text, id) {
-    return { text, id };
-  }
+/* ======================= EVENT GRUP ======================= */
+export const EVENT_ACTIONS = {
+  add: "Welcome (member masuk)",
+  remove: "Leave (member keluar)",
+  promote: "Promote (jadi admin)",
+  demote: "Demote (dicabut admin)",
+  join: "Sapaan bot (bot masuk grup)"
+};
+export function defaultTemplate(action, th = activeTheme()) {
+  const btn = (text, id) => ({ text, id });
   const D = {
     add: {
       title: heading("Welcome", th),
@@ -680,17 +473,14 @@ function defTpl(action, th = activeTheme()) {
     ...D[action]
   };
 }
-
-function cleanButtons(b) {
-  return (Array.isArray(b) ? b : [])
+const cleanButtons = b =>
+  (Array.isArray(b) ? b : [])
     .map(x => ({ text: str(x?.text, 40).trim(), id: str(x?.id, 120).trim() }))
     .filter(x => x.text && x.id)
     .slice(0, 5);
-}
-
 function cleanVariant(v, i) {
   return {
-    id: str(v.id, 24).replaceAll(/[^\w-]/g, "") || `v${Date.now().toString(36)}${i}`,
+    id: str(v.id, 24).replace(/[^\w-]/g, "") || `v${Date.now().toString(36)}${i}`,
     name: str(v.name, 40) || `Varian ${i + 1}`,
     title: str(v.title, 120),
     subtitle: str(v.subtitle, 200),
@@ -705,8 +495,7 @@ function cleanVariant(v, i) {
     buttons: cleanButtons(v.buttons)
   };
 }
-
-function getEvent(action) {
+export function getEvent(action) {
   const e = (store().events || {})[action] || {};
   return {
     action,
@@ -715,11 +504,10 @@ function getEvent(action) {
     mode: e.mode === "text" ? "text" : "cta",
     pick: e.pick === "first" ? "first" : "random",
     variants: Array.isArray(e.variants) ? e.variants : [],
-    default: defTpl(action)
+    default: defaultTemplate(action)
   };
 }
-
-function setEvent(action, input) {
+export function setEvent(action, input) {
   if (!(action in EVENT_ACTIONS))
     throw Object.assign(new Error("Event tidak dikenal."), { status: 400 });
   const rec = {
@@ -732,15 +520,13 @@ function setEvent(action, input) {
   save();
   return getEvent(action);
 }
-
-function resetEvent(action) {
+export function resetEvent(action) {
   if (store().events) delete store().events[action];
   save();
   return getEvent(action);
 }
-
 /** Notifikasi siap kirim untuk satu member; null bila event dimatikan di dashboard. */
-function buildNotif(action, v) {
+export function buildNotif(action, v) {
   const ev = getEvent(action);
   if (!ev.enabled) return null;
   const pool = ev.variants.length ? ev.variants : [ev.default];
@@ -754,12 +540,10 @@ function buildNotif(action, v) {
     name: v.userName || v.userNum,
     group: v.groupName,
     total: v.totalMember,
-    admin: v.actorTag ?? "",
-    desc: v.desc ?? ""
+    admin: v.actorTag || "",
+    desc: v.desc || ""
   };
-  function f(s) {
-    return fill(s, vars);
-  }
+  const f = s => fill(s, vars);
   return {
     mode: ev.mode,
     title: f(t.title),
@@ -771,8 +555,8 @@ function buildNotif(action, v) {
     bodyText: f(t.body),
     footer: f(t.footer),
     card: t.card !== false,
-    image: t.image ?? "",
-    buttons: (t.buttons ?? []).map(b => ({
+    image: t.image || "",
+    buttons: (t.buttons || []).map(b => ({
       name: "quick_reply",
       display_text: f(b.text),
       id: b.id
@@ -780,8 +564,26 @@ function buildNotif(action, v) {
   };
 }
 
-function menuTpl(th = activeTheme()) {
-  return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu kamu mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
+/* ======================= MENU ======================= */
+export const MENU_VARS = [
+  "greeting",
+  "user",
+  "name",
+  "bot",
+  "version",
+  "prefix",
+  "runtime",
+  "categories",
+  "commands",
+  "limit",
+  "level",
+  "status",
+  "footer",
+  "date",
+  "time"
+];
+export function defaultMenuTemplate(th = activeTheme()) {
+  return `${quote("Hi {user}, {greeting}!\nSaya adalah sistem otomatis (WhatsApp Bot) yang siap membantu Anda mempermudah aktivitas dan mencari informasi melalui WhatsApp.", th)}\n\n${heading("Info", th)}\n\n${box(
     [
       ["Name", "{bot}"],
       ["Version", "v{version}"],
@@ -801,15 +603,31 @@ function menuTpl(th = activeTheme()) {
     th
   )}\n\n${heading("Note", th)}\n\n${lines(["Gunakan bot secara bijak & hindari spam.", "Ketik *{prefix}owner* jika menemukan kendala."], th)}\n\n${th.dash ? th.dash + "  " : ""}{footer}`;
 }
-
-function pick(v, map, d) {
-  return v in map ? v : d;
-}
-
-function cleanMenu(m = {}) {
+export const MENU_MODES = {
+  list: "Daftar (single select)",
+  button: "Tombol (quick reply)",
+  poll: "Poll (pilih = jalankan)",
+  text: "Teks biasa"
+};
+/** Jenis header pesan menu (gambar / dokumen / lokasi / penawaran terbatas / kartu A2UI / tanpa header). */
+export const MENU_HEADERS = {
+  image: "Gambar",
+  document: "Dokumen",
+  location: "Lokasi",
+  offer: "Offer (penawaran)",
+  a2ui: "Kartu A2UI",
+  none: "Tanpa header"
+};
+/** Gaya daftar perintah di allmenu: tree = ┌│└ per perintah, compact = satu baris per kategori, bullets = daftar bullet tema. */
+export const MENU_LISTS = {
+  tree: "Pohon (┌│└)",
+  compact: "Ringkas (satu baris)",
+  bullets: "Bullet tema"
+};
+const pick = (v, map, d) => (v in map ? v : d);
+export function cleanMenu(m = {}) {
   const header = m.header in MENU_HEADERS ? m.header : m.bannerStyle === "a2ui" ? "a2ui" : "image";
   return {
-    style: m.style in MENU_PRESETS ? m.style : "",
     mode: pick(m.mode, MENU_MODES, "list"),
     header,
     showBanner: m.showBanner !== false && header !== "none",
@@ -825,93 +643,65 @@ function cleanMenu(m = {}) {
       .map(String)
       .slice(0, 100),
     theme: str(m.theme, 32),
-    font: str(m.font, 16) in style.FONTS ? str(m.font, 16) : "",
+    font: str(m.font, 16) in FONTS ? str(m.font, 16) : "",
     listStyle: pick(m.listStyle, MENU_LISTS, "tree"),
     showBadges: m.showBadges !== false,
-    docName: str(m.docName, 80) || `${app.config?.name || "Bot"} Menu.pdf`,
+    docName: str(m.docName, 80) || "Wudysoft Menu.pdf",
     locName: str(m.locName, 80),
     locAddress: str(m.locAddress, 120),
     offerText: str(m.offerText, 60) || "Promo Premium",
     offerUrl: str(m.offerUrl, 300),
-    offerCode: str(m.offerCode, 40),
-    videoUrl: str(m.videoUrl, 500), // header "video": URL mp4 (kosong = pakai URL banner)
-    gif: m.gif !== false, // putar sebagai GIF (loop tanpa suara)
-    sidecar: cleanSidecar(m.sidecar), // media pendamping (pesan terpisah sebelum menu)
-    sub: cleanSub(m.sub), // gaya sub-daftar kategori → perintah
-    layout: cleanLayout(m.layout) // layout lanjutan (core/menu-layout.js)
+    offerCode: str(m.offerCode, 40)
   };
 }
-
-function getMenu() {
+export function getMenu() {
   return {
-    // dasar: app.config.menu (src/core/config.js) lalu dashboard menimpa seluruh kunci yang tersimpan
-    ...cleanMenu({ ...(app.config?.menu ?? {}), ...(store().menu || {}) }),
-    defTpl: menuTpl(),
+    ...cleanMenu(store().menu || {}),
+    defaultTemplate: defaultMenuTemplate(),
     vars: MENU_VARS,
     headers: MENU_HEADERS,
-    lists: MENU_LISTS,
-    sidecars: SIDECARS,
-    subStyles: SUB_STYLES,
-    presets: Object.fromEntries(
-      Object.entries(MENU_PRESETS).map(([k, v]) => [
-        k,
-        { label: v.label, group: v.group ?? "Lainnya", desc: v.desc ?? "", menu: v.menu }
-      ])
-    ),
-    quoteKinds: MENU_QUOTE_KINDS,
-    buttonTypes: BUTTON_TYPES
+    lists: MENU_LISTS
   };
 }
-
-function setMenu(input = {}) {
+export function setMenu(input = {}) {
   const m = cleanMenu(input);
   if (m.theme && !listThemes().some(t => t.id === m.theme)) m.theme = "";
   store().menu = m;
   save();
   return getMenu();
 }
-
-function themeById(id) {
-  return listThemes().find(t => t.id === id) || null;
-}
+export const themeById = id => listThemes().find(t => t.id === id) || null;
 
 /* ======================= PROFIL (nama/footer bot) ======================= */
-function getProfileCfg() {
+export function getProfileCfg() {
   const p = store().profile || {};
   return { name: str(p.name, 40), footer: str(p.footer, 200) };
 }
-
-function setProfileCfg({ name, footer }) {
+export function setProfileCfg({ name, footer }) {
   const p = { name: str(name, 40).trim(), footer: str(footer, 200).trim() };
   store().profile = p;
-  applyProfile();
+  applyProfileCfg();
   save();
   return getProfileCfg();
 }
-
-function applyProfile() {
+export function applyProfileCfg() {
   const p = store().profile;
   if (!p || !app.config) return;
   if (p.name) app.config.name = p.name;
   if (p.footer) app.config.footer = p.footer;
-  applyBrand(p); // watermark, judul, packname, footer tombol ikut nama/footer baru
 }
 
 /* ======================= SAKLAR FITUR ======================= */
-function feat() {
-  return (store().features ||= { categories: [], commands: [] });
-}
-
-function isDisabled(cmd) {
+const feat = () => (store().features ||= { categories: [], commands: [] });
+export function isDisabled(cmd) {
   const f = store().features;
   if (!f || !cmd) return false;
   return (
-    (f.commands ?? []).includes(String(cmd.name).toLowerCase()) ||
-    (f.categories ?? []).includes(String(cmd.category || "Main").toLowerCase())
+    (f.commands || []).includes(String(cmd.name).toLowerCase()) ||
+    (f.categories || []).includes(String(cmd.category || "General").toLowerCase())
   );
 }
-
-function setFeature(type, name, disabled) {
+export function setFeature(type, name, disabled) {
   const f = feat(),
     key = type === "category" ? "categories" : type === "command" ? "commands" : null;
   if (!key) throw Object.assign(new Error("type harus category/command."), { status: 400 });
@@ -919,35 +709,54 @@ function setFeature(type, name, disabled) {
     .toLowerCase()
     .trim();
   if (!n) throw Object.assign(new Error("name wajib."), { status: 400 });
-  const set = new Set(f[key] ?? []);
+  const set = new Set(f[key] || []);
   disabled ? set.add(n) : set.delete(n);
   f[key] = [...set];
   save();
   return clone(f);
 }
+export const featureState = () => clone(feat());
 
-function featureState() {
-  return clone(feat());
-}
-
-function cleanFake(f, i = 0) {
-  return {
-    id:
-      String(f.id || `f${Date.now().toString(36)}${i}`)
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9_-]+/g, "-")
-        .slice(0, 32) || `f${i}`,
-    name: str(f.name, 60),
-    kind: f.kind in QUOTE_KINDS ? f.kind : "text",
-    number: str(f.number, 20).replaceAll(/[^\d]/g, ""),
-    text: str(f.text, 500),
-    ext: fakeThumb.cleanExt(f.ext), // untuk kind "document"
-    thumb: /^https?:\/\//i.test(String(f.thumb ?? "")) ? str(f.thumb, 300) : "", // URL gambar preview (kosong = bawaan)
-    enabled: f.enabled !== false
-  };
-}
-
-function getQuote() {
+/* ======================= QUOTE / REPLY (normal | fake | random) ======================= */
+// Berlaku untuk SEMUA balasan bot yang mengutip pesan pengguna (ctx.reply, sock.sendMessage {quoted}, plugin apa pun).
+export const QUOTE_MODES = {
+  normal: "Normal (kutip pesan pengguna)",
+  fake: "Fake quote (kutip pesan palsu)",
+  random: "Acak (normal / fake bergantian)"
+};
+export const QUOTE_KINDS = {
+  text: "Teks",
+  contact: "Kontak",
+  location: "Lokasi",
+  order: "Pesanan"
+};
+export const QUOTE_VARS = ["name", "number", "text", "bot", "command", "date", "time"];
+const DEFAULT_FAKES = [
+  { id: "bot-contact", name: "{bot}", kind: "contact", number: "", text: "", enabled: true },
+  {
+    id: "verified",
+    name: "WhatsApp",
+    kind: "text",
+    number: "0",
+    text: "✓ Pesan terverifikasi",
+    enabled: true
+  },
+  { id: "order", name: "{bot}", kind: "order", number: "", text: "Pesanan: {text}", enabled: true },
+  { id: "echo", name: "{name}", kind: "text", number: "", text: "{text}", enabled: false }
+];
+const cleanFake = (f, i = 0) => ({
+  id:
+    String(f.id || `f${Date.now().toString(36)}${i}`)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .slice(0, 32) || `f${i}`,
+  name: str(f.name, 60),
+  kind: f.kind in QUOTE_KINDS ? f.kind : "text",
+  number: str(f.number, 20).replace(/[^\d]/g, ""),
+  text: str(f.text, 500),
+  enabled: f.enabled !== false
+});
+export function getQuote() {
   const q = store().quote || {};
   const fakes = Array.isArray(q.fakes) ? q.fakes.map(cleanFake) : DEFAULT_FAKES.map(cleanFake);
   return {
@@ -956,12 +765,10 @@ function getQuote() {
     fakes,
     modes: QUOTE_MODES,
     kinds: QUOTE_KINDS,
-    exts: QUOTE_EXTS,
     vars: QUOTE_VARS
   };
 }
-
-function setQuote(input = {}) {
+export function setQuote(input = {}) {
   const fakes = (Array.isArray(input.fakes) ? input.fakes : getQuote().fakes)
     .slice(0, 30)
     .map(cleanFake);
@@ -976,18 +783,10 @@ function setQuote(input = {}) {
     fakes
   };
   save();
-  warmFakeThumbs();
   return getQuote();
 }
-
-/** Siapkan thumbnail (bawaan + URL kustom preset). Dipanggil saat start dan setelah preset disimpan. */
-function warmFakeThumbs() {
-  fakeThumb.warmThumbs().catch(() => {});
-  for (const f of getQuote().fakes) if (f.thumb) fakeThumb.warmThumbUrl(f.thumb).catch(() => {});
-}
-
-function origText(m) {
-  const x = m?.message ?? {};
+const origText = m => {
+  const x = m?.message || {};
   return (
     x.conversation ||
     x.extendedTextMessage?.text ||
@@ -996,29 +795,24 @@ function origText(m) {
     x.documentMessage?.caption ||
     ""
   );
-}
-
-function rid() {
-  return (
-    "3EB0" +
-    Math.random().toString(16).slice(2, 14).toUpperCase() +
-    Date.now().toString(16).toUpperCase().slice(-6)
-  );
-}
-
+};
+const rid = () =>
+  "3EB0" +
+  Math.random().toString(16).slice(2, 14).toUpperCase() +
+  Date.now().toString(16).toUpperCase().slice(-6);
 /** Bangun pesan kutipan palsu dari preset `f`, berdasarkan pesan asli `orig` di chat `jid`. */
-function buildFakeQuote(f, orig, jid) {
+export function buildFakeQuote(f, orig, jid) {
   const senderJid = orig?.key?.participant || orig?.key?.remoteJid || jid;
   const botNum = String(app.runtime?.sock?.user?.id || app.config?.pairing?.number || "")
     .split(":")[0]
     .split("@")[0]
-    .replaceAll(/\D/g, "");
+    .replace(/\D/g, "");
   const num = f.number || botNum || String(senderJid).split("@")[0];
   const vars = {
     name: orig?.pushName || String(senderJid).split("@")[0],
     number: String(senderJid).split("@")[0],
     text: origText(orig).slice(0, 200),
-    command: (origText(orig).trim().split(/\s+/)[0] ?? "").replace(/^[^\w]+/, "")
+    command: (origText(orig).trim().split(/\s+/)[0] || "").replace(/^[^\w]+/, "")
   };
   const name = fill(f.name, vars) || "Wudysoft",
     text = fill(f.text, vars);
@@ -1047,31 +841,6 @@ function buildFakeQuote(f, orig, jid) {
         thumbnail: Buffer.alloc(0)
       }
     };
-  else if (f.kind === "document") {
-    const ext = fakeThumb.cleanExt(f.ext);
-    const fileName = name.toLowerCase().endsWith(`.${ext}`) ? name : `${name}.${ext}`;
-    message = {
-      documentMessage: {
-        title: fileName,
-        fileName,
-        mimetype: fakeThumb.mimeForExt(ext),
-        ...(fakeThumb.EXT_INFO[ext].pages ? { pageCount: 12 } : {}),
-        fileLength: "2457600",
-        ...(text ? { caption: text } : {}),
-        jpegThumbnail: fakeThumb.thumbFor(ext, f.thumb)
-      }
-    };
-  } else if (f.kind === "image")
-    message = {
-      imageMessage: {
-        mimetype: "image/jpeg",
-        caption: text || name,
-        height: 720,
-        width: 720,
-        fileLength: "245760",
-        jpegThumbnail: f.thumb ? fakeThumb.thumbFor("pdf", f.thumb) : fakeThumb.botThumb("pdf")
-      }
-    };
   else message = { conversation: text || name };
   if (f.kind === "order") delete message.orderMessage.thumbnail;
   return {
@@ -1086,9 +855,8 @@ function buildFakeQuote(f, orig, jid) {
     __fake: true
   };
 }
-
 /** Dipanggil oleh lapisan kirim: ganti `quoted` sesuai mode. Mengembalikan quoted asli bila tidak perlu diganti. */
-function resolveQuote(quoted, jid) {
+export function resolveQuote(quoted, jid) {
   try {
     if (!quoted || typeof quoted !== "object" || quoted.__fake || !quoted.key || quoted.key.fromMe)
       return quoted;
@@ -1108,179 +876,3 @@ function resolveQuote(quoted, jid) {
     return quoted;
   }
 }
-
-function bad(m) {
-  return Object.assign(new Error(m), { status: 400 });
-}
-
-/**
- * Simpan pengaturan reaksi / loading dari dashboard. Hanya SELISIH terhadap bawaan + app.config.react yang disimpan,
- * jadi mengubah src/core/config.js tetap berlaku untuk nilai yang belum diubah di dashboard.
- * { mode: "react"|"edit"|"off", enabled, auto, wait…download: emoji, loading: {...} } atau { reset: true }.
- */
-function setReactions(input = {}) {
-  if (input.reset === true) {
-    delete store().reactions;
-    save();
-    return getReactions();
-  }
-  const next = { ...getReactions() };
-  if (input.mode !== undefined) {
-    if (!REACTION_MODES.includes(input.mode))
-      throw bad(`Mode harus: ${REACTION_MODES.join(" / ")}.`);
-    next.mode = input.mode;
-  } else if (typeof input.enabled === "boolean")
-    next.mode = input.enabled ? (next.mode === "off" ? "react" : next.mode) : "off";
-  next.enabled = next.mode !== "off";
-  if (typeof input.auto === "boolean") next.auto = input.auto;
-  for (const k of REACTION_KEYS) {
-    if (input[k] === undefined) continue;
-    const v = String(input[k]).trim();
-    if (!isEmoji(v)) throw bad(`Emoji "${k}" tidak valid — isi satu emoji saja.`);
-    next[k] = v;
-  }
-  if (input.loading && typeof input.loading === "object") {
-    const L = { ...next.loading },
-      i = input.loading;
-    for (const k of ["text", "template"])
-      if (i[k] !== undefined) L[k] = String(i[k]).slice(0, k === "text" ? 60 : 300);
-    if (i.style !== undefined) {
-      if (!BAR_STYLE_IDS.includes(i.style)) throw bad("Gaya bar tidak dikenal.");
-      L.style = i.style;
-    }
-    for (const k of ["fill", "empty"])
-      if (i[k] !== undefined) L[k] = [...String(i[k]).trim()].slice(0, 1).join("");
-    for (const [k, [lo, hi]] of Object.entries(LOADING_NUM))
-      if (i[k] !== undefined) {
-        const n = Number(i[k]);
-        if (!Number.isFinite(n)) throw bad(`"${k}" harus angka.`);
-        L[k] = Math.max(lo, Math.min(hi, Math.round(n)));
-      }
-    if (i.finish !== undefined) {
-      function ok(v) {
-        return ["delete", "edit", "keep"].includes(v);
-      }
-      const f = i.finish;
-      if (typeof f === "string" ? !ok(f) : !f || !Object.values(f).every(ok))
-        throw bad('"finish" harus delete / edit / keep.');
-      L.finish = f;
-    }
-    for (const g of ["texts", "done"])
-      if (i[g] && typeof i[g] === "object")
-        L[g] = {
-          ...L[g],
-          ...Object.fromEntries(
-            Object.entries(i[g])
-              .filter(([k]) =>
-                (g === "texts"
-                  ? ["search", "think", "download"]
-                  : ["success", "error", "warn", "info", "deny"]
-                ).includes(k)
-              )
-              .map(([k, v]) => [k, String(v).slice(0, 60)])
-          )
-        };
-    next.loading = L;
-  }
-  // simpan hanya selisih terhadap dasar (bawaan + config)
-  const base = reactBase(),
-    diff = {};
-  for (const k of ["mode", "enabled", "auto", ...REACTION_KEYS])
-    if (next[k] !== base[k]) diff[k] = next[k];
-  const ld = {};
-  for (const [k, v] of Object.entries(next.loading))
-    if (JSON.stringify(v) !== JSON.stringify(base.loading[k])) ld[k] = v;
-  if (Object.keys(ld).length) diff.loading = ld;
-  if (Object.keys(diff).length) store().reactions = diff;
-  else delete store().reactions;
-  save();
-  return getReactions();
-}
-
-/* ======================= MEREK DI PESAN ======================= */
-/** { footer, title, forwarded } (boolean) atau { reset: true }. */
-function setBrandOpts(input = {}) {
-  if (input.reset === true) {
-    delete store().brandOpts;
-    save();
-    return brandSettings();
-  }
-  const next = { ...brandSettings() };
-  for (const k of Object.keys(BRAND_DEFAULTS))
-    if (typeof input[k] === "boolean") next[k] = input[k];
-  store().brandOpts = next;
-  save();
-  return next;
-}
-
-export {
-  store,
-  save,
-  BUILTIN_THEMES,
-  listThemes,
-  activeThemeId,
-  activeTheme,
-  upsertTheme,
-  deleteTheme,
-  CONSOLE_PAIR,
-  consolePairOf,
-  syncConsoleOn,
-  syncCon,
-  setActiveTheme,
-  spaced,
-  title,
-  heading,
-  box,
-  lines,
-  quote,
-  getStyle,
-  setStyle,
-  THEME_IDS,
-  FONT_LIST,
-  textStyler,
-  fill,
-  EVENT_ACTIONS,
-  defTpl,
-  getEvent,
-  setEvent,
-  resetEvent,
-  buildNotif,
-  MENU_VARS,
-  menuTpl,
-  MENU_MODES,
-  MENU_HEADERS,
-  SIDECARS,
-  SUB_STYLES,
-  MENU_LISTS,
-  cleanMenu,
-  getMenu,
-  setMenu,
-  themeById,
-  getProfileCfg,
-  setProfileCfg,
-  applyProfile,
-  isDisabled,
-  setFeature,
-  featureState,
-  QUOTE_MODES,
-  QUOTE_KINDS,
-  QUOTE_EXTS,
-  QUOTE_VARS,
-  getQuote,
-  setQuote,
-  warmFakeThumbs,
-  buildFakeQuote,
-  resolveQuote,
-  setReactions,
-  setBrandOpts,
-  MENU_PRESETS,
-  MENU_QUOTE_KINDS,
-  BUTTON_TYPES,
-  getReactions,
-  REACTION_KEYS,
-  REACTION_DEFAULTS,
-  LOADING_DEFAULTS,
-  BAR_STYLE_IDS,
-  brandSettings as getBrandOpts,
-  BRAND_DEFAULTS
-};

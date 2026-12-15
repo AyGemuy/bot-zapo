@@ -1,10 +1,7 @@
 // Kategori perintah: normalisasi nama (alias → kanonik) + auto-detect bila kosong/ambigu (folder, flag, kata kunci).
-const CATEGORIES = [
-  "Main",
+export const CATEGORIES = [
   "AI",
-  "Voice",
   "Anime",
-  "Film",
   "Downloader",
   "Search",
   "Sticker",
@@ -13,79 +10,92 @@ const CATEGORIES = [
   "Game",
   "RPG",
   "Fun",
+  "Random",
   "Group",
   "Owner",
   "Info",
+  "General",
   "Stalker",
   "NSFW",
-  "Auto"
+  "Film",
+  "Handler"
 ];
-
-// nama lama / variasi → kanonik (nama lama tetap dikenali agar pengaturan tersimpan tidak rusak)
+export const CATEGORY_ICON = {
+  AI: "🤖",
+  Anime: "🎌",
+  Downloader: "📥",
+  Search: "🔎",
+  Sticker: "🎨",
+  Maker: "🖼️",
+  Tools: "🛠️",
+  Game: "🎮",
+  RPG: "⚔️",
+  Fun: "🎉",
+  Random: "🎲",
+  Group: "👥",
+  Owner: "👑",
+  Info: "ℹ️",
+  General: "🏠",
+  Stalker: "🕵️",
+  NSFW: "🔞",
+  Film: "🎬",
+  Handler: "⚙️"
+};
+// nama lain → kanonik
 const ALIAS = {
-  general: "Main",
-  main: "Main",
-  user: "Owner",
-  handler: "Auto",
-  anti: "Auto",
-  random: "Fun",
   "fun & rpg": "Fun",
   "fun&rpg": "Fun",
-  primbon: "Fun",
-  sound: "Fun",
-  quotes: "Fun",
-  quote: "Fun",
   "owner & group": "Owner",
+  "ai & audio": "AI",
+  "ai & tools": "AI",
+  information: "Info",
+  informasi: "Info",
+  internet: "Search",
+  canvas: "Maker",
   developer: "Owner",
   settings: "Owner",
   setting: "Owner",
-  "ai & audio": "Voice",
-  "ai & tools": "AI",
-  tts: "Voice",
-  audio: "Voice",
-  information: "Info",
-  informasi: "Info",
-  islamic: "Info",
-  internet: "Search",
-  canvas: "Maker",
+  user: "General",
+  main: "General",
+  sound: "Random",
+  quotes: "Random",
+  quote: "Random",
   media: "Tools",
   utility: "Tools",
+  primbon: "Fun",
   newsletter: "Group",
   community: "Group",
   channel: "Group",
   admin: "Group",
   download: "Downloader",
   downloaders: "Downloader",
-  stiker: "Sticker",
-  games: "Game"
-};
-// folder plugin → kategori bawaan (folder baru = slug kategori; nama lama dipertahankan untuk kompatibilitas)
-const DIR = {
-  main: "Main",
-  general: "Main",
-  ai: "AI",
-  voice: "Voice",
-  tts: "Voice",
-  anime: "Anime",
-  film: "Film",
-  downloader: "Downloader",
-  search: "Search",
   sticker: "Sticker",
-  maker: "Maker",
-  tools: "Tools",
-  game: "Game",
-  rpg: "RPG",
-  fun: "Fun",
-  random: "Fun",
-  cecan: "Fun",
-  group: "Group",
+  stiker: "Sticker",
+  games: "Game",
+  islamic: "Info",
+  ai: "AI"
+};
+// folder plugin → kategori bawaan
+const DIR = {
   admim: "Group",
-  owner: "Owner",
+  anti: "Handler",
+  cecan: "Random",
+  tts: "AI",
+  ai: "AI",
+  anime: "Anime",
+  downloader: "Downloader",
+  film: "Film",
+  game: "Game",
+  general: "General",
   info: "Info",
+  maker: "Maker",
+  owner: "Owner",
+  random: "Random",
+  rpg: "RPG",
+  search: "Search",
   stalker: "Stalker",
-  nsfw: "NSFW",
-  auto: "Auto",
-  anti: "Auto"
+  sticker: "Sticker",
+  tools: "Tools"
 };
 const KEYWORDS = [
   [/\b(download|unduh|ytmp[34]|tiktok|instagram|mediafire|spotify|play)\b/i, "Downloader"],
@@ -96,15 +106,24 @@ const KEYWORDS = [
   [/\b(cari|search|lirik|chord|wiki|google|kbbi)\b/i, "Search"],
   [/\b(brat|maker|logo|meme|canvas|quote)\b/i, "Maker"]
 ];
-const GENERIC = new Set(["Main", "Tools", ""]);
-function canonical(name) {
+const GENERIC = new Set(["General", "Tools", ""]);
+export function canonical(name) {
   const raw = String(name || "").trim();
   if (!raw) return "";
   const hit = CATEGORIES.find(c => c.toLowerCase() === raw.toLowerCase());
   return hit || ALIAS[raw.toLowerCase()] || "";
 }
 /** Kategori final untuk satu perintah. `declared` = nilai di plugin, `dir` = nama folder plugin. */
-function detectCategory({ declared, dir, owner, group, admin, nsfw, name = "", description = "" }) {
+export function detectCategory({
+  declared,
+  dir,
+  owner,
+  group,
+  admin,
+  nsfw,
+  name = "",
+  description = ""
+}) {
   let cat = canonical(declared);
   if (nsfw && cat !== "NSFW") cat = "NSFW";
   if (cat && !GENERIC.has(cat)) return cat;
@@ -113,12 +132,10 @@ function detectCategory({ declared, dir, owner, group, admin, nsfw, name = "", d
   if (group && admin) return "Group";
   const byDir = DIR[String(dir || "").toLowerCase()];
   if (!cat && byDir) return byDir;
-  if (cat && byDir && !GENERIC.has(byDir) && byDir !== "Auto")
-    return byDir === cat ? cat : cat === "Main" ? byDir : cat;
+  if (cat && byDir && !GENERIC.has(byDir) && byDir !== "Handler")
+    return byDir === cat ? cat : cat === "General" ? byDir : cat;
   if (cat) return cat;
   const text = `${name} ${description}`;
   for (const [rx, c] of KEYWORDS) if (rx.test(text)) return c;
-  return byDir || (declared ? String(declared).trim() : "Main");
+  return byDir || (declared ? String(declared).trim() : "General");
 }
-
-export { CATEGORIES, canonical, detectCategory };

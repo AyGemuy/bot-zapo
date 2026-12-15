@@ -12,26 +12,12 @@
 //    dengan SMAX_INVALID. Grup `admin_share`-only menolak pengirim non-admin.
 //  - Entri bundel yang dikirim murni metadata sisi klien (participant/timestamp/isi bebas kita isi) — WhatsApp tidak
 //    memverifikasi bahwa participant itu "benar-benar" mengirim pesan tsb, sama seperti perilaku CFC versi lama.
-
-import crypto from "node:crypto";
-import { proto } from "@/client/wa/index.js";
+import { proto } from "./wa/index.js";
+import crypto from "crypto";
 
 const NOT_GROUP = "CFC hanya bisa dipakai di dalam grup (groupJid harus diakhiri @g.us).";
 
-class CFC {
-  constructor(sock) {
-    if (!sock) throw new Error("sock wajib diisi");
-    this.sock = sock;
-  }
-  /** `groupJid` opsional di sini — bisa juga diisi saat `.send(groupJid, toJids)`. */
-  builder(groupJid) {
-    return new CFCBuilder(this.sock, groupJid);
-  }
-}
-
-function genId() {
-  return "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
-}
+const genId = () => "3EB0" + crypto.randomBytes(8).toString("hex").toUpperCase();
 
 function attachQuoted(message, quoted) {
   if (!quoted) return message;
@@ -42,7 +28,7 @@ function attachQuoted(message, quoted) {
   };
   const holder = message.extendedTextMessage || message.imageMessage || message.videoMessage;
   if (holder) {
-    holder.contextInfo = { ...(holder.contextInfo ?? {}), ...ctx };
+    holder.contextInfo = { ...(holder.contextInfo || {}), ...ctx };
   } else if (typeof message.conversation === "string") {
     message.extendedTextMessage = { text: message.conversation, contextInfo: ctx };
     delete message.conversation;
@@ -50,7 +36,7 @@ function attachQuoted(message, quoted) {
   return message;
 }
 
-class CFCBuilder {
+export class CFCBuilder {
   constructor(sock, groupJid) {
     this.sock = sock;
     this.groupJid = groupJid;
@@ -95,7 +81,7 @@ class CFCBuilder {
     });
     const message = {
       imageMessage: {
-        caption: opts.caption ?? "",
+        caption: opts.caption || "",
         mimetype: up.mimetype || "image/jpeg",
         url: up.url,
         directPath: up.directPath,
@@ -123,7 +109,7 @@ class CFCBuilder {
 
   /** Kirim bundel yang sudah disusun ke `toJids` (satu JID atau array), lewat `shareGroupHistory` resmi zapo-js. */
   async send(groupJid, toJids) {
-    groupJid ||= this.groupJid;
+    groupJid = groupJid || this.groupJid;
     if (!groupJid?.endsWith("@g.us")) throw new Error(NOT_GROUP);
     if (!this.messages.length)
       throw new Error("Builder kosong: tambahkan pesan dengan addText/addImage/addReaction dulu.");
@@ -140,6 +126,14 @@ class CFCBuilder {
   }
 }
 
+export class CFC {
+  constructor(sock) {
+    if (!sock) throw new Error("sock wajib diisi");
+    this.sock = sock;
+  }
+  /** `groupJid` opsional di sini — bisa juga diisi saat `.send(groupJid, toJids)`. */
+  builder(groupJid) {
+    return new CFCBuilder(this.sock, groupJid);
+  }
+}
 export default CFC;
-
-export { CFCBuilder, CFC };

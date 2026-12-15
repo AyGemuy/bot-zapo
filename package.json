@@ -1,18 +1,27 @@
 {
   "name": "wudysoft",
-  "version": "2.1.0",
-  "description": "Wudysoft — WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Wudysoft \u2014 WhatsApp bot berbasis zapo-js (protokol WhatsApp Web) dengan dashboard web",
+  "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 index.js",
-    "migrate": "node --import ./src/alias.js scripts/migrate.mjs",
-    "dev": "node --watch-path=src index.js",
-    "codemod:globals": "node --import ./src/alias.js scripts/codemod-globals.mjs",
+    "start": "node --expose-gc --max-old-space-size=384 --max-semi-space-size=16 src/index.js",
+    "migrate": "node scripts/migrate.mjs",
+    "dev": "node --watch-path=src/core --watch-path=src/server src/index.js",
+    "test": "node test/serialize.mjs && node test/menu.mjs && node test/versi.mjs && node test/buttons.mjs && node test/style.mjs && node test/features.mjs && node test/stickeraudio.mjs && node test/api.mjs && node test/cfc.mjs && node test/spr.mjs && node test/cards.mjs && node test/persist.mjs && node test/web.mjs && node test/web-ui.mjs && node test/e2e.mjs",
+    "test:e2e": "node test/e2e.mjs",
+    "test:api": "node test/api.mjs",
+    "test:persist": "node test/persist.mjs",
+    "test:web": "node test/web.mjs",
+    "test:ui": "node test/web-ui.mjs",
+    "codemod:globals": "node scripts/codemod-globals.mjs",
+    "test:serialize": "node test/serialize.mjs",
+    "test:stickeraudio": "node test/stickeraudio.mjs",
+    "test:menu": "node test/menu.mjs",
+    "test:versi": "node test/versi.mjs",
+    "test:buttons": "node test/buttons.mjs",
     "beautify": "prettier --write \"**/*.{js,mjs,cjs}\" --log-level warn",
-    "beautify:check": "prettier --check \"**/*.{js,mjs,cjs}\"",
-    "gen:api": "node scripts/gen-api-catalog.mjs",
-    "gen:api-plugins": "node --import ./src/alias.js scripts/gen-api-plugins.mjs"
+    "beautify:check": "prettier --check \"**/*.{js,mjs,cjs}\""
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -26,6 +35,7 @@
     "cheerio": "^1.0.0-rc.12",
     "chokidar": "^3.6.0",
     "file-type": "^19.6.0",
+    "fluent-ffmpeg": "^2.1.3",
     "form-data": "^4.0.0",
     "jimp": "^1.6.1",
     "jszip": "^3.10.2",
@@ -43,16 +53,15 @@
   "devDependencies": {
     "@zapo-js/fake-server": "^1.3.1",
     "jsdom": "^31.0.1",
-    "prettier": "^3.10.1",
-    "acorn": "^8.14.0",
-    "acorn-walk": "^8.3.4"
+    "prettier": "^3.10.1"
   },
   "engines": {
     "node": ">=20"
   },
   "private": true,
-  "optionalDependencies": {
-    "@ffprobe-installer/ffprobe": "^2.1.2",
-    "ffmpeg-static": "^5.3.0"
+  "imports": {
+    "#core/*": "./src/core/*",
+    "#lib/*": "./src/lib/*",
+    "#wa": "./src/core/wa/index.js"
   }
 }

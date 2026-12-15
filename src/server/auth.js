@@ -1,13 +1,13 @@
 // Autentikasi dashboard: token tunggal (env WEB_TOKEN > config.web.token > data/web-token.txt yang dibuat otomatis).
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 
-const COOKIE = "wb_session";
+export const COOKIE = "wb_session";
 const TOKEN_FILE = path.resolve("data", "web-token.txt");
 
 let token = null;
-function resolveToken(cfgToken) {
+export function resolveToken(cfgToken) {
   if (token) return token;
   const fromEnv = process.env.WEB_TOKEN || cfgToken;
   if (fromEnv && String(fromEnv).length >= 8) return (token = String(fromEnv));
@@ -23,30 +23,27 @@ function resolveToken(cfgToken) {
   return token;
 }
 
-function eq(a, b) {
+const eq = (a, b) => {
   const x = Buffer.from(String(a)),
     y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
-}
-function sessionValue() {
-  return crypto.createHmac("sha256", token).update("webui-session-v1").digest("hex");
-}
+};
+const sessionValue = () =>
+  crypto.createHmac("sha256", token).update("webui-session-v1").digest("hex");
 
-function checkToken(t) {
-  return Boolean(t) && eq(t, token);
-}
+export const checkToken = t => Boolean(t) && eq(t, token);
 /** Login dengan nomor bot (dari config/sesi). Token lama tetap diterima sebagai cadangan. */
-function checkCred(input, numbers) {
+export function checkCredential(input, numbers) {
   const raw = String(input || "").trim();
   if (!raw) return false;
   if (checkToken(raw)) return true;
-  const d = raw.replaceAll(/\D/g, "");
+  const d = raw.replace(/\D/g, "");
   if (d.length < 6) return false;
   for (const n of numbers) if (eq(d, n)) return true;
   return false;
 }
 /** Klien lokal/jaringan privat (loopback, 10.x, 172.16–31.x, 192.168.x, fc00::/7). */
-function isPrivateIp(ip) {
+export function isPrivateIp(ip) {
   const a = String(ip || "").replace(/^::ffff:/, "");
   return (
     a === "127.0.0.1" ||
@@ -57,24 +54,21 @@ function isPrivateIp(ip) {
     /^f[cd][0-9a-f]{2}:/i.test(a)
   );
 }
-function cookieHeader() {
+export function cookieHeader() {
   return `${COOKIE}=${sessionValue()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${30 * 86400}`;
 }
-function clearCookie() {
-  return `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
-}
+export const clearCookieHeader = () => `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
 
-function parseCookies(h) {
-  return Object.fromEntries(
+const parseCookies = h =>
+  Object.fromEntries(
     String(h || "")
       .split(";")
       .map(c => c.trim().split("="))
       .filter(p => p[0])
       .map(([k, ...v]) => [k, v.join("=")])
   );
-}
-function isAuthed(req) {
-  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? "");
+export function isAuthed(req) {
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
   if (bearer && checkToken(bearer[1].trim())) return true;
   const c = parseCookies(req.headers.cookie)[COOKIE];
   return Boolean(c) && eq(c, sessionValue());
@@ -82,7 +76,7 @@ function isAuthed(req) {
 
 // pembatasan percobaan login: 8 percobaan / 10 menit / IP
 const attempts = new Map();
-function loginAllowed(ip) {
+export function loginAllowed(ip) {
   const now = Date.now();
   const a = attempts.get(ip);
   if (!a || a.reset < now) {
@@ -91,28 +85,14 @@ function loginAllowed(ip) {
   }
   return a.n < 8;
 }
-function loginFailed(ip) {
+export function loginFailed(ip) {
   const a = attempts.get(ip);
   if (a) a.n++;
 }
-function loginOk(ip) {
+export function loginOk(ip) {
   attempts.delete(ip);
 }
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of attempts) if (v.reset < now) attempts.delete(k);
 }, 60e3).unref();
-
-export {
-  COOKIE,
-  resolveToken,
-  checkToken,
-  checkCred,
-  isPrivateIp,
-  cookieHeader,
-  clearCookie,
-  isAuthed,
-  loginAllowed,
-  loginFailed,
-  loginOk
-};

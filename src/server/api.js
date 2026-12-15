@@ -1,149 +1,33 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { Jimp } from "jimp";
-import QRCode from "qrcode";
-import * as jadibot from "@/client/jadibot.js";
-import { CATEGORIES } from "@/core/categories.js";
-import * as custom from "@/core/custom.js";
-import { app } from "@/core/state.js";
-import * as tools from "@/helper/utils/tools.js";
-import dbStore from "@/db/index.js";
-import * as vault from "@/db/vault.js";
-import * as compress from "@/media/compress.js";
-import * as logger from "@/ui/console.js";
-import { previewMenu } from "@/ui/menu.js";
-import { BAR_STYLES } from "@/ui/status.js";
-
-const SETTINGS_FILE = path.resolve("data", "runtime-settings.json");
-
-const TOGGLES = {
-  anticall: "Tolak panggilan masuk otomatis",
-  anticallBlock: "Blokir penelepon (anticall)",
-  voipAutoAnswer: "Jawab panggilan 1:1 otomatis (jika anticall mati)",
-  autoRead: "Tandai pesan dibaca otomatis",
-  autoTyping: "Indikator mengetik otomatis",
-  autoBio: "Update bio otomatis",
-  logMessages: "Catat semua jenis pesan masuk di log (stiker, audio, gambar, dll.)",
-  self: "Mode self (hanya owner & akun bot sendiri)",
-  maintenance: "Mode maintenance",
-  noprefix: "Perintah tanpa prefix",
-  antiBot: "Anti bot"
-};
-
-/* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
-const HIST_MAX = 60,
-  history = [],
-  logTotals = { info: 0, ok: 0, warn: 0, error: 0 };
-
-const PAIR_FILE = path.resolve("data", "pairing-number.txt");
-
-/* ---------- users ---------- */
-const MAX_TS = Number.MAX_SAFE_INTEGER;
-
-const USER_ID_RE = /^\d{5,20}@(s\.whatsapp\.net|lid)$/;
-
-const KNOWN_USER_KEYS = new Set([
-  "name",
-  "pushName",
-  "ownerAcces",
-  "registered",
-  "registeredAt",
-  "banned",
-  "banReason",
-  "premium",
-  "limit",
-  "hits",
-  "level",
-  "exp",
-  "hp",
-  "hpMax",
-  "mana",
-  "manaMax",
-  "atk",
-  "def",
-  "money",
-  "mcoin",
-  "equipped",
-  "inventory",
-  "cooldown",
-  "createdAt"
-]);
-
-/* ---------- kirim pesan: SEMUA jenis, tanpa filter ---------- */
-// body: { to, type, text, caption, url | data(base64) | dataUrl, mimetype, fileName, ptt, viewOnce, gif,
-//         latitude, longitude, name, address, contacts:[{name,number}], poll:{name,options,selectableCount},
-//         react:{id, emoji, fromMe, participant}, raw:{…proto.IMessage}, quoted:{id,fromMe,participant,text}, mentions:[…] }
-// type: auto | text | image | video | audio | voice | sticker | document | ptv | location | contact | poll | react | raw
-const MIME_BY_EXT = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  gif: "image/gif",
-  webp: "image/webp",
-  mp4: "video/mp4",
-  mkv: "video/x-matroska",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  mp3: "audio/mpeg",
-  ogg: "audio/ogg; codecs=opus",
-  opus: "audio/ogg; codecs=opus",
-  m4a: "audio/mp4",
-  wav: "audio/wav",
-  pdf: "application/pdf"
-};
-
-const PRIVACY_SPEC = {
-  lastSeen: ["all", "contacts", "contact_blacklist", "none"],
-  profilePicture: ["all", "contacts", "contact_blacklist", "none"],
-  about: ["all", "contacts", "contact_blacklist", "none"],
-  online: ["all", "match_last_seen"],
-  readReceipts: ["all", "none"],
-  groupAdd: ["all", "contacts", "contact_blacklist"],
-  callAdd: ["all", "known", "contacts"],
-  messages: ["all", "contacts"]
-};
-
-/* ---------- kelola grup: detail, anggota, edit, foto, kick ---------- */
-const GROUP_ID_RE = /^[\d-]+@g\.us$/;
-
-const ROLE_RANK = { superadmin: 0, admin: 1, member: 2 };
-
-const MEMBER_ACTIONS = { kick: "remove", promote: "promote", demote: "demote" };
-
-/* ---------- util ---------- */
-let zapoVersion = null;
-
-let bucket = { info: 0, ok: 0, warn: 0, error: 0 },
-  sampler = null,
-  lastCpu = process.cpuUsage(),
-  lastT = Date.now();
-
-/* ---------- groups ---------- */
-let liveGroups = { at: 0, list: [] };
-
 // Handler API dashboard. Semua fungsi menerima ({ req, url, params, body, query }) dan mengembalikan objek JSON
 // (atau melempar HttpError). Tidak ada rahasia (token, kunci sesi) yang dikembalikan.
+import * as custom from "../core/custom.js";
+import { CATEGORIES } from "../core/categories.js";
+import { previewMenu } from "../core/menu.js";
+import dbStore from "../../data/db.js";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import QRCode from "qrcode";
+import { app } from "../core/state.js";
+import { getLogs, clearLogs, logBus } from "../core/logger.js";
+import { getJadiBotsList, startJadiBot, stopJadiBot, deleteJadiBot } from "../core/jadibot.js";
+import { makeJid, ensureUser } from "../core/tools.js";
+import { isJidGroup } from "../core/wa/jid.js";
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
-
-function bad(m, s = 400) {
+const bad = (m, s = 400) => {
   throw new HttpError(s, m);
-}
+};
+const sock = () => app.runtime.mainSock;
+const digits = v => String(v ?? "").replace(/\D/g, "");
 
-function sock() {
-  return app.runtime.mainSock;
-}
-
-function digits(v) {
-  return String(v ?? "").replaceAll(/\D/g, "");
-}
-
+/* ---------- util ---------- */
+let zapoVersion = null;
 function getZapoVersion() {
   if (zapoVersion) return zapoVersion;
   try {
@@ -155,21 +39,32 @@ function getZapoVersion() {
   }
   return zapoVersion;
 }
-
-function uniqueCommands() {
+const uniqueCommands = () => {
   const map = app.runtime.loader?.commandMap;
   return map ? [...new Set(map.values())] : [];
-}
-
-function loadSettings() {
+};
+const SETTINGS_FILE = path.resolve("data", "runtime-settings.json");
+export const TOGGLES = {
+  anticall: "Tolak panggilan masuk otomatis",
+  anticallBlock: "Blokir penelepon (anticall)",
+  voipAutoAnswer: "Jawab panggilan 1:1 otomatis (jika anticall mati)",
+  autoRead: "Tandai pesan dibaca otomatis",
+  autoTyping: "Indikator mengetik otomatis",
+  autoBio: "Update bio otomatis",
+  logMessages: "Catat semua jenis pesan masuk di log (stiker, audio, gambar, dll.)",
+  self: "Mode self (hanya owner)",
+  maintenance: "Mode maintenance",
+  noprefix: "Perintah tanpa prefix",
+  antiBot: "Anti bot"
+};
+export function loadRuntimeSettings() {
   try {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
     for (const [k, v] of Object.entries(saved))
       if (k in TOGGLES && typeof v === "boolean" && app.config) app.config[k] = v;
   } catch {}
 }
-
-function saveSetting(key, value) {
+function saveRuntimeSetting(key, value) {
   let saved = {};
   try {
     saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
@@ -180,15 +75,15 @@ function saveSetting(key, value) {
 }
 
 /* ---------- status ---------- */
-function status() {
+export function status() {
   const s = sock();
-  const jb = jadibot.subBots();
+  const jb = getJadiBotsList();
   const mem = process.memoryUsage();
   return {
     bot: {
       name: app.config?.name,
       version: app.config?.version,
-      owner: (app.config?.owner ?? []).length
+      owner: (app.config?.owner || []).length
     },
     connection: app.runtime.connection,
     user: s?.user ? { id: s.user.jid || s.user.id, name: s.user.name } : null,
@@ -211,8 +106,8 @@ function status() {
     },
     counts: {
       commands: uniqueCommands().length,
-      users: Object.keys(app.db?.user ?? {}).length,
-      groups: Object.keys(app.db?.group ?? {}).length,
+      users: Object.keys(app.db?.user || {}).length,
+      groups: Object.keys(app.db?.group || {}).length,
       jadibot: jb.length,
       jadibotOnline: jb.filter(b => b.status === "ONLINE").length
     },
@@ -221,7 +116,7 @@ function status() {
     calls: {
       anticall: Boolean(app.config?.anticall),
       block: Boolean(app.config?.anticallBlock),
-      lastCallAt: app.runtime.lastCallAt ?? null
+      lastCallAt: app.runtime.lastCallAt || null
     },
     login: {
       numberSet: botNumbers().size > 0,
@@ -231,12 +126,19 @@ function status() {
   };
 }
 
-function onStatLog(e) {
+/* ---------- statistik (riwayat 5 menit @5 dtk) ---------- */
+const HIST_MAX = 60,
+  history = [],
+  logTotals = { info: 0, ok: 0, warn: 0, error: 0 };
+let bucket = { info: 0, ok: 0, warn: 0, error: 0 },
+  sampler = null,
+  lastCpu = process.cpuUsage(),
+  lastT = Date.now();
+const onStatLog = e => {
   const l = e?.level in logTotals ? e.level : "info";
   logTotals[l]++;
   bucket[l]++;
-}
-
+};
 function sample() {
   const now = Date.now(),
     c = process.cpuUsage(),
@@ -252,36 +154,38 @@ function sample() {
   bucket = { info: 0, ok: 0, warn: 0, error: 0 };
   if (history.length > HIST_MAX) history.shift();
 }
-
-function sampleStats() {
+export function startStatsSampler() {
   if (sampler) return;
-  logger.logBus.on("log", onStatLog);
+  logBus.on("log", onStatLog);
   sample();
   sampler = setInterval(sample, 5000);
   sampler.unref?.();
 }
-
-function stats() {
+export function stopStatsSampler() {
+  if (sampler) {
+    clearInterval(sampler);
+    sampler = null;
+    logBus.off("log", onStatLog);
+  }
+}
+export function stats() {
   if (!history.length) sample();
-  return { status: status(), history: [...history], logTotals: { ...logTotals } };
+  return { status: status(), history: history.slice(), logTotals: { ...logTotals } };
 }
 
 /* ---------- logs ---------- */
-function logs({ query }) {
-  return {
-    logs: logger.getLogs({
-      since: +query.since || 0,
-      limit: Math.min(+query.limit || 500, 2000),
-      level: query.level,
-      q: query.q
-    })
-  };
-}
-
-function logsClear() {
-  logger.clearLogs();
+export const logs = ({ query }) => ({
+  logs: getLogs({
+    since: +query.since || 0,
+    limit: Math.min(+query.limit || 500, 2000),
+    level: query.level,
+    q: query.q
+  })
+});
+export const logsClear = () => {
+  clearLogs();
   return { ok: true };
-}
+};
 
 /* ---------- session / pairing ---------- */
 function listBackups() {
@@ -294,30 +198,26 @@ function listBackups() {
   } catch {}
   return out.sort((a, b) => b.at - a.at);
 }
-
-function savedNumber() {
+const PAIR_FILE = path.resolve("data", "pairing-number.txt");
+const savedNumber = () => {
   try {
     return digits(fs.readFileSync(PAIR_FILE, "utf-8"));
   } catch {
     return "";
   }
-}
-
-function maskNumber(n) {
-  return n.length > 6 ? `${n.slice(0, 4)}••••${n.slice(-3)}` : n;
-}
-
+};
+const maskNumber = n => (n.length > 6 ? `${n.slice(0, 4)}••••${n.slice(-3)}` : n);
 /** Semua nomor bot yang dikenal: config.pairing.number, env, file tersimpan, dan nomor yang sedang terhubung. */
-function botNumbers() {
+export function botNumbers() {
   const set = new Set();
-  function add(v) {
+  const add = v => {
     const d = digits(
       String(v || "")
         .split(":")[0]
         .split("@")[0]
     );
     if (d.length >= 6) set.add(d);
-  }
+  };
   add(process.env.PAIRING_NUMBER);
   add(app.config?.pairing?.number);
   add(app.config?.pairingNumber);
@@ -330,13 +230,9 @@ function botNumbers() {
   } catch {}
   return set;
 }
-
 /** Ada sesi tersimpan / nomor bot dikenal → dashboard boleh login otomatis. */
-function hasIdentity() {
-  return botNumbers().size > 0 || app.runtime.pairing.registered;
-}
-
-function session() {
+export const hasIdentity = () => botNumbers().size > 0 || app.runtime.pairing.registered;
+export function session() {
   const p = app.runtime.pairing;
   const known =
     digits(
@@ -358,8 +254,7 @@ function session() {
     backups: listBackups()
   };
 }
-
-async function sessionQr() {
+export async function sessionQr() {
   const qr = app.runtime.pairing.qr;
   if (!qr) bad("Belum ada QR (bot sudah terhubung atau belum siap).", 404);
   return {
@@ -367,8 +262,7 @@ async function sessionQr() {
     ageSec: Math.floor((Date.now() - app.runtime.pairing.qrAt) / 1000)
   };
 }
-
-async function sessionPair({ body }) {
+export async function sessionPair({ body }) {
   const s = sock();
   if (!s) bad("Socket belum siap.", 503);
   if (app.runtime.pairing.registered)
@@ -394,9 +288,8 @@ async function sessionPair({ body }) {
   app.runtime.pairing.codeAt = Date.now();
   return { code };
 }
-
-function sessionAction({ params, body }) {
-  const a = app.runtime.actions ?? {};
+export function sessionAction({ params, body }) {
+  const a = app.runtime.actions || {};
   const act = params.action;
   if (act === "reconnect") {
     if (!a.reconnect) bad("Belum siap.", 503);
@@ -421,55 +314,43 @@ function sessionAction({ params, body }) {
 }
 
 /* ---------- jadibot ---------- */
-function dataUrl(buf) {
-  return `data:image/png;base64,${Buffer.from(buf).toString("base64")}`;
-}
-
+const dataUrl = buf => `data:image/png;base64,${Buffer.from(buf).toString("base64")}`;
 function jadiView(num) {
-  const row = jadibot.subBots().find(b => b.number === num);
+  const row = getJadiBotsList().find(b => b.number === num);
   const pending = app.jadibot.pending.get(num) || null;
   return { ...(row || { number: num, status: pending ? "PAIRING" : "OFFLINE" }), pending };
 }
-
-function jadibotList() {
-  const list = jadibot.subBots().map(b => ({
+export const jadibotList = () => {
+  const list = getJadiBotsList().map(b => ({
     ...b,
     pending: app.jadibot.pending.get(b.number) || null
   }));
   for (const [num, pending] of app.jadibot.pending)
     if (!list.some(b => b.number === num)) list.push({ number: num, status: "PAIRING", pending });
   return { bots: list };
-}
-
-function jadibotGet({ params }) {
-  return jadiView(digits(params.num));
-}
-
-async function jadibotStart({ body }) {
+};
+export const jadibotGet = ({ params }) => jadiView(digits(params.num));
+export async function jadibotStart({ body }) {
   const s = sock();
   if (!s) bad("Bot utama belum siap.", 503);
   const num = digits(body.number);
   if (num.length < 8 || num.length > 15) bad("Nomor tidak valid.");
   const mode = body.mode === "qr" ? "qr" : "pair";
   app.jadibot.pending.set(num, { mode, at: Date.now() });
-  function clear() {
-    return setTimeout(() => app.jadibot.pending.delete(num), 5 * 60e3).unref();
-  }
+  const clear = () => setTimeout(() => app.jadibot.pending.delete(num), 5 * 60e3).unref();
   try {
-    const inst = await jadibot.startJadiBot(s, `${num}@s.whatsapp.net`, {
+    const inst = await startJadiBot(s, `${num}@s.whatsapp.net`, {
       mode,
-      onQR(buf, attempt, max) {
-        return app.jadibot.pending.set(num, {
+      onQR: (buf, attempt, max) =>
+        app.jadibot.pending.set(num, {
           mode: "qr",
           qr: dataUrl(buf),
           attempt,
           max,
           at: Date.now()
-        });
-      },
-      onPairingCode(code, attempt, max) {
-        return app.jadibot.pending.set(num, { mode: "pair", code, attempt, max, at: Date.now() });
-      }
+        }),
+      onPairingCode: (code, attempt, max) =>
+        app.jadibot.pending.set(num, { mode: "pair", code, attempt, max, at: Date.now() })
     });
     if (inst) app.jadibot.starting.set(num, inst);
   } catch (e) {
@@ -479,39 +360,30 @@ async function jadibotStart({ body }) {
   clear();
   return jadiView(num);
 }
-
-function jadibotStop({ params }) {
-  return { ok: jadibot.stopJadiBot(digits(params.num)) };
-}
-
-async function jadibotRestart({ params }) {
+export const jadibotStop = ({ params }) => ({ ok: stopJadiBot(digits(params.num)) });
+export async function jadibotRestart({ params }) {
   const num = digits(params.num),
     s = sock();
   if (!s) bad("Bot utama belum siap.", 503);
-  jadibot.stopJadiBot(num);
-  const inst = await jadibot.startJadiBot(s, `${num}@s.whatsapp.net`, { mode: "pair" });
+  stopJadiBot(num);
+  const inst = await startJadiBot(s, `${num}@s.whatsapp.net`, { mode: "pair" });
   if (inst) app.jadibot.starting.set(num, inst);
   return jadiView(num);
 }
-
-async function jadibotDelete({ params }) {
+export async function jadibotDelete({ params }) {
   const num = digits(params.num);
-  jadibot.stopJadiBot(num);
+  stopJadiBot(num);
   app.jadibot.pending.delete(num);
-  return { ok: Boolean(await jadibot.deleteJadiBot(num)) };
+  return { ok: Boolean(await deleteJadiBot(num)) };
 }
 
 /* ---------- commands ---------- */
-function commands() {
+export function commands() {
   const list = uniqueCommands().map(c => ({
     name: c.name,
-    aliases: c.aliases ?? [],
+    aliases: c.aliases || [],
     category: c.category || "Lainnya",
-    description: c.description ?? "",
-    example: c.example ?? "",
-    needs: [].concat(c.needs ?? []),
-    cooldown: c.cooldown ?? 0,
-    timeout: c.timeout ?? 0,
+    description: c.description || "",
     flags: [
       "owner",
       "premium",
@@ -520,8 +392,7 @@ function commands() {
       "private",
       "admin",
       "botAdmin",
-      "register",
-      "nsfw"
+      "register"
     ].filter(k => c[k])
   }));
   const categories = [...new Set(list.map(c => c.category))].sort();
@@ -532,9 +403,11 @@ function commands() {
   };
 }
 
-async function groups({ query }) {
+/* ---------- groups ---------- */
+let liveGroups = { at: 0, list: [] };
+export async function groups({ query }) {
   const s = sock();
-  const dbGroups = app.db?.group ?? {};
+  const dbGroups = app.db?.group || {};
   let source = "db";
   if (
     s &&
@@ -558,7 +431,7 @@ async function groups({ query }) {
       size: g.size,
       announce: g.announce,
       restrict: g.restrict,
-      ephemeral: g.ephemeralDuration ?? 0,
+      ephemeral: g.ephemeralDuration || 0,
       community: Boolean(g.isCommunity)
     }));
   } else
@@ -574,65 +447,165 @@ async function groups({ query }) {
       .map(([k]) => k)
       .slice(0, 12)
   }));
-  const q = String(query.q ?? "").toLowerCase();
+  const q = String(query.q || "").toLowerCase();
   if (q) list = list.filter(g => `${g.subject} ${g.id}`.toLowerCase().includes(q));
   return {
     source,
-    fetchedAt: liveGroups.at ?? null,
+    fetchedAt: liveGroups.at || null,
     total: list.length,
     groups: list.sort((a, b) => String(a.subject).localeCompare(String(b.subject))).slice(0, 500)
   };
 }
 
-function saveDb() {
+/* ---------- detail & kelola 1 grup ---------- */
+// Cache metadata per-jid (bukan satu cache global seperti liveGroups) supaya buka 1 grup tidak perlu re-fetch
+// SEMUA grup yang diikuti bot — groupMetadata() zapo-js sendiri juga sudah ada inflight-dedupe (lihat core/wa/socket.js).
+const groupMetaCache = new Map(); // jid -> { at, meta }
+async function fetchGroupMeta(s, jid, force) {
+  const cached = groupMetaCache.get(jid);
+  if (!force && cached && Date.now() - cached.at < 20e3) return cached.meta;
+  const meta = await s.groupMetadata(jid);
+  if (!meta) bad("Grup tidak ditemukan / bot bukan anggota.", 404);
+  groupMetaCache.set(jid, { at: Date.now(), meta });
+  return meta;
+}
+async function groupPictureDataUrl(s, jid) {
   try {
-    dbStore.write?.(app.db);
-  } catch {}
+    const url = await s.profilePictureUrl(jid, "image");
+    if (!url) return null;
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    return `data:${r.headers.get("content-type") || "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
 }
-
-function mainAuthor() {
-  return digits(app.config?.author?.number);
-}
-
-function numOf(id) {
-  return digits(String(id).split("@")[0]);
-}
-
-function isOwnerUser(id, u) {
-  return (
-    u?.ownerAcces === true ||
-    (app.config?.owner ?? []).some(o => digits(o) === numOf(id)) ||
-    (mainAuthor() !== "" && mainAuthor() === numOf(id))
-  );
-}
-
-function premiumView(u) {
-  const p = u?.premium ?? {};
-  const exp = p.expiredAt ?? null;
+const participantName = id => {
+  const u = app.db?.user?.[id];
+  return u?.name || u?.pushName || "";
+};
+export async function groupInfo({ params, query }) {
+  const s = needSock();
+  const jid = decodeURIComponent(params.id);
+  if (!isJidGroup(jid)) bad("JID bukan grup.", 400);
+  const meta = await fetchGroupMeta(s, jid, query.refresh === "1");
+  const dbFeatures = app.db?.group?.[jid] || {};
   return {
-    status: Boolean(p.status),
-    expiredAt: exp,
-    permanent: Boolean(p.status) && exp === MAX_TS
+    id: jid,
+    subject: meta.subject || "",
+    desc: meta.desc || "",
+    owner: meta.owner || meta.subjectOwner || null,
+    size: meta.size ?? meta.participants?.length ?? 0,
+    announce: Boolean(meta.announce),
+    restrict: Boolean(meta.restrict),
+    ephemeral: meta.ephemeralDuration || 0,
+    community: Boolean(meta.isCommunity),
+    picture: await groupPictureDataUrl(s, jid),
+    features: Object.entries(dbFeatures)
+      .filter(([, v]) => v === true)
+      .map(([k]) => k)
   };
 }
-
-function userRow(id, u) {
+export async function groupUpdate({ params, body }) {
+  const s = needSock();
+  const jid = decodeURIComponent(params.id);
+  if (!isJidGroup(jid)) bad("JID bukan grup.", 400);
+  if (typeof body.subject === "string") {
+    const subject = body.subject.trim().slice(0, 100);
+    if (!subject) bad("Nama grup tidak boleh kosong.");
+    await s.groupUpdateSubject(jid, subject);
+  }
+  if (typeof body.description === "string") {
+    await s.groupUpdateDescription(jid, body.description.slice(0, 2048) || null);
+  }
+  groupMetaCache.delete(jid);
+  return groupInfo({ params, query: { refresh: "1" } });
+}
+export async function groupPicture({ params, body }) {
+  const s = needSock();
+  const jid = decodeURIComponent(params.id);
+  if (!isJidGroup(jid)) bad("JID bukan grup.", 400);
+  if (body.remove) {
+    await s.removeProfilePicture(jid);
+    return { ok: true, removed: true };
+  }
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
+  if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
+  await s.updateProfilePicture(jid, buf);
+  groupMetaCache.delete(jid);
+  return { ok: true };
+}
+export async function groupMembers({ params, query }) {
+  const s = needSock();
+  const jid = decodeURIComponent(params.id);
+  if (!isJidGroup(jid)) bad("JID bukan grup.", 400);
+  const meta = await fetchGroupMeta(s, jid, query.refresh === "1");
+  const q = String(query.q || "").toLowerCase();
+  let rows = (meta.participants || []).map(p => ({
+    id: p.id,
+    name: participantName(p.id),
+    number: p.phoneNumber ? p.phoneNumber.split("@")[0] : p.id?.split("@")[0],
+    admin: p.admin || null
+  }));
+  if (q) rows = rows.filter(r => `${r.name} ${r.number} ${r.id}`.toLowerCase().includes(q));
+  // Admin dulu, lalu alfabetis — biar yang bisa di-kick cepat kelihatan di atas.
+  rows.sort((a, b) => {
+    const rank = x => (x.admin === "superadmin" ? 0 : x.admin === "admin" ? 1 : 2);
+    return (
+      rank(a) - rank(b) || String(a.name || a.number).localeCompare(String(b.name || b.number))
+    );
+  });
+  const limit = Math.min(+query.limit || 25, 100),
+    page = Math.max(+query.page || 1, 1);
   return {
-    id,
-    name: u?.name || u?.pushName || "",
-    level: u?.level ?? null,
-    exp: u?.exp ?? 0,
-    limit: u?.limit ?? null,
-    money: u?.money ?? null,
-    premium: Boolean(u?.premium?.status),
-    banned: u?.banned === true,
-    owner: isOwnerUser(id, u)
+    total: rows.length,
+    page,
+    pages: Math.max(Math.ceil(rows.length / limit), 1),
+    members: rows.slice((page - 1) * limit, page * limit)
   };
 }
+export async function groupMemberAction({ params, body }) {
+  const s = needSock();
+  const jid = decodeURIComponent(params.id);
+  if (!isJidGroup(jid)) bad("JID bukan grup.", 400);
+  const action = String(body.action || "remove").toLowerCase();
+  const MAP = { kick: "remove", remove: "remove", promote: "promote", demote: "demote" };
+  const waAction = MAP[action];
+  if (!waAction) bad("Aksi tidak dikenal (kick/promote/demote).", 400);
+  const target = String(body.id || body.participant || "");
+  if (!target) bad("Target peserta wajib diisi.");
+  await s.groupParticipantsUpdate(jid, [target], waAction);
+  groupMetaCache.delete(jid);
+  return { ok: true };
+}
 
-function users({ query }) {
-  const all = Object.entries(app.db?.user ?? {});
-  const q = String(query.q ?? "").toLowerCase();
+/* ---------- users ---------- */
+const premiumActive = u => {
+  if (!u?.premium?.status) return false;
+  const exp = u.premium.expiredAt;
+  // expiredAt kosong/0 (data lama sebelum field ini ada, atau sengaja tanpa batas waktu) dianggap aktif —
+  // hanya ditolak kalau ADA expiredAt dan sudah lewat (status=false selalu dicek duluan di atas).
+  if (!exp) return true;
+  return exp === Number.MAX_SAFE_INTEGER || exp > Date.now();
+};
+const userRow = (id, u) => ({
+  id,
+  name: u?.name || u?.pushName || "",
+  level: u?.level ?? null,
+  exp: u?.exp ?? 0,
+  limit: u?.limit ?? null,
+  money: u?.money ?? null,
+  premium: premiumActive(u),
+  premiumExpiredAt: u?.premium?.expiredAt ?? null,
+  owner: Boolean(u?.ownerAcces),
+  banned: u?.banned === true,
+  totalMessages: u?.totalMessages ?? 0
+});
+export function users({ query }) {
+  const all = Object.entries(app.db?.user || {});
+  const q = String(query.q || "").toLowerCase();
   let rows = all.map(([id, u]) => userRow(id, u));
   if (q) rows = rows.filter(r => `${r.id} ${r.name}`.toLowerCase().includes(q));
   if (query.filter === "banned") rows = rows.filter(r => r.banned);
@@ -647,160 +620,65 @@ function users({ query }) {
     pages: Math.max(Math.ceil(rows.length / limit), 1),
     users: rows.slice((page - 1) * limit, page * limit),
     banned: all.filter(([, u]) => u?.banned === true).length,
-    premium: all.filter(([, u]) => u?.premium?.status).length,
-    owners: all.filter(([id, u]) => isOwnerUser(id, u)).length
+    premium: all.filter(([, u]) => u?.premium?.status).length
   };
 }
-
-// Salin data ke bentuk JSON aman (hanya angka/teks/boolean, kedalaman & ukuran dibatasi).
-function plain(v, depth = 0) {
-  if (v == null) return null;
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  if (typeof v === "string") return v.slice(0, 300);
-  if (typeof v === "boolean") return v;
-  if (depth >= 3) return null;
-  if (Array.isArray(v)) return v.slice(0, 100).map(x => plain(x, depth + 1));
-  if (typeof v === "object") {
-    const out = {};
-    for (const [k, x] of Object.entries(v).slice(0, 200)) out[k] = plain(x, depth + 1);
-    return out;
-  }
-  return null;
-}
-
-function userId(raw) {
-  const id = String(raw || "");
-  if (!USER_ID_RE.test(id)) bad("ID user tidak valid (contoh: 628123456789@s.whatsapp.net).", 400);
-  return id;
-}
-
-function userGet({ params }) {
-  const id = userId(params.id);
+// Dipakai halaman detail user (lihat info lengkap + inventory RPG, mentah apa adanya — struktur inventory
+// beda-beda tiap kategori jadi sengaja tidak dinormalisasi, cukup tampil generik di UI).
+export function userInfo({ params }) {
+  const id = decodeURIComponent(params.id);
   const u = app.db?.user?.[id];
-  const inv = plain(u?.inventory) || {};
-  let itemsTotal = 0;
-  for (const cat of Object.values(inv))
-    if (cat && typeof cat === "object")
-      for (const n of Object.values(cat)) if (typeof n === "number") itemsTotal += n;
-  let expNeeded = null;
-  try {
-    expNeeded = u?.level != null ? tools.getExpNeeded(u.level) : null;
-  } catch {}
-  const extra = Object.entries(u ?? {})
-    .filter(
-      ([k, v]) => !KNOWN_USER_KEYS.has(k) && ["string", "number", "boolean"].includes(typeof v)
-    )
-    .slice(0, 40)
-    .map(([k, v]) => [k, plain(v)]);
+  if (!u) bad("User tidak ditemukan.", 404);
   return {
-    id,
-    number: numOf(id),
-    exists: Boolean(u),
-    name: u?.name || u?.pushName || "",
-    registered: u?.registered === true,
-    registeredAt: u?.registeredAt ?? null,
-    createdAt: u?.createdAt ?? null,
-    level: u?.level ?? null,
-    exp: u?.exp ?? 0,
-    expNeeded,
-    limit: u?.limit ?? null,
-    hits: u?.hits ?? null,
-    money: u?.money ?? null,
-    mcoin: u?.mcoin ?? null,
-    hp: u?.hp ?? null,
-    hpMax: u?.hpMax ?? null,
-    mana: u?.mana ?? null,
-    manaMax: u?.manaMax ?? null,
-    atk: u?.atk ?? null,
-    def: u?.def ?? null,
-    premium: premiumView(u),
-    banned: u?.banned === true,
-    banReason: u?.banReason ?? "",
-    owner: isOwnerUser(id, u),
-    ownerPermanent: mainAuthor() !== "" && mainAuthor() === numOf(id),
-    equipped: plain(u?.equipped) || {},
-    inventory: inv,
-    itemsTotal,
-    extra
+    ...userRow(id, u),
+    pushName: u.pushName || u.name || "",
+    registeredAt: u.registeredAt ?? u.joinedAt ?? null,
+    cooldown: u.cooldown || {},
+    inventory: u.inventory || {},
+    ownerAcces: Boolean(u.ownerAcces)
   };
 }
-
-// Durasi premium: "30hari", "12jam", "2minggu", "3bulan" atau "permanen" (satuan sama dengan perintah .setprem).
-function parseDuration(input) {
-  const d = String(input ?? "")
-    .toLowerCase()
-    .trim();
-  if (["permanen", "permanent", "unlimited", "forever"].includes(d)) return { ms: MAX_TS };
-  const m = d.match(
-    /^(\d{1,5})\s*(j|jam|h|hari|d|day|days|m|minggu|w|week|weeks|b|bulan|month|months)$/
-  );
-  if (!m) return null;
-  const unit = m[2];
-  const mul = ["j", "jam"].includes(unit)
-    ? 36e5
-    : ["m", "minggu", "w", "week", "weeks"].includes(unit)
-      ? 6048e5
-      : ["b", "bulan", "month", "months"].includes(unit)
-        ? 2592e6
-        : 864e5;
-  const ms = +m[1] * mul;
-  return ms > 0 ? { ms } : null;
-}
-
-function userAction({ params, body }) {
-  const id = userId(params.id);
-  const act = params.action;
-  if (!["ban", "premium", "owner"].includes(act)) bad("Aksi tidak dikenal.", 404);
-  if (!app.db) bad("Database belum siap.", 503);
-  app.db.user ||= {};
-  // user yang belum pernah memakai bot tetap bisa di-ban / diberi premium / dijadikan owner
-  if (!app.db.user[id]) tools.ensureUser(id, body?.name || numOf(id));
-  const u = app.db.user[id];
-  if (act === "ban") {
-    const value = body.value !== false;
-    if (value && isOwnerUser(id, u)) bad("Owner tidak bisa di-ban. Cabut akses owner dulu.", 409);
-    u.banned = value;
-    u.banReason = value ? String(body.reason ?? "").slice(0, 200) : "";
-    if (!value) u.unbannedBotAt = Date.now();
-  } else if (act === "premium") {
-    u.premium ||= { status: false, expiredAt: null };
-    if (body.remove === true) {
-      u.premium.status = false;
-      u.premium.expiredAt = 0;
+const PREMIUM_DURATIONS = {
+  "1d": 864e5,
+  "7d": 7 * 864e5,
+  "30d": 30 * 864e5,
+  "90d": 90 * 864e5,
+  permanent: Number.MAX_SAFE_INTEGER
+};
+export function userAction({ params, body }) {
+  const id = decodeURIComponent(params.id);
+  const u = app.db?.user?.[id];
+  if (!u) bad("User tidak ditemukan.", 404);
+  const action = params.action;
+  if (action === "ban") {
+    u.banned = body.value !== false;
+  } else if (action === "owner") {
+    // "Add owner" lewat dashboard = kasih akses owner KHUSUS user ini (`ownerAcces`), terpisah dari daftar
+    // owner statis `app.config.owner` di core/config.js (yang itu hardcode di kode, bukan data runtime) —
+    // flag ini sudah lama dibaca core/handler.js saat cek `isOwner`, jadi langsung berlaku tanpa restart.
+    u.ownerAcces = body.value !== false;
+  } else if (action === "premium") {
+    if (body.value === false) {
+      u.premium = { status: false, expiredAt: 0 };
     } else {
-      const dur = parseDuration(body.duration);
-      if (!dur) bad('Durasi tidak valid. Contoh: "7hari", "1bulan", "permanen".');
-      const now = Date.now(),
-        cur = u.premium.expiredAt;
-      if (dur.ms === MAX_TS || (u.premium.status && cur === MAX_TS))
-        u.premium.expiredAt = MAX_TS; // permanen tetap permanen
-      else {
-        // perpanjang dari sisa masa aktif bila masih aktif, kalau tidak mulai dari sekarang
-        const base = u.premium.status && Number.isFinite(cur) && cur > now ? cur : now;
-        u.premium.expiredAt = base + dur.ms;
-      }
+      const dur = PREMIUM_DURATIONS[String(body.duration || "30d")];
+      if (!dur) bad("Durasi tidak dikenal (1d/7d/30d/90d/permanent).");
+      if (!u.premium) u.premium = { status: false, expiredAt: 0 };
+      const now = Date.now();
+      const base = premiumActive(u) && u.premium.expiredAt > now ? u.premium.expiredAt : now;
       u.premium.status = true;
+      u.premium.expiredAt = dur === Number.MAX_SAFE_INTEGER ? dur : base + dur;
     }
   } else {
-    const value = body.value !== false;
-    const num = numOf(id);
-    if (!value && mainAuthor() === num) bad("Owner utama / developer tidak bisa dicabut.", 409);
-    if (!Array.isArray(app.config?.owner)) app.config.owner = [];
-    if (value) {
-      u.ownerAcces = true;
-      if (!app.config.owner.some(o => digits(o) === num)) app.config.owner.push(num);
-    } else {
-      u.ownerAcces = false;
-      app.config.owner = app.config.owner.filter(o => digits(o) !== num && o !== id);
-    }
+    bad("Aksi tidak dikenal.", 404);
   }
-  saveDb();
-  return { ...userRow(id, u), premiumInfo: premiumView(u), banReason: u.banReason ?? "" };
+  dbStore.write(app.db).catch(() => {});
+  return userRow(id, u);
 }
 
 /* ---------- settings ---------- */
-function settings() {
-  const c = app.config ?? {};
+export function settings() {
+  const c = app.config || {};
   return {
     toggles: Object.entries(TOGGLES).map(([key, label]) => ({
       key,
@@ -811,7 +689,7 @@ function settings() {
       name: c.name,
       version: c.version,
       footer: c.footer,
-      owner: (c.owner ?? []).map(o => String(o).replace(/(\d{4})\d+(\d{3})/, "$1•••$2")),
+      owner: (c.owner || []).map(o => String(o).replace(/(\d{4})\d+(\d{3})/, "$1•••$2")),
       cooldown: c.cooldown,
       defaultLimit: c.defaultLimit
     },
@@ -822,17 +700,38 @@ function settings() {
     }
   };
 }
-
-function settingSet({ body }) {
+export function settingSet({ body }) {
   if (!(body.key in TOGGLES) || typeof body.value !== "boolean") bad("Pengaturan tidak valid.");
   if (!app.config) bad("Config belum siap.", 503);
   app.config[body.key] = body.value;
-  saveSetting(body.key, body.value);
+  saveRuntimeSetting(body.key, body.value);
   return settings();
 }
 
+/* ---------- kirim pesan: SEMUA jenis, tanpa filter ---------- */
+// body: { to, type, text, caption, url | data(base64) | dataUrl, mimetype, fileName, ptt, viewOnce, gif,
+//         latitude, longitude, name, address, contacts:[{name,number}], poll:{name,options,selectableCount},
+//         react:{id, emoji, fromMe, participant}, raw:{…proto.IMessage}, quoted:{id,fromMe,participant,text}, mentions:[…] }
+// type: auto | text | image | video | audio | voice | sticker | document | ptv | location | contact | poll | react | raw
+const MIME_BY_EXT = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  mp4: "video/mp4",
+  mkv: "video/x-matroska",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg; codecs=opus",
+  opus: "audio/ogg; codecs=opus",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  pdf: "application/pdf"
+};
 function parseSource(body) {
-  let mime = body.mimetype ?? "",
+  let mime = body.mimetype || "",
     buf = null;
   if (body.dataUrl) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(String(body.dataUrl));
@@ -848,9 +747,8 @@ function parseSource(body) {
   }
   return null;
 }
-
 function detectType(body, src) {
-  const mime = String(src?.mime ?? "").toLowerCase(),
+  const mime = String(src?.mime || "").toLowerCase(),
     name = String(body.fileName || body.url || "")
       .toLowerCase()
       .split("?")[0];
@@ -862,8 +760,7 @@ function detectType(body, src) {
   if (m.startsWith("audio/")) return "audio";
   return "document";
 }
-
-function sendContent(body) {
+export function buildSendContent(body) {
   let type = String(body.type || "auto").toLowerCase();
   const src = parseSource(body);
   const text = body.text != null ? String(body.text) : "";
@@ -881,20 +778,17 @@ function sendContent(body) {
               : body.react
                 ? "react"
                 : "text";
-  function mimeOf(d) {
-    return (
-      body.mimetype ||
-      src?.mime ||
-      MIME_BY_EXT[
-        String(body.fileName || body.url || "")
-          .toLowerCase()
-          .split("?")[0]
-          .split(".")
-          .pop()
-      ] ||
-      d
-    );
-  }
+  const mimeOf = d =>
+    body.mimetype ||
+    src?.mime ||
+    MIME_BY_EXT[
+      String(body.fileName || body.url || "")
+        .toLowerCase()
+        .split("?")[0]
+        .split(".")
+        .pop()
+    ] ||
+    d;
   let c;
   switch (type) {
     case "text":
@@ -943,24 +837,24 @@ function sendContent(body) {
         location: {
           degreesLatitude: lat,
           degreesLongitude: lng,
-          name: body.name ?? undefined,
-          address: body.address ?? undefined
+          name: body.name || undefined,
+          address: body.address || undefined
         }
       };
       break;
     }
     case "contact": {
-      const list = (body.contacts ?? []).map(x => ({
+      const list = (body.contacts || []).map(x => ({
         displayName: String(x.name || x.number),
-        vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replaceAll("\n", " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD`
+        vcard: `BEGIN:VCARD\nVERSION:3.0\nFN:${String(x.name || x.number).replace(/\n/g, " ")}\nTEL;type=CELL;waid=${digits(x.number)}:+${digits(x.number)}\nEND:VCARD`
       }));
       if (!list.length) bad("Kontak kosong.");
       c = { contacts: { displayName: list[0].displayName, contacts: list } };
       break;
     }
     case "poll": {
-      const p = body.poll ?? {};
-      const opts = (p.options ?? []).map(String).filter(Boolean);
+      const p = body.poll || {};
+      const opts = (p.options || []).map(String).filter(Boolean);
       if (!p.name || opts.length < 2) bad("Poll butuh judul dan minimal 2 opsi.");
       c = {
         poll: {
@@ -972,7 +866,7 @@ function sendContent(body) {
       break;
     }
     case "react": {
-      const r = body.react ?? {};
+      const r = body.react || {};
       if (!r.id) bad("react.id (ID pesan) wajib.");
       c = {
         react: {
@@ -996,17 +890,16 @@ function sendContent(body) {
     );
   return { type, content: c };
 }
-
-async function send({ body }) {
+export async function send({ body }) {
   const s = sock();
   if (!s || !s.client?.getState?.().connected) bad("Bot belum terhubung.", 503);
-  let to = String(body.to ?? "").trim();
+  let to = String(body.to || "").trim();
   if (!to.includes("@")) {
     const n = digits(to);
     if (n.length < 8) bad("Tujuan tidak valid.");
     to = `${n}@s.whatsapp.net`;
   }
-  const { type, content } = sendContent(body);
+  const { type, content } = buildSendContent(body);
   if (content.react) content.react.key.remoteJid = to;
   const options = {};
   if (body.quoted?.id)
@@ -1028,44 +921,29 @@ async function send({ body }) {
 }
 
 /* ---------- kustomisasi: tema, event, menu, profil, privasi, fitur ---------- */
-function loader() {
-  return app.runtime.loader || app.runtime.cmd || app.loader;
-}
-
+const loader = () => app.runtime.loader || app.runtime.cmd || app.loader;
 function categoryList() {
   try {
-    const c = (loader() || {}).getCommandsByCategory?.() ?? {};
+    const c = (loader() || {}).getCommandsByCategory?.() || {};
     return Object.entries(c).map(([name, cmds]) => ({
       name,
-      commands: cmds.map(x => ({
-        name: x.name,
-        description: x.description ?? "",
-        file: x.filePath ? path.relative(process.cwd(), x.filePath).split(path.sep).join("/") : ""
-      }))
+      commands: cmds.map(x => ({ name: x.name, description: x.description || "" }))
     }));
   } catch {
     return [];
   }
 }
-
-function customAll() {
+export function customAll() {
   return {
     themes: custom.listThemes(),
     activeTheme: custom.activeThemeId(),
     events: Object.keys(custom.EVENT_ACTIONS).map(a => custom.getEvent(a)),
     quote: custom.getQuote(),
-    reactions: {
-      ...custom.getReactions(),
-      defaults: custom.REACTION_DEFAULTS,
-      barStyles: BAR_STYLES,
-      barStyleIds: custom.BAR_STYLE_IDS
-    },
-    brand: { ...custom.getBrandOpts(), defaults: custom.BRAND_DEFAULTS },
     style: {
       ...custom.getStyle(),
       fonts: custom.FONT_LIST(),
       categories: CATEGORIES,
-      consoleThemes: custom.THEME_IDS()
+      consoleThemes: custom.CONSOLE_THEME_LIST()
     },
     menu: custom.getMenu(),
     menuModes: custom.MENU_MODES,
@@ -1077,86 +955,61 @@ function customAll() {
     }
   };
 }
-
-function styleSave({ body }) {
+export const styleSave = ({ body }) => {
   custom.setStyle(body);
   return customAll();
-}
-
-function brandSave({ body }) {
-  custom.setBrandOpts(body);
-  return customAll();
-}
-
-function reactionsSave({ body }) {
-  custom.setReactions(body);
-  return customAll();
-}
-
-function quoteSave({ body }) {
+};
+export const quoteSave = ({ body }) => {
   custom.setQuote(body);
   return customAll();
-}
-
-function themeSave({ body }) {
+};
+export const themeSave = ({ body }) => {
   custom.upsertTheme(body);
   return customAll();
-}
-
-function themeDelete({ params }) {
+};
+export const themeDelete = ({ params }) => {
   custom.deleteTheme(params.id);
   return customAll();
-}
-
-function themeActive({ body }) {
-  custom.setActiveTheme(String(body.id ?? ""));
+};
+export const themeActive = ({ body }) => {
+  custom.setActiveTheme(String(body.id || ""));
   return customAll();
-}
-
-function eventSave({ params, body }) {
+};
+export const eventSave = ({ params, body }) => {
   custom.setEvent(params.action, body);
   return customAll();
-}
-
-function eventReset({ params }) {
+};
+export const eventReset = ({ params }) => {
   custom.resetEvent(params.action);
   return customAll();
-}
-
-function menuPreview({ body }) {
-  return previewMenu(body?.menu ?? {}, {
+};
+export const menuPreview = ({ body }) =>
+  previewMenu(body?.menu || {}, {
     kind: body?.kind === "all" ? "all" : "main",
-    cat: String(body?.cat ?? "").slice(0, 40)
+    cat: String(body?.cat || "").slice(0, 40)
   });
-}
-
-function menuSave({ body }) {
+export const menuSave = ({ body }) => {
   custom.setMenu(body);
   return customAll();
-}
-
-function profileCfgSave({ body }) {
+};
+export const profileCfgSave = ({ body }) => {
   custom.setProfileCfg(body);
   return customAll();
-}
+};
 
-function needSock() {
+const needSock = () => {
   const s = sock();
   if (!s || app.runtime.connection?.status !== "open") bad("Bot belum terhubung ke WhatsApp.", 503);
   return s;
-}
-
-function meJid(s) {
-  return String(s.user?.jid || s.user?.id || "").replace(/:\d+@/, "@");
-}
-
-async function profileGet() {
+};
+const meJid = s => String(s.user?.jid || s.user?.id || "").replace(/:\d+@/, "@");
+export async function profileGet() {
   const s = sock(),
     open = Boolean(s && app.runtime.connection?.status === "open");
   const out = {
     connected: open,
     jid: s?.user ? meJid(s) : null,
-    name: s?.user?.name ?? null,
+    name: s?.user?.name || null,
     about: null,
     picture: null,
     cfg: custom.getProfileCfg(),
@@ -1178,8 +1031,7 @@ async function profileGet() {
   }
   return out;
 }
-
-async function profileSet({ body }) {
+export async function profileSet({ body }) {
   const res = {};
   if (typeof body.cfgName === "string" || typeof body.cfgFooter === "string")
     custom.setProfileCfg({
@@ -1198,14 +1050,13 @@ async function profileSet({ body }) {
   }
   return { ok: true, ...res };
 }
-
-async function profilePicture({ body }) {
+export async function profilePicture({ body }) {
   const s = needSock();
   if (body.remove) {
     await s.removeProfilePicture();
     return { ok: true, removed: true };
   }
-  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl ?? ""));
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl || ""));
   if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
@@ -1213,7 +1064,17 @@ async function profilePicture({ body }) {
   return { ok: true };
 }
 
-async function privacyGet() {
+const PRIVACY_SPEC = {
+  lastSeen: ["all", "contacts", "contact_blacklist", "none"],
+  profilePicture: ["all", "contacts", "contact_blacklist", "none"],
+  about: ["all", "contacts", "contact_blacklist", "none"],
+  online: ["all", "match_last_seen"],
+  readReceipts: ["all", "none"],
+  groupAdd: ["all", "contacts", "contact_blacklist"],
+  callAdd: ["all", "known", "contacts"],
+  messages: ["all", "contacts"]
+};
+export async function privacyGet() {
   const s = needSock();
   const p = await s.client.privacy.getPrivacySettings();
   let blocklist = [];
@@ -1226,24 +1087,22 @@ async function privacyGet() {
     blocklist
   };
 }
-
-async function privacySet({ body }) {
+export async function privacySet({ body }) {
   const s = needSock();
   if (!(body.key in PRIVACY_SPEC) || !PRIVACY_SPEC[body.key].includes(body.value))
     bad("Pengaturan privasi tidak valid.");
   await s.client.privacy.setPrivacySetting(body.key, body.value);
   return privacyGet();
 }
-
-async function privacyUnblock({ body }) {
+export async function privacyUnblock({ body }) {
   const s = needSock();
-  const jid = String(body.jid ?? "");
+  const jid = String(body.jid || "");
   if (!/@/.test(jid)) bad("jid tidak valid.");
   await s.updateBlockStatus(jid, "unblock");
   return privacyGet();
 }
 
-function featuresGet() {
+export function featuresGet() {
   const f = custom.featureState();
   return {
     categories: categoryList().map(c => ({
@@ -1255,393 +1114,7 @@ function featuresGet() {
     disabledCategories: f.categories
   };
 }
-
-function featuresSet({ body }) {
+export function featuresSet({ body }) {
   custom.setFeature(body.type, body.name, Boolean(body.disabled));
   return featuresGet();
 }
-
-function groupIdOf(raw) {
-  const id = String(raw || "");
-  if (!GROUP_ID_RE.test(id)) bad("ID grup tidak valid.", 400);
-  return id;
-}
-
-function stripDevice(j) {
-  return String(j || "").replace(/:\d+@/, "@");
-}
-
-// panggilan ke WhatsApp: pesan galat ditampilkan apa adanya (status 502) alih-alih "kesalahan internal"
-async function wa(fn, ms = 20e3) {
-  try {
-    return await Promise.race([
-      Promise.resolve().then(fn),
-      new Promise((_, rej) =>
-        setTimeout(() => rej(new Error("WhatsApp tidak merespons (timeout).")), ms)
-      )
-    ]);
-  } catch (e) {
-    if (e instanceof HttpError) throw e;
-    bad(`WhatsApp menolak: ${e?.message || e}`, 502);
-  }
-}
-
-async function groupMeta(id, fresh = false) {
-  const s = needSock();
-  if (!fresh) {
-    const cached = await s.cachedGroupMetadata?.(id);
-    if (cached?.participants) return cached;
-  }
-  return wa(() => s.groupMetadata(id), 15e3);
-}
-
-// perbarui ringkasan di cache daftar grup supaya halaman daftar langsung ikut berubah
-function touchLive(id, patch) {
-  const g = liveGroups.list.find(x => x.id === id);
-  if (g) Object.assign(g, patch);
-}
-
-function botKeys(s) {
-  return new Set([meJid(s), stripDevice(s.user?.lid), stripDevice(s.user?.id)].filter(Boolean));
-}
-
-function matchesAny(p, keys) {
-  return [p.id, p.lid, p.phoneNumber].map(stripDevice).some(j => j && keys.has(j));
-}
-
-async function pictureDataUrl(s, jid) {
-  try {
-    const url = await s.profilePictureUrl(jid, "image");
-    if (!url) return null;
-    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
-    return `data:${r.headers.get("content-type") || "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
-  } catch {
-    return null; // grup tanpa foto / tidak boleh dilihat
-  }
-}
-
-function memberRow(p, me = new Set()) {
-  const id = stripDevice(p.id);
-  const isLid = id.endsWith("@lid");
-  const pn = stripDevice(p.phoneNumber || (isLid ? "" : id));
-  const key = pn || id;
-  const u = app.db?.user?.[key] || app.db?.user?.[id];
-  return {
-    id,
-    jid: key,
-    lid: p.lid ? stripDevice(p.lid) : isLid ? id : null,
-    number: numOf(key),
-    numberKnown: Boolean(pn),
-    role: p.admin === "superadmin" ? "superadmin" : p.admin ? "admin" : "member",
-    self: matchesAny(p, me),
-    name: u?.name || p.username || "",
-    inDb: Boolean(u),
-    premium: Boolean(u?.premium?.status),
-    banned: u?.banned === true,
-    owner: isOwnerUser(key, u)
-  };
-}
-
-async function groupGet({ params }) {
-  const id = groupIdOf(params.id);
-  const s = needSock();
-  const meta = await groupMeta(id, true);
-  const parts = meta.participants ?? [];
-  const me = botKeys(s);
-  const botP = parts.find(p => matchesAny(p, me));
-  const dbg = app.db?.group?.[id] ?? {};
-  const ownerJid = stripDevice(meta.ownerPn || meta.owner || "");
-  return {
-    id,
-    subject: meta.subject ?? "",
-    desc: meta.desc ?? "",
-    size: meta.size ?? parts.length,
-    admins: parts.filter(p => p.admin).length,
-    creation: meta.creation ?? null,
-    ownerNumber: ownerJid ? numOf(ownerJid) : "",
-    announce: Boolean(meta.announce),
-    restrict: Boolean(meta.restrict),
-    joinApprovalMode: Boolean(meta.joinApprovalMode),
-    memberAddMode: Boolean(meta.memberAddMode),
-    ephemeral: meta.ephemeralDuration ?? 0,
-    community: Boolean(meta.isCommunity),
-    botAdmin: Boolean(botP?.admin),
-    botMember: Boolean(botP),
-    features: Object.entries(dbg)
-      .filter(([, v]) => v === true)
-      .map(([k]) => k)
-      .slice(0, 20),
-    picture: await pictureDataUrl(s, id)
-  };
-}
-
-async function groupMembers({ params, query }) {
-  const id = groupIdOf(params.id);
-  const meta = await groupMeta(id, query.refresh === "1");
-  const me = botKeys(needSock());
-  const all = (meta.participants ?? []).map(p => memberRow(p, me));
-  const q = String(query.q ?? "")
-    .toLowerCase()
-    .trim();
-  let rows = all;
-  if (query.role === "admin") rows = rows.filter(r => r.role !== "member");
-  if (q)
-    rows = rows.filter(r =>
-      `${r.number} ${r.name} ${r.id} ${r.lid ?? ""}`.toLowerCase().includes(q)
-    );
-  rows = [...rows].sort(
-    (a, b) =>
-      ROLE_RANK[a.role] - ROLE_RANK[b.role] ||
-      String(a.name || a.number).localeCompare(String(b.name || b.number))
-  );
-  const limit = Math.min(Math.max(+query.limit || 25, 1), 100),
-    page = Math.max(+query.page || 1, 1);
-  return {
-    id,
-    total: rows.length,
-    size: all.length,
-    admins: all.filter(r => r.role !== "member").length,
-    page,
-    pages: Math.max(Math.ceil(rows.length / limit), 1),
-    members: rows.slice((page - 1) * limit, page * limit)
-  };
-}
-
-async function groupEdit({ params, body }) {
-  const id = groupIdOf(params.id);
-  const s = needSock();
-  const done = {};
-  if (body.subject !== undefined) {
-    const v = String(body.subject).trim();
-    if (!v) bad("Nama grup tidak boleh kosong.");
-    if ([...v].length > 100) bad("Nama grup maksimal 100 karakter.");
-    await wa(() => s.groupUpdateSubject(id, v));
-    touchLive(id, { subject: v });
-    done.subject = v;
-  }
-  if (body.desc !== undefined) {
-    const v = String(body.desc).trim();
-    if ([...v].length > 2048) bad("Deskripsi maksimal 2048 karakter.");
-    await wa(() => s.groupUpdateDescription(id, v || null));
-    done.desc = v;
-  }
-  if (!Object.keys(done).length) bad("Tidak ada yang diubah (isi subject dan/atau desc).");
-  return { ok: true, ...done };
-}
-
-// WhatsApp menerima foto grup berbentuk persegi; potong tengah lalu kecilkan ke 640x640 JPEG.
-async function squareJpeg(buf) {
-  try {
-    const img = await Jimp.read(buf);
-    img.cover({ w: 640, h: 640 });
-    return await img.getBuffer("image/jpeg", { quality: 85 });
-  } catch {
-    bad("Gambar tidak bisa diproses. Pakai PNG / JPG / WEBP yang valid.");
-  }
-}
-
-async function groupPicture({ params, body }) {
-  const id = groupIdOf(params.id);
-  const s = needSock();
-  if (body.remove === true) {
-    await wa(() => s.removeProfilePicture(id));
-    return { ok: true, removed: true };
-  }
-  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(body.dataUrl ?? ""));
-  if (!m) bad("Kirim gambar png/jpg/webp sebagai dataUrl.");
-  const buf = Buffer.from(m[2], "base64");
-  if (buf.length > 8 * 1048576) bad("Gambar terlalu besar (maks 8 MB).", 413);
-  const jpg = await squareJpeg(buf);
-  await wa(() => s.updateProfilePicture(id, jpg));
-  return { ok: true };
-}
-
-async function memberAction({ params, body }) {
-  const id = groupIdOf(params.id);
-  const act = MEMBER_ACTIONS[params.action];
-  if (!act) bad("Aksi tidak dikenal.", 404);
-  const s = needSock();
-  const wanted = (Array.isArray(body.jids) ? body.jids : body.jid ? [body.jid] : [])
-    .map(stripDevice)
-    .filter(Boolean);
-  if (!wanted.length) bad("Pilih minimal satu anggota (jids).");
-  if (wanted.length > 50) bad("Maksimal 50 anggota per permintaan.");
-  const meta = await groupMeta(id, true);
-  const me = botKeys(s);
-  const results = [],
-    targets = [];
-  for (const j of wanted) {
-    const p = (meta.participants ?? []).find(x => matchesAny(x, new Set([j])));
-    if (!p) results.push({ jid: j, ok: false, error: "Bukan anggota grup ini." });
-    else if (matchesAny(p, me))
-      results.push({ jid: j, ok: false, error: "Tidak bisa dilakukan pada bot sendiri." });
-    else if (p.admin === "superadmin" && act !== "promote")
-      results.push({ jid: j, ok: false, error: "Pembuat grup tidak bisa diubah/dikeluarkan." });
-    else if (act === "promote" && p.admin)
-      results.push({ jid: j, ok: false, error: "Sudah menjadi admin." });
-    else if (act === "demote" && !p.admin)
-      results.push({ jid: j, ok: false, error: "Bukan admin." });
-    else targets.push({ ask: j, id: p.id });
-  }
-  if (targets.length) {
-    const res = await wa(() =>
-      s.groupParticipantsUpdate(
-        id,
-        targets.map(t => t.id),
-        act
-      )
-    );
-    for (const t of targets) {
-      const r = (res ?? []).find(x => stripDevice(x.jid) === stripDevice(t.id));
-      const status = String(r?.status ?? "200");
-      results.push({
-        jid: t.ask,
-        ok: status === "200",
-        ...(status === "200" ? {} : { error: `WhatsApp menolak (status ${status}).` })
-      });
-    }
-    try {
-      const fresh = await groupMeta(id, true);
-      touchLive(id, { size: fresh.size ?? fresh.participants?.length });
-    } catch {}
-  }
-  return { ok: results.length > 0 && results.every(r => r.ok), action: params.action, results };
-}
-
-/* ---------- vault View Once + store pesan ---------- */
-const vaultList = () => ({ stats: vault.vaultStats(), items: vault.vaultList() });
-
-function vaultFile({ params, query }) {
-  const r = vault.vaultRead(params.id);
-  if (!r) bad("Item vault tidak ditemukan.", 404);
-  const mime =
-    r.meta.mimetype?.split(";")[0] ||
-    { image: "image/jpeg", video: "video/mp4", audio: "audio/ogg" }[r.meta.type] ||
-    "application/octet-stream";
-  return {
-    __raw: {
-      buffer: r.buffer,
-      mime,
-      filename: query.download ? `${r.meta.type}-${r.meta.id}.${r.meta.ext}` : null
-    }
-  };
-}
-
-function vaultDelete({ params }) {
-  if (!vault.vaultRemove(params.id)) bad("Item vault tidak ditemukan.", 404);
-  return vaultList();
-}
-
-function vaultClear() {
-  return { removed: vault.vaultClear(), ...vaultList() };
-}
-
-/** Pesan mentah dari store (bagian biner dipotong; untuk inspeksi, bukan unduhan). */
-function messageGet({ params }) {
-  const m = app.getMessage?.(params.id) || vault.getMessage(params.id);
-  if (!m) bad("Pesan tidak ada di store.", 404);
-  const view = JSON.parse(
-    JSON.stringify(m, (_k, v) =>
-      v?.type === "Buffer" || v instanceof Uint8Array
-        ? `<${v.length ?? v.data?.length ?? 0} byte>`
-        : typeof v === "bigint"
-          ? String(v)
-          : v
-    )
-  );
-  return { id: params.id, vault: vault.vaultGet(params.id), message: view };
-}
-
-/* ---------- kompres media ---------- */
-const compressStatus = () => ({
-  config: compress.compressCfg(),
-  defaults: compress.DEFAULTS
-});
-
-function compressSet({ body }) {
-  compress.setCompressCfg(body);
-  return compressStatus();
-}
-
-/** Uji kompres dari unggahan dasbor: body { kind, data(base64) } → ukuran sebelum/sesudah. */
-async function compressTest({ body }) {
-  const buf = Buffer.from(String(body.data ?? "").replace(/^data:[^,]+,/, ""), "base64");
-  if (!buf.length) bad("Data kosong.");
-  const r = await compress.compressMedia(buf, { minBytes: 0 });
-  return {
-    method: r.method,
-    original: r.original,
-    size: r.size,
-    savedPercent: +(r.ratio * 100).toFixed(1),
-    psnr: r.psnr ?? null,
-    kept: r.kept
-  };
-}
-
-export {
-  saveSetting,
-  vaultList,
-  vaultFile,
-  vaultDelete,
-  vaultClear,
-  messageGet,
-  compressStatus,
-  compressSet,
-  compressTest,
-  HttpError,
-  TOGGLES,
-  loadSettings,
-  status,
-  sampleStats,
-  stats,
-  logs,
-  logsClear,
-  botNumbers,
-  hasIdentity,
-  session,
-  sessionQr,
-  sessionPair,
-  sessionAction,
-  jadibotList,
-  jadibotGet,
-  jadibotStart,
-  jadibotStop,
-  jadibotRestart,
-  jadibotDelete,
-  commands,
-  groups,
-  users,
-  userGet,
-  userAction,
-  settings,
-  settingSet,
-  sendContent,
-  send,
-  customAll,
-  styleSave,
-  brandSave,
-  reactionsSave,
-  quoteSave,
-  themeSave,
-  themeDelete,
-  themeActive,
-  eventSave,
-  eventReset,
-  menuPreview,
-  menuSave,
-  profileCfgSave,
-  profileGet,
-  profileSet,
-  profilePicture,
-  privacyGet,
-  privacySet,
-  privacyUnblock,
-  featuresGet,
-  featuresSet,
-  groupGet,
-  groupMembers,
-  groupEdit,
-  groupPicture,
-  memberAction
-};
