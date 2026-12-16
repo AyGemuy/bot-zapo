@@ -804,9 +804,11 @@ export default {
     const sessionKey = `${targetChat}:${sender}`;
     const session = sessions.get(sessionKey);
 
-    const rawQuery = (ctx.query || ctx.text || ctx.args?.join(" ") || "").trim();
     const prefix = ctx.prefix || ".";
     const command = (ctx.cmd || ctx.command || "stickeraudio").toLowerCase();
+    // Jangan pernah pakai ctx.text (isi pesan utuh, mis. ".stickeraudio") sebagai pack/author — itulah yang
+    // dulu menjadikan nama perintah sebagai WM. Hanya argumen setelah perintah yang dihitung.
+    const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
     const cmd = `${prefix}${command}`;
 
     if (!sock) {

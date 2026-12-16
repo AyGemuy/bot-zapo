@@ -1,3 +1,5 @@
+import { saveSetting } from "@/server/api.js";
+
 // Mode bot: public (semua orang boleh memakai perintah) atau self (hanya owner).
 export default {
   name: "mode",
@@ -24,7 +26,6 @@ export default {
     if (want === now) return ctx.info(`Bot sudah dalam mode *${want}*.`);
     app.config.self = want === "self";
     try {
-      const { saveSetting } = await import("@/server/api.js");
       saveSetting("self", app.config.self);
     } catch {}
     return ctx.ok(

@@ -2,6 +2,11 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.7
+
+- Perbaikan: `.stickeraudio` tidak lagi memakai nama perintah (isi pesan utuh) sebagai WM/pack stiker; hanya `Pack|Author` yang diketik setelah perintah, selain itu nama bot bawaan.
+- Token Turso diganti; `.mode` memakai `import` statis (tanpa `await import`).
+
 ## 2.1.6 — Struktur folder ringkas
 
 - Root proyek kini hanya berisi `src/`, `public/`, `scripts/`, `session/` (+ `index.js`, `package.json`, README, CHANGELOG).

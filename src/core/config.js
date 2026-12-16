@@ -26,7 +26,7 @@ app.config = {
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
     token:
-      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTA3MTE2MjQsImlkIjoiMDFhMGVlYTItZmMwMS03YThjLWJkMzktNmRjYmEyNzRkZDNkIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6Ijg0MTc2NzQxLWQ4NTYtNDdmYi05MjE4LWI4MDU2NGVkYzY5NyJ9.QIfB6KdJa7wW30dmFD9qV4zdeoo4CjARa_B7PJI_xwtH3mCfT3khxBFQpxZYRvK6iJZZYOkdcM5wzr0B-0XuCA"
+      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTczOTg5MDksImlkIjoiMDFhMjc4ZTAtOTcwMS03NGEzLTk1ZjQtODllNGQ5YTM2ZWVhIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6IjY4YzY2ZjZlLWQ3MTEtNDZiNS05YzVkLTNjNzZiODBiMWIxYiJ9.QDkYeEy6DYkJenBI6iRKfFYkKQ97Oak85pE7-nSDUu_rJfBjRbUbS5jDO2Pv1ypuP6RIZs6yyMzRqg7iCigdBw"
   },
   prefix: /^[°•π÷×¶∆£¢€¥®™+✓_=|/~!?@#%^&.©^]/i,
   noprefix: true,
