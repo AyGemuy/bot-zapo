@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/luzia`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3; // 25 Menit
@@ -81,41 +81,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-
-    if (["char", "character", "c", "role", "p", "persona"].includes(key)) key = "character";
-    if (["setchar", "setcharacter", "setrole", "set"].includes(key)) key = "setchar";
-    if (["restart", "reset", "clear"].includes(key)) key = "reset";
-    if (["image", "img", "imageurl"].includes(key)) key = "media";
-    if (["search", "web", "websearch"].includes(key)) key = "websearch";
-    if (["reason", "reasoning"].includes(key)) key = "reasoning";
-    if (["list", "chars", "characters"].includes(key)) key = "list";
-
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return { flags, cleanPrompt };
-}
-
 function resolveCharacter(query = "") {
   const q = (query || "").toString().trim().toLowerCase();
   const found = PRESET_CHARACTERS.find(
@@ -135,7 +100,7 @@ async function requestLuziaAPI(payload = {}) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, characterData, returnedState) {
+function recSessMsg(chatId, messageId, characterData, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.luzia[chatId]) {
@@ -176,7 +141,7 @@ async function deliverResponse({ sock, ctx, chatId, msg, answerText, mediaUrls }
       const caption = i === 0 ? bodyText : "";
 
       if (isVideo) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             video: { url: mediaUrl },
@@ -185,7 +150,7 @@ async function deliverResponse({ sock, ctx, chatId, msg, answerText, mediaUrls }
           { quoted: msg }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: { url: mediaUrl },
@@ -204,16 +169,16 @@ async function deliverResponse({ sock, ctx, chatId, msg, answerText, mediaUrls }
       }
     ];
 
-    if (typeof ctx.sendCta === "function") {
+    if (typeof ctx.send.cta === "function") {
       try {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, { quoted: msg });
-      } catch (_) {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, { quoted: msg });
+      } catch {
         sentMsg = null;
       }
     }
 
     if (!sentMsg) {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           text: bodyText
@@ -235,7 +200,7 @@ export default {
   limit: true,
   example: "luzia buatkan gambar rubah cyberpunk atau reply pesan bot untuk melanjutkan percakapan",
 
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -285,7 +250,7 @@ export default {
             uploadedMedia =
               uploadRes?.status && uploadRes?.url ? uploadRes.url : buffer.toString("base64");
           }
-        } catch (_) {}
+        } catch {}
       }
 
       const currentChar = resolveCharacter(sessionData.character);
@@ -313,7 +278,7 @@ export default {
       }
 
       const resResult = data.result || {};
-      let contentRaw = resResult.content || resResult;
+      const contentRaw = resResult.content || resResult;
       let answerText = (
         typeof contentRaw === "string" ? contentRaw : "Respon berhasil diterima."
       ).trim();
@@ -332,7 +297,7 @@ export default {
         if (extracted && !mediaList.includes(extracted)) {
           mediaList.push(extracted);
         }
-        answerText = answerText.replace(/!\[image\]\([^)]+\)/g, "").trim();
+        answerText = answerText.replaceAll(/!\[image\]\([^)]+\)/g, "").trim();
       }
 
       const sentMsg = await deliverResponse({
@@ -346,7 +311,7 @@ export default {
 
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, currentChar, data.state || sessionData.state);
+        recSessMsg(chatId, newMsgId, currentChar, data.state || sessionData.state);
       }
 
       if (typeof ctx?.react === "function") await ctx.react("✨");
@@ -356,7 +321,7 @@ export default {
     }
   },
 
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -381,7 +346,17 @@ export default {
         return ctx.reply("ℹ️ Tidak ada sesi aktif Luzia AI di room chat ini.");
       }
 
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          character: ["char", "character", "c", "role", "p", "persona"],
+          setchar: ["setchar", "setcharacter", "setrole", "set"],
+          reset: ["restart", "reset", "clear"],
+          media: ["image", "img", "imageurl"],
+          websearch: ["search", "web", "websearch"],
+          reasoning: ["reason", "reasoning"],
+          list: ["list", "chars", "characters"]
+        }
+      });
 
       const setCharTarget =
         flags.setchar ||
@@ -407,7 +382,7 @@ export default {
 
         const successText = `✅ *Karakter Luzia berhasil diubah!*\n\n┌  ◦  *Nama* : ${charSelected.name}\n├  ◦  *Alias* : \`${charSelected.alias}\`\n├  ◦  *Pronouns* : ${charSelected.pronouns}\n└  ◦  *Bio* : _${charSelected.tagline}_\n\nSilakan langsung mulai percakapan bersama *${charSelected.name}*!`;
         if (charSelected.avatar) {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               image: { url: charSelected.avatar },
@@ -440,7 +415,7 @@ export default {
               sections: [
                 {
                   title: "PILIHAN KARAKTER RESMI",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -449,9 +424,9 @@ export default {
 
         const guideText = `–  *L U Z I A  A I*\n\nAgen asisten multimodal & multi-karakter (Chat, Web Search, Vision & Visual Generation via Luzia Engine).\n\n┌  ◦  *Karakter Aktif* : *${currentActive.name}* (\`${currentActive.alias}\`)\n│\n├  ◦  *Chat / Tanya Jawab* :\n│  └ \`${prefix}luzia jelaskan fenomena black hole secara santai\`\n│\n├  ◦  *Generasi Visual* :\n│  └ \`${prefix}luzia buatkan gambar kucing berjaket cyberpunk\`\n│\n├  ◦  *Pencarian Web Real-time* :\n│  └ \`${prefix}luzia berita teknologi AI hari ini --websearch\`\n│\n├  ◦  *Ganti Kepribadian / Persona* :\n│  └ Klik tombol *Pilih Karakter* di bawah atau gunakan:\n│     \`${prefix}luzia --char teacher <pesan>\`\n│\n├  ◦  *Multi-Turn Conversation* :\n│  └ Cukup *reply pesan bot* untuk melanjutkan obrolan secara langsung.\n│\n└  ◦  *Override Flags* :\n   ├ \`--reset\` (Hapus riwayat sesi percakapan)\n   ├ \`--setchar <alias>\` (Set karakter permanen)\n   ├ \`--char <alias>\` (Gunakan karakter sementara)\n   ├ \`--websearch\` (Aktifkan penelusuran daring)\n   ├ \`--reasoning\` (Aktifkan pemikiran mendalam)\n   └ \`--media <url>\``;
 
-        if (typeof ctx.sendCta === "function") {
+        if (typeof ctx.send.cta === "function") {
           try {
-            return await ctx.sendCta(
+            return await ctx.send.cta(
               guideText,
               `${app.config?.name || "Luzia"} • AI Assistant`,
               buttons,
@@ -460,7 +435,7 @@ export default {
                 quoted: msg
               }
             );
-          } catch (_) {}
+          } catch {}
         }
         return ctx.reply(guideText, { quoted: msg });
       }
@@ -476,7 +451,7 @@ export default {
             uploadedMedia =
               uploadRes?.status && uploadRes?.url ? uploadRes.url : buffer.toString("base64");
           }
-        } catch (_) {}
+        } catch {}
       }
 
       const existingSession = app.db.luzia[chatId];
@@ -509,7 +484,7 @@ export default {
       }
 
       const resResult = data.result || {};
-      let contentRaw = resResult.content || resResult;
+      const contentRaw = resResult.content || resResult;
       let answerText = (
         typeof contentRaw === "string" ? contentRaw : "Respon berhasil diterima."
       ).trim();
@@ -528,7 +503,7 @@ export default {
         if (extracted && !mediaList.includes(extracted)) {
           mediaList.push(extracted);
         }
-        answerText = answerText.replace(/!\[image\]\([^)]+\)/g, "").trim();
+        answerText = answerText.replaceAll(/!\[image\]\([^)]+\)/g, "").trim();
       }
 
       const sentMsg = await deliverResponse({
@@ -542,7 +517,7 @@ export default {
 
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, targetChar, data.state || stateToUse);
+        recSessMsg(chatId, sentMsgId, targetChar, data.state || stateToUse);
       }
 
       await ctx.react("✨");
@@ -561,7 +536,7 @@ export default {
         errMsg = errMsg.message || JSON.stringify(errMsg);
       }
 
-      ctx.reply(`❌ Terjadi kendala pada Luzia AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Luzia AI: ${errMsg}`);
     }
   }
 };

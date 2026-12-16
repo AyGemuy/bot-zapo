@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekuindo`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -8,52 +8,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      search: ["s", "q", "query"],
-      url: ["u", "detail", "info"],
-      download: ["d", "stream", "dl", "ep"],
-      popular: ["home", "pop"],
-      ongoing: ["on"],
-      top: ["toprating", "rating"],
-      movie: ["mov"],
-      schedule: ["jadwal", "sch"],
-      page: ["p", "pg"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.url && !flags.download && /^https?:\/\/animekuindo\.live\/.+/i.test(cleanPrompt)) {
-    if (/\/episode\//i.test(cleanPrompt)) {
-      flags.download = cleanPrompt;
-    } else {
-      flags.url = cleanPrompt;
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "animeku",
   aliases: ["animekuindo", "aku", "akindo", "animu"],
@@ -62,11 +16,10 @@ export default {
   limit: true,
   example:
     "• Cari: .animeku Solo Leveling\n• Detail & Episode: .animeku -u <url_anime>\n• Stream/Download: .animeku -d <url_episode>\n• Jadwal Rilis: .animeku --schedule\n• Sedang Tayang: .animeku --ongoing",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • AnimeKuIndo Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -77,7 +30,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, { raw: true });
       const query = flags.search || cleanPrompt;
       const page = Number(flags.page) || 1;
       if (flags.download) {
@@ -96,7 +49,7 @@ export default {
         const res = data?.data;
         if (!data?.status || !res) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat link video atau episode tidak ditemukan.");
+          return ctx.fail("Gagal memuat link video atau episode tidak ditemukan.");
         }
         const streams = res.video_streams || [];
         const dlLinks = res.download_links || [];
@@ -157,16 +110,16 @@ ${dlListText}
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(
             `${bodyText}\n\n🔗 *URL:* ${streams[0]?.url || dlLinks[0]?.link || epUrl}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -187,7 +140,7 @@ ${dlListText}
         const res = data?.data;
         if (!data?.status || !res) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengambil rincian anime dari URL tersebut.");
+          return ctx.fail("Gagal mengambil rincian anime dari URL tersebut.");
         }
         const cleanSynopsis = (res.synopsis || "Tidak ada deskripsi.").slice(0, 300);
         const epList = res.episode_list || [];
@@ -248,13 +201,13 @@ Pilih episode pada menu di bawah untuk menonton video.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -263,7 +216,7 @@ Pilih episode pada menu di bawah untuk menonton video.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -282,7 +235,7 @@ Pilih episode pada menu di bawah untuk menonton video.`;
         const schedules = data?.data || [];
         if (!data?.status || !schedules.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat jadwal tayang anime.");
+          return ctx.fail("Gagal memuat jadwal tayang anime.");
         }
         const sections = schedules.map(dayObj => ({
           title: `HARI ${dayObj.day.toUpperCase()} (${dayObj.anime?.length || 0})`,
@@ -303,7 +256,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 JADWAL TAYANG",
-              sections: sections
+              sections
             })
           }
         ];
@@ -313,14 +266,14 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -331,7 +284,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
         const { data } = await axios.get(API_URL, {
           params: {
             action: actionType,
-            page: page
+            page
           },
           headers: {
             "User-Agent": CONFIG.USER_AGENT
@@ -341,7 +294,7 @@ Jadwal pembaruan episode anime mingguan di AnimeKuIndo:
         const items = data?.data || [];
         if (!data?.status || !items.length) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Tidak ada daftar anime untuk kategori ${label}.`);
+          return ctx.fail(`Tidak ada daftar anime untuk kategori ${label}.`);
         }
         const rows = items.slice(0, 15).map((item, i) => ({
           title: `[#${i + 1}] ${item.title}`.slice(0, 24),
@@ -362,7 +315,7 @@ Daftar anime kategori ${label} (Halaman ${page}):
               sections: [
                 {
                   title: `Koleksi ${label}`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -393,14 +346,14 @@ Daftar anime kategori ${label} (Halaman ${page}):
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -420,7 +373,7 @@ Daftar anime kategori ${label} (Halaman ${page}):
         const latestList = res?.latest || [];
         if (!data?.status || (!popList.length && !latestList.length)) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat data beranda anime.");
+          return ctx.fail("Gagal memuat data beranda anime.");
         }
         const popRows = popList.slice(0, 10).map((a, i) => ({
           title: `🔥 [#${i + 1}] ${a.title}`.slice(0, 24),
@@ -463,14 +416,14 @@ Update anime terbaru dan paling populer saat ini di AnimeKuIndo:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -500,7 +453,7 @@ Pusat streaming dan unduh anime Subtitle Indonesia terlengkap.
       const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
-          query: query,
+          query,
           limit: 15
         },
         headers: {
@@ -511,7 +464,7 @@ Pusat streaming dan unduh anime Subtitle Indonesia terlengkap.
       const results = data?.data || [];
       if (!data?.status || !results.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan anime untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan anime untuk kata kunci: *"${query}"*`);
       }
       const topResult = results[0];
       const searchRows = results.map((item, idx) => ({
@@ -565,13 +518,13 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -580,7 +533,7 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -588,7 +541,7 @@ Pilih anime di bawah untuk melihat daftar episode dan sinopsis.`;
       console.error("[AnimeKuIndo Error]:", error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada AnimeKuIndo: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada AnimeKuIndo: ${errMsg}`);
     }
   }
 };

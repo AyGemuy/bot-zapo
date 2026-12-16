@@ -1,13 +1,16 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { lastSent } from "@/core/scope.js";
+
+import { normalizeText, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/anime-quiz`;
 const DEFAULT_TIMEOUT = 30;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
-function buildAnimeQuizCanvasHtml(session, statusText = "GUESS THE CHARACTER") {
+function buildAnimeQuizHtml(session, statusText = "GUESS THE CHARACTER") {
   const botName = app.config?.name || "WudysoftBot";
   const stats = session?.data?.stats || {};
   const quiz = session?.data?.quiz || {};
@@ -251,22 +254,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function callAnimeQuizApi(params = {}) {
   const res = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     },
@@ -306,7 +296,7 @@ ${choiceText}
 
 _Pilih opsi dari tombol menu di bawah atau balas chat dengan huruf (A / B / C / D)!_`;
 }
-async function sendAnimeQuizMessage(
+async function sendAnimeQuizMsg(
   sock,
   ctx,
   chatId,
@@ -382,9 +372,9 @@ async function sendAnimeQuizMessage(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, options);
+      sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, options);
     } catch (e) {
       console.error("[AnimeQuiz sendCta Error]:", e.message);
     }
@@ -400,7 +390,7 @@ async function sendAnimeQuizMessage(
               url: imageUrl || rawImageUrl
             }
           };
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -416,7 +406,7 @@ async function sendAnimeQuizMessage(
                   text: botFooter
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -427,10 +417,10 @@ async function sendAnimeQuizMessage(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
-    sentMsg = await sock.sendMessage(
+    sentMsg = await ctx.send.to(
       chatId,
       {
         image: imageBuffer || {
@@ -455,13 +445,13 @@ async function sendAnimeQuizMessage(
 }
 export default {
   name: "animequiz",
-  aliases: ["tebakanime", "tebakkarakter", "animeguess", "aquiz"],
+  aliases: ["tebakanime", "animeguess", "aquiz"],
   description:
     "Game tebak gambar karakter & anime interaktif dengan canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "animequiz atau animequiz --nyerah",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -536,7 +526,7 @@ Tebakan karakter animemu tepat sekali! (+Rp 3.000 | +150 EXP)
 └  ◦  *Tambahan Skor* : +${resultData.stats?.added_score || 100} Poin
 
 _Memuat pertanyaan level berikutnya..._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: winNotif,
@@ -557,23 +547,18 @@ _Memuat pertanyaan level berikutnya..._`;
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await sock.sendMessage(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, timeLimit * 1e3);
-        const nextCanvasHtml = buildAnimeQuizCanvasHtml(session, "NEXT QUESTION");
+        const nextCanvasHtml = buildAnimeQuizHtml(session, "NEXT QUESTION");
         const { buffer, url } = await renderHtmlToImage(nextCanvasHtml);
-        await sendAnimeQuizMessage(
-          sock,
-          ctx,
-          chatId,
-          session,
-          msg,
-          ctx?.prefix || ".",
-          buffer,
-          url
-        );
+        await sendAnimeQuizMsg(sock, ctx, chatId, session, msg, ctx?.prefix || ".", buffer, url);
         return true;
       }
       if (resultData?.is_correct === false || resultData?.stats?.lives === 0) {
@@ -591,7 +576,7 @@ Seluruh nyawa kuis telah habis! 💀
 └  ◦  *Level Terakhir* : Level ${resultData?.stats?.level || session.data.stats?.level || 1}
 
 _Ketik \`${ctx?.prefix || "."}animequiz\` untuk mencoba tantangan baru._`;
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: gameOverText
@@ -614,7 +599,7 @@ Tebakan "${chosenItem.name}" tidak tepat.
 
 ┌  ◦  *Sisa Nyawa* : ❤️ ${remainingLives}/3
 └  ◦  *Aksi* : Silakan tebak pilihan karakter lainnya!`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: wrongText
@@ -629,9 +614,13 @@ Tebakan "${chosenItem.name}" tidak tepat.
             delete app.db.animeQuiz[chatId];
             saveDB();
             const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-            await sock.sendMessage(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, timeLimit * 1e3);
         return true;
@@ -640,16 +629,15 @@ Tebakan "${chosenItem.name}" tidak tepat.
       console.error("[ANIME QUIZ BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ Fitur Anime Quiz hanya dapat dimainkan di dalam Grup.");
+        return ctx.msg("group");
       }
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -667,38 +655,29 @@ Sesi Anime Quiz telah dihentikan oleh pemain.
 –  *S U R R E N D E R*
 
 _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderMsg
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
+        return ctx.fail("Tidak ada sesi Anime Quiz yang sedang aktif di grup ini.");
       }
       if (app.db.animeQuiz[chatId]) {
         const session = app.db.animeQuiz[chatId];
-        const canvasHtml = buildAnimeQuizCanvasHtml(session, "CURRENT QUIZ");
+        const canvasHtml = buildAnimeQuizHtml(session, "CURRENT QUIZ");
         const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendAnimeQuizMessage(
-          sock,
-          ctx,
-          chatId,
-          session,
-          quotedMsg,
-          prefix,
-          buffer,
-          url
-        );
+        return await sendAnimeQuizMsg(sock, ctx, chatId, session, msg, prefix, buffer, url);
       }
       await ctx.react("⏳");
       const initialData = await callAnimeQuizApi();
       if (!initialData?.quiz?.choices || !initialData.quiz?.image) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat data Anime Quiz dari server. Silakan coba sesaat lagi.");
+        return ctx.fail("Gagal memuat data Anime Quiz dari server. Silakan coba sesaat lagi.");
       }
       const timeLimit = initialData.time_limit || DEFAULT_TIMEOUT;
       app.db.animeQuiz[chatId] = {
@@ -716,19 +695,23 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
           delete app.db.animeQuiz[chatId];
           saveDB();
           const timeoutText = `Hi All! Waktu menjawab kuis anime telah habis! ⌛`;
-          await sock.sendMessage(chatId, {
-            text: timeoutText
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: timeoutText
+            },
+            { quoted: lastSent() }
+          );
         }
       }, timeLimit * 1e3);
-      const canvasHtml = buildAnimeQuizCanvasHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
+      const canvasHtml = buildAnimeQuizHtml(app.db.animeQuiz[chatId], "GUESS THE CHARACTER");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
-      await sendAnimeQuizMessage(
+      await sendAnimeQuizMsg(
         sock,
         ctx,
         chatId,
         app.db.animeQuiz[chatId],
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl
@@ -742,7 +725,7 @@ _Ketik \`${prefix}animequiz\` untuk memulai kuis baru._`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Anime Quiz Error: ${errMsg}`);
+      ctx.fail(`Anime Quiz Error: ${errMsg}`);
     }
   }
 };

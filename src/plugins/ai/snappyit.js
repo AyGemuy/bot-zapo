@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 export default {
   name: "snappyit",
   aliases: ["snappy", "snappyai"],
@@ -10,7 +9,7 @@ export default {
   limit: true,
   example:
     "Reply/kirim gambar dengan caption `snappyit [--vibe soft] [--count 1] [--token <token>]`",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -27,7 +26,6 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(
           `📸 *SNAPPYIT AI IMAGE PROCESSOR*\n\n` +
@@ -61,22 +59,20 @@ export default {
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const body = {
         image: uploadRes.url,
-        count: count,
-        vibe: vibe,
+        count,
+        vibe,
         ...(token
           ? {
-              token: token
+              token
             }
           : {})
       };
@@ -89,8 +85,8 @@ export default {
       });
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const resObj = data.result;
@@ -98,7 +94,7 @@ export default {
       const resultUrls = resObj.urls || (resObj.url ? [resObj.url] : []);
       if (resultUrls.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil tidak ditemukan pada respon API.");
+        return ctx.fail("Gambar hasil tidak ditemukan pada respon API.");
       }
       const undressVibe = resObj.setting?.undress_vibe || vibe;
       const imageCount = resObj.setting?.image_count || count;
@@ -110,7 +106,7 @@ export default {
       if (resObj.history_id) bodyText += `🆔 *History ID:* \`${resObj.history_id}\`\n`;
       bodyText +=
         `🪙 *Credits Sisa:* \`${creditsLeft}\`\n\n` +
-        `_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun Anda._`;
+        `_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun kamu._`;
       const footerText = `${botName} • SnappyIt AI`;
       const buttons = [];
       if (returnedToken) {
@@ -128,15 +124,15 @@ export default {
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footerText, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footerText, buttons, {
           title: `乂 SNAPPYIT AI 乂`,
           subtitle: `Vibe: ${undressVibe} • Credits: ${creditsLeft}`,
           media: resultUrls[0],
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -145,12 +141,12 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       for (let i = 1; i < resultUrls.length; i++) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -158,7 +154,7 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -170,7 +166,7 @@ export default {
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ SnappyIt Error: ${errMsg}`);
+      ctx.fail(`SnappyIt Error: ${errMsg}`);
     }
   }
 };

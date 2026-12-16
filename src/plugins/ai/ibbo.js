@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ibbo`;
 const AVAILABLE_MODELS = [
   "nano-banana-lite",
@@ -37,37 +37,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["model", "m"].includes(key)) key = "model";
-    if (["ar", "ratio", "aspect", "aspect_ratio"].includes(key)) key = "aspect_ratio";
-    if (["res", "resolution", "quality"].includes(key)) key = "resolution";
-    if (["format", "output_format", "fmt"].includes(key)) key = "output_format";
-    if (["bg", "background"].includes(key)) key = "background";
-    if (["variant", "var", "v"].includes(key)) key = "variant";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "ibbo",
   aliases: ["ibboai", "ib"],
@@ -76,7 +45,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: ibbo futuristic cyberpunk car --model gptimage2 --ar 16:9 --res 2K\n• Image-to-Image: Reply gambar dengan caption ibbo turn into cyberpunk style",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -90,8 +59,17 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Ibbo AI Studio`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const { flags, cleanPrompt } = parseFlags(text);
+      const { flags, cleanPrompt } = parseFlags(text, {
+        raw: true,
+        alias: {
+          model: ["model", "m"],
+          aspect_ratio: ["ar", "ratio", "aspect", "aspect_ratio"],
+          resolution: ["res", "resolution", "quality"],
+          output_format: ["format", "output_format", "fmt"],
+          background: ["bg", "background"],
+          variant: ["variant", "var", "v"]
+        }
+      });
       if (!cleanPrompt && !isMedia) {
         const guideText = `–  *I B B O  A I  S T U D I O*
 
@@ -112,7 +90,7 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
    ├ \`--format\` : png / jpeg / webp
    └ \`--variant\` : flare / sunburst`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -151,13 +129,13 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         body.image = uploadRes.url;
@@ -174,8 +152,8 @@ Layanan rendering visual beresolusi tinggi dengan dukungan model multigenerasi d
         resultData?.image_url || resultData?.r2_url || resultData?.image || resultData;
       if (!data?.status || !resultImage || typeof resultImage !== "string") {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil gambar."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || data?.error || "API tidak mengembalikan hasil gambar."}`
         );
       }
       const mode = body.image ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -207,15 +185,15 @@ Proses render visual berhasil diselesaikan.
           copy_code: taskId
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– IBBO AI STUDIO –",
           subtitle: `Model: ${usedModel}`,
           media: resultImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -224,7 +202,7 @@ Proses render visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -237,7 +215,7 @@ Proses render visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada Ibbo AI: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Ibbo AI: ${errMsg}`);
     }
   }
 };

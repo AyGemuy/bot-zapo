@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -11,8 +10,8 @@ const CONFIG = {
 function parseFlags(text) {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+([^-][^\s]*|\"[^\"]*\"|'[^']*'))?/g;
-  let cleanText = text
-    .replace(flagRegex, (match, key, val) => {
+  const cleanText = text
+    .replaceAll(flagRegex, (match, key, val) => {
       if (val === undefined) {
         flags[key] = true;
       } else {
@@ -37,8 +36,8 @@ function parseFlags(text) {
     })
     .trim();
   return {
-    prompt: cleanText.replace(/\s+/g, " "),
-    flags: flags
+    prompt: cleanText.replaceAll(/\s+/g, " "),
+    flags
   };
 }
 export default {
@@ -48,7 +47,7 @@ export default {
   category: "AI",
   limit: true,
   example: "luckiss remove hat --model Base --aspect_ratio match_input_image",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -60,7 +59,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia || !text) {
         const guideText = `–  *L U C K I S S  A I*
 
@@ -76,7 +74,7 @@ Layanan manipulasi dan modifikasi gambar dengan Luckiss AI Engine.
 └  ◦  *Override Flags* :
    └ \`${prefix}luckiss remove hat --model Base --aspect_ratio 1:1\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -84,14 +82,12 @@ Layanan manipulasi dan modifikasi gambar dengan Luckiss AI Engine.
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+        return ctx.fail("Gagal mengunduh media dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const body = {
         image: uploadRes.url,
@@ -112,8 +108,8 @@ Layanan manipulasi dan modifikasi gambar dengan Luckiss AI Engine.
       const resData = response.data;
       if (!resData?.status || !resData?.result?.image_url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${resData?.message || resData?.error || "Tidak ada hasil gambar yang diterima."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${resData?.message || resData?.error || "Tidak ada hasil gambar yang diterima."}`
         );
       }
       const result = resData.result;
@@ -138,14 +134,14 @@ Proses manipulasi gambar berhasil diselesaikan.
 –  *I N S T R U K S I*
 
 “${prompt || text}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -162,7 +158,7 @@ Proses manipulasi gambar berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Luckiss AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Luckiss AI: ${errorMessage}`);
     }
   }
 };

@@ -1,12 +1,10 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "sfiledl",
   aliases: ["sfile", "sfilemobi", "sfiled"],
   description: "Download file dari Sfile.co / Sfile.mobi dengan detail & CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -22,15 +20,14 @@ Silakan masukkan tautan berkas Sfile yang valid.
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/sfile/v1`, {
-        url: url
+        url
       });
       const data = res.data;
       const downloadUrl = data.result || data.direct || data.cdnDirect;
       if (!downloadUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal mendapatkan tautan unduhan atau berkas tidak ditemukan.");
+        return ctx.fail("Gagal mendapatkan tautan unduhan atau berkas tidak ditemukan.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const trendingRows = (data.trending || []).slice(0, 10).map((item, i) => ({
         title: `[#${i + 1}] ${item.name.slice(0, 24)}`,
         id: `${prefix}sfile ${item.link}`,
@@ -52,7 +49,7 @@ Silakan masukkan tautan berkas Sfile yang valid.
 │  ◦  *Downloads* : ${data.dlCount || "0"}x
 └  ◦  *Mime* : ${data.mime || "application/octet-stream"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tombol di bawah.`;
+Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tombol di bawah.`;
       const buttons = [];
       if (listSections.length > 0) {
         buttons.push({
@@ -80,22 +77,22 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           })
         }
       );
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Sfile Downloader • ${data.name} ✦`,
           subtitle: data.size || "-",
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const docCaption = `–  *S F I L E*
 
 ┌  ◦  *File* : ${data.name}
 └  ◦  *Size* : ${data.size || "-"}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: {
@@ -106,13 +103,13 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           caption: docCaption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Sfile Download Error: ${e.message}`);
+      ctx.fail(`Sfile Download Error: ${e.message}`);
     }
   }
 };

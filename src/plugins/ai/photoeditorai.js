@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -11,8 +10,8 @@ const CONFIG = {
 function parseFlags(text) {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+([^-][^\s]*|\"[^\"]*\"|'[^']*'))?/g;
-  let cleanText = text
-    .replace(flagRegex, (match, key, val) => {
+  const cleanText = text
+    .replaceAll(flagRegex, (match, key, val) => {
       if (val === undefined) {
         flags[key] = true;
       } else {
@@ -37,8 +36,8 @@ function parseFlags(text) {
     })
     .trim();
   return {
-    prompt: cleanText.replace(/\s+/g, " "),
-    flags: flags
+    prompt: cleanText.replaceAll(/\s+/g, " "),
+    flags
   };
 }
 export default {
@@ -48,7 +47,7 @@ export default {
   category: "AI",
   limit: true,
   example: "photoeditorai remove hat --mask_blur 5",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -64,7 +63,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia || !text) {
         const guideText = `–  *P H O T O  E D I T O R  A I*
 
@@ -80,7 +78,7 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
 └  ◦  *Override Flags* :
    └ \`${prefix}photoeditorai remove hat --mode inpaint --strength 0.8\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -88,14 +86,12 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
       const buffer = await ctx.download();
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+        return ctx.fail("Gagal mengunduh media dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const body = {
         imageUrl: uploadRes.url,
@@ -116,12 +112,12 @@ Layanan manipulasi dan pengeditan gambar berbasis instruksi AI.
       const result = response.data;
       if (result?.error) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Error dari PhotoEditor AI: ${result.error}`);
+        return ctx.fail(`Error dari PhotoEditor AI: ${result.error}`);
       }
       const outputUrl = result?.output?.[0];
       if (!outputUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Tidak ada hasil gambar yang diterima dari server.");
+        return ctx.fail("Tidak ada hasil gambar yang diterima dari server.");
       }
       const imgRes = await axios.get(outputUrl, {
         responseType: "arraybuffer",
@@ -142,14 +138,14 @@ Proses manipulasi gambar berhasil diselesaikan.
 –  *I N S T R U K S I*
 
 “${prompt || text}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -166,7 +162,7 @@ Proses manipulasi gambar berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada PhotoEditor AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada PhotoEditor AI: ${errorMessage}`);
     }
   }
 };

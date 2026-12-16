@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
+const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -14,12 +13,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -38,7 +31,7 @@ function rewardWinner(jid, name = "", prizeMoney = 2e4, prizeExp = 600) {
   saveDB();
 }
 
-function cleanExpiredSessions(currentChatId = null) {
+function cleanOldSess(currentChatId = null) {
   if (!app.db?.bingo) return;
   const now = Date.now();
   let changed = false;
@@ -60,7 +53,7 @@ function cleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.bingo || !playerJid) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.bingo)) {
@@ -80,7 +73,7 @@ function purgePlayerFromOtherSessions(playerJid) {
   if (changed) saveDB();
 }
 
-function generateShuffledCard() {
+function genMixCard() {
   const nums = Array.from(
     {
       length: 25
@@ -91,7 +84,9 @@ function generateShuffledCard() {
 }
 
 function countCompletedLines(card, calledNumbers) {
-  const isMarked = idx => calledNumbers.includes(card[idx]);
+  function isMarked(idx) {
+    return calledNumbers.includes(card[idx]);
+  }
   let lines = 0;
   for (let r = 0; r < 5; r++) {
     if ([0, 1, 2, 3, 4].every(c => isMarked(r * 5 + c))) lines++;
@@ -103,7 +98,7 @@ function countCompletedLines(card, calledNumbers) {
   if ([4, 8, 12, 16, 20].every(i => isMarked(i))) lines++;
   return lines;
 }
-const BINGO_LETTERS = ["B", "I", "N", "G", "O"];
+
 async function sendCTA(
   sock,
   ctx,
@@ -160,11 +155,14 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
 
-function generatePlayerCardHTML(player, calledNumbers = []) {
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+
+function genPlCardHTML(player, calledNumbers = []) {
   const completedLines = countCompletedLines(player.card, calledNumbers);
   let lettersHTML = "";
   BINGO_LETTERS.forEach((letter, i) => {
@@ -333,7 +331,7 @@ function generatePlayerCardHTML(player, calledNumbers = []) {
 </html>`;
 }
 
-function generateGroupBoardHTML(session) {
+function genGrpBoardHTML(session) {
   let ballsHTML = "";
   for (let i = 1; i <= 25; i++) {
     const isCalled = session.calledNumbers.includes(i);
@@ -365,7 +363,7 @@ function generateGroupBoardHTML(session) {
       </div>
     `;
   });
-  const lastNum = session.calledNumbers[session.calledNumbers.length - 1] || "-";
+  const lastNum = session.calledNumbers.at(-1) || "-";
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -562,20 +560,21 @@ function generateGroupBoardHTML(session) {
 </body>
 </html>`;
 }
-async function sendPrivateCardWithCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
+
+async function sendPrivCardCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
   try {
     if (!playerJid || playerJid === "BOT") return;
     const player = session.players.find(p => p.id === playerJid);
     if (!player) return;
     const isMyTurn = session.turn === playerJid;
     const { buffer: imgBuffer } = await renderHtmlToImage(
-      generatePlayerCardHTML(player, session.calledNumbers)
+      genPlCardHTML(player, session.calledNumbers)
     );
     const uncalledNumbers = player.card.filter(num => !session.calledNumbers.includes(num));
     const choiceRows = uncalledNumbers.map(num => ({
       title: `🎱 Pilih Angka #${num}`,
       id: `${prefix}bingo pick ${num} ${gameChatId}`,
-      description: isMyTurn ? "Klik untuk memanggil angka ini!" : "⏳ Tunggu giliran Anda"
+      description: isMyTurn ? "Klik untuk memanggil angka ini!" : "⏳ Tunggu giliran kamu"
     }));
     const buttons = [
       {
@@ -609,21 +608,22 @@ async function sendPrivateCardWithCTA(sock, ctx, playerJid, session, gameChatId,
       `_Pilih angka pada menu dropdown di bawah:_`;
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
-      buttons: buttons,
+      buttons,
       image: imgBuffer
     });
   } catch (err) {
     console.error("[Bingo Send Private Card Error]:", err?.message || err);
   }
 }
+
 async function announceGroupBoard(sock, ctx, chatId, session, extraNote = "", prefix = ".") {
-  const { buffer: bBuf } = await renderHtmlToImage(generateGroupBoardHTML(session));
+  const { buffer: bBuf } = await renderHtmlToImage(genGrpBoardHTML(session));
   let text = `🎱 *ARENA BINGO LIQUID GLASS 5x5*\n\n`;
   if (extraNote) text += `📢 ${extraNote}\n\n`;
   const currPlayer = session.players.find(p => p.id === session.turn);
   const nameTurn = currPlayer.id === "BOT" ? "🤖 Bot Liquid" : `@${currPlayer.id.split("@")[0]}`;
   text += `👉 *Giliran Memanggil Angka:* ${nameTurn}\n`;
-  text += `💡 _Buka Private Chat (PC) Anda untuk melihat kartu dan memilih angka via tombol!_`;
+  text += `💡 _Buka Private Chat (PC) kamu untuk melihat kartu dan memilih angka via tombol!_`;
   const buttons = [
     {
       name: "quick_reply",
@@ -642,15 +642,16 @@ async function announceGroupBoard(sock, ctx, chatId, session, extraNote = "", pr
   ];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: bBuf,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions();
+  cleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[3] || parts[2];
@@ -665,7 +666,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   if (!targetChatId) targetChatId = ctx?.id || sender;
   const session = app.db.bingo[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Bingo aktif yang Anda ikuti.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Bingo aktif yang kamu ikuti.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -697,17 +698,17 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
   if (action === "pick") {
     const num = parseInt(parts[2]);
     if (isNaN(num) || num < 1 || num > 25) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: "❌ Angka yang dipilih tidak valid (1 - 25)!"
       });
     }
     if (session.turn !== sender) {
-      return sock.sendMessage(sender, {
-        text: "⏳ Bukan giliran Anda! Tunggu pemain lain memilih angka."
+      return ctx.send.to(sender, {
+        text: "⏳ Bukan giliran kamu! Tunggu pemain lain memilih angka."
       });
     }
     if (session.calledNumbers.includes(num)) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: `⚠️ Angka #${num} sudah pernah dipanggil sebelumnya! Pilih angka lain.`
       });
     }
@@ -745,7 +746,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
         }
       ];
       await sendCTA(sock, ctx, targetChatId, {
-        text: `🎉 *B-I-N-G-O!!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!\n\n🎁 *Hadiah Juara:* +Rp 25.000 Money & +750 EXP!`,
+        text: `🎉 *B-I-N-G-O!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!\n\n🎁 *Hadiah Juara:* +Rp 25.000 Money & +750 EXP!`,
         buttons: winButtons,
         mentions: winners.filter(w => w.id !== "BOT").map(w => w.id)
       });
@@ -757,7 +758,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
     saveDB();
     for (const p of session.players) {
       if (p.id !== "BOT") {
-        await sendPrivateCardWithCTA(sock, ctx, p.id, session, targetChatId, prefix);
+        await sendPrivCardCTA(sock, ctx, p.id, session, targetChatId, prefix);
       }
     }
     await announceGroupBoard(sock, ctx, targetChatId, session, note, prefix);
@@ -766,6 +767,7 @@ async function handleBingoAction(sock, ctx, msg, sender, rawText) {
     }
   }
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
@@ -827,7 +829,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
           }
         ];
         return await sendCTA(sock, ctx, chatId, {
-          text: `🎉 *B-I-N-G-O!!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!`,
+          text: `🎉 *B-I-N-G-O!* 🏆\n\nSelamat kepada ${winnerNames} yang telah menyelesaikan 5 Garis Penuh!`,
           buttons: endButtons,
           mentions: winners.filter(w => w.id !== "BOT").map(w => w.id)
         });
@@ -838,7 +840,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       saveDB();
       for (const p of active.players) {
         if (p.id !== "BOT") {
-          await sendPrivateCardWithCTA(sock, ctx, p.id, active, chatId, prefix);
+          await sendPrivCardCTA(sock, ctx, p.id, active, chatId, prefix);
         }
       }
       await announceGroupBoard(sock, ctx, chatId, active, note, prefix);
@@ -847,23 +849,24 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 2500);
 }
+
 async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
   clearSession(chatId);
   const players = playerIds.map(pId => {
     initDB(pId);
-    purgePlayerFromOtherSessions(pId);
+    purgePlOthSess(pId);
     return {
       id: pId,
       name: pId === "BOT" ? "🤖 Bot Liquid" : app.db?.user?.[pId]?.name || pId.split("@")[0],
-      card: generateShuffledCard()
+      card: genMixCard()
     };
   });
   const now = Date.now();
   app.db.bingo[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     calledNumbers: [],
     turn: players[0].id,
     createdAt: now,
@@ -872,7 +875,7 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
   saveDB();
   for (const p of players) {
     if (p.id !== "BOT") {
-      await sendPrivateCardWithCTA(sock, ctx, p.id, app.db.bingo[chatId], chatId, prefix);
+      await sendPrivCardCTA(sock, ctx, p.id, app.db.bingo[chatId], chatId, prefix);
     }
   }
   const startNote = `🎯 Giliran Pertama: ${players[0].id === "BOT" ? "🤖 Bot Liquid" : `@${players[0].id.split("@")[0]}`}`;
@@ -881,6 +884,7 @@ async function startBingoGame(sock, ctx, chatId, playerIds, isBot = false, prefi
     await handleBotTurn(sock, ctx, chatId, app.db.bingo[chatId]);
   }
 }
+
 export default {
   name: "bingo",
   aliases: ["bingogame", "bingo5x5"],
@@ -888,11 +892,11 @@ export default {
   category: "Game",
   limit: true,
   example: ".bingo | .bingo bot | .bingo @user",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      cleanExpiredSessions();
+      cleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -908,17 +912,16 @@ export default {
       console.error("[BINGO BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
-      cleanExpiredSessions(chatId);
+      cleanOldSess(chatId);
       if (/^(pick|stop|nyerah|batal)/i.test(rawText)) {
         return await handleBingoAction(sock, ctx, msg, sender, `${prefix}bingo ${rawText}`);
       }
@@ -934,7 +937,7 @@ export default {
         }
         const session = app.db.bingo[activeCId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi permainan Bingo aktif yang Anda ikuti.");
+          return ctx.fail("Tidak ada sesi permainan Bingo aktif yang kamu ikuti.");
         }
         return await announceGroupBoard(sock, ctx, activeCId, session, "", prefix);
       }
@@ -970,16 +973,16 @@ export default {
             text: "🚪 Sesi Bingo telah dibersihkan secara tuntas.",
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada sesi Bingo yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi Bingo yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu."
+          return ctx.warn(
+            "Masih ada permainan yang berlangsung. Ketik `.bingo stop` terlebih dahulu."
           );
         }
         return await startBingoGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
@@ -996,31 +999,31 @@ export default {
           }
         ];
         return await sendCTA(sock, ctx, chatId, {
-          text: "💡 *Mode Multiplayer (2-4 Pemain) membutuhkan Grup.*\nNamun Anda bisa langsung bermain Solo melawan Bot di Private Chat ini!",
+          text: "💡 *Mode Multiplayer (2-4 Pemain) membutuhkan Grup.*\nNamun kamu bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
       if (mentioned.length > 0) {
         const existing = app.db.bingo[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Sedang ada permainan aktif. Ketik `.bingo stop` terlebih dahulu.");
+          return ctx.warn("Sedang ada permainan aktif. Ketik `.bingo stop` terlebih dahulu.");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
-        if (participants.length < 2) return ctx.reply("❌ Minimal butuh 2 pemain!");
+        if (participants.length < 2) return ctx.fail("Minimal butuh 2 pemain!");
         return await startBingoGame(sock, ctx, chatId, participants, false, prefix);
       }
       const activeSession = app.db.bingo[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada lobby Bingo yang sedang dibuka.`);
+          return ctx.fail(`Tidak ada lobby Bingo yang sedang dibuka.`);
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di lobi ini!");
+          return ctx.warn("kamu sudah terdaftar di lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -1060,7 +1063,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
+          return ctx.fail("Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -1071,15 +1074,15 @@ export default {
           );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(
-            "❌ Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot."
+          return ctx.fail(
+            "Minimal butuh 2 pemain untuk mulai! Atau ketik `.bingo bot` untuk main solo lawan Bot."
           );
         }
         return await startBingoGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan sedang aktif! Ketik `.bingo stop` untuk mereset.");
+          return ctx.warn("Permainan sedang aktif! Ketik `.bingo stop` untuk mereset.");
         }
         let lobbyText = `📢 *LOBBY BINGO 5x5 MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
@@ -1115,7 +1118,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.bingo[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
@@ -1167,11 +1170,11 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[BINGO EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

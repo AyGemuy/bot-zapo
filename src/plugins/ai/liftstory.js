@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v16`;
 const DEFAULT_TEMPLATE = "69270b334335d0214b9a5c28";
 const CONFIG = {
@@ -37,10 +36,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function getTemplates() {
@@ -67,7 +66,7 @@ export default {
   limit: true,
   example:
     "• Pilih Template: liftstory --template Lego\n• Apply Foto: Reply gambar dengan caption liftstory --template Cyberpunk",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -85,7 +84,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • LiftStory AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const isListReq =
         flags.list ||
@@ -96,7 +94,7 @@ export default {
         const templates = await getTemplates();
         if (!templates.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil daftar template dari server.");
+          return ctx.fail("Gagal mengambil daftar template dari server.");
         }
         const uniqueTemplates = [];
         const seen = new Set();
@@ -125,7 +123,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `🎨 PILIH TEMPLATE (${uniqueTemplates.length})`,
-              sections: sections
+              sections
             })
           },
           {
@@ -163,10 +161,10 @@ Silakan buka daftar tombol di bawah untuk memilih style atau menyalin ID templat
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE LIFTSTORY AI*\n\n`;
           fallbackMsg += uniqueTemplates
@@ -196,7 +194,7 @@ Layanan transformasi gaya visual foto menggunakan ratusan template artistik terk
    ├ \`--imageUrl <url>\`
    └ \`--body <json_string>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let templateId = DEFAULT_TEMPLATE;
@@ -245,9 +243,9 @@ Silakan kirim atau balas (reply) foto dengan perintah:
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(infoBody, botFooter, infoButtons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(infoBody, botFooter, infoButtons, {
+            quoted: msg
           });
         } else {
           return ctx.reply(infoBody);
@@ -263,16 +261,16 @@ Silakan kirim atau balas (reply) foto dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        return ctx.fail(
+          "Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
         );
       }
       let bodyOverride = {};
@@ -317,7 +315,7 @@ Silakan kirim atau balas (reply) foto dengan perintah:
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const resultCaption = `–  *L I F T S T O R Y  A I*
 
@@ -343,20 +341,20 @@ Transformasi visual template berhasil diselesaikan.
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(resultCaption, botFooter, resultButtons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
             caption: resultCaption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -374,7 +372,7 @@ Transformasi visual template berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ LiftStory Error: ${errorMessage}`);
+      ctx.fail(`LiftStory Error: ${errorMessage}`);
     }
   }
 };

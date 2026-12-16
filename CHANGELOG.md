@@ -1,0 +1,104 @@
+# Changelog
+
+Ringkas, terbaru di atas.
+
+## 2.1.6 — Struktur folder ringkas
+
+- Root proyek kini hanya berisi `src/`, `public/`, `scripts/`, `session/` (+ `index.js`, `package.json`, README, CHANGELOG).
+- `plugins/` → `src/plugins/`, `web/` → `public/`, `docs/` → berkas root / `public/assets` / `scripts/plugin-template.js`.
+- Sesi WhatsApp tetap di `session/` (root). Data runtime lain (`data`, `tmp`, `temporary`); sesi jadibot di `session/jadibot/` → `src/storage/`.
+- Semua lokasi folder dipusatkan di `src/core/paths.js`; alias `@plugins/` menunjuk `src/plugins/`.
+
+## 2.1.5
+
+- Mode **public** (semua orang bisa memakai perintah) dan **self** (hanya owner): `.mode`, `.self`, `.public`; tersimpan setelah restart.
+- Chat yang di-**banchat** atau di-**mute** tidak direspon sama sekali (termasuk admin/owner), kecuali `banchat/unbanchat/bangc/unbangc`, `mute/unmute`, dan `ban/unban`.
+- Perintah baru: `.mute/.unmute`, `.ban/.unban` (pengguna, global, `.ban list`), `.runtime` / `.rt`.
+- Pengguna yang diban atau mode maintenance hanya dibalas saat mengirim perintah (sebelumnya membalas setiap pesan).
+- Timer banchat tetap bisa membuka kunci otomatis di chat yang terkunci.
+
+## 2.1.4 — Menu gaya didyoumean, quote timeout game, HTML lebih bersih
+
+- **Menu:** tombol kini punya label terlihat (⚡ All Menu, 📂 Lihat Kategori, 🧰 Menu Utama / 🧭 Navigasi, 🏠 Menu Utama) dengan bottom sheet seperti didyoumean. Bila ada 3 tombol nyata, otomatis ditambah 1 tombol bernama kosong (`name: ""`) = 4 tombol agar tampil mendatar.
+- **Game:** pesan timeout/kedaluwarsa kini me-reply pesan game. Mekanisme: `src/core/scope.js` (AsyncLocalStorage) mencatat pesan terakhir yang dikirim bot per pesan masuk; `lastSent()` dipakai sebagai `quoted` (±30 titik di `plugins/game`).
+- **HTML:** `.ping` ditulis ulang (kartu datar, data apa adanya, tanpa blur/gradien/animasi palsu); `ttsrich` dan kartu `cuaca` disederhanakan (tanpa kaca/blob/glow).
+
+## 2.1.3 — Tema obrolan WhatsApp
+
+- **Baru:** `src/client/chat-theme.js` (`setChatTheme`) — ganti tema/wallpaper OBROLAN WhatsApp (bukan tema bot) lewat `ProtocolMessage` type 34 (`CHAT_THEME_SETTING`): warna solid (preset/#hex terang+gelap), default (doodle), stock, gambar custom, reset.
+- **Baru:** perintah `.chattheme` (alias `wallpaper`, `temachat`, `chatbg`). Catatan: dibuat dari spesifikasi proto zapo-js, belum diuji ke WhatsApp asli.
+
+## 2.1.2 — Rich bermedia (unified) & unggah lebih tahan banting
+
+- **Baru:** `src/client/unified.js` — `UnifiedRich` (teks + audio/gambar/video/dokumen dalam satu bubble rich, format `unifiedResponse` + `jarvis_envelope`). Dikirim lewat relay + edit susulan; `.edit(jid, key)` mengubah pesan yang sudah terkirim. Akses: `ctx.unified()`, `ctx.send.unified({title,text,items})`.
+- **Baru:** perintah `.richmedia` (alias `unified`, `rmedia`): reply media / `url <link>` / `edit <teks>`.
+- **Fix** `media upload failed with status 400` & `The operation was aborted`: unggah media memakai timeout longgar (2–5 menit), mengulang 3x untuk 400/timeout/koneksi, dan menyalin Buffer ke Uint8Array mandiri (Buffer berpool bisa merusak enkripsi). Pesan tombol tetap terkirim tanpa header media bila unggah tetap gagal.
+
+## 2.1.1 — Fix mode self & respon semua orang
+
+- **Bug utama:** deteksi "bot lain" berbasis ID pesan (`3EB0…`) salah menandai pengguna WhatsApp Web/Desktop biasa; jid mereka masuk `jidPool` lalu pesan berikutnya dibuang diam-diam. Heuristik kini hanya menandai ID `BAE5…`/`XYZ0…`.
+- Pembuangan pesan dari `jidPool` kini hanya jika `ignoreBots: true` (default `false`).
+- **Mode `self`:** hanya owner + akun bot sendiri (wajib berprefix, anti-loop) yang diproses; pengguna lain diabaikan. Mode publik: semua orang bisa kirim perintah.
+- Hook `before` menerima `command`.
+- **Struktur:** util dipusatkan di `src/helper/utils/` — `core/util.js` → `util.js`, `core/tools.js` → `tools.js`, `client/wa/utils.js` → `wa.js`; semua import (200+) disesuaikan.
+- Tombol `inapp_signup` (native flow) dipakai kembali di semua balasan penolakan, di depan tombol kontekstual.
+- Audit: 1703 perintah dijalankan dengan ctx tiruan, tidak ada `ReferenceError`/`is not defined`; `no-undef` bersih.
+
+## 2.1 — Rapi & pintar
+
+- **Edit pesan → perintah (diperbaiki):** edit kini selalu dijalankan sebagai perintah baru. Penyebab sebelumnya: kunci waktu 4 dtk per pesan dan jendela anti-spam 1,5 dtk membuang edit cepat. Sekarang dedup per versi teks (teks asli dicatat saat pesan masuk, jadi edit tanpa perubahan tidak diulang), cooldown/anti-spam dilewati untuk edit, dan setiap edit tercatat di store (`edits`).
+- **Template menu modern (web + bot sinkron):** galeri _Tampilan › Template menu_ di dashboard dan `.setmenu <id>` di bot memakai satu sumber (`MENU_PRESETS`). Template baru: `loc.list`, `loc.doc`, `loc.image` (lokasi + thumbnail 150×150, + dokumen/gambar pendamping), `doc.button/list`, `a2ui.button/list`, `select.multi` (beberapa daftar), `select.grouped` (section per N kategori), `nested.list/loc` (daftar bertingkat kategori → perintah), `click.cta` (tombol URL/salin). Pengaturan baru: `menu.sidecar` (media dikirim sebelum menu), `menu.sub` (gaya sub-daftar: section, judul/deskripsi baris, navigasi), `layout.list.perSection`. Bot: `.setmenu media <jenis>`, `.setmenu sub <gaya> [N]`, `.setmenu subnav on|off`, `.setmenu section N`.
+- **Respons otomatis seragam (`src/core/respond.js`):** `toCommand` (kenali perintah dengan/tanpa prefix), `once` (anti-ganda), `runAs` (jalankan sebagai pesan baru), dipakai plugin auto `pollresponse`, `editedcmd`, dan **`buttonres`** (baru: tombol, list, native flow). `buttonres` menjalankan tombol yang id-nya bukan perintah tetapi label/judulnya perintah, serta id pada kunci lain (`row_id`, `button_id`, `cmd`, …); ekstraksi id dipusatkan di `serialize.replyOf`. Matikan dengan `buttonResponse: false`. Hook `before` kini menerima `command` (perintah yang sudah dikenali handler).
+- **`editedcmd` (plugin auto):** seperti `pollresponse` tetapi untuk edit — teks hasil edit yang merupakan perintah terdaftar (berprefix, atau nama perintah tanpa prefix; matikan dengan `editNoPrefix: false`) dijalankan ulang sebagai pesan baru (id baru, `ctx.isEditReplay`, `ctx.editOf`), dengan log `[ EDIT ]` berisi teks sebelumnya. Matikan dengan config `editResponse: false`.
+- **Store pesan berurut tanggal:** tiap pesan menyimpan `ts` (waktu asli), `chat`, `text`, `type`. API baru `vault.query({ chat, sender, q, type, from, to, order, limit, offset, edited })`, `vault.recordEdit`, `vault.activity(chat)`. Muat ulang saat start diurutkan menurut waktu.
+- **Fitur baru:** `.riwayat` (alias `.edits`) — riwayat pesan dikelompokkan per tanggal, filter `--hari --user --type --q --edited --asc --page`; `.sider` — member diam (belum pernah chat / lama tidak chat) dengan `--hari --top --never --tag`; `.verified` — nama terverifikasi akun bisnis (`fetchVerifiedNames`). Waktu chat terakhir kini dicatat per user per grup (`user.lastChat[grup]`).
+- **Nama fungsi lebih singkat (gelombang 2):** 90 nama lagi (mis. `UpsertMsgHandle` → `onMsg`, `safeSendMessage` → `sendSafe`, `areJidsSameUser` → `sameUser`). Daftar di `docs/RENAMES.md`.
+
+- **Thumbnail lokasi 150×150:** thumbnail tombol/pesan lokasi di-crop tengah ke 150×150 JPEG agar pas di WA. Resize memakai `src/media/thumb.js` (Jimp v1) — sebelumnya memakai API Jimp lama sehingga gambar sebenarnya tidak pernah di-resize.
+- **Tema log lebih beragam:** tiap tema konsol punya gaya baris sendiri (`pill`, `curved` ╭─ │ ╰─, `arrow` ▸ ➜ ↳, `supreme` stempel merah, `brutalist` blok tebal, `bracket`, `dots`, `minimal`, `retro`). Tema baru: Curved, Supreme, Brutalist, Sunset, Ocean, Dracula, Nord, Matrix, Sakura. Paksa gaya tertentu dengan env `LOG_STYLE=<gaya>`.
+- **Signature rich sesuai zapo-js:** relay rich + edit-nya kini menyertakan node `<bot biz_bot="1"/>` (`WA_BIZ_BOT_TYPES.ONE_P`), `messageContextInfo.messageSecret` 32 byte, dan `botMetadata.capabilityMetadata` (`WA_BOT_DEFAULT_CAPABILITIES`). Berlaku untuk `AIRich` dan `relayUi`. Matikan dengan `richSign:false` per-kirim atau env `RICH_SIGN=0`.
+- **Auto media/wrapper:** `mediaEntries / mediaKeyOf / mediaName / isMediaType / unwrap / hasViewOnce` menggantikan daftar manual `mediaKeys`, `wrappers`, `POLL_KEYS`, dsb.
+
+- **Nama fungsi lebih singkat:** 60 fungsi/konstanta panjang diganti nama modern (mis. `generateWAMessageFromContent` → `buildMsg`, `jidNormalizedUser` → `jidNorm`, `SerializeMessage` → `smsg`, `safeRelayInteractive` → `relayUi`). Daftar lengkap: `docs/RENAMES.md`.
+
+- **Balasan API sesuai tipe & template bot:** hasil dikirim sebagai gambar/video/audio asli (kunci respons yang dikenal didahulukan), teks sebagai kartu jawaban (`ctx.answer`), daftar sebagai kartu bernomor, data datar sebagai kartu field (`ctx.card`); error/usage/proses lewat `ctx.fail`/`ctx.usage`/`ctx.wait`. JSON mentah hanya dengan `--raw`.
+- **Fitur baru dari API wudysoft, satu plugin per fitur:** 1264 berkas `plugins/<kategori>/<nama>.js` (bertanda `@generated wudysoft-api`) dibuat dari kode `pages/api` — hanya endpoint yang belum punya plugin dan tidak butuh kredensial. 479 yang bentuk hasilnya dikenali tampil di menu; 785 sisanya `hidden: true` (tetap bisa dipakai). Tiap berkas memegang spesifikasinya sendiri (id, versi, param, wajib, action) dan memanggil `callApi` di `src/api/wudysoft.js`. Versi API dipilih dengan flag `--v` (`--v list` = daftar), param lain `--nama nilai`, `--action x`, `--raw`; media/URL/teks hasil dikirim otomatis. Buat ulang: `npm run gen:api <folder pages/api>` lalu `npm run gen:api-plugins`.
+- **`ctx.flags({ v: 65, hd: false, scale: 2 })`:** flag bertipe + default dalam satu panggilan; hasil `{ v, hd, scale, …flagLain, _: teksBebas }`.
+- Plugin bisa memakai `hidden: true` (dipakai tapi tidak tampil di menu). `Http.request` punya opsi `retries` per-request.
+
+- **Data terstruktur:** `app` kini selalu punya semua cabang dengan nilai awal bertipe tetap (`caches.blocklist` Set, `caches.album`/`groupMeta` Map, `sessions.*` Map) dan header dokumentasi baru. `ctx.meta` (bukan `ctx.info`, yang tetap template balasan) = ringkasan terkelompok read-only: `chat · sender · bot · message · command` (nama lama tetap jalan).
+- **Mesin lebih modern:** ±560 pola diganti (termasuk `|| ""`/`|| 0` → `?? …` dan `if (!x) x = y` → `x ||= y`) otomatis (AST) ke `??`, `?.`, `||=`/`??=`; ternary default → `??`. Class `Http` baru (`@/core/http.js`, axios, tanpa static/private, try/catch, error → `HttpError`, retry transient) — tersedia sebagai `ctx.axios`. Shutdown kini idempoten + pagar 10 dtk.
+- **Semua import pakai alias:** tidak ada lagi `./` / `../` di `src`, `plugins`, `scripts`. `@/…` → `src/`, `@plugins/…` → `plugins/`. Skrip `migrate` & `codemod:globals` otomatis memakai `--import ./src/alias.js`.
+
+- **AIRich (relay → edit):** pesan rich di-relay apa adanya, lalu dikirim **edit** (id baru, menunjuk id pesan pertama) agar verifikasi signature hilang — persis alur lama, di `relayRich` dan `relayUi`. Kegagalan edit dicatat sebagai peringatan. Opsi `richMode` dan mode placeholder dihapus.
+- `parseFlags` bersama kini punya opsi `numbers`, `keepCase`, `single` (`-p`), `values`; hasil menyertakan `prompt`.
+
+- **`db` bergaya objek & global** (tanpa impor, seperti `app`): `db.create/save/update/delete/get/has/inc/find/filter/count/all/clear/col/user/group/flush({ col, id, data })`. API lama (`db.write`, `ensureUser`, …) tetap.
+- Bug diperbaiki: `rawSenderName` dipakai sebelum dideklarasikan di `handler.js` (galat "before initialization" pada pesan grup), kunci ganda di `custom.js`, referensi `metaQuoted`/`simpleQuoted` yang tak terdefinisi di `.limit`/`.levelup`; sisa kode mati di plugin dihapus.
+
+- **Rapi:** import/fungsi tak terpakai dihapus; helper duplikat (`saveDB`, `sleep`, `formatSize`, `escapeHtml`, …) dipusatkan di `@/helper/utils/util.js`; urutan tiap berkas: import → konstanta → state (`let`) → fungsi → export.
+- **Gabung file sejenis:** `core/util` (+msgtype, flags), `core/magic` (+subcmd), `client/wa/utils` (+jid, proto), `ui/console` (logger + tema), `ui/status` (loading + reaksi), `ui/style` (+wa-format), `client/voip`, `media/media` (+webp-frames).
+- **Alias di `src/`:** satu berkas `src/alias.js` (menggantikan `alias.js` + `alias-hooks.js`). Skrip: `node --import ./src/alias.js <file>`.
+- **Vault View Once & store pesan** (`src/db/vault.js`): tangkap otomatis, tahan restart; `.rvo` & `.vault`; `app.getMessage(id)`; `ctx.quoted.download()/original()/vault()`.
+- **Dashboard:** menu dikelompokkan ulang; halaman baru `/vault` dan `/media`; `/commands` menampilkan `needs`/cooldown/contoh + filter akses.
+- **Magic:** helper `ctx` pintar (`target`, `num`, `flag`, `getMedia`, `http`, `retry`, …); opsi plugin `needs`, `args`, `timeout`, `retry`; batas waktu perintah (`commandTimeout`).
+- **Kompres media:** gambar (JPEG terverifikasi PSNR ≥ 38 dB, PNG lossless), video (x264 CRF 20), audio (FLAC / strip metadata); `.compress`, auto-kompres opsional.
+- **Tanpa library gambar native:** `sharp` dan `@napi-rs/image` dihapus — semua lewat ffmpeg.
+- `.sc` diperbaiki (kartu via `ctx.send.card`, repo dari `config.repo`); `.rvo` memakai vault.
+- Modernisasi sintaks otomatis (`.at()`, `replaceAll`, `node:` protocol, dll.).
+- Dokumen `README` & `CHANGELOG` disederhanakan; `CMD-AUDIT.md` (log audit sekali pakai) dihapus.
+
+## 2.0 — ffmpeg & template
+
+- ffmpeg: biner otomatis (sistem / `ffmpeg-static`), encoder otomatis, mode timing halus/asli, semua fitur media satu jalur; gagal → fallback API (MConverter).
+- Template bot modern: `ctx.ok/fail/warn/info/usage/wait`, `.settemplate`, `.setmenu`, `.newplugin`.
+- Dashboard modern: sidebar, pencarian ⌘K, tema; halaman grup/user/event/fitur.
+- Kode: `execute({ … })`/`before({ … })` berbentuk objek, `export` di akhir berkas, label tipe pesan otomatis, `app` global tanpa impor, alias `@/`, impor statis & `import * as`.
+
+## 1.x — Fondasi native zapo-js
+
+- Pindah penuh ke **zapo-js** (tanpa Baileys): pesan masuk/keluar semua jenis, quote (normal/fake/random), poll, edit, reaksi, tombol, rich message, VoIP (audio/video/grup).
+- Dashboard web tanpa framework: login nomor bot, QR/pairing, live log (SSE), jadibot, kelola grup & user, tema/menu/font.
+- Database hybrid Turso + SQLite lokal; sesi & pairing instan; panggilan tanpa logout.
+- Stiker (gambar/video/audio, durasi penuh), ttp/attp, TTS, game & RPG, `.getscript` (ekspor source), `npm run beautify`.
+- Kategori plugin auto-detect (34 nama → 19 kanonik), log proses per perintah, konsol berkartu.

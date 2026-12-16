@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v17`;
 const VALID_TEMPLATES = [
   "photo-to-ghibli-anime",
@@ -22,8 +21,8 @@ const CONFIG = {
 function formatTemplateTitle(str = "") {
   return str
     .replace(/^photo-to-/, "")
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, l => l.toUpperCase());
+    .replaceAll("-", " ")
+    .replaceAll(/\b\w/g, l => l.toUpperCase());
 }
 
 function parseFlags(input = "") {
@@ -54,10 +53,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -66,8 +65,8 @@ function matchTemplate(query = "") {
   const q = query.toLowerCase().trim();
   if (VALID_TEMPLATES.includes(q)) return q;
   const found = VALID_TEMPLATES.find(t => {
-    const clean = t.replace("photo-to-", "").replace(/-/g, "");
-    const search = q.replace(/[-_\s]/g, "");
+    const clean = t.replace("photo-to-", "").replaceAll("-", "");
+    const search = q.replaceAll(/[-_\s]/g, "");
     return t.includes(search) || clean.includes(search);
   });
   return found || DEFAULT_TEMPLATE;
@@ -80,7 +79,7 @@ export default {
   limit: true,
   example:
     "• Pilih Style: photosstyle --template gta\n• Apply Foto: Reply gambar dengan caption photosstyle --template rick-and-morty",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -98,7 +97,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • PhotosStyle AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const isListReq =
         flags.list ||
@@ -121,7 +119,7 @@ export default {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: `🎨 PILIH STYLE (${VALID_TEMPLATES.length})`,
-              sections: sections
+              sections
             })
           },
           {
@@ -135,7 +133,7 @@ export default {
         ];
         const bodyText = `–  *P H O T O S  S T Y L E*
 
-Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto Anda.
+Pilihan filter artistik kecerdasan buatan untuk mengubah gaya foto kamu.
 
 ┌  ◦  *Total Style* : ${VALID_TEMPLATES.length} Template
 └  ◦  *Default Ratio* : \`2:3\`
@@ -165,10 +163,10 @@ Silakan tentukan style melalui menu pilihan tombol di bawah ini:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallbackMsg = `🎨 *DAFTAR TEMPLATE PHOTOSSTYLE*\n\n`;
           fallbackMsg += VALID_TEMPLATES.map(
@@ -199,7 +197,7 @@ Layanan transformasi gaya visual foto menggunakan PhotosStyle v17 Engine.
    ├ \`--imageUrl <url>\`
    └ \`--body <json_string>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const selectedTemplate = matchTemplate(flags.template || cleanPrompt);
@@ -213,7 +211,7 @@ Style berhasil dipilih dan siap diterapkan.
 │  ◦  *Style ID* : \`${selectedTemplate}\`
 └  ◦  *Aspect Ratio* : \`${flags.aspectRatio || "2:3"}\`
 
-Silakan kirim atau balas (reply) foto Anda dengan perintah:
+Silakan kirim atau balas (reply) foto kamu dengan perintah:
 \`${prefix}photosstyle --template ${selectedTemplate}\``;
         const infoButtons = [
           {
@@ -232,9 +230,9 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
             })
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(infoBody, botFooter, infoButtons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(infoBody, botFooter, infoButtons, {
+            quoted: msg
           });
         } else {
           return ctx.reply(infoBody);
@@ -250,16 +248,16 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
+        return ctx.fail(
+          "Gambar tidak valid. Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
         );
       }
       let bodyOverride = {};
@@ -301,7 +299,7 @@ Silakan kirim atau balas (reply) foto Anda dengan perintah:
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const resultCaption = `–  *P H O T O S  S T Y L E*
 
@@ -328,20 +326,20 @@ Transformasi visual foto berhasil diselesaikan.
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(resultCaption, botFooter, resultButtons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(resultCaption, botFooter, resultButtons, {
           image: imageBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
             caption: resultCaption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -359,7 +357,7 @@ Transformasi visual foto berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ PhotosStyle Error: ${errorMessage}`);
+      ctx.fail(`PhotosStyle Error: ${errorMessage}`);
     }
   }
 };

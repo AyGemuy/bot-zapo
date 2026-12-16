@@ -1,9 +1,10 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { sleep } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
+
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/dreemy`;
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 const CONFIG = {
   USER_AGENT:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -16,7 +17,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: dreemy a beautiful girl in night city\n• Image-to-Image: Reply gambar dengan caption dreemy add sunglasses\n• Cek Status: dreemy --status <id> --state <state>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -30,7 +31,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Dreemy AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *D R E E M Y  A I*
 
@@ -48,7 +48,7 @@ Layanan render dan rekayasa gambar kecerdasan buatan dengan dukungan status poll
 └  ◦  *Cek Manual Status Render* :
    └ \`${prefix}dreemy --status <task_id> --state <state_token>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -59,8 +59,8 @@ Layanan render dan rekayasa gambar kecerdasan buatan dengan dukungan status poll
         const state = stateMatch ? stateMatch[1] : "";
         if (!state) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan token state!\nContoh: \`${prefix}dreemy --status ${taskId} --state <state_token>\``
+          return ctx.fail(
+            `Masukkan token state!\nContoh: \`${prefix}dreemy --status ${taskId} --state <state_token>\``
           );
         }
         const { data: statusRes } = await axios.post(
@@ -68,7 +68,7 @@ Layanan render dan rekayasa gambar kecerdasan buatan dengan dukungan status poll
           {
             action: "status",
             id: taskId,
-            state: state
+            state
           },
           {
             headers: {
@@ -97,19 +97,19 @@ Proses render masih berada dalam antrean server.
               copy_code: checkAgainCommand
             }
           ];
-          if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(pendingText, botFooter, buttons, {
+          if (typeof ctx.send.cta === "function") {
+            await ctx.send.cta(pendingText, botFooter, buttons, {
               title: "– DREEMY AI –",
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 text: pendingText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -122,7 +122,7 @@ Hasil render manual berhasil diambil dari antrean.
 
 ┌  ◦  *Status* : Selesai ✅
 └  ◦  *Task ID* : \`${taskId}\``;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -131,7 +131,7 @@ Hasil render manual berhasil diambil dari antrean.
             caption: successText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -142,20 +142,20 @@ Hasil render manual berhasil diambil dari antrean.
       if (/--state\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--state\s+([^\s]+)/i);
         if (match) state = match[1];
-        prompt = prompt.replace(/--state\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--state\s+[^\s]+/gi, "").trim();
       }
       let imageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -180,8 +180,8 @@ Hasil render manual berhasil diambil dari antrean.
       const modelName = genData?.modelName || "Dreemy AI";
       if (!genRes || !genRes.status || !taskId) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memulai render: ${genRes?.message || "Server tidak mengembalikan task ID."}`
+        return ctx.fail(
+          `Gagal memulai render: ${genRes?.message || "Server tidak mengembalikan task ID."}`
         );
       }
       let finalResultUrl = null;
@@ -231,19 +231,19 @@ Render gambar memakan waktu lebih lama dari biasanya.
             copy_code: returnedState
           }
         ];
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(timeoutText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(timeoutText, botFooter, buttons, {
             title: "– DREEMY AI –",
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: timeoutText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -251,7 +251,7 @@ Render gambar memakan waktu lebih lama dari biasanya.
         return;
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
-      let bodyText = `–  *D R E E M Y  A I*
+      const bodyText = `–  *D R E E M Y  A I*
 
 Proses render visual berhasil diselesaikan.
 
@@ -278,15 +278,15 @@ Proses render visual berhasil diselesaikan.
           }
         );
       }
-      if (buttons.length > 0 && typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (buttons.length > 0 && typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– DREEMY AI –",
           subtitle: `Mode: ${mode}`,
           media: finalResultUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -295,7 +295,7 @@ Proses render visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -308,7 +308,7 @@ Proses render visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Dreemy AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Dreemy AI: ${errMsg}`);
     }
   }
 };

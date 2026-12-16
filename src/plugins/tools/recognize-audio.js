@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 
 function formatDuration(ms = 0) {
   const totalSeconds = Math.floor(ms / 1e3);
@@ -11,17 +10,16 @@ function formatDuration(ms = 0) {
 }
 export default {
   name: "recognize",
-  aliases: ["whatmusic", "shazam", "liriklagu", "kenalilagu", "findmusic"],
+  aliases: ["whatmusic", "shazam", "kenalilagu", "findmusic"],
   description:
     "Mendeteksi judul lagu & artis dari pesan audio/vn/video dan menggunakan YouTube HD Thumbnail",
   category: "Tools",
   limit: true,
   example: "Reply audio/voice note dengan perintah .recognize atau ketik .recognize <url_audio>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const targetQuoted = ctx.quoted || ctx;
       const isAudioOrVideo =
@@ -201,10 +199,10 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Music Identifier`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Music Identifier`, buttons, options);
       } else {
         await ctx.reply(bodyText);
       }

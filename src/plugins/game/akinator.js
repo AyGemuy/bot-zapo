@@ -1,7 +1,8 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { lastSent } from "@/core/scope.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/akinator/v1`;
 const AKINATOR_AVATAR = "https://en.akinator.com/bundles/elokencesite/images/akitude_defaut.png";
 
@@ -11,11 +12,6 @@ function initDB(chatId = null) {
   if (!app.db.akinator) app.db.akinator = {};
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -39,14 +35,14 @@ function getAnswerId(input) {
     .trim()
     .toLowerCase();
   if (["0", "iya", "ya", "yes", "y"].includes(text)) return "0";
-  if (["1", "tidak", "bukan", "no", "t", "ga", "gak"].includes(text)) return "1";
+  if (["1", "tidak", "bukan", "no", "t", "ga", "tidak"].includes(text)) return "1";
   if (["2", "tidak tahu", "tidak tau", "gatau", "gatahu", "dont know", "unknown"].includes(text))
     return "2";
   if (["3", "mungkin", "bisa jadi", "probably"].includes(text)) return "3";
   if (["4", "mungkin tidak", "kayaknya bukan", "probably not"].includes(text)) return "4";
   return null;
 }
-async function sendAkinatorQuestion(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
+async function sendAkiQ(sock, ctx, chatId, session, quotedMsg, prefix = ".") {
   const botName = app.config?.name || "WudysoftBot";
   const botFooter = app.config?.footer || `${botName} • Mini Games`;
   const choices =
@@ -140,8 +136,8 @@ Balas (reply) pesan ini dengan angka 0-4 atau gunakan tombol di bawah.`;
   ];
   const avatarBuffer = await fetchMediaBuffer(AKINATOR_AVATAR);
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function") {
-    sentMsg = await ctx.sendCta(bodyText, footerText, buttons, {
+  if (typeof ctx?.send?.cta === "function") {
+    sentMsg = await ctx.send.cta(bodyText, footerText, buttons, {
       title: `✦ Akinator Genie • #${(session.step || 0) + 1} ✦`,
       subtitle: `Progress: ${progressPercent}%`,
       ...(avatarBuffer
@@ -153,7 +149,7 @@ Balas (reply) pesan ini dengan angka 0-4 atau gunakan tombol di bawah.`;
       quoted: quotedMsg
     });
   } else {
-    sentMsg = await sock.sendMessage(
+    sentMsg = await ctx.send.to(
       chatId,
       {
         text: bodyText
@@ -173,11 +169,11 @@ Balas (reply) pesan ini dengan angka 0-4 atau gunakan tombol di bawah.`;
 export default {
   name: "akinator",
   aliases: ["aki", "tebakkarakter", "genie"],
-  description: "Akinator Jin Jenius yang dapat menebak karakter/tokoh yang Anda pikirkan (Full DB)",
+  description: "Akinator Jin Jenius yang dapat menebak karakter/tokoh yang kamu pikirkan (Full DB)",
   category: "Game",
   limit: true,
   example: "akinator atau akinator 0 (untuk menjawab)",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -212,7 +208,7 @@ export default {
         const invalidText = `–  *I N V A L I D*
 
 Pilihan tidak valid. Ketik angka 0 sampai 4 (atau: ya, tidak, tidak tahu, mungkin, mungkin tidak).`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: invalidText
@@ -247,7 +243,7 @@ Pilihan tidak valid. Ketik angka 0 sampai 4 (atau: ya, tidak, tidak tahu, mungki
         const charPhoto = data.photo || "";
         const winMessage = `–  *A K I N A T O R*
 
-Akinator telah menebak karakter yang Anda pikirkan!
+Akinator telah menebak karakter yang kamu pikirkan!
 
 –  *C H A R A C T E R*
 
@@ -258,7 +254,7 @@ Akinator telah menebak karakter yang Anda pikirkan!
 Apakah tebakan Akinator tepat sasaran?`;
         const photoBuffer = await fetchMediaBuffer(charPhoto);
         if (photoBuffer) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: photoBuffer,
@@ -269,7 +265,7 @@ Apakah tebakan Akinator tepat sasaran?`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winMessage
@@ -297,12 +293,16 @@ Apakah tebakan Akinator tepat sasaran?`;
             const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada respon.`;
-            await sock.sendMessage(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }, 180 * 1e3);
-        await sendAkinatorQuestion(sock, ctx, chatId, session, msg, ctx?.prefix || ".");
+        await sendAkiQ(sock, ctx, chatId, session, msg, ctx?.prefix || ".");
         if (typeof ctx?.react === "function") await ctx.react("✨");
         return true;
       }
@@ -310,11 +310,10 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
       console.error("[AKINATOR BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Mini Games`;
@@ -332,17 +331,17 @@ Waktu bermain Akinator telah habis karena tidak ada respon.`;
           const surrenderMsg = `–  *S U R R E N D E R*
 
 Permainan Akinator telah dihentikan.`;
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderMsg
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi permainan Akinator yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi permainan Akinator yang sedang aktif.");
       }
       const choiceId = getAnswerId(rawText);
       if (app.db.akinator[chatId] && choiceId !== null) {
@@ -371,7 +370,7 @@ Permainan Akinator telah dihentikan.`;
           const charPhoto = data.photo || "";
           const winMessage = `–  *A K I N A T O R*
 
-Akinator telah menebak karakter yang Anda pikirkan!
+Akinator telah menebak karakter yang kamu pikirkan!
 
 –  *C H A R A C T E R*
 
@@ -382,24 +381,24 @@ Akinator telah menebak karakter yang Anda pikirkan!
 Apakah tebakan Akinator tepat sasaran?`;
           const photoBuffer = await fetchMediaBuffer(charPhoto);
           if (photoBuffer) {
-            await sock.sendMessage(
+            await ctx.send.to(
               chatId,
               {
                 image: photoBuffer,
                 caption: winMessage
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           } else {
-            await sock.sendMessage(
+            await ctx.send.to(
               chatId,
               {
                 text: winMessage
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
@@ -421,12 +420,16 @@ Apakah tebakan Akinator tepat sasaran?`;
               const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada respon.`;
-              await sock.sendMessage(chatId, {
-                text: timeoutText
-              });
+              await ctx.send.to(
+                chatId,
+                {
+                  text: timeoutText
+                },
+                { quoted: lastSent() }
+              );
             }
           }, 180 * 1e3);
-          await sendAkinatorQuestion(sock, ctx, chatId, session, quotedMsg, prefix);
+          await sendAkiQ(sock, ctx, chatId, session, msg, prefix);
           await ctx.react("✅");
           return;
         }
@@ -464,9 +467,9 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
             })
           }
         ];
-        return await ctx.sendCta(warningBody, botFooter, warningButtons, {
+        return await ctx.send.cta(warningBody, botFooter, warningButtons, {
           title: `✦ Akinator Active • #${(session.step || 0) + 1} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -485,7 +488,7 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
       );
       if (!data?.id || !data?.question) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memulai sesi Akinator dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memulai sesi Akinator dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 180;
       app.db.akinator[chatId] = {
@@ -507,12 +510,16 @@ Balas (reply) pesan soal dengan angka 0-4 atau gunakan tombol di bawah.`;
           const timeoutText = `–  *T I M E  O U T*
 
 Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
-          await sock.sendMessage(chatId, {
-            text: timeoutText
-          });
+          await ctx.send.to(
+            chatId,
+            {
+              text: timeoutText
+            },
+            { quoted: lastSent() }
+          );
         }
       }, TIMEOUT_SECONDS * 1e3);
-      await sendAkinatorQuestion(sock, ctx, chatId, app.db.akinator[chatId], quotedMsg, prefix);
+      await sendAkiQ(sock, ctx, chatId, app.db.akinator[chatId], msg, prefix);
       await ctx.react("🧞‍♂️");
     } catch (error) {
       console.error("[Akinator Execute Error]:", error);
@@ -522,7 +529,7 @@ Waktu bermain Akinator telah habis karena tidak ada aktivitas.`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Akinator Error: ${errMsg}`);
+      ctx.fail(`Akinator Error: ${errMsg}`);
     }
   }
 };

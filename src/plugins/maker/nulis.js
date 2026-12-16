@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { sleep } from "@/helper/utils/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/maker/nulis/v1`;
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function parseBodyFlags(rawStr) {
   const rest = {};
@@ -17,11 +17,11 @@ function parseBodyFlags(rawStr) {
     rest[key] = val;
   }
   const cleanText = rawStr
-    .replace(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
+    .replaceAll(/--([a-zA-Z0-9_-]+)(?:\s+("[^"]*"|'[^']*'|[^\s--]+))?/g, "")
     .trim();
   return {
-    rest: rest,
-    cleanText: cleanText
+    rest,
+    cleanText
   };
 }
 
@@ -61,12 +61,11 @@ export default {
   category: "Maker",
   limit: true,
   example: "nulis teks tugas panjang di sini atau reply teks tugas dengan .nulis",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const quotedText = ctx.quoted?.text || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { rest, cleanText } = parseBodyFlags(rawText);
       let fullText = cleanText || (quotedText ? quotedText.trim() : "");
       if (rest.text) fullText = String(rest.text);
@@ -121,14 +120,14 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
 │  ◦  *Model* : ${pageLabel}
 │  ◦  *Tipe* : ${selectedType}
 └  ◦  *Karakter* : ${pageText.length} Huruf`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: imageBuffer,
             caption: captionText
           },
           {
-            quoted: pageIndex === 1 ? quotedMsg : undefined
+            quoted: pageIndex === 1 ? msg : undefined
           }
         );
         if (pages.length > 1) {
@@ -143,7 +142,7 @@ Silakan masukkan teks atau reply pesan tugas yang ingin dituliskan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Gagal memproses tulisan: ${errMsg}`);
+      ctx.fail(`Gagal memproses tulisan: ${errMsg}`);
     }
   }
 };

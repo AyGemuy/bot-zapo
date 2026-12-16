@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const formatValue = val => {
+function formatValue(val) {
   const map = {
     all: "Everyone (Semua Orang)",
     contacts: "My Contacts (Kontak Saya)",
@@ -14,26 +12,25 @@ const formatValue = val => {
     7776e3: "90 Days (90 Hari)"
   };
   return map[val] || val || "Unknown";
-};
+}
 export default {
   name: "privacy",
   aliases: ["privacysetting", "setprivacy", "privasi"],
   description:
     "Lihat dan ubah konfigurasi privasi serta keamanan akun WhatsApp secara interaktif (Docs v0.9 Ready)",
-  category: "Settings",
+  category: "Owner",
   example: ".privacy (atau .privacy --type=lastseen --val=contacts)",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Privacy & Security Engine`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").trim();
       const typeMatch = rawQuery.match(/--type=([a-zA-Z0-9_-]+)/i);
       const valMatch = rawQuery.match(/--val=([^]+)/i);
       const targetType = typeMatch ? typeMatch[1].toLowerCase() : null;
-      let targetVal = valMatch ? valMatch[1].trim() : null;
+      const targetVal = valMatch ? valMatch[1].trim() : null;
       if (targetType && targetVal) {
         let successMsg = "";
         switch (targetType) {
@@ -141,7 +138,7 @@ Konfigurasi privasi berhasil diterapkan ke server WhatsApp.
       const callPrivacy = formatValue(currentPrivacy.calladd || "all");
       const bodyText = `–  *P R I V A C Y  S E T T I N G S*
 
-Konfigurasi visibilitas dan proteksi akun WhatsApp Anda saat ini:
+Konfigurasi visibilitas dan proteksi akun WhatsApp kamu saat ini:
 
 ┌  ◦  *Last Seen* : ${lastSeen}
 │  ◦  *Online Status* : ${online}
@@ -329,20 +326,20 @@ Pilih opsi dari menu interaktif di bawah untuk mengubah setelan:`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");
     } catch (error) {
       console.error("[PRIVACY CMD ERROR]:", error);
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memproses pengaturan privasi: ${error?.message || error}`);
+      ctx.fail(`Gagal memproses pengaturan privasi: ${error?.message || error}`);
     }
   }
 };

@@ -1,66 +1,12 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/download/ucweb`,
   API_TIMEOUT: 6e4,
   ITEMS_PER_PAGE: 10
 };
 const ucCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      url: ["u", "link"],
-      index: ["i", "idx"],
-      page: ["p", "pg"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.url) {
-    const linkMatch =
-      cleanPrompt.match(/https?:\/\/[^\s]*uc-share[^\s]+/i) ||
-      cleanPrompt.match(/https?:\/\/[^\s]*ucweb[^\s]+/i) ||
-      cleanPrompt.match(/https?:\/\/[^\s]*drive\.uc\.cn[^\s]+/i);
-    if (linkMatch) {
-      flags.url = linkMatch[0];
-    } else if (cleanPrompt.startsWith("http")) {
-      flags.url = cleanPrompt.split(/\s+/)[0];
-    }
-  }
-  if (flags.index === undefined) {
-    const parts = cleanPrompt.split(/\s+/);
-    if (parts.length > 1 && !isNaN(parts[1])) {
-      flags.index = Number(parts[1]);
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function formatSize(bytes, sizeMB) {
   if (sizeMB) return `${sizeMB} MB`;
@@ -78,7 +24,7 @@ function getFileInfo(item) {
   let name = (item.file_name || "file").trim();
   const formatType = (item.format_type || "").toLowerCase();
   const lastDot = name.lastIndexOf(".");
-  let ext = lastDot !== -1 ? name.substring(lastDot).toLowerCase() : "";
+  let ext = lastDot !== -1 ? name.slice(Math.max(0, lastDot)).toLowerCase() : "";
   if (!ext && formatType) {
     if (formatType.includes("mp4")) ext = ".mp4";
     else if (formatType.includes("image/jpeg")) ext = ".jpg";
@@ -89,7 +35,7 @@ function getFileInfo(item) {
   }
   return {
     fullName: name,
-    ext: ext
+    ext
   };
 }
 
@@ -128,7 +74,7 @@ export default {
   aliases: ["ucweb", "ucshare", "ucdl", "uc"],
   description: "Download file/video dari UCWeb / UC-Share dengan pagination & session cache",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -144,7 +90,6 @@ export default {
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • UCWeb Downloader`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags } = parseFlags(rawText);
@@ -184,15 +129,15 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
         const listFiles = data.files || data.response || [];
         if ((data.status !== "success" && !data.status) || listFiles.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal: ${data.message || "File tidak ditemukan atau link sudah kedaluwarsa."}`
+          return ctx.fail(
+            `Gagal: ${data.message || "File tidak ditemukan atau link sudah kedaluwarsa."}`
           );
         }
         files = listFiles;
         if (ucCache.size > 50) ucCache.clear();
         ucCache.set(senderId, {
           url: targetUrl,
-          files: files,
+          files,
           total: files.length
         });
       }
@@ -201,7 +146,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
         const selectedIdx = Number(flags.index);
         if (isNaN(selectedIdx) || selectedIdx < 1 || selectedIdx > totalFiles) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Nomor index tidak valid. Pilih antara 1 hingga ${totalFiles}.`);
+          return ctx.fail(`Nomor index tidak valid. Pilih antara 1 hingga ${totalFiles}.`);
         }
         const targetItem = files[selectedIdx - 1];
         const { fullName, ext } = getFileInfo(targetItem);
@@ -212,7 +157,7 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
         const downloadUrl = targetItem.download?.url || targetItem.video_info?.url;
         if (!downloadUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Link download untuk berkas ini tidak ditemukan.");
+          return ctx.fail("Link download untuk berkas ini tidak ditemukan.");
         }
         const caption = `–  *U C W E B  D O W N L O A D*
 
@@ -220,20 +165,20 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
 │  ◦  *Index* : #${selectedIdx} dari ${totalFiles}
 └  ◦  *Size* : ${formatSize(targetItem.size, targetItem.sizeMB)}`;
         if (isImage) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: downloadUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: {
@@ -241,10 +186,10 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               },
               fileName: fullName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -264,20 +209,20 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
 ┌  ◦  *File* : ${fullName}
 └  ◦  *Size* : ${formatSize(singleItem.size, singleItem.sizeMB)}`;
         if (isImage) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: downloadUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: {
@@ -285,10 +230,10 @@ Silakan masukkan tautan berkas UCWeb / UC-Share yang valid.
               },
               fileName: fullName,
               mimetype: mime,
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -394,12 +339,12 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: bannerMedia
@@ -410,7 +355,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -428,7 +373,7 @@ Silakan klik tombol *PILIH DAFTAR BERKAS* di bawah atau ketik langsung:
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

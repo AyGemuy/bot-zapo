@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/translate/v11`;
 
 function parseTranslateFlags(rawStr) {
@@ -25,7 +23,7 @@ function parseTranslateFlags(rawStr) {
     cleanText = cleanText.replace(match[0], "");
   }
   return {
-    rest: rest,
+    rest,
     cleanText: cleanText.trim()
   };
 }
@@ -42,28 +40,27 @@ export default {
   category: "Tools",
   limit: true,
   example: 'translate en Halo dunia atau translate --to en --text "Halo dunia"',
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
-      let rawText = (ctx.query || "").trim();
+      const rawText = (ctx.query || "").trim();
       let quotedText = "";
       if (ctx.quoted?.text) {
         quotedText = ctx.quoted.text.trim();
-      } else if (quotedMsg?.message?.conversation) {
-        quotedText = quotedMsg.message.conversation.trim();
-      } else if (quotedMsg?.message?.extendedTextMessage?.text) {
-        quotedText = quotedMsg.message.extendedTextMessage.text.trim();
+      } else if (msg?.message?.conversation) {
+        quotedText = msg.message.conversation.trim();
+      } else if (msg?.message?.extendedTextMessage?.text) {
+        quotedText = msg.message.extendedTextMessage.text.trim();
       }
       if (quotedText) {
         quotedText = cleanQuotedCommand(quotedText);
       }
       const { rest, cleanText } = parseTranslateFlags(rawText);
       let targetLang = rest.to || rest.lang || rest.target || "";
-      let sourceLang = rest.from || rest.source || "auto";
+      const sourceLang = rest.from || rest.source || "auto";
       let textToTranslate = rest.text || cleanText || "";
       if (!targetLang && textToTranslate) {
         const args = textToTranslate.split(/\s+/);
@@ -125,13 +122,13 @@ export default {
         `└ ◦ *To* : ${targetLang.toUpperCase()}\n\n` +
         `${translatedText}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           text: outputText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

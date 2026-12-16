@@ -1,6 +1,5 @@
-import { app } from "../../core/state.js";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { saveDB, sleep } from "@/helper/utils/util.js";
+
 const AI_BOT_CONFIG = {
   revoply: {
     name: "RevoplyAI",
@@ -44,15 +43,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function getBotList() {
   return Object.entries(AI_BOT_CONFIG).map(([key, val]) => ({
-    key: key,
+    key,
     ...val
   }));
 }
@@ -71,7 +64,7 @@ function normJid(jid = "") {
   return String(jid)
     .split(":")[0]
     .split("@")[0]
-    .replace(/[^0-9]/g, "");
+    .replaceAll(/[^0-9]/g, "");
 }
 
 function findBotByJid(jid = "") {
@@ -80,15 +73,11 @@ function findBotByJid(jid = "") {
   for (const [key, val] of Object.entries(AI_BOT_CONFIG)) {
     if (normJid(val.jid) === clean)
       return {
-        key: key,
+        key,
         ...val
       };
   }
   return null;
-}
-
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
 }
 
 function autoDetectBot(senderId, chatId) {
@@ -120,7 +109,7 @@ async function doCopyNForward(sock, targetJid, msg, quoted) {
         forwardingScore: 0
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   } catch {
@@ -130,7 +119,7 @@ async function doCopyNForward(sock, targetJid, msg, quoted) {
         forward: msg
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
@@ -148,7 +137,7 @@ export default {
   category: "AI",
   limit: true,
   example: "aibot Halo, siapa kamu?\naibot --bot shmooz\naibot --bot shmooz Halo!\naibot --reset",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -171,8 +160,8 @@ export default {
         if (!session.awaitingResponse) continue;
         if (normJid(session.botJid) !== normJid(senderBot.jid)) continue;
         matchedList.push({
-          sessionChatId: sessionChatId,
-          session: session
+          sessionChatId,
+          session
         });
       }
       if (!matchedList.length) return;
@@ -209,7 +198,7 @@ export default {
       console.error("[AIBOT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const isGroup = Boolean(ctx.isGroup || ctx.group);
@@ -230,7 +219,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText)) {
         if (app.db.aiBot?.[chatId]) {
           delete app.db.aiBot[chatId];
@@ -244,8 +232,8 @@ export default {
       if (setMatch) {
         const bot = findBotByKey(setMatch[1]);
         if (!bot) {
-          return ctx.reply(
-            `❌ Bot tidak ditemukan. Tersedia: ${getBotList()
+          return ctx.fail(
+            `Bot tidak ditemukan. Tersedia: ${getBotList()
               .map(b => b.key)
               .join(", ")}`
           );
@@ -270,13 +258,13 @@ export default {
         await ctx.react("✅");
         const setInfoText = `–  *A I  B O T*\n\n┌  ◦  *Bot Aktif* : ${bot.name}\n├  ◦  *JID* : \`${bot.jid.split("@")[0]}\`\n└  ◦  *Deskripsi* : ${bot.description}\n\n_Ketik \`${prefix}aibot <pesan>\` untuk mulai mengobrol._`;
         await ctx.reply(setInfoText, {
-          quoted: quotedMsg
+          quoted: msg
         });
         if (!rawText) return;
       }
       const targetBot = forcedBot || autoDetectBot(senderId, chatId);
       if (!targetBot) {
-        return ctx.reply("❌ Tidak ada AI bot yang tersedia saat ini.");
+        return ctx.fail("Tidak ada AI bot yang tersedia saat ini.");
       }
       if (!rawText || rawText === "--list" || rawText === "--menu" || rawText === "menu") {
         const bots = getBotList();
@@ -293,7 +281,7 @@ export default {
               sections: [
                 {
                   title: "AIBOT ROSTER",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -316,12 +304,12 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
               button_title: "Buka Daftar Bot"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
-          let fallback =
+          const fallback =
             `${bodyText}\n\n` +
             rows.map(r => `• *${r.title}*\n  ${r.description}\n  \`${r.id}\``).join("\n\n");
           await ctx.reply(fallback);
@@ -356,27 +344,27 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
         if (buffer && Buffer.isBuffer(buffer)) {
           const mime = ctx.mimetype || ctx.quoted?.mimetype || "";
           if (mime.startsWith("image/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               image: buffer,
               caption: promptText
             });
           } else if (mime.startsWith("video/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               video: buffer,
               caption: promptText
             });
           } else if (mime.startsWith("audio/")) {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               audio: buffer,
               mimetype: mime,
               ptt: false
             });
             if (promptText)
-              await sock.sendMessage(botJid, {
+              await ctx.send.to(botJid, {
                 text: promptText
               });
           } else {
-            await sock.sendMessage(botJid, {
+            await ctx.send.to(botJid, {
               document: buffer,
               mimetype: mime || "application/octet-stream",
               fileName: ctx.fileName || "file",
@@ -384,12 +372,12 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
             });
           }
         } else {
-          await sock.sendMessage(botJid, {
+          await ctx.send.to(botJid, {
             text: promptText
           });
         }
       } else {
-        await sock.sendMessage(botJid, {
+        await ctx.send.to(botJid, {
           text: promptText
         });
       }
@@ -404,12 +392,12 @@ _Ganti bot: \`${prefix}aibot --bot <key> <pesan>\`_`;
             s.updatedAt = Date.now();
             saveDB();
           }
-        } catch (_) {}
+        } catch {}
       }, RESPONSE_TIMEOUT);
     } catch (error) {
       console.error("[AIBOT ERROR]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kendala: ${error.message || "Gagal memproses permintaan."}`);
+      ctx.fail(`Terjadi kendala: ${error.message || "Gagal memproses permintaan."}`);
     }
   }
 };

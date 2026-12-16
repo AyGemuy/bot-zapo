@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/music/soniva`;
 const CONFIG = {
   TIMEOUT: 45e3,
@@ -15,11 +13,10 @@ export default {
   limit: true,
   example:
     "• Generate Lagu: soniva sad lofi song in the club\n• Parameter: soniva lagu romantis --genre Pop --mood Romantic\n• Library: soniva --library <user_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text) {
         const guideText = `–  *S O N I V A  A I  M U S I C*
 
@@ -37,7 +34,7 @@ Layanan komposisi lagu dan musik vokal berbasis kecerdasan buatan.
 └  ◦  *Cek Library Musik* :
    └ \`${prefix}soniva --library <user_id>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -46,8 +43,8 @@ Layanan komposisi lagu dan musik vokal berbasis kecerdasan buatan.
         const targetUserId = libraryMatch[1] || text.replace(/--library/i, "").trim();
         if (!targetUserId) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``
+          return ctx.fail(
+            `Masukkan User ID!\nContoh: \`${prefix}soniva --library 65c62ae3-51e9-4927-93a4-4693b547e6c0\``
           );
         }
         const { data: libRes } = await axios.post(
@@ -87,12 +84,12 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
         if (songLyrics && songLyrics !== "[null]") {
           const truncated =
             songLyrics.length > 300
-              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              ? songLyrics.slice(0, 300) + "\n\n...(lirik dipotong)"
               : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncated}\n\`\`\``;
         }
         if (topSong.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -101,14 +98,14 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
               caption: caption.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(caption.trim());
         }
         if (topSong.audio_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -119,7 +116,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
               ptt: false
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -129,7 +126,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       let genre = "Pop";
       let mood = "Happy,Romantic";
       let lyrics = null;
-      let title = "";
+      const title = "";
       const genreMatch = text.match(/--genre\s+([^\s]+)/i);
       if (genreMatch) {
         genre = genreMatch[1];
@@ -148,20 +145,20 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       const prompt = text || "sad lofi song in the club";
       const genPayload = {
         action: "generate",
-        prompt: prompt,
-        genre: genre,
-        mood: mood,
+        prompt,
+        genre,
+        mood,
         has_vocal: true,
         vocal_gender: "random",
         is_dual: true,
         ...(lyrics
           ? {
-              lyrics: lyrics
+              lyrics
             }
           : {}),
         ...(title
           ? {
-              title: title
+              title
             }
           : {})
       };
@@ -174,7 +171,7 @@ Lagu dari perpustakaan musik pengguna berhasil dimuat.
       });
       if (!genRes || !genRes.success || !genRes.data) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal generate musik: ${genRes?.message || "Server error"}`);
+        return ctx.fail(`Gagal generate musik: ${genRes?.message || "Server error"}`);
       }
       const returnedUserId = genRes.user_id || genRes.data?.user_id;
       const { data: libRes } = await axios.post(
@@ -213,12 +210,12 @@ Komposisi audio berhasil dibuat.
         if (songLyrics && songLyrics !== "[null]") {
           const truncatedLyrics =
             songLyrics.length > 300
-              ? songLyrics.substring(0, 300) + "\n\n...(lirik dipotong)"
+              ? songLyrics.slice(0, 300) + "\n\n...(lirik dipotong)"
               : songLyrics;
           caption += `\n\n–  *L I R I K*\n\n\`\`\`\n${truncatedLyrics}\n\`\`\``;
         }
         if (song.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -227,13 +224,13 @@ Komposisi audio berhasil dibuat.
               caption: caption.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(caption.trim());
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -244,7 +241,7 @@ Komposisi audio berhasil dibuat.
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -258,13 +255,13 @@ Tugas pembuatan lagu berhasil didaftarkan ke sistem antrean.
 
 Gunakan perintah di bawah ini untuk mengambil hasil musik:
 \`${prefix}soniva --library ${returnedUserId}\``;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: info.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -272,7 +269,7 @@ Gunakan perintah di bawah ini untuk mengambil hasil musik:
     } catch (error) {
       console.error("[Soniva Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Soniva Error: ${error.response?.data?.message || error.message}`);
+      ctx.fail(`Soniva Error: ${error.response?.data?.message || error.message}`);
     }
   }
 };

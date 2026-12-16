@@ -1,14 +1,6 @@
-import { app } from "../../core/state.js";
-import { convert, writeExif } from "../../lib/exif.js";
-import { upload, formatBytes } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const safeFormatBytes = bytes => {
-  if (typeof formatBytes === "function") return formatBytes(bytes);
-  if (!bytes || isNaN(bytes)) return "-";
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
-};
+import * as exif from "@/media/exif.js";
+import * as uploadMod from "@/media/upload.js";
+
 export default {
   name: "ezgif",
   aliases: ["ezconvert", "ez", "gifconvert"],
@@ -16,7 +8,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply media lalu ketik .ezgif <format_tujuan> (contoh: .ezgif mp4)",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       let targetExt = (ctx.args?.[0] || "").trim().toLowerCase().replace(".", "");
@@ -40,12 +32,12 @@ Balas (reply) media dan tentukan format tujuan konversi.
         typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh media dari pesan yang dibalas.");
+        return ctx.fail("Gagal mengunduh media dari pesan yang dibalas.");
       }
-      const uploadRes = await upload(buffer);
+      const uploadRes = await uploadMod.upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Gagal mengunggah media: ${uploadRes?.message || "Upload error"}`);
+        return ctx.fail(`Gagal mengunggah media: ${uploadRes?.message || "Upload error"}`);
       }
       const mediaUrl = uploadRes.url;
       let sourceExt = (uploadRes.ext || "").toLowerCase();
@@ -59,19 +51,18 @@ Balas (reply) media dan tentukan format tujuan konversi.
       if (targetExt === "sticker") targetExt = "webp";
       if (targetExt === "video") targetExt = "mp4";
       if (targetExt === "image") targetExt = "png";
-      const convertRes = await convert({
+      const convertRes = await exif.convert({
         url: mediaUrl,
         from: sourceExt,
         to: targetExt
       });
       if (!convertRes?.status || !convertRes?.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mengonversi media: ${convertRes?.error || "Format tidak didukung oleh Ezgif."}`
+        return ctx.fail(
+          `Gagal mengonversi media: ${convertRes?.error || "Format tidak didukung oleh Ezgif."}`
         );
       }
       const downloadUrl = convertRes.result;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const caption = `–  *C O N V E R T*
 
 ┌  ◦  *From* : ${sourceExt.toUpperCase()}
@@ -82,16 +73,18 @@ Balas (reply) media dan tentukan format tujuan konversi.
       const isVideo = ["mp4", "webm", "mov"].includes(targetExt);
       const isGif = targetExt === "gif";
       if (isSticker) {
-        const stickerBuffer = await writeExif(
-          {
-            url: downloadUrl
-          },
-          {
-            packname: app.config?.name || "Wudysoft Bot",
-            author: app.config?.author?.name || "Wudysoft"
-          }
-        ).catch(() => null);
-        await sock.sendMessage(
+        const stickerBuffer = await exif
+          .writeExif(
+            {
+              url: downloadUrl
+            },
+            {
+              packname: app.config?.name || "Wudysoft Bot",
+              author: app.config?.author?.name || "Wudysoft"
+            }
+          )
+          .catch(() => null);
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuffer
@@ -101,51 +94,51 @@ Balas (reply) media dan tentukan format tujuan konversi.
                 }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isImage) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
               url: downloadUrl
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
               url: downloadUrl
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (isGif) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
               url: downloadUrl
             },
-            caption: caption,
+            caption,
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: {
@@ -153,10 +146,10 @@ Balas (reply) media dan tentukan format tujuan konversi.
             },
             fileName: `converted_${Date.now()}.${targetExt}`,
             mimetype: "application/octet-stream",
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -164,7 +157,7 @@ Balas (reply) media dan tentukan format tujuan konversi.
     } catch (error) {
       console.error("[Ezgif Converter Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

@@ -5,54 +5,42 @@
 // Zapo tidak punya field StickerMessage.audioMessage / FutureProof(134) di proto-nya, jadi body-nya ditulis sebagai
 // byte protobuf mentah dan disisipkan lewat satu hook encode yang aman (hanya aktif untuk pesan bertanda Symbol).
 // Upload memakai client.message.upload zapo, pengiriman memakai client.message.send zapo — tanpa fasad Baileys.
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { writeFile, readFile, unlink } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
 import { proto } from "zapo-js";
-import {
-  downloadMediaMessage,
-  generateMessageIDV2,
-  normalizeMessageContent
-} from "../../core/wa/index.js";
-import { writeExif } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { app } from "../../core/state.js";
-
-const execFileAsync = promisify(execFile);
+import * as wa from "@/client/wa/index.js";
+import { writeExif } from "@/media/exif.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
 
 const SESSION_TTL_MS = 60 * 1000;
+
 // Tanpa batas durasi: audio/stiker memakai durasi penuh sumber. Ukuran dijaga lewat kompresi adaptif, bukan pemotongan.
 const WEBP_TARGET_BYTES = 900 * 1024;
+
 // Tangga kompresi visual (fps, kualitas libwebp, ukuran sisi persegi). Dipakai dari sumber video APAPUN panjangnya.
 const VIDEO_LADDER = [
   [15, 70, 512],
   [10, 50, 512],
   [8, 35, 512],
   [8, 30, 448],
-  [6, 25, 384],
+  [5, 25, 384],
   [5, 20, 320],
   [4, 15, 256],
-  [3, 10, 192]
+  [2, 10, 192]
 ];
+
 const sessions = (globalThis.__saudioSessions ||= new Map());
 
+const BUILDER = Symbol.for("wudysoft.saudio.builder");
+
+const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
+
 /** Durasi sumber (detik) lewat ffprobe; null kalau gagal/tak diketahui (tetap diproses, cuma mulai dari tangga teratas). */
-export async function probeDurationSec(file) {
+async function probeSec(file) {
   try {
-    const { stdout } = await execFileAsync("ffprobe", [
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "default=noprint_wrappers=1:nokey=1",
-      file
-    ]);
-    const n = parseFloat(stdout);
-    return Number.isFinite(n) && n > 0 ? n : null;
+    return await ffmpeg.probeDuration(file);
   } catch {
     return null;
   }
@@ -64,14 +52,13 @@ export async function probeDurationSec(file) {
  * langsung diproses dari setelan yang realistis untuk durasinya, jadi tetap CEPAT walau video panjang. Video
  * pendek tetap mulai dari kualitas terbaik seperti biasa.
  */
-export function ladderStartFor(durationSec) {
+function ladderStartFor(durationSec) {
   if (!durationSec) return 0;
   const steps = [6, 15, 30, 60, 120, 300, 600]; // detik → indeks tangga
   let i = 0;
   while (i < steps.length && durationSec > steps[i]) i++;
   return Math.min(i, VIDEO_LADDER.length - 1);
 }
-const BUILDER = Symbol.for("wudysoft.saudio.builder");
 
 function clearSession(key) {
   const existing = sessions.get(key);
@@ -84,7 +71,7 @@ function clearSession(key) {
  * selesai, menunggu reply audio) — supaya tahap ke-2 tetap jalan lewat `.sticker` biasa TANPA perlu mengulang
  * flag --audio di setiap balasan. Key harus identik dengan yang dipakai execute() di bawah.
  */
-export function hasActiveSession(ctx, msg) {
+function hasActiveSession(ctx, msg) {
   const targetChat = ctx.chat || ctx.id || msg?.key?.remoteJid;
   const sender =
     ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;
@@ -97,7 +84,7 @@ function cleanJid(jid = "") {
   return m ? `${m[1]}@${m[2]}` : jid;
 }
 
-const varint = n => {
+function varint(n) {
   const out = [];
   let v = n >>> 0;
   while (v > 127) {
@@ -106,11 +93,14 @@ const varint = n => {
   }
   out.push(v);
   return Buffer.from(out);
-};
-const ld = (fieldNum, body) =>
-  Buffer.concat([varint((fieldNum << 3) | 2), varint(body.length), body]);
-const toRawBytes = val =>
-  !val
+}
+
+function ld(fieldNum, body) {
+  return Buffer.concat([varint((fieldNum << 3) | 2), varint(body.length), body]);
+}
+
+function toRawBytes(val) {
+  return !val
     ? Buffer.alloc(0)
     : Buffer.isBuffer(val)
       ? val
@@ -119,11 +109,15 @@ const toRawBytes = val =>
         : typeof val === "string"
           ? Buffer.from(val, "base64")
           : Buffer.alloc(0);
-const enc = (Type, obj) => Buffer.from(Type.encode(obj).finish());
+}
+
+function enc(Type, obj) {
+  return Buffer.from(Type.encode(obj).finish());
+}
 
 /* ---------------- Hook encode zapo (idempotent, hanya untuk pesan bertanda) ---------------- */
 
-export function installEncodeHook() {
+function installEncodeHook() {
   const M = proto?.Message;
   if (!M || typeof M.encode !== "function" || M.__saudioHooked) return;
   const origEncode = M.encode;
@@ -154,8 +148,9 @@ function buildFutureProofAudioStickerBody({
   const { StickerMessage, AudioMessage } = proto.Message;
   const ContextInfo = proto.ContextInfo || proto.Message.ContextInfo;
   // ContextInfo.mediaDomainInfo = field 74 { mediaKeyDomain(1)=1, e2EeMediaKey(2)=mediaKey }
-  const mediaDomainInfo = key =>
-    ld(74, Buffer.concat([Buffer.from([0x08, 0x01]), ld(2, toRawBytes(key))]));
+  function mediaDomainInfo(key) {
+    return ld(74, Buffer.concat([Buffer.from([0x08, 0x01]), ld(2, toRawBytes(key))]));
+  }
 
   const audioEncoded = enc(AudioMessage, {
     url: audioBase.url,
@@ -210,20 +205,17 @@ function buildFutureProofAudioStickerBody({
   return ld(1, ld(26, stickerFullBytes));
 }
 
-export function hasAudioStickerWireTags(encodedBytes) {
+function hasAudioStickerWireTags(encodedBytes) {
   if (!encodedBytes || encodedBytes.length < 10) return false;
   const buf = Buffer.from(encodedBytes);
-  return (
-    buf.indexOf(Buffer.from([0xb2, 0x08])) !== -1 && buf.indexOf(Buffer.from([0xd2, 0x01])) !== -1
-  );
+  return buf.includes(Buffer.from([0xb2, 0x08])) && buf.includes(Buffer.from([0xd2, 0x01]));
 }
 
 /* ---------------- Deteksi & Unduh Semua Media ---------------- */
 
 function unwrapMessage(rawMsg) {
   if (!rawMsg || typeof rawMsg !== "object") return null;
-  let current =
-    typeof normalizeMessageContent === "function" ? normalizeMessageContent(rawMsg) : rawMsg;
+  let current = typeof wa.normContent === "function" ? wa.normContent(rawMsg) : rawMsg;
 
   for (let i = 0; i < 5 && current; i++) {
     if (current.viewOnceMessage?.message) {
@@ -243,7 +235,7 @@ function unwrapMessage(rawMsg) {
   return current;
 }
 
-function detectMediaFromContent(content, metaHint = {}) {
+function detectMediaCnt(content, metaHint = {}) {
   const unwrapped = unwrapMessage(content);
   if (!unwrapped) return null;
 
@@ -326,7 +318,7 @@ function getTargetMedia(sock, ctx, msg) {
 
   const quotedRaw = q?.message || q?.rawMessage || contextInfo?.quotedMessage || null;
   if (quotedRaw) {
-    const detectedQuoted = detectMediaFromContent(quotedRaw, {
+    const detectedQuoted = detectMediaCnt(quotedRaw, {
       mimetype: q?.mimetype,
       fileName: q?.fileName
     });
@@ -334,7 +326,7 @@ function getTargetMedia(sock, ctx, msg) {
       return {
         ...detectedQuoted,
         source: "quoted",
-        download: async () => {
+        async download() {
           if (typeof q?.download === "function") {
             const res = await q.download();
             return Array.isArray(res) ? res[0] : res;
@@ -349,7 +341,7 @@ function getTargetMedia(sock, ctx, msg) {
                 },
                 message: quotedRaw
               };
-          return await downloadMediaMessage(
+          return await wa.downloadMediaMessage(
             dlTarget,
             "buffer",
             {},
@@ -366,7 +358,7 @@ function getTargetMedia(sock, ctx, msg) {
   }
 
   if (ownUnwrapped) {
-    const detectedOwn = detectMediaFromContent(ownUnwrapped, {
+    const detectedOwn = detectMediaCnt(ownUnwrapped, {
       mimetype: ctx?.mimetype,
       fileName: ctx?.fileName
     });
@@ -374,12 +366,12 @@ function getTargetMedia(sock, ctx, msg) {
       return {
         ...detectedOwn,
         source: "direct",
-        download: async () => {
+        async download() {
           if (typeof ctx?.download === "function") {
             const res = await ctx.download();
             return Array.isArray(res) ? res[0] : res;
           }
-          return await downloadMediaMessage(
+          return await wa.downloadMediaMessage(
             msg,
             "buffer",
             {},
@@ -498,22 +490,9 @@ function injectWebpExifFallback(webpBuf, packname, author) {
 }
 
 async function applyStickerExif(webpBuf, packname, author) {
-  // Samakan sumber fallback pack/author dengan sticker.js: pakai config khusus stiker dulu
-  // (`app.config.sticker.*`), baru config.name/author umum — sebelumnya field config.sticker ini tidak
-  // pernah dibaca sama sekali di manapun (dead config), jadi hasilnya tidak match sama pengaturan di config.js.
   const exif = {
-    packname:
-      packname ||
-      app.config?.sticker?.packname ||
-      app.config?.name ||
-      global.stickpack ||
-      "Wudysoft Bot",
-    author:
-      author ||
-      app.config?.sticker?.author ||
-      app.config?.author?.name ||
-      global.stickauth ||
-      "Wudysoft",
+    packname: packname || app.config?.name || global.stickpack || "Wudysoft Bot",
+    author: author || app.config?.author?.name || global.stickauth || "Wudysoft",
     categories: ["🔊"]
   };
 
@@ -549,7 +528,7 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
         const withExif = await applyStickerExif(rawBuf, pack, author);
         return { stickerBuf: withExif, isAnimated: meta.isAnimated };
       }
-      await execFileAsync("ffmpeg", [
+      await ffmpeg.runFfmpeg([
         "-y",
         "-i",
         tmpIn,
@@ -570,16 +549,23 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
     }
 
     if (kind === "video") {
-      const durationSec = await probeDurationSec(tmpIn);
+      const info = await ffmpeg.probeMedia(tmpIn);
+      const durationSec = info?.video?.duration ?? info?.duration ?? (await probeSec(tmpIn));
       const start = ladderStartFor(durationSec);
+      // Visual & suara berasal dari video yang sama: awal timeline dinolkan dan panjangnya disamakan dengan audio,
+      // sehingga stiker yang berulang tidak bergeser dari suara (sumber utama "tidak sinkron").
+      const sync = info?.audio ? ffmpeg.planSync(info) : { offset: 0, duration: null };
+      const fpsMode = await ffmpeg.fpsModeArgs("cfr");
       let webpBuf = null;
       for (const [fps, q, size] of VIDEO_LADDER.slice(start)) {
-        await execFileAsync("ffmpeg", [
-          "-y",
+        await ffmpeg.runFfmpeg([
           "-i",
           tmpIn,
+          "-an",
           "-vf",
-          `fps=${fps},${vfScale.replaceAll("512", String(size))}`,
+          `${ffmpeg.vSync()},fps=${fps},${vfScale.replaceAll("512", String(size))}`,
+          ...fpsMode,
+          ...(sync.duration ? ["-t", String(sync.duration)] : []),
           "-c:v",
           "libwebp",
           "-compression_level",
@@ -588,9 +574,6 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
           String(q),
           "-loop",
           "0",
-          "-vsync",
-          "0",
-          "-an",
           tmpOut
         ]);
         webpBuf = await readFile(tmpOut);
@@ -601,7 +584,7 @@ async function buildStickerBuffer(rawBuf, kind, options = {}) {
       return { stickerBuf: withExif, isAnimated: true };
     }
 
-    await execFileAsync("ffmpeg", [
+    await ffmpeg.runFfmpeg([
       "-y",
       "-i",
       tmpIn,
@@ -632,8 +615,12 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
   try {
     await writeFile(tmpIn, rawBuf);
 
+    // Dari video: samakan awal & panjang dengan visual (lihat buildStickerBuffer).
+    const info = isFromVideo ? await ffmpeg.probeMedia(tmpIn) : null;
+    if (isFromVideo && info && !info.audio)
+      throw new Error("Media tersebut tidak memiliki track audio/suara.");
+    const sync = isFromVideo && info ? ffmpeg.planSync(info) : { offset: 0, duration: null };
     const args = [
-      "-y",
       "-i",
       tmpIn,
       ...(isFromVideo ? ["-map", "0:a:0"] : []),
@@ -641,7 +628,8 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
       "-map_metadata",
       "-1",
       "-af",
-      "aresample=48000:async=1:first_pts=0",
+      ffmpeg.aSync(sync, 48000),
+      ...(sync.duration ? ["-t", String(sync.duration)] : []),
       "-c:a",
       "libopus",
       "-b:a",
@@ -663,10 +651,12 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
       tmpOut
     ];
 
-    let stderr = "";
+    let measured = null;
     try {
-      const res = await execFileAsync("ffmpeg", args);
-      stderr = res.stderr || "";
+      await ffmpeg.runFfmpeg(args);
+      // durasi nyata hasil encode (bukan perkiraan dari log), dipakai untuk metadata detik stiker bersuara
+      const out = await ffmpeg.probeMedia(tmpOut);
+      measured = out?.duration || null;
     } catch (err) {
       const errLog = String(err?.stderr || err?.message || "");
       if (/matches no streams|does not contain any stream/i.test(errLog)) {
@@ -680,10 +670,7 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
       throw new Error("Audio kosong atau durasi terlalu pendek.");
     }
 
-    const timeMatch = [...stderr.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].pop();
-    const parsedSec = timeMatch
-      ? Math.max(1, Math.round(+timeMatch[1] * 3600 + +timeMatch[2] * 60 + +timeMatch[3]))
-      : null;
+    const parsedSec = measured ? Math.max(1, Math.round(measured)) : null;
 
     return {
       audioBuf,
@@ -697,7 +684,7 @@ async function buildOpusAudioBuffer(rawBuf, isFromVideo = false) {
 /* ---------------- Pengiriman Audio Sticker (zapo native) ---------------- */
 
 /** Menyusun Proto.IMessage bertanda (stickerMessage hanya untuk resolusi atribut stanza; wire-nya ditulis hook). */
-export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, quoteContext }) {
+function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, quoteContext }) {
   installEncodeHook();
   const nowSec = Math.floor(Date.now() / 1000);
   const finalSeconds = Math.max(1, Math.round(seconds || audio.seconds || 5));
@@ -722,8 +709,8 @@ export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, qu
     waveform,
     mediaKeyTimestamp: audio.mediaKeyTimestamp ?? nowSec
   };
-  const builder = captured =>
-    buildFutureProofAudioStickerBody({
+  function builder(captured) {
+    return buildFutureProofAudioStickerBody({
       stickerBase,
       audioBase,
       quoteContext,
@@ -731,6 +718,7 @@ export function buildAudioStickerMessage({ sticker, audio, webpMeta, seconds, qu
       webpMeta,
       audioSeconds: finalSeconds
     });
+  }
   const message = {
     stickerMessage: {
       ...stickerBase,
@@ -770,14 +758,13 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
   ]);
   audio.__sample = audioBuf;
 
-  const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-  const qParticipant = quotedMsg?.key?.participant || (ctx.isGroup ? ctx.sender : undefined);
+  const qParticipant = msg?.key?.participant || (ctx.isGroup ? ctx.sender : undefined);
   const quoteContext =
-    quotedMsg?.key?.id && quotedMsg?.message
+    msg?.key?.id && msg?.message
       ? {
-          stanzaId: quotedMsg.key.id,
+          stanzaId: msg.key.id,
           ...(qParticipant ? { participant: cleanJid(qParticipant) } : {}),
-          quotedMessage: quotedMsg.message
+          quotedMessage: msg.message
         }
       : undefined;
 
@@ -794,8 +781,8 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 
   const to = String(targetChat).includes("@")
     ? targetChat
-    : `${String(targetChat).replace(/\D/g, "")}@s.whatsapp.net`;
-  const id = generateMessageIDV2(sock?.user?.id || to);
+    : `${String(targetChat).replaceAll(/\D/g, "")}@s.whatsapp.net`;
+  const id = wa.newId(sock?.user?.id || to);
   await client.message.send(to, message, { id });
 }
 
@@ -803,14 +790,14 @@ async function sendAudioSticker(sock, ctx, msg, stickerBuf, isAnimated, audioBuf
 
 export default {
   name: "stickeraudio",
-  aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick", "asticker"],
+  aliases: ["stikeraudio", "saudio", "sa", "audiosticker", "astick"],
   description:
     "Membuat stiker bersuara dari semua media (video: otomatis pakai suaranya; foto/stiker: reply audio)",
   category: "Sticker",
   limit: true,
   example:
     "1. Reply foto/stiker/video dengan .stickeraudio\n2. Reply VN/audio dengan .stickeraudio",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const targetChat = ctx.chat || ctx.id || msg?.key?.remoteJid;
     const sender =
       ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid || targetChat;
@@ -823,16 +810,16 @@ export default {
     const cmd = `${prefix}${command}`;
 
     if (!sock) {
-      return await ctx.reply("❌ Socket bot tidak ditemukan!");
+      return await ctx.fail("Socket bot tidak ditemukan!");
     }
 
     try {
       if (/^(batal|cancel)$/i.test(rawQuery)) {
         if (!session) {
-          return await ctx.reply("❌ Tidak ada sesi Audio Sticker yang aktif.");
+          return await ctx.fail("Tidak ada sesi Audio Sticker yang aktif.");
         }
         clearSession(sessionKey);
-        return await ctx.reply("✅ Sesi Audio Sticker dibatalkan.");
+        return await ctx.ok("Sesi Audio Sticker dibatalkan.");
       }
 
       if (/^(auto|langsung|self)$/i.test(rawQuery) && session?.sourceVideoBuf) {
@@ -918,7 +905,7 @@ export default {
       await ctx.react("⏳");
 
       const hasCrop = /(?:^|\s)--crop(?:\s|$)/i.test(rawQuery);
-      const cleanMetaText = rawQuery.replace(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
+      const cleanMetaText = rawQuery.replaceAll(/(?:^|\s)--(?:crop|mute)(?:\s|$)/gi, " ").trim();
       const [rawPack, rawAuthor] = cleanMetaText.split("|").map(v => v.trim());
 
       const visualRawBuf = await media.download();
@@ -995,9 +982,19 @@ export default {
     } catch (e) {
       console.error("[STICKERAUDIO ERROR]", e);
       await ctx.react("❌");
-      await ctx.reply(`❌ Gagal memproses Audio Sticker!\n\n${e?.message || e}`);
+      await ctx.fail(`Gagal memproses Audio Sticker!\n\n${e?.message || e}`);
     }
   }
 };
 
-export const __test = { buildAudioStickerMessage, hasAudioStickerWireTags, installEncodeHook };
+export {
+  probeSec,
+  ladderStartFor,
+  hasActiveSession,
+  installEncodeHook,
+  hasAudioStickerWireTags,
+  buildStickerBuffer,
+  buildOpusAudioBuffer,
+  buildAudioStickerMessage,
+  __test
+};

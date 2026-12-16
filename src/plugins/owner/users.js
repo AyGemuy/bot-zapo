@@ -1,6 +1,3 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-
 function resolveTargetUser(ctx, msg) {
   let target = null;
   if (ctx.quoted?.sender) {
@@ -10,7 +7,7 @@ function resolveTargetUser(ctx, msg) {
   } else if (ctx.mentionedJid && ctx.mentionedJid.length > 0) {
     target = ctx.mentionedJid[0];
   } else if (ctx.args && ctx.args.length > 0) {
-    const rawNumber = ctx.args.join(" ").replace(/[^0-9]/g, "");
+    const rawNumber = ctx.args.join(" ").replaceAll(/[^0-9]/g, "");
     if (rawNumber.length >= 7 && rawNumber.length <= 16) {
       target = `${rawNumber}@s.whatsapp.net`;
     }
@@ -20,19 +17,14 @@ function resolveTargetUser(ctx, msg) {
 export default {
   name: "user",
   aliases: [
-    "profile",
     "checkwa",
     "checkstatus",
     "bio",
-    "setbio",
     "setnamebot",
     "ppbot",
-    "delppbot",
     "block",
     "unblock",
     "blocklist",
-    "privacy",
-    "setprivacy",
     "username",
     "setusername",
     "delusername",
@@ -44,25 +36,19 @@ export default {
     "setpin"
   ],
   description: "Manajemen identitas WhatsApp, username v2, profiling, dan integrity check akun",
-  category: "User",
+  category: "Owner",
   example: ".profile @user | .checkstatus 628xxx | .username set <nama> [pin]",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.cmd || ctx.command || "").toLowerCase();
       const botMsg = app.config?.msg || {};
       const botContext = app.config?.utils?.contextInfo || {};
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
-      const replyWithContext = async (text, options = {}) => {
-        return await sock.sendMessage(
+      async function replyWithContext(text, options = {}) {
+        return await ctx.send.to(
           ctx.id,
           {
-            text: text,
+            text,
             contextInfo: {
               ...botContext,
               ...options.contextInfo
@@ -70,12 +56,12 @@ export default {
             ...options
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
-      };
+      }
       if (["checkwa", "checkstatus"].includes(cmd)) {
-        const query = (ctx.query || ctx.args?.join("") || "").replace(/[^0-9]/g, "");
+        const query = (ctx.query || ctx.args?.join("") || "").replaceAll(/[^0-9]/g, "");
         if (!query) {
           return replyWithContext(
             `–  *C H E C K  N U M B E R*\n\nMasukkan nomor WhatsApp yang ingin dicek.\n\n┌  ◦  *Contoh* : \`${prefix + cmd} 6281234567890\``
@@ -119,7 +105,7 @@ export default {
       if (["profile", "user", "bizprofile"].includes(cmd)) {
         const target = resolveTargetUser(ctx, msg) || ctx.sender;
         ctx.react?.("⏳");
-        const numOnly = target.split("@")[0].replace(/[^0-9]/g, "");
+        const numOnly = target.split("@")[0].replaceAll(/[^0-9]/g, "");
         const ppUrl = await sock.profilePictureUrl(target, "image").catch(() => null);
         const bioData = await sock.fetchStatus(target).catch(() => null);
         const bizData = await sock.getBusinessProfile(target).catch(() => null);
@@ -138,7 +124,7 @@ export default {
         }
         body += `└  ◦  *Tipe Akun* : ${bizData ? "WhatsApp Business 💼" : "Personal User 👤"}`;
         if (ppUrl) {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -152,7 +138,7 @@ export default {
               }
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -261,7 +247,7 @@ export default {
           if (!suggs.length)
             return replyWithContext("❌ Tidak ada saran username yang tersedia dari WhatsApp.");
           return replyWithContext(
-            `–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun Anda._`
+            `–  *U S E R N A M E  I D E A S*\n\n${suggs.map((s, i) => `┌  ◦  *${i + 1}.* @${s}`).join("\n")}\n\n_Pilih salah satu nama di atas untuk akun kamu._`
           );
         }
         if (sub === "set" || cmd === "setusername") {
@@ -278,7 +264,7 @@ export default {
               newUname,
               pin
                 ? {
-                    pin: pin
+                    pin
                   }
                 : undefined
             );

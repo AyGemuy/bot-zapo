@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/search/wattpad`,
   TIMEOUT: 3e4,
@@ -47,7 +45,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.detail && !flags.read && /^https?:\/\/(?:www\.)?wattpad\.com\/.+/i.test(cleanPrompt)) {
     const storyMatch = cleanPrompt.match(/\/story\/(\d+)/i);
     const partMatch = cleanPrompt.match(/\/(\d+)-/i);
@@ -58,20 +56,20 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
   name: "wattpad",
-  aliases: ["wattpad", "wp", "wpad"],
+  aliases: ["wp", "wpad"],
   description:
     "Cari, lihat info rincian cerita, daftar bab, dan baca novel Wattpad lengkap dengan media cover",
-  category: "Internet",
+  category: "Search",
   limit: true,
   example:
     "• Cari: .wattpad -q Nakula -l 10 -lang 20\n• Detail Info: .wattpad -u 404861003\n• View Parts: .wattpad --parts 1593195623\n• Baca Bab: .wattpad -r 1593195623",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -85,7 +83,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Wattpad Reader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const targetChat = ctx.chat || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const targetId = flags.id || flags.detail || flags.read || flags.parts;
@@ -132,8 +129,8 @@ export default {
         const fullText = storyTextRes?.text;
         if (!fullText) {
           await ctx.react?.("❌");
-          return ctx.reply(
-            "❌ Gagal memuat teks bab. Bab mungkin tidak ditemukan atau dikunci (paywalled)."
+          return ctx.fail(
+            "Gagal memuat teks bab. Bab mungkin tidak ditemukan atau dikunci (paywalled)."
           );
         }
         const title = partRes?.title || "Bab Wattpad";
@@ -196,13 +193,13 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -211,7 +208,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -231,7 +228,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
         });
         if (!res || res.error || !res.id) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Rincian bab/part Wattpad tidak ditemukan.");
+          return ctx.fail("Rincian bab/part Wattpad tidak ditemukan.");
         }
         const groupParts = res.group?.parts || [];
         const coverImg = res.group?.cover || "https://files.catbox.moe/g2e6i5.jpg";
@@ -284,13 +281,13 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -299,7 +296,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -319,7 +316,7 @@ ${textChunk}${fullText.length > startIndex + chunkSize ? "\n\n...(Teks belum sel
         });
         if (!res || res.deleted || res.error) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Cerita Wattpad tidak ditemukan atau telah dihapus.");
+          return ctx.fail("Cerita Wattpad tidak ditemukan atau telah dihapus.");
         }
         const cleanDesc = (res.description || "Tidak ada deskripsi.").slice(0, 300);
         const parts = res.parts || [];
@@ -398,13 +395,13 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -413,7 +410,7 @@ Pilih bab pada menu di bawah untuk mulai membaca.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -444,11 +441,11 @@ Pusat pencarian, rincian cerita lengkap, dan pembaca novel Wattpad.
       const { data: searchResult } = await axios.get(CONFIG.API_URL, {
         params: {
           action: "search",
-          query: query,
-          limit: limit,
-          offset: offset,
-          mature: mature,
-          language: language
+          query,
+          limit,
+          offset,
+          mature,
+          language
         },
         headers: {
           "User-Agent": CONFIG.USER_AGENT
@@ -458,7 +455,7 @@ Pusat pencarian, rincian cerita lengkap, dan pembaca novel Wattpad.
       const stories = searchResult?.stories || [];
       if (!stories.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan cerita Wattpad untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan cerita Wattpad untuk kata kunci: *"${query}"*`);
       }
       const topStory = stories[0];
       const coverImg = topStory.cover || "https://files.catbox.moe/g2e6i5.jpg";
@@ -517,13 +514,13 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -532,7 +529,7 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -549,7 +546,7 @@ Pilih cerita dari menu di bawah untuk melihat rincian detail dan membaca.`;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada fitur Wattpad: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan pada fitur Wattpad: ${errorMessage}`);
     }
   }
 };

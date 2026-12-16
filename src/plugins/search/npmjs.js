@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "npmjs",
   aliases: ["npm", "npmsearch", "npmdl", "npmpkg", "npms"],
@@ -8,11 +6,10 @@ export default {
   category: "Search",
   limit: true,
   example: "npmjs zapo-js\nnpmjs --download axios",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const rawQuery = (ctx.query || ctx.text || "").trim();
@@ -82,7 +79,7 @@ export default {
           }
         });
         const fileBuffer = Buffer.from(response.data);
-        const cleanFileName = `${pkgName.replace(/[@/]/g, "-")}-${latestVersion}.tgz`;
+        const cleanFileName = `${pkgName.replaceAll(/[@/]/g, "-")}-${latestVersion}.tgz`;
         const caption =
           `– *N P M J S*\n\n` +
           `┌ ◦ *Package* : ${pkgData.name}\n` +
@@ -91,16 +88,16 @@ export default {
           `└ ◦ *URL* : https://www.npmjs.com/package/${pkgData.name}\n\n` +
           `_Ekstrak arsip .tgz menggunakan WinRAR, 7-Zip, atau tar command._\n\n` +
           `${footer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             document: fileBuffer,
             mimetype: "application/gzip",
             fileName: cleanFileName,
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("📦");
@@ -197,9 +194,9 @@ export default {
           })
         }
       ];
-      await ctx.sendCta(bodyText, `${botName} • NPM Registry`, buttons, {
+      await ctx.send.cta(bodyText, `${botName} • NPM Registry`, buttons, {
         media: npmLogo,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {

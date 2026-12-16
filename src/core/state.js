@@ -1,20 +1,20 @@
-// Sumber kebenaran tunggal untuk state aplikasi (pengganti sebaran `global.*`).
+// Sumber kebenaran tunggal untuk state aplikasi. `app` juga global (globalThis.app): plugin tak perlu impor.
 //
-//   import { app } from "./core/state.js";
-//   app.config            konfigurasi bot            (dulu global.bot)
-//   app.db                database in-memory         (dulu global.db)
-//   app.runtime.*         socket utama, loader, pool JID, lock event, status koneksi/pairing
+//   app.config            konfigurasi bot
+//   app.db                data persisten in-memory (user, group, cmd, stats, ...) — API koleksi: global `db`
+//   app.runtime.*         soket utama, loader, pool JID, lock event, status koneksi & pairing, web
 //   app.jadibot.*         sub-bot: instance, timer reconnect, cache grup, status pairing web
-//   app.caches.*          cache pesan/avatar/LID<->PN/grup/blocklist/presence
+//   app.caches.*          cache pesan / avatar / LID<->PN / grup / blocklist / presence / album (semua berbatas ukuran)
 //   app.stores.*          store zapo (utama & jadibot) dan media processor
-//   app.sessions.*        state sesi fitur (poll mapping, dst.)
+//   app.sessions.*        state sesi fitur (poll, voice changer, draft status, efek sticker/audio)
+//   app.events            EventEmitter internal
 //
-// Plugin lama tetap memakai `global.db`, `global.bot`, dst. — nama-nama itu kini ALIAS (getter/setter) ke `app`,
-// jadi tidak ada dua sumber kebenaran. Plugin baru sebaiknya memakai `app` langsung.
-import { EventEmitter } from "events";
+// Semua cabang SELALU ada dengan nilai awal bertipe tetap (Map/Set/objek) — tidak perlu `x ||= new Map()` lagi.
+// Nama global lama (`global.bot`, `msgStore`, ...) hanyalah alias getter/setter ke jalur di atas (lihat LEGACY_GLOBALS).
+import { EventEmitter } from "node:events";
 
 /** Map dengan batas ukuran (FIFO, entri terlama dibuang) + TTL opsional — mencegah cache tumbuh tanpa batas. */
-export class BoundedMap extends Map {
+class BoundedMap extends Map {
   constructor(max = 1000, ttlMs = 0) {
     super();
     this.max = max;
@@ -52,7 +52,7 @@ export class BoundedMap extends Map {
   }
 }
 
-export const app = {
+const app = {
   config: undefined,
   db: undefined,
   runtime: {
@@ -94,32 +94,31 @@ export const app = {
     lidToPhone: new BoundedMap(5000),
     phoneToLid: new BoundedMap(5000),
     group: new BoundedMap(400, 30 * 60e3),
-    groupMeta: undefined,
+    groupMeta: new BoundedMap(400, 30 * 60e3),
     authKeys: {},
-    blocklist: undefined,
+    blocklist: new Set(),
     presence: new BoundedMap(1000, 10 * 60e3),
     pollCmds: new BoundedMap(300, 24 * 3600e3), // id poll → { label: perintah } untuk ctx.pollMenu
     editSeen: new BoundedMap(1000, 3600e3), // id pesan → teks terakhir yang dieksekusi (anti-ulang saat diedit)
-    album: undefined
+    album: new BoundedMap(500)
   },
   stores: { zapo: null, zapoJadi: null, mediaProcessor: null },
   sessions: {
     pollMappings: {},
-    pollVoters: undefined,
-    voicechanger: undefined,
-    swgcDrafts: undefined,
-    swMentionDrafts: undefined,
-    stickerFx: undefined,
-    audioFx: undefined
+    pollVoters: new Map(),
+    voicechanger: new Map(),
+    swgcDrafts: new Map(),
+    swMentionDrafts: new Map(),
+    stickerFx: new Map(),
+    audioFx: new Map()
   },
   events: new EventEmitter()
 };
 app.events.setMaxListeners(0);
 
 /** nama global lama -> jalur di `app` */
-export const LEGACY_GLOBALS = Object.freeze({
+const LEGACY_GLOBALS = Object.freeze({
   bot: ["config"],
-  db: ["db"],
   loader: ["runtime", "loader"],
   cmd: ["runtime", "loader"],
   conn: ["runtime", "conn"],
@@ -162,21 +161,29 @@ export const LEGACY_GLOBALS = Object.freeze({
   owner: ["config", "owner"]
 });
 
-export function installLegacyGlobals(target = globalThis) {
+function legacyGlobals(target = globalThis) {
   for (const [name, p] of Object.entries(LEGACY_GLOBALS)) {
     const parents = p.slice(0, -1),
-      leaf = p[p.length - 1];
-    const holder = () => parents.reduce((o, k) => o?.[k], app);
+      leaf = p.at(-1);
+    function holder() {
+      return parents.reduce((o, k) => o?.[k], app);
+    }
     Object.defineProperty(target, name, {
       configurable: true,
       enumerable: false,
-      get: () => holder()?.[leaf],
-      set: v => {
+      get() {
+        return holder()?.[leaf];
+      },
+      set(v) {
         const h = holder();
         if (h) h[leaf] = v;
       }
     });
   }
 }
-installLegacyGlobals();
+// `app` juga global: plugin cukup memakai `app` (atau menerimanya dari execute/before({ app })) tanpa impor.
+globalThis.app = app;
+legacyGlobals();
 export default app;
+
+export { BoundedMap, app, LEGACY_GLOBALS, legacyGlobals };

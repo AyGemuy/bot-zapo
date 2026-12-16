@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
-import fs from "fs";
-import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import fs from "node:fs";
+import path from "node:path";
+import { PLUGINS } from "@/core/paths.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -17,7 +16,7 @@ function getAllPluginFiles(dir, baseDir = dir) {
     if (stat && stat.isDirectory()) {
       results = results.concat(getAllPluginFiles(fullPath, baseDir));
     } else if (file.endsWith(".js")) {
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      const relPath = path.relative(baseDir, fullPath).replaceAll("\\", "/");
       results.push(relPath);
     }
   }
@@ -40,7 +39,7 @@ function groupFilesByFolder(fileList = []) {
 }
 
 function normalizeInputPath(rawInput = "") {
-  let clean = rawInput.trim().replace(/\\/g, "/");
+  let clean = rawInput.trim().replaceAll("\\", "/");
   if (clean.startsWith("plugins/")) {
     clean = clean.slice("plugins/".length);
   }
@@ -88,10 +87,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, " ").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function sendPluginFile(
@@ -129,7 +128,7 @@ async function sendPluginFile(
     {
       document: fs.readFileSync(fullPath),
       mimetype: "application/javascript",
-      fileName: fileName,
+      fileName,
       caption: captionText
     },
     {
@@ -144,14 +143,13 @@ export default {
   category: "Owner",
   owner: true,
   example: "gfp\ngfp tts/tts-rich\ngfp -p 2",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const pluginsDir = path.join(process.cwd(), "plugins");
+    const pluginsDir = PLUGINS;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -167,11 +165,11 @@ export default {
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
       const allFiles = getAllPluginFiles(pluginsDir);
-      let targetPathInput = flags.path || cleanPrompt || "";
+      const targetPathInput = flags.path || cleanPrompt || "";
       if (!targetPathInput || flags.list) {
         if (!allFiles.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada file plugin yang ditemukan.");
+          return ctx.fail("Tidak ada file plugin yang ditemukan.");
         }
         await ctx.react("📁");
         const folderGroups = groupFilesByFolder(allFiles);
@@ -218,7 +216,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
             })
           }
         ];
-        let baseCmd = `${prefix}getplugin`;
+        const baseCmd = `${prefix}getplugin`;
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -248,10 +246,10 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }
@@ -266,7 +264,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
           targetJid,
           fullTargetPath,
           exactMatch,
-          quotedMsg,
+          msg,
           botFooter,
           Boolean(flags.textonly)
         );
@@ -296,7 +294,7 @@ Klik tombol *Pilih File* di bawah untuk melihat file per folder:`;
         const bodyText = `Hi ${userName}!
 Ditemukan *${matchedFiles.length}* file yang cocok dengan kata kunci *"${targetPathInput}"*.
 
-Pilih file yang ingin Anda unduh di bawah ini:`;
+Pilih file yang ingin kamu unduh di bawah ini:`;
         const buttons = [
           {
             name: "single_select",
@@ -317,10 +315,10 @@ Pilih file yang ingin Anda unduh di bawah ini:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }
@@ -334,17 +332,17 @@ Pilih file yang ingin Anda unduh di bawah ini:`;
           targetJid,
           fullTargetPath,
           targetFile,
-          quotedMsg,
+          msg,
           botFooter,
           Boolean(flags.textonly)
         );
       }
       await ctx.react("❌");
-      return ctx.reply(`❌ Plugin *"${targetPathInput}"* tidak ditemukan.`);
+      return ctx.fail(`Plugin *"${targetPathInput}"* tidak ditemukan.`);
     } catch (err) {
       console.error("[GetPlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

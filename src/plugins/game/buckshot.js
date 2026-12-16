@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
+import { renderHtml } from "@/render/index.js";
+
 const MAX_HP = 4;
+
 const ITEMS_POOL = [
   {
     id: "magnifier",
@@ -31,22 +31,27 @@ const ITEMS_POOL = [
     desc: "Borgol lawan sehingga gilirannya terlewati"
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
 
-function buildBuckshotCanvasHtml(game, statusText = "ROULETTE ACTIVE") {
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+
+function buildBuckHtml(game, statusText = "ROULETTE ACTIVE") {
   const botName = app.config?.name || "WudysoftBot";
-  const missingPlayer = label => ({
-    name: label,
-    hp: 0,
-    items: [],
-    missing: true
-  });
+  function missingPlayer(label) {
+    return {
+      name: label,
+      hp: 0,
+      items: [],
+      missing: true
+    };
+  }
   const p1 = game.player1 || missingPlayer("Player 1");
   const p2 = game.player2 || missingPlayer(game.isBot ? "The Dealer 🤖" : "⏳ Menunggu Lawan...");
   const magazine = Array.isArray(game.magazine) ? game.magazine : [];
   const liveCount = magazine.filter(s => s === "LIVE").length;
   const blankCount = magazine.filter(s => s === "BLANK").length;
-  const renderHp = player => {
+  function renderHp(player) {
     return Array.from(
       {
         length: MAX_HP
@@ -56,11 +61,11 @@ function buildBuckshotCanvasHtml(game, statusText = "ROULETTE ACTIVE") {
         return `<div class="hp-pip ${alive ? "alive" : "lost"}">${player.missing ? "?" : "⚡"}</div>`;
       }
     ).join("");
-  };
-  const renderItems = items => {
+  }
+  function renderItems(items) {
     if (!items || !items.length) return `<div class="empty-item">KOSONG</div>`;
     return items.map(it => `<div class="item-badge">${it.name.split(" ")[0]}</div>`).join("");
-  };
+  }
   return `
   <!DOCTYPE html>
   <html>
@@ -312,12 +317,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function loadNewShotgunMagazine() {
   const totalShells = Math.floor(Math.random() * 3) + 4;
   const liveCount = Math.floor(totalShells / 2);
@@ -388,6 +387,7 @@ function getDealerDecision(game) {
     };
   }
 }
+
 async function sendNeoxrBuckshot(
   sock,
   ctx,
@@ -430,11 +430,11 @@ async function sendNeoxrBuckshot(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Buckshot ctx.sendCta Error]:", e.message);
+      console.error("[Buckshot ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -456,7 +456,7 @@ async function sendNeoxrBuckshot(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -480,333 +480,37 @@ async function sendNeoxrBuckshot(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
-export default {
-  name: "buckshot",
-  aliases: ["buckshotroulette", "shotgun", "dealer"],
-  description:
-    "Game viral Buckshot Roulette 12-gauge PvP antar user atau lawan The Dealer AI dengan canvas realistis bertema Neoxr",
-  category: "Game",
-  limit: false,
-  example: "buckshot bot (lawan Dealer AI) atau buckshot @user 10000 (tantang user)",
-  before: async (msg, { sock, ctx }) => {
-    try {
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
-      if (isFromMe) return;
-      const isGroup = Boolean(
-        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
-      );
-      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      if (!senderJid) return;
-      initDB();
-      const userText = (
-        ctx?.text ||
-        ctx?.query ||
-        msg?.message?.conversation ||
-        msg?.message?.extendedTextMessage?.text ||
-        ""
-      )
-        .trim()
-        .toLowerCase();
-      const prefix = ctx?.prefix || ".";
-      if (
-        userText.startsWith(prefix) &&
-        !userText.startsWith(`${prefix}shotgun`) &&
-        !userText.startsWith(`${prefix}buckshot`)
-      )
-        return;
-      const cleanText = userText
-        .replace(`${prefix}shotgun`, "")
-        .replace(`${prefix}buckshot`, "")
-        .trim();
-      const chatId = ctx.id;
-      const game = app.db.buckshot[chatId];
-      if (!game || game.status !== "PLAYING") return;
-      const currentTurnJid =
-        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
-      if (senderJid !== currentTurnJid) return;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      if (["tembak", "shoot", "lawan", "dealer"].includes(cleanText)) {
-        await handleShootAction(sock, ctx, chatId, "OPPONENT", senderJid, quotedMsg);
-        return true;
-      }
-      if (["diri", "self", "tembakdiri"].includes(cleanText)) {
-        await handleShootAction(sock, ctx, chatId, "SELF", senderJid, quotedMsg);
-        return true;
-      }
-      if (cleanText.startsWith("item") || cleanText.startsWith("pakai")) {
-        const itemArg = cleanText.replace("item", "").replace("pakai", "").trim();
-        await handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quotedMsg);
-        return true;
-      }
-    } catch (err) {
-      console.error("[BUCKSHOT BEFORE ERROR]:", err);
-    }
-  },
-  execute: async (sock, ctx, msg) => {
-    try {
-      const botName = app.config?.name || "WudysoftBot";
-      const footerText = `${app.config?.footer || botName}`;
-      const prefix = ctx.prefix || ".";
-      const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
-      if (!senderJid) return ctx.reply("❌ Tidak dapat mengidentifikasi pengirim pesan.");
-      const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const chatId = ctx.id;
-      const args = ctx.args || [];
-      const subCommand = (args[0] || "").trim().toLowerCase();
-      initDB(senderJid, senderName);
-      const userData = app.db.user[senderJid];
-      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!app.db.buckshot[chatId]) {
-          return ctx.reply("⚠️ Tidak ada duel Buckshot Roulette yang sedang aktif di chat ini.");
-        }
-        const game = app.db.buckshot[chatId];
-        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
-          return ctx.reply("❌ Kamu bukan peserta di meja bunker ini!");
-        }
-        delete app.db.buckshot[chatId];
-        saveDB();
-        const surrenderText = `Hi ${senderName}!
-Pertarungan shotgun telah dihentikan.
 
-–  *S U R R E N D E R*
-
-_Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
-        return await sock.sendMessage(
-          chatId,
-          {
-            text: surrenderText
-          },
-          {
-            quoted: quotedMsg
-          }
-        );
-      }
-      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!app.db.buckshot[chatId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan Buckshot aktif. Ketik \`${prefix}buckshot\` untuk menantang lawan!`
-          );
-        }
-        const game = app.db.buckshot[chatId];
-        if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Pertarungan di meja ini sudah dimulai.");
-        }
-        if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
-        }
-        if (game.targetJid && game.targetJid !== senderJid) {
-          return ctx.reply(
-            `❌ Tantangan ini ditujukan khusus untuk @${game.targetJid.split("@")[0]}!`,
-            {
-              mentions: [game.targetJid]
-            }
-          );
-        }
-        if (game.bet > 0) {
-          const p2Money = Number(userData.money) || 0;
-          if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
-            );
-          }
-        }
-        game.player2 = {
-          jid: senderJid,
-          name: senderName,
-          hp: MAX_HP,
-          items: giveRandomItems(2)
-        };
-        game.status = "PLAYING";
-        game.turn = 1;
-        game.magazine = loadNewShotgunMagazine();
-        game.isSawed = false;
-        game.isHandcuffed = false;
-        game.knownShell = null;
-        game.expireTime = Date.now() + 60 * 1e3;
-        saveDB();
-        await ctx.react("⚡");
-        return await sendBunkerBoard(
-          sock,
-          ctx,
-          chatId,
-          game,
-          `Bunker dibuka! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
-          quotedMsg
-        );
-      }
-      if (app.db.buckshot[chatId]) {
-        return ctx.reply(
-          `⚠️ Masih ada duel Buckshot yang sedang berlangsung di chat ini!\nKetik \`${prefix}buckshot cancel\` untuk membatalkannya.`
-        );
-      }
-      if (subCommand === "bot" || subCommand === "ai" || subCommand === "dealer") {
-        await ctx.react("⚡");
-        app.db.buckshot[chatId] = {
-          chatId: chatId,
-          isBot: true,
-          status: "PLAYING",
-          turn: 1,
-          bet: 0,
-          magazine: loadNewShotgunMagazine(),
-          isSawed: false,
-          isHandcuffed: false,
-          knownShell: null,
-          expireTime: Date.now() + 60 * 1e3,
-          player1: {
-            jid: senderJid,
-            name: senderName,
-            hp: MAX_HP,
-            items: giveRandomItems(2)
-          },
-          player2: {
-            jid: "BOT",
-            name: "The Dealer 🤖",
-            hp: MAX_HP,
-            items: giveRandomItems(2)
-          }
-        };
-        saveDB();
-        return await sendBunkerBoard(
-          sock,
-          ctx,
-          chatId,
-          app.db.buckshot[chatId],
-          `Masuk ke ruang bunker bawah tanah! Hadapi The Dealer dan tentukan tembakanmu.`,
-          quotedMsg
-        );
-      }
-      const mentioned = ctx?.mentionedJid || [];
-      const targetJid = mentioned[0] || null;
-      if (targetJid && targetJid === senderJid) {
-        return ctx.reply(
-          "❌ Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.buckshot bot`"
-        );
-      }
-      let betAmount = 0;
-      for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
-        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
-          betAmount = cleanNum;
-          break;
-        }
-      }
-      if (betAmount > 0) {
-        const p1Money = Number(userData.money) || 0;
-        if (p1Money < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
-          );
-        }
-      }
-      await ctx.react("🔫");
-      app.db.buckshot[chatId] = {
-        chatId: chatId,
-        isBot: false,
-        status: "WAITING",
-        turn: 1,
-        bet: betAmount,
-        targetJid: targetJid,
-        magazine: loadNewShotgunMagazine(),
-        isSawed: false,
-        isHandcuffed: false,
-        knownShell: null,
-        expireTime: Date.now() + 60 * 1e3,
-        player1: {
-          jid: senderJid,
-          name: senderName,
-          hp: MAX_HP,
-          items: giveRandomItems(2)
-        },
-        player2: null
-      };
-      saveDB();
-      setTimeout(async () => {
-        initDB();
-        if (app.db.buckshot[chatId]?.status === "WAITING") {
-          delete app.db.buckshot[chatId];
-          saveDB();
-          await sock.sendMessage(chatId, {
-            text: `⌛ Waktu tantangan Buckshot Roulette habis! Tidak ada yang berani bertaruh nyawa dengan @${senderJid.split("@")[0]}.`,
-            mentions: [senderJid]
-          });
-        }
-      }, 60 * 1e3);
-      const buttons = [
-        {
-          name: "quick_reply",
-          display_text: "⚔️ Terima Tantangan",
-          id: `${prefix}buckshot join`
-        },
-        {
-          name: "quick_reply",
-          display_text: "❌ Batal",
-          id: `${prefix}buckshot cancel`
-        }
-      ];
-      const inviteText = `Hi Survivors!
-Tantangan maut 12-Gauge Buckshot Roulette telah dibuka!
-
-–  *C H A L L E N G E*
-
-┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
-│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : "Siapa saja yang bernyali!"}
-│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
-└  ◦  *Timeout* : 60 Detik
-
-_Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
-      const canvasHtml = buildBuckshotCanvasHtml(app.db.buckshot[chatId], "WAITING OPPONENT");
-      const { buffer, url } = await renderHtmlToImage(canvasHtml);
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sendNeoxrBuckshot(
-        sock,
-        ctx,
-        chatId,
-        inviteText,
-        footerText,
-        buttons,
-        quotedMsg,
-        mentions,
-        buffer,
-        url
-      );
-    } catch (e) {
-      console.error("[BUCKSHOT ERROR]:", e);
-      await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
-    }
-  }
-};
 async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quotedMsg) {
   initDB();
   const game = app.db.buckshot[chatId];
@@ -862,7 +566,7 @@ async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quote
       rewardText = `+Rp 6.000 & +75 EXP`;
     }
     saveDB();
-    const canvasHtml = buildBuckshotCanvasHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
+    const canvasHtml = buildBuckHtml(game, `${winner.name.toUpperCase()} SURVIVED!`);
     const { buffer, url } = await renderHtmlToImage(canvasHtml);
     const winMsg =
       `${actionLog}\n\n–  *D E F I B R I L L A T O R  F A I L U R E*\n\n` +
@@ -918,6 +622,7 @@ async function handleShootAction(sock, ctx, chatId, targetType, senderJid, quote
     quotedMsg
   );
 }
+
 async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quotedMsg) {
   initDB();
   const game = app.db.buckshot[chatId];
@@ -932,8 +637,8 @@ async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quoted
     );
   }
   if (itemIdx === -1) {
-    return ctx.reply(
-      "⚠️ Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
+    return ctx.warn(
+      "Item tidak ditemukan di inventarismu! Ketik `.buckshot` untuk cek daftar item."
     );
   }
   const usedItem = items.splice(itemIdx, 1)[0];
@@ -964,6 +669,7 @@ async function handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, quoted
   saveDB();
   return await sendBunkerBoard(sock, ctx, chatId, game, itemEffectNotice, quotedMsg);
 }
+
 async function executeDealerTurn(sock, ctx, chatId, game, previousNotice, quotedMsg) {
   const decision = getDealerDecision(game);
   if (decision.type === "item") {
@@ -999,6 +705,7 @@ async function executeDealerTurn(sock, ctx, chatId, game, previousNotice, quoted
   const targetType = decision.type === "shoot_opponent" ? "OPPONENT" : "SELF";
   return await handleShootAction(sock, ctx, chatId, targetType, "BOT", quotedMsg);
 }
+
 async function sendBunkerBoard(sock, ctx, chatId, game, noticeText, quotedMsg) {
   const prefix = ctx?.prefix || ".";
   const botName = app.config?.name || "WudysoftBot";
@@ -1039,7 +746,7 @@ ${noticeText}
 └  ◦  *Timeout* : 60 Detik
 
 _Pilih tombol aksi di bawah atau balas chat dengan *lawan*, *diri*, atau *item 1*!_`;
-  const canvasHtml = buildBuckshotCanvasHtml(game, "TURN ACTIVE");
+  const canvasHtml = buildBuckHtml(game, "TURN ACTIVE");
   const { buffer, url } = await renderHtmlToImage(canvasHtml);
   const mentions = currentTurnJid && currentTurnJid !== "BOT" ? [currentTurnJid] : [];
   return await sendNeoxrBuckshot(
@@ -1055,3 +762,301 @@ _Pilih tombol aksi di bawah atau balas chat dengan *lawan*, *diri*, atau *item 1
     url
   );
 }
+
+export default {
+  name: "buckshot",
+  aliases: ["buckshotroulette", "shotgun", "dealer"],
+  description:
+    "Game viral Buckshot Roulette 12-gauge PvP antar user atau lawan The Dealer AI dengan canvas realistis bertema Neoxr",
+  category: "Game",
+  limit: false,
+  example: "buckshot bot (lawan Dealer AI) atau buckshot @user 10000 (tantang user)",
+  async before({ msg, sock, ctx }) {
+    try {
+      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
+      if (isFromMe) return;
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
+      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
+      if (!senderJid) return;
+      initDB();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      const prefix = ctx?.prefix || ".";
+      if (
+        userText.startsWith(prefix) &&
+        !userText.startsWith(`${prefix}shotgun`) &&
+        !userText.startsWith(`${prefix}buckshot`)
+      )
+        return;
+      const cleanText = userText
+        .replace(`${prefix}shotgun`, "")
+        .replace(`${prefix}buckshot`, "")
+        .trim();
+      const chatId = ctx.id;
+      const game = app.db.buckshot[chatId];
+      if (!game || game.status !== "PLAYING") return;
+      const currentTurnJid =
+        game.turn === 1 ? game.player1.jid : game.isBot ? "BOT" : game.player2?.jid;
+      if (senderJid !== currentTurnJid) return;
+      if (["tembak", "shoot", "lawan", "dealer"].includes(cleanText)) {
+        await handleShootAction(sock, ctx, chatId, "OPPONENT", senderJid, msg);
+        return true;
+      }
+      if (["diri", "self", "tembakdiri"].includes(cleanText)) {
+        await handleShootAction(sock, ctx, chatId, "SELF", senderJid, msg);
+        return true;
+      }
+      if (cleanText.startsWith("item") || cleanText.startsWith("pakai")) {
+        const itemArg = cleanText.replace("item", "").replace("pakai", "").trim();
+        await handleUseItemAction(sock, ctx, chatId, itemArg, senderJid, msg);
+        return true;
+      }
+    } catch (err) {
+      console.error("[BUCKSHOT BEFORE ERROR]:", err);
+    }
+  },
+  async execute({ sock, ctx, msg }) {
+    try {
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
+      const prefix = ctx.prefix || ".";
+      const senderJid = ctx.sender || msg?.key?.participant || msg?.key?.remoteJid || "";
+      if (!senderJid) return ctx.fail("Tidak dapat mengidentifikasi pengirim pesan.");
+      const senderName = ctx.pushName || ctx.pushname || senderJid.split("@")[0];
+      const chatId = ctx.id;
+      const args = ctx.args || [];
+      const subCommand = (args[0] || "").trim().toLowerCase();
+      initDB(senderJid, senderName);
+      const userData = app.db.user[senderJid];
+      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
+        if (!app.db.buckshot[chatId]) {
+          return ctx.warn("Tidak ada duel Buckshot Roulette yang sedang aktif di chat ini.");
+        }
+        const game = app.db.buckshot[chatId];
+        if (game.player1.jid !== senderJid && (!game.player2 || game.player2.jid !== senderJid)) {
+          return ctx.fail("Kamu bukan peserta di meja bunker ini!");
+        }
+        delete app.db.buckshot[chatId];
+        saveDB();
+        const surrenderText = `Hi ${senderName}!
+Pertarungan shotgun telah dihentikan.
+
+–  *S U R R E N D E R*
+
+_Gunakan perintah \`${prefix}buckshot\` untuk memulai permainan baru._`;
+        return await ctx.send.to(
+          chatId,
+          {
+            text: surrenderText
+          },
+          {
+            quoted: msg
+          }
+        );
+      }
+      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
+        if (!app.db.buckshot[chatId]) {
+          return ctx.warn(
+            `Tidak ada tantangan Buckshot aktif. Ketik \`${prefix}buckshot\` untuk menantang lawan!`
+          );
+        }
+        const game = app.db.buckshot[chatId];
+        if (game.status !== "WAITING") {
+          return ctx.warn("Pertarungan di meja ini sudah dimulai.");
+        }
+        if (game.player1.jid === senderJid) {
+          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
+        }
+        if (game.targetJid && game.targetJid !== senderJid) {
+          return ctx.reply(
+            `❌ Tantangan ini ditujukan khusus untuk @${game.targetJid.split("@")[0]}!`,
+            {
+              mentions: [game.targetJid]
+            }
+          );
+        }
+        if (game.bet > 0) {
+          const p2Money = Number(userData.money) || 0;
+          if (p2Money < game.bet) {
+            return ctx.fail(
+              `Saldo tidak cukup untuk taruhan *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
+          }
+        }
+        game.player2 = {
+          jid: senderJid,
+          name: senderName,
+          hp: MAX_HP,
+          items: giveRandomItems(2)
+        };
+        game.status = "PLAYING";
+        game.turn = 1;
+        game.magazine = loadNewShotgunMagazine();
+        game.isSawed = false;
+        game.isHandcuffed = false;
+        game.knownShell = null;
+        game.expireTime = Date.now() + 60 * 1e3;
+        saveDB();
+        await ctx.react("⚡");
+        return await sendBunkerBoard(
+          sock,
+          ctx,
+          chatId,
+          game,
+          `Bunker dibuka! @${game.player1.jid.split("@")[0]} mendapat giliran pertama.`,
+          msg
+        );
+      }
+      if (app.db.buckshot[chatId]) {
+        return ctx.warn(
+          `Masih ada duel Buckshot yang sedang berlangsung di chat ini!\nKetik \`${prefix}buckshot cancel\` untuk membatalkannya.`
+        );
+      }
+      if (subCommand === "bot" || subCommand === "ai" || subCommand === "dealer") {
+        await ctx.react("⚡");
+        app.db.buckshot[chatId] = {
+          chatId,
+          isBot: true,
+          status: "PLAYING",
+          turn: 1,
+          bet: 0,
+          magazine: loadNewShotgunMagazine(),
+          isSawed: false,
+          isHandcuffed: false,
+          knownShell: null,
+          expireTime: Date.now() + 60 * 1e3,
+          player1: {
+            jid: senderJid,
+            name: senderName,
+            hp: MAX_HP,
+            items: giveRandomItems(2)
+          },
+          player2: {
+            jid: "BOT",
+            name: "The Dealer 🤖",
+            hp: MAX_HP,
+            items: giveRandomItems(2)
+          }
+        };
+        saveDB();
+        return await sendBunkerBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.buckshot[chatId],
+          `Masuk ke ruang bunker bawah tanah! Hadapi The Dealer dan tentukan tembakanmu.`,
+          msg
+        );
+      }
+      const mentioned = ctx?.mentionedJid || [];
+      const targetJid = mentioned[0] || null;
+      if (targetJid && targetJid === senderJid) {
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri! Lawan bot dengan `.buckshot bot`");
+      }
+      let betAmount = 0;
+      for (const arg of args) {
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
+        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
+          betAmount = cleanNum;
+          break;
+        }
+      }
+      if (betAmount > 0) {
+        const p1Money = Number(userData.money) || 0;
+        if (p1Money < betAmount) {
+          return ctx.fail(
+            `Saldo uang tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+          );
+        }
+      }
+      await ctx.react("🔫");
+      app.db.buckshot[chatId] = {
+        chatId,
+        isBot: false,
+        status: "WAITING",
+        turn: 1,
+        bet: betAmount,
+        targetJid,
+        magazine: loadNewShotgunMagazine(),
+        isSawed: false,
+        isHandcuffed: false,
+        knownShell: null,
+        expireTime: Date.now() + 60 * 1e3,
+        player1: {
+          jid: senderJid,
+          name: senderName,
+          hp: MAX_HP,
+          items: giveRandomItems(2)
+        },
+        player2: null
+      };
+      saveDB();
+      setTimeout(async () => {
+        initDB();
+        if (app.db.buckshot[chatId]?.status === "WAITING") {
+          delete app.db.buckshot[chatId];
+          saveDB();
+          await ctx.send.to(
+            chatId,
+            {
+              text: `⌛ Waktu tantangan Buckshot Roulette habis! Tidak ada yang berani bertaruh nyawa dengan @${senderJid.split("@")[0]}.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
+        }
+      }, 60 * 1e3);
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Terima Tantangan",
+          id: `${prefix}buckshot join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Batal",
+          id: `${prefix}buckshot cancel`
+        }
+      ];
+      const inviteText = `Hi Survivors!
+Tantangan maut 12-Gauge Buckshot Roulette telah dibuka!
+
+–  *C H A L L E N G E*
+
+┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
+│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : "Siapa saja yang bernyali!"}
+│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
+└  ◦  *Timeout* : 60 Detik
+
+_Klik tombol di bawah atau ketik \`${prefix}buckshot join\` untuk bertaruh!_`;
+      const canvasHtml = buildBuckHtml(app.db.buckshot[chatId], "WAITING OPPONENT");
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      await sendNeoxrBuckshot(
+        sock,
+        ctx,
+        chatId,
+        inviteText,
+        footerText,
+        buttons,
+        msg,
+        mentions,
+        buffer,
+        url
+      );
+    } catch (e) {
+      console.error("[BUCKSHOT ERROR]:", e);
+      await ctx.react("❌");
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
+    }
+  }
+};

@@ -1,14 +1,12 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const VALID_FMT = ["mp4", "mp3", "m4a", "webm"];
 const VALID_VID_Q = ["1080", "720", "480", "360", "240", "144"];
 export default {
   name: "ytdl",
-  aliases: ["ytmp4", "ytmp3", "yt", "youtube"],
+  aliases: ["yt", "youtube"],
   description: "Download YouTube dengan format & kualitas spesifik via CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
     const url = rawArgs.find(arg => /https?:\/\/(www\.)?(youtube\.com|youtu\.be)/i.test(arg)) || "";
     const prefix = ctx.prefix || ".";
@@ -35,21 +33,20 @@ Silakan masukkan tautan video YouTube yang valid.
     try {
       await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/youtube/v78`, {
-        url: url,
+        url,
         format: reqFormat || null,
         quality: reqQuality || null
       });
       const data = res.data?.data;
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses video YouTube dari server.");
+        return ctx.fail("Gagal memproses video YouTube dari server.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (reqFormat || reqQuality) {
         const isAudio = reqFormat === "mp3" || reqFormat === "m4a";
         if (isAudio) {
           const audioUrl = data.selected?.downloadUrl || data.availableAudios?.[0]?.downloadUrl;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               audio: {
@@ -59,7 +56,7 @@ Silakan masukkan tautan video YouTube yang valid.
               fileName: `${data.title}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -68,7 +65,7 @@ Silakan masukkan tautan video YouTube yang valid.
 
 ┌  ◦  *Title* : ${data.title}
 └  ◦  *Quality* : ${data.selected?.quality || reqQuality || "Default"}`;
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -77,7 +74,7 @@ Silakan masukkan tautan video YouTube yang valid.
               caption: directCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -124,7 +121,7 @@ Silakan masukkan tautan video YouTube yang valid.
           name: "cta_url",
           buttonParamsJson: JSON.stringify({
             display_text: "🎬 Tonton di YouTube",
-            url: url,
+            url,
             merchant_url: url
           })
         }
@@ -155,12 +152,12 @@ Silakan masukkan tautan video YouTube yang valid.
 │  ◦  *Quality* : ${data.selected?.quality || "360p"}
 └  ◦  *Size* : ${data.selected?.filesize || "-"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat memilih format lain melalui menu di bawah.`;
-      await ctx.sendCta(bodyText, botFooter, buttons, {
+Berkas sedang dikirimkan ke chat. Kamu juga dapat memilih format lain melalui menu di bawah.`;
+      await ctx.send.cta(bodyText, botFooter, buttons, {
         title: `✦ YouTube Downloader • ${data.title} ✦`,
         subtitle: `Duration: ${data.duration || "-"}`,
         media: data.thumbnail || null,
-        quoted: quotedMsg
+        quoted: msg
       });
       const playableVideo = data.selected?.hasAudio
         ? data.selected
@@ -170,7 +167,7 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat memilih format lain melalui me
 
 ┌  ◦  *Title* : ${data.title}
 └  ◦  *Quality* : ${playableVideo.quality || "360p"}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -179,7 +176,7 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat memilih format lain melalui me
             caption: defaultCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -187,7 +184,7 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat memilih format lain melalui me
     } catch (e) {
       console.error("[YTDL ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

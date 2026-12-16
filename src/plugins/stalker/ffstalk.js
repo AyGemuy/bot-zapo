@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   TIMEOUT: 2e4,
   USER_AGENT:
@@ -37,13 +35,12 @@ export default {
   category: "Stalker",
   limit: true,
   example: "stalkff 12345678",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const text = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Free Fire Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const uidMatch = text.match(/\b\d{6,12}\b/);
       const uid = uidMatch ? uidMatch[0] : null;
       if (!uid) {
@@ -64,8 +61,8 @@ export default {
       });
       if (!res || !res.status || !res.result) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`
+        return ctx.fail(
+          `Akun Free Fire dengan UID *${uid}* tidak ditemukan atau server sedang gangguan.`
         );
       }
       const {
@@ -105,7 +102,7 @@ export default {
       const diamondCost = formatNumber(diamond_cost_res.diamond_cost);
       const createdAt = formatDate(basic_info.create_at);
       const lastLogin = formatDate(basic_info.last_login_at);
-      let caption = `–  *F R E E  F I R E  S T A L K*
+      const caption = `–  *F R E E  F I R E  S T A L K*
 
 Informasi profil pemain untuk *${nickname}* ${verified ? "☑️" : ""}.
 
@@ -150,10 +147,10 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
           })
         },
         {
-          name: "quick_reply",
+          name: "cta_copy",
           buttonParamsJson: JSON.stringify({
             display_text: "📋 Salin UID",
-            id: `${prefix}copy ${uid}`
+            copy_code: String(uid)
           })
         }
       ];
@@ -169,18 +166,18 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -188,8 +185,8 @@ ${hasPet ? `┌  ◦  *Nama Pet* : ${petName}\n│  ◦  *Level Pet* : ${petLeve
     } catch (error) {
       console.error("[FF Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kesalahan saat memeriksa akun FF: ${error?.message || "Internal Server Error"}`
       );
     }
   }

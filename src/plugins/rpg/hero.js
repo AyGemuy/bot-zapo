@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -25,7 +22,7 @@ const GUILD_TITLES = {
   SSS: "Legendary Guild Sovereign"
 };
 
-function generateHeroCardHTML(data) {
+function genHeroCardHTML(data) {
   const {
     playerName,
     level,
@@ -288,7 +285,9 @@ function generateHeroCardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -312,7 +311,7 @@ function ensureStats(user) {
   user.stats.freePoints = Math.max(0, totalEarnedPoints - (user.stats.allocated || 0));
 }
 
-function calculateCombatPower(user) {
+function calcFightPower(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -330,9 +329,9 @@ function calculateCombatPower(user) {
       petMultiplier
   );
   return {
-    cp: cp,
-    totalAtk: totalAtk,
-    totalDef: totalDef
+    cp,
+    totalAtk,
+    totalDef
   };
 }
 async function sendHeroCTA(
@@ -372,22 +371,22 @@ async function sendHeroCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function renderMasterHeroHUD(user, userName) {
   ensureStats(user);
-  const { cp } = calculateCombatPower(user);
+  const { cp } = calcFightPower(user);
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
-  const wpnName = wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "Tangan Kosong";
-  const armName = armKey ? armKey.replace(/_/g, " ").toUpperCase() : "Pakaian Biasa";
+  const wpnName = wpnKey ? wpnKey.replaceAll("_", " ").toUpperCase() : "Tangan Kosong";
+  const armName = armKey ? armKey.replaceAll("_", " ").toUpperCase() : "Pakaian Biasa";
   const wpnRefine = user.refine?.[wpnKey] || 0;
   const armRefine = user.refine?.[armKey] || 0;
   const guildRank =
@@ -401,10 +400,10 @@ async function renderMasterHeroHUD(user, userName) {
     petName = `${user.pet.name} (Lv. ${user.pet.level})`;
     petBuffText = `Stage ${user.pet.stage} Companion`;
   }
-  const html = generateHeroCardHTML({
+  const html = genHeroCardHTML({
     playerName: userName,
     level: user.level || 1,
-    guildTitle: guildTitle,
+    guildTitle,
     combatPower: cp,
     hp: user.hp || 100,
     hpMax: user.hpMax || 100,
@@ -414,8 +413,8 @@ async function renderMasterHeroHUD(user, userName) {
     weaponRefine: wpnRefine,
     armorName: armName,
     armorRefine: armRefine,
-    petName: petName,
-    petBuffText: petBuffText,
+    petName,
+    petBuffText,
     stats: user.stats,
     freePoints: user.stats.freePoints || 0
   });
@@ -432,11 +431,11 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "add" || action === "tambah") {
     if (!["str", "vit", "agi", "int"].includes(attr)) {
-      return ctx.reply(`❌ Atribut tidak valid. Pilihan: STR, VIT, AGI, INT.`);
+      return ctx.fail(`Atribut tidak valid. Pilihan: STR, VIT, AGI, INT.`);
     }
     if ((user.stats.freePoints || 0) <= 0) {
-      return ctx.reply(
-        `❌ Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`
+      return ctx.fail(
+        `Kamu tidak memiliki sisa Poin Status gratis! Naikkan levelmu melalui ekspedisi atau pertarungan.`
       );
     }
     user.stats[attr] += 1;
@@ -472,7 +471,7 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `✨ *POIN STATUS BERHASIL DIALOKASIKAN!* ✨\n\n+1 Poin ditambahkan ke *${attr.toUpperCase()}*.\nSisa Poin Gratis: *${user.stats.freePoints} Poin*.`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -480,8 +479,8 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
   if (action === "reset") {
     const costReset = 5e4;
     if ((user.money || 0) < costReset) {
-      return ctx.reply(
-        `❌ Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
+      return ctx.fail(
+        `Biaya reset status adalah *Rp ${costReset.toLocaleString("id-ID")}* (Saldo: Rp ${(user.money || 0).toLocaleString("id-ID")}).`
       );
     }
     user.money -= costReset;
@@ -513,7 +512,7 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendHeroCTA(sock, ctx, ctx.id, {
       text: `🔄 *POIN STATUS TELAH DIRESET ULANG!* 🔄\n\nSemua atribut telah dikembalikan ke angka dasar 10.\nKamu mendapatkan kembali *${user.stats.freePoints} Poin Bebas*!`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -521,11 +520,11 @@ async function handleHeroAction(sock, ctx, msg, sender, rawText) {
 }
 export default {
   name: "hero",
-  aliases: ["profile", "status", "stats", "soulcard"],
+  aliases: ["status", "stats", "soulcard"],
   description: "Master Character Sheet, Total Combat Power, dan Alokasi Poin Atribut Realtime",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -544,7 +543,7 @@ export default {
       console.error("[HERO BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -574,7 +573,7 @@ export default {
           id: `${prefix}hero reset`
         }
       ];
-      const { cp, totalAtk, totalDef } = calculateCombatPower(user);
+      const { cp, totalAtk, totalDef } = calcFightPower(user);
       const bodyText =
         `🎖️ *MASTER HERO CHARACTER SHEET* 🎖️\n\n` +
         `• 👤 *Petualang:* @${userName}\n` +
@@ -586,13 +585,13 @@ export default {
         `_Ketuk tombol di bawah untuk mendistribusikan poin kekuatanmu:_`;
       await sendHeroCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });
     } catch (err) {
       console.error("[HERO EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala saat memuat kartu karakter: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat memuat kartu karakter: ${err.message}`);
     }
   }
 };

@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import { makeJid, ensureUser } from "../../core/tools.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../../data/db.js";
+import * as tools from "@/helper/utils/tools.js";
 
 function parseDuration(durationStr = "") {
   const d = String(durationStr).toLowerCase().trim();
@@ -42,7 +39,7 @@ function parseDuration(durationStr = "") {
   else if (["m", "minggu", "w", "week", "weeks"].includes(unit)) unitLabel = "Minggu";
   else if (["b", "bulan", "mon", "month", "months"].includes(unit)) unitLabel = "Bulan";
   return {
-    ms: ms,
+    ms,
     label: `${num} ${unitLabel}`
   };
 }
@@ -84,10 +81,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -97,10 +94,10 @@ export default {
   category: "Owner",
   owner: true,
   example: "setprem 628xxx 30hari atau setprem -u 628xxx -d 1bulan atau setprem --del 628xxx",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Perintah ini hanya dapat diakses oleh Owner bot.");
+        return ctx.msg("owner");
       }
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -116,14 +113,13 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Premium Subscription Manager`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
       let targetNumber =
         flags.user || (freeTokens[0] && /\d{5,}/.test(freeTokens[0]) ? freeTokens[0] : null);
       if (!targetNumber && ctx.quoted?.sender) {
-        targetNumber = ctx.quoted.sender.replace(/\D/g, "");
+        targetNumber = ctx.quoted.sender.replaceAll(/\D/g, "");
       }
       let durationInput =
         flags.duration ||
@@ -161,16 +157,18 @@ Silakan tentukan nomor target dan durasi akses premium yang ingin diberikan.
 │  ◦  *-d, --duration* : Durasi waktu premium
 └  ◦  *-a, --action* : Aksi (\`add\` / \`remove\`)`);
       }
-      const cleanNum = String(targetNumber).replace(/\D/g, "");
+      const cleanNum = String(targetNumber).replaceAll(/\D/g, "");
       if (!cleanNum || cleanNum.length < 5) {
-        return ctx.reply(
-          "❌ Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."
+        return ctx.fail(
+          "Nomor target tidak valid. Pastikan menyertakan kode negara (contoh: 628xxx)."
         );
       }
       const targetJid =
-        typeof makeJid === "function" ? makeJid(cleanNum) : `${cleanNum}@s.whatsapp.net`;
-      if (typeof ensureUser === "function") {
-        ensureUser(targetJid, cleanNum);
+        typeof tools.makeJid === "function"
+          ? tools.makeJid(cleanNum)
+          : `${cleanNum}@s.whatsapp.net`;
+      if (typeof tools.ensureUser === "function") {
+        tools.ensureUser(targetJid, cleanNum);
       }
       if (!durationInput && actionInput !== "remove") {
         if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -253,14 +251,14 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
             isForwarded: true,
             mentionedJid: [targetJid]
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
             mentions: [targetJid],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -291,14 +289,14 @@ Silakan pilih durasi paket pada menu tombol di bawah ini untuk mengonfirmasi akt
 └  ◦  *Akses* : Premium Dicabut
 
 Akses fitur premium pada pengguna tersebut telah resmi dinonaktifkan.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: removeText,
             mentions: [targetJid]
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -333,21 +331,21 @@ Format durasi *"${durationInput}"* tidak valid.
 └  ◦  *Expired* : ${formatDate(userPremium.expiredAt)}
 
 Pengguna di atas telah berhasil diberikan akses penuh ke seluruh fitur premium bot.`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: successText,
           mentions: [targetJid]
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       console.error("[SetPremium Error]:", e?.message || e);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ SetPremium Error: ${e?.message || e}`);
+      ctx.fail(`SetPremium Error: ${e?.message || e}`);
     }
   }
 };

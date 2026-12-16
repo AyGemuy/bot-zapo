@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/lyrics/v13`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -25,43 +24,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["q", "query"].includes(key)) key = "query";
-    if (["song", "id", "songid"].includes(key)) key = "id";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
-
 function extractLyricsDom(node) {
   if (!node) return "";
   if (typeof node === "string") return node;
@@ -73,20 +35,22 @@ function extractLyricsDom(node) {
   }
   return "";
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
-function generateLyricsCanvasHtml(song, lyricsText) {
+function genLyricsHtml(song, lyricsText) {
   const coverUrl =
     song.song_art_image_url ||
     song.header_image_url ||
     "https://images.genius.com/e7de8aadc81bfe774a7bb5393c29044d.1000x1000x1.png";
-  const title = (song.title || "Unknown Title").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const title = (song.title || "Unknown Title").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const artist = (song.artist_names || "Unknown Artist")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
   const formattedLyrics = lyricsText
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
     .split("\n")
     .map(line => {
       if (line.startsWith("[") && line.endsWith("]")) {
@@ -208,7 +172,7 @@ function generateLyricsCanvasHtml(song, lyricsText) {
 }
 async function requestLyrics(params = {}) {
   const { data } = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -252,7 +216,7 @@ export default {
   category: "Search",
   limit: true,
   example: "lyrics Adele Hello\nlyrics --id 2332455\nBalas pesan bot untuk mencari lagu terkait.",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -292,7 +256,7 @@ export default {
         const song = songDetail?.result;
         if (!song) return;
         const lyricsText = extractLyricsDom(song.lyrics?.dom).trim() || "Lirik tidak tersedia.";
-        const html = generateLyricsCanvasHtml(song, lyricsText);
+        const html = genLyricsHtml(song, lyricsText);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const thumbUrl = canvasUrl || song.song_art_image_url || song.header_image_url;
         const bodyText =
@@ -319,13 +283,13 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Genius Music Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Genius Music Canvas_`, buttons, {
             media: thumbUrl || null,
             quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
@@ -336,7 +300,7 @@ export default {
             }
           );
         } else if (thumbUrl) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -349,7 +313,7 @@ export default {
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -368,7 +332,7 @@ export default {
       console.error("[LYRICS BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -387,7 +351,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -401,7 +364,9 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi pencarian lirik yang aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { query: ["q", "query"], id: ["song", "id", "songid"] }
+      });
       if (flags.id || flags.song_id || /^\d+$/.test(cleanPrompt)) {
         await ctx.react("⏳");
         const songId = flags.id || flags.song_id || cleanPrompt;
@@ -412,12 +377,12 @@ export default {
         const song = res?.result;
         if (!song) {
           await ctx.react("❌");
-          return ctx.reply("❌ Detail lagu dan lirik tidak ditemukan.");
+          return ctx.fail("Detail lagu dan lirik tidak ditemukan.");
         }
         const lyricsText =
           extractLyricsDom(song.lyrics?.dom).trim() ||
           "Lirik teks tidak ditemukan atau lagu instrumental.";
-        const html = generateLyricsCanvasHtml(song, lyricsText);
+        const html = genLyricsHtml(song, lyricsText);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const thumbUrl = canvasUrl || song.song_art_image_url || song.header_image_url;
         const bodyText =
@@ -444,24 +409,24 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Genius Music Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Genius Music Canvas_`, buttons, {
             media: thumbUrl || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else if (thumbUrl) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -470,17 +435,17 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -510,7 +475,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
    ├ \`--page <nomor>\` (Navigasi halaman)
    └ \`--reset\` (Hapus sesi obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🔍");
@@ -522,7 +487,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
       const songList = rawResults.map(item => item.result).filter(Boolean);
       if (!songList.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan lagu dengan query "${searchQuery}".`);
+        return ctx.fail(`Tidak ditemukan lagu dengan query "${searchQuery}".`);
       }
       const page = Math.max(1, Number(flags.page) || 1);
       const totalPages = Math.ceil(songList.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -540,7 +505,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
           description: `${artist} • ID: ${song.id}`.slice(0, 60)
         };
       });
-      let baseCmd = `${prefix}lyrics ${searchQuery}`;
+      const baseCmd = `${prefix}lyrics ${searchQuery}`;
       const buttons = [
         {
           name: "single_select",
@@ -549,7 +514,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
             sections: [
               {
                 title: `HASIL: "${searchQuery.toUpperCase()}" (Hal ${page}/${totalPages})`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -588,11 +553,11 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
             button_title: `Buka Hal ${page}`
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, options);
       } else {
         let fallback =
           `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");
@@ -609,7 +574,7 @@ Pencarian database lirik lagu resmi dari Genius.com dengan aesthetic visual canv
       await ctx.react("❌");
       const errMsg =
         error.response?.data?.error || error.message || "Gagal memproses pencarian lirik Genius.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

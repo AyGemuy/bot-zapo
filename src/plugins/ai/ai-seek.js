@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/ai-seek`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -24,43 +23,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["session_id", "sess"].includes(key)) key = "session";
-    if (["token_jwt", "jwt"].includes(key)) key = "token";
-    if (["image", "img"].includes(key)) key = "media";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestAiSeek(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -72,7 +34,7 @@ async function requestAiSeek(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedSession, returnedToken) {
+function recSessMsg(chatId, messageId, returnedSession, returnedToken) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.aiSeek[chatId]) {
@@ -99,12 +61,12 @@ function recordSessionMessage(chatId, messageId, returnedSession, returnedToken)
 }
 export default {
   name: "aiseek",
-  aliases: ["ai-seek", "seekai"],
+  aliases: ["seekai"],
   description: "AI Chat & Multimodal Assistant via AI-Seek Engine (Full DB Session Reply).",
   category: "AI",
   limit: true,
   example: "aiseek Siapa penemu lampu pijar? atau reply pesan bot untuk melanjutkan",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -175,13 +137,13 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
           quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -194,7 +156,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -206,7 +168,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, newMsgId, returnedSession, returnedToken);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -214,7 +176,7 @@ export default {
       console.error("[AI-SEEK BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -227,7 +189,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -264,11 +225,17 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
    ├ \`--token <token_jwt>\`
    └ \`--media <url>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          session: ["session_id", "sess"],
+          token: ["token_jwt", "jwt"],
+          media: ["image", "img"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -339,13 +306,13 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
         copy_code: answerText
       });
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedMediaUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedMediaUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -354,23 +321,23 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedSession, returnedToken);
+        recSessMsg(chatId, sentMsgId, returnedSession, returnedToken);
       }
       await ctx.react("✨");
     } catch (error) {
@@ -381,7 +348,7 @@ Layanan asisten cerdas berbasis AI-Seek Engine dengan memori percakapan berlanju
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada AI-Seek: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada AI-Seek: ${errMsg}`);
     }
   }
 };

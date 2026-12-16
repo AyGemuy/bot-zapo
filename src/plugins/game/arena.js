@@ -1,84 +1,6 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
 
-function initDB(jid = null, name = "") {
-  if (!app.db) app.db = {};
-  if (!app.db.user) app.db.user = {};
-  if (!app.db.arena) app.db.arena = {};
-  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
-    app.db.user[jid] = {
-      name: name || "",
-      money: 1e4,
-      exp: 0
-    };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function clearSession(chatId) {
-  if (app.db?.arena?.[chatId]) {
-    delete app.db.arena[chatId];
-    saveDB();
-  }
-}
-
-function rewardPlayer(jid, name = "", prizeMoney = 15e3, prizeExp = 450) {
-  if (!jid || jid.includes("BOT")) return;
-  initDB(jid, name);
-  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
-  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
-  saveDB();
-}
-
-function cleanExpiredArena(currentChatId = null) {
-  if (!app.db?.arena) return;
-  const now = Date.now();
-  let changed = false;
-  for (const [cId, session] of Object.entries(app.db.arena)) {
-    const isExpired = session?.expireTime && now > session.expireTime;
-    const isCorrupt = !session || !session.state || (!session.players && !session.heroes);
-    if (isExpired || isCorrupt) {
-      delete app.db.arena[cId];
-      changed = true;
-    }
-  }
-  if (currentChatId && app.db.arena[currentChatId]) {
-    const s = app.db.arena[currentChatId];
-    if (s.expireTime && now > s.expireTime) {
-      delete app.db.arena[currentChatId];
-      changed = true;
-    }
-  }
-  if (changed) saveDB();
-}
-
-function purgePlayerFromOtherParties(playerJid) {
-  if (!app.db?.arena || !playerJid) return;
-  let changed = false;
-  for (const [cId, session] of Object.entries(app.db.arena)) {
-    if (session.state === "LOBBY") {
-      if (session.host === playerJid) {
-        delete app.db.arena[cId];
-        changed = true;
-      } else if (Array.isArray(session.players)) {
-        const idx = session.players.indexOf(playerJid);
-        if (idx !== -1) {
-          session.players.splice(idx, 1);
-          changed = true;
-        }
-      }
-    }
-  }
-  if (changed) saveDB();
-}
 const MONSTER_POOL = [
   {
     name: "Infernal Dragon",
@@ -121,6 +43,7 @@ const MONSTER_POOL = [
     rewardExp: 380
   }
 ];
+
 const HERO_SKILLS = [
   {
     id: "strike",
@@ -151,7 +74,80 @@ const HERO_SKILLS = [
     shield: true
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
+
+function initDB(jid = null, name = "") {
+  if (!app.db) app.db = {};
+  if (!app.db.user) app.db.user = {};
+  if (!app.db.arena) app.db.arena = {};
+  if (jid && !jid.includes("BOT") && !app.db.user[jid]) {
+    app.db.user[jid] = {
+      name: name || "",
+      money: 1e4,
+      exp: 0
+    };
+  }
+}
+
+function clearSession(chatId) {
+  if (app.db?.arena?.[chatId]) {
+    delete app.db.arena[chatId];
+    saveDB();
+  }
+}
+
+function rewardPlayer(jid, name = "", prizeMoney = 15e3, prizeExp = 450) {
+  if (!jid || jid.includes("BOT")) return;
+  initDB(jid, name);
+  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
+  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
+  saveDB();
+}
+
+function cleanExpiredArena(currentChatId = null) {
+  if (!app.db?.arena) return;
+  const now = Date.now();
+  let changed = false;
+  for (const [cId, session] of Object.entries(app.db.arena)) {
+    const isExpired = session?.expireTime && now > session.expireTime;
+    const isCorrupt = !session || !session.state || (!session.players && !session.heroes);
+    if (isExpired || isCorrupt) {
+      delete app.db.arena[cId];
+      changed = true;
+    }
+  }
+  if (currentChatId && app.db.arena[currentChatId]) {
+    const s = app.db.arena[currentChatId];
+    if (s.expireTime && now > s.expireTime) {
+      delete app.db.arena[currentChatId];
+      changed = true;
+    }
+  }
+  if (changed) saveDB();
+}
+
+function purgePlOthParties(playerJid) {
+  if (!app.db?.arena || !playerJid) return;
+  let changed = false;
+  for (const [cId, session] of Object.entries(app.db.arena)) {
+    if (session.state === "LOBBY") {
+      if (session.host === playerJid) {
+        delete app.db.arena[cId];
+        changed = true;
+      } else if (Array.isArray(session.players)) {
+        const idx = session.players.indexOf(playerJid);
+        if (idx !== -1) {
+          session.players.splice(idx, 1);
+          changed = true;
+        }
+      }
+    }
+  }
+  if (changed) saveDB();
+}
+
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateBattleHTML(session) {
   const enemy = session.enemy;
@@ -362,6 +358,7 @@ function generateBattleHTML(session) {
 </body>
 </html>`;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -415,9 +412,9 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
     } catch (e) {
       console.error("[sendCTA ctx error]:", e?.message || e);
     }
@@ -425,7 +422,7 @@ async function sendCTA(
   try {
     const interactiveMessage = {
       body: {
-        text: text
+        text
       },
       footer: {
         text: finalFooter
@@ -440,10 +437,10 @@ async function sendCTA(
         interactiveMessage.header = {
           hasMediaAttachment: true,
           imageMessage: (
-            await sock.sendMessage(
+            await ctx.send.to(
               targetId,
               {
-                image: image
+                image
               },
               {
                 quoted: null
@@ -460,12 +457,12 @@ async function sendCTA(
         };
       }
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetId,
       {
         viewOnceMessage: {
           message: {
-            interactiveMessage: interactiveMessage
+            interactiveMessage
           }
         }
       },
@@ -473,34 +470,34 @@ async function sendCTA(
         quoted: options.quoted
       }
     );
-  } catch (err) {
+  } catch {
     if (image) {
       const mediaPayload = Buffer.isBuffer(image)
         ? {
-            image: image
+            image
           }
         : {
             image: {
               url: image
             }
           };
-      return await sock.sendMessage(
+      return await ctx.send.to(
         targetId,
         {
           ...mediaPayload,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: options.quoted
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetId,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: options.quoted
@@ -508,6 +505,7 @@ async function sendCTA(
     );
   }
 }
+
 async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
   const { buffer: imgBuffer } = await renderHtmlToImage(generateBattleHTML(session));
   const isEnemyTurn = session.turn === "ENEMY";
@@ -560,11 +558,12 @@ async function announceBattleArena(sock, ctx, chatId, session, prefix = ".") {
     `_Klik tombol interaktif di bawah untuk menyerang atau merapal sihir!_`;
   await sendCTA(sock, ctx, chatId, {
     text: captionText,
-    buttons: buttons,
+    buttons,
     image: imgBuffer,
     mentions: session.heroes.map(h => h.id)
   });
 }
+
 async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
   const currentSessionId = session?.sessionId;
   setTimeout(async () => {
@@ -617,6 +616,7 @@ async function handleEnemyTurn(sock, ctx, chatId, session, prefix = ".") {
     }
   }, 1800);
 }
+
 async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
   cleanExpiredArena();
@@ -634,7 +634,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   if (!targetChatId) targetChatId = ctx?.id;
   const session = app.db.arena[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada arena bertarung aktif di room ini.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada arena bertarung aktif di room ini.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "surrender" || action === "nyerah" || action === "stop") {
@@ -656,12 +656,12 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
   }
   if (session.state !== "PLAYING") return;
   if (session.turn === "ENEMY") {
-    return sock.sendMessage(sender, {
+    return ctx.send.to(sender, {
       text: "⏳ Tunggu sebentar! Boss musuh sedang melancarkan serangan balasan..."
     });
   }
   if (session.turn !== sender) {
-    return sock.sendMessage(sender, {
+    return ctx.send.to(sender, {
       text: "⏳ Bukan giliranmu untuk melancarkan serangan! Tunggu giliran kawanmu."
     });
   }
@@ -680,7 +680,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
     const skill = HERO_SKILLS.find(s => s.id === skillId);
     if (!skill) return;
     if (currentHero.mp < skill.mpCost) {
-      return sock.sendMessage(sender, {
+      return ctx.send.to(sender, {
         text: `❌ Mana tidak cukup! Kamu membutuhkan setidaknya ${skill.mpCost} MP.`
       });
     }
@@ -749,6 +749,7 @@ async function handleArenaAction(sock, ctx, msg, sender, rawText) {
     await handleEnemyTurn(sock, ctx, targetChatId, session, prefix);
   }
 }
+
 async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   clearSession(chatId);
   const chosenMonster = JSON.parse(
@@ -760,7 +761,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   }
   const heroes = playerIds.map(pId => {
     initDB(pId);
-    purgePlayerFromOtherParties(pId);
+    purgePlOthParties(pId);
     return {
       id: pId,
       name: app.db?.user?.[pId]?.name || pId.split("@")[0],
@@ -777,7 +778,7 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
     sessionId: now,
     state: "PLAYING",
     enemy: chosenMonster,
-    heroes: heroes,
+    heroes,
     turn: heroes[0].id,
     round: 1,
     lastLog: "Medan perang bergetar menyambut kedatangan para gladiator!",
@@ -786,14 +787,15 @@ async function startDungeonBattle(sock, ctx, chatId, playerIds, prefix = ".") {
   saveDB();
   await announceBattleArena(sock, ctx, chatId, app.db.arena[chatId], prefix);
 }
+
 export default {
   name: "arena",
-  aliases: ["gladiator", "raid", "rpgduel"],
+  aliases: ["gladiator", "rpgduel"],
   description: "Game RPG Dungeon Gladiator & Boss Raid Visual Full CTA",
   category: "Game",
   limit: true,
   example: ".arena | .arena solo | .arena @user",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -813,18 +815,17 @@ export default {
       console.error("[ARENA BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ *Gladiator Arena hanya dapat dimainkan di dalam Grup!*");
+        return ctx.msg("group");
       }
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Gladiator";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
       cleanExpiredArena(chatId);
@@ -853,16 +854,16 @@ export default {
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi arena pertempuran telah dibersihkan secara tuntas.",
             buttons: restartButtons,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada arena bertarung yang sedang aktif.");
+        return ctx.fail("Tidak ada arena bertarung yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "solo" || rawText.toLowerCase() === "hunt") {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu."
+          return ctx.warn(
+            "Masih ada pertarungan yang berjalan. Ketik `.arena stop` untuk menghentikan terlebih dahulu."
           );
         }
         return await startDungeonBattle(sock, ctx, chatId, [sender], prefix);
@@ -871,8 +872,8 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.arena[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu."
+          return ctx.warn(
+            "Sedang ada pertarungan di room ini. Ketik `.arena stop` terlebih dahulu."
           );
         }
         const party = [sender, ...new Set(mentioned)].slice(0, 4);
@@ -881,15 +882,15 @@ export default {
       const activeSession = app.db.arena[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(
-            `❌ Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``
+          return ctx.fail(
+            `Tidak ada Party Raid yang sedang terbuka. Buka lobby baru dengan \`${prefix}arena\``
           );
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Kamu sudah bergabung di dalam party ini!");
+          return ctx.warn("Kamu sudah bergabung di dalam party ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Party sudah penuh (Maksimal 4 Gladiator)!");
+          return ctx.fail("Party sudah penuh (Maksimal 4 Gladiator)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -929,7 +930,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada Party yang siap menyerang.");
+          return ctx.fail("Tidak ada Party yang siap menyerang.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -943,8 +944,8 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa."
+          return ctx.warn(
+            "Pertarungan sedang berlangsung! Ketik `.arena stop` untuk mengakhiri paksa."
           );
         }
         let lobbyText = `📢 *PARTY RAID ARENA MASIH TERBUKA!*\n👑 Pemimpin: @${activeSession.host.split("@")[0]}\n\n*Daftar Pasukan (${activeSession.players.length}/4):*\n`;
@@ -982,7 +983,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherParties(sender);
+      purgePlOthParties(sender);
       app.db.arena[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
@@ -1033,11 +1034,11 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[ARENA EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

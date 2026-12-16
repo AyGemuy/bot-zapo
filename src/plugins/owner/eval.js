@@ -1,12 +1,13 @@
-import syntaxerror from "syntax-error";
-import { format } from "util";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { format } from "node:util";
+
 import axios from "axios";
-import { fileURLToPath } from "url";
-import { dirname } from "path";
-import { createRequire } from "module";
-import * as Wa from "../../core/wa/index.js";
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import syntaxerror from "syntax-error";
+
+import * as Wa from "@/client/wa/index.js";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 class CustomArray extends Array {
@@ -44,28 +45,27 @@ export default {
     "Menjalankan kode JavaScript (Teks, Auto-Return, Reply File Dokumen .js, & URL). Akses langsung: app (state aplikasi), db (= app.db), Wa, sock/ctx/msg.",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     let rawCode = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
-    const rawQuoted = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const safeQuoted = getSafeQuoted(rawQuoted, msg);
-    const safeSendMessage = async (text, customQuoted = safeQuoted) => {
+    const safeQuoted = getSafeQuoted(msg, msg);
+    async function sendSafe(text, customQuoted = safeQuoted) {
       try {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
-            text: text
+            text
           },
           {
             quoted: customQuoted
           }
         );
-      } catch (err) {
-        return await sock.sendMessage(chatId, {
-          text: text
+      } catch {
+        return await ctx.send.to(chatId, {
+          text
         });
       }
-    };
+    }
     try {
       const textQuery = (
         ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")
@@ -115,7 +115,7 @@ export default {
         rawCode = typeof res.data === "string" ? res.data.trim() : JSON.stringify(res.data);
       }
       if (!rawCode) {
-        return ctx.reply("❌ Masukkan kode JavaScript, reply file .js/dokumen, atau kirim link.");
+        return ctx.fail("Masukkan kode JavaScript, reply file .js/dokumen, atau kirim link.");
       }
       await ctx.react?.("⏳");
       let _return;
@@ -135,8 +135,8 @@ export default {
         "Wa",
         "zapo",
         "proto",
-        "generateWAMessageFromContent",
-        "prepareWAMessageMedia",
+        "buildMsg",
+        "prepMedia",
         "Array",
         "process",
         "module",
@@ -152,7 +152,7 @@ export default {
       }
       try {
         let i = 15;
-        let f = {
+        const f = {
           exports: {}
         };
         _return = await exec.call(
@@ -160,7 +160,7 @@ export default {
           async (...args) => {
             if (--i < 1) return;
             console.log(...args);
-            return await safeSendMessage(format(...args));
+            return await sendSafe(format(...args));
           },
           sock,
           sock,
@@ -173,8 +173,8 @@ export default {
           Wa,
           Wa,
           Wa.proto,
-          Wa.generateWAMessageFromContent,
-          Wa.prepareWAMessageMedia,
+          Wa.buildMsg,
+          Wa.prepMedia,
           CustomArray,
           process,
           f,
@@ -192,10 +192,10 @@ export default {
         if (err) _syntax = "```\n" + err + "\n```\n\n";
         _return = e;
       }
-      let output = _syntax + format(_return);
+      const output = _syntax + format(_return);
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: fileBuffer,
@@ -208,11 +208,11 @@ export default {
           }
         );
       } else {
-        await safeSendMessage(output);
+        await sendSafe(output);
       }
     } catch (errGlobal) {
       await ctx.react?.("❌");
-      await safeSendMessage(`❌ *Eval Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
+      await sendSafe(`❌ *Eval Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
     }
   }
 };

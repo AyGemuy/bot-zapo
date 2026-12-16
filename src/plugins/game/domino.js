@@ -1,9 +1,17 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
+
+const PIP_PATTERNS = {
+  0: [],
+  1: [4],
+  2: [2, 6],
+  3: [2, 4, 6],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
 
 function isDuplicateMessage(msgId) {
   if (!msgId) return false;
@@ -29,12 +37,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.domino?.[chatId]) {
     delete app.db.domino[chatId];
@@ -50,7 +52,7 @@ function rewardWinner(jid, name = "", prizeMoney = 1e4, prizeExp = 300) {
   saveDB();
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.domino) return;
   const now = Date.now();
   let changed = false;
@@ -72,7 +74,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.domino || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.domino)) {
@@ -91,15 +93,6 @@ function purgePlayerFromOtherSessions(playerJid) {
   }
   if (changed) saveDB();
 }
-const PIP_PATTERNS = {
-  0: [],
-  1: [4],
-  2: [2, 6],
-  3: [2, 4, 6],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8]
-};
 
 function renderHalfSlotsHTML(pips) {
   const active = PIP_PATTERNS[pips] || [];
@@ -111,6 +104,7 @@ function renderHalfSlotsHTML(pips) {
   }
   return slots;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -167,18 +161,18 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
+    } catch {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -187,7 +181,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -204,25 +198,25 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
-      return await sock.sendMessage(
+      return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -321,7 +315,7 @@ function generateDominoHTML(cardsArray) {
 </html>`;
 }
 
-function generateDominoBoardHTML(
+function genDominoBoardHTML(
   boardArray = [],
   leftEnd = null,
   rightEnd = null,
@@ -561,7 +555,10 @@ function generateDominoBoardHTML(
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function generateFullDeck() {
   const deck = [];
@@ -625,7 +622,8 @@ function countTotalPips(cards) {
     return sum + a + b;
   }, 0);
 }
-async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
+
+async function sendPrivHandCTA(sock, ctx, playerJid, session, gameChatId, prefix = ".") {
   try {
     if (!playerJid || playerJid.includes("BOT")) return;
     const player = session.players.find(p => p.id === playerJid);
@@ -645,7 +643,7 @@ async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId,
           ? playable
             ? "✅ Cocok! Klik untuk mainkan kartu ini"
             : "❌ Tidak cocok dengan angka meja"
-          : "⏳ Tunggu giliran Anda"
+          : "⏳ Tunggu giliran kamu"
       };
     });
     const buttons = [
@@ -690,13 +688,14 @@ async function sendPrivateHandWithCTA(sock, ctx, playerJid, session, gameChatId,
     await sendCTA(sock, ctx, playerJid, {
       text: bodyText,
       footer: `${botName} • Sisa ${cards.length} Kartu`,
-      buttons: buttons,
+      buttons,
       image: imgBuffer
     });
   } catch (err) {
     console.error("[Send Hand Error]:", err?.message || err);
   }
 }
+
 async function announceGameState(sock, ctx, chatId, session, extraNote = "", prefix = ".") {
   const boardStr = session.board.map(c => `[${c}]`).join("-");
   let playersListStr = "";
@@ -714,11 +713,11 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
   text += `👥 *Pemain (${session.players.length}/4):*\n${playersListStr}\n`;
   text += `🪵 *Rangkaian Meja:* \n${boardStr || "_(Belum ada kartu di meja)_"}\n\n`;
   text += `🎯 *Ujung Sambung:* [ ${session.leftEnd ?? "Bebas"} ] ↔ [ ${session.rightEnd ?? "Bebas"} ]\n\n`;
-  text += `💡 _Buka Private Chat (PC) Anda untuk memilih kartu via tombol interaktif!_`;
+  text += `💡 _Buka Private Chat (PC) kamu untuk memilih kartu via tombol interaktif!_`;
   let boardImg = null;
   try {
     const { buffer: bBuf } = await renderHtmlToImage(
-      generateDominoBoardHTML(
+      genDominoBoardHTML(
         session.board,
         session.leftEnd,
         session.rightEnd,
@@ -727,7 +726,7 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
       )
     );
     boardImg = bBuf;
-  } catch (e) {}
+  } catch {}
   const groupButtons = [
     {
       name: "quick_reply",
@@ -752,12 +751,13 @@ async function announceGameState(sock, ctx, chatId, session, extraNote = "", pre
     }
   ];
   await sendCTA(sock, ctx, chatId, {
-    text: text,
+    text,
     buttons: groupButtons,
     image: boardImg,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session?.sessionId;
   setTimeout(async () => {
@@ -843,7 +843,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
         active.turn = nextPlayer.id;
         saveDB();
         if (!nextPlayer.id.includes("BOT")) {
-          await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
+          await sendPrivHandCTA(sock, ctx, active.turn, active, chatId, prefix);
         }
         await announceGameState(
           sock,
@@ -909,7 +909,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       active.turn = nextPlayer.id;
       saveDB();
       if (!nextPlayer.id.includes("BOT")) {
-        await sendPrivateHandWithCTA(sock, ctx, active.turn, active, chatId, prefix);
+        await sendPrivHandCTA(sock, ctx, active.turn, active, chatId, prefix);
       }
       await announceGameState(
         sock,
@@ -927,9 +927,10 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 1600);
 }
+
 async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  checkAndCleanExpiredSessions();
+  checkCleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[3] || parts[2];
@@ -946,7 +947,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   }
   const session = app.db.domino[targetChatId];
   if (!session) {
-    return ctx.reply("❌ Tidak ada sesi Domino aktif yang Anda ikuti.");
+    return ctx.fail("Tidak ada sesi Domino aktif yang kamu ikuti.");
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -981,13 +982,13 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   saveDB();
   if (action === "pass") {
     if (session.turn !== sender) {
-      return ctx.reply("⏳ Bukan giliran Anda untuk melangkah!");
+      return ctx.reply("⏳ Bukan giliran kamu untuk melangkah!");
     }
     const player = session.players.find(p => p.id === sender);
     const hasMove = player.cards.some(c => canPlay(c, session.leftEnd, session.rightEnd));
     if (hasMove) {
-      return ctx.reply(
-        `❌ Anda masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
+      return ctx.fail(
+        `kamu masih memiliki kartu yang cocok dengan meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
       );
     }
     session.consecutivePasses = (session.consecutivePasses || 0) + 1;
@@ -1029,7 +1030,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       await sendCTA(sock, ctx, targetChatId, {
         text: buntuText,
         buttons: endButtons,
-        mentions: mentions
+        mentions
       });
       return;
     }
@@ -1041,7 +1042,7 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
       await handleBotTurn(sock, ctx, targetChatId, session);
     } else {
-      await sendPrivateHandWithCTA(sock, ctx, session.turn, session, targetChatId, prefix);
+      await sendPrivHandCTA(sock, ctx, session.turn, session, targetChatId, prefix);
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
     }
     return true;
@@ -1049,11 +1050,11 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
   if (action === "play") {
     const cardIndex = parseInt(parts[2]) - 1;
     if (session.turn !== sender) {
-      return ctx.reply("⏳ Bukan giliran Anda! Tunggu giliran pemain lain.");
+      return ctx.reply("⏳ Bukan giliran kamu! Tunggu giliran pemain lain.");
     }
     const player = session.players.find(p => p.id === sender);
     if (!player || isNaN(cardIndex) || cardIndex < 0 || cardIndex >= player.cards.length) {
-      return ctx.reply("❌ Kartu yang dipilih tidak valid!");
+      return ctx.fail("Kartu yang dipilih tidak valid!");
     }
     const selectedCard = player.cards[cardIndex];
     const [a, b] = selectedCard.split("/").map(Number);
@@ -1083,8 +1084,8 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
       }
     }
     if (!placed) {
-      return ctx.reply(
-        `❌ Kartu [ ${selectedCard} ] tidak cocok dengan ujung meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
+      return ctx.fail(
+        `Kartu [ ${selectedCard} ] tidak cocok dengan ujung meja [ ${session.leftEnd} ] atau [ ${session.rightEnd} ]!`
       );
     }
     player.cards.splice(cardIndex, 1);
@@ -1115,31 +1116,32 @@ async function handleDominoAction(sock, ctx, msg, sender, rawText) {
         buttons: winButtons,
         mentions: [sender]
       });
-      return ctx.reply("🏆 *Selamat! Anda memenangkan permainan Domino!*");
+      return ctx.reply("🏆 *Selamat! Kamu memenangkan permainan Domino!*");
     }
     const nextPlayer = getNextPlayer(session.players, sender);
     session.turn = nextPlayer.id;
     saveDB();
     const note = `@${sender.split("@")[0]} memainkan kartu: *[ ${selectedCard} ]*`;
-    await sendPrivateHandWithCTA(sock, ctx, sender, session, targetChatId, prefix);
+    await sendPrivHandCTA(sock, ctx, sender, session, targetChatId, prefix);
     if (session.isBot && session.turn.includes("BOT")) {
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
       await handleBotTurn(sock, ctx, targetChatId, session);
     } else {
-      await sendPrivateHandWithCTA(sock, ctx, nextPlayer.id, session, targetChatId, prefix);
+      await sendPrivHandCTA(sock, ctx, nextPlayer.id, session, targetChatId, prefix);
       await announceGameState(sock, ctx, targetChatId, session, note, prefix);
     }
     return true;
   }
 }
-async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
+
+async function startMultiGame(sock, ctx, chatId, playerIds, isBot = false, prefix = ".") {
   clearSession(chatId);
   const deck = generateFullDeck();
   const players = [];
   for (const pId of playerIds) {
     if (!pId.includes("BOT")) {
       initDB(pId);
-      purgePlayerFromOtherSessions(pId);
+      purgePlOthSess(pId);
     }
     players.push({
       id: pId,
@@ -1151,21 +1153,21 @@ async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false,
   app.db.domino[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     board: [],
     leftEnd: null,
     rightEnd: null,
     turn: firstTurn,
     consecutivePasses: 0,
-    deck: deck,
+    deck,
     startTime: now,
     expireTime: now + 6e5
   };
   saveDB();
   for (const p of players) {
     if (!p.id.includes("BOT")) {
-      await sendPrivateHandWithCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
+      await sendPrivHandCTA(sock, ctx, p.id, app.db.domino[chatId], chatId, prefix);
     }
   }
   const botName = app.config?.name || "WudysoftBot";
@@ -1175,6 +1177,7 @@ async function startMultiplayerGame(sock, ctx, chatId, playerIds, isBot = false,
     await handleBotTurn(sock, ctx, chatId, app.db.domino[chatId]);
   }
 }
+
 export default {
   name: "domino",
   aliases: ["gaple", "balak"],
@@ -1182,7 +1185,7 @@ export default {
   category: "Game",
   limit: true,
   example: ".domino atau .domino bot",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -1203,7 +1206,7 @@ export default {
       console.error("[DOMINO BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const chatId = ctx.id;
@@ -1211,14 +1214,13 @@ export default {
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
       const botJid = rawBotJid.includes(":")
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
         : rawBotJid;
       initDB(sender, senderName);
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const msgId = msg?.key?.id;
       if (/^(play|pass|stop|nyerah|batal)/i.test(rawText)) {
         if (isDuplicateMessage(msgId)) return;
@@ -1227,7 +1229,7 @@ export default {
       if (rawText.toLowerCase() === "board" || rawText.toLowerCase() === "meja") {
         const session = app.db.domino[chatId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada permainan domino aktif di room ini.");
+          return ctx.fail("Tidak ada permainan domino aktif di room ini.");
         }
         return await announceGameState(sock, ctx, chatId, session, "", prefix);
       }
@@ -1253,30 +1255,30 @@ export default {
           return await sendCTA(sock, ctx, chatId, {
             text: "🚪 Sesi permainan / lobby domino telah dibersihkan secara tuntas.",
             buttons: newButtons,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada sesi domino yang sedang berlangsung.");
+        return ctx.fail("Tidak ada sesi domino yang sedang berlangsung.");
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu."
+          return ctx.warn(
+            "Masih ada sesi domino aktif. Ketik `.domino stop` untuk menghentikan terlebih dahulu."
           );
         }
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (rawText.toLowerCase() === "addbot") {
         const activeSession = app.db.domino[chatId];
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang sedang terbuka.");
+          return ctx.fail("Tidak ada lobi yang sedang terbuka.");
         }
         if (activeSession.players.includes("BOT")) {
-          return ctx.reply("⚠️ Bot sudah ada di dalam lobi ini!");
+          return ctx.warn("Bot sudah ada di dalam lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push("BOT");
         activeSession.isBot = true;
@@ -1316,34 +1318,34 @@ export default {
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender);
       if (mentioned.length > 0 && mentioned.includes(botJid)) {
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (!isGroup) {
-        return await startMultiplayerGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
+        return await startMultiGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
       }
       if (mentioned.length > 0) {
         const existing = app.db.domino[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada sesi domino aktif di grup ini. Ketik `.domino stop` terlebih dahulu."
+          return ctx.warn(
+            "Masih ada sesi domino aktif di grup ini. Ketik `.domino stop` terlebih dahulu."
           );
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         if (participants.length < 2) {
-          return ctx.reply("❌ Minimal butuh 2 pemain!");
+          return ctx.fail("Minimal butuh 2 pemain!");
         }
-        return await startMultiplayerGame(sock, ctx, chatId, participants, false, prefix);
+        return await startMultiGame(sock, ctx, chatId, participants, false, prefix);
       }
       const activeSession = app.db.domino[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada lobby domino yang sedang terbuka.`);
+          return ctx.fail(`Tidak ada lobby domino yang sedang terbuka.`);
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di dalam lobi ini!");
+          return ctx.warn("kamu sudah terdaftar di dalam lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -1390,7 +1392,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang siap dimulai.");
+          return ctx.fail("Tidak ada lobi yang siap dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -1401,11 +1403,11 @@ export default {
           );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(
-            `❌ Minimal butuh 2 pemain untuk mulai! Saat ini baru ada ${activeSession.players.length} orang (bisa tambah dengan \`${prefix}domino addbot\`).`
+          return ctx.fail(
+            `Minimal butuh 2 pemain untuk mulai! Saat ini baru ada ${activeSession.players.length} orang (bisa tambah dengan \`${prefix}domino addbot\`).`
           );
         }
-        return await startMultiplayerGame(
+        return await startMultiGame(
           sock,
           ctx,
           chatId,
@@ -1416,8 +1418,8 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan sedang berlangsung! Ketik `.domino stop` untuk menghentikan paksa."
+          return ctx.warn(
+            "Permainan sedang berlangsung! Ketik `.domino stop` untuk menghentikan paksa."
           );
         }
         let lobbyText = `📢 *LOBBY DOMINO MASIH TERBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
@@ -1462,7 +1464,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.domino[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
@@ -1514,11 +1516,11 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[DOMINO EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

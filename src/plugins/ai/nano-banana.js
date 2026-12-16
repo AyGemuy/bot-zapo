@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: nanobanana a cute cat in the sky moon\n• Image-to-Image: Reply gambar dengan caption nanobanana transform into anime style\n• Override Payload: nanobanana a futuristic city --aspect_ratio 16:9 --style cyberpunk",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -31,7 +30,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *N A N O  B A N A N A  A I*
 
@@ -46,7 +44,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
 └  ◦  *Custom Payload Override* :
    └ \`${prefix}nanobanana futuristic city --aspect_ratio 16:9 --style cyberpunk\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -58,7 +56,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
         const value = match[2];
         restPayload[key] = value;
       }
-      let prompt = text.replace(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
+      const prompt = text.replaceAll(/--[a-zA-Z0-9_]+\s+[^\s]+/g, "").trim();
       let imageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -68,7 +66,7 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
             imageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(`❌ Gagal mengunggah gambar: ${uploadRes?.message || "Upload error"}`);
+            return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Upload error"}`);
           }
         }
       }
@@ -99,8 +97,8 @@ Layanan rendering visual berkecepatan tinggi menggunakan Nano Banana Engine v65.
         data?.url;
       if (!outputImageUrl || typeof outputImageUrl !== "string") {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`
+        return ctx.fail(
+          `Gagal menghasilkan gambar: ${data?.message || "Respon API tidak sesuai."}`
         );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -115,7 +113,7 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt || "-"}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -124,7 +122,7 @@ Proses olah visual berhasil diselesaikan.
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -136,7 +134,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Nano Banana: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Nano Banana: ${errMsg}`);
     }
   }
 };

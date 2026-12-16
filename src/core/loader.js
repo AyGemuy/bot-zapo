@@ -1,14 +1,24 @@
-import { ui } from "./ui.js";
-import { detectCategory } from "./categories.js";
-import { app } from "./state.js";
-import fs from "fs";
-import path from "path";
-import { pathToFileURL } from "url";
-import chokidar from "chokidar";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 import chalk from "chalk";
-export class CommandLoader {
+import chokidar from "chokidar";
+
+import { ui } from "@/ui/ui.js";
+
+import { detectCategory } from "@/core/categories.js";
+import { app } from "@/core/state.js";
+import { PLUGINS } from "@/core/paths.js";
+
+// execute({ sock, ctx, msg, ... }) → true; execute(sock, ctx, msg) (gaya lama) → false
+function isObjStyle(fn) {
+  if (typeof fn !== "function" || fn.length > 1) return false;
+  return fn.length === 0 || /^[^(]*\(\s*\{/.test(Function.prototype.toString.call(fn));
+}
+class CommandLoader {
   constructor(opts = {}) {
-    this.pluginsDir = path.resolve(opts.dir || path.join(process.cwd(), "plugins"));
+    this.pluginsDir = path.resolve(opts.dir || PLUGINS);
     this.logger = opts.logger || console;
     this.commandMap = new Map();
     this.fileMap = new Map();
@@ -26,7 +36,7 @@ export class CommandLoader {
           recursive: true
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   get commands() {
     return this.commandMap;
@@ -53,8 +63,8 @@ export class CommandLoader {
         {
           name: primaryName ? String(primaryName).toLowerCase() : null,
           aliases: helpNames.slice(1).map(a => String(a).toLowerCase()),
-          description: fn.description || "",
-          example: fn.example || "",
+          description: fn.description ?? "",
+          example: fn.example ?? "",
           category: detectCategory({
             declared: fn.tags?.[0] || fn.category,
             dir: folderName,
@@ -65,7 +75,7 @@ export class CommandLoader {
             name: primaryName,
             description: fn.description
           }),
-          tags: fn.tags || [],
+          tags: fn.tags ?? [],
           help: helpNames,
           cooldown: Number(fn.cooldown) || 0,
           limit: Boolean(fn.limit),
@@ -77,13 +87,13 @@ export class CommandLoader {
           admin: Boolean(fn.admin),
           botAdmin: Boolean(fn.botAdmin),
           nsfw: Boolean(fn.nsfw),
-          command: fn.command || null,
-          before: fn.before || null,
-          execute: async (sock, ctx, msg) => {
+          command: fn.command ?? null,
+          before: fn.before ?? null,
+          async execute(sock, ctx, msg) {
             const cleanSenderNumber = String(ctx.senderNumber || ctx.sender || "")
               .split("@")[0]
               .split(":")[0]
-              .replace(/\D/g, "");
+              .replaceAll(/\D/g, "");
             const rawOwners = [
               ...(Array.isArray(app.config?.owner)
                 ? app.config.owner.flat(Infinity)
@@ -91,7 +101,7 @@ export class CommandLoader {
               app.config?.author?.number
             ].filter(Boolean);
             const owners = rawOwners.map(v =>
-              String(v).split("@")[0].split(":")[0].replace(/\D/g, "")
+              String(v).split("@")[0].split(":")[0].replaceAll(/\D/g, "")
             );
             const isOwner =
               ctx.isOwner === true ||
@@ -101,28 +111,28 @@ export class CommandLoader {
               app.db?.user?.[ctx.sender]?.ownerAcces === true;
             if (fn.command instanceof RegExp) {
               const withoutPrefix = ctx.prefix
-                ? (ctx.text || "").slice(ctx.prefix.length).trim()
-                : (ctx.text || "").trim();
+                ? (ctx.text ?? "").slice(ctx.prefix.length).trim()
+                : (ctx.text ?? "").trim();
               fn.command.lastIndex = 0;
               if (!fn.command.test(withoutPrefix.split(" ")[0])) return;
               fn.command.lastIndex = 0;
             }
             await fn(msg, {
-              sock: sock,
-              ctx: ctx,
+              sock,
+              ctx,
               db: {
-                data: app.db?.cmd || {}
+                data: app.db?.cmd ?? {}
               },
-              args: ctx.args || [],
-              text: ctx.query || "",
+              args: ctx.args ?? [],
+              text: ctx.query ?? "",
               command: ctx.cmd,
-              usedPrefix: ctx.prefix || "",
-              isOwner: isOwner,
+              usedPrefix: ctx.prefix ?? "",
+              isOwner,
               isROwner: isOwner
             });
           },
           _raw: fn,
-          filePath: filePath
+          filePath
         }
       ];
     }
@@ -161,12 +171,12 @@ export class CommandLoader {
       const aliases = rawAliases.map(a => String(a).toLowerCase());
       return [
         {
-          name: name,
-          aliases: aliases,
-          description: cmd.description || "",
-          example: cmd.example || "",
-          category: category,
-          tags: cmd.tags || [],
+          name,
+          aliases,
+          description: cmd.description ?? "",
+          example: cmd.example ?? "",
+          category,
+          tags: cmd.tags ?? [],
           help: cmd.help || (name ? [name] : []),
           cooldown: Number(cmd.cooldown) || 0,
           limit: Boolean(cmd.limit),
@@ -178,11 +188,13 @@ export class CommandLoader {
           admin: Boolean(cmd.admin),
           botAdmin: Boolean(cmd.botAdmin),
           nsfw: Boolean(cmd.nsfw),
-          command: cmd.command || null,
+          hidden: Boolean(cmd.hidden), // tetap bisa dipakai, tapi tidak dicantumkan di menu
+          command: cmd.command ?? null,
           before: beforeFn,
           execute: executeFn,
+          obj: isObjStyle(executeFn), // gaya baru: execute({ sock, ctx, msg, ... })
           _raw: cmd,
-          filePath: filePath
+          filePath
         }
       ];
     }
@@ -203,7 +215,7 @@ export class CommandLoader {
       for (const cmd of cmds) {
         if (typeof cmd.before === "function") {
           this.beforeHandlers.push({
-            filePath: filePath,
+            filePath,
             fn: cmd.before
           });
         }
@@ -274,7 +286,7 @@ export class CommandLoader {
           results.push(full);
         }
       }
-    } catch (_) {}
+    } catch {}
     return results;
   }
   /** Muat semua plugin → satu progress bar animasi (TTY) lalu satu baris ringkasan; kegagalan dirinci di bawahnya. */
@@ -289,7 +301,7 @@ export class CommandLoader {
       bad = 0,
       i = 0;
     ui.step("plugin", "run", `memuat ${files.length} berkas…`);
-    const bar = () => {
+    function bar() {
       ui.progress(
         "plugin",
         (i / Math.max(files.length, 1)) * 100,
@@ -301,7 +313,7 @@ export class CommandLoader {
       process.stdout.write(
         `\r\x1b[2K  ${chalk.cyan("◌")} ${chalk.bold("Plugin")} ${chalk.cyan("█".repeat(f))}${chalk.gray("░".repeat(W - f))} ${String(i).padStart(3)}/${files.length}`
       );
-    };
+    }
     for (const f of files) {
       const r = await this.loadPlugin(f);
       if (r?.ok) cmds += r.n;
@@ -371,13 +383,13 @@ export class CommandLoader {
     const cats = {};
     const seen = new Set();
     for (const [, cmd] of this.commandMap) {
-      if (!cmd.name || seen.has(cmd.name)) continue;
+      if (!cmd.name || cmd.hidden || seen.has(cmd.name)) continue;
       seen.add(cmd.name);
-      const cat = cmd.category || "General";
-      if (!cats[cat]) cats[cat] = [];
+      const cat = cmd.category || "Main";
+      cats[cat] ||= [];
       cats[cat].push({
         name: cmd.name,
-        aliases: cmd.aliases || [],
+        aliases: cmd.aliases ?? [],
         description: cmd.description,
         example: cmd.example,
         premium: cmd.premium,
@@ -390,3 +402,5 @@ export class CommandLoader {
     return this.beforeHandlers;
   }
 }
+
+export { CommandLoader };

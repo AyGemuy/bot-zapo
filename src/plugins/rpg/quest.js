@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const GUILD_RANKS = [
   {
     rank: "F",
@@ -68,8 +65,10 @@ const QUEST_POOL = [
     rewardGold: 2e4,
     rewardExp: 150,
     rewardRep: 35,
-    check: u => (u.inventory?.ores?.iron || 0) >= 5,
-    consume: u => {
+    check(u) {
+      return (u.inventory?.ores?.iron || 0) >= 5;
+    },
+    consume(u) {
       u.inventory.ores.iron -= 5;
     }
   },
@@ -80,8 +79,10 @@ const QUEST_POOL = [
     rewardGold: 18e3,
     rewardExp: 120,
     rewardRep: 30,
-    check: u => (u.inventory?.material?.meat || 0) >= 3,
-    consume: u => {
+    check(u) {
+      return (u.inventory?.material?.meat || 0) >= 3;
+    },
+    consume(u) {
       u.inventory.material.meat -= 3;
     }
   },
@@ -92,12 +93,15 @@ const QUEST_POOL = [
     rewardGold: 22e3,
     rewardExp: 160,
     rewardRep: 40,
-    check: u =>
-      (u.inventory?.fish?.catfish || 0) +
-        (u.inventory?.fish?.tuna || 0) +
-        (u.inventory?.fish?.salmon || 0) >=
-      2,
-    consume: u => {
+    check(u) {
+      return (
+        (u.inventory?.fish?.catfish || 0) +
+          (u.inventory?.fish?.tuna || 0) +
+          (u.inventory?.fish?.salmon || 0) >=
+        2
+      );
+    },
+    consume(u) {
       let needed = 2;
       for (const f of ["catfish", "tuna", "salmon"]) {
         const take = Math.min(needed, u.inventory?.fish?.[f] || 0);
@@ -114,8 +118,10 @@ const QUEST_POOL = [
     rewardGold: 35e3,
     rewardExp: 250,
     rewardRep: 50,
-    check: u => Object.values(u.refine || {}).some(lvl => lvl >= 2),
-    consume: () => {}
+    check(u) {
+      return Object.values(u.refine || {}).some(lvl => lvl >= 2);
+    },
+    consume() {}
   },
   {
     id: "beast_companion",
@@ -124,12 +130,14 @@ const QUEST_POOL = [
     rewardGold: 4e4,
     rewardExp: 300,
     rewardRep: 60,
-    check: u => Boolean(u.pet && u.pet.level >= 3),
-    consume: () => {}
+    check(u) {
+      return Boolean(u.pet && u.pet.level >= 3);
+    },
+    consume() {}
   }
 ];
 
-function generateQuestBoardHTML(data) {
+function genQuestBoardHTML(data) {
   const { playerName, rankData, currentRep, quests } = data;
   const repPct = Math.max(0, Math.min(100, Math.round((currentRep / rankData.repMax) * 100)));
   let parchmentsHTML = "";
@@ -362,7 +370,9 @@ function generateQuestBoardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -430,13 +440,13 @@ async function sendQuestCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleQuestAction(sock, ctx, msg, sender, rawText) {
@@ -450,17 +460,17 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "claim" || action === "klaim") {
     if (isNaN(targetIndex) || targetIndex < 0 || targetIndex >= user.guild.activeQuests.length) {
-      return ctx.reply("❌ Pilihan nomor misi tidak valid.");
+      return ctx.fail("Pilihan nomor misi tidak valid.");
     }
     const questSession = user.guild.activeQuests[targetIndex];
     if (questSession.claimed) {
-      return ctx.reply("⚠️ Misi ini sudah pernah kamu klaim hari ini.");
+      return ctx.warn("Misi ini sudah pernah kamu klaim hari ini.");
     }
     const questData = QUEST_POOL.find(q => q.id === questSession.id);
-    if (!questData) return ctx.reply("❌ Misi kadaluarsa.");
+    if (!questData) return ctx.fail("Misi kadaluarsa.");
     if (!questData.check(user)) {
-      return ctx.reply(
-        `❌ Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`
+      return ctx.fail(
+        `Syarat belum terpenuhi!\n\n📌 *Misi:* ${questData.title}\n🎯 *Tugas:* ${questData.desc}\n\nLakukan aktivitasnya terlebih dahulu melalui perintah RPG lainnya!`
       );
     }
     questData.consume(user);
@@ -495,7 +505,7 @@ async function handleQuestAction(sock, ctx, msg, sender, rawText) {
       `• Reputasi Guild: +${questData.rewardRep} REP${rankUpMsg}`;
     return await sendQuestCTA(sock, ctx, ctx.id, {
       text: claimNotice,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -533,9 +543,9 @@ async function renderGuildBoardHUD(user, userName) {
       ready: qData.check(user)
     };
   });
-  const html = generateQuestBoardHTML({
+  const html = genQuestBoardHTML({
     playerName: userName,
-    rankData: rankData,
+    rankData,
     currentRep: user.guild.rep || 0,
     quests: questsWithState
   });
@@ -547,7 +557,7 @@ export default {
   description: "Papan Misi Guild Petualang yang menghubungkan seluruh aktivitas RPG",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -566,7 +576,7 @@ export default {
       console.error("[QUEST BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -600,13 +610,13 @@ export default {
         `_Selesaikan misi di atas menggunakan hasil tambang, pancingan, buruan, tempaan, atau peliharaanmu!_`;
       await sendQuestCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });
     } catch (err) {
       console.error("[QUEST EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala pada papan guild: ${err.message}`);
+      ctx.fail(`Terjadi kendala pada papan guild: ${err.message}`);
     }
   }
 };

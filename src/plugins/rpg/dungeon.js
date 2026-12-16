@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -75,7 +72,7 @@ const SESSION_TIMEOUT = 2 * 60 * 1e3;
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level || 1;
+  const oldLevel = user.level || 1;
   let expRequired = oldLevel * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -90,13 +87,13 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
 
-function calculateFullCombatStats(user) {
+function calcFullFightStats(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -116,10 +113,10 @@ function calculateFullCombatStats(user) {
     (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
-    totalAtk: totalAtk,
-    totalDef: totalDef,
-    wpnRefine: wpnRefine,
-    armRefine: armRefine
+    totalAtk,
+    totalDef,
+    wpnRefine,
+    armRefine
   };
 }
 
@@ -339,11 +336,13 @@ function generateDungeonHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
   const prefix = ctx.prefix || ".";
   const userName = user.name || ctx.pushname || ctx.sender.split("@")[0];
-  const { totalAtk, totalDef } = calculateFullCombatStats(user);
+  const { totalAtk, totalDef } = calcFullFightStats(user);
   const html = generateDungeonHTML({
     floor: session.floor,
     playerName: userName,
@@ -351,12 +350,12 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     playerHpMax: user.hpMax || 100,
     playerMana: user.mana || 50,
     playerManaMax: user.manaMax || 50,
-    totalAtk: totalAtk,
-    totalDef: totalDef,
+    totalAtk,
+    totalDef,
     monster: session.monster,
     monsterHp: session.monsterHp,
     monsterMaxHp: session.monsterMaxHp,
-    battleLog: battleLog
+    battleLog
   });
   const { buffer } = await renderHtmlToImage(html);
   const text =
@@ -365,7 +364,7 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
     `• 🩸 *HP:* ${user.hp}/${user.hpMax} | 🔷 *MP:* ${user.mana}/${user.manaMax}\n` +
     `• 👹 *Enemy:* ${session.monster.name} (${session.monsterHp}/${session.monsterMaxHp} HP)\n\n` +
     `${battleLog ? `📜 *Log:* ${battleLog}\n\n` : ""}` +
-    `_Pilih tindakan tempur Anda melalui tombol di bawah:_`;
+    `_Pilih tindakan tempur kamu melalui tombol di bawah:_`;
   const buttons = [
     {
       name: "quick_reply",
@@ -409,9 +408,9 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
       mentionedJid: [ctx.sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(text, "Wudysoft • Dungeon Raid", buttons, options);
-  return await sock.sendMessage(
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(text, "Wudysoft • Dungeon Raid", buttons, options);
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -425,12 +424,12 @@ async function renderDungeonBattleUI(sock, ctx, user, session, battleLog = "") {
 }
 export default {
   name: "dungeon",
-  aliases: ["adv", "adventure", "petualang"],
+  aliases: ["petualang"],
   description:
     "Menjelajahi dungeon bersesi realtime dan mengalahkan monster dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx, app }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -451,14 +450,14 @@ export default {
       ) {
         const action = raw.replace(/^[.!/#]?\s*(dungeon|adv|adventure)\s*/i, "").trim();
         const session = user.dungeonSession;
-        const { totalAtk, totalDef } = calculateFullCombatStats(user);
+        const { totalAtk, totalDef } = calcFullFightStats(user);
         let log = "";
         if (action === "kabur" || action === "run") {
           delete user.dungeonSession;
           db.write(app.db);
           await ctx.react("🏃");
           return ctx.reply(
-            `🏃 Anda berhasil mundur dan melarikan diri dari *${session.monster.name}*!`
+            `🏃 kamu berhasil mundur dan melarikan diri dari *${session.monster.name}*!`
           );
         }
         if (action === "heal" || action === "potion") {
@@ -476,12 +475,12 @@ export default {
             user.hp = Math.min(user.hpMax || 100, (user.hp || 0) + healVal);
             log = `🧪 Kamu mengonsumsi perbekalan dan memulihkan *+${healVal} HP*!`;
           } else {
-            return ctx.reply("❌ Kamu tidak memiliki potion atau makanan pemulih di tas!");
+            return ctx.fail("Kamu tidak memiliki potion atau makanan pemulih di tas!");
           }
         }
         if (action === "sihir" || action === "magic") {
           if ((user.mana || 0) < 20) {
-            return ctx.reply("❌ Mana tidak cukup untuk merapal mantra! (Butuh minimal 20 MP)");
+            return ctx.fail("Mana tidak cukup untuk merapal mantra! (Butuh minimal 20 MP)");
           }
           user.mana -= 20;
           const magicDmg = Math.max(
@@ -538,7 +537,7 @@ export default {
               })
             }
           ];
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               text: winText
@@ -573,7 +572,7 @@ export default {
       console.error("[Dungeon Before Error]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -594,8 +593,8 @@ export default {
         }
       }
       if ((user.hp || 100) < 30) {
-        return ctx.reply(
-          `❌ Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`
+        return ctx.fail(
+          `Tubuhmu terlalu lemah (*${user.hp}/${user.hpMax} HP*). Pulihkan diri dengan *${prefix}rest* sebelum masuk dungeon!`
         );
       }
       const COOLDOWN = 2 * 60 * 1e3;
@@ -612,7 +611,7 @@ export default {
       const monster = DUNGEON_MONSTERS[floorIdx];
       user.dungeonSession = {
         floor: floorIdx + 1,
-        monster: monster,
+        monster,
         monsterHp: monster.hp,
         monsterMaxHp: monster.hp,
         createdAt: now,
@@ -631,7 +630,7 @@ export default {
       );
     } catch (err) {
       console.error("[Dungeon Execute Error]:", err);
-      ctx.reply(`❌ Terjadi kendala di dungeon: ${err.message}`);
+      ctx.fail(`Terjadi kendala di dungeon: ${err.message}`);
     }
   }
 };

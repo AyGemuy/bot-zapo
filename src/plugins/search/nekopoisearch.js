@@ -1,16 +1,13 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "nekopoisearch",
-  aliases: ["nekopoi-search", "nekopoi"],
+  aliases: [],
   description: "Mencari konten di Nekopoi",
   category: "Search",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -49,21 +46,21 @@ export default {
         `└ ◦ *Link* : ${first.url}\n\n` +
         `${footer}`;
       if (first.cover) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
               url: first.cover
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(caption, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

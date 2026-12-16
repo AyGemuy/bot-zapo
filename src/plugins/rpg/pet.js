@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const BASE_STATS = {
   sword_stone: {
     name: "Stone Sword",
@@ -395,7 +392,9 @@ function generateForgeHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -408,7 +407,7 @@ function saveDB() {
   if (typeof db?.write === "function" && app.db) db.write(app.db);
 }
 
-function cleanExpiredSessions(sender = null) {
+function cleanOldSess(sender = null) {
   if (!app.db?.forge) return;
   const now = Date.now();
   for (const [id, s] of Object.entries(app.db.forge)) {
@@ -456,18 +455,18 @@ async function sendForgeCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions(sender);
+  cleanOldSess(sender);
   const session = app.db.forge[sender];
   if (!session) return;
   const parts = rawText.split(/\s+/);
@@ -485,7 +484,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   if (action === "select" || action === "pilih") {
     const newItem = parts[2]?.toLowerCase();
     if (!BASE_STATS[newItem]) {
-      return ctx.reply("❌ Jenis item tersebut tidak dapat ditempa.");
+      return ctx.fail("Jenis item tersebut tidak dapat ditempa.");
     }
     session.selectedItem = newItem;
     saveDB();
@@ -526,7 +525,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     ];
     return await sendForgeCTA(sock, ctx, ctx.id, {
       text: `🔥 *LANDASAN PANDAI BESI DIPERBARUI!*\n\nKamu memilih untuk meningkatkan *${BASE_STATS[newItem].name} (+${nLvl})*.\nTekan tombol di bawah untuk menempa.`,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -538,14 +537,14 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const targetLvl = curLvl + 1;
     const tier = FORGE_TIERS[targetLvl];
     if (user.money < tier.cost) {
-      return ctx.reply(
-        `❌ Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`
+      return ctx.fail(
+        `Uang tidak cukup! Biaya tempa adalah *Rp ${tier.cost.toLocaleString("id-ID")}* (Saldo: Rp ${user.money.toLocaleString("id-ID")}).`
       );
     }
     for (const [ore, needed] of Object.entries(tier.ores)) {
       if ((user.inventory.ores[ore] || 0) < needed) {
-        return ctx.reply(
-          `❌ Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`
+        return ctx.fail(
+          `Mineral tidak mencukupi! Kamu butuh *${needed}x ${ore.toUpperCase()}* (Milikmu: ${user.inventory.ores[ore] || 0}).\nCari mineral di tambang dengan *${prefix}mine*!`
         );
       }
     }
@@ -579,7 +578,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
     const nxtStat = itemInfo.base + newTgtLvl * (itemInfo.type === "weapon" ? 6 : 4);
     const hud = await renderHtmlToImage(
       generateForgeHTML({
-        itemKey: itemKey,
+        itemKey,
         itemName: itemInfo.name,
         itemType: itemInfo.type,
         currentLevel: newCurLvl,
@@ -592,7 +591,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
         reqOres: nextCfg.ores,
         playerOres: user.inventory.ores,
         statusText: statusMsg,
-        statusColor: statusColor
+        statusColor
       })
     );
     const resultButtons = [
@@ -609,7 +608,7 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
         id: `${prefix}forge exit`
       }
     ];
-    let caption = isSuccess
+    const caption = isSuccess
       ? `🎉 *DENTINGAN PALU BERHASIL!* 🎉\n\nSelamat! *${itemInfo.name}* berhasil ditingkatkan menjadi *+${newCurLvl}*!\nStat tempurmu meningkat pesat!`
       : `💥 *TEMPAAN GAGAL!* 💥\n\n${statusMsg}\nBahan mineral dan biaya telah terpakai oleh pandai besi.`;
     return await sendForgeCTA(sock, ctx, ctx.id, {
@@ -628,13 +627,13 @@ async function handleForgeAction(sock, ctx, msg, sender, rawText) {
   }
 }
 export default {
-  name: "forge",
-  aliases: ["tempa", "blacksmith", "refine"],
+  name: "forge-rpg",
+  aliases: ["blacksmith"],
   description:
     "Menempa senjata dan baju zirah ke +1 hingga +10 dengan Dynamic Realistic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -653,13 +652,13 @@ export default {
       console.error("[FORGE BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || sender.split("@")[0];
       initDB(sender, userName);
-      cleanExpiredSessions(sender);
+      cleanOldSess(sender);
       const user = app.db.user[sender];
       user.refine = user.refine || {};
       user.equipped = user.equipped || {
@@ -730,7 +729,7 @@ export default {
       });
     } catch (err) {
       console.error("[FORGE EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala di bengkel pandai besi: ${err.message}`);
+      ctx.fail(`Terjadi kendala di bengkel pandai besi: ${err.message}`);
     }
   }
 };

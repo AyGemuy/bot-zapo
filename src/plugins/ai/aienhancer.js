@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "NANO_BANANA",
   TIMEOUT: 9e4,
@@ -35,10 +34,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: aienhancer futuristic cyberpunk city --ar 16:9\n• Image-to-Image: Reply gambar dengan caption: aienhancer anime style",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -60,7 +59,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!rawText && !isMedia) {
         const guideText = `–  *A I  E N H A N C E R*
@@ -77,7 +75,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
    ├ \`--model <nama_model>\` (Default: \`${CONFIG.DEFAULT_MODEL}\`)
    └ \`--ar <1:1 | 16:9 | 9:16 | 4:3 | 3:4>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -89,13 +87,13 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari gambar yang dikirim/direply.");
+          return ctx.fail("Gagal mengunduh media dari gambar yang dikirim/direply.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -106,10 +104,10 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
       const body = {
         prompt: finalPrompt,
         image: imageUrl,
-        model: model,
+        model,
         ...(aspectRatio
           ? {
-              aspectRatio: aspectRatio
+              aspectRatio
             }
           : {})
       };
@@ -125,8 +123,8 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         resObj?.output || (typeof resObj === "string" ? resObj : null) || data?.output;
       if (!data || (data.status !== "success" && data.status !== true) || !outputUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || resObj?.error || "API tidak mengembalikan output gambar."}`
         );
       }
       const mode = imageUrl ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
@@ -140,7 +138,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -149,7 +147,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");
@@ -161,7 +159,7 @@ Layanan kecerdasan buatan untuk merender gambar dari teks atau merekayasa foto y
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada server AI Enhancer: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada server AI Enhancer: ${errMsg}`);
     }
   }
 };

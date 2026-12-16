@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const SHOP_ITEMS = {
   bait: {
     name: "Umpan Cacing",
@@ -367,7 +364,9 @@ function generateShopHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function handleShopAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
   const user = app.db.user[sender];
@@ -378,15 +377,14 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx.prefix || ".";
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "jual" || action === "sell") {
-    if (!SHOP_ITEMS[itemKey])
-      return ctx.reply(`❌ Barang *${itemKey}* tidak dapat dijual ke toko.`);
+    if (!SHOP_ITEMS[itemKey]) return ctx.fail(`Barang *${itemKey}* tidak dapat dijual ke toko.`);
     const item = SHOP_ITEMS[itemKey];
     const inv = user.inventory?.[item.category];
     const owned = inv?.[itemKey] || 0;
     const finalQty = qty === "all" ? owned : qty;
     if (finalQty <= 0 || owned < finalQty) {
-      return ctx.reply(
-        `❌ Persediaan di tas tidak mencukupi!\nBarang: *${item.name}*\nButuh: ${finalQty}x (Milikmu: ${owned}x).`
+      return ctx.fail(
+        `Persediaan di tas tidak mencukupi!\nBarang: *${item.name}*\nButuh: ${finalQty}x (Milikmu: ${owned}x).`
       );
     }
     inv[itemKey] -= finalQty;
@@ -397,7 +395,7 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     const html = generateShopHTML({
       playerName: userName,
       type: "SELL",
-      item: item,
+      item,
       qty: finalQty,
       totalPrice: totalSell,
       balance: user.money,
@@ -440,9 +438,9 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function")
-      return await ctx.sendCta(sellText, "Wudysoft • Shop System", buttons, options);
-    return await sock.sendMessage(
+    if (typeof ctx.send.cta === "function")
+      return await ctx.send.cta(sellText, "Wudysoft • Shop System", buttons, options);
+    return await ctx.send.to(
       ctx.id,
       {
         image: buffer,
@@ -456,13 +454,13 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
   }
   if (action === "beli" || action === "buy") {
     if (!SHOP_ITEMS[itemKey])
-      return ctx.reply(`❌ Barang *${itemKey}* tidak tersedia di katalog belanja.`);
+      return ctx.fail(`Barang *${itemKey}* tidak tersedia di katalog belanja.`);
     const item = SHOP_ITEMS[itemKey];
     const finalQty = typeof qty === "number" ? qty : 1;
     const totalPrice = item.price * finalQty;
     if ((user.money || 0) < totalPrice) {
-      return ctx.reply(
-        `❌ Saldo emas tidak mencukupi!\nBarang: *${item.name}* (x${finalQty})\nTotal Harga: Rp ${totalPrice.toLocaleString("id-ID")}\nSaldo Milikmu: Rp ${(user.money || 0).toLocaleString("id-ID")}.`
+      return ctx.fail(
+        `Saldo emas tidak mencukupi!\nBarang: *${item.name}* (x${finalQty})\nTotal Harga: Rp ${totalPrice.toLocaleString("id-ID")}\nSaldo Milikmu: Rp ${(user.money || 0).toLocaleString("id-ID")}.`
       );
     }
     user.money -= totalPrice;
@@ -475,9 +473,9 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
     const html = generateShopHTML({
       playerName: userName,
       type: "BUY",
-      item: item,
+      item,
       qty: finalQty,
-      totalPrice: totalPrice,
+      totalPrice,
       balance: user.money,
       statusText: "PEMBAYARAN DITERIMA & BARANG DIKIRIM"
     });
@@ -527,9 +525,9 @@ async function handleShopAction(sock, ctx, msg, sender, rawText) {
         mentionedJid: [sender]
       }
     };
-    if (typeof ctx.sendCta === "function")
-      return await ctx.sendCta(buyText, "Wudysoft • Shop System", buttons, options);
-    return await sock.sendMessage(
+    if (typeof ctx.send.cta === "function")
+      return await ctx.send.cta(buyText, "Wudysoft • Shop System", buttons, options);
+    return await ctx.send.to(
       ctx.id,
       {
         image: buffer,
@@ -548,7 +546,7 @@ export default {
   description: "Pasar dan toko perlengkapan petualang lengkap dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -567,7 +565,7 @@ export default {
       console.error("[SHOP BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -598,7 +596,7 @@ export default {
       for (const [key, val] of Object.entries(SHOP_ITEMS)) {
         if (!grouped[val.category]) grouped[val.category] = [];
         grouped[val.category].push({
-          key: key,
+          key,
           ...val
         });
       }
@@ -623,7 +621,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🛒 BUKA KATALOG BELANJA TOKO",
-            sections: sections
+            sections
           })
         },
         {
@@ -666,9 +664,9 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Shop System", buttons, options);
-      return await sock.sendMessage(
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Shop System", buttons, options);
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -681,7 +679,7 @@ export default {
       );
     } catch (err) {
       console.error("[SHOP ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala di toko: ${err.message}`);
+      ctx.fail(`Terjadi kendala di toko: ${err.message}`);
     }
   }
 };

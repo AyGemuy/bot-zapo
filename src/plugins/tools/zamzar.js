@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { upload } from "../../lib/upload.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/zamzar`;
 export default {
   name: "zamzar",
@@ -10,11 +9,10 @@ export default {
     "Konversi berkas apa saja secara otomatis via Zamzar Cloud API (Mendukung Reply Media & URL Langsung)",
   category: "Tools",
   example: "zamzar pdf / balas berkas / zamzar pdf https://site.com/file.docx",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const chatId = ctx.chat || ctx.id;
     const rawText = ctx?.text || ctx?.body || (ctx?.args || []).join(" ");
     const isFromButton = rawText.includes("|");
@@ -26,9 +24,9 @@ export default {
         .replace(new RegExp(`^${prefix}?zamzar\\s*`, "i"), "")
         .split("|")
         .map(s => s.trim());
-      targetExt = parts[0]?.toLowerCase().replace(/[^a-z0-9]/g, "");
+      targetExt = parts[0]?.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
       mediaUrl = parts[1] || null;
-      sourceExt = parts[2]?.toLowerCase().replace(/[^a-z0-9]/g, "") || "";
+      sourceExt = parts[2]?.toLowerCase().replaceAll(/[^a-z0-9]/g, "") || "";
     } else {
       const args = ctx?.args || [];
       const urlRegex = /(https?:\/\/[^\s]+)/gi;
@@ -37,7 +35,7 @@ export default {
         mediaUrl = foundUrl;
         const remainingArgs = args
           .filter(a => !a.match(urlRegex) && a.toLowerCase() !== "to")
-          .map(a => a.toLowerCase().replace(/[^a-z0-9]/g, ""))
+          .map(a => a.toLowerCase().replaceAll(/[^a-z0-9]/g, ""))
           .filter(Boolean);
         targetExt = remainingArgs[0] || null;
         try {
@@ -47,7 +45,7 @@ export default {
           }
         } catch {}
       } else {
-        const rawArgs = args.map(a => a.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean);
+        const rawArgs = args.map(a => a.toLowerCase().replaceAll(/[^a-z0-9]/g, "")).filter(Boolean);
         targetExt = rawArgs[0] === "to" ? rawArgs[1] : rawArgs[0] || null;
       }
     }
@@ -182,10 +180,10 @@ export default {
               button_title: "Pilih Format"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, footer, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, footer, buttons, options);
         }
         return ctx.reply(bodyText);
       }
@@ -227,18 +225,18 @@ export default {
         `└ ◦ *Size* : ${(convertedBuffer.length / 1024).toFixed(2)} KB\n\n` +
         `${footer}`;
       if (["jpg", "jpeg", "png", "webp"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             image: convertedBuffer,
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (["mp3", "wav", "m4a", "ogg", "aac", "flac"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             audio: convertedBuffer,
@@ -246,11 +244,11 @@ export default {
             fileName: outputFileName
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (["mp4", "3gp", "avi", "mkv", "mov", "webm"].includes(targetExt)) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: convertedBuffer,
@@ -258,11 +256,11 @@ export default {
             mimetype: `video/${targetExt}`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: convertedBuffer,
@@ -271,7 +269,7 @@ export default {
             caption: captionText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

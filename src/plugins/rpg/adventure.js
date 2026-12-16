@@ -1,5 +1,3 @@
-import { app } from "../../core/state.js";
-import db from "../../../data/db.js";
 const DUNGEON_MONSTERS = [
   {
     name: "Goblin Thief",
@@ -68,14 +66,14 @@ function getEquipmentStats(user) {
   else if (a === "armor_iron") bonusDef += 18;
   else if (a === "armor_crystal") bonusDef += 42;
   return {
-    bonusAtk: bonusAtk,
-    bonusDef: bonusDef
+    bonusAtk,
+    bonusDef
   };
 }
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level || 1;
+  const oldLevel = user.level || 1;
   let expRequired = oldLevel * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -90,8 +88,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -173,7 +171,7 @@ Pertarungan aktif di Dungeon Floor ${session.floor}.
 │  ◦  *Health* : ${Math.max(0, session.monsterHp)} / ${session.monsterMaxHp} HP
 └  ◦  *Stats* : ${session.monster.atk} ATK | ${session.monster.def} DEF
 
-${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindakan tempur Anda melalui tombol di bawah.`;
+${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindakan tempur kamu melalui tombol di bawah.`;
   const buttons = [
     {
       name: "quick_reply",
@@ -221,10 +219,10 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
     },
     quoted: quotedMsg || ctx.msg
   };
-  if (typeof ctx.sendCta === "function") {
-    return await ctx.sendCta(text, botFooter, buttons, options);
+  if (typeof ctx.send.cta === "function") {
+    return await ctx.send.cta(text, botFooter, buttons, options);
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       image: {
@@ -239,11 +237,11 @@ ${battleLog ? `–  *B A T T L E  L O G*\n\n${battleLog}\n\n` : ""}Pilih tindaka
 }
 export default {
   name: "adventure",
-  aliases: ["adv", "dungeon", "petualang", "raid"],
+  aliases: ["adv"],
   description: "Menjelajahi dungeon bersesi dan bertarung dengan monster (database session)",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const sender = ctx.sender;
       const user = app.db?.user?.[sender];
@@ -282,7 +280,7 @@ Sesi dungeon telah berakhir karena tidak ada respon. *${monsterName}* telah kabu
           await ctx.react("🏃");
           return ctx.reply(`–  *E S C A P E*
 
-Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
+Kamu berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
         }
         if (action === "heal" || action === "potion") {
           if (
@@ -308,14 +306,12 @@ Anda berhasil melarikan diri dari *${monsterName}* dengan selamat.`);
             user.hp = Math.min(user.hpMax, user.hp + healVal);
             log += `🧪 Kamu mengonsumsi bekal dan memulihkan *+${healVal} HP*! `;
           } else {
-            return ctx.reply(`❌ Anda tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
+            return ctx.fail(`kamu tidak memiliki makanan atau ramuan pemulih di dalam tas.`);
           }
         }
         if (action === "sihir" || action === "magic") {
           if (user.mana < 20) {
-            return ctx.reply(
-              "❌ Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)"
-            );
+            return ctx.fail("Mana tidak mencukupi untuk mantra sihir. (Dibutuhkan minimal 20 MP)");
           }
           user.mana -= 20;
           const magicDmg = Math.max(15, Math.floor(totalAtk * 1.7 + Math.random() * 25));
@@ -406,10 +402,10 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
             },
             quoted: msg
           };
-          if (typeof ctx.sendCta === "function") {
-            return await ctx.sendCta(winText, botFooter, winButtons, options);
+          if (typeof ctx.send.cta === "function") {
+            return await ctx.send.cta(winText, botFooter, winButtons, options);
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -438,7 +434,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
           await ctx.react("☠️");
           const defeatMsg = `–  *D E F E A T E D*
 
-Karakter Anda gugur di dalam dungeon.
+Karakter kamu gugur di dalam dungeon.
 
 ┌  ◦  *Enemy* : ${monsterName}
 │  ◦  *Penalty* : -${penaltyExp} EXP
@@ -456,7 +452,7 @@ Segera pulihkan kondisi fisikmu dengan *${prefix}rest* atau *${prefix}use*.`;
       console.error("[Adventure Session Error]:", err);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -506,7 +502,7 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       const monster = DUNGEON_MONSTERS[floorIdx];
       user.adventureSession = {
         floor: floorIdx + 1,
-        monster: monster,
+        monster,
         monsterHp: monster.hp,
         monsterMaxHp: monster.hp,
         createdAt: now,
@@ -525,7 +521,7 @@ Tubuhmu masih memulihkan stamina sehabis berpetualang.
       );
     } catch (err) {
       console.error("[Adventure Exec Error]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

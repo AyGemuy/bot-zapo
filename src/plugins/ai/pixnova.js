@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 12e4,
   USER_AGENT:
@@ -11,8 +10,8 @@ const CONFIG = {
 function parseFlags(text) {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:\s+([^-][^\s]*|\"[^\"]*\"|'[^']*'))?/g;
-  let cleanText = text
-    .replace(flagRegex, (match, key, val) => {
+  const cleanText = text
+    .replaceAll(flagRegex, (match, key, val) => {
       if (val === undefined) {
         flags[key] = true;
       } else {
@@ -37,8 +36,8 @@ function parseFlags(text) {
     })
     .trim();
   return {
-    prompt: cleanText.replace(/\s+/g, " "),
-    flags: flags
+    prompt: cleanText.replaceAll(/\s+/g, " "),
+    flags
   };
 }
 export default {
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• T2I: pixnova a cute cat wearing sunglasses\n• I2I: Reply foto dengan caption pixnova remove hat\n• Auto I2I: Reply foto dengan caption pixnova - --tool photo2anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *P I X N O V A  A I*
 
@@ -80,7 +78,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
 └  ◦  *Daftar Tool* :
    \`text2image\`, \`image2image\`, \`image-editor\`, \`photo2anime\`, \`cloth-change\`, \`change-hair\`, \`ai-body\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -96,18 +94,18 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
-      let selectedTool = flags.tool || (isI2I ? "image2image" : "text2image");
+      const selectedTool = flags.tool || (isI2I ? "image2image" : "text2image");
       delete flags.tool;
       if (!imageUrl && selectedTool !== "text2image" && selectedTool !== "ai-body") {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`
+        return ctx.fail(
+          `Tool *${selectedTool}* memerlukan gambar. Silakan kirim/balas foto dengan caption perintah.`
         );
       }
       const finalPrompt = rawPrompt || "-";
@@ -115,7 +113,7 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
         prompt: finalPrompt,
         tool: selectedTool,
         ...(imageUrl && {
-          imageUrl: imageUrl
+          imageUrl
         }),
         ...flags
       };
@@ -129,8 +127,8 @@ Layanan visual AI serbaguna (Text-to-Image & Image-to-Image).
       const resData = response.data;
       if (!resData?.success || !resData?.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${resData?.error || resData?.message || "Tidak ada hasil gambar yang diterima."}`
         );
       }
       const resultUrl = resData.result;
@@ -155,14 +153,14 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${finalPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -179,7 +177,7 @@ Proses olah visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Pixnova AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Pixnova AI: ${errorMessage}`);
     }
   }
 };

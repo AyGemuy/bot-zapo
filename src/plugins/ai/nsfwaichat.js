@@ -1,17 +1,17 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/nsfwaichat`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
-const formatTemplate = (text, userName, charName) => {
+function formatTemplate(text, userName, charName) {
   if (!text || typeof text !== "string") return text;
   return text
-    .replace(/\{\{user\}\}/gi, userName)
-    .replace(/\{\{char\}\}/gi, charName)
-    .replace(/<USER>/gi, userName)
-    .replace(/<CHAR>/gi, charName);
-};
+    .replaceAll(/\{\{user\}\}/gi, userName)
+    .replaceAll(/\{\{char\}\}/gi, charName)
+    .replaceAll(/<USER>/gi, userName)
+    .replaceAll(/<CHAR>/gi, charName);
+}
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -26,13 +26,7 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function recordSessionMessage(chatId, messageId, botId) {
+function recSessMsg(chatId, messageId, botId) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.nsfwAiChat[chatId]) {
@@ -57,13 +51,13 @@ function recordSessionMessage(chatId, messageId, botId) {
 }
 export default {
   name: "nsfwaichat",
-  aliases: ["nsfwaichat"],
+  aliases: [],
   description: "Chat & Roleplay AI Karakter dengan format flag gampang (DB Session Support).",
   category: "AI",
   limit: true,
   example:
     "• Cari: `nsfwaichat --search subaru`\n• Detail: `nsfwaichat --detail <id>`\n• Chat: `nsfwaichat Halo apa kabar? --id <id>` (atau cukup reply pesan bot)",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -122,13 +116,13 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: avatarUrl || null,
           quoted: msg
         });
       } else if (avatarUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -141,7 +135,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -153,7 +147,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, botId);
+        recSessMsg(chatId, newMsgId, botId);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -161,7 +155,7 @@ export default {
       console.error("[NSFWAICHAT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -176,7 +170,6 @@ export default {
       }
       const quotedText = ctx.quoted?.text || ctx.quoted?.caption || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (text === "--reset" || text === "--clear" || text === "reset" || text === "clear") {
         if (app.db.nsfwAiChat[chatId]) {
           delete app.db.nsfwAiChat[chatId];
@@ -248,7 +241,7 @@ export default {
         });
         if (!data || !data.status || !data.result) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil detail karakter. Pastikan ID valid.");
+          return ctx.fail("Gagal mengambil detail karakter. Pastikan ID valid.");
         }
         const bot = data.result;
         const charName = bot.name || "Character";
@@ -263,7 +256,7 @@ export default {
         if (firstMsg) detailText += `💬 *Pesan Pembuka:*\n_${firstMsg.slice(0, 350)}_\n\n`;
         detailText += `👉 *Mulai Chat:* \`${prefix}nsfwaichat Halo! --id ${bot.id}\``;
         if (bot.avatar_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -272,17 +265,17 @@ export default {
               caption: detailText.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: detailText.trim()
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -294,14 +287,14 @@ export default {
         const { data } = await axios.get(API_BASE, {
           params: {
             action: "search",
-            query: query,
-            page: page
+            query,
+            page
           },
           timeout: 3e4
         });
         if (!data || !data.status || !Array.isArray(data.result) || data.result.length === 0) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan karakter dengan kata kunci: *${query}*`);
+          return ctx.fail(`Tidak ditemukan karakter dengan kata kunci: *${query}*`);
         }
         let searchList = `🔍 *HASIL PENCARIAN (${query})*\n\n`;
         data.result.slice(0, 10).forEach((bot, i) => {
@@ -311,19 +304,19 @@ export default {
           searchList += `🆔 *ID:* \`${bot.id}\`\n`;
           searchList += `🏷️ *Tags:* ${tags}\n`;
           if (desc) {
-            searchList += `📝 *Desc:* ${desc.slice(0, 90).replace(/\n/g, " ")}...\n`;
+            searchList += `📝 *Desc:* ${desc.slice(0, 90).replaceAll("\n", " ")}...\n`;
           }
           searchList += `\n`;
         });
         searchList += `👉 *Cara Chat:* \`${prefix}nsfwaichat <pesan> --id <id_karakter>\`\n`;
         searchList += `👉 *Cara Lihat Profil:* \`${prefix}nsfwaichat --detail <id_karakter>\``;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: searchList.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -347,9 +340,7 @@ export default {
       });
       if (!chatRes || !chatRes.status || !chatRes.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal mendapatkan balasan chat: ${chatRes?.message || "Server error"}`
-        );
+        return ctx.fail(`Gagal mendapatkan balasan chat: ${chatRes?.message || "Server error"}`);
       }
       const rawReply = chatRes.result?.text || "*(Karakter tidak merespon)*";
       const charName = chatRes.result?.bot_detail?.name || "AI Character";
@@ -364,13 +355,13 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: avatarUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (avatarUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -379,23 +370,23 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, botId);
+        recSessMsg(chatId, sentMsgId, botId);
       }
       await ctx.react("✨");
     } catch (error) {
@@ -405,7 +396,7 @@ export default {
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ NSFW AI Chat Error: ${errMsg}`);
+      ctx.fail(`NSFW AI Chat Error: ${errMsg}`);
     }
   }
 };

@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/group-wa/v9`;
 
 function parseFlags(input = "") {
@@ -28,10 +26,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -41,11 +39,10 @@ export default {
   category: "Search",
   limit: true,
   example: "gcsearch jb atau gcsearch anime --limit 10",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -79,7 +76,7 @@ export default {
         API_URL,
         {
           query: searchQuery,
-          limit: limit
+          limit
         },
         {
           headers: {
@@ -102,7 +99,7 @@ export default {
       const groupRows = groupList.map((g, i) => {
         const title = (g.title || `Grup ${i + 1}`).trim();
         const link = g.join_link || g.invite_link || "";
-        const category = g.details?.category ? g.details.category.replace(/_/g, " ") : "Umum";
+        const category = g.details?.category ? g.details.category.replaceAll("_", " ") : "Umum";
         return {
           title: `${i + 1}. ${title}`.slice(0, 24),
           description: `Kategori: ${category} • Cek detail`,
@@ -113,7 +110,7 @@ export default {
       const previewThumb =
         topGroup?.image || app.config?.media?.banner1 || "https://files.catbox.moe/nurea0.jpg";
       const categoryTop = topGroup?.details?.category
-        ? topGroup.details.category.replace(/_/g, " ")
+        ? topGroup.details.category.replaceAll("_", " ")
         : "-";
       const descTop = (topGroup?.description || "Tidak ada deskripsi.").slice(0, 80);
       const bodyText =
@@ -162,10 +159,10 @@ export default {
             botJid: "0@bot"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Group Finder`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Group Finder`, buttons, options);
       } else {
         let fallbackMsg =
           `– *G R O U P  S E A R C H*\n\n` +

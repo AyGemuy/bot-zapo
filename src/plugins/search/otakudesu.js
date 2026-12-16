@@ -1,17 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
-  name: "otakudesu",
-  aliases: ["otakudesu-search", "otakudesus"],
+  name: "otakudesu-search",
+  aliases: ["otakudesus"],
   description: "Mencari anime di Otakudesu",
   category: "Search",
   example: "otakudesu Naruto",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -53,21 +50,21 @@ export default {
         `└ ◦ *Link* : ${a.url}\n\n` +
         `${footer}`;
       if (a.cover) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
               url: a.cover
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(caption, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

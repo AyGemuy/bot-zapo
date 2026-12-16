@@ -1,16 +1,14 @@
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "fakeytcomment",
   aliases: ["fakeyt", "ytcomment", "ytc"],
   description: "Membuat gambar fake komentar YouTube",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const comment = (ctx.args?.join(" ") || ctx.query || ctx.quoted?.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!comment) {
         return ctx.reply(`–  *F A K E  Y O U T U B E  C O M M E N T*
 
@@ -31,8 +29,8 @@ Silakan masukkan teks komentar yang ingin dibuat.
       const response = await axios.get("https://some-random-api.com/canvas/misc/youtube-comment", {
         params: {
           avatar: avatarUrl,
-          username: username,
-          comment: comment
+          username,
+          comment
         },
         responseType: "arraybuffer",
         headers: {
@@ -47,14 +45,14 @@ Silakan masukkan teks komentar yang ingin dibuat.
 
 ┌  ◦  *User* : ${username}
 └  ◦  *Komentar* : "${comment}"`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");
@@ -65,7 +63,7 @@ Silakan masukkan teks komentar yang ingin dibuat.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Fake YT Comment Error: ${errMsg}`);
+      ctx.fail(`Fake YT Comment Error: ${errMsg}`);
     }
   }
 };

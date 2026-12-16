@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chatday`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -23,43 +22,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["token", "token_state"].includes(key)) key = "state";
-    if (["conv", "cid"].includes(key)) key = "conversation_id";
-    if (["visitor", "vid"].includes(key)) key = "visitor_id";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestChatDay(payload) {
   const res = await axios.post(API_URL, payload, {
     headers: {
@@ -71,7 +33,7 @@ async function requestChatDay(payload) {
   return res.data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chatDay[chatId]) {
@@ -107,7 +69,7 @@ export default {
   category: "AI",
   limit: true,
   example: "chatday apa kabar bang --model openai/gpt-4o",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -167,12 +129,12 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -184,7 +146,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           conversation_id: conversationId,
           visitor_id: bodyPayload.visitor_id,
           model: bodyPayload.model,
@@ -197,7 +159,7 @@ export default {
       console.error("[CHATDAY BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -210,7 +172,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -247,11 +208,17 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
    ├ \`--state <token_state>\`
    └ \`--conv <conversation_id>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          state: ["token", "token_state"],
+          conversation_id: ["conv", "cid"],
+          visitor_id: ["visitor", "vid"]
+        }
+      });
       const existingSession = app.db.chatDay[chatId];
       const modelToUse = flags.model || existingSession?.model || "chatday/ai-chat";
       const convToUse = flags.conversation_id || existingSession?.conversation_id || null;
@@ -292,24 +259,24 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
-          quoted: quotedMsg
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
+          quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const questionMsgId = sentMsg?.key?.id;
       if (questionMsgId) {
-        recordSessionMessage(chatId, questionMsgId, {
+        recSessMsg(chatId, questionMsgId, {
           conversation_id: conversationId,
           visitor_id: bodyPayload.visitor_id,
           model: bodyPayload.model,
@@ -325,7 +292,7 @@ Layanan asisten AI multi-model cerdas dengan memori percakapan berlanjut (Multi-
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada ChatDay AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada ChatDay AI: ${errMsg}`);
     }
   }
 };

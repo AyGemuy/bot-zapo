@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const FISH_TABLE = [
   {
     key: "fish.anchovy",
@@ -102,7 +99,7 @@ function addInventoryNested(inv, dotKey, qty) {
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level;
+  const oldLevel = user.level;
   let expRequired = user.level * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -117,8 +114,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -345,14 +342,16 @@ function generateFishingHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "fish",
   aliases: ["mancing", "fishing", "pancing"],
   description: "Memancing ikan di perairan sungai dan laut dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -371,7 +370,7 @@ export default {
       console.error("[FISH BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -421,9 +420,9 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
+        return await ctx.send.to(
           ctx.id,
           {
             text: cdText,
@@ -468,9 +467,9 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(noBaitText, botFooter, noBaitButtons, options);
-        return await sock.sendMessage(
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(noBaitText, botFooter, noBaitButtons, options);
+        return await ctx.send.to(
           ctx.id,
           {
             text: noBaitText,
@@ -507,9 +506,9 @@ export default {
       db.write(app.db);
       const html = generateFishingHTML({
         playerName: userName,
-        rodLabel: rodLabel,
+        rodLabel,
         remainingBait: user.inventory.nature.bait,
-        totalExp: totalExp,
+        totalExp,
         catches: caughtItems,
         waterZone: caughtItems.some(c => c.rarity === "Epic")
           ? "Deep Ocean Abyss"
@@ -549,8 +548,8 @@ export default {
         {
           name: "quick_reply",
           buttonParamsJson: JSON.stringify({
-            display_text: "🦊 Beri Makan Pet",
-            id: `${prefix}pet feed`
+            display_text: "🎒 Inventory",
+            id: `${prefix}inventory`
           })
         },
         {
@@ -583,10 +582,10 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -599,7 +598,7 @@ export default {
       );
     } catch (err) {
       console.error("[FISH ERROR]", err);
-      ctx.reply(`❌ Terjadi kesalahan saat memancing: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan saat memancing: ${err.message}`);
     }
   }
 };

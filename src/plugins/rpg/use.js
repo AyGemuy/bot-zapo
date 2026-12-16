@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const USABLE_ITEMS = {
   water: {
     name: "Air Mineral",
@@ -310,12 +307,14 @@ function generateUseHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function handleUseAction(sock, ctx, msg, sender, rawText) {
   db.ensureUser(sender, ctx?.pushName);
   const user = app.db.user[sender];
   const parts = rawText.split(/\s+/);
-  const itemKey = (parts[1] || "").toLowerCase().replace(/\s+/g, "_");
+  const itemKey = (parts[1] || "").toLowerCase().replaceAll(/\s+/g, "_");
   const qty = Math.max(1, parseInt(parts[2]) || 1);
   const prefix = ctx.prefix || ".";
   const userName = ctx.pushName || sender.split("@")[0];
@@ -323,8 +322,8 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
   const item = USABLE_ITEMS[itemKey];
   const inv = user.inventory?.[item.category];
   if (!inv || (inv[itemKey] || 0) < qty) {
-    return ctx.reply(
-      `❌ Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`
+    return ctx.fail(
+      `Persediaan *${item.name}* tidak mencukupi (Milikmu: ${inv?.[itemKey] || 0} buah).\nMasak makanan di *${prefix}cook* atau *${prefix}craft*!`
     );
   }
   if ((user.hp || 0) >= (user.hpMax || 100) && (user.mana || 0) >= (user.manaMax || 50)) {
@@ -348,14 +347,14 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
     itemName: item.name,
     itemIcon: item.emoji,
     qtyUsed: qty,
-    hpBefore: hpBefore,
+    hpBefore,
     hpAfter: user.hp,
     hpMax: user.hpMax || 100,
-    manaBefore: manaBefore,
+    manaBefore,
     manaAfter: user.mana,
     manaMax: user.manaMax || 50,
-    realHpGained: realHpGained,
-    realManaGained: realManaGained,
+    realHpGained,
+    realManaGained,
     remainingQty: inv[itemKey]
   });
   const { buffer } = await renderHtmlToImage(html);
@@ -413,9 +412,9 @@ async function handleUseAction(sock, ctx, msg, sender, rawText) {
       mentionedJid: [sender]
     }
   };
-  if (typeof ctx.sendCta === "function")
-    return await ctx.sendCta(successText, "Wudysoft • Vitality Recovery", buttons, options);
-  return await sock.sendMessage(
+  if (typeof ctx.send.cta === "function")
+    return await ctx.send.cta(successText, "Wudysoft • Vitality Recovery", buttons, options);
+  return await ctx.send.to(
     ctx.id,
     {
       image: buffer,
@@ -434,7 +433,7 @@ export default {
     "Mengonsumsi makanan, hidangan dapur, atau ramuan pemulih HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -453,12 +452,12 @@ export default {
       console.error("[USE BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
       const prefix = ctx.prefix || ".";
-      const itemKey = ctx.args[0]?.toLowerCase().replace(/\s+/g, "_");
+      const itemKey = ctx.args[0]?.toLowerCase().replaceAll(/\s+/g, "_");
       const qty = Math.max(1, parseInt(ctx.args[1]) || 1);
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       if (itemKey && USABLE_ITEMS[itemKey]) {
@@ -539,9 +538,9 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(menuText, "Wudysoft • Recovery Center", buttons, options);
-      return await sock.sendMessage(
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(menuText, "Wudysoft • Recovery Center", buttons, options);
+      return await ctx.send.to(
         ctx.id,
         {
           text: menuText,
@@ -553,7 +552,7 @@ export default {
       );
     } catch (err) {
       console.error("[USE ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat menggunakan item: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat menggunakan item: ${err.message}`);
     }
   }
 };

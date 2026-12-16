@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/samehadaku/v3`,
   TIMEOUT: 45e3,
@@ -8,56 +8,12 @@ const CONFIG = {
 };
 const samehadaCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "anime", "url", "link"].includes(key)) key = "detail";
-    if (["episode", "ep", "e", "download", "dl", "stream", "play"].includes(key)) key = "episode";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["schedule", "jadwal"].includes(key)) key = "schedule";
-    if (["latest", "updates", "l"].includes(key)) key = "latest";
-    if (["top", "top10", "pop", "popular"].includes(key)) key = "top";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail && !flags.episode) {
-    const epMatch = cleanPrompt.match(/https?:\/\/[^\s]*samehadaku\.[^\s]+\/[^\s]*episode[^\s]*/i);
-    const animeMatch = cleanPrompt.match(/https?:\/\/[^\s]*samehadaku\.[^\s]+\/anime\/[^\s]+/i);
-    if (epMatch) {
-      flags.episode = epMatch[0];
-    } else if (animeMatch) {
-      flags.detail = animeMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "samehadaku",
   aliases: ["samehada", "smhd", "same"],
   description: "Cari anime, tonton streaming, download episode & cek jadwal dari Samehadaku",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -71,8 +27,17 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Samehadaku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "anime", "url", "link"],
+          episode: ["episode", "ep", "e", "download", "dl", "stream", "play"],
+          search: ["search", "s", "query", "q"],
+          schedule: ["schedule", "jadwal"],
+          latest: ["latest", "updates", "l"],
+          top: ["top", "top10", "pop", "popular"],
+          page: ["page", "p", "pg"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *S A M E H A D A K U*
 
@@ -107,8 +72,8 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap dan terupdate.
         const res = data?.data;
         if (!data?.ok || !res) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal: ${data?.error || "Episode anime tidak ditemukan atau tautan kedaluwarsa."}`
+          return ctx.fail(
+            `Gagal: ${data?.error || "Episode anime tidak ditemukan atau tautan kedaluwarsa."}`
           );
         }
         const buttons = [];
@@ -184,13 +149,13 @@ Layanan streaming & unduh anime Subtitle Indonesia terlengkap dan terupdate.
 └  ◦  *Mirror Unduhan* : ${downloadRows.length} Link
 
 Klik *Putar Video Player* untuk menonton streaming atau pilih link download melalui menu di bawah.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -212,7 +177,7 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
           });
           if (!data?.ok || !data?.data) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(`❌ Gagal: ${data?.error || "Detail anime tidak ditemukan."}`);
+            return ctx.fail(`Gagal: ${data?.error || "Detail anime tidak ditemukan."}`);
           }
           anime = data.data;
           samehadaCache.set(targetUrl, anime);
@@ -253,12 +218,12 @@ Klik *Putar Video Player* untuk menonton streaming atau pilih link download mela
             })
           });
         }
-        if (allEpisodes[allEpisodes.length - 1]?.url && allEpisodes.length > 1) {
+        if (allEpisodes.at(-1)?.url && allEpisodes.length > 1) {
           buttons.push({
             name: "quick_reply",
             buttonParamsJson: JSON.stringify({
               display_text: "🔥 Episode Paling Baru",
-              id: `${prefix}samehadaku -e ${allEpisodes[allEpisodes.length - 1].url}`
+              id: `${prefix}samehadaku -e ${allEpisodes.at(-1).url}`
             })
           });
         }
@@ -281,13 +246,13 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!`;
         const posterImage = anime.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -298,7 +263,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -315,7 +280,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
         const schedules = data?.data?.schedule || [];
         if (!data?.ok || schedules.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat jadwal rilis anime Samehadaku.");
+          return ctx.fail("Gagal memuat jadwal rilis anime Samehadaku.");
         }
         const rows = schedules.slice(0, 20).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -330,7 +295,7 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
               sections: [
                 {
                   title: `🔥 JADWAL RILIS (${schedules.length} Anime)`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -341,13 +306,13 @@ Klik tombol *PILIH EPISODE UNTUK NONTON* di bawah untuk mulai streaming & unduh!
 Jadwal rilis episode anime terbaru di Samehadaku.
 Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian anime!`;
         const topThumbnail = schedules[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -358,7 +323,7 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -374,14 +339,14 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
         });
         if (!data?.ok || !data?.data) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil katalog beranda Samehadaku.");
+          return ctx.fail("Gagal mengambil katalog beranda Samehadaku.");
         }
         const isTop = Boolean(flags.top);
         const list = isTop ? data.data.top10 || [] : data.data.latestAnime || [];
         const label = isTop ? "TOP 10 ANIME POPULER" : "EPISODE TERBARU (LATEST)";
         if (list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ada anime pada kategori ${label}.`);
+          return ctx.fail(`Tidak ada anime pada kategori ${label}.`);
         }
         const rows = list.slice(0, 15).map((item, idx) => ({
           title: `[#${item.rank || idx + 1}] ${item.title.slice(0, 24)}`,
@@ -400,7 +365,7 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
               sections: [
                 {
                   title: `🔥 SAMEHADAKU (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -411,13 +376,13 @@ Silakan klik tombol *PILIH ANIME DARI JADWAL* di bawah untuk melihat rincian ani
 Berikut daftar anime pada kategori ${label}.
 Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -428,7 +393,7 @@ Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -438,8 +403,8 @@ Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}samehadaku bleach\``
+        return ctx.fail(
+          `Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}samehadaku bleach\``
         );
       }
       const { data } = await axios.get(CONFIG.API_URL, {
@@ -452,7 +417,7 @@ Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
       const searchList = data?.data || [];
       if (!data?.ok || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Anime dengan kata kunci "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Anime dengan kata kunci "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -467,7 +432,7 @@ Klik tombol di bawah untuk melihat rincian serta memutar episode!`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (${searchList.length} Ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -480,13 +445,13 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & streaming.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -497,7 +462,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -515,7 +480,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & str
           errMsg = parsed.error || parsed.message || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Samehadaku: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Samehadaku: ${errMsg}`);
     }
   }
 };

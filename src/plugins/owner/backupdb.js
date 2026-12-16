@@ -1,22 +1,21 @@
-import fs from "fs";
-import path from "path";
-import { createReadStream } from "fs";
-import { simpleQuoted } from "../../lib/quoted.js";
+import fs, { createReadStream } from "node:fs";
+import path from "node:path";
+import { DATA, TMP } from "@/core/paths.js";
 export default {
   name: "backupdb",
   aliases: ["backupdatabase", "dbbackup"],
   description: "Backup database bot",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
-      const dbPath = path.join(process.cwd(), "data/database.json");
-      if (!fs.existsSync(dbPath)) return ctx.reply("❌ Database tidak ditemukan.");
+      const dbPath = path.join(DATA, "database.json");
+      if (!fs.existsSync(dbPath)) return ctx.fail("Database tidak ditemukan.");
       const dbData = JSON.parse(fs.readFileSync(dbPath, "utf8"));
       const users = Object.keys(dbData.user || {}).length;
       const groups = Object.keys(dbData.group || {}).length;
       const timestamp = Date.now();
-      const backupDir = path.join(process.cwd(), "tmp/other");
+      const backupDir = path.join(TMP, "other");
       fs.mkdirSync(backupDir, {
         recursive: true
       });
@@ -24,7 +23,7 @@ export default {
       fs.writeFileSync(backupPath, JSON.stringify(dbData, null, 2));
       const chunks = [];
       for await (const chunk of createReadStream(backupPath)) chunks.push(chunk);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: Buffer.concat(chunks),
@@ -33,13 +32,13 @@ export default {
           caption: `📊 *Database Backup*\n👤 Users: ${users}\n🏠 Groups: ${groups}`
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
       ctx.react("✅");
       fs.unlinkSync(backupPath);
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

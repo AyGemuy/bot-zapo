@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const COMMODITIES = {
   stone: {
     name: "Batu Alam",
@@ -59,7 +56,7 @@ function getDailyMarket() {
       };
     }
     app.db.market = {
-      prices: prices,
+      prices,
       lastUpdate: Date.now()
     };
     if (typeof db?.write === "function") db.write(app.db);
@@ -115,14 +112,16 @@ function generateMarketHTML(prices, userInv) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "market",
   aliases: ["bursa", "pasar", "saham"],
   description: "Pasar komoditas fluktuatif untuk menjual mineral dan ikan hasil panen",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -139,7 +138,7 @@ export default {
         const itemKey = (parts[2] || "").toLowerCase();
         const qty = parts[3]?.toLowerCase() === "all" ? "all" : parseInt(parts[3]) || 1;
         if (!COMMODITIES[itemKey]) {
-          return ctx.reply(`❌ Komoditas *${itemKey}* tidak terdaftar di bursa.`);
+          return ctx.fail(`Komoditas *${itemKey}* tidak terdaftar di bursa.`);
         }
         db.ensureUser(sender, ctx.pushName);
         const user = app.db.user[sender];
@@ -148,8 +147,8 @@ export default {
         const owned = user.inventory?.[itemInfo.cat]?.[itemKey] || 0;
         const sellQty = qty === "all" ? owned : qty;
         if (sellQty <= 0 || owned < sellQty) {
-          return ctx.reply(
-            `❌ Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`
+          return ctx.fail(
+            `Kamu tidak memiliki *${sellQty}x ${itemInfo.name}* di tas (Milikmu: ${owned}).`
           );
         }
         const totalPrice = prices[itemKey].price * sellQty;
@@ -164,7 +163,7 @@ export default {
       console.error("[MARKET BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -209,9 +208,9 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(text, "Wudysoft • Commodity Exchange", buttons, options);
-      return await sock.sendMessage(
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(text, "Wudysoft • Commodity Exchange", buttons, options);
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -222,7 +221,7 @@ export default {
         }
       );
     } catch (err) {
-      ctx.reply(`❌ Error: ${err.message}`);
+      ctx.fail(`Error: ${err.message}`);
     }
   }
 };

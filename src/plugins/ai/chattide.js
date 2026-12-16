@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chattide`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const MAX_HISTORY = 10;
@@ -25,41 +24,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["image", "img", "imageurl"].includes(key)) key = "image";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestChattideAI(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -71,7 +35,7 @@ async function requestChattideAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, userText, assistantText) {
+function recSessMsg(chatId, messageId, userText, assistantText) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chattide[chatId]) {
@@ -126,7 +90,7 @@ export default {
   category: "AI",
   limit: true,
   example: "chattide jelaskan teori relativitas atau reply pesan bot untuk melanjutkan percakapan",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -193,12 +157,12 @@ export default {
           copy_code: answerText
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(answerText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(answerText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: answerText
@@ -210,7 +174,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, bodyPayload.prompt, answerText);
+        recSessMsg(chatId, newMsgId, bodyPayload.prompt, answerText);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -218,7 +182,7 @@ export default {
       console.error("[CHATTIDE BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -233,7 +197,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
         if (app.db.chattide[chatId]) {
           delete app.db.chattide[chatId];
@@ -264,11 +227,13 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
    ├ \`--model <nama_model>\` (Opsional ubah model)
    └ \`--image <url>\` (Sertakan tautan gambar)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { image: ["image", "img", "imageurl"] }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -310,31 +275,31 @@ Asisten cerdas berbasis Chattide (*GPT-4.1 Mini*) dengan dukungan Vision & Multi
           copy_code: answerText
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(answerText, "", buttons, {
-          quoted: quotedMsg
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(answerText, "", buttons, {
+          quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: answerText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, bodyPayload.prompt, answerText);
+        recSessMsg(chatId, sentMsgId, bodyPayload.prompt, answerText);
       }
       await ctx.react("✨");
     } catch (error) {
       console.error("[Chattide AI Error]:", error?.message || error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`❌ Terjadi kendala pada Chattide AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Chattide AI: ${errMsg}`);
     }
   }
 };

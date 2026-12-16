@@ -1,7 +1,7 @@
-import { exec } from "child_process";
-import { promisify, format } from "util";
+import { exec } from "node:child_process";
+import { format, promisify } from "node:util";
+
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const execAsync = promisify(exec);
 
 function getSafeQuoted(target, fallbackMsg) {
@@ -36,28 +36,27 @@ export default {
   description: "Menjalankan perintah terminal (Teks, Reply Dokumen/Script, & URL)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     let rawCommand = "";
     const chatId = ctx.chat || ctx.id || msg?.key?.remoteJid;
-    const rawQuoted = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
-    const safeQuoted = getSafeQuoted(rawQuoted, msg);
-    const safeSendMessage = async (text, customQuoted = safeQuoted) => {
+    const safeQuoted = getSafeQuoted(msg, msg);
+    async function sendSafe(text, customQuoted = safeQuoted) {
       try {
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
-            text: text
+            text
           },
           {
             quoted: customQuoted
           }
         );
-      } catch (err) {
-        return await sock.sendMessage(chatId, {
-          text: text
+      } catch {
+        return await ctx.send.to(chatId, {
+          text
         });
       }
-    };
+    }
     try {
       const textQuery = (
         ctx.query || (ctx.args && ctx.args.length > 0 ? ctx.args.join(" ") : "")
@@ -109,9 +108,7 @@ export default {
         rawCommand = typeof res.data === "string" ? res.data.trim() : JSON.stringify(res.data);
       }
       if (!rawCommand) {
-        return ctx.reply(
-          "❌ Masukkan perintah terminal, reply file shell/script, atau kirim link."
-        );
+        return ctx.fail("Masukkan perintah terminal, reply file shell/script, atau kirim link.");
       }
       await ctx.react?.("⏳");
       let stdout = "";
@@ -136,7 +133,7 @@ export default {
       }
       if (output.length > 3e4) {
         const fileBuffer = Buffer.from(output, "utf-8");
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             document: fileBuffer,
@@ -149,14 +146,11 @@ export default {
           }
         );
       } else {
-        await safeSendMessage("```\n" + output + "\n```");
+        await sendSafe("```\n" + output + "\n```");
       }
     } catch (errGlobal) {
       await ctx.react?.("❌");
-      await safeSendMessage(
-        `❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``,
-        undefined
-      );
+      await sendSafe(`❌ *Terminal Error:*\n\`\`\`\n${format(errGlobal)}\n\`\`\``, undefined);
     }
   }
 };

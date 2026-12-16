@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/math`;
 export default {
   name: "math",
@@ -9,12 +7,11 @@ export default {
   category: "Tools",
   limit: false,
   example: "math 25 * 4 + sqrt(144) atau reply chat dengan .math",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx?.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || `_${botName}_`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const textFromArgs = (ctx?.query || ctx?.args?.join(" ") || "").trim();
       const textFromQuoted = (
         ctx?.quoted?.text ||
@@ -40,7 +37,7 @@ export default {
         return ctx.reply(helpText);
       }
       await ctx.react("⏳");
-      const cleanExpr = input.replace(/×/g, "*").replace(/÷/g, "/").trim();
+      const cleanExpr = input.replaceAll("×", "*").replaceAll("÷", "/").trim();
       const { data } = await axios.post(
         API_URL,
         {
@@ -90,11 +87,11 @@ export default {
           forwardingScore: 0,
           isForwarded: false
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx?.sendCta === "function") {
+      if (typeof ctx?.send?.cta === "function") {
         try {
-          await ctx.sendCta(output, `${botName} • Math Calculator`, buttons, options);
+          await ctx.send.cta(output, `${botName} • Math Calculator`, buttons, options);
           await ctx.react("✅");
           return;
         } catch (err) {
@@ -102,7 +99,7 @@ export default {
         }
       }
       try {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             viewOnceMessage: {
@@ -131,19 +128,19 @@ export default {
             }
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
         return;
-      } catch (err) {}
-      await sock.sendMessage(
+      } catch {}
+      await ctx.send.to(
         ctx.id,
         {
           text: output
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

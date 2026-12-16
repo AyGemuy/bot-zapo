@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chatex`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -24,42 +23,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["media", "img"].includes(key)) key = "image";
-    if (["token", "token_state"].includes(key)) key = "state";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestChatEx(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -71,7 +34,7 @@ async function requestChatEx(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, returnedState) {
+function recSessMsg(chatId, messageId, returnedState) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.chatEx[chatId]) {
@@ -96,12 +59,12 @@ function recordSessionMessage(chatId, messageId, returnedState) {
 }
 export default {
   name: "chatex",
-  aliases: ["chatexai", "luna", "gpt56"],
+  aliases: ["chatexai", "gpt56"],
   description: "Advanced AI Chat & Vision via ChatEx (GPT-5.6 Luna Engine) with DB Session.",
   category: "AI",
   limit: true,
   example: "chatex Jelaskan teori kuantum secara sederhana atau reply gambar dengan chatex",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -177,13 +140,13 @@ export default {
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
           quoted: msg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -196,7 +159,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -208,7 +171,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedState);
+        recSessMsg(chatId, newMsgId, returnedState);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -216,7 +179,7 @@ export default {
       console.error("[CHATEX BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -230,7 +193,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -265,11 +227,13 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
    ├ \`--state <state_token>\`
    └ \`--image <url>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { image: ["media", "img"], state: ["token", "token_state"] }
+      });
       let uploadedImageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
@@ -337,13 +301,13 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
         copy_code: answerText
       });
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: uploadedImageUrl || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (uploadedImageUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -352,23 +316,23 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, returnedState);
+        recSessMsg(chatId, sentMsgId, returnedState);
       }
       await ctx.react("✨");
     } catch (error) {
@@ -379,7 +343,7 @@ Layanan kecerdasan buatan GPT-5.6 Luna dengan fitur sesi percakapan berkelanjuta
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ ChatEx AI Error: ${errMsg}`);
+      ctx.fail(`ChatEx AI Error: ${errMsg}`);
     }
   }
 };

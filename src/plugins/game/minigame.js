@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
-import { getMiniGames } from "../../lib/game.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { getMiniGames } from "@/game/index.js";
 const CONFIG = {
   PER_PAGE: 10
 };
@@ -36,10 +34,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -49,7 +47,7 @@ export default {
   category: "Game",
   limit: false,
   example: "minigame atau minigame 1 atau minigame -i 5 atau minigame -r atau minigame -s flappy",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -68,12 +66,11 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Mini Game Hub`;
       const userName = ctx.pushname || ctx.sender?.split("@")[0] || "User";
       const targetJid = ctx.id || msg.key?.remoteJid;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const rawList = typeof getMiniGames === "function" ? getMiniGames() : [];
       if (!rawList.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Tidak ada game yang tersedia di folder game saat ini.");
+        return ctx.fail("Tidak ada game yang tersedia di folder game saat ini.");
       }
       const sortedGames = [...rawList]
         .sort((a, b) =>
@@ -85,10 +82,10 @@ export default {
           ...game,
           index: index + 1
         }));
-      const launchGame = async gameItem => {
+      async function launchGame(gameItem) {
         if (!gameItem || !gameItem.html) {
           await ctx.react("❌");
-          return ctx.reply("❌ Data file game tidak valid atau rusak.");
+          return ctx.fail("Data file game tidak valid atau rusak.");
         }
         await ctx.react("🎮");
         if (typeof sock.airich === "function") {
@@ -97,11 +94,11 @@ export default {
             .setTitle(`🎮 ${gameItem.title || "Mini Game"}`)
             .addHtml(gameItem.html)
             .send(targetJid);
-        } else if (typeof ctx.sendRich === "function") {
-          return await ctx.sendRich({
+        } else if (typeof ctx.send.html === "function") {
+          return await ctx.send.html({
             title: `🎮 ${gameItem.title || "Mini Game"}`,
             html: gameItem.html,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
           return ctx.reply(
@@ -111,7 +108,7 @@ export default {
               `_Fitur airich/browser interaktif tidak didukung pada bot ini._`
           );
         }
-      };
+      }
       if (flags.random) {
         const randomGame = sortedGames[Math.floor(Math.random() * sortedGames.length)];
         return await launchGame(randomGame);
@@ -131,8 +128,8 @@ export default {
           return await launchGame(selectedGame);
         } else if (!isNaN(inputTarget)) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Game dengan nomor index *#${inputTarget}* tidak ditemukan. (Tersedia: 1 - ${sortedGames.length})`
+          return ctx.fail(
+            `Game dengan nomor index *#${inputTarget}* tidak ditemukan. (Tersedia: 1 - ${sortedGames.length})`
           );
         }
       }
@@ -145,7 +142,7 @@ export default {
         );
         if (!displayList.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan game dengan judul: *"${searchQuery}"*`);
+          return ctx.fail(`Tidak ditemukan game dengan judul: *"${searchQuery}"*`);
         }
       }
       const perPage = CONFIG.PER_PAGE;
@@ -193,7 +190,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: `🎮 Pilih Game (Hal ${page})`,
-            sections: sections
+            sections
           })
         }
       ];
@@ -230,15 +227,15 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         let fallback = `${bodyText}\n\n`;
         fallback += gameRows.map(r => `┌  ◦  *${r.title}*\n└  ◦  Ketik: \`${r.id}\``).join("\n\n");
         fallback += `\n\n_${botFooter}_`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             image: {
@@ -247,7 +244,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
             caption: fallback
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -255,7 +252,7 @@ Pilih game dari tombol menu di bawah atau ketik langsung nomor index-nya.`;
     } catch (error) {
       console.error("[Minigame Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

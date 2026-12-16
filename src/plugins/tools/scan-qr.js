@@ -1,35 +1,9 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/scanqr/v2`;
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["url", "link", "u"].includes(key)) key = "url";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "scanqr",
   aliases: ["qrscan", "readqr", "barcodescan", "scanbarcode"],
@@ -38,15 +12,17 @@ export default {
   limit: true,
   example:
     "• Reply gambar QR dengan .scanqr\n• Atau kirim link: .scanqr https://example.com/qr.png",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Barcode & QR Reader`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const rawText = (ctx.query || ctx.text || "").trim();
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        raw: true,
+        alias: { url: ["url", "link", "u"] }
+      });
       let imageUrlInput = flags.url || "";
       if (!imageUrlInput) {
         if (/^https?:\/\/.+/i.test(cleanPrompt)) {
@@ -83,7 +59,7 @@ Pindai dan ekstrak data dari gambar QR Code atau Barcode.
 
 _Mendukung berbagai format barcode seperti QR Code, Data Matrix, Aztec, UPC, EAN, dan Code128._`;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react?.("⏳");
@@ -149,18 +125,18 @@ Pemindaian barcode/QR code berhasil diselesaikan.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: `${bodyText}\n\n_${botFooter}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

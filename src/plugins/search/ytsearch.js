@@ -1,19 +1,17 @@
-import { app } from "../../core/state.js";
+import { lazyRequire } from "@/helper/utils/util.js";
+
 const yts = lazyRequire("yt-search");
-import { simpleQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
 export default {
   name: "ytsearch",
-  aliases: ["yts", "play", "yt"],
+  aliases: ["yts", "play"],
   description: "Mencari video YouTube dengan tampilan Interactive List CTA & Download",
   category: "Search",
   limit: true,
   example: "yts alan walker faded",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
@@ -115,13 +113,13 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • YouTube Search`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • YouTube Search`, buttons, {
           media: topVideo.thumbnail,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -130,7 +128,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

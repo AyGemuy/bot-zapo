@@ -8,13 +8,16 @@ const flagName = {
   private: "privat",
   admin: "admin",
   botAdmin: "bot admin",
-  register: "daftar"
+  register: "daftar",
+  nsfw: "18+"
 };
+let flagF = "";
 function render() {
   const q = $("#q").value.toLowerCase();
   const list = data.commands.filter(
     c =>
       (!cat || c.category === cat) &&
+      (!flagF || c.flags.includes(flagF)) &&
       (!q || `${c.name} ${c.aliases.join(" ")} ${c.description}`.toLowerCase().includes(q))
   );
   $("#cnt").textContent = `${list.length} / ${data.total}`;
@@ -27,7 +30,11 @@ function render() {
   const f = document.createDocumentFragment();
   for (const c of list.slice(0, 400)) {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td><b>${esc(c.name)}</b> ${c.flags.map(x => `<span class="badge">${flagName[x] || x}</span>`).join(" ")}</td><td class="mut small">${esc(c.aliases.slice(0, 6).join(", "))}${c.aliases.length > 6 ? " …" : ""}</td><td>${esc(c.category)}</td><td class="mut small">${esc(c.description)}</td>`;
+    tr.style.cursor = "pointer";
+    tr.title = "Klik untuk menyalin perintah";
+    tr.onclick = () =>
+      navigator.clipboard?.writeText(`.${c.name}`).then(() => toast(`Disalin: .${c.name}`, "ok"));
+    tr.innerHTML = `<td><b>${esc(c.name)}</b> ${c.flags.map(x => `<span class="badge">${flagName[x] || x}</span>`).join(" ")}${c.needs.map(x => `<span class="badge b-ok">butuh ${esc(x)}</span>`).join(" ")}${c.cooldown ? `<span class="badge">cd ${c.cooldown}s</span>` : ""}${c.example ? `<br><code class="mut small">${esc(c.example)}</code>` : ""}</td><td class="mut small">${esc(c.aliases.slice(0, 6).join(", "))}${c.aliases.length > 6 ? " …" : ""}</td><td>${esc(c.category)}</td><td class="mut small">${esc(c.description)}</td>`;
     f.appendChild(tr);
   }
   tb.appendChild(f);
@@ -61,3 +68,16 @@ api("/api/commands").then(d => {
   render();
 });
 $("#q").oninput = () => data && render();
+{
+  const bar = $("#cats");
+  const sel = document.createElement("select");
+  sel.style.cssText = "width:auto;flex:none;margin-left:8px";
+  sel.innerHTML = `<option value="">Semua akses</option>${Object.entries(flagName)
+    .map(([k, v]) => `<option value="${k}">${v}</option>`)
+    .join("")}`;
+  sel.onchange = () => {
+    flagF = sel.value;
+    data && render();
+  };
+  bar.after(sel);
+}

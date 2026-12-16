@@ -1,6 +1,5 @@
-import { app } from "../../core/state.js";
-import { ffmpeg } from "../../lib/exif.js";
-import { downloadMediaNode } from "../../core/serialize.js";
+import { dlNode } from "@/client/serialize.js";
+import { ffmpeg } from "@/media/exif.js";
 app.sessions.audioFx = app.sessions.audioFx || new Map();
 const FILTERS = {
   slowreverb: {
@@ -81,15 +80,15 @@ function resolveAudioEffectKey(input = "") {
 }
 export default {
   name: "audiofx",
-  aliases: ["audiofx", "filteraudio", "vcedit"],
+  aliases: ["filteraudio", "vcedit"],
   description: "Audio Effect Studio & Voice Changer via Buffer FFmpeg Engine",
-  category: "Media",
-  execute: async (sock, ctx, msg, { args, prefix, query }) => {
+  category: "Tools",
+  async execute({ sock, ctx, msg, args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
-    let effectKey = resolveAudioEffectKey(rawEffectInput);
+    const effectKey = resolveAudioEffectKey(rawEffectInput);
     let mediaTarget = null;
     let mime = "";
     const candidateNodes = [
@@ -121,7 +120,7 @@ export default {
     }
     if (!effectKey || !FILTERS[effectKey]) {
       await ctx.react("📥");
-      const downloadedBuffer = await downloadMediaNode(mediaTarget);
+      const downloadedBuffer = await dlNode(mediaTarget);
       if (!downloadedBuffer) {
         await ctx.react("❌");
         return ctx.reply(
@@ -133,7 +132,7 @@ export default {
       }
       app.sessions.audioFx.set(sessionKey, {
         buffer: downloadedBuffer,
-        mime: mime,
+        mime,
         time: Date.now()
       });
       await ctx.react("🎚️");
@@ -156,15 +155,15 @@ export default {
             sections: [
               {
                 title: "PRESET EFEK AUDIO",
-                rows: rows
+                rows
               }
             ],
             has_multiple_buttons: true
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, `${botName} • DSP Studio`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, `${botName} • DSP Studio`, buttons, {
           quoted: msg
         });
       }
@@ -172,9 +171,7 @@ export default {
     }
     await ctx.react("⏳");
     const selected = FILTERS[effectKey];
-    const finalBuffer = hasValidSession
-      ? cachedSession.buffer
-      : await downloadMediaNode(mediaTarget);
+    const finalBuffer = hasValidSession ? cachedSession.buffer : await dlNode(mediaTarget);
     if (!finalBuffer) {
       await ctx.react("❌");
       return ctx.reply(
@@ -187,7 +184,7 @@ export default {
     try {
       const outBuffer = await ffmpeg(finalBuffer, selected.args);
       await ctx.react("✅");
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           audio: outBuffer,

@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -15,7 +14,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: pokecut cute pikachu cyberpunk style\n• Image-to-Image: Reply gambar dengan caption pokecut add sunglasses and hat",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -27,7 +26,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *P O K E C U T  A I*
 
@@ -39,13 +37,13 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
 └  ◦  *Image-to-Image (I2I)* :
    └ Reply / kirim gambar: \`${prefix}pokecut add sunglasses and hat\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
       const prompt = text || "enhance details, masterpiece, high resolution";
       const body = {
-        prompt: prompt
+        prompt
       };
       let isI2I = false;
       if (isMedia) {
@@ -57,8 +55,8 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
             isI2I = true;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -74,7 +72,7 @@ Layanan rendering visual dan manipulasi gambar menggunakan Pokecut AI Engine.
       const imageBuffer = Buffer.from(response.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mendapatkan gambar dari server Pokecut.");
+        return ctx.fail("Gagal mendapatkan gambar dari server Pokecut.");
       }
       const mode = isI2I ? "Image-to-Image (I2I)" : "Text-to-Image (T2I)";
       const caption = `–  *P O K E C U T  A I*
@@ -87,14 +85,14 @@ Proses olah visual berhasil diselesaikan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -108,7 +106,7 @@ Proses olah visual berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada Pokecut AI: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada Pokecut AI: ${errorMessage}`);
     }
   }
 };

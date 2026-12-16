@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { to8DAudio } from "../../lib/audio.js";
+import { to8DAudio } from "@/media/audio.js";
 export default {
   name: "8d",
   aliases: ["8daudio", "8kaudio", "audio8d", "audio8k", "apulsator"],
@@ -9,12 +7,11 @@ export default {
   category: "Tools",
   limit: true,
   example: "Reply audio / vn / video dengan .8d",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const targetJid = ctx.chat || ctx.id;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const isMedia =
         ctx.mediaType === "video" ||
@@ -43,7 +40,7 @@ export default {
         );
       }
       const eightDBuffer = await to8DAudio(buffer);
-      await sock.sendMessage(
+      await ctx.send.to(
         targetJid,
         {
           audio: eightDBuffer,
@@ -52,7 +49,7 @@ export default {
           ptt: false
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("🎧");

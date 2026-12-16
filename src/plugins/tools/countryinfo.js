@@ -1,17 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "countryinfo",
   aliases: ["country", "negara"],
   description: "Menampilkan informasi lengkap suatu negara",
   category: "Tools",
   example: "countryinfo Indonesia",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const countryInput = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!countryInput) {
@@ -61,16 +58,16 @@ export default {
         `│ ◦ *Neighbors* : ${neighbors}\n` +
         `└ ◦ *Google Maps* : ${c.googleMapsLink || "-"}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
             url: c.flag
           },
-          caption: caption
+          caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

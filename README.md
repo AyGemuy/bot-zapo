@@ -1,112 +1,166 @@
-<p align="center">
-  <img src="docs/banner.svg" alt="Wudysoft" width="100%" />
-</p>
+<p align="center"><img src="public/assets/banner.svg" alt="Wudysoft" width="100%" /></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/zapo--js-1.12-b86bff?style=flat-square" alt="zapo-js" />
   <img src="https://img.shields.io/badge/node-%E2%89%A520-2fe7ff?style=flat-square" alt="node" />
-  <img src="https://img.shields.io/badge/plugins-405-ff3dd8?style=flat-square" alt="plugins" />
+  <img src="https://img.shields.io/badge/plugin-434-ff3dd8?style=flat-square" alt="plugin" />
   <img src="https://img.shields.io/badge/kategori-19-b86bff?style=flat-square" alt="kategori" />
-  <img src="https://img.shields.io/badge/license-private-555?style=flat-square" alt="license" />
 </p>
 
-<p align="center">
-  Bot WhatsApp <b>native zapo-js</b> (tanpa Baileys) dengan dashboard web bawaan, 405 plugin siap pakai,<br/>
-  dan tooling developer modern — rapi, cepat, dan mudah dikembangkan.
-</p>
+<p align="center">Bot WhatsApp <b>native zapo-js</b> (tanpa Baileys) · 434 plugin · dashboard web · ffmpeg-first · View Once vault.</p>
 
 ---
 
-## ✨ Fitur utama
-
-| | |
-|---|---|
-| 🧩 **405 plugin · 19 kategori** | AI, downloader, game, RPG, sticker, TTS, tools, admin grup, dan lainnya — auto terdeteksi kategorinya |
-| 🖥️ **Dashboard web bawaan** | Tanpa framework, ringan: live log, kelola sesi/pairing, kustomisasi tema & menu, kelola user/grup, jadibot |
-| 🔐 **Native zapo-js** | Langsung di atas protokol WhatsApp Web (`zapo-js`), tanpa dependensi Baileys sama sekali |
-| 🎨 **Tema & menu yang bisa diatur** | Puluhan tema teks/konsol, gaya font, banner menu — semua bisa diubah lewat dashboard dengan pratinjau langsung |
-| 🎬 **Stiker & media lengkap** | Stiker gambar/video/audio tanpa batas durasi (kompresi adaptif), konversi media, downloader, TTS |
-| 📞 **VoIP berbasis tombol** | Panggilan WhatsApp lewat panel tombol (join/mute/react/end) |
-| 🗂️ **Database hybrid** | Turso (cloud) + SQLite lokal sebagai fallback otomatis, sinkron dua arah |
-| 🛠️ **Developer-friendly** | `npm run beautify` (Prettier), log proses penuh per perintah, perintah `.getscript` untuk ekspor source siap-install |
-
-Riwayat perubahan & detail teknis lengkap ada di **[docs/CHANGELOG.md](docs/CHANGELOG.md)**.
-
-## 🚀 Instalasi cepat
+## Mulai
 
 ```bash
 npm install
-```
-
-Isi nomor bot di `src/core/config.js` → `pairing.number` (format bebas, mis. `"628123456789"`), lalu:
-
-```bash
+# isi nomor bot di src/core/config.js → pairing.number  (mis. "628123456789")
 npm start
 ```
 
-Kode pairing otomatis tampil di console **dan** di halaman dashboard `/start` — tidak ada pertanyaan interaktif di terminal. Sesi tersimpan di `session/zapo.sqlite` (jangan dihapus atau dibagikan — berisi kunci perangkat).
+Kode pairing tampil di konsol **dan** di dashboard (`/start`). Sesi ada di `session/` — jangan dibagikan.
+Data lama (`src/storage/data/database.json`)? `npm run migrate` sekali.
 
-Sudah punya data lama (`data/database.json`)? Jalankan sekali:
+## Fitur
 
-```bash
-npm run migrate
+|                                 |                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 🧩 **434 plugin · 19 kategori** | AI, downloader, game, RPG, stiker, TTS, tools, admin grup — kategori terdeteksi otomatis                                    |
+| 🖥️ **Dashboard**                | Live log, pairing, jadibot, grup/user, tema & menu, **Vault View Once**, **Kompres Media**                                  |
+| 🗄️ **Vault & store pesan**      | View Once ditangkap otomatis (`.rvo`, `.vault`); pesan disimpan di disk agar quote bertingkat tahan restart                 |
+| 🎬 **Media**                    | ffmpeg otomatis (sistem / `ffmpeg-static`), gagal → fallback API; kompres tanpa turun kualitas; tanpa library gambar native |
+| 🎨 **Tampilan bot**             | Template balasan (`.settemplate`), menu (`.setmenu`), tema & font dari dashboard                                            |
+| 📞 **VoIP**                     | Panggilan WhatsApp lewat panel tombol                                                                                       |
+| 🛠️ **Developer**                | Alias `@/`, `app` global, plugin deklaratif, helper `ctx` pintar                                                            |
+
+## Struktur
+
+```
+index.js            titik masuk → src/app.js
+session/            sesi WhatsApp (kunci perangkat, jangan dibagikan); sesi jadibot di session/jadibot/
+public/             dashboard web (HTML + assets)
+scripts/            skrip bantu (migrate, generator API, plugin-template.js)
+src/
+  alias.js          alias "@/" → src/, "@plugins/" → src/plugins/  (satu berkas)
+  app.js            bootstrap: sesi, koneksi, event, dashboard
+  core/             state, config, handler, loader, magic (helper ctx), custom
+  helper/utils/     util (parseFlags, saveDB, …), tools, wa (utilitas jid/pesan WhatsApp)
+  client/           wa/ (lapisan zapo-js), serialize, msg-builder, jadibot, voip
+  media/            ffmpeg, media, audio, video, compress, exif, pack, quoted, upload
+  db/               index (SQLite/Turso), vault (store pesan + View Once)
+  render/ ui/       html2img · konsol, menu, tombol, rich, gaya teks, status
+  server/           dashboard (api, auth)
+  plugins/<kategori>/ satu perintah per berkas
+  storage/          data runtime: data/, tmp/, temporary/ (jangan dibagikan)
+  core/paths.js     lokasi semua folder di atas
 ```
 
-## 📁 Struktur proyek
+## Menulis plugin
+
+`.newplugin <nama> [kategori]` membuat berkas dari [`scripts/plugin-template.js`](scripts/plugin-template.js). Contoh:
+
+```js
+export default {
+  name: "demo",
+  aliases: ["d"],
+  description: "Contoh",
+  category: "Tools",
+  needs: "text", // dicek otomatis sebelum execute
+  cooldown: 5,
+  timeout: 60,
+  async execute({ ctx }) {
+    const n = ctx.num(0, { min: 1, max: 10, def: 3 });
+    return ctx.ok(`Halo ${ctx.input()} ×${n}`);
+  }
+};
+```
+
+**Opsi deklaratif:** `owner` `admin` `botAdmin` `group` `private` `premium` `limit` `register` `nsfw` `cooldown` `needs` `args` `timeout` `retry`
+**`needs`:** `text` `quoted` `mention` `target` `url` `media` `image` `video` `audio` `sticker`
+
+**Helper `ctx`:** `target()` · `num()` · `arg()` · `flag()` · `input()` · `url()` · `getMedia(kind)` · `http()` · `retry()` · `cooldown()` · `pick()`
+**Balasan:** `ctx.ok/fail/warn/info/usage/wait` · `ctx.card({...})` · `ctx.send.{cta,list,poll,carousel,doc,music,…}`
+**Flag perintah:** `parseFlags` dari `@/helper/utils/util.js`.
+
+## Database (`db`, global seperti `app`)
+
+Koleksi berisi dokumen per `id`; semua penulisan terjadwal otomatis (debounce) dan tersimpan ke SQLite/Turso.
+
+```js
+db.create({ col: "game", id: chat, data: { turn: 1 } });          // buat bila belum ada
+db.save({ col: "game", id: chat, data: { turn: 2 } });            // gabung (replace: true = timpa)
+db.update({ col: "user", id: jid, data: u => { u.exp += 10; } }); // atau objek patch
+db.inc({ col: "user", id: jid, key: "exp", by: 10 });
+db.get({ col: "game", id: chat });  db.has({ … });  db.delete({ col: "game", id: chat });
+db.find({ col: "user", where: { banned: true } });                // → { id, doc } | null
+db.filter({ col: "user", where: u => u.exp > 100, sort: "exp", limit: 10 });
+db.count({ col }) · db.all({ col }) · db.clear({ col }) · db.flush()
+db.col("game").save({ id: chat, data: {} });                      // handle per koleksi
+db.user(jid, name) · db.group(jid)                                // dokumen yang pasti ada
+```
+
+Data mentah tetap di `app.db` (`app.db.user[jid]`), jadi kode lama tetap jalan.
+
+## Skrip
+
+| Perintah           | Fungsi                           |
+| ------------------ | -------------------------------- |
+| `npm start`        | Jalankan bot                     |
+| `npm run dev`      | Auto-restart saat `src/` berubah |
+| `npm run migrate`  | Migrasi `database.json` → SQLite |
+| `npm run beautify` | Rapikan kode (Prettier)          |
+
+Skrip lain yang memakai alias: `node --import ./src/alias.js <file>`.
+
+## Dashboard
+
+Aktif otomatis di `http://localhost:3000` (env `PORT`). Login dengan nomor bot atau token di konsol.
+
+| Halaman                                 | Isi                                                            |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `/` · `/stats` · `/logs`                | Ringkasan, statistik, log langsung                             |
+| `/start` · `/jadibot` · `/profile`      | Pairing, sub-bot, profil & privasi                             |
+| `/vault` · `/media`                     | Arsip View Once & cari pesan per ID · pengaturan & uji kompres |
+| `/commands` · `/features`               | Daftar perintah (filter akses) · fitur on/off                  |
+| `/groups` · `/users`                    | Kelola grup & user                                             |
+| `/appearance` · `/events` · `/settings` | Tema & menu, event grup, pengaturan runtime                    |
+
+## Konfigurasi singkat
+
+Semua di `src/core/config.js`:
+
+- `vault` — `{ enabled, store, maxMessages, maxItems, maxMB, ttlDays, maxFileMB }`
+- `compress` — `{ image, video, audio, minBytes }` (juga lewat `/media`)
+- `commandTimeout` — batas waktu perintah (detik), `rich`, `log`, `repo` (untuk `.sc`)
+- ffmpeg (env): `FFMPEG_PATH` `FFPROBE_PATH` `FFMPEG_HW=off` `FFMPEG_JOBS` `FFMPEG_THREADS` `FFMPEG_TIMEOUT_MS`
+
+## Keamanan
+
+`src/core/config.js` (kredensial) dan `session/` (kunci perangkat) **jangan dibagikan**. Pasang dashboard di belakang HTTPS bila terbuka ke internet. `.getscript` (owner) mengekspor source tanpa `node_modules`, sesi, token, dan database.
+
+Riwayat perubahan: [CHANGELOG.md](CHANGELOG.md).
+
+## Struktur `ctx` & `app`
+
+```js
+ctx.meta.chat      // { id, isGroup, isPrivate, isChannel, isStatus, participants }
+ctx.meta.sender    // { jid, number, phoneJid, name, isOwner, isRealOwner, isPremium, isAdmin, isBot }
+ctx.meta.bot       // { jid, lid, number, isAdmin }
+ctx.meta.message   // { key, id, type, text, timestamp, isEdited, isFromMe, isMedia, mediaType, mimetype, isViewOnce, quoted, mentions }
+ctx.meta.command   // { prefix, name, args, text }
+
+app.config · app.db · app.runtime · app.jadibot · app.caches · app.stores · app.sessions · app.events
+```
+
+## Fitur dari API wudysoft
+
+Tiap endpoint `pages/api` yang belum punya plugin dibuatkan **satu berkas plugin sendiri** (`src/plugins/<kategori>/<nama>.js`, bertanda `@generated wudysoft-api`) — bisa diedit seperti plugin lain:
 
 ```
-bot-zapo/
-├─ src/                  # seluruh kode sumber
-│  ├─ index.js           # entrypoint: koneksi, pairing, siklus hidup bot
-│  ├─ core/              # state, handler perintah, lapisan zapo-js, tema, UI konsol
-│  │  └─ wa/             # facade bergaya Baileys di atas WaClient (zapo-js)
-│  ├─ lib/               # util: media, exif/stiker, upload, quoted, dll.
-│  ├─ plugins/           # 405 plugin, dikelompokkan per kategori (ai/, game/, rpg/, sticker/, …)
-│  └─ server/            # backend dashboard web (tanpa framework)
-├─ public/               # frontend dashboard web (html + assets)
-├─ data/                 # database lokal (SQLite) + source `db.js`
-├─ session/              # kunci perangkat WhatsApp (jangan dibagikan)
-├─ scripts/              # migrate/codemod/audit
-├─ test/                 # test otomatis (unit + e2e tanpa WhatsApp sungguhan)
-└─ docs/                 # changelog & aset dokumentasi
+.nano-banana kucing lucu --v 56 --style anime     # versi API lewat --v
+.nano-banana --v list                             # daftar versi + param
+.dracinema search --query cinta                   # action pertama = kata awal
 ```
 
-## 🧪 Script `npm`
-
-| Perintah | Kegunaan |
-|---|---|
-| `npm start` | Jalankan bot |
-| `npm run dev` | Jalankan dengan auto-restart saat `src/core/`/`src/server/` berubah |
-| `npm run migrate` | Migrasi `database.json` lama → SQLite |
-| `npm test` | Jalankan seluruh test (unit + e2e, tanpa perlu WhatsApp asli) |
-| `npm run beautify` | Rapikan seluruh kode `.js`/`.mjs`/`.cjs` (Prettier — komentar tetap, titik-koma otomatis) |
-| `npm run beautify:check` | Cek file mana yang belum rapi, tanpa mengubah apa pun |
-
-## 📦 Ekspor source code (`.getscript`)
-
-Perintah owner `.getscript` (alias `.getsc`) merapikan seluruh source lewat `npm run beautify`, lalu mengemasnya jadi `.zip` **tanpa `node_modules`** (otomatis `npm install` ulang di tempat baru) dan tanpa file sensitif (sesi, token, database) — dikirim langsung ke chat.
-
-## 🌐 Dashboard web
-
-Server HTTP bawaan (tanpa framework) otomatis aktif saat start di `http://localhost:3000` (atau port lain via env `PORT`). Login pakai nomor bot atau token yang tercetak di console.
-
-| Halaman | Fungsi |
-|---|---|
-| `/` | Status koneksi, statistik, kirim pesan cepat |
-| `/start` | QR & pairing code, login/logout sesi |
-| `/logs` | Live log (SSE), filter, cari, unduh |
-| `/jadibot` | Kelola sub-bot (multi akun) |
-| `/commands` | Daftar seluruh perintah per kategori |
-| `/groups` · `/users` | Kelola grup & user |
-| `/appearance` · `/events` · `/features` | Kustomisasi tema, notifikasi, fitur on/off |
-| `/settings` | Pengaturan runtime (anticall, autoRead, maintenance, dll.) |
-
-Detail lengkap tiap halaman & opsi konfigurasi: lihat [docs/CHANGELOG.md](docs/CHANGELOG.md).
-
-## 🔒 Keamanan
-
-`src/core/config.js` menyimpan kredensial (token Turso, dll.) dan folder `session/` menyimpan kunci perangkat WhatsApp — **jangan pernah dibagikan atau diunggah publik**. Letakkan dashboard di belakang HTTPS (reverse proxy) bila diakses lewat internet.
-
----
-
-<p align="center"><sub>Dibangun di atas <a href="https://www.npmjs.com/package/zapo-js">zapo-js</a> — tanpa dependensi Baileys.</sub></p>
+Perbarui setelah API berubah: `npm i && npm run gen:api <folder pages/api> && npm run gen:api-plugins`. Di plugin sendiri: `const f = ctx.flags({ v: 65, hd: false })`.

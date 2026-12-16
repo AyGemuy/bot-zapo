@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/remove-wm/v2`;
 export default {
   name: "removewm",
@@ -10,11 +9,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar atau kirim link gambar",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const text = (ctx.query || ctx.text || "").trim();
@@ -79,16 +77,16 @@ export default {
         `┌ ◦ *Engine* : AI Watermark Remover v2\n` +
         `└ ◦ *Status* : Berhasil dibersihkan\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
             url: resultImageUrl
           },
-          caption: caption
+          caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

@@ -1,12 +1,11 @@
-import { CFC } from "../../core/cfc.js";
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { payloadOfMsg } from "@/client/serialize.js";
+import { CFC } from "@/core/cfc.js";
 
 function normalizeJid(input = "") {
   const clean = input.trim();
   if (!clean) return null;
   if (clean.endsWith("@s.whatsapp.net") || clean.endsWith("@lid")) return clean;
-  let num = clean.replace(/[^0-9]/g, "");
+  let num = clean.replaceAll(/[^0-9]/g, "");
   if (!num) return null;
   if (num.startsWith("0")) num = "62" + num.slice(1);
   return `${num}@s.whatsapp.net`;
@@ -24,14 +23,14 @@ export default {
   description: "Tes kirim custom group history (CFC-CCH) ke member grup",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Fitur ini khusus hanya untuk *Owner Bot*.");
+        return ctx.msg("owner");
       }
 
       if (!ctx.id?.endsWith("@g.us")) {
-        return ctx.reply("❌ Fitur ini hanya dapat digunakan di dalam *Grup WhatsApp*.");
+        return ctx.msg("group");
       }
 
       const rawText = (ctx.text || ctx.body || "").trim();
@@ -105,7 +104,7 @@ export default {
       let hasImage = false;
       if (ctx.quoted) {
         const qMsg = ctx.quoted.message || ctx.quoted.msg || ctx.quoted;
-        const meta = getMessagePayload(qMsg) || {};
+        const meta = payloadOfMsg(qMsg) || {};
         const isImg = detectImage(
           meta?.mtype || ctx.quoted.mtype || "",
           ctx.quoted.mimetype || meta?.msg?.mimetype || ""
@@ -137,19 +136,18 @@ export default {
         `│  ◦  *Timestamp* : \`${baseTs}\`\n` +
         `└  ◦  *Isi Bundle* : Text + Quoted + Reaction${hasImage ? " + Image" : ""}`;
 
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resText,
           mentions: [targetJid]
         },
-        { quoted: quotedMsg }
+        { quoted: msg }
       );
     } catch (error) {
       console.error("[CFCTES Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal mengirim CFC bundle: ${error?.message || error}`);
+      ctx.fail(`Gagal mengirim CFC bundle: ${error?.message || error}`);
     }
   }
 };

@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 let openapiCache = null;
 let lastCacheTime = 0;
 async function getOpenApiSpec() {
@@ -39,7 +37,7 @@ function parsePayload(str) {
       found = true;
       const key = match[1];
       let val = match[2] ?? match[3] ?? match[4] ?? "";
-      val = val.replace(/\+/g, " ");
+      val = val.replaceAll("+", " ");
       try {
         val = decodeURIComponent(val);
       } catch {}
@@ -53,8 +51,8 @@ export default {
   name: "api",
   aliases: ["runapi", "wudysoft", "wudyapi"],
   description: "Menjalankan API Wudysoft dengan Auto Select Format Sesuai Respon Asli",
-  category: "Developer",
-  execute: async (sock, ctx, msg) => {
+  category: "Owner",
+  async execute({ sock, ctx, msg }) {
     try {
       const input = (ctx.args?.join(" ") || ctx.text || "").trim();
       if (!input) {
@@ -69,7 +67,6 @@ export default {
         );
       }
       await ctx.react("⏳");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const firstSpaceIdx = input.search(/\s/);
       let endpoint = "";
       let rest = "";
@@ -79,7 +76,7 @@ export default {
         endpoint = input.slice(0, firstSpaceIdx).trim();
         rest = input.slice(firstSpaceIdx).trim();
       }
-      endpoint = endpoint.replace(/^\/+|\/+$/g, "");
+      endpoint = endpoint.replaceAll(/^\/+|\/+$/g, "");
       if (endpoint.toLowerCase().startsWith("api/")) {
         endpoint = endpoint.slice(4);
       }
@@ -121,14 +118,16 @@ export default {
       const payload = parsePayload(rawPayload);
       const headers = parsePayload(rawHeaders) || {};
       const reqConfig = {
-        method: method,
+        method,
         url: `${app.config?.api?.wudysoft}/api/${endpoint}`,
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
           ...(typeof headers === "object" ? headers : {})
         },
         responseType: "arraybuffer",
-        validateStatus: () => true
+        validateStatus() {
+          return true;
+        }
       };
       if (method === "GET") {
         if (payload && typeof payload === "object") {
@@ -141,32 +140,32 @@ export default {
       const contentType = res.headers["content-type"] || "";
       const bufferData = Buffer.from(res.data);
       if (contentType.includes("image")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: bufferData
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
       }
       if (contentType.includes("video")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: bufferData,
             mimetype: contentType
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
       }
       if (contentType.includes("audio")) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: bufferData,
@@ -174,7 +173,7 @@ export default {
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -184,30 +183,30 @@ export default {
         contentType.includes("zip") ||
         contentType.includes("octet-stream")
       ) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: bufferData,
             mimetype: contentType,
-            fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.bin`
+            fileName: `${endpoint.replaceAll(/[\/\\?%*:|"<>]/g, "_")}.bin`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
       }
       const textResponse = bufferData.toString("utf-8");
       if (textResponse.length > 3e4) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: bufferData,
             mimetype: contentType.includes("json") ? "application/json" : "text/plain",
-            fileName: `${endpoint.replace(/[\/\\?%*:|"<>]/g, "_")}.${contentType.includes("json") ? "json" : "txt"}`
+            fileName: `${endpoint.replaceAll(/[\/\\?%*:|"<>]/g, "_")}.${contentType.includes("json") ? "json" : "txt"}`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return await ctx.react("✅");
@@ -215,30 +214,30 @@ export default {
       try {
         const jsonResponse = JSON.parse(textResponse);
         const beautifiedJson = JSON.stringify(jsonResponse, null, 2);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: `\`\`\`${beautifiedJson}\`\`\``
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } catch {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: textResponse
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       return await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal mengeksekusi API: ${error.message}`);
+      ctx.fail(`Gagal mengeksekusi API: ${error.message}`);
     }
   }
 };

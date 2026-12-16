@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
-import { removeBgBuffer, writeExif } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import * as exifMod from "@/media/exif.js";
 export default {
   name: "removebg",
   aliases: ["nobg", "rmbg", "bgremove", "transparent"],
@@ -8,7 +6,7 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply/kirim gambar dengan .removebg atau .removebg --sticker",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const mime = (ctx.mimetype || ctx.quoted?.mimetype || "").toLowerCase();
       const mediaType = (ctx.mediaType || ctx.quoted?.mediaType || "").toLowerCase();
@@ -16,7 +14,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • AI Image Tools`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       if (!isMedia) {
         return ctx.reply(`–  *R E M O V E  B G*
 
@@ -32,14 +29,12 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
         typeof downloadFn === "function" ? await downloadFn.call(ctx.quoted || ctx) : null;
       if (!buffer || !Buffer.isBuffer(buffer)) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan WhatsApp.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan WhatsApp.");
       }
-      const transparentBuffer = await removeBgBuffer(buffer);
+      const transparentBuffer = await exifMod.removeBgBuffer(buffer);
       if (!transparentBuffer || transparentBuffer.length === buffer.length) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal menghapus background gambar. Pastikan objek gambar terlihat jelas."
-        );
+        return ctx.fail("Gagal menghapus background gambar. Pastikan objek gambar terlihat jelas.");
       }
       const rawQuery = (ctx.query || ctx.args?.join(" ") || "").toLowerCase();
       const sendAsSticker = rawQuery.includes("--sticker") || rawQuery.includes("-s");
@@ -49,14 +44,14 @@ Kirim atau balas (reply) gambar yang ingin dihapus latar belakangnya.
           author: app.config?.author?.name || "Wudysoft",
           categories: ["✨"]
         };
-        const stickerBuffer = await writeExif(transparentBuffer, exif);
-        await sock.sendMessage(
+        const stickerBuffer = await exifMod.writeExif(transparentBuffer, exif);
+        await ctx.send.to(
           ctx.id,
           {
             sticker: stickerBuffer
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -77,14 +72,14 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(captionText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(captionText, botFooter, buttons, {
           title: `✦ Remove Background ✦`,
           media: transparentBuffer,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: transparentBuffer,
@@ -92,7 +87,7 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
             mimetype: "image/png"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -101,7 +96,7 @@ Gunakan tombol di bawah untuk langsung mengubahnya menjadi stiker.`;
       console.error("[RemoveBG Error]:", error?.message || error);
       await ctx.react("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ RemoveBG Error: ${errMsg}`);
+      ctx.fail(`RemoveBG Error: ${errMsg}`);
     }
   }
 };

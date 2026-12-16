@@ -1,7 +1,6 @@
+session
 node_modules
-session*
-tmp
-data
+src/storage
 database
 *.min.js
-web/assets/vendor
+public/assets/vendor

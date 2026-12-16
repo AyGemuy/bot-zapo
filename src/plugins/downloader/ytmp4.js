@@ -1,6 +1,6 @@
-import fs from "fs";
-import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import fs from "node:fs";
+import path from "node:path";
+import { TMP } from "@/core/paths.js";
 
 function extractYtId(input = "") {
   const match = input.match(
@@ -41,7 +41,7 @@ export default {
   aliases: ["ytm4", "ytvideo"],
   description: "Download video dari YouTube (MP4)",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args.length) {
       return ctx.reply(`–  *Y T M P 4*
@@ -53,22 +53,22 @@ Silakan masukkan tautan video YouTube yang valid.
     }
     const ytUrl = extractYtId(ctx.args[0]);
     if (!ytUrl.includes("youtube.com/")) {
-      return ctx.reply(
-        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      return ctx.fail(
+        "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
     let statusMsg = null;
     let mp4Path = null;
-    const upd = async text => {
+    async function upd(text) {
       if (!statusMsg) {
         statusMsg = await ctx.reply(text);
       } else {
-        await sock.sendMessage(ctx.id, {
-          text: text,
+        await ctx.send.to(ctx.id, {
+          text,
           edit: statusMsg.key
         });
       }
-    };
+    }
     try {
       await upd("⏳ Sedang memproses video YouTube, mohon tunggu...");
       const result = await pollYtFile(
@@ -76,7 +76,7 @@ Silakan masukkan tautan video YouTube yang valid.
       );
       await upd("⬇️ Mengunduh dan menyiapkan berkas video...");
       const mp4Buf = await dlBuffer(result.fileUrl);
-      const tmpDir = "./tmp/video";
+      const tmpDir = path.join(TMP, "video");
       if (!fs.existsSync(tmpDir))
         fs.mkdirSync(tmpDir, {
           recursive: true
@@ -88,15 +88,15 @@ Silakan masukkan tautan video YouTube yang valid.
 
 ┌  ◦  *Title* : ${result.title || "YouTube Video"}
 └  ◦  *Link* : ${ytUrl}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           video: mp4Buf,
           mimetype: "video/mp4",
-          caption: caption
+          caption
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
       await upd("✅ Video berhasil dikirimkan!");
@@ -106,7 +106,7 @@ Silakan masukkan tautan video YouTube yang valid.
       if (mp4Path && fs.existsSync(mp4Path)) {
         try {
           fs.unlinkSync(mp4Path);
-        } catch (_) {}
+        } catch {}
       }
     }
   }

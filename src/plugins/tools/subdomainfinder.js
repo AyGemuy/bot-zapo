@@ -1,17 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "subdomainfinder",
   aliases: ["subdomain", "findsubdomain"],
   description: "Cari subdomain via crt.sh",
   category: "Tools",
   example: "subdomainfinder example.com",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const domainInput = (ctx.query || ctx.args?.[0] || "").trim().toLowerCase();
       if (!domainInput) {
@@ -64,13 +61,13 @@ export default {
         `└ ◦ *Showing* : ${limited.length} Data\n\n` +
         limited.map((v, i) => `${i + 1}. ${v}`).join("\n") +
         `\n\n${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

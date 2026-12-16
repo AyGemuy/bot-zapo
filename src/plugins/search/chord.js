@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/search/chord/v4`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -25,50 +24,12 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
+function renderHtmlToImage(html) {
+  return renderHtml(html);
 }
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["q", "query", "cari"].includes(key)) key = "query";
-    if (["id", "chordid", "detail"].includes(key)) key = "id";
-    if (["singer", "artist", "penyanyi"].includes(key)) key = "singer_id";
-    if (["populer", "pop"].includes(key)) key = "popular";
-    if (["terbaru", "new"].includes(key)) key = "latest";
-    if (["rek", "rekomendasi"].includes(key)) key = "chord_rec";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
-const renderHtmlToImage = html => renderHtml(html);
-
-function generateChordCanvasHtml(title, singer, chordText) {
-  const cleanChord = chordText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function genChordCanvasHtml(title, singer, chordText) {
+  const cleanChord = chordText.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -178,7 +139,7 @@ function generateChordCanvasHtml(title, singer, chordText) {
 }
 async function requestChord(params = {}) {
   const { data } = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -223,7 +184,7 @@ export default {
   limit: true,
   example:
     "chord Last Child\nchord --id 65fcd0dfcbaed95a8882bc98\nchord --populer atau chord --rekomendasi",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -262,7 +223,7 @@ export default {
         });
         const item = res?.data;
         if (!item || !item.chord) return;
-        const html = generateChordCanvasHtml(item.full_title, item.singer, item.chord);
+        const html = genChordCanvasHtml(item.full_title, item.singer, item.chord);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const bodyText =
           `–  *C H O R D  G I T A R*\n\n` +
@@ -287,13 +248,13 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Chord Guitar Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Chord Guitar Canvas_`, buttons, {
             media: canvasUrl || null,
             quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
@@ -304,7 +265,7 @@ export default {
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
@@ -323,7 +284,7 @@ export default {
       console.error("[CHORD BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -344,7 +305,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -358,7 +318,16 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi pencarian chord aktif.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          query: ["q", "query", "cari"],
+          id: ["id", "chordid", "detail"],
+          singer_id: ["singer", "artist", "penyanyi"],
+          popular: ["populer", "pop"],
+          latest: ["terbaru", "new"],
+          chord_rec: ["rek", "rekomendasi"]
+        }
+      });
       if (flags.id || /^[a-f0-9]{24}$/i.test(cleanPrompt)) {
         await ctx.react("⏳");
         const chordId = flags.id || cleanPrompt;
@@ -373,7 +342,7 @@ export default {
             `–  *C H O R D  N O T  F O U N D*\n\n┌  ◦  ID: ${chordId}\n└  ◦  Status: Chord tidak ditemukan.\n\n${footer}`
           );
         }
-        const html = generateChordCanvasHtml(item.full_title, item.singer, item.chord);
+        const html = genChordCanvasHtml(item.full_title, item.singer, item.chord);
         const { url: canvasUrl, buffer: canvasBuffer } = await renderHtmlToImage(html);
         const bodyText =
           `–  *C H O R D  G I T A R*\n\n` +
@@ -400,30 +369,30 @@ export default {
           });
         }
         let sentMsg;
-        if (typeof ctx.sendCta === "function") {
-          sentMsg = await ctx.sendCta(bodyText, `_Chord Guitar Canvas_`, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          sentMsg = await ctx.send.cta(bodyText, `_Chord Guitar Canvas_`, buttons, {
             media: canvasUrl || null,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else if (canvasBuffer) {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               image: canvasBuffer,
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          sentMsg = await sock.sendMessage(
+          sentMsg = await ctx.send.to(
             ctx.id,
             {
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -433,7 +402,7 @@ export default {
         return;
       }
       let actionType = "search";
-      let requestParams = {};
+      const requestParams = {};
       if (flags.popular || flags.populer) {
         actionType = "popular";
       } else if (flags.latest || flags.terbaru) {
@@ -458,7 +427,7 @@ Cari kunci gitar lagu lengkap dengan visual canvas card & tombol salin otomatis.
 
 ${footer}`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🔍");
@@ -499,7 +468,7 @@ ${footer}`;
             sections: [
               {
                 title: `DAFTAR LAGU (Hal ${page}/${totalPages})`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -539,11 +508,11 @@ ${footer}`;
             button_title: `Buka Hal ${page}`
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, footer, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, footer, buttons, options);
       } else {
         let fallback =
           `${bodyText}\n\n` + rows.map(r => `• *${r.title}*\n  Perintah: \`${r.id}\``).join("\n\n");

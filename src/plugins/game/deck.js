@@ -1,8 +1,8 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/deck`;
 const SUIT_SYMBOLS = {
   SPADES: {
@@ -36,12 +36,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(sessionKey) {
   if (app.db?.deck?.[sessionKey]) {
     delete app.db.deck[sessionKey];
@@ -63,7 +57,9 @@ async function requestDeck(payload) {
         "Content-Type": "application/json"
       },
       timeout: 3e4,
-      validateStatus: status => status < 500
+      validateStatus(status) {
+        return status < 500;
+      }
     });
     return res.data;
   } catch (err) {
@@ -73,7 +69,7 @@ async function requestDeck(payload) {
   }
 }
 
-function cleanExpiredSessions() {
+function cleanOldSess() {
   if (!app.db?.deck) return;
   const now = Date.now();
   let changed = false;
@@ -137,9 +133,11 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function parseCard(apiCard) {
   if (!apiCard)
@@ -156,7 +154,7 @@ function parseCard(apiCard) {
   };
   const val = apiCard.value || "?";
   return {
-    val: val,
+    val,
     suit: suitInfo.symbol,
     color: suitInfo.color,
     isHidden: false
@@ -186,7 +184,7 @@ function renderCardHTML(cardData, isHidden = false) {
   `;
 }
 
-function generateBlackjackTableHTML(session, gameData) {
+function genBjTableHTML(session, gameData) {
   const isPlaying = gameData.status === "active" || session.state === "PLAYING";
   const rawName = session.playerName || session.playerJid.split("@")[0];
   const cleanName = rawName.length > 12 ? rawName.slice(0, 10) + ".." : rawName;
@@ -403,18 +401,8 @@ function generateBlackjackTableHTML(session, gameData) {
 </body>
 </html>`;
 }
-async function announceBlackjackTable(
-  sock,
-  ctx,
-  chatId,
-  session,
-  gameData,
-  extraNote = "",
-  prefix = "."
-) {
-  const { buffer: imgBuffer } = await renderHtmlToImage(
-    generateBlackjackTableHTML(session, gameData)
-  );
+async function tellBjTable(sock, ctx, chatId, session, gameData, extraNote = "", prefix = ".") {
+  const { buffer: imgBuffer } = await renderHtmlToImage(genBjTableHTML(session, gameData));
   const isGameOver = gameData.status !== "active" && session.state !== "PLAYING";
   const buttons = [];
   if (!isGameOver) {
@@ -459,15 +447,15 @@ async function announceBlackjackTable(
     ? `_Permainan selesai. Klik tombol di bawah untuk membuka putaran baru!_`
     : `_Klik tombol **Hit** untuk menambah kartu atau **Stand** untuk mengunci skor!_`;
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
     mentions: [session.playerJid]
   });
 }
-async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
+async function onBjAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions();
+  cleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   const chatId = ctx?.id || msg?.key?.remoteJid;
@@ -479,7 +467,7 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
     }
   }
   if (!sessionKey || !app.db.deck[sessionKey]) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Blackjack aktif. Mulai dengan `.deck`") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Blackjack aktif. Mulai dengan `.deck`") : null;
   }
   const session = app.db.deck[sessionKey];
   const targetChatId = session.chatId;
@@ -513,7 +501,7 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
     });
     if (data.error) {
       clearSession(sessionKey);
-      return ctx.reply(`⚠️ Terjadi kesalahan API: ${data.error}`);
+      return ctx.warn(`Terjadi kesalahan API: ${data.error}`);
     }
     session.lastData = data;
     session.expireTime = Date.now() + 18e4;
@@ -521,11 +509,11 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
       session.state = "DEALER_WIN";
       clearSession(sessionKey);
       const note = `💥 *PLAYER BUST!* Kartu kamu melebihi 21 (*${data.playerScore}*). Dealer Menang!`;
-      return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+      return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
     }
     saveDB();
     const note = `@${sender.split("@")[0]} melakukan *HIT* ➔ Skor saat ini: *${data.playerScore}*`;
-    return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+    return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
   }
   if (action === "stand" || action === "tahan" || action === "pas") {
     const data = await requestDeck({
@@ -534,7 +522,7 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
     });
     clearSession(sessionKey);
     if (data.error) {
-      return ctx.reply(`⚠️ Terjadi kesalahan API: ${data.error}`);
+      return ctx.warn(`Terjadi kesalahan API: ${data.error}`);
     }
     session.state = data.status || "GAME_OVER";
     let note = "";
@@ -554,7 +542,7 @@ async function handleBlackjackAction(sock, ctx, msg, sender, rawText) {
       rewardPlayer(sender, session.playerName, prize, expReward);
       note += `\n🎁 *Hadiah:* +Rp ${prize.toLocaleString("id-ID")} Money & +${expReward} EXP!`;
     }
-    return await announceBlackjackTable(sock, ctx, targetChatId, session, data, note, prefix);
+    return await tellBjTable(sock, ctx, targetChatId, session, data, note, prefix);
   }
 }
 export default {
@@ -564,11 +552,11 @@ export default {
   category: "Game",
   limit: true,
   example: ".deck | .deck hit | .deck stand",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      cleanExpiredSessions();
+      cleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -578,13 +566,13 @@ export default {
         ""
       ).trim();
       if (/^[.#/!]?(deck|blackjack|bj21)\s+(hit|stand|tarik|tahan|pas|stop|nyerah)/i.test(text)) {
-        return await handleBlackjackAction(sock, ctx, msg, sender, text);
+        return await onBjAction(sock, ctx, msg, sender, text);
       }
     } catch (e) {
       console.error("[BLACKJACK BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
@@ -592,19 +580,19 @@ export default {
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
       initDB(sender, senderName);
-      cleanExpiredSessions();
+      cleanOldSess();
       if (/^(hit|stand|tarik|tahan|pas|stop|nyerah)/i.test(rawText)) {
-        return await handleBlackjackAction(sock, ctx, msg, sender, `${prefix}deck ${rawText}`);
+        return await onBjAction(sock, ctx, msg, sender, `${prefix}deck ${rawText}`);
       }
       const sessionKey = `${chatId}_${sender}`;
       if (app.db.deck[sessionKey]) {
-        return await announceBlackjackTable(
+        return await tellBjTable(
           sock,
           ctx,
           chatId,
           app.db.deck[sessionKey],
           app.db.deck[sessionKey].lastData,
-          "⚠️ Selesaikan terlebih dahulu meja aktif Anda!",
+          "⚠️ Selesaikan terlebih dahulu meja aktif kamu!",
           prefix
         );
       }
@@ -614,12 +602,12 @@ export default {
       });
       if (!data?.gameId) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal membuat meja kartu dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal membuat meja kartu dari server. Silakan coba lagi.");
       }
       const newSession = {
         sessionId: Date.now(),
         gameId: data.gameId,
-        chatId: chatId,
+        chatId,
         playerJid: sender,
         playerName: senderName,
         lastData: data,
@@ -636,7 +624,7 @@ export default {
         const prize = Math.floor(newSession.bet * 2.5);
         rewardPlayer(sender, senderName, prize, 450);
         await ctx.react("🎉");
-        return await announceBlackjackTable(
+        return await tellBjTable(
           sock,
           ctx,
           chatId,
@@ -649,7 +637,7 @@ export default {
       app.db.deck[sessionKey] = newSession;
       saveDB();
       await ctx.react("🃏");
-      await announceBlackjackTable(
+      await tellBjTable(
         sock,
         ctx,
         chatId,
@@ -660,7 +648,7 @@ export default {
       );
     } catch (err) {
       console.error("[BLACKJACK EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

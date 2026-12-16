@@ -1,9 +1,10 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import { lastSent } from "@/core/scope.js";
+
+import { normalizeText, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const GAME_TYPES = {
   gambar: {
     name: "Tebak Gambar",
@@ -36,16 +37,11 @@ const GAME_TYPES = {
     emoji: "✨"
   }
 };
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
-function buildTebakShowcaseCanvasHtml(
-  gameName,
-  rawImage,
-  clue,
-  question,
-  status = "QUESTION",
-  answer = ""
-) {
+function buildTebakShowcase(gameName, rawImage, clue, question, status = "QUESTION", answer = "") {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -239,19 +235,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function fetchMediaBuffer(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
@@ -311,11 +294,11 @@ async function sendNeoxrTebak(
     },
     quoted: quotedMsg || undefined
   };
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      return await ctx.sendCta(textContent, footerText, buttons, options);
+      return await ctx.send.cta(textContent, footerText, buttons, options);
     } catch (e) {
-      console.error("[Tebak ctx.sendCta Error]:", e.message);
+      console.error("[Tebak ctx.send.cta Error]:", e.message);
     }
   }
   try {
@@ -337,7 +320,7 @@ async function sendNeoxrTebak(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         ...mediaPayload,
@@ -364,9 +347,9 @@ async function sendNeoxrTebak(
         quoted: quotedMsg
       }
     );
-  } catch (e) {}
+  } catch {}
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         image: imageBuffer || {
@@ -379,7 +362,7 @@ async function sendNeoxrTebak(
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     chatId,
     {
       text: `${textContent}\n\n_${footerText}_`
@@ -397,7 +380,7 @@ export default {
   category: "Game",
   limit: true,
   example: "tebak --gambar atau tebak --hewan atau tebak --heroml",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -442,7 +425,7 @@ export default {
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
-        const winCanvasHtml = buildTebakShowcaseCanvasHtml(
+        const winCanvasHtml = buildTebakShowcase(
           session.gameName,
           session.rawImageUrl,
           session.clue,
@@ -464,11 +447,11 @@ Tebakan visual kamu benar sekali!
 
 ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.prefix || "."}tebak\` untuk mencoba kategori lainnya._`;
         if (buffer || url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winMessage.trim(),
               mentions: senderJid ? [senderJid] : []
@@ -478,7 +461,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winMessage.trim(),
@@ -500,7 +483,7 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -515,11 +498,10 @@ ${session.hintMessage ? `_${session.hintMessage}_\n\n` : ""}_Ketik \`${ctx?.pref
       console.error("[TEBAK BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = `${app.config?.footer || botName}`;
@@ -547,9 +529,9 @@ Berikut petunjuk untuk ${session.gameName}.
 └  ◦  *Info Tambahan* : ${session.hintMessage || "Perhatikan detail visual yang diberikan."}
 
 _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
-          return await ctx.sendCta(hintBody, botFooter, hintButtons, {
+          return await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${session.gameName} • Hint ✦`,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (
@@ -563,7 +545,7 @@ _Balas (reply) pesan visual kuis langsung dengan tebakanmu!_`;
           const rawImageUrl = session.rawImageUrl;
           delete app.db.tebak[chatId];
           saveDB();
-          const revealCanvasHtml = buildTebakShowcaseCanvasHtml(
+          const revealCanvasHtml = buildTebakShowcase(
             gameName,
             rawImageUrl,
             session.clue,
@@ -583,26 +565,26 @@ Permainan ${gameName} telah dihentikan.
 
 _Gunakan perintah \`${prefix}tebak\` untuk memilih kuis baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -631,9 +613,9 @@ _Gunakan tombol di bawah jika kamu memerlukan petunjuk atau ingin menyerah._`;
             })
           }
         ];
-        return await ctx.sendCta(activeWarningBody, botFooter, activeButtons, {
+        return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${session.gameName} ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       let selectedKey = null;
@@ -696,10 +678,10 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
             })
           }
         ];
-        return await ctx.sendCta(bodyText, botFooter, buttons, {
+        return await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ ${botName} • Mini Games ✦`,
           subtitle: "Pilihan Kategori Kuis Visual",
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -709,11 +691,13 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         },
         timeout: 3e4,
-        validateStatus: status => status < 500
+        validateStatus(status) {
+          return status < 500;
+        }
       });
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat soal kuis dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memuat soal kuis dari server. Silakan coba lagi.");
       }
       let question = "";
       let answer = "";
@@ -724,7 +708,7 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       if (selectedKey === "gambar") {
         question = `Tebak susunan kata dari gambar berikut (Level #${data.index || "Acak"})`;
         answer = data.jawaban || data.answer || "";
-        clue = answer.replace(/[a-zA-Z0-9]/g, "_ ");
+        clue = answer.replaceAll(/[a-zA-Z0-9]/g, "_ ");
         hintMessage = data.deskripsi || data.description || "";
         rawImageUrl = data.img || data.image || "";
       } else if (selectedKey === "genshin") {
@@ -748,10 +732,10 @@ _Pilih kategori melalui menu dropdown di bawah untuk langsung bermain!_`;
       }
       const TIMEOUT_SECONDS = 120;
       const gameTitleNeoxr = gameConfig.name.toUpperCase().split("").join(" ");
-      const canvasHtml = buildTebakShowcaseCanvasHtml(
+      const canvasHtml = buildTebakShowcase(
         gameConfig.name,
         rawImageUrl,
-        clue || answer.replace(/[a-zA-Z0-9]/g, "_ "),
+        clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
         question,
         "QUESTION"
       );
@@ -762,7 +746,7 @@ Perhatikan visual yang ditampilkan dan tebak jawabannya!
 –  *${gameTitleNeoxr}*
 
 ┌  ◦  *Pertanyaan* : ${question || "Tebak objek pada gambar terlampir"}
-│  ◦  *Petunjuk Huruf* : ${clue || answer.replace(/[a-zA-Z0-9]/g, "_ ")}
+│  ◦  *Petunjuk Huruf* : ${clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ ")}
 │  ◦  *Timeout* : ${TIMEOUT_SECONDS} Detik
 └  ◦  *Reward* : +250 EXP
 
@@ -789,21 +773,21 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
         chatId,
         bodyText,
         buttons,
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl
       );
       const questionMsgId = sentMsg?.key?.id;
       app.db.tebak[chatId] = {
-        questionMsgId: questionMsgId,
+        questionMsgId,
         gameKey: selectedKey,
         gameName: gameConfig.name,
         answer: answer.trim(),
-        clue: clue || answer.replace(/[a-zA-Z0-9]/g, "_ "),
-        question: question,
-        hintMessage: hintMessage,
-        rawImageUrl: rawImageUrl,
+        clue: clue || answer.replaceAll(/[a-zA-Z0-9]/g, "_ "),
+        question,
+        hintMessage,
+        rawImageUrl,
         startTime: Date.now(),
         expireTime: Date.now() + TIMEOUT_SECONDS * 1e3
       };
@@ -814,7 +798,7 @@ _Balas (reply) pesan visual ini langsung dengan jawabanmu!_`;
           const current = app.db.tebak[chatId];
           delete app.db.tebak[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildTebakShowcaseCanvasHtml(
+          const timeoutCanvasHtml = buildTebakShowcase(
             current.gameName,
             current.rawImageUrl,
             current.clue,
@@ -834,23 +818,31 @@ Waktu menjawab kuis telah habis! ⌛
 
 _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            await ctx.send.to(
+              chatId,
+              {
+                image: buffer || {
+                  url
+                },
+                caption: timeoutMsg
               },
-              caption: timeoutMsg
-            });
+              { quoted: lastSent() }
+            );
           } else {
-            await sock.sendMessage(chatId, {
-              text: timeoutMsg
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutMsg
+              },
+              { quoted: lastSent() }
+            );
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
       if (rawAudioUrl) {
         const audioBuffer = await fetchMediaBuffer(rawAudioUrl);
         if (audioBuffer) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               audio: audioBuffer,
@@ -858,7 +850,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
               ptt: true
             },
             {
-              quoted: sentMsg || quotedMsg
+              quoted: sentMsg || msg
             }
           );
         }
@@ -872,7 +864,7 @@ _Gunakan perintah \`${prefix}tebak\` untuk bermain lagi!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Tebak Game Error: ${errMsg}`);
+      ctx.fail(`Tebak Game Error: ${errMsg}`);
     }
   }
 };

@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/cosmicup`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -32,10 +30,10 @@ function parseFlags(input) {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -45,13 +43,12 @@ export default {
   category: "AI",
   limit: true,
   example: "cosmicup Mobil antik di kota --mode image --image_resolution 1:1",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Cosmicup AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         const helpText = `–  *C O S M I C U P  A I*
 
@@ -74,7 +71,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
    ├ \`--token <token>\`
    └ \`--<custom_key> <value>\``;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -85,7 +82,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       else if (mode === "audio") defaultModel = "cosmicup_music_agent";
       const bodyPayload = {
         prompt: flags.prompt || cleanPrompt || "Halo",
-        mode: mode,
+        mode,
         model: flags.model || defaultModel,
         ...flags
       };
@@ -98,8 +95,8 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
       });
       if (!data || !data.status || !data.result) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`
+        return ctx.fail(
+          `Gagal memproses permintaan: ${data?.message || "Format respon API tidak valid."}`
         );
       }
       const resObj = data.result;
@@ -124,7 +121,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
         else if (data.audio || resObj.audio) finalAudioUrl = data.audio || resObj.audio;
       }
       if (finalAudioUrl) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             audio: {
@@ -134,7 +131,7 @@ Layanan kecerdasan buatan multimodal terpadu untuk obrolan teks, pembuatan visua
             ptt: false
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("🎶");
@@ -163,15 +160,15 @@ ${returnedMsg}`;
         });
       }
       if (finalImageUrl) {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             title: "– COSMICUP AI –",
             subtitle: `Model: ${resObj.model || bodyPayload.model}`,
             media: finalImageUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -180,25 +177,25 @@ ${returnedMsg}`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
       } else {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             title: "– COSMICUP AI –",
             subtitle: `Mode: ${bodyPayload.mode.toUpperCase()}`,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -211,7 +208,7 @@ ${returnedMsg}`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada Cosmicup AI: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Cosmicup AI: ${errMsg}`);
     }
   }
 };

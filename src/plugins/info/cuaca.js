@@ -1,13 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+
+import { renderHtml } from "@/render/index.js";
 
 function getAccuWeatherIconUrl(iconNum) {
   if (!iconNum) return "https://developer.accuweather.com/sites/default/files/01-s.png";
   return `https://developer.accuweather.com/sites/default/files/${String(iconNum).padStart(2, "0")}-s.png`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function sendCTA(
   sock,
   ctx,
@@ -64,7 +65,7 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
 
 function generateWeatherHTML(viewMode, data) {
@@ -145,6 +146,15 @@ function generateWeatherHTML(viewMode, data) {
         border-radius: 9999px;
         letter-spacing: 0.8px;
       }
+      /* tampilan datar: tanpa blur/kaca/gradien/glow, kontras jelas */
+      :root { --bg-dark: #1b1f26; --glass-surface: #242a33; --glass-border: #343b46; --glass-specular: none; }
+      html, body, .canvas-wrapper { background: #1b1f26 !important; }
+      .canvas-wrapper { min-height: 0 !important; }
+      .ambient-blob { display: none !important; }
+      * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      .temp-value { background: none !important; -webkit-text-fill-color: #fff !important; color: #fff !important; letter-spacing: 0 !important; }
+      .badge-mode { background: #343b46 !important; color: #dde3ea !important; }
+      .metric-value { color: #fff !important; }
     </style>
   `;
   if (viewMode === "hourly") {
@@ -488,17 +498,16 @@ function generateWeatherHTML(viewMode, data) {
 export default {
   name: "cuaca",
   aliases: ["weather", "accuweather", "infocuaca"],
-  description: "Informasi cuaca realtime, hourly, daily, & indeks dengan grafis Liquid Glass Dark",
+  description: "Informasi cuaca realtime, hourly, daily, & indeks dengan kartu gambar yang jelas",
   category: "Info",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const isHourly = /--hourly|--jam/i.test(rawText);
     const isDaily = /--daily|--harian|--forecast/i.test(rawText);
     const isIndex = /--index|--aktivitas|--kesehatan/i.test(rawText);
     const cityQuery = rawText
-      .replace(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "")
+      .replaceAll(/--(hourly|jam|daily|harian|forecast|index|aktivitas|kesehatan)/gi, "")
       .trim();
     if (!cityQuery) {
       return ctx.reply(
@@ -513,7 +522,7 @@ export default {
       const data = res.data;
       if (!data?.location || !data.current?.length) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Informasi cuaca untuk kota *${cityQuery}* tidak ditemukan.`);
+        return ctx.fail(`Informasi cuaca untuk kota *${cityQuery}* tidak ditemukan.`);
       }
       const loc = data.location;
       const curr = data.current[0];
@@ -579,14 +588,14 @@ export default {
       }
       await sendCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         image: imgBuffer,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Gagal memuat data cuaca: ${e.message}`);
+      ctx.fail(`Gagal memuat data cuaca: ${e.message}`);
     }
   }
 };

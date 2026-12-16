@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { makeJid } from "../../core/tools.js";
-import db from "../../../data/db.js";
+import { makeJid } from "@/helper/utils/tools.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -33,10 +30,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -46,10 +43,10 @@ export default {
   category: "Owner",
   owner: true,
   example: "delowner -l atau delowner 628xxx atau delowner -d 628xxx atau delowner -s 628",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Perintah ini hanya dapat diakses oleh Owner Bot.");
+        return ctx.msg("owner");
       }
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -67,8 +64,7 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Owner Manager`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const mainAuthorNum = String(app.config?.author?.number || "").replace(/\D/g, "");
+      const mainAuthorNum = String(app.config?.author?.number || "").replaceAll(/\D/g, "");
       const { flags, cleanPrompt } = parseFlags(rawText);
       const hasQuotedTarget = Boolean(ctx.quoted?.sender);
       const hasAction = Boolean(
@@ -92,29 +88,29 @@ Silakan tentukan nomor yang ingin dicabut dari akses owner.
       }
       let targetRaw = null;
       if (typeof flags.delete === "string") {
-        targetRaw = flags.delete.replace(/\D/g, "");
+        targetRaw = flags.delete.replaceAll(/\D/g, "");
       } else if (cleanPrompt && !flags.list && !flags.search) {
-        targetRaw = cleanPrompt.replace(/\D/g, "");
+        targetRaw = cleanPrompt.replaceAll(/\D/g, "");
       } else if (hasQuotedTarget && !flags.list && !flags.search) {
-        targetRaw = ctx.quoted.sender.replace(/\D/g, "");
+        targetRaw = ctx.quoted.sender.replaceAll(/\D/g, "");
       }
       if (targetRaw && targetRaw.length >= 5) {
         const noJid = targetRaw;
         const targetJid =
           typeof makeJid === "function" ? makeJid(noJid) : `${noJid}@s.whatsapp.net`;
         if (noJid === mainAuthorNum) {
-          return ctx.reply("❌ Tidak dapat menghapus Owner Utama / Developer bot.");
+          return ctx.fail("Tidak dapat menghapus Owner Utama / Developer bot.");
         }
         const isCurrentOwner =
-          (app.config?.owner || []).some(o => String(o).replace(/\D/g, "") === noJid) ||
+          (app.config?.owner || []).some(o => String(o).replaceAll(/\D/g, "") === noJid) ||
           Boolean(app.db?.user?.[targetJid]?.ownerAcces);
         if (!isCurrentOwner) {
-          return ctx.reply(`❌ Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
+          return ctx.fail(`Nomor *+${noJid}* tidak ditemukan di dalam daftar owner.`);
         }
         await ctx.react("⏳");
         if (Array.isArray(app.config?.owner)) {
           app.config.owner = app.config.owner.filter(
-            v => String(v).replace(/\D/g, "") !== noJid && v !== targetJid
+            v => String(v).replaceAll(/\D/g, "") !== noJid && v !== targetJid
           );
         }
         if (app.db?.user?.[targetJid]) {
@@ -135,13 +131,12 @@ Akses owner berhasil dicabut.
         return;
       }
       const allOwners = Array.isArray(app.config?.owner)
-        ? [...new Set(app.config.owner.map(o => String(o).replace(/\D/g, "")).filter(Boolean))]
+        ? [...new Set(app.config.owner.map(o => String(o).replaceAll(/\D/g, "")).filter(Boolean))]
         : [];
       let deletableOwners = allOwners.filter(num => num !== mainAuthorNum);
-      const searchQuery = (typeof flags.search === "string" ? flags.search : cleanPrompt).replace(
-        /\D/g,
-        ""
-      );
+      const searchQuery = (
+        typeof flags.search === "string" ? flags.search : cleanPrompt
+      ).replaceAll(/\D/g, "");
       const isSearch = Boolean(searchQuery && !flags.list);
       if (isSearch) {
         deletableOwners = deletableOwners.filter(num => num.includes(searchQuery));
@@ -149,8 +144,8 @@ Akses owner berhasil dicabut.
       if (deletableOwners.length === 0) {
         await ctx.react("❌");
         if (isSearch) {
-          return ctx.reply(
-            `❌ Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`
+          return ctx.fail(
+            `Tidak ditemukan nomor owner yang cocok dengan keyword: *"${searchQuery}"*`
           );
         }
         return ctx.reply(`–  *O W N E R S*
@@ -208,10 +203,10 @@ Pilih nomor dari menu di bawah untuk mencabut status owner.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         let listText = bodyText + "\n\n";
         deletableOwners.forEach((num, idx) => {
@@ -223,7 +218,7 @@ Pilih nomor dari menu di bawah untuk mencabut status owner.`;
     } catch (error) {
       console.error("[DelOwner Error]:", error?.message || error);
       await ctx.react("❌");
-      ctx.reply(`❌ DelOwner Error: ${error?.message || error}`);
+      ctx.fail(`DelOwner Error: ${error?.message || error}`);
     }
   }
 };

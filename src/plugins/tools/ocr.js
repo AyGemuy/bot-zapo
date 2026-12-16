@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/ocr/v7`;
 export default {
   name: "ocr",
@@ -10,11 +9,10 @@ export default {
   category: "Tools",
   limit: true,
   example: "reply gambar atau kirim link gambar",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const text = (ctx.query || ctx.text || "").trim();
@@ -91,13 +89,13 @@ export default {
         `└ ◦ *Paragraphs* : ${totalParagraphs}\n\n` +
         `\`\`\`\n${extractedText.trim()}\n\`\`\`\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultMessage
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

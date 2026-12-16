@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const VALID_TYPES = [
   "affect",
   "batslap",
@@ -17,20 +16,19 @@ export default {
   name: "cfilter",
   aliases: ["canvafyfilter", "filtercanvas"],
   description: "Beri efek / filter canvas pada gambar via Canvafy API",
-  category: "Canvas",
+  category: "Maker",
   limit: true,
   example: "reply gambar dengan .cfilter --affect atau .cfilter --batslap --image <link>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const fullText = (ctx.query || "").trim();
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       if (!fullText && !isMedia) {
         const typeList = VALID_TYPES.map(t => `\`${t}\``).join(", ");
         return ctx.reply(`–  *C A N V A F Y  F I L T E R*
 
-Tambahkan efek canvas menarik ke foto atau avatar Anda!
+Tambahkan efek canvas menarik ke foto atau avatar kamu!
 
 ┌  ◦  *Filter* : ${typeList}
 │  ◦  *Reply Gambar* : \`${prefix}cfilter --<type>\`
@@ -75,12 +73,12 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
         const buffer = await ctx.download().catch(() => null);
         if (!buffer || !Buffer.isBuffer(buffer)) {
           ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           ctx.react?.("❌");
-          return ctx.reply(`❌ Gagal upload media: ${uploadRes?.message || "Upload error"}`);
+          return ctx.fail(`Gagal upload media: ${uploadRes?.message || "Upload error"}`);
         }
         primaryImage = uploadRes.url;
       } else {
@@ -117,7 +115,7 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
       );
       if (!response.data) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal memproses gambar dari server.");
+        return ctx.fail("Gagal memproses gambar dari server.");
       }
       const resultBuffer = Buffer.from(response.data);
       const caption =
@@ -127,14 +125,14 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
         (intensity ? `\n│  ◦  *Intensity* : \`${intensity}\`` : "") +
         (secondaryImage ? `\n│  ◦  *Image 2* : Terpasang` : "") +
         `\n└  ◦  *Status* : Sukses`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: resultBuffer,
-          caption: caption
+          caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");
@@ -145,7 +143,7 @@ Tambahkan efek canvas menarik ke foto atau avatar Anda!
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Filter Error: ${errMsg}`);
+      ctx.fail(`Filter Error: ${errMsg}`);
     }
   }
 };

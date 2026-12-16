@@ -1,4 +1,12 @@
-import { app } from "./state.js";
+import { normalizeBase } from "@/render/api-base.js";
+import { MSG_DEFAULTS } from "@/ui/brand.js";
+
+import { app } from "@/core/state.js";
+
+// ← SATU-SATUNYA tempat mengatur domain API (Netlify / domain kustom). Contoh: "wudysoft.my.id" atau "api-wudysoft.netlify.app".
+//   Dipakai render html2img, menu, game, dan seluruh plugin lewat app.config.api.wudysoft. Bisa ditimpa env WUDYSOFT_API.
+const API_DOMAIN = "wudysoft.my.id";
+
 app.config = {
   name: "wudysoft",
   version: "2.0.0",
@@ -13,18 +21,20 @@ app.config = {
     url: "https://wa.me/6282195322106"
   },
   api: {
-    wudysoft: "https://api-wudysoft.netlify.app"
+    wudysoft: normalizeBase(process.env.WUDYSOFT_API || API_DOMAIN)
   },
   turso: {
     url: "libsql://bot-aygemuy.aws-us-west-2.turso.io",
     token:
-      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTczMjQzMjEsImlkIjoiMDFhMjc4ZTAtOTcwMS03NGEzLTk1ZjQtODllNGQ5YTM2ZWVhIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6IjY4YzY2ZjZlLWQ3MTEtNDZiNS05YzVkLTNjNzZiODBiMWIxYiJ9.MieVJ6WlXsbKGCF_sl5d6NADfPMg6iz1SMp9l7VfxlnMCCfqrh8wxEtTDv3QFiOTk-cAGTKjXo_ln_NAuc8CDw"
+      "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTA3MTE2MjQsImlkIjoiMDFhMGVlYTItZmMwMS03YThjLWJkMzktNmRjYmEyNzRkZDNkIiwia2lkIjoielozRDc2NjBJb2dEMnFockswbWRIZ1ctdjBodVdwOUp5V0pJWEYxVkxyRSIsInJpZCI6Ijg0MTc2NzQxLWQ4NTYtNDdmYi05MjE4LWI4MDU2NGVkYzY5NyJ9.QIfB6KdJa7wW30dmFD9qV4zdeoo4CjARa_B7PJI_xwtH3mCfT3khxBFQpxZYRvK6iJZZYOkdcM5wzr0B-0XuCA"
   },
   prefix: /^[°•π÷×¶∆£¢€¥®™+✓_=|/~!?@#%^&.©^]/i,
   noprefix: true,
   cooldown: 3,
   self: false,
   selfbot: false,
+  // true = pesan dari JID yang pernah terdeteksi sebagai bot lain diabaikan total. Default false: semua orang bisa memakai perintah.
+  ignoreBots: false,
   maintenance: false,
   autoRead: false,
   autoTyping: true,
@@ -44,6 +54,68 @@ app.config = {
     number: "",
     mode: "code"
   },
+  // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
+  // Di sini boleh diisi dasarnya, termasuk "layout" lanjutan (video/GIF, chip musik, teks di footer, banyak daftar & tombol URL,
+  // offer, bottom-sheet, tap-target, kutipan produk) — lihat contoh lengkap di core/menu-layout.js → MENU_PRESETS.contoh1 / contoh2.
+  //   menu: { header: "video", gif: true, layout: { enabled: true, textIn: "footer", ... } }
+  menu: {},
+  // Kompresi media tanpa turun kualitas (src/media/compress.js). Bisa diubah dari WhatsApp: .compress auto image|video|audio on|off
+  // Penyimpanan persisten (data/store): store pesan untuk quote bertingkat + vault View Once otomatis
+  vault: {
+    enabled: true,
+    store: true,
+    maxMessages: 2500,
+    maxItems: 300,
+    maxMB: 500,
+    ttlDays: 30,
+    maxFileMB: 64
+  },
+  commandTimeout: 300, // detik; plugin bisa menimpa lewat `timeout`
+  compress: { image: true, video: false, audio: false, minBytes: 150 * 1024 },
+  // Pesan rich (AI Rich: teks markdown, kode, tabel, saran, tombol tautan). false = selalu pakai tampilan tombol/teks biasa.
+  rich: true,
+  // Indikator proses perintah. Bisa juga diubah dari dashboard › Tampilan › Reaksi & Loading (dashboard menimpa nilai di sini).
+  //   mode: "react" = reaksi emoji pada pesan perintah · "edit" = pesan loading yang di-edit (bar + tulisan) · "off" = mati total
+  //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
+  react: {
+    mode: "react",
+    auto: false,
+    wait: "⏳",
+    success: "✅",
+    error: "❌",
+    warn: "⚠️",
+    info: "ℹ️",
+    deny: "🚫",
+    search: "🔍",
+    think: "💭",
+    download: "📥",
+    // dipakai bila mode: "edit"
+    loading: {
+      text: "Sedang memproses",
+      texts: { search: "Sedang mencari", think: "Sedang berpikir", download: "Sedang mengunduh" },
+      // {icon} emoji wait · {text} tulisan · {dots} titik animasi · {bar} bar · {pct} persen · {sec} detik
+      template: "{icon} *{text}*{dots}\n{bar} {pct}%",
+      // gaya bar: block ▰▱ · solid █░ · shade ▓░ · dot ●○ · square ■□ · diamond ◆◇ · star ★☆ · line ━─ · slim ▮▯ · pill ▬▭ · arrow ▶▷ · green/blue/red (emoji) · custom (isi fill & empty)
+      style: "block",
+      fill: "",
+      empty: "",
+      width: 10,
+      interval: 1500, // ms antar edit (min 800)
+      maxEdits: 40,
+      finish: "delete", // "delete" | "edit" | "keep" — atau per status: { success: "delete", error: "edit" }
+      done: {
+        success: "✅ *Selesai*",
+        error: "❌ *Gagal*",
+        warn: "⚠️ *Perhatian*",
+        info: "ℹ️ *Info*",
+        deny: "🚫 *Ditolak*"
+      }
+    }
+  },
+  // VoIP: jumlah panggilan bersamaan (multi join/out), jawab otomatis panggilan masuk, dan kualitas video (fps/lebar px).
+  voipMaxCalls: 5,
+  voipAutoAnswer: false,
+  voipVideo: { fps: 15, width: 480 },
   anticall: true,
   anticallBlock: false,
   antiBot: false,
@@ -89,20 +161,17 @@ app.config = {
       }
     }
   },
-  msg: {
-    wait: "–  Please wait a moment . . .",
-    success: "–  Permintaan berhasil diproses.",
-    owner: "–  *A C C E S S  D E N I E D*\n\nPerintah ini khusus untuk *Owner Bot*.",
-    premium: "–  *P R E M I U M  O N L Y*\n\nPerintah ini khusus untuk pengguna *Premium*.",
-    group: "–  *G R O U P  O N L Y*\n\nFitur ini hanya dapat digunakan di dalam *Grup*.",
-    private: "–  *P R I V A T E  C H A T*\n\nFitur ini hanya dapat digunakan di *Private Chat*.",
-    admin: "–  *A D M I N  O N L Y*\n\nPerintah ini hanya dapat dijalankan oleh *Admin Grup*.",
-    botAdmin:
-      "–  *B O T  N O T  A D M I N*\n\nJadikan bot sebagai *Admin Grup* untuk menggunakan fitur ini.",
-    unreg:
-      "–  *U N R E G I S T E R E D*\n\nKamu belum terdaftar di database!\nKetik *.register <nama>* untuk mendaftar.",
-    limit:
-      "–  *O U T  O F  L I M I T*\n\nLimit penggunaan harian kamu telah habis.\nLimit akan direset setiap pukul 00:00 WIB.",
-    error: "–  *E R R O R*\n\nTerjadi kesalahan saat mengeksekusi permintaan."
-  }
+  // Log konsol. Semua bisa diubah di sini (atau env: LOG_LAYOUT, LOG_BANNER=0, LOG_COMMANDS=0).
+  log: {
+    // Banner sambutan. Tidak ada logo bawaan yang ditanam: teks dibentuk dari `text` (kosong = nama bot dari dashboard).
+    //   style: "block" (huruf blok bergradien) | "line" (satu baris) · enabled:false = tanpa banner · info: tampilkan baris zapo-js/Node/pid
+    banner: { enabled: true, style: "block", text: "WUDYSOFT", info: true },
+    // Gaya baris log: "table" (waktu │ TAG pesan) | "tab" (kolom dipisah tab) | "flat" (rata kiri, kolom dipisah spasi)
+    layout: "table",
+    indent: 2, // indent baris lanjutan untuk layout flat/tab (spasi)
+    process: true // log proses tiap perintah: mulai → selesai/gagal + durasi
+  },
+  // Pesan standar bot (admin only, owner only, dst). Kosongkan/hapus kunci untuk memakai bawaan (core/brand.js).
+  // Placeholder: {prefix} {reason} {cmd}. Judul "–  *H U R U F*" ikut tema aktif.
+  msg: { ...MSG_DEFAULTS }
 };

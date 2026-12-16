@@ -1,7 +1,5 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
 const SETTINGS = {
   noprefix: {
     name: "No Prefix",
@@ -11,7 +9,7 @@ const SETTINGS = {
   },
   self: {
     name: "Self Mode",
-    desc: "Hanya merespon pesan Owner bot",
+    desc: "Hanya merespon Owner & akun bot sendiri (perintah berprefix)",
     key: "self",
     scope: "global"
   },
@@ -114,13 +112,13 @@ function findKey(query) {
   }
   return null;
 }
-const getState = (ctx, item) => {
+function getState(ctx, item) {
   const chatId = ctx.chat || ctx.id;
   return item.scope === "group"
     ? Boolean(app.db?.group?.[chatId]?.[item.key])
     : Boolean(app.config?.[item.key]);
-};
-const setState = (ctx, item, val) => {
+}
+function setState(ctx, item, val) {
   const chatId = ctx.chat || ctx.id;
   if (item.scope === "group") {
     app.db = app.db || {};
@@ -132,7 +130,7 @@ const setState = (ctx, item, val) => {
     if (!app.config) app.config = {};
     app.config[item.key] = val;
   }
-};
+}
 
 function parseFlags(input = "") {
   const flags = {};
@@ -159,10 +157,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -174,60 +172,43 @@ export default {
     "off",
     "botsetting",
     "botsettings",
-    "antibot",
     "antibotgc",
     "blockbot",
-    "antilink",
     "antilinkgc",
     "linkprotect",
-    "antitoxic",
     "antibadword",
     "antikasik",
     "toxic",
-    "mute",
     "mutegroup",
     "botmute",
     "silent",
-    "antiviewonce",
-    "antivo",
-    "viewonce",
-    "antisekalilihat",
-    "vo",
-    "antisticker",
     "antistik",
     "nosticker",
-    "sticker",
-    "antivideo",
     "antivid",
     "novideo",
     "video",
-    "antiaudio",
     "antivn",
     "noaudio",
     "audio",
     "vn",
-    "antiimage",
     "antigambar",
     "antifoto",
     "noimage",
     "image",
     "foto",
     "gambar",
-    "antinsfw",
     "antinsfwgc",
     "autonsfw",
-    "nsfwprotect",
-    "nsfw"
+    "nsfwprotect"
   ],
   description: "Mengaktifkan atau menonaktifkan setelan bot & grup via CLI & CTA Sheet",
-  category: "Owner & Group",
+  category: "Owner",
   example: "setbot atau on antiimage atau off antiimage atau on antinsfw",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const prefix = ctx.prefix || ".";
       const cmd = (ctx.command || ctx.cmd || "setbot").toLowerCase();
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Bot Control Panel`;
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -291,7 +272,7 @@ ${groupKeys}
             avatarUrl = await sock.profilePictureUrl(sock.user?.id, "image");
           } catch {}
         }
-        const botOwners = (app.config?.owner || []).map(v => String(v).replace(/\D/g, ""));
+        const botOwners = (app.config?.owner || []).map(v => String(v).replaceAll(/\D/g, ""));
         const adm1 = botOwners[0] ? `@${botOwners[0].slice(0, 10)}` : "@System_Root";
         const adm2 = botOwners[1] ? `@${botOwners[1].slice(0, 10)}` : "@Davi_AI";
         const totalUsers = Object.keys(app.db?.user || {}).length || 1;
@@ -395,7 +376,7 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "⚙️ UBAH PENGATURAN FITUR",
-              sections: sections
+              sections
             })
           }
         ];
@@ -413,13 +394,13 @@ Silakan klik tombol di bawah untuk mengubah status fitur secara instan.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -466,16 +447,16 @@ Opsi fitur pengaturan tidak ditemukan.
       const item = SETTINGS[targetKey];
       if (item.scope === "global" && !ctx.isOwner) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Pengaturan global ini hanya dapat diubah oleh *Owner Bot*.");
+        return ctx.msg("owner");
       }
       if (item.scope === "group") {
         if (!ctx.isGroup) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Fitur grup ini hanya dapat diatur di dalam *Grup WhatsApp*.");
+          return ctx.msg("group");
         }
         if (!ctx.isAdmin && !ctx.isOwner) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Fitur ini hanya dapat diubah oleh *Admin Grup* atau *Owner Bot*.");
+          return ctx.msg("admin");
         }
       }
       setState(ctx, item, targetVal);
@@ -488,19 +469,19 @@ Opsi fitur pengaturan tidak ditemukan.
 └  ◦  *Keterangan* : ${item.desc}
 
 Pengaturan fitur bot berhasil diperbarui.`;
-      return sock.sendMessage(
+      return ctx.send.to(
         ctx.id,
         {
           text: successText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {
       console.error("[SetBot Error]:", err);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      return ctx.reply(`❌ SetBot Error: ${err.message || err}`);
+      return ctx.fail(`SetBot Error: ${err.message || err}`);
     }
   }
 };

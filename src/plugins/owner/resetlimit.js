@@ -1,12 +1,10 @@
-import { app } from "../../core/state.js";
-import db from "../../../data/db.js";
 export default {
   name: "resetlimit",
   aliases: ["resetlmt", "resetallimit"],
   description: "Reset limit semua user (Owner)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const defaultLimit = app.config?.defaultLimit || 20;
       const count = db.resetAllLimits(defaultLimit);
@@ -18,7 +16,7 @@ export default {
           `ℹ️ User owner & premium tidak terpengaruh.`
       );
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

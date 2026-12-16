@@ -1,20 +1,8 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
 
-function isDuplicateMessage(msgId) {
-  if (!msgId) return false;
-  if (processedMsgIds.has(msgId)) return true;
-  processedMsgIds.add(msgId);
-  if (processedMsgIds.size > 200) {
-    const firstItem = processedMsgIds.values().next().value;
-    processedMsgIds.delete(firstItem);
-  }
-  return false;
-}
 const SNAKES_AND_LADDERS = [
   {
     start: 29,
@@ -61,7 +49,9 @@ const SNAKES_AND_LADDERS = [
     end: 78
   }
 ];
+
 const BG_IMAGE_URL = "https://i.pinimg.com/originals/2f/68/a7/2f68a7e1eee18556b055418f7305b3c0.jpg";
+
 const PLAYER_ROLES = [
   {
     key: "red",
@@ -89,6 +79,17 @@ const PLAYER_ROLES = [
   }
 ];
 
+function isDuplicateMessage(msgId) {
+  if (!msgId) return false;
+  if (processedMsgIds.has(msgId)) return true;
+  processedMsgIds.add(msgId);
+  if (processedMsgIds.size > 200) {
+    const firstItem = processedMsgIds.values().next().value;
+    processedMsgIds.delete(firstItem);
+  }
+  return false;
+}
+
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
   if (!app.db.user) app.db.user = {};
@@ -99,12 +100,6 @@ function initDB(jid = null, name = "") {
       money: 1e4,
       exp: 0
     };
-  }
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
   }
 }
 
@@ -123,7 +118,7 @@ function rewardWinner(jid, name = "", prizeMoney = 15e3, prizeExp = 500) {
   saveDB();
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.snakes) return;
   const now = Date.now();
   let changed = false;
@@ -145,7 +140,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.snakes || !playerJid || playerJid.includes("BOT")) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.snakes)) {
@@ -171,12 +166,13 @@ function checkSnakeOrLadder(pos) {
   const isLadder = portal.end > portal.start;
   return {
     end: portal.end,
-    isLadder: isLadder,
+    isLadder,
     note: isLadder
       ? `🪜 *Menaiki Tangga!* Naik dari kotak ${portal.start} ke *${portal.end}*!`
       : `🐍 *Digigit Ular!* Meluncur turun dari kotak ${portal.start} ke *${portal.end}*!`
   };
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -215,18 +211,18 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
+    } catch {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -235,7 +231,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -252,25 +248,25 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
-      return await sock.sendMessage(
+      return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -621,13 +617,17 @@ function generateBoardHTML(players, lastDice = null, lastActionNote = "") {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function getNextTurn(players, currentId) {
   const idx = players.findIndex(p => p.id === currentId);
   const nextIdx = (idx + 1) % players.length;
   return players[nextIdx].id;
 }
+
 async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const playersData = session.players.map(p => ({
@@ -666,23 +666,24 @@ async function renderAndSendBoard(sock, ctx, chatId, session, extraNote = "") {
     })
   });
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
+
 async function handleRollDice(sock, ctx, chatId, sender) {
   const session = app.db.snakes?.[chatId];
   if (!session || session.state !== "PLAYING") {
-    return ctx.reply("❌ Tidak ada sesi permainan aktif di room ini.");
+    return ctx.fail("Tidak ada sesi permainan aktif di room ini.");
   }
   if (session.turn !== sender) {
     const turnPlayer = session.players.find(p => p.id === session.turn);
     const turnName = turnPlayer?.id.includes("BOT")
       ? `🤖 ${turnPlayer.name}`
       : `@${session.turn.split("@")[0]}`;
-    return ctx.reply(`⏳ Bukan giliran Anda! Giliran saat ini: ${turnName}`, {
+    return ctx.reply(`⏳ Bukan giliran kamu! Giliran saat ini: ${turnName}`, {
       mentions: [session.turn].filter(id => !id.includes("BOT"))
     });
   }
@@ -731,6 +732,7 @@ async function handleRollDice(sock, ctx, chatId, sender) {
     await handleBotTurn(sock, ctx, chatId, session);
   }
 }
+
 async function handleBotTurn(sock, ctx, chatId, session) {
   const currentSessionId = session.sessionId;
   setTimeout(async () => {
@@ -782,6 +784,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
     }
   }, 2e3);
 }
+
 async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   clearSession(chatId);
   const botName = app.config?.name || "WudysoftBot";
@@ -794,7 +797,7 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
       : item.name || app.db?.user?.[pId]?.name || pId.split("@")[0];
     if (!isThisBot) {
       initDB(pId);
-      purgePlayerFromOtherSessions(pId);
+      purgePlOthSess(pId);
     }
     players.push({
       id: pId,
@@ -807,8 +810,8 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
   app.db.snakes[chatId] = {
     sessionId: now,
     state: "PLAYING",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     turn: players[0].id,
     lastDice: null,
     createdAt: now,
@@ -826,6 +829,7 @@ async function startGame(sock, ctx, chatId, playerList, isBot = false) {
     await handleBotTurn(sock, ctx, chatId, app.db.snakes[chatId]);
   }
 }
+
 export default {
   name: "ulartangga",
   aliases: ["snakes", "snakeladder", "ut"],
@@ -833,11 +837,11 @@ export default {
   category: "Game",
   limit: true,
   example: ".ulartangga atau .ulartangga bot",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      checkAndCleanExpiredSessions();
+      checkCleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -857,7 +861,7 @@ export default {
       console.error("[ULARTANGGA BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       const chatId = ctx.id;
@@ -865,7 +869,6 @@ export default {
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = BG_IMAGE_URL;
       const botName = app.config?.name || "WudysoftBot";
       const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
@@ -873,7 +876,7 @@ export default {
         ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
         : rawBotJid;
       initDB(sender, senderName);
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const msgId = msg?.key?.id;
       if (rawText === "roll" || rawText === "kocok" || rawText === "dadu") {
         if (isDuplicateMessage(msgId)) return;
@@ -904,14 +907,12 @@ export default {
             mentions: [sender]
           });
         }
-        return ctx.reply("❌ Tidak ada sesi yang sedang berlangsung.");
+        return ctx.fail("Tidak ada sesi yang sedang berlangsung.");
       }
       if (rawText === "bot" || rawText === "solo" || rawText === "ai") {
         const existing = app.db.snakes[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan masih berjalan! Ketik `.ulartangga stop` terlebih dahulu."
-          );
+          return ctx.warn("Permainan masih berjalan! Ketik `.ulartangga stop` terlebih dahulu.");
         }
         const playerList = [
           {
@@ -928,10 +929,10 @@ export default {
       if (rawText === "addbot") {
         const activeSession = app.db.snakes[chatId];
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang sedang terbuka.");
+          return ctx.fail("Tidak ada lobi yang sedang terbuka.");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         const botIdx = activeSession.players.filter(p => p.includes("BOT")).length + 1;
         const botId = `BOT_${botIdx}`;
@@ -1012,7 +1013,7 @@ export default {
       if (mentioned.length > 0) {
         const existing = app.db.snakes[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply("⚠️ Permainan masih berlangsung di grup ini!");
+          return ctx.warn("Permainan masih berlangsung di grup ini!");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startGame(sock, ctx, chatId, participants, false);
@@ -1020,13 +1021,13 @@ export default {
       const activeSession = app.db.snakes[chatId];
       if (rawText === "join" || rawText === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobby yang sedang terbuka.");
+          return ctx.fail("Tidak ada lobby yang sedang terbuka.");
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di dalam lobi!");
+          return ctx.warn("kamu sudah terdaftar di dalam lobi!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -1074,7 +1075,7 @@ export default {
       }
       if (rawText === "start" || rawText === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobby yang menunggu dimulai.");
+          return ctx.fail("Tidak ada lobby yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -1085,8 +1086,8 @@ export default {
           );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(
-            `❌ Minimal butuh 2 pemain untuk memulai! (Bisa ketik \`${prefix}ulartangga addbot\` untuk tambah bot).`
+          return ctx.fail(
+            `Minimal butuh 2 pemain untuk memulai! (Bisa ketik \`${prefix}ulartangga addbot\` untuk tambah bot).`
           );
         }
         return await startGame(
@@ -1099,8 +1100,8 @@ export default {
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan sedang aktif! Ketik `.ulartangga roll` untuk giliran atau `.ulartangga stop` untuk berhenti."
+          return ctx.warn(
+            "Permainan sedang aktif! Ketik `.ulartangga roll` untuk giliran atau `.ulartangga stop` untuk berhenti."
           );
         }
         let lobbyText = `📢 *LOBBY ULAR TANGGA MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/4):*\n`;
@@ -1145,7 +1146,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.snakes[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
@@ -1197,11 +1198,11 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[ULARTANGGA ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala: ${err.message}`);
+      ctx.fail(`Terjadi kendala: ${err.message}`);
     }
   }
 };

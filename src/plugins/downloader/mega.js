@@ -1,12 +1,10 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "megadl",
   aliases: ["mega", "meganz", "meganzdl"],
   description: "Download file dari Mega.nz dengan detail & CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const rawArgs = ctx.args || [];
     const url =
       rawArgs.find(arg => /https?:\/\/(www\.)?mega\.nz\/(file|folder|#)/i.test(arg)) || "";
@@ -26,7 +24,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
       const res = await axios.post(
         `${app.config?.api?.wudysoft}/api/download/mega/v1`,
         {
-          url: url,
+          url,
           output: "base64"
         },
         {
@@ -41,9 +39,8 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
       const info = data.info || {};
       if (!data.base64 && !info.downloadUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal mengunduh berkas Mega atau tautan tidak valid.");
+        return ctx.fail("Gagal mengunduh berkas Mega atau tautan tidak valid.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const fileName = info.fileName || "mega_download_file";
       const mimeType = info.mimeType || "application/octet-stream";
       const fileSize =
@@ -55,7 +52,7 @@ Silakan masukkan tautan berkas Mega.nz yang valid.
 │  ◦  *Mime* : ${mimeType}
 └  ◦  *ID* : ${info.fileId || "-"}
 
-Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tombol di bawah.`;
+Berkas sedang dikirimkan ke chat. Kamu juga dapat mengunduh langsung melalui tombol di bawah.`;
       const buttons = [];
       if (info.downloadUrl) {
         buttons.push({
@@ -82,15 +79,15 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Mega Downloader • ${fileName} ✦`,
           subtitle: fileSize,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const filePayload = data.base64
@@ -106,22 +103,22 @@ Berkas sedang dikirimkan ke chat. Anda juga dapat mengunduh langsung melalui tom
 
 ┌  ◦  *File* : ${fileName}
 └  ◦  *Size* : ${fileSize}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           ...filePayload,
-          fileName: fileName,
+          fileName,
           mimetype: mimeType,
           caption: docCaption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");
     } catch (e) {
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Mega Download Error: ${e.message}`);
+      ctx.fail(`Mega Download Error: ${e.message}`);
     }
   }
 };

@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 
 function generateCampHTML(data) {
   const { playerName, oldHp, hpMax, oldMana, manaMax, foragedItems, petRestText, cooldownMin } =
@@ -206,7 +203,9 @@ function generateCampHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "rest",
   aliases: ["tidur", "istirahat", "camp", "kemah"],
@@ -214,7 +213,7 @@ export default {
     "Mendirikan tenda perkemahan dan memulihkan seluruh HP & Mana dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -232,7 +231,7 @@ export default {
       console.error("[REST BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -288,9 +287,9 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
+        return await ctx.send.to(
           ctx.id,
           {
             text: cdText,
@@ -351,19 +350,19 @@ export default {
       await ctx.react("⛺");
       const html = generateCampHTML({
         playerName: userName,
-        oldHp: oldHp,
+        oldHp,
         hpMax: user.hpMax,
-        oldMana: oldMana,
+        oldMana,
         manaMax: user.manaMax,
-        foragedItems: foragedItems,
-        petRestText: petRestText,
+        foragedItems,
+        petRestText,
         cooldownMin: 10
       });
       const { buffer } = await renderHtmlToImage(html);
       const foragedText = foragedItems.length
         ? foragedItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ")
         : "Tidak menemukan bahan di sekitar.";
-      let restText =
+      const restText =
         `Hi ${userName}!\nKamu beristirahat dengan tenang di samping hangatnya api unggun perkemahan.\n\n` +
         `–  *P E M U L I H A N  K A R A K T E R*\n\n` +
         `┌  ◦  *Player* : @${senderNum}\n` +
@@ -418,9 +417,9 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(restText, botFooter, buttons, options);
-      return await sock.sendMessage(
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(restText, botFooter, buttons, options);
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -433,7 +432,7 @@ export default {
       );
     } catch (err) {
       console.error("[REST ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat berkemah: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat berkemah: ${err.message}`);
     }
   }
 };

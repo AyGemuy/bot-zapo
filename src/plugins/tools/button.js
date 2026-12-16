@@ -1,7 +1,8 @@
-import { parseButtonSpec } from "../../core/buttons.js";
+import { btnSpec } from "@/ui/buttons.js";
 
 // .button — buat pesan tombol langsung dari chat (teks, gambar/video opsional, hingga 10 tombol).
-const HELP = p => `– *B U A T  B U T T O N*
+function HELP(p) {
+  return `– *B U A T  B U T T O N*
 
 *Format* (satu tombol per baris, atau pisahkan dengan  //  ):
 ${p}button Isi pesan
@@ -22,6 +23,7 @@ list:Pilih Menu|Seksi A>Satu=${p}satu~desc,Dua=${p}dua;Seksi B>Tiga=${p}tiga
 
 *Contoh satu baris:*
 ${p}button Mau lanjut? // footer: Wudysoft // Ya|${p}ya // Tidak|${p}tidak // url:Web|https://contoh.com`;
+}
 
 export default {
   name: "button",
@@ -30,23 +32,23 @@ export default {
     "Buat pesan tombol (quick reply, url, copy, call, daftar) dari chat — format ringkas",
   category: "Tools",
   example: ".button Mau lanjut? // Ya|.ya // Tidak|.tidak // url:Web|https://contoh.com",
-  execute: async (sock, ctx) => {
+  async execute({ sock, ctx }) {
     const p = ctx.prefix || ".";
     const raw = String(ctx.query || (ctx.args || []).join(" ") || "").trim();
     if (!raw || /^(help|bantuan|\?)$/i.test(raw)) return ctx.reply(HELP(p));
     let spec;
     try {
-      spec = parseButtonSpec(raw);
+      spec = btnSpec(raw);
     } catch (e) {
-      return ctx.reply(`❌ ${e.message}\n\nKetik *${p}button* untuk melihat format.`);
+      return ctx.fail(`${e.message}\n\nKetik *${p}button* untuk melihat format.`);
     }
     if (!spec.text)
-      return ctx.reply(`❌ Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
+      return ctx.fail(`Isi pesan kosong.\n\nKetik *${p}button* untuk melihat format.`);
     if (!spec.buttons.length)
-      return ctx.reply(
-        `❌ Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`
+      return ctx.fail(
+        `Belum ada tombol. Contoh: *Ya|${p}ya*\n\nKetik *${p}button* untuk melihat format.`
       );
-    if (spec.buttons.length > 10) return ctx.reply("❌ Maksimal 10 tombol.");
+    if (spec.buttons.length > 10) return ctx.fail("Maksimal 10 tombol.");
     try {
       await ctx.react?.("⏳");
       const opts = { footer: spec.footer, title: spec.title };
@@ -64,7 +66,7 @@ export default {
       await ctx.react?.("✅");
     } catch (e) {
       await ctx.react?.("❌");
-      await ctx.reply(`❌ Gagal mengirim tombol: ${e?.message || e}`);
+      await ctx.fail(`Gagal mengirim tombol: ${e?.message || e}`);
     }
   }
 };

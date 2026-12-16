@@ -1,13 +1,12 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const getApiUrl = () => {
-  const rawApi = app.config?.api?.wudysoft || "https://api.wudysoft.com";
-  const cleanApi = rawApi.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  return `https://${cleanApi}/api/game/chess`;
-};
+import { saveDB } from "@/helper/utils/util.js";
+import { apiBase } from "@/render/api-base.js";
+
 const MOVE_REGEX = /^([a-h][1-8])[\s\-_/>to]*([a-h][1-8])(?:\s*([qrbn]))?$/i;
+
+function getApiUrl() {
+  return `${apiBase()}/api/game/chess`;
+}
 
 function initDB(jid = null, name = "") {
   if (!app.db) app.db = {};
@@ -22,11 +21,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg) {
   const isWhite = session.turn === "white";
   const currentTurnPlayer = isWhite ? session.white : session.black;
@@ -77,9 +71,9 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     );
   }
   const footerText = `${app.config?.footer || botName} • Turn: ${turnEmoji} (${currentTurnPlayer?.name || "Menunggu Lawan"})`;
-  if (typeof ctx?.sendCta === "function") {
+  if (typeof ctx?.send?.cta === "function") {
     try {
-      return await ctx.sendCta(textCaption, footerText, buttons, {
+      return await ctx.send.cta(textCaption, footerText, buttons, {
         title: `✦ Chess Arena • ${session.isBot ? "Vs Bot" : "2 Players"} ✦`,
         subtitle: `Giliran: ${turnEmoji}`,
         media: session.boardImageUrl,
@@ -88,7 +82,7 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     } catch {}
   }
   if (session.boardImageUrl && session.boardImageUrl.startsWith("http")) {
-    await sock.sendMessage(
+    await ctx.send.to(
       chatId,
       {
         image: {
@@ -101,7 +95,7 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
       }
     );
   } else {
-    await sock.sendMessage(
+    await ctx.send.to(
       chatId,
       {
         text: `${textCaption}\n\n_${footerText}_`
@@ -112,6 +106,7 @@ async function sendChessBoard(sock, ctx, chatId, session, textCaption, quotedMsg
     );
   }
 }
+
 async function executeMove(gameId, from, to, promotion = "") {
   try {
     const payload = {
@@ -126,7 +121,9 @@ async function executeMove(gameId, from, to, promotion = "") {
         "Content-Type": "application/json"
       },
       timeout: 3e4,
-      validateStatus: status => status < 500
+      validateStatus(status) {
+        return status < 500;
+      }
     });
     return res.data;
   } catch (err) {
@@ -135,6 +132,7 @@ async function executeMove(gameId, from, to, promotion = "") {
     };
   }
 }
+
 async function executeBotMove(session, lastData) {
   try {
     const res = await axios.post(
@@ -148,7 +146,9 @@ async function executeBotMove(session, lastData) {
           "Content-Type": "application/json"
         },
         timeout: 8e3,
-        validateStatus: status => status < 500
+        validateStatus(status) {
+          return status < 500;
+        }
       }
     );
     if (res.data?.boardImageUrl && !res.data.error && res.data.message !== "Invalid action") {
@@ -162,7 +162,7 @@ async function executeBotMove(session, lastData) {
       const resAi = await axios.post(
         "https://chess-api.com/v1",
         {
-          fen: fen,
+          fen,
           depth: 10
         },
         {
@@ -225,6 +225,7 @@ async function executeBotMove(session, lastData) {
   }
   return null;
 }
+
 async function processPlayerMove(
   sock,
   ctx,
@@ -241,7 +242,7 @@ async function processPlayerMove(
   if (senderJid !== currentTurnJid) {
     const currentName = isWhiteTurn ? session.white?.name : session.black?.name;
     const turnColor = isWhiteTurn ? "⚪ Putih" : "⚫ Hitam";
-    await ctx.reply(`⚠️ Sekarang giliran ${turnColor} (*${currentName}*) untuk melangkah.`);
+    await ctx.warn(`Sekarang giliran ${turnColor} (*${currentName}*) untuk melangkah.`);
     return true;
   }
   if (typeof ctx?.react === "function") await ctx.react("⏳");
@@ -282,13 +283,13 @@ async function processPlayerMove(
         })
       }
     ];
-    if (typeof ctx?.sendCta === "function") {
-      await ctx.sendCta(checkmateMsg, "Permainan Selesai", winButtons, {
+    if (typeof ctx?.send?.cta === "function") {
+      await ctx.send.cta(checkmateMsg, "Permainan Selesai", winButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });
     } else {
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: {
@@ -322,13 +323,13 @@ async function processPlayerMove(
         })
       }
     ];
-    if (typeof ctx?.sendCta === "function") {
-      await ctx.sendCta(drawMsg, "Permainan Selesai", drawButtons, {
+    if (typeof ctx?.send?.cta === "function") {
+      await ctx.send.cta(drawMsg, "Permainan Selesai", drawButtons, {
         media: data.boardImageUrl,
         quoted: msg
       });
     } else {
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: {
@@ -418,6 +419,7 @@ ${data.inCheck ? `│  ◦  *Status* : ⚠️ SKAK (Check)!\n` : ""}└  ◦  *N
   await sendChessBoard(sock, ctx, chatId, session, moveInfo, msg);
   return true;
 }
+
 export default {
   name: "catur",
   aliases: ["chess", "maincatur", "skak"],
@@ -425,7 +427,7 @@ export default {
   category: "Game",
   limit: true,
   example: "catur (buat room), catur bot (lawan bot), atau catur e2 e4 (melangkah)",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -447,7 +449,7 @@ export default {
       if (!text || text.startsWith(`${ctx?.prefix || "."}catur`)) return;
       if (session.status === "waiting" && ["join", "ikut", "terima", "gas"].includes(text)) {
         if (session.white.jid === senderJid) {
-          await ctx.reply("⚠️ Kamu adalah pembuat tantangan (Pion Putih). Tunggu lawan bergabung!");
+          await ctx.warn("Kamu adalah pembuat tantangan (Pion Putih). Tunggu lawan bergabung!");
           return true;
         }
         if (session.targetJid && session.targetJid !== senderJid) {
@@ -500,11 +502,10 @@ Tantangan catur diterima, permainan dimulai!
       console.error("[CHESS BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const senderJid = ctx.sender;
       const senderName = ctx.pushname || "Pemain";
@@ -515,11 +516,11 @@ Tantangan catur diterima, permainan dimulai!
         : rawBotJid;
       initDB(senderJid, senderName);
       if (rawText.includes("menyerah") || rawText.includes("resign")) {
-        if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada game catur aktif.");
+        if (!app.db.chess[chatId]) return ctx.fail("Tidak ada game catur aktif.");
         const session = app.db.chess[chatId];
         const isWhite = session.white.jid === senderJid;
         const isBlack = session.black?.jid === senderJid;
-        if (!isWhite && !isBlack) return ctx.reply("❌ Kamu bukan pemain di game ini.");
+        if (!isWhite && !isBlack) return ctx.fail("Kamu bukan pemain di game ini.");
         const winner = isWhite ? session.black : session.white;
         const loserName = isWhite ? session.white.name : session.black.name;
         delete app.db.chess[chatId];
@@ -535,10 +536,10 @@ Tantangan catur diterima, permainan dimulai!
         );
       }
       if (rawText.includes("batal") || rawText.includes("cancel")) {
-        if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada sesi catur aktif.");
+        if (!app.db.chess[chatId]) return ctx.fail("Tidak ada sesi catur aktif.");
         const session = app.db.chess[chatId];
         if (session.white.jid !== senderJid && session.black?.jid !== senderJid) {
-          return ctx.reply("❌ Hanya pemain yang dapat membatalkan permainan.");
+          return ctx.fail("Hanya pemain yang dapat membatalkan permainan.");
         }
         delete app.db.chess[chatId];
         saveDB();
@@ -551,7 +552,7 @@ Tantangan catur diterima, permainan dimulai!
         return ctx.reply(`–  *C A N C E L L E D*\n\nPertandingan catur berhasil dibatalkan.`);
       }
       if (rawText.includes("papan") || rawText.includes("board")) {
-        if (!app.db.chess[chatId]) return ctx.reply("❌ Tidak ada game catur aktif.");
+        if (!app.db.chess[chatId]) return ctx.fail("Tidak ada game catur aktif.");
         const session = app.db.chess[chatId];
         const currentName =
           session.turn === "white" ? session.white.name : session.black?.name || "Menunggu Lawan";
@@ -560,12 +561,12 @@ Tantangan catur diterima, permainan dimulai!
 
 ┌  ◦  *Turn* : ${turnColor} (${currentName})
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
-        return await sendChessBoard(sock, ctx, chatId, session, boardMsg, quotedMsg);
+        return await sendChessBoard(sock, ctx, chatId, session, boardMsg, msg);
       }
       if (rawText.includes("bot") || rawText.includes("ai")) {
         if (app.db.chess[chatId]) {
-          return ctx.reply(
-            `⚠️ Masih ada game catur aktif di chat ini!\nKetik *${prefix}catur batal* untuk mereset.`
+          return ctx.warn(
+            `Masih ada game catur aktif di chat ini!\nKetik *${prefix}catur batal* untuk mereset.`
           );
         }
         if (typeof ctx?.react === "function") await ctx.react("⏳");
@@ -583,7 +584,7 @@ Tantangan catur diterima, permainan dimulai!
         );
         if (!data?.gameId || !data?.boardImageUrl) {
           if (typeof ctx?.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal membuat papan catur dari server.");
+          return ctx.fail("Gagal membuat papan catur dari server.");
         }
         app.db.chess[chatId] = {
           id: data.gameId,
@@ -617,21 +618,13 @@ Permainan catur melawan Bot telah dimulai!
 ┌  ◦  *Player* : ⚪ ${senderName}
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
         if (typeof ctx?.react === "function") await ctx.react("♟️");
-        return await sendChessBoard(
-          sock,
-          ctx,
-          chatId,
-          app.db.chess[chatId],
-          botStartCaption,
-          quotedMsg
-        );
+        return await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], botStartCaption, msg);
       }
       if (rawText.includes("join") || rawText.includes("terima")) {
-        if (!app.db.chess[chatId])
-          return ctx.reply(`❌ Belum ada room. Buat dengan *${prefix}catur*`);
+        if (!app.db.chess[chatId]) return ctx.fail(`Belum ada room. Buat dengan *${prefix}catur*`);
         const session = app.db.chess[chatId];
-        if (session.status !== "waiting") return ctx.reply("⚠️ Game catur sudah dimulai!");
-        if (session.white.jid === senderJid) return ctx.reply("⚠️ Kamu adalah pemain putih!");
+        if (session.status !== "waiting") return ctx.warn("Game catur sudah dimulai!");
+        if (session.white.jid === senderJid) return ctx.warn("Kamu adalah pemain putih!");
         if (session.targetJid && session.targetJid !== senderJid) {
           return ctx.reply(
             `❌ Tantangan ini ditujukan khusus untuk @${session.targetJid.split("@")[0]}!`,
@@ -660,12 +653,12 @@ Tantangan catur diterima, permainan dimulai!
 
 ┌  ◦  *Player* : ⚪ ${session.white.name} (Putih)
 └  ◦  *Action* : Ketik langkah di chat (contoh: e2 e4)`;
-        return await sendChessBoard(sock, ctx, chatId, session, startCaption, quotedMsg);
+        return await sendChessBoard(sock, ctx, chatId, session, startCaption, msg);
       }
       const moveMatch = rawText.match(MOVE_REGEX);
       if (app.db.chess[chatId] && moveMatch) {
         const session = app.db.chess[chatId];
-        if (session.status !== "playing") return ctx.reply("⚠️ Menunggu lawan bergabung!");
+        if (session.status !== "playing") return ctx.warn("Menunggu lawan bergabung!");
         return await processPlayerMove(
           sock,
           ctx,
@@ -675,22 +668,22 @@ Tantangan catur diterima, permainan dimulai!
           moveMatch[1],
           moveMatch[2],
           moveMatch[3] || "",
-          quotedMsg
+          msg
         );
       }
       if (app.db.chess[chatId]) {
-        return ctx.reply(
-          `⚠️ Masih ada game catur aktif di grup ini!\nKetik *${prefix}catur batal* untuk mereset.`
+        return ctx.warn(
+          `Masih ada game catur aktif di grup ini!\nKetik *${prefix}catur batal* untuk mereset.`
         );
       }
       const mentioned = ctx?.mentionedJid || [];
       const targetJid = mentioned[0] || null;
       if (targetJid && targetJid === botJid) {
         ctx.query = "bot";
-        return this.execute(sock, ctx, msg);
+        return this.run({ ...ctx, sock, ctx, msg });
       }
       if (targetJid && targetJid === senderJid) {
-        return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri!");
       }
       if (typeof ctx?.react === "function") await ctx.react("⏳");
       const { data } = await axios.post(
@@ -707,12 +700,12 @@ Tantangan catur diterima, permainan dimulai!
       );
       if (!data?.gameId || !data?.boardImageUrl) {
         if (typeof ctx?.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal membuat papan catur dari server.");
+        return ctx.fail("Gagal membuat papan catur dari server.");
       }
       app.db.chess[chatId] = {
         id: data.gameId,
         isBot: false,
-        targetJid: targetJid,
+        targetJid,
         white: {
           jid: senderJid,
           name: senderName
@@ -733,11 +726,11 @@ Tantangan catur 2 pemain telah dibuka.
 └  ◦  *Mode* : ${targetJid ? "PvP Spesifik" : "PvP Terbuka / Bisa Lawan Bot"}
 
 _Gunakan tombol di bawah untuk bergabung sebagai pion hitam atau bermain melawan Bot._`;
-      await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], lobbyCaption, quotedMsg);
+      await sendChessBoard(sock, ctx, chatId, app.db.chess[chatId], lobbyCaption, msg);
       if (typeof ctx?.react === "function") await ctx.react("♟️");
     } catch (error) {
       if (typeof ctx?.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Catur Error: ${error.message}`);
+      ctx.fail(`Catur Error: ${error.message}`);
     }
   }
 };

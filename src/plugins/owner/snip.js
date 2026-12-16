@@ -1,25 +1,23 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
 async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript", options = {}) {
   const { header = "", footer = "", title = "Code Snippet", quoted = null } = options;
   if (typeof sock?.sendCodeBlockV2 === "function") {
     try {
       return await sock.sendCodeBlockV2(jid, code, quoted, {
-        language: language,
-        title: title,
+        language,
+        title,
         text: header,
-        footer: footer
+        footer
       });
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendCodeBlock === "function") {
     try {
       return await sock.sendCodeBlock(jid, code, quoted, {
-        language: language,
-        title: title,
-        footer: footer
+        language,
+        title,
+        footer
       });
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.airich === "function") {
     try {
@@ -30,46 +28,46 @@ async function sendSmartCodeBlock(sock, ctx, jid, code, language = "javascript",
       if (typeof builder.addText === "function" && footer) builder.addText(`\n${footer}`);
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted
+          quoted
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       jid,
       {
         aiRich: {
-          language: language,
-          code: code,
+          language,
+          code,
           header: header ? header.trim() : undefined,
           footer: footer ? footer.trim() : undefined
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
-  if (typeof ctx?.sendCode === "function") {
+  } catch {}
+  if (typeof ctx?.send?.code === "function") {
     try {
-      return await ctx.sendCode(code, language, {
-        jid: jid,
-        quoted: quoted,
-        header: header,
-        footer: footer,
-        title: title
+      return await ctx.send.code(code, language, {
+        jid,
+        quoted,
+        header,
+        footer,
+        title
       });
-    } catch (_) {}
+    } catch {}
   }
   const fallbackText = `${header ? `${header}\n\n` : ""}*\`\`\`${language}\n${code}\n\`\`\`*${footer ? `\n\n_${footer}_` : ""}`;
-  return await sock.sendMessage(
+  return await ctx.send.to(
     jid,
     {
       text: fallbackText
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
@@ -77,8 +75,8 @@ export default {
   name: "code",
   aliases: ["snippet", "highlight", "codesnippet", "js"],
   description: "Format dan tampilkan blok kode dengan syntax highlighting (NOVA / Meta AI)",
-  category: "Developer",
-  execute: async (sock, ctx, msg) => {
+  category: "Owner",
+  async execute({ sock, ctx, msg, app }) {
     try {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
@@ -158,7 +156,6 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
         .trim();
       const lineCount = codeContent.split("\n").length;
       const charCount = codeContent.length;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
       const targetJid = ctx.chat || ctx.id;
       const headerText = `–  *${language.toUpperCase()}  S N I P P E T*
 
@@ -169,13 +166,13 @@ js, ts, python, html, css, json, php, java, cpp, go, rust, sql, bash, markdown`)
         title: `${language.toUpperCase()} Code Snippet`,
         header: headerText,
         footer: `💡 ${botFooter}`,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react?.("✨");
     } catch (error) {
       console.error("[Code Command Error]:", error);
       await ctx.react?.("❌");
-      await ctx.reply(`❌ Code Highlighter Error: ${error?.message || error}`);
+      await ctx.fail(`Code Highlighter Error: ${error?.message || error}`);
     }
   }
 };

@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/tiktok",
   TIMEOUT: 3e4,
@@ -14,18 +12,17 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ttstalk fitya_taa",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • TikTok Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *T I K T O K  S T A L K*\n\n` +
-            `Silakan masukkan username TikTok yang ingin Anda telusuri.\n\n` +
+            `Silakan masukkan username TikTok yang ingin kamu telusuri.\n\n` +
             `┌  ◦  *Format* : ${prefix}ttstalk <username>\n` +
             `└  ◦  *Contoh* : ${prefix}ttstalk fitya_taa`
         );
@@ -42,7 +39,7 @@ export default {
       );
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Akun TikTok dengan username *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Akun TikTok dengan username *"${username}"* tidak ditemukan.`);
       }
       const resData = data.data;
       const user = resData.user || {};
@@ -50,7 +47,7 @@ export default {
       const avatarUrl = user.avatar || user.avatar_larger || user.avatar_medium || null;
       const profileUrl =
         resData.profile_url || `https://www.tiktok.com/@${user.unique_id || username}`;
-      let caption = `–  *T I K T O K  S T A L K*
+      const caption = `–  *T I K T O K  S T A L K*
 
 Informasi profil kreator untuk *@${user.unique_id || username}*.
 
@@ -98,35 +95,35 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -135,9 +132,7 @@ Informasi profil kreator untuk *@${user.unique_id || username}*.
     } catch (error) {
       console.error("[TikTok Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa akun: ${error?.message || "Internal Server Error"}`
-      );
+      ctx.fail(`Terjadi kendala saat memeriksa akun: ${error?.message || "Internal Server Error"}`);
     }
   }
 };

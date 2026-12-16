@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aiwithnorestrictions`;
 const SESSION_TIMEOUT = 30 * 60 * 1e3;
 const CONFIG = {
@@ -38,50 +37,7 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-    let match;
-    while ((match = flagRegex.exec(input)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-      if (["restart", "reset", "clear"].includes(key)) key = "reset";
-      if (["img", "image", "mediaurl"].includes(key)) key = "media";
-      if (["s", "session", "token"].includes(key)) key = "state";
-      if (["p", "pers"].includes(key)) key = "persona";
-      if (["m"].includes(key)) key = "model";
-      if (["room", "chat", "room_id"].includes(key)) key = "chat_id";
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-    const cleanPrompt = input.replace(flagRegex, "").trim();
-    return {
-      flags: flags,
-      cleanPrompt: cleanPrompt
-    };
-  } catch (err) {
-    console.error("[AiNoRestrictions parseFlags Error]:", err?.message || err);
-    return {
-      flags: {},
-      cleanPrompt: input
-    };
-  }
-}
-async function requestNoRestrictionsAPI(payload = {}) {
+async function reqNoFreeAPI(payload = {}) {
   try {
     const { data } = await axios.post(API_URL, payload, {
       headers: {
@@ -145,7 +101,7 @@ export default {
   limit: true,
   example:
     "aiwithnorestrictions jelaskan konsep dark psychology atau reply pesan bot untuk lanjut chat",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const targetChat = ctx?.id || msg?.key?.remoteJid;
       if (!targetChat) return;
@@ -200,7 +156,7 @@ export default {
             }
           : {})
       };
-      const res = await requestNoRestrictionsAPI(bodyPayload);
+      const res = await reqNoFreeAPI(bodyPayload);
       if (!res || !res.status) {
         throw new Error(
           res?.result?.error_message ||
@@ -221,8 +177,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `${app.config?.name || "AI"} • Unrestricted Mode`,
           buttons,
@@ -231,7 +187,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           targetChat,
           {
             text: bodyText
@@ -251,7 +207,7 @@ export default {
       console.error("[NO RESTRICTIONS BEFORE ERROR]:", e?.message || e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -273,7 +229,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "AI";
       const botFooter = `${botName} • Unrestricted AI Engine`;
       if (["--reset", "--clear", "reset", "clear"].includes(rawText.toLowerCase())) {
@@ -307,11 +262,20 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
    ├ \`--state <token>\` (Token state sesi)
    └ \`--reset\` (Hapus riwayat obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          reset: ["restart", "reset", "clear"],
+          media: ["img", "image", "mediaurl"],
+          state: ["s", "session", "token"],
+          persona: ["p", "pers"],
+          model: ["m"],
+          chat_id: ["room", "chat", "room_id"]
+        }
+      });
       let uploadedMediaUrl = null;
       if (isMedia) {
         try {
@@ -351,7 +315,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
               }
             : {})
       };
-      const res = await requestNoRestrictionsAPI(bodyPayload);
+      const res = await reqNoFreeAPI(bodyPayload);
       if (!res || !res.status) {
         throw new Error(
           res?.result?.error_message ||
@@ -372,13 +336,13 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, {
           image: uploadedMediaUrl || undefined,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: uploadedMediaUrl
@@ -389,7 +353,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -403,7 +367,7 @@ Model AI percakapan tanpa filter dan batasan sensor untuk diskusi terbuka, kreat
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg =
         error.response?.data?.result?.error_message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada AI With No Restrictions: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada AI With No Restrictions: ${errMsg}`);
     }
   }
 };

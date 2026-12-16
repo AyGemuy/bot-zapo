@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v7`;
 const DEFAULT_STYLE = "Turn My Photo Into Studio Ghibli";
 const DEFAULT_TYPE = "creative";
@@ -38,10 +37,10 @@ function parseFlags(input) {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -52,7 +51,7 @@ export default {
   limit: true,
   example:
     "• Custom Style: photostylelab --style Cyberpunk --prompt add glasses\n• Reply Foto: Reply gambar dengan caption photostylelab Turn My Photo Into Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -64,7 +63,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *P H O T O  S T Y L E  L A B*
 
@@ -81,7 +79,7 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
    ├ \`--imageUrl <url>\`
    └ \`--body <json_string>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -95,17 +93,15 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`."
-        );
+        return ctx.fail("Kirim/reply gambar atau sertakan URL gambar via flag `--imageUrl <url>`.");
       }
       const selectedStyle = flags.style || cleanPrompt || DEFAULT_STYLE;
       const userPrompt = flags.prompt || (flags.style && cleanPrompt ? cleanPrompt : "");
@@ -159,7 +155,7 @@ Layanan eksperimen filter gaya visual foto menggunakan PhotoStyleLab v7 Engine.
       }
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal dikonversi.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal dikonversi.");
       }
       let caption = `–  *P H O T O  S T Y L E  L A B*
 
@@ -170,14 +166,14 @@ Transformasi visual foto berhasil diselesaikan.
       if (userPrompt) {
         caption += `\n\n–  *I N S T R U K S I*\n\n“${userPrompt}”`;
       }
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -194,7 +190,7 @@ Transformasi visual foto berhasil diselesaikan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ PhotoStyleLab Error: ${errorMessage}`);
+      ctx.fail(`PhotoStyleLab Error: ${errorMessage}`);
     }
   }
 };

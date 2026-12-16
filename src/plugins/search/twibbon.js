@@ -1,15 +1,13 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
-  name: "twibbon",
-  aliases: ["twibbonsearch", "twibify", "frame", "caritwibbon"],
+  name: "twibbon-search",
+  aliases: ["frame", "caritwibbon"],
   description:
     "Cari frame twibbon dan template kampanye via Twibify dengan tampilan CTA interaktif",
   category: "Search",
   limit: true,
   example: "twibbon <keyword>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const query = (ctx.query || ctx.text || "").trim();
       if (!query) {
@@ -23,7 +21,7 @@ export default {
       const { data } = await axios.post(
         `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
         {
-          query: query
+          query
         },
         {
           headers: {
@@ -35,7 +33,7 @@ export default {
       );
       if (!data || !data.results || data.results.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(`❌ Tidak ditemukan twibbon untuk kata kunci: *${query}*`);
+        return ctx.fail(`Tidak ditemukan twibbon untuk kata kunci: *${query}*`);
       }
       const total = String(data.total || data.results.length);
       const topResult = data.results[0];
@@ -51,7 +49,6 @@ export default {
       if (!frameImage) {
         throw new Error("URL gambar frame tidak ditemukan pada respon.");
       }
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bodyText =
         `🖼️ *${title}*\n\n` +
         `👤 *Creator:* ${creatorName}\n` +
@@ -81,15 +78,15 @@ export default {
           ]
         });
       }
-      await ctx.sendCta(bodyText, footerText, buttons, {
+      await ctx.send.cta(bodyText, footerText, buttons, {
         title: `Twibbon: ${title}`,
         media: frameImage,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      ctx.reply(`❌ Twibbon Error: ${error.response?.data?.message || error.message}`);
+      ctx.fail(`Twibbon Error: ${error.response?.data?.message || error.message}`);
     }
   }
 };

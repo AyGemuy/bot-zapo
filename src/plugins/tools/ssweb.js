@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { decodeJid } from "../../core/serialize.js";
+
+import { decodeJid } from "@/client/serialize.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/tools/ssweb`,
   TIMEOUT: 6e4,
@@ -46,7 +45,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.url) {
     const urlMatch =
       cleanPrompt.match(/https?:\/\/[^\s]+/i) ||
@@ -56,8 +55,8 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 
@@ -96,7 +95,7 @@ function buildPayload(version, cleanUrl, flags) {
         block_cookie_banners: flags.block_cookie_banners !== false,
         block_banners_by_heuristics: false,
         block_trackers: true,
-        delay: delay,
+        delay,
         timeout: 60,
         response_type: "by_format",
         full_page: isFull,
@@ -118,7 +117,7 @@ function buildPayload(version, cleanUrl, flags) {
         width: width || (device === "mobile" ? 375 : 1280),
         height: height || (device === "mobile" ? 812 : 800),
         fullPage: isFull,
-        quality: quality,
+        quality,
         deviceScaleFactor: flags.scale ? Number(flags.scale) : 1
       };
     case "v20":
@@ -182,7 +181,7 @@ function buildPayload(version, cleanUrl, flags) {
     default:
       return {
         url: cleanUrl,
-        device: device,
+        device,
         full: isFull ? "on" : "off",
         cacheLimit: flags.cacheLimit || 0
       };
@@ -195,13 +194,11 @@ export default {
   category: "Tools",
   limit: true,
   example: "ssweb github.com atau ssweb https://google.com -v v26 --full",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args?.join(" ") || ctx.text || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg =
-      typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg?.key ? msg : undefined;
     let targetJid = ctx.chat || ctx.id;
     if (!ctx.isGroup && targetJid?.endsWith("@lid")) {
       targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
@@ -358,10 +355,10 @@ export default {
               button_title: "Pilih Engine"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(
             chooseText,
             `${botName} • Web Capture`,
             menuButtons,
@@ -424,7 +421,7 @@ export default {
             imageBuffer = Buffer.from(imgRes.data);
           }
         }
-      } catch (_) {}
+      } catch {}
       if (!imageBuffer) {
         imageBuffer = Buffer.from(response.data);
       }
@@ -475,32 +472,32 @@ export default {
             button_title: "Ganti Provider"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
+      if (typeof ctx.send.cta === "function") {
         await ctx
           .sendCta(caption, `${botName} • Web Capture`, resultButtons, resultOptions)
           .catch(async () => {
-            await sock.sendMessage(
+            await ctx.send.to(
               targetJid,
               {
                 image: imageBuffer,
-                caption: caption
+                caption
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetJid,
           {
             image: imageBuffer,
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

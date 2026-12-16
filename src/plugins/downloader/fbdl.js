@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -40,16 +38,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       }
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted,
+          quoted,
           ...options
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
       return await sock.sendAlbumMessage(jid, formattedList, quoted);
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -58,11 +56,11 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
         albumMessage: formattedList
       },
       {
-        albumDelay: albumDelay,
-        quoted: quoted
+        albumDelay,
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
     await sock.sendMessage(jid, msgPayload, {
@@ -78,7 +76,7 @@ export default {
   aliases: ["fb", "fbdl", "facebookdl"],
   description: "Download video atau foto postingan Facebook",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {
@@ -90,24 +88,21 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
 └  ◦  *Example* : ${prefix}fb https://www.facebook.com/share/p/1JMGYsqpSu/`);
     }
     if (!/(facebook\.com|fb\.watch|fb\.com)/i.test(url)) {
-      return ctx.reply("❌ Tautan Facebook tidak valid. Pastikan link berasal dari Facebook.");
+      return ctx.fail("Tautan Facebook tidak valid. Pastikan link berasal dari Facebook.");
     }
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
       const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/facebook/v4`, {
         params: {
-          url: url
+          url
         },
         timeout: 45e3
       });
       const data = res.data?.data || res.data?.result || res.data;
       if (!data || (!data.downloads && !data.image)) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal mengambil data media Facebook. Pastikan postingan bersifat publik."
-        );
+        return ctx.fail("Gagal mengambil data media Facebook. Pastikan postingan bersifat publik.");
       }
       const desc = data.text && data.text.trim() !== "..." ? data.text.trim() : "-";
       const downloads = Array.isArray(data.downloads) ? data.downloads : [];
@@ -122,7 +117,7 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
         const videoUrl = bestVideo?.link;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tautan video tidak ditemukan pada postingan ini.");
+          return ctx.fail("Tautan video tidak ditemukan pada postingan ini.");
         }
         const quality = bestVideo.quality || bestVideo.downloadText || "Default";
         const caption = `–  *F A C E B O O K  V I D E O*
@@ -133,16 +128,16 @@ Silakan masukkan tautan postingan Facebook yang ingin diunduh.
 –  *D E S C R I P T I O N*
 
 ${desc}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             video: {
               url: videoUrl
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
@@ -152,7 +147,7 @@ ${desc}`;
         }
         if (photoLinks.length === 0) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tautan gambar tidak ditemukan.");
+          return ctx.fail("Tautan gambar tidak ditemukan.");
         }
         const caption = `–  *F A C E B O O K  P H O T O*
 
@@ -163,16 +158,16 @@ ${desc}`;
 
 ${desc}`;
         if (photoLinks.length === 1) {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               image: {
                 url: photoLinks[0]
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -181,8 +176,8 @@ ${desc}`;
             url: imgUrl
           }));
           await sendSmartAlbum(sock, targetChat, medias, {
-            caption: caption,
-            quoted: quotedMsg,
+            caption,
+            quoted: msg,
             albumDelay: 1500
           });
         }
@@ -191,7 +186,7 @@ ${desc}`;
     } catch (e) {
       console.error("[FACEBOOK DOWNLOADER ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

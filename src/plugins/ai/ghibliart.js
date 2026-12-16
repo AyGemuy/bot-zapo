@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/ai/img2img/ghibli/v5`;
 const DEFAULT_PROMPT = "Ghibli art style";
 const CONFIG = {
@@ -35,10 +34,10 @@ function parseFlags(input) {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -49,7 +48,7 @@ export default {
   limit: true,
   example:
     "• Reply Foto: ghibliart convert to ghibli style\n• URL: ghibliart add hat --imageUrl https://...",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -61,7 +60,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *G H I B L I  A R T*
 
@@ -78,7 +76,7 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
    ├ \`--imageUrl <url>\` (Input URL gambar langsung)
    └ \`--body <json_string>\` (Override payload JSON penuh)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -92,16 +90,16 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
             uploadedImageUrl = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
       }
       if (!uploadedImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Kirim/reply gambar atau sertakan URL gambar via flag \`--imageUrl <url>\`.`
+        return ctx.fail(
+          `Kirim/reply gambar atau sertakan URL gambar via flag \`--imageUrl <url>\`.`
         );
       }
       const userPrompt = flags.prompt || cleanPrompt || DEFAULT_PROMPT;
@@ -142,7 +140,7 @@ Layanan transformasi gaya visual Studio Ghibli (Image-to-Image v5 Engine).
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const caption = `–  *G H I B L I  A R T*
 
@@ -154,14 +152,14 @@ Transformasi visual gaya Ghibli berhasil diselesaikan.
 –  *P R O M P T*
 
 “${userPrompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");
@@ -178,7 +176,7 @@ Transformasi visual gaya Ghibli berhasil diselesaikan.
           errorMessage = parsed.message || parsed.failMsg || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kendala pada GhibliArt: ${errorMessage}`);
+      ctx.fail(`Terjadi kendala pada GhibliArt: ${errorMessage}`);
     }
   }
 };

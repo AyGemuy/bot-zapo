@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/chat-box`;
 const SESSION_TIMEOUT = 25 * 60 * 1000; // 25 Menit
@@ -70,47 +69,6 @@ function saveDB() {
   }
 }
 
-function parseFlags(input = "") {
-  try {
-    const flags = {};
-    const flagRegex =
-      /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-    let match;
-
-    while ((match = flagRegex.exec(input)) !== null) {
-      let key = match[1].toLowerCase();
-      let rawVal = match[2];
-      let val = true;
-
-      if (["room", "room_id", "session"].includes(key)) key = "room_id";
-      if (["m", "type"].includes(key)) key = "mode";
-      if (["f", "efek", "effect"].includes(key)) key = "filter";
-      if (["img", "image", "mediaurl"].includes(key)) key = "media";
-      if (["gen", "generate", "draw"].includes(key)) key = "gen";
-
-      if (rawVal !== undefined) {
-        if (
-          (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-          (rawVal.startsWith("'") && rawVal.endsWith("'"))
-        ) {
-          rawVal = rawVal.slice(1, -1);
-        }
-        if (rawVal === "true") val = true;
-        else if (rawVal === "false") val = false;
-        else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-        else val = rawVal;
-      }
-      flags[key] = val;
-    }
-
-    const cleanPrompt = input.replace(flagRegex, "").trim();
-    return { flags, cleanPrompt };
-  } catch (err) {
-    console.error("[ChatBox parseFlags Error]:", err?.message || err);
-    return { flags: {}, cleanPrompt: input };
-  }
-}
-
 async function requestWudysoftAPI(payload = {}) {
   try {
     const { data } = await axios.post(API_URL, payload, {
@@ -130,7 +88,7 @@ async function requestWudysoftAPI(payload = {}) {
   }
 }
 
-function extractChatBoxResult(resResult = {}) {
+function extChatBoxResult(resResult = {}) {
   let answerText = resResult.response || resResult.message || "";
   if (!answerText && Array.isArray(resResult.chunks)) {
     const completeChunk = resResult.chunks.find(
@@ -191,10 +149,10 @@ async function getWudysoftFilters() {
 async function validateFilter(filterInput = "") {
   try {
     const available = await getWudysoftFilters();
-    const raw = (filterInput || "").toString().trim().toUpperCase().replace(/\s+/g, "_");
+    const raw = (filterInput || "").toString().trim().toUpperCase().replaceAll(/\s+/g, "_");
     const matched = available.find(f => {
       const cleanName = (f?.name || "").toUpperCase();
-      return cleanName === raw || cleanName.replace(/_/g, "") === raw.replace(/_/g, "");
+      return cleanName === raw || cleanName.replaceAll("_", "") === raw.replaceAll("_", "");
     });
     return {
       valid: Boolean(matched),
@@ -211,7 +169,7 @@ async function validateFilter(filterInput = "") {
   }
 }
 
-function recordSessionMessage(chatId, messageId, roomId) {
+function recSessMsg(chatId, messageId, roomId) {
   try {
     if (!messageId || !chatId) return;
     initDB();
@@ -251,7 +209,7 @@ export default {
   limit: true,
   example: "chatbox halo atau chatbox --mode filter ANIME",
 
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -317,7 +275,7 @@ export default {
         );
       }
 
-      const parsed = extractChatBoxResult(data.result);
+      const parsed = extChatBoxResult(data.result);
       const returnedRoomId = parsed.roomId || sessionData.roomId;
       const formattedReply = `${parsed.text}${parsed.tokens ? `\n\n_Tokens: ${parsed.tokens}_` : ""}`;
 
@@ -330,15 +288,17 @@ export default {
       ];
 
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(formattedReply, "ChatBox AI • Reply", buttons, { quoted: msg });
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(formattedReply, "ChatBox AI • Reply", buttons, {
+          quoted: msg
+        });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, { text: formattedReply }, { quoted: msg });
+        sentMsg = await ctx.send.to(ctx.id, { text: formattedReply }, { quoted: msg });
       }
 
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, returnedRoomId);
+        recSessMsg(chatId, newMsgId, returnedRoomId);
       }
 
       if (typeof ctx?.react === "function") await ctx.react("✨");
@@ -348,7 +308,7 @@ export default {
     }
   },
 
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -363,7 +323,6 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "ChatBox";
       const botFooter = app.config?.footer || `${botName} • Wudysoft Engine`;
 
@@ -383,7 +342,7 @@ export default {
           listText += `*${i + 1}.* \`${f.name}\`${bStr}\n`;
         });
         listText += `\n*Format Perintah*:\nKirim/balas foto dengan: \`${prefix}chatbox --mode filter <NAMA_FILTER>\``;
-        return ctx.reply(listText, { quoted: quotedMsg });
+        return ctx.reply(listText, { quoted: msg });
       }
 
       // 2. Reset Sesi Obrolan
@@ -448,15 +407,23 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
    ├ \`--room <room_id>\`
    └ \`--reset\` (Hapus sesi)`;
 
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, buttons, { quoted: quotedMsg });
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: msg });
         }
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       await ctx.react("💭");
 
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          room_id: ["room", "room_id", "session"],
+          mode: ["m", "type"],
+          filter: ["f", "efek", "effect"],
+          media: ["img", "image", "mediaurl"],
+          gen: ["gen", "generate", "draw"]
+        }
+      });
 
       // Download Media Gambar
       let uploadedMediaUrl = null;
@@ -498,8 +465,8 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         const promptGen = cleanPrompt || (typeof flags.gen === "string" ? flags.gen : flags.prompt);
         if (!promptGen) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan prompt deskripsi gambar.\nContoh: \`${prefix}chatbox --mode gen anime cyberpunk girl neon lights\``
+          return ctx.fail(
+            `Masukkan prompt deskripsi gambar.\nContoh: \`${prefix}chatbox --mode gen anime cyberpunk girl neon lights\``
           );
         }
 
@@ -531,17 +498,17 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
 ┌  ◦  *Prompt* : ${promptGen}
 └  ◦  *Room ID* : ${resResult.room_id || "-"}`;
 
-        const sentMsg = await sock.sendMessage(
+        const sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: { url: imgUrl },
             caption: caption.trim()
           },
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
-          recordSessionMessage(chatId, sentMsg.key.id, resResult.room_id);
+          recSessMsg(chatId, sentMsg.key.id, resResult.room_id);
         }
 
         await ctx.react("✨");
@@ -553,12 +520,12 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         const targetMedia = uploadedMediaUrl || flags.media;
         if (!targetMedia) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Harap kirimkan atau balas foto dengan perintah filter.\nContoh: \`${prefix}chatbox --mode filter ANIME\``
+          return ctx.fail(
+            `Harap kirimkan atau balas foto dengan perintah filter.\nContoh: \`${prefix}chatbox --mode filter ANIME\``
           );
         }
 
-        let inputFilter = (flags.filter || cleanPrompt || "").toString().trim();
+        const inputFilter = (flags.filter || cleanPrompt || "").toString().trim();
         if (
           !inputFilter ||
           inputFilter.toUpperCase() === "TRUE" ||
@@ -568,7 +535,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
           const filterRows = liveFilters.map(f => {
             const tag = f.isViral ? "🔥 Viral" : f.isFree ? "🆓 Free" : "✨ Filter";
             return {
-              title: f.name.replace(/_/g, " "),
+              title: f.name.replaceAll("_", " "),
               id: `${prefix}chatbox --mode filter ${f.name} --media "${targetMedia}"`,
               description: `Status: ${tag}`
             };
@@ -589,11 +556,11 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
             }
           ];
 
-          const bodySelect = `Silakan klik tombol *PILIH FILTER FOTO* di bawah untuk menerapkan transformasi efek pada gambar Anda:`;
-          if (typeof ctx.sendCta === "function") {
-            await ctx.sendCta(bodySelect, botFooter, buttons, {
+          const bodySelect = `Silakan klik tombol *PILIH FILTER FOTO* di bawah untuk menerapkan transformasi efek pada gambar kamu:`;
+          if (typeof ctx.send.cta === "function") {
+            await ctx.send.cta(bodySelect, botFooter, buttons, {
               image: targetMedia,
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
             let fallbackList = `${bodySelect}\n\n`;
@@ -601,7 +568,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
               fallbackList += `• \`${f.name}\`\n`;
             });
             fallbackList += `\nKetik: \`${prefix}chatbox --mode filter <NAMA_FILTER>\``;
-            await ctx.reply(fallbackList, { quoted: quotedMsg });
+            await ctx.reply(fallbackList, { quoted: msg });
           }
 
           if (typeof ctx.react === "function") await ctx.react("✅");
@@ -612,8 +579,8 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         if (!check.valid) {
           if (typeof ctx.react === "function") await ctx.react("❌");
           const validNames = check.availableList.map(f => `\`${f.name}\``).join(", ");
-          return ctx.reply(
-            `❌ Filter *"${inputFilter}"* tidak valid!\n\n*Pilihan filter resmi yang tersedia:*\n${validNames}`
+          return ctx.fail(
+            `Filter *"${inputFilter}"* tidak valid!\n\n*Pilihan filter resmi yang tersedia:*\n${validNames}`
           );
         }
 
@@ -642,17 +609,17 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
 ┌  ◦  *Filter* : ${validFilterName} ${check.matched.isViral ? "🔥" : ""} ${check.matched.isFree ? "🆓" : ""}
 └  ◦  *Room ID* : ${resResult.room_id || "-"}`;
 
-        const sentMsg = await sock.sendMessage(
+        const sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: { url: filterImg },
             caption: caption.trim()
           },
-          { quoted: quotedMsg }
+          { quoted: msg }
         );
 
         if (sentMsg?.key?.id && resResult.room_id) {
-          recordSessionMessage(chatId, sentMsg.key.id, resResult.room_id);
+          recSessMsg(chatId, sentMsg.key.id, resResult.room_id);
         }
 
         await ctx.react("✨");
@@ -682,7 +649,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         );
       }
 
-      const parsed = extractChatBoxResult(data.result);
+      const parsed = extChatBoxResult(data.result);
       const returnedRoomId = parsed.roomId || roomIdToUse;
 
       let responseText = `${parsed.text}\n\n`;
@@ -699,15 +666,15 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
       ];
 
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(responseText, botFooter, buttons, { quoted: quotedMsg });
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(responseText, botFooter, buttons, { quoted: msg });
       } else {
-        sentMsg = await sock.sendMessage(ctx.id, { text: responseText }, { quoted: quotedMsg });
+        sentMsg = await ctx.send.to(ctx.id, { text: responseText }, { quoted: msg });
       }
 
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId && returnedRoomId) {
-        recordSessionMessage(chatId, sentMsgId, returnedRoomId);
+        recSessMsg(chatId, sentMsgId, returnedRoomId);
       }
 
       await ctx.react("✨");
@@ -719,7 +686,7 @@ Asisten cerdas multimodal full API (Chat, Visual Gen & Auto-Validated Filters).
         error.response?.data?.error ||
         error.response?.data?.message ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada ChatBox AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada ChatBox AI: ${errMsg}`);
     }
   }
 };

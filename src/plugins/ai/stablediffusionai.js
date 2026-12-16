@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/stable-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -25,46 +24,9 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["ratio", "ar"].includes(key)) key = "aspect_ratio";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["aid", "android"].includes(key)) key = "android_id";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestStableAi(params = {}) {
   const { data } = await axios.get(API_URL, {
-    params: params,
+    params,
     headers: {
       "User-Agent": CONFIG.USER_AGENT
     },
@@ -115,7 +77,7 @@ export default {
   limit: true,
   example:
     "sdai anime cute cat in cyberpunk city --style Ghibli Anime\nBalas/reply gambar hasil bot untuk merestyled/transform ulang.",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -191,13 +153,13 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: outputUrl,
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -225,7 +187,7 @@ export default {
       console.error("[STABLE DIFFUSION BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -244,7 +206,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -260,7 +221,13 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          aspect_ratio: ["ratio", "ar"],
+          media: ["img", "image"],
+          android_id: ["aid", "android"]
+        }
+      });
       const existingSession = app.db.stableAi[chatId];
       const activeAndroidId = flags.android_id || existingSession?.android_id || undefined;
       if (flags.profile || cleanPrompt.toLowerCase() === "profile") {
@@ -288,7 +255,7 @@ export default {
         });
         recordSession(chatId, null, res.android_id);
         await ctx.react("✨");
-        return ctx.reply(`🎉 *Sukses klaim koin!* Saldo Anda saat ini: *${res.coin_balance}* 🪙`);
+        return ctx.reply(`🎉 *Sukses klaim koin!* Saldo kamu saat ini: *${res.coin_balance}* 🪙`);
       }
       if (flags.setstyle || flags.setmodel) {
         const isModel = Boolean(flags.setmodel);
@@ -329,7 +296,7 @@ export default {
           : data.text_to_image_styles || [];
         if (!rawList.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada data model/style dari server.");
+          return ctx.fail("Tidak ada data model/style dari server.");
         }
         const searchQuery = flags.search || flags.query || (!flags.page && cleanPrompt) || "";
         let matchedItems = rawList;
@@ -347,7 +314,7 @@ export default {
         }
         if (!matchedItems.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Data tidak ditemukan dengan query "${searchQuery}".`);
+          return ctx.fail(`Data tidak ditemukan dengan query "${searchQuery}".`);
         }
         const page = Math.max(1, Number(flags.page) || 1);
         const totalPages = Math.ceil(matchedItems.length / CONFIG.ITEMS_PER_PAGE) || 1;
@@ -379,7 +346,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR ${isModel ? "ITI MODEL" : "TTI STYLE"} (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -418,10 +385,10 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -463,7 +430,7 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
    ├ \`--claim\` (Klaim koin bonus)
    └ \`--reset\` (Hapus sesi obrolan)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("🎨");
@@ -513,13 +480,13 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: outputUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -528,7 +495,7 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -550,7 +517,7 @@ Generator visual artistik berkualitas tinggi berbasis Stable Diffusion.
         error.response?.data?.message ||
         error.message ||
         "Gagal memproses gambar.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

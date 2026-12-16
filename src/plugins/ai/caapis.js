@@ -1,8 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/caapis`;
 
@@ -107,7 +105,7 @@ function parseFlags(input = "") {
       flags[key] = val;
     }
 
-    const cleanPrompt = input.replace(flagRegex, "").trim();
+    const cleanPrompt = input.replaceAll(flagRegex, "").trim();
     return { flags, cleanPrompt };
   } catch (err) {
     console.error("[Caapis parseFlags Error]:", err?.message || err);
@@ -124,7 +122,9 @@ async function requestCaapisAPI(payload = {}) {
       },
       responseType: "arraybuffer",
       timeout: CONFIG.TIMEOUT,
-      validateStatus: () => true
+      validateStatus() {
+        return true;
+      }
     });
 
     const contentType = response.headers?.["content-type"] || "";
@@ -165,7 +165,7 @@ export default {
   limit: true,
   example: "caapis futuristic sports car logo --mode gen",
 
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -181,7 +181,6 @@ export default {
       }
 
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "Caapis AI";
       const botFooter = `${botName} • Visual Art Studio`;
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
@@ -199,7 +198,7 @@ export default {
               uploadedMediaUrl = uploadRes.url;
             }
           }
-        } catch (_) {}
+        } catch {}
       }
 
       // Deteksi Target Mode
@@ -225,7 +224,7 @@ export default {
               sections: [
                 {
                   title: "PILIHAN INSPIRASI PROMPT",
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -252,10 +251,10 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
    ├ \`--width <1024>\` & \`--height <1024>\` (Mode Gen)
    └ \`--neg "<negative prompt>"\` (Mode Filter)`;
 
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(guideText, botFooter, buttons, { quoted: quotedMsg });
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(guideText, botFooter, buttons, { quoted: msg });
         }
-        return ctx.reply(guideText, { quoted: quotedMsg });
+        return ctx.reply(guideText, { quoted: msg });
       }
 
       if (!targetMode) targetMode = isMedia ? "filter" : "gen";
@@ -264,8 +263,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (["nobg", "upscale"].includes(targetMode)) {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``
+          return ctx.fail(
+            `Harap kirimkan atau balas (*reply*) foto yang ingin diproses (${targetMode.toUpperCase()})!\n\n*Format:*\n\`${prefix}caapis --mode ${targetMode}\``
           );
         }
       }
@@ -273,14 +272,14 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (targetMode === "filter") {
         if (!uploadedMediaUrl) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``
+          return ctx.fail(
+            `Mode filter memerlukan foto!\nKirimkan atau balas foto dengan prompt gaya yang diinginkan.\n\n*Contoh:*\n\`${prefix}caapis anime ghibli aesthetic --mode filter\``
           );
         }
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``
+          return ctx.fail(
+            `Masukkan deskripsi gaya filter yang ingin diterapkan.\nContoh: \`${prefix}caapis cybernetic neon robot --mode filter\``
           );
         }
       }
@@ -288,8 +287,8 @@ Layanan visual bertenaga AI dengan 4 mode pemrosesan:
       if (targetMode === "gen") {
         if (!cleanPrompt && !flags.prompt) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``
+          return ctx.fail(
+            `Masukkan prompt deskripsi gambar yang ingin dibuat!\nContoh: \`${prefix}caapis cute robotic kitten in futuristic city --mode gen\``
           );
         }
       }
@@ -336,14 +335,14 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
       }
 
       // 5. Kirim Gambar Hasil
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: result.buffer,
           caption: caption.trim(),
           mimetype: result.mime
         },
-        { quoted: quotedMsg }
+        { quoted: msg }
       );
 
       await ctx.react("🎨");
@@ -351,7 +350,7 @@ ${flags.negative_prompt ? `├  ◦  *Negative* : "${flags.negative_prompt}"\n` 
       console.error("[Caapis AI Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`❌ Kendala Caapis AI Studio: ${errMsg}`);
+      ctx.fail(`Kendala Caapis AI Studio: ${errMsg}`);
     }
   }
 };

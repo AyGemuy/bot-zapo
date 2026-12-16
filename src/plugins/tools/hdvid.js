@@ -1,19 +1,16 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { enhanceHDVideo } from "../../lib/video.js";
+import * as video from "@/media/video.js";
 export default {
   name: "hdvid",
-  aliases: ["hdvideo", "vidhd", "enhancevid", "jernihkanvideo"],
+  aliases: ["hdvideo", "vidhd", "enhancevid", "jernihkanvideo", "vidasli", "videoasli"],
   description:
     "Tingkatkan kualitas & kejernihan video menjadi Ultra HD via filter AI Denoise & Enhancer.",
   category: "Tools",
   limit: true,
   example: "Kirim / reply video dengan .hdvid",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const targetJid = ctx.chat || ctx.id;
     try {
       const mediaType = ctx.mediaType || ctx.quoted?.mediaType || "";
@@ -27,8 +24,9 @@ export default {
       if (!isMedia || !isVideo) {
         const helpText =
           `– *H D  V I D*\n\n` +
-          `┌ ◦ *Usage* : ${prefix}hdvid\n` +
+          `┌ ◦ *Usage* : ${prefix}hdvid  ·  ${prefix}hdvid asli\n` +
           `│ ◦ *Quoted* : Kirim atau balas video dengan ${prefix}hdvid\n` +
+          `│ ◦ *asli* : Video normal/asli — tanpa filter, kualitas & warna tetap (H.264+AAC disalin tanpa re-encode)\n` +
           `└ ◦ *Function* : Menjernihkan resolusi video menggunakan filter AI Denoise & Enhancer\n\n` +
           `${footer}`;
         return ctx.reply(helpText);
@@ -50,22 +48,32 @@ export default {
             `${footer}`
         );
       }
-      const hdBuffer = await enhanceHDVideo(rawBuffer);
-      const caption =
-        `– *H D  V I D*\n\n` +
-        `┌ ◦ *Filter* : hqdn3d + nlmeans + deband + unsharp\n` +
-        `│ ◦ *Codec* : libx264 (CRF 18 / Ultra HD)\n` +
-        `└ ◦ *Color* : Enhanced Contrast & Saturation\n\n` +
-        `${footer}`;
-      await sock.sendMessage(
+      const asli =
+        ["vidasli", "videoasli"].includes((ctx.command || "").toLowerCase()) ||
+        (ctx.args || []).some(a => /^(asli|normal|original|ori)$/i.test(a));
+      const hdBuffer = asli
+        ? await video.normalizeVideo(rawBuffer)
+        : await video.enhanceHDVideo(rawBuffer);
+      const caption = asli
+        ? `– *V I D E O  A S L I*\n\n` +
+          `┌ ◦ *Mode* : Normal / asli (tanpa filter)\n` +
+          `│ ◦ *Kualitas* : Resolusi, warna & frame-rate tetap\n` +
+          `└ ◦ *Codec* : H.264 + AAC (+faststart)\n\n` +
+          `${footer}`
+        : `– *H D  V I D*\n\n` +
+          `┌ ◦ *Filter* : hqdn3d + nlmeans + deband + unsharp\n` +
+          `│ ◦ *Codec* : libx264 (CRF 18 / Ultra HD)\n` +
+          `└ ◦ *Color* : Enhanced Contrast & Saturation\n\n` +
+          `${footer}`;
+      await ctx.send.to(
         targetJid,
         {
           video: hdBuffer,
           mimetype: "video/mp4",
-          caption: caption
+          caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

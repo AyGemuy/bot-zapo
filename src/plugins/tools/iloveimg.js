@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { upload } from "../../lib/upload.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/iloveimg`;
 const MODE_MAP = {
   removebg: "remove-background",
@@ -32,14 +31,13 @@ const MODE_MAP = {
 };
 export default {
   name: "iloveimg",
-  aliases: ["iloveimage", "imgtools", "removebg", "nobg", "upscale", "hd", "blurface", "compress"],
+  aliases: ["iloveimage", "imgtools", "blurface", "compress"],
   description:
     "Pengolah gambar pintar (Upscale HD, Hapus Background, Kompres, Blur Face) via iLoveIMG API",
   category: "Tools",
   example: "iloveimg upscale / balas gambar dengan .removebg",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx?.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const chatId = ctx.chat || ctx.id;
@@ -124,10 +122,10 @@ export default {
             button_title: "Buka Menu Alat"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, footer, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, footer, buttons, options);
       }
       return ctx.reply(bodyText);
     }
@@ -186,7 +184,7 @@ export default {
         `│ ◦ *Server* : ${data.info?.server || "api"}\n` +
         `└ ◦ *Task ID* : ${data.info?.taskId?.slice(0, 16) || "-"}...\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         chatId,
         {
           image: {
@@ -195,7 +193,7 @@ export default {
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");

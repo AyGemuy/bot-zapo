@@ -1,48 +1,8 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const codeCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      select: ["s", "sel", "pilih", "set"],
-      page: ["p", "pg", "halaman"],
-      limit: ["l", "perpage", "max"],
-      type: ["t", "mode", "sendtype"],
-      lang: ["languange", "bahasa"],
-      repo: ["repository", "r"],
-      path: ["dir", "folder"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function fetchFullRawCode(rawUrl, fallbackCode = "") {
   if (!rawUrl) return fallbackCode;
   try {
@@ -85,11 +45,11 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     `└ ◦ *Raw URL* : ${fileUrl}`;
   if (sendType === "doc" || sendType === "document") {
     const fileBuffer = Buffer.from(fullCode, "utf-8");
-    return await sock.sendMessage(
+    return await ctx.send.to(
       ctx.id,
       {
         document: fileBuffer,
-        fileName: fileName,
+        fileName,
         mimetype: "text/plain",
         caption: headerText
       },
@@ -99,14 +59,14 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     );
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       ctx.id,
       {
         aiRich: {
-          language: language,
+          language,
           code: fullCode,
           header: headerText,
-          footer: footer
+          footer
         }
       },
       {
@@ -128,7 +88,7 @@ async function sendFullCodeResult(sock, ctx, item, query, sendType, footer, quot
     });
   }
   const bodyText = `${headerText}\n\n\`\`\`${language}\n${fullCode}\n\`\`\`\n\n${footer}`;
-  return await sock.sendMessage(
+  return await ctx.send.to(
     ctx.id,
     {
       text: bodyText
@@ -146,11 +106,10 @@ export default {
   category: "Search",
   limit: true,
   example: "codesearch aygemuy atau codesearch --select 1",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -173,8 +132,8 @@ export default {
         const selectedItem = userCached.results[selectIdx];
         if (!selectedItem) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`
+          return ctx.fail(
+            `File #${flags.select} tidak ditemukan. Pilihan tersedia: 1 - ${userCached.results.length}`
           );
         }
         if (flags.type) {
@@ -186,7 +145,7 @@ export default {
             userCached.query,
             flags.type,
             footer,
-            quotedMsg
+            msg
           );
           await ctx.react("✅");
           return;
@@ -215,13 +174,13 @@ export default {
           `┌ ◦ *File* : ${fileName}\n` +
           `└ ◦ *Repo* : ${repoName}\n\n` +
           `Pilih format pengiriman yang diinginkan:`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyOptions, footer, typeButtons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyOptions, footer, typeButtons, {
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyOptions, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         return;
@@ -251,8 +210,8 @@ export default {
         total = userCached.total || results.length;
       } else {
         const payload = {
-          query: query,
-          page: page,
+          query,
+          page,
           limit: flags.limit || 30,
           ...flags
         };
@@ -286,8 +245,8 @@ export default {
         if (codeCache.size > 50) codeCache.clear();
         codeCache.set(senderId, {
           query: query.toLowerCase(),
-          results: results,
-          total: total
+          results,
+          total
         });
       }
       const totalPages = Math.ceil(results.length / limit) || 1;
@@ -344,13 +303,13 @@ export default {
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footer, buttons, {
-          quoted: quotedMsg
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footer, buttons, {
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

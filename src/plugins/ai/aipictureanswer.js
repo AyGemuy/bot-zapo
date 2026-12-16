@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/aipictureanswer`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -69,7 +68,7 @@ export default {
   category: "AI",
   limit: true,
   example: "Kirim atau balas foto soal dengan .jawabsoal",
-  execute: async (sock, ctx, msg, extra = {}) => {
+  async execute({ sock, ctx, msg, ...extra }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -90,7 +89,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "Bot";
       const botFooter = app.config?.footer || `${botName} • AI Homework Solver`;
       const targetChat = ctx.id || ctx.chat;
@@ -106,7 +104,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
 ├  ◦  *Balas Foto*  : Reply foto soal yang ada dengan \`${prefix}jawabsoal\`
 └  ◦  *Pakai Link*  : \`${prefix}jawabsoal https://example.com/soal.jpg\``,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -127,13 +125,13 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
       }
       if (!targetImageUrl) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gagal memproses gambar. Pastikan format gambar valid (JPG/PNG).");
+        return ctx.fail("Gagal memproses gambar. Pastikan format gambar valid (JPG/PNG).");
       }
       const data = await solvePictureProblem(targetImageUrl);
       if (!data || !data.status) {
         if (typeof ctx.react === "function") await ctx.react("❌");
         const errMsg = data?.error || "Gagal mendapatkan solusi jawaban dari gambar.";
-        return ctx.reply(`❌ ${errMsg}`);
+        return ctx.fail(`${errMsg}`);
       }
       const solution = (
         data.solution || "Tidak ada jawaban yang dapat dihasilkan dari gambar ini."
@@ -158,11 +156,11 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
                 height: item.height || 60
               });
             }
-            if (typeof builder.setQuoted === "function" && quotedMsg) {
-              builder.setQuoted(quotedMsg);
+            if (typeof builder.setQuoted === "function" && msg) {
+              builder.setQuoted(msg);
             }
             await builder.send(targetChat, {
-              quoted: quotedMsg
+              quoted: msg
             });
             if (typeof ctx.react === "function") await ctx.react("✨");
             return;
@@ -192,13 +190,13 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
           })
         });
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: targetImageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -207,7 +205,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -216,7 +214,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
       console.error("[AiPictureAnswer Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
       const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-      ctx.reply(`❌ Terjadi kendala saat memecahkan soal: ${errMsg}`);
+      ctx.fail(`Terjadi kendala saat memecahkan soal: ${errMsg}`);
     }
   }
 };

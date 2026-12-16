@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
+import { renderHtml } from "@/render/index.js";
+
 const SUIT_CHOICES = {
   batu: {
     name: "✊ Batu",
@@ -20,17 +19,23 @@ const SUIT_CHOICES = {
     beats: "batu"
   }
 };
-const getRandomChoice = () => {
+
+function getRandomChoice() {
   const choices = ["batu", "gunting", "kertas"];
   return choices[Math.floor(Math.random() * choices.length)];
-};
-const escapeHtml = (str = "") =>
-  String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-const renderHtmlToImage = html => renderHtml(html);
+}
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildSuitCanvasHtml(game, statusText = "VS MATCH", p1Choice = null, p2Choice = null) {
   const botName = escapeHtml(app.config?.name || "WudysoftBot");
@@ -380,11 +385,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function handlePlayerChoice(sock, ctx, senderJid, choice) {
   initDB();
   const activeEntry = Object.entries(app.db.suit || {}).find(
@@ -392,7 +392,7 @@ async function handlePlayerChoice(sock, ctx, senderJid, choice) {
       g.status === "PLAYING" && (g.player1?.jid === senderJid || g.player2?.jid === senderJid)
   );
   if (!activeEntry) {
-    return ctx.reply("⚠️ Tidak ada sesi suit yang sedang menunggumu.");
+    return ctx.warn("Tidak ada sesi suit yang sedang menunggumu.");
   }
   const [groupId, activeGame] = activeEntry;
   if (Date.now() > activeGame.expireTime) {
@@ -403,7 +403,7 @@ async function handlePlayerChoice(sock, ctx, senderJid, choice) {
   const isPlayer1 = activeGame.player1.jid === senderJid;
   const currentPlayer = isPlayer1 ? activeGame.player1 : activeGame.player2;
   if (currentPlayer.choice) {
-    return ctx.reply("⚠️ Kamu sudah menentukan pilihan! Harap tunggu lawanmu memilih.");
+    return ctx.warn("Kamu sudah menentukan pilihan! Harap tunggu lawanmu memilih.");
   }
   currentPlayer.choice = choice;
   saveDB();
@@ -421,6 +421,7 @@ _Hasil pertandingan akan diumumkan di grup!_`;
   await updateGroupStatus(sock, ctx, groupId);
   return true;
 }
+
 async function sendNeoxrSuit(
   sock,
   ctx,
@@ -463,11 +464,11 @@ async function sendNeoxrSuit(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[Suit ctx.sendCta Error]:", e.message);
+      console.error("[Suit ctx.send.cta Error]:", e.message);
     }
   }
   const imagePayload = imageBuffer
@@ -490,7 +491,7 @@ async function sendNeoxrSuit(
           id: b.id || b.copy_code || ""
         })
       }));
-      return await sock.sendMessage(
+      return await ctx.send.to(
         targetJid,
         {
           ...(imagePayload || {
@@ -524,436 +525,33 @@ async function sendNeoxrSuit(
           quoted: quoted || undefined
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (imagePayload) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...imagePayload,
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
       quoted: quoted || undefined
     }
   );
 }
-export default {
-  name: "suit",
-  aliases: ["suitpvp", "rps", "jankenpon"],
-  description:
-    "Bermain Suit (Batu Gunting Kertas) melawan Bot atau Member dengan default taruhan Rp 500",
-  category: "Game",
-  limit: false,
-  before: async (msg, { sock, ctx }) => {
-    try {
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
-      if (isFromMe) return;
-      const isGroup = Boolean(
-        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
-      );
-      if (isGroup) return;
-      const rawText = (
-        ctx?.text ||
-        ctx?.query ||
-        msg?.message?.conversation ||
-        msg?.message?.extendedTextMessage?.text ||
-        ""
-      )
-        .trim()
-        .toLowerCase();
-      if (!rawText) return;
-      const prefix = ctx?.prefix || ".";
-      if (rawText.startsWith(prefix) || /^(?:\.|\/|#|!)?suit\b/i.test(rawText)) {
-        return;
-      }
-      let choice = null;
-      if (rawText.includes("batu")) choice = "batu";
-      else if (rawText.includes("gunting")) choice = "gunting";
-      else if (rawText.includes("kertas")) choice = "kertas";
-      if (!choice) return;
-      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      if (!senderJid) return;
-      initDB();
-      const hasActiveGame = Object.values(app.db.suit || {}).some(
-        g =>
-          g.status === "PLAYING" &&
-          (g.player1?.jid === senderJid || g.player2?.jid === senderJid) &&
-          !(g.player1?.jid === senderJid ? g.player1 : g.player2)?.choice
-      );
-      if (!hasActiveGame) return;
-      await handlePlayerChoice(sock, ctx, senderJid, choice);
-      return true;
-    } catch (err) {
-      console.error("[SUIT BEFORE ERROR]:", err);
-    }
-  },
-  execute: async (sock, ctx, msg) => {
-    try {
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
-      const footerText = `${app.config?.footer || botName}`;
-      const prefix = ctx?.prefix || ".";
-      const senderJid = ctx?.sender || msg?.key?.participant;
-      const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const args = ctx?.args || [];
-      const subCommand = (args[0] || "").trim().toLowerCase();
-      const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
-      const botJid = rawBotJid.includes(":")
-        ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
-        : rawBotJid;
-      initDB(senderJid, senderName);
-      if (!isGroup) {
-        if (subCommand === "pilih") {
-          let choiceArg = (args[1] || "").toLowerCase();
-          if (!choiceArg) {
-            const fullText = (ctx?.text || "").toLowerCase();
-            if (fullText.includes("batu")) choiceArg = "batu";
-            else if (fullText.includes("gunting")) choiceArg = "gunting";
-            else if (fullText.includes("kertas")) choiceArg = "kertas";
-          }
-          if (!SUIT_CHOICES[choiceArg]) {
-            return ctx.reply("⚠️ Pilihan suit tidak valid. Pilih batu, gunting, atau kertas.");
-          }
-          return await handlePlayerChoice(sock, ctx, senderJid, choiceArg);
-        }
-        return ctx.reply("❌ *Game Suit ini hanya dapat dimainkan di dalam Grup!*");
-      }
-      const groupId = ctx.id;
-      const userData = app.db.user[senderJid];
-      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
-        if (!app.db.suit[groupId]) {
-          return ctx.reply(
-            `⚠️ Tidak ada tantangan suit yang aktif di grup ini.\nKetik \`${prefix}suit\` untuk membuat tantangan baru.`
-          );
-        }
-        const game = app.db.suit[groupId];
-        if (game.status !== "WAITING") {
-          return ctx.reply("⚠️ Game suit di grup ini sudah berjalan.");
-        }
-        if (game.player1.jid === senderJid) {
-          return ctx.reply("❌ Kamu tidak bisa bertanding melawan dirimu sendiri!");
-        }
-        if (game.targetJid && game.targetJid !== senderJid) {
-          return ctx.reply(
-            `❌ Tantangan ini khusus ditujukan untuk @${game.targetJid.split("@")[0]}!`,
-            {
-              mentions: [game.targetJid]
-            }
-          );
-        }
-        if (game.bet > 0) {
-          const p2Money = Number(userData.money) || 0;
-          if (p2Money < game.bet) {
-            return ctx.reply(
-              `❌ Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
-            );
-          }
-        }
-        game.player2 = {
-          jid: senderJid,
-          name: senderName,
-          choice: null
-        };
-        game.status = "PLAYING";
-        game.expireTime = Date.now() + 90 * 1e3;
-        saveDB();
-        setTimeout(async () => {
-          initDB();
-          if (
-            app.db.suit[groupId]?.status === "PLAYING" &&
-            Date.now() >= app.db.suit[groupId].expireTime
-          ) {
-            const current = app.db.suit[groupId];
-            delete app.db.suit[groupId];
-            saveDB();
-            await sock.sendMessage(groupId, {
-              text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
-              mentions: [current.player1.jid, current.player2.jid]
-            });
-          }
-        }, 90 * 1e3);
-        const pcButtons = [
-          {
-            name: "quick_reply",
-            display_text: "✊ Batu",
-            id: `${prefix}suit pilih batu`
-          },
-          {
-            name: "quick_reply",
-            display_text: "✌️ Gunting",
-            id: `${prefix}suit pilih gunting`
-          },
-          {
-            name: "quick_reply",
-            display_text: "🖐️ Kertas",
-            id: `${prefix}suit pilih kertas`
-          }
-        ];
-        const pcText = `Hi Fighter!\nTantangan Suit di grup telah dimulai!\n\nTaruhan: *Rp ${game.bet.toLocaleString()}*\nSilakan tentukan pilihan jagoanmu:`;
-        await sendNeoxrSuit(sock, ctx, game.player1.jid, pcText, footerText, pcButtons);
-        await sendNeoxrSuit(sock, ctx, game.player2.jid, pcText, footerText, pcButtons);
-        const groupStartText = `Hi Survivors!
-Tantangan diterima! Pertandingan Suit PvP resmi dimulai.
 
-–  *M A T C H  S T A R T E D*
-
-┌  ◦  *Pemain 1* : @${game.player1.jid.split("@")[0]} [Menunggu Memilih ⏳]
-│  ◦  *Pemain 2* : @${game.player2.jid.split("@")[0]} [Menunggu Memilih ⏳]
-└  ◦  *Taruhan Meja* : Rp ${game.bet.toLocaleString()}
-
-_Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
-        const canvasHtml = buildSuitCanvasHtml(game, "VS MATCH IN PROGRESS");
-        const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendNeoxrSuit(
-          sock,
-          ctx,
-          groupId,
-          groupStartText,
-          footerText,
-          [
-            {
-              name: "quick_reply",
-              display_text: "❌ Batalkan",
-              id: `${prefix}suit tolak`
-            }
-          ],
-          quotedMsg,
-          [game.player1.jid, game.player2.jid],
-          buffer,
-          url
-        );
-      }
-      if (["tolak", "cancel", "batal"].includes(subCommand)) {
-        if (!app.db.suit[groupId])
-          return ctx.reply("⚠️ Tidak ada sesi suit yang sedang aktif di grup ini.");
-        const game = app.db.suit[groupId];
-        if (game.player1.jid !== senderJid && game.targetJid !== senderJid) {
-          return ctx.reply("❌ Kamu tidak berhak membatalkan tantangan ini.");
-        }
-        delete app.db.suit[groupId];
-        saveDB();
-        return ctx.reply("🛑 Tantangan suit berhasil dibatalkan.");
-      }
-      if (app.db.suit[groupId]) {
-        return ctx.reply(
-          `⚠️ Masih ada sesi suit yang sedang berlangsung di grup ini!\nGunakan \`${prefix}suit tolak\` jika ingin membatalkannya.`
-        );
-      }
-      let betAmount = 500;
-      for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
-        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
-          betAmount = cleanNum;
-          break;
-        }
-      }
-      const p1Money = Number(userData.money) || 0;
-      if (p1Money < betAmount) {
-        return ctx.reply(
-          `❌ Saldo kamu tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
-        );
-      }
-      const mentioned = ctx?.mentionedJid || [];
-      const targetJid = mentioned[0] || null;
-      const isTargetBot = subCommand === "bot" || (targetJid && targetJid === botJid);
-      let directChoice = null;
-      for (const arg of args) {
-        const lower = arg.toLowerCase();
-        if (SUIT_CHOICES[lower]) {
-          directChoice = lower;
-          break;
-        }
-      }
-      if (isTargetBot || directChoice) {
-        const botChoice = getRandomChoice();
-        if (directChoice) {
-          if (typeof ctx?.react === "function") await ctx.react("🎮");
-          const gameObj = {
-            groupId: groupId,
-            bet: betAmount,
-            player1: {
-              jid: senderJid,
-              name: senderName,
-              choice: directChoice
-            },
-            player2: {
-              jid: botJid,
-              name: botName,
-              choice: botChoice
-            }
-          };
-          return await finishBotMatch(sock, ctx, groupId, gameObj);
-        }
-        if (typeof ctx?.react === "function") await ctx.react("🎮");
-        app.db.suit[groupId] = {
-          groupId: groupId,
-          status: "PLAYING",
-          isBot: true,
-          targetJid: botJid,
-          bet: betAmount,
-          expireTime: Date.now() + 60 * 1e3,
-          player1: {
-            jid: senderJid,
-            name: senderName,
-            choice: null
-          },
-          player2: {
-            jid: botJid,
-            name: botName,
-            choice: botChoice
-          }
-        };
-        saveDB();
-        setTimeout(async () => {
-          initDB();
-          if (
-            app.db.suit[groupId]?.status === "PLAYING" &&
-            Date.now() >= app.db.suit[groupId].expireTime
-          ) {
-            delete app.db.suit[groupId];
-            saveDB();
-            await sock.sendMessage(groupId, {
-              text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
-            });
-          }
-        }, 60 * 1e3);
-        const pcButtons = [
-          {
-            name: "quick_reply",
-            display_text: "✊ Batu",
-            id: `${prefix}suit pilih batu`
-          },
-          {
-            name: "quick_reply",
-            display_text: "✌️ Gunting",
-            id: `${prefix}suit pilih gunting`
-          },
-          {
-            name: "quick_reply",
-            display_text: "🖐️ Kertas",
-            id: `${prefix}suit pilih kertas`
-          }
-        ];
-        await sendNeoxrSuit(
-          sock,
-          ctx,
-          senderJid,
-          `Hi ${senderName}!\nKamu menantang ${botName}.\nTaruhan: *Rp ${betAmount.toLocaleString()}*\nSilakan tentukan pilihanmu:`,
-          footerText,
-          pcButtons
-        );
-        const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "VS BOT MATCH");
-        const { buffer, url } = await renderHtmlToImage(canvasHtml);
-        return await sendNeoxrSuit(
-          sock,
-          ctx,
-          groupId,
-          `Hi @${senderJid.split("@")[0]}!\nKamu memulai duel suit melawan *${botName}*!\n\nTaruhan: *Rp ${betAmount.toLocaleString()}*\nSilakan buka Private Chat (PC) bot untuk menentukan pilihanmu!`,
-          footerText,
-          [
-            {
-              name: "quick_reply",
-              display_text: "❌ Batalkan",
-              id: `${prefix}suit tolak`
-            }
-          ],
-          quotedMsg,
-          [senderJid],
-          buffer,
-          url
-        );
-      }
-      if (targetJid && targetJid === senderJid) {
-        return ctx.reply("❌ Kamu tidak bisa menantang diri sendiri!");
-      }
-      if (typeof ctx?.react === "function") await ctx.react("🎮");
-      app.db.suit[groupId] = {
-        groupId: groupId,
-        status: "WAITING",
-        targetJid: targetJid,
-        bet: betAmount,
-        expireTime: Date.now() + 60 * 1e3,
-        player1: {
-          jid: senderJid,
-          name: senderName,
-          choice: null
-        },
-        player2: null
-      };
-      saveDB();
-      setTimeout(async () => {
-        initDB();
-        if (
-          app.db.suit[groupId]?.status === "WAITING" &&
-          Date.now() >= app.db.suit[groupId].expireTime
-        ) {
-          delete app.db.suit[groupId];
-          saveDB();
-          await sock.sendMessage(groupId, {
-            text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
-            mentions: [senderJid]
-          });
-        }
-      }, 60 * 1e3);
-      const buttons = [
-        {
-          name: "quick_reply",
-          display_text: "⚔️ Join / Terima",
-          id: `${prefix}suit join`
-        },
-        {
-          name: "quick_reply",
-          display_text: "❌ Tolak",
-          id: `${prefix}suit tolak`
-        }
-      ];
-      const challengeText = `Hi Survivors!
-Tantangan Suit PvP (Batu Gunting Kertas) telah dibuka!
-
-–  *C H A L L E N G E*
-
-┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
-│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : `Siapa saja di grup ini / Ketik \`${prefix}suit bot\``}
-│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
-└  ◦  *Timeout* : 60 Detik
-
-_Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "WAITING OPPONENT");
-      const { buffer, url } = await renderHtmlToImage(canvasHtml);
-      await sendNeoxrSuit(
-        sock,
-        ctx,
-        groupId,
-        challengeText,
-        footerText,
-        buttons,
-        quotedMsg,
-        mentions,
-        buffer,
-        url
-      );
-    } catch (e) {
-      console.error("[SUIT COMMAND ERROR]:", e);
-      if (typeof ctx?.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
-    }
-  }
-};
 async function finishBotMatch(sock, ctx, groupId, game) {
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
@@ -1024,6 +622,7 @@ _Ketik \`${prefix}suit bot\` untuk bermain lagi!_`;
     url
   );
 }
+
 async function updateGroupStatus(sock, ctx, groupId) {
   initDB();
   const game = app.db.suit[groupId];
@@ -1148,3 +747,419 @@ _Ketik \`${prefix}suit\` untuk bermain kembali!_`;
     url
   );
 }
+
+export default {
+  name: "suit",
+  aliases: ["suitpvp", "rps", "jankenpon"],
+  description:
+    "Bermain Suit (Batu Gunting Kertas) melawan Bot atau Member dengan default taruhan Rp 500",
+  category: "Game",
+  limit: false,
+  async before({ msg, sock, ctx }) {
+    try {
+      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
+      if (isFromMe) return;
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
+      if (isGroup) return;
+      const rawText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      if (!rawText) return;
+      const prefix = ctx?.prefix || ".";
+      if (rawText.startsWith(prefix) || /^(?:\.|\/|#|!)?suit\b/i.test(rawText)) {
+        return;
+      }
+      let choice = null;
+      if (rawText.includes("batu")) choice = "batu";
+      else if (rawText.includes("gunting")) choice = "gunting";
+      else if (rawText.includes("kertas")) choice = "kertas";
+      if (!choice) return;
+      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
+      if (!senderJid) return;
+      initDB();
+      const hasActiveGame = Object.values(app.db.suit || {}).some(
+        g =>
+          g.status === "PLAYING" &&
+          (g.player1?.jid === senderJid || g.player2?.jid === senderJid) &&
+          !(g.player1?.jid === senderJid ? g.player1 : g.player2)?.choice
+      );
+      if (!hasActiveGame) return;
+      await handlePlayerChoice(sock, ctx, senderJid, choice);
+      return true;
+    } catch (err) {
+      console.error("[SUIT BEFORE ERROR]:", err);
+    }
+  },
+  async execute({ sock, ctx, msg }) {
+    try {
+      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
+      const prefix = ctx?.prefix || ".";
+      const senderJid = ctx?.sender || msg?.key?.participant;
+      const senderName = ctx?.pushName || ctx?.pushname || "Pemain";
+      const args = ctx?.args || [];
+      const subCommand = (args[0] || "").trim().toLowerCase();
+      const rawBotJid = sock?.user?.id || sock?.user?.jid || "";
+      const botJid = rawBotJid.includes(":")
+        ? `${rawBotJid.split(":")[0]}@s.whatsapp.net`
+        : rawBotJid;
+      initDB(senderJid, senderName);
+      if (!isGroup) {
+        if (subCommand === "pilih") {
+          let choiceArg = (args[1] || "").toLowerCase();
+          if (!choiceArg) {
+            const fullText = (ctx?.text || "").toLowerCase();
+            if (fullText.includes("batu")) choiceArg = "batu";
+            else if (fullText.includes("gunting")) choiceArg = "gunting";
+            else if (fullText.includes("kertas")) choiceArg = "kertas";
+          }
+          if (!SUIT_CHOICES[choiceArg]) {
+            return ctx.warn("Pilihan suit tidak valid. Pilih batu, gunting, atau kertas.");
+          }
+          return await handlePlayerChoice(sock, ctx, senderJid, choiceArg);
+        }
+        return ctx.msg("group");
+      }
+      const groupId = ctx.id;
+      const userData = app.db.user[senderJid];
+      if (["join", "terima", "accept", "gas"].includes(subCommand)) {
+        if (!app.db.suit[groupId]) {
+          return ctx.warn(
+            `Tidak ada tantangan suit yang aktif di grup ini.\nKetik \`${prefix}suit\` untuk membuat tantangan baru.`
+          );
+        }
+        const game = app.db.suit[groupId];
+        if (game.status !== "WAITING") {
+          return ctx.warn("Game suit di grup ini sudah berjalan.");
+        }
+        if (game.player1.jid === senderJid) {
+          return ctx.fail("Kamu tidak bisa bertanding melawan dirimu sendiri!");
+        }
+        if (game.targetJid && game.targetJid !== senderJid) {
+          return ctx.reply(
+            `❌ Tantangan ini khusus ditujukan untuk @${game.targetJid.split("@")[0]}!`,
+            {
+              mentions: [game.targetJid]
+            }
+          );
+        }
+        if (game.bet > 0) {
+          const p2Money = Number(userData.money) || 0;
+          if (p2Money < game.bet) {
+            return ctx.fail(
+              `Saldo tidak mencukupi untuk taruhan sebesar *Rp ${game.bet.toLocaleString()}* (Saldo: Rp ${p2Money.toLocaleString()}).`
+            );
+          }
+        }
+        game.player2 = {
+          jid: senderJid,
+          name: senderName,
+          choice: null
+        };
+        game.status = "PLAYING";
+        game.expireTime = Date.now() + 90 * 1e3;
+        saveDB();
+        setTimeout(async () => {
+          initDB();
+          if (
+            app.db.suit[groupId]?.status === "PLAYING" &&
+            Date.now() >= app.db.suit[groupId].expireTime
+          ) {
+            const current = app.db.suit[groupId];
+            delete app.db.suit[groupId];
+            saveDB();
+            await ctx.send.to(
+              groupId,
+              {
+                text: `⌛ Waktu memilih habis! Duel suit antara @${current.player1.jid.split("@")[0]} dan @${current.player2.jid.split("@")[0]} dibatalkan.`,
+                mentions: [current.player1.jid, current.player2.jid]
+              },
+              { quoted: lastSent() }
+            );
+          }
+        }, 90 * 1e3);
+        const pcButtons = [
+          {
+            name: "quick_reply",
+            display_text: "✊ Batu",
+            id: `${prefix}suit pilih batu`
+          },
+          {
+            name: "quick_reply",
+            display_text: "✌️ Gunting",
+            id: `${prefix}suit pilih gunting`
+          },
+          {
+            name: "quick_reply",
+            display_text: "🖐️ Kertas",
+            id: `${prefix}suit pilih kertas`
+          }
+        ];
+        const pcText = `Hi Fighter!\nTantangan Suit di grup telah dimulai!\n\nTaruhan: *Rp ${game.bet.toLocaleString()}*\nSilakan tentukan pilihan jagoanmu:`;
+        await sendNeoxrSuit(sock, ctx, game.player1.jid, pcText, footerText, pcButtons);
+        await sendNeoxrSuit(sock, ctx, game.player2.jid, pcText, footerText, pcButtons);
+        const groupStartText = `Hi Survivors!
+Tantangan diterima! Pertandingan Suit PvP resmi dimulai.
+
+–  *M A T C H  S T A R T E D*
+
+┌  ◦  *Pemain 1* : @${game.player1.jid.split("@")[0]} [Menunggu Memilih ⏳]
+│  ◦  *Pemain 2* : @${game.player2.jid.split("@")[0]} [Menunggu Memilih ⏳]
+└  ◦  *Taruhan Meja* : Rp ${game.bet.toLocaleString()}
+
+_Buka Private Chat (PC) bot sekarang untuk memilih jagoanmu!_`;
+        const canvasHtml = buildSuitCanvasHtml(game, "VS MATCH IN PROGRESS");
+        const { buffer, url } = await renderHtmlToImage(canvasHtml);
+        return await sendNeoxrSuit(
+          sock,
+          ctx,
+          groupId,
+          groupStartText,
+          footerText,
+          [
+            {
+              name: "quick_reply",
+              display_text: "❌ Batalkan",
+              id: `${prefix}suit tolak`
+            }
+          ],
+          msg,
+          [game.player1.jid, game.player2.jid],
+          buffer,
+          url
+        );
+      }
+      if (["tolak", "cancel", "batal"].includes(subCommand)) {
+        if (!app.db.suit[groupId])
+          return ctx.warn("Tidak ada sesi suit yang sedang aktif di grup ini.");
+        const game = app.db.suit[groupId];
+        if (game.player1.jid !== senderJid && game.targetJid !== senderJid) {
+          return ctx.fail("Kamu tidak berhak membatalkan tantangan ini.");
+        }
+        delete app.db.suit[groupId];
+        saveDB();
+        return ctx.reply("🛑 Tantangan suit berhasil dibatalkan.");
+      }
+      if (app.db.suit[groupId]) {
+        return ctx.warn(
+          `Masih ada sesi suit yang sedang berlangsung di grup ini!\nGunakan \`${prefix}suit tolak\` jika ingin membatalkannya.`
+        );
+      }
+      let betAmount = 500;
+      for (const arg of args) {
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
+        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
+          betAmount = cleanNum;
+          break;
+        }
+      }
+      const p1Money = Number(userData.money) || 0;
+      if (p1Money < betAmount) {
+        return ctx.fail(
+          `Saldo kamu tidak cukup untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${p1Money.toLocaleString()}).`
+        );
+      }
+      const mentioned = ctx?.mentionedJid || [];
+      const targetJid = mentioned[0] || null;
+      const isTargetBot = subCommand === "bot" || (targetJid && targetJid === botJid);
+      let directChoice = null;
+      for (const arg of args) {
+        const lower = arg.toLowerCase();
+        if (SUIT_CHOICES[lower]) {
+          directChoice = lower;
+          break;
+        }
+      }
+      if (isTargetBot || directChoice) {
+        const botChoice = getRandomChoice();
+        if (directChoice) {
+          if (typeof ctx?.react === "function") await ctx.react("🎮");
+          const gameObj = {
+            groupId,
+            bet: betAmount,
+            player1: {
+              jid: senderJid,
+              name: senderName,
+              choice: directChoice
+            },
+            player2: {
+              jid: botJid,
+              name: botName,
+              choice: botChoice
+            }
+          };
+          return await finishBotMatch(sock, ctx, groupId, gameObj);
+        }
+        if (typeof ctx?.react === "function") await ctx.react("🎮");
+        app.db.suit[groupId] = {
+          groupId,
+          status: "PLAYING",
+          isBot: true,
+          targetJid: botJid,
+          bet: betAmount,
+          expireTime: Date.now() + 60 * 1e3,
+          player1: {
+            jid: senderJid,
+            name: senderName,
+            choice: null
+          },
+          player2: {
+            jid: botJid,
+            name: botName,
+            choice: botChoice
+          }
+        };
+        saveDB();
+        setTimeout(async () => {
+          initDB();
+          if (
+            app.db.suit[groupId]?.status === "PLAYING" &&
+            Date.now() >= app.db.suit[groupId].expireTime
+          ) {
+            delete app.db.suit[groupId];
+            saveDB();
+            await ctx.send.to(
+              groupId,
+              {
+                text: `⌛ Waktu memilih habis! Pertandingan suit melawan bot dibatalkan.`
+              },
+              { quoted: lastSent() }
+            );
+          }
+        }, 60 * 1e3);
+        const pcButtons = [
+          {
+            name: "quick_reply",
+            display_text: "✊ Batu",
+            id: `${prefix}suit pilih batu`
+          },
+          {
+            name: "quick_reply",
+            display_text: "✌️ Gunting",
+            id: `${prefix}suit pilih gunting`
+          },
+          {
+            name: "quick_reply",
+            display_text: "🖐️ Kertas",
+            id: `${prefix}suit pilih kertas`
+          }
+        ];
+        await sendNeoxrSuit(
+          sock,
+          ctx,
+          senderJid,
+          `Hi ${senderName}!\nKamu menantang ${botName}.\nTaruhan: *Rp ${betAmount.toLocaleString()}*\nSilakan tentukan pilihanmu:`,
+          footerText,
+          pcButtons
+        );
+        const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "VS BOT MATCH");
+        const { buffer, url } = await renderHtmlToImage(canvasHtml);
+        return await sendNeoxrSuit(
+          sock,
+          ctx,
+          groupId,
+          `Hi @${senderJid.split("@")[0]}!\nKamu memulai duel suit melawan *${botName}*!\n\nTaruhan: *Rp ${betAmount.toLocaleString()}*\nSilakan buka Private Chat (PC) bot untuk menentukan pilihanmu!`,
+          footerText,
+          [
+            {
+              name: "quick_reply",
+              display_text: "❌ Batalkan",
+              id: `${prefix}suit tolak`
+            }
+          ],
+          msg,
+          [senderJid],
+          buffer,
+          url
+        );
+      }
+      if (targetJid && targetJid === senderJid) {
+        return ctx.fail("Kamu tidak bisa menantang diri sendiri!");
+      }
+      if (typeof ctx?.react === "function") await ctx.react("🎮");
+      app.db.suit[groupId] = {
+        groupId,
+        status: "WAITING",
+        targetJid,
+        bet: betAmount,
+        expireTime: Date.now() + 60 * 1e3,
+        player1: {
+          jid: senderJid,
+          name: senderName,
+          choice: null
+        },
+        player2: null
+      };
+      saveDB();
+      setTimeout(async () => {
+        initDB();
+        if (
+          app.db.suit[groupId]?.status === "WAITING" &&
+          Date.now() >= app.db.suit[groupId].expireTime
+        ) {
+          delete app.db.suit[groupId];
+          saveDB();
+          await ctx.send.to(
+            groupId,
+            {
+              text: `⌛ Waktu menunggu habis! Tantangan suit dari @${senderJid.split("@")[0]} telah kedaluwarsa.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
+        }
+      }, 60 * 1e3);
+      const buttons = [
+        {
+          name: "quick_reply",
+          display_text: "⚔️ Join / Terima",
+          id: `${prefix}suit join`
+        },
+        {
+          name: "quick_reply",
+          display_text: "❌ Tolak",
+          id: `${prefix}suit tolak`
+        }
+      ];
+      const challengeText = `Hi Survivors!
+Tantangan Suit PvP (Batu Gunting Kertas) telah dibuka!
+
+–  *C H A L L E N G E*
+
+┌  ◦  *Penantang* : @${senderJid.split("@")[0]}
+│  ◦  *Target* : ${targetJid ? `@${targetJid.split("@")[0]}` : `Siapa saja di grup ini / Ketik \`${prefix}suit bot\``}
+│  ◦  *Taruhan Meja* : Rp ${betAmount.toLocaleString()}
+└  ◦  *Timeout* : 60 Detik
+
+_Klik tombol di bawah atau ketik \`${prefix}suit join\` untuk bertanding!_`;
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      const canvasHtml = buildSuitCanvasHtml(app.db.suit[groupId], "WAITING OPPONENT");
+      const { buffer, url } = await renderHtmlToImage(canvasHtml);
+      await sendNeoxrSuit(
+        sock,
+        ctx,
+        groupId,
+        challengeText,
+        footerText,
+        buttons,
+        msg,
+        mentions,
+        buffer,
+        url
+      );
+    } catch (e) {
+      console.error("[SUIT COMMAND ERROR]:", e);
+      if (typeof ctx?.react === "function") await ctx.react("❌");
+      ctx.fail(`Error: ${e.message}`);
+    }
+  }
+};

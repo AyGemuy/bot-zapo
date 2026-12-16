@@ -1,6 +1,5 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+import { sleep } from "@/helper/utils/util.js";
+
 async function getActiveGroups(sock) {
   const dbGroups = app.db?.group || {};
   const activeList = [];
@@ -12,18 +11,18 @@ async function getActiveGroups(sock) {
           if (!jid.endsWith("@g.us")) continue;
           if (dbGroups[jid]?.bans === true) continue;
           activeList.push({
-            jid: jid,
+            jid,
             subject: meta?.subject || dbGroups[jid]?.subject || "WhatsApp Group"
           });
         }
         return activeList;
       }
     }
-  } catch (_) {}
+  } catch {}
   for (const [jid, data] of Object.entries(dbGroups)) {
     if (jid.endsWith("@g.us") && data?.bans !== true && (data?.subject || data?.name)) {
       activeList.push({
-        jid: jid,
+        jid,
         subject: data?.subject || data?.name
       });
     }
@@ -31,13 +30,13 @@ async function getActiveGroups(sock) {
   return activeList;
 }
 
-function getActivePrivateUsers(sock) {
+function getActPrivUsers(sock) {
   const dbUsers = app.db?.user || {};
-  const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replace(/\D/g, "");
+  const botNumber = (sock.user?.id || sock.user?.jid || "").split(":")[0].replaceAll(/\D/g, "");
   const userList = [];
   for (const [jid, data] of Object.entries(dbUsers)) {
     const cleanJid = jid.includes("@")
-      ? jid.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+      ? jid.split(":")[0].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net"
       : jid;
     if (!cleanJid.endsWith("@s.whatsapp.net")) continue;
     if (cleanJid.includes(botNumber)) continue;
@@ -80,43 +79,42 @@ export default {
   category: "Owner",
   owner: true,
   example: ".bc gc <teks> | .bc pc <teks> | .bc all <teks>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const footerText = app.config?.footer || app.config?.watermark || "– Wudysoft • Multi-Device";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const prefix = ctx.prefix || ".";
     const invoked = (ctx.command || "").toLowerCase();
     const inAppButtons = [`📋 Menu|${prefix}menu`, `📖 Contoh|${prefix}bc gc Halo semua`];
-    const replyInApp = async (text, title = "B R O A D C A S T  M E S S A G E") => {
+    async function replyInApp(text, title = "B R O A D C A S T  M E S S A G E") {
       try {
         return await ctx.reply(text, {
-          title: title,
+          title,
           footer: footerText,
           interactiveButtons: inAppButtons,
           mentions: [ctx.sender]
         });
-      } catch (_) {
+      } catch {
         const fallback = `–  *${title}*\n\n${text.replace(/^–\s+\*[^*]+\*\s*/, "").trim()}\n\n_${footerText}_`;
         try {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.chat || ctx.id,
             {
               text: fallback,
               mentions: [ctx.sender]
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
-        } catch (_) {
+        } catch {
           return null;
         }
       }
-    };
+    }
     if (!ctx.isOwner) {
       if (typeof ctx.react === "function") await ctx.react("🚫");
       return replyInApp(
         `Fitur ini dibatasi khusus untuk *Owner Bot*.\n` +
-          `Anda tidak memiliki izin otoritas untuk menyiarkan pesan massal.`,
+          `Kamu tidak memiliki izin otoritas untuk menyiarkan pesan massal.`,
         "A C C E S S  D E N I E D"
       );
     }
@@ -168,7 +166,7 @@ export default {
           `❌ Silakan sertakan teks siaran atau *reply pesan* (stiker, foto, video, polling, audio, dll.) yang ingin di-broadcast.\n` +
             `Contoh: \`${prefix}bc ${targetScope} Halo semua!\` atau reply pesan lalu ketik \`${prefix}bc ${targetScope}\``,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -185,7 +183,7 @@ export default {
         }
       }
       if (targetScope === "pc" || targetScope === "all") {
-        const users = getActivePrivateUsers(sock);
+        const users = getActPrivUsers(sock);
         for (const u of users) {
           targets.push({
             jid: u.jid,
@@ -196,8 +194,8 @@ export default {
       }
       if (!targets.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`
+        return ctx.fail(
+          `Tidak ditemukan target penerima yang valid untuk kategori *${targetScope.toUpperCase()}*.`
         );
       }
       const totalDelaySec = Math.ceil((targets.length * 600) / 1e3);
@@ -206,7 +204,7 @@ export default {
           `_Metode: copyNForward (forward: false)_\n` +
           `_Estimasi waktu: ~${totalDelaySec} detik._`,
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       let successCount = 0;
@@ -216,7 +214,7 @@ export default {
           if (typeof sock.copyNForward === "function") {
             await sock.copyNForward(item.jid, targetMsg, false);
           } else {
-            await sock.sendMessage(item.jid, {
+            await ctx.send.to(item.jid, {
               forward: targetMsg,
               force: false
             });
@@ -240,7 +238,7 @@ export default {
     } catch (error) {
       console.error("[BC Fatal Error]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan saat memproses siaran: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan saat memproses siaran: ${error?.message || error}`);
     }
   }
 };

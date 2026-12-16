@@ -1,15 +1,16 @@
-import { app } from "../../core/state.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import axios from "axios";
-import fs from "fs";
-import path from "path";
-import os from "os";
-import { spawn } from "child_process";
-import { fileURLToPath } from "url";
-import db from "../../../data/db.js";
-import { writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+import { writeExifVid } from "@/media/exif.js";
+import * as ffmpeg from "@/media/ffmpeg.js";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_DIR = path.resolve(__dirname, "../../lib/dadu");
+const TEMPLATE_DIR = path.resolve(__dirname, "../../src/render/templates/dadu");
 const API_URL = `${app.config?.api?.wudysoft}/api/tools/html2vid/v1`;
 const DEFAULT_THEME = "original";
 const DEFAULT_BET = 500;
@@ -29,51 +30,10 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function run(cmd, args, opts = {}) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, {
-      stdio: ["ignore", "pipe", "pipe"],
-      ...opts
-    });
-    let stdout = "";
-    let stderr = "";
-    p.stdout.on("data", d => (stdout += d));
-    p.stderr.on("data", d => (stderr += d));
-    p.on("error", err => reject(new Error(`Gagal menjalankan ${cmd}: ${err.message}`)));
-    p.on("close", code => {
-      if (code === 0)
-        resolve({
-          stdout: stdout,
-          stderr: stderr
-        });
-      else reject(new Error(`${cmd} exit ${code}\n${stderr.slice(-800)}`));
-    });
-  });
-}
 async function probeSize(file) {
-  const { stdout } = await run("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-show_entries",
-    "stream=width,height",
-    "-of",
-    "json",
-    file
-  ]);
-  const s = JSON.parse(stdout).streams?.[0];
-  if (!s) throw new Error("Stream video tidak ditemukan");
-  return {
-    width: s.width,
-    height: s.height
-  };
+  const size = await ffmpeg.probeSize(file);
+  if (!size.width || !size.height) throw new Error("Stream video tidak ditemukan");
+  return size;
 }
 async function cropTo512(input, output) {
   const { width, height } = await probeSize(input);
@@ -83,25 +43,13 @@ async function cropTo512(input, output) {
   } else {
     vf = `scale=${OUT_SIZE}:${OUT_SIZE}:force_original_aspect_ratio=increase,crop=${OUT_SIZE}:${OUT_SIZE}`;
   }
-  await run("ffmpeg", [
-    "-y",
-    "-i",
-    input,
-    "-vf",
-    vf,
-    "-c:v",
-    "libx264",
-    "-preset",
-    "fast",
-    "-crf",
-    "18",
-    "-pix_fmt",
-    "yuv420p",
-    "-an",
-    "-movflags",
-    "+faststart",
-    output
-  ]);
+  await ffmpeg.runEncode(
+    enc => ["-i", input, "-vf", vf, ...enc, "-an", "-movflags", "+faststart", output],
+    {
+      crf: 18,
+      quality: "fast"
+    }
+  );
 }
 
 function unlinkSafe(p) {
@@ -121,8 +69,8 @@ function listThemes() {
   }
 }
 
-function loadAndInjectTemplate(themeName, number) {
-  const safeName = String(themeName || DEFAULT_THEME).replace(/[^a-z0-9_-]/gi, "");
+function loadInjectTpl(themeName, number) {
+  const safeName = String(themeName || DEFAULT_THEME).replaceAll(/[^a-z0-9_-]/gi, "");
   let filePath = path.join(TEMPLATE_DIR, `${safeName}.html`);
   if (!fs.existsSync(filePath)) {
     filePath = path.join(TEMPLATE_DIR, `${DEFAULT_THEME}.html`);
@@ -131,15 +79,15 @@ function loadAndInjectTemplate(themeName, number) {
     throw new Error(`File template "${safeName}.html" tidak ditemukan.`);
   }
   let html = fs.readFileSync(filePath, "utf-8");
-  html = html.replace(/\{\{number\}\}/gi, String(number));
-  html = html.replace(/\{\{theme\}\}/gi, safeName);
+  html = html.replaceAll(/\{\{number\}\}/gi, String(number));
+  html = html.replaceAll(/\{\{theme\}\}/gi, safeName);
   return html;
 }
 async function renderHtml(html) {
   const res = await axios.post(
     API_URL,
     {
-      html: html
+      html
     },
     {
       headers: {
@@ -173,7 +121,7 @@ async function createDiceStickerBuffer(htmlContent, themeName) {
     };
     const stickerBuf = await writeExifVid(finalVid, exif, {});
     return {
-      stickerBuf: stickerBuf,
+      stickerBuf,
       videoBuf: finalVid
     };
   } finally {
@@ -207,12 +155,12 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx.send.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   } else {
-    return await sock.sendMessage(targetId, {
-      text: text,
-      mentions: mentions,
+    return await ctx.send.to(targetId, {
+      text,
+      mentions,
       ...options
     });
   }
@@ -223,12 +171,11 @@ export default {
   description: "Bermain dadu 3D dengan hasil stiker bergerak / video (Tampilan Neoxr)",
   category: "Game",
   example: ".dice | .dice 1000 | .dice solo 2000 | .dice --settheme <nama>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const chatId = ctx.id;
     const sender = ctx.sender || ctx.author || msg?.key?.participant || msg?.key?.remoteJid;
     const senderName = ctx.pushName || "Player";
     const prefix = ctx.prefix || ".";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     const rawText = (ctx.query || "").trim();
     initDB(sender, senderName);
     if (rawText.startsWith("--settheme") || rawText.startsWith("--tema")) {
@@ -281,7 +228,7 @@ export default {
         `– *D I C E  -  E R R O R*\n\n` +
           `┌ ◦ *Status* : Saldo Tidak Cukup\n` +
           `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n` +
-          `└ ◦ *Saldo Anda* : Rp ${userMoney.toLocaleString("id-ID")}`
+          `└ ◦ *Saldo kamu* : Rp ${userMoney.toLocaleString("id-ID")}`
       );
     }
     const currentTheme = app.db.user[sender].diceTheme || DEFAULT_THEME;
@@ -289,27 +236,27 @@ export default {
       await ctx.react("🎲");
       const playerDice = Math.floor(Math.random() * 6) + 1;
       const botDice = Math.floor(Math.random() * 6) + 1;
-      const htmlContent = loadAndInjectTemplate(currentTheme, playerDice);
+      const htmlContent = loadInjectTpl(currentTheme, playerDice);
       const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, currentTheme);
       if (asVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: videoBuf,
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -325,14 +272,14 @@ export default {
         app.db.user[sender].money += bet;
         app.db.user[sender].exp += prizeExp;
         resultText += `*HASIL : MENANG*\n`;
-        resultText += `Selamat! Anda mendapatkan *+Rp ${bet.toLocaleString("id-ID")} Money* dan *+${prizeExp} EXP*.`;
+        resultText += `Selamat! Kamu mendapatkan *+Rp ${bet.toLocaleString("id-ID")} Money* dan *+${prizeExp} EXP*.`;
       } else if (isDraw) {
         resultText += `*HASIL : SERI*\n`;
         resultText += `Poin seimbang! Uang taruhan dikembalikan penuh.`;
       } else {
         app.db.user[sender].money -= bet;
         resultText += `*HASIL : KALAH*\n`;
-        resultText += `Anda kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
+        resultText += `Kamu kehilangan saldo sebesar *-Rp ${bet.toLocaleString("id-ID")} Money*.`;
       }
       saveDB();
       const replayButtons = [
@@ -349,7 +296,7 @@ export default {
         text: resultText,
         buttons: replayButtons,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     const activeLobby = app.db.dice[chatId];
@@ -358,11 +305,11 @@ export default {
         return ctx.reply(`– *D I C E*\n\n❌ Tidak ada room lobi dadu yang terbuka saat ini.`);
       }
       if (activeLobby.players.some(p => p.id === sender)) {
-        return ctx.reply(`– *D I C E*\n\n⚠️ Anda sudah bergabung di dalam room ini.`);
+        return ctx.reply(`– *D I C E*\n\n⚠️ kamu sudah bergabung di dalam room ini.`);
       }
       if (userMoney < activeLobby.bet) {
         return ctx.reply(
-          `– *D I C E*\n\n❌ Saldo Anda tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`
+          `– *D I C E*\n\n❌ Saldo kamu tidak cukup untuk taruhan *Rp ${activeLobby.bet.toLocaleString("id-ID")}*.`
         );
       }
       const generatedScore = Math.floor(Math.random() * 6) + 1;
@@ -398,9 +345,9 @@ export default {
       ];
       return await sendCTA(sock, ctx, chatId, {
         text: joinText,
-        buttons: buttons,
+        buttons,
         mentions: activeLobby.players.map(p => p.id),
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     if (rawText.toLowerCase() === "roll" || rawText.toLowerCase() === "mulai") {
@@ -433,29 +380,29 @@ export default {
       });
       const winnerDice = winners[0].score;
       const winnerTheme = winners[0].theme;
-      const htmlContent = loadAndInjectTemplate(winnerTheme, winnerDice);
+      const htmlContent = loadInjectTpl(winnerTheme, winnerDice);
       const { stickerBuf, videoBuf } = await createDiceStickerBuffer(htmlContent, winnerTheme);
       delete app.db.dice[chatId];
       saveDB();
       if (asVideo) {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             video: videoBuf,
             gifPlayback: true
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             sticker: stickerBuf
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -482,7 +429,7 @@ export default {
         text: boardText,
         buttons: endButtons,
         mentions: players.map(p => p.id),
-        quoted: quotedMsg
+        quoted: msg
       });
     }
     if (["batal", "stop", "cancel"].includes(rawText.toLowerCase())) {
@@ -502,7 +449,7 @@ export default {
     app.db.dice[chatId] = {
       state: "LOBBY",
       host: sender,
-      bet: bet,
+      bet,
       players: [
         {
           id: sender,
@@ -518,7 +465,7 @@ export default {
     lobbyText += `Room dadu 3D berhasil dibuka!\n\n`;
     lobbyText += `┌ ◦ *Host* : @${sender.split("@")[0]}\n`;
     lobbyText += `├ ◦ *Taruhan* : Rp ${bet.toLocaleString("id-ID")}\n`;
-    lobbyText += `├ ◦ *Tema Anda* : \`${currentTheme}.html\`\n`;
+    lobbyText += `├ ◦ *Tema kamu* : \`${currentTheme}.html\`\n`;
     lobbyText += `└ ◦ *Pemain* : 1 / 4 Terdaftar\n\n`;
     lobbyText += `_Klik tombol di bawah untuk ikut bertaruh:_`;
     const lobbyButtons = [
@@ -539,7 +486,7 @@ export default {
       text: lobbyText,
       buttons: lobbyButtons,
       mentions: [sender],
-      quoted: quotedMsg
+      quoted: msg
     });
   }
 };

@@ -1,18 +1,16 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
-const renderHtmlToImage = html => renderHtml(html);
+import { lastSent } from "@/core/scope.js";
 
-function buildTebakLaguCanvasHtml(
-  options = {},
-  clue = "",
-  status = "NOW PLAYING",
-  answerTitle = ""
-) {
+import { normalizeText, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
+
+const API_URL = `${app.config?.api?.wudysoft}/api/game/tebak-lagu/v2`;
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+
+function buildTebakLaguHtml(options = {}, clue = "", status = "NOW PLAYING", answerTitle = "") {
   const botName = app.config?.name || "WudysoftBot";
   const isCorrect = status === "CORRECT";
   const isTimeout = status === "TIMEOUT" || status === "REVEALED";
@@ -278,20 +276,7 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-async function fetchAudioBuffer(url) {
+async function fetchAudio(url) {
   if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   try {
     const res = await axios.get(url, {
@@ -310,13 +295,13 @@ async function fetchAudioBuffer(url) {
 }
 export default {
   name: "tebaklagu",
-  aliases: ["tebak-lagu", "kuislagu", "guessthesong"],
+  aliases: ["kuislagu", "guessthesong"],
   description:
     "Game kuis tebak judul lagu dari potongan audio dengan visual canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "tebaklagu",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -366,7 +351,7 @@ export default {
         }
         saveDB();
         if (typeof ctx?.react === "function") await ctx.react("🎉");
-        const winCanvasHtml = buildTebakLaguCanvasHtml(
+        const winCanvasHtml = buildTebakLaguHtml(
           session.options,
           session.answer,
           "CORRECT",
@@ -385,11 +370,11 @@ Tebakan judul lagumu tepat sekali!
 
 _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
         if (buffer || url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winMessage,
               mentions: senderJid ? [senderJid] : []
@@ -399,7 +384,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winMessage,
@@ -421,7 +406,7 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -436,11 +421,10 @@ _Ketik \`${ctx?.prefix || "."}tebaklagu\` untuk memainkan musik lainnya!_`;
       console.error("[TEBAK LAGU BEFORE HANDLER ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = `${app.config?.footer || botName}`;
@@ -467,9 +451,9 @@ Berikut petunjuk untuk lagu yang sedang diputar.
 └  ◦  *Tips* : Dengarkan potongan vokal atau melodi pada audio terlampir
 
 _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
-          return await ctx.sendCta(hintBody, botFooter, hintButtons, {
+          return await ctx.send.cta(hintBody, botFooter, hintButtons, {
             title: `✦ ${botName} • Hint Tebak Lagu ✦`,
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (
@@ -481,12 +465,7 @@ _Balas pesan soal/audio ini langsung dengan pilihan opsi (A / B / C / D)!_`;
           const key = session.key;
           delete app.db.tebakLagu[chatId];
           saveDB();
-          const revealCanvasHtml = buildTebakLaguCanvasHtml(
-            session.options,
-            answer,
-            "REVEALED",
-            answer
-          );
+          const revealCanvasHtml = buildTebakLaguHtml(session.options, answer, "REVEALED", answer);
           const { buffer, url } = await renderHtmlToImage(revealCanvasHtml);
           const surrenderText = `Hi ${userName}!
 Permainan Tebak Lagu telah dihentikan.
@@ -498,26 +477,26 @@ Permainan Tebak Lagu telah dihentikan.
 
 _Gunakan perintah \`${prefix}tebaklagu\` untuk mencoba lagu baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -546,9 +525,9 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
             })
           }
         ];
-        return await ctx.sendCta(activeWarningBody, botFooter, activeButtons, {
+        return await ctx.send.cta(activeWarningBody, botFooter, activeButtons, {
           title: `✦ ${botName} • Tebak Lagu ✦`,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -560,11 +539,11 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
       });
       if (!data || data.status !== 200 || !data.audio) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat kuis tebak lagu dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memuat kuis tebak lagu dari server. Silakan coba lagi.");
       }
       const answer = data.answer || "";
       const rawAudioUrl = data.audio || "";
-      const underlineClue = data.hint?.underline || answer.replace(/[a-zA-Z0-9]/g, "_ ");
+      const underlineClue = data.hint?.underline || answer.replaceAll(/[a-zA-Z0-9]/g, "_ ");
       const correctKey = data.details?.key || "A";
       const options = data.details?.options || {};
       const TIMEOUT_SECONDS = 120;
@@ -573,7 +552,7 @@ _Gunakan tombol di bawah jika kamu memerlukan bantuan petunjuk atau ingin menyer
         id: `${optKey}`,
         description: `Pilih opsi [${optKey}] ${options[optKey]}`.slice(0, 60)
       }));
-      const canvasHtml = buildTebakLaguCanvasHtml(options, underlineClue, "NOW PLAYING");
+      const canvasHtml = buildTebakLaguHtml(options, underlineClue, "NOW PLAYING");
       const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
       const bodyText = `Hi Survivors!
 Dengarkan cuplikan audio musik yang dikirim dan tebak judulnya!
@@ -642,13 +621,13 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       let sentMsg = null;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, botFooter, buttons, ctaOptions);
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, botFooter, buttons, ctaOptions);
       } else if (cardBuffer || cardUrl) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           chatId,
           {
             image: cardBuffer || {
@@ -657,19 +636,19 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
             caption: `${bodyText}\n\n_${botFooter}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         sentMsg = await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const questionMsgId = sentMsg?.key?.id;
-      const audioBuffer = await fetchAudioBuffer(rawAudioUrl);
+      const audioBuffer = await fetchAudio(rawAudioUrl);
       let sentAudioMsg = null;
       if (audioBuffer) {
-        sentAudioMsg = await sock.sendMessage(
+        sentAudioMsg = await ctx.send.to(
           chatId,
           {
             audio: audioBuffer,
@@ -677,17 +656,17 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
             ptt: true
           },
           {
-            quoted: sentMsg || quotedMsg
+            quoted: sentMsg || msg
           }
         );
       }
       app.db.tebakLagu[chatId] = {
-        questionMsgId: questionMsgId,
+        questionMsgId,
         audioMsgId: sentAudioMsg?.key?.id || null,
         answer: answer.trim(),
         key: correctKey.trim(),
         clue: underlineClue,
-        options: options,
+        options,
         startTime: Date.now(),
         expireTime: Date.now() + TIMEOUT_SECONDS * 1e3
       };
@@ -698,7 +677,7 @@ _Balas (reply) pesan soal atau audio VN ini dengan huruf A, B, C, atau D!_`;
           const current = app.db.tebakLagu[chatId];
           delete app.db.tebakLagu[chatId];
           saveDB();
-          const timeoutCanvasHtml = buildTebakLaguCanvasHtml(
+          const timeoutCanvasHtml = buildTebakLaguHtml(
             current.options,
             current.answer,
             "TIMEOUT",
@@ -715,16 +694,24 @@ Waktu menjawab kuis Tebak Lagu telah habis! ⌛
 
 _Gunakan perintah \`${prefix}tebaklagu\` untuk memainkan musik lainnya!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            await ctx.send.to(
+              chatId,
+              {
+                image: buffer || {
+                  url
+                },
+                caption: timeoutMsg
               },
-              caption: timeoutMsg
-            });
+              { quoted: lastSent() }
+            );
           } else {
-            await sock.sendMessage(chatId, {
-              text: timeoutMsg
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutMsg
+              },
+              { quoted: lastSent() }
+            );
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
@@ -737,7 +724,7 @@ _Gunakan perintah \`${prefix}tebaklagu\` untuk memainkan musik lainnya!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Tebak Lagu Error: ${errMsg}`);
+      ctx.fail(`Tebak Lagu Error: ${errMsg}`);
     }
   }
 };

@@ -1,20 +1,17 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const DEFAULT_THEME_URL =
   "https://photooxy.com/create-blackpink-style-logo-effects-online-for-free-417.html";
 export default {
   name: "photooxy",
-  aliases: ["photooxy"],
+  aliases: [],
   description: "Buat logo efek teks kustom via PhotoOxy / TextMaker API",
   category: "Maker",
   limit: true,
   example: "photooxy <teks> [--url <link_photooxy>]",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         return ctx.reply(`–  *P H O T O  O X Y*
 
@@ -43,11 +40,11 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
       }
       if (!text) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Teks logo tidak boleh kosong!");
+        return ctx.fail("Teks logo tidak boleh kosong!");
       }
       const body = {
         url: themeUrl,
-        text: text
+        text
       };
       const { data } = await axios.post(`${app.config?.api?.wudysoft}/api/maker/text`, body, {
         headers: {
@@ -59,16 +56,16 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
       const resultUrl = data?.url || data?.result?.url || data?.result;
       if (!data || (!data.success && !data.status && !resultUrl) || !resultUrl) {
         ctx.react?.("❌");
-        return ctx.reply(
-          `❌ Gagal membuat efek teks: ${data?.message || "Template tidak didukung atau server error."}`
+        return ctx.fail(
+          `Gagal membuat efek teks: ${data?.message || "Template tidak didukung atau server error."}`
         );
       }
-      const truncatedTheme = themeUrl.length > 40 ? themeUrl.substring(0, 40) + "..." : themeUrl;
+      const truncatedTheme = themeUrl.length > 40 ? themeUrl.slice(0, 40) + "..." : themeUrl;
       const captionText = `–  *P H O T O  O X Y*
 
 ┌  ◦  *Teks* : \`${text}\`
 └  ◦  *Template* : ${truncatedTheme}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -77,7 +74,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");
@@ -88,7 +85,7 @@ Silakan masukkan teks yang ingin dijadikan logo/efek.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Text Maker Error: ${errMsg}`);
+      ctx.fail(`Text Maker Error: ${errMsg}`);
     }
   }
 };

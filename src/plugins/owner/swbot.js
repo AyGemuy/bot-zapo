@@ -1,5 +1,4 @@
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 
 function getFullText(m) {
   if (!m) return "";
@@ -32,16 +31,16 @@ export default {
   description: "Upload status WhatsApp langsung pada akun Bot (status@broadcast)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Fitur ini khusus hanya untuk *Owner Bot*.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const rawText = (ctx.text || ctx.body || "").trim();
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?(swbot|statusbot|storybot|upsw|upstory)\s*/i, "")
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
-      const meta = getMessagePayload(targetMsg) || {};
+      const meta = payloadOfMsg(targetMsg) || {};
       const mediaType = detectMedia(
         meta?.mtype || target.mtype || "",
         target.mimetype || meta?.msg?.mimetype
@@ -79,10 +78,10 @@ export default {
       if (mentionedJids.length > 0 && typeof sock.sendStatusMentions === "function") {
         try {
           sentResult = await sock.sendStatusMentions(storyPayload, mentionedJids);
-        } catch (_) {}
+        } catch {}
       }
       if (!sentResult) {
-        sentResult = await sock.sendMessage("status@broadcast", storyPayload, {
+        sentResult = await ctx.send.to("status@broadcast", storyPayload, {
           ...(mentionedJids.length
             ? {
                 statusJidList: mentionedJids
@@ -103,20 +102,19 @@ export default {
         `│  ◦  *Tipe Konten* : ${(mediaType || "TEXT").toUpperCase()}\n` +
         `│  ◦  *Teks Salinan* : ${previewText}\n` +
         `└  ◦  *Mentioned* : ${mentionedJids.length ? `${mentionedJids.length} Kontak` : "Semua Kontak"}`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (error) {
       console.error("[SWBOT Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal mengunggah status bot: ${error?.message || error}`);
+      ctx.fail(`Gagal mengunggah status bot: ${error?.message || error}`);
     }
   }
 };

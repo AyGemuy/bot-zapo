@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/joyfun`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -24,44 +23,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input) {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["res", "size", "aspect", "aspect_ratio", "ratio"].includes(key)) key = "resolution";
-    if (["img", "media"].includes(key)) key = "image";
-    if (["token_jwt", "jwt", "state"].includes(key)) key = "token";
-    if (["models", "list"].includes(key) && rawVal === undefined) key = "listModels";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestJoyFun(payload) {
   const { data } = await axios.post(API_URL, payload, {
     headers: {
@@ -73,7 +34,7 @@ async function requestJoyFun(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, sessionData) {
+function recSessMsg(chatId, messageId, sessionData) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.joyFun[chatId]) {
@@ -109,7 +70,7 @@ export default {
   category: "AI",
   limit: true,
   example: "joyfun a cute car --model 'JoyFun Spicy' --ratio 16:9",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -179,13 +140,13 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: resultImage,
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -200,7 +161,7 @@ export default {
       }
       const newMsgId = sentMsg?.key?.id;
       if (newMsgId) {
-        recordSessionMessage(chatId, newMsgId, {
+        recSessMsg(chatId, newMsgId, {
           token: returnedToken,
           model: selectedModelName,
           resolution: bodyPayload.resolution,
@@ -213,7 +174,7 @@ export default {
       console.error("[JOYFUN BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -227,7 +188,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -238,12 +198,18 @@ export default {
           delete app.db.joyFun[chatId];
           saveDB();
           return ctx.reply(
-            "🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Anda dapat membuat gambar baru dari awal."
+            "🧹 *Sesi pengeditan JoyFun AI berhasil direset!* Kamu dapat membuat gambar baru dari awal."
           );
         }
         return ctx.reply("ℹ️ Tidak ada sesi gambar JoyFun yang aktif di obrolan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          resolution: ["res", "size", "aspect", "aspect_ratio", "ratio"],
+          image: ["img", "media"],
+          token: ["token_jwt", "jwt", "state"]
+        }
+      });
       if (
         flags.listModels ||
         rawText.includes("--models") ||
@@ -291,7 +257,7 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
    ├ \`--ratio <16:9 | 1:1 | 9:16>\`
    └ \`--token <jwt>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -356,13 +322,13 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
         });
       }
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           media: resultImage,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -371,13 +337,13 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const sentMsgId = sentMsg?.key?.id;
       if (sentMsgId) {
-        recordSessionMessage(chatId, sentMsgId, {
+        recSessMsg(chatId, sentMsgId, {
           token: returnedToken,
           model: selectedModelName,
           resolution: bodyPayload.resolution,
@@ -393,7 +359,7 @@ Layanan rendering visual berkualitas tinggi menggunakan JoyFun Engine dengan duk
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada JoyFun AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada JoyFun AI: ${errMsg}`);
     }
   }
 };

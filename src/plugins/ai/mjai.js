@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const VALID_MODELS = [
   "flux",
   "tamarin",
@@ -26,7 +25,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: mjai cute cybernetic cat --model anime --size 16:9\n• Image-to-Image: Reply gambar dengan caption: mjai turn into anime character",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -38,7 +37,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *M I D J O U R N E Y  A I*
 
@@ -59,7 +57,7 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
 └  ◦  *Negative Prompt* :
    └ Gunakan flag: \`--neg <teks_negatif>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -94,13 +92,13 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
@@ -123,8 +121,8 @@ Layanan rendering visual tingkat tinggi berbasis Midjourney AI (Text-to-Image & 
       });
       if (!data || (data.state !== "success" && !data.result?.length)) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal generate gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const results = data.result || [];
@@ -143,7 +141,7 @@ Proses olah visual berhasil diselesaikan.
 
 “${data.prompt || prompt}”`;
       for (const imgUrl of results) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -152,7 +150,7 @@ Proses olah visual berhasil diselesaikan.
             caption: caption.trim()
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -165,7 +163,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Midjourney AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Midjourney AI: ${errMsg}`);
     }
   }
 };

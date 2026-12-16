@@ -1,8 +1,9 @@
-import { app } from "../../core/state.js";
-import fs from "fs";
-import path from "path";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+import fs from "node:fs";
+import path from "node:path";
+
+import { saveDB } from "@/helper/utils/util.js";
+import { PLUGINS } from "@/core/paths.js";
+
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -11,12 +12,6 @@ const CONFIG = {
 function initDB(senderId) {
   if (!app.db) app.db = {};
   if (!app.db.sfpPending) app.db.sfpPending = {};
-}
-
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
 }
 
 function getAllPluginFiles(dir, baseDir = dir) {
@@ -29,7 +24,7 @@ function getAllPluginFiles(dir, baseDir = dir) {
     if (stat && stat.isDirectory()) {
       results = results.concat(getAllPluginFiles(fullPath, baseDir));
     } else if (file.endsWith(".js")) {
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      const relPath = path.relative(baseDir, fullPath).replaceAll("\\", "/");
       results.push(relPath);
     }
   }
@@ -52,7 +47,7 @@ function groupFilesByFolder(fileList = []) {
 }
 
 function normalizeInputPath(rawInput = "") {
-  let clean = rawInput.trim().replace(/\\/g, "/");
+  let clean = rawInput.trim().replaceAll("\\", "/");
   if (clean.startsWith("plugins/")) {
     clean = clean.slice("plugins/".length);
   }
@@ -100,13 +95,13 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, " ").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
-async function extractCodeAndFilename(sock, ctx, msg) {
+async function extCodeFilename(sock, ctx, msg) {
   let code = "";
   let detectedFilename = "";
   const quoted = ctx.quoted;
@@ -154,8 +149,8 @@ async function extractCodeAndFilename(sock, ctx, msg) {
     code = quoted.text;
   }
   return {
-    code: code,
-    detectedFilename: detectedFilename
+    code,
+    detectedFilename
   };
 }
 export default {
@@ -165,15 +160,14 @@ export default {
   category: "Owner",
   owner: true,
   example: "addplugin calc (Reply kode)\naddplugin tools/calc (Reply kode)",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-    const pluginsDir = path.join(process.cwd(), "plugins");
+    const pluginsDir = PLUGINS;
     initDB(senderId);
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -189,7 +183,7 @@ export default {
         }
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
-      let { code, detectedFilename } = await extractCodeAndFilename(sock, ctx, msg);
+      let { code, detectedFilename } = await extCodeFilename(sock, ctx, msg);
       if (!code && app.db.sfpPending[senderId]) {
         const cached = app.db.sfpPending[senderId];
         if (Date.now() - cached.timestamp < 5 * 60 * 1e3) {
@@ -201,7 +195,7 @@ export default {
       }
       if (code) {
         app.db.sfpPending[senderId] = {
-          code: code,
+          code,
           timestamp: Date.now()
         };
         saveDB();
@@ -209,14 +203,14 @@ export default {
       const allFiles = getAllPluginFiles(pluginsDir);
       const folderGroups = groupFilesByFolder(allFiles);
       const folderKeys = Object.keys(folderGroups).sort();
-      let targetPathInput = flags.path || cleanPrompt || detectedFilename || "";
+      const targetPathInput = flags.path || cleanPrompt || detectedFilename || "";
       if (!code && targetPathInput) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Balas *(reply)* pesan berisi kode atau kirim dokumen berkas \`.js\` terlebih dahulu.`
+        return ctx.fail(
+          `Balas *(reply)* pesan berisi kode atau kirim dokumen berkas \`.js\` terlebih dahulu.`
         );
       }
-      const cleanInput = targetPathInput.replace(/\\/g, "/");
+      const cleanInput = targetPathInput.replaceAll("\\", "/");
       const hasFolder = cleanInput.includes("/");
       if (!hasFolder) {
         await ctx.react("📁");
@@ -277,10 +271,10 @@ _Kode telah tersimpan di memori sementara._ Klik tombol *Pilih Folder* di bawah:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }
@@ -320,7 +314,7 @@ _Kode telah tersimpan di memori sementara._ Klik tombol *Pilih Folder* di bawah:
     } catch (err) {
       console.error("[AddPlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

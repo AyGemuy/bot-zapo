@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_MODEL: "wan2.6-image",
   DEFAULT_RATIO: "16:9",
@@ -18,7 +17,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: senzia a cute cat --ratio 1:1\n• List Model: senzia --models\n• Filter Model: senzia models t2i",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -32,7 +31,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Senzia AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const helpText = `–  *S E N Z I A  A I*
 
@@ -59,7 +57,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
    ├ \`--state <token>\`
    └ \`--agent <nama_agent>\``;
         return ctx.reply(helpText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const lowerText = text.toLowerCase();
@@ -72,7 +70,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
           `${app.config?.api?.wudysoft}/api/ai/senzia`,
           {
             action: "models",
-            type: type
+            type
           },
           {
             headers: {
@@ -84,7 +82,7 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         );
         if (!data || !data.status) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengambil daftar model dari server.");
+          return ctx.fail("Gagal mengambil daftar model dari server.");
         }
         let modelList = `–  *S E N Z I A  M O D E L S  (${type.toUpperCase()})*\n`;
         if (data.t2i?.models?.length > 0) {
@@ -122,34 +120,34 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       if (/--state\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--state\s+([^\s]+)/i);
         if (match) state = match[1];
-        prompt = prompt.replace(/--state\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--state\s+[^\s]+/gi, "").trim();
       }
       if (/--model\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--model\s+([^\s]+)/i);
         if (match) model = match[1];
-        prompt = prompt.replace(/--model\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--model\s+[^\s]+/gi, "").trim();
       }
       if (/--(?:ratio|ar)\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--(?:ratio|ar)\s+([^\s]+)/i);
         if (match) ratio = match[1];
-        prompt = prompt.replace(/--(?:ratio|ar)\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--(?:ratio|ar)\s+[^\s]+/gi, "").trim();
       }
       if (/--res\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--res\s+([^\s]+)/i);
         if (match) resolution = match[1];
-        prompt = prompt.replace(/--res\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--res\s+[^\s]+/gi, "").trim();
       }
       if (/--agent\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--agent\s+([^\s]+)/i);
         if (match) agentRoute = match[1];
-        prompt = prompt.replace(/--agent\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--agent\s+[^\s]+/gi, "").trim();
       }
       const body = {
         action: "generate",
         prompt: prompt || "masterpiece, ultra detail, high quality",
-        model: model,
-        ratio: ratio,
-        agentRoute: agentRoute
+        model,
+        ratio,
+        agentRoute
       };
       if (state) body.state = state;
       if (resolution) body.resolution = resolution;
@@ -157,13 +155,13 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
         const buffer = await ctx.download();
         if (!buffer) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         body.image = uploadRes.url;
@@ -177,14 +175,14 @@ Layanan rendering visual dan modifikasi gambar berbasis multi-model engine.
       });
       if (!data || !data.status || !data.resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const returnedState = data.state || "";
       const usedModel = data.modelDisplayName || data.model || model;
       const usedRatio = data.aspectRatio || ratio;
-      let bodyText = `–  *S E N Z I A  A I*
+      const bodyText = `–  *S E N Z I A  A I*
 
 Proses olah visual berhasil diselesaikan.
 
@@ -211,15 +209,15 @@ Proses olah visual berhasil diselesaikan.
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– SENZIA AI –",
           subtitle: `Model: ${usedModel}`,
           media: data.resultUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -228,7 +226,7 @@ Proses olah visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -241,7 +239,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Senzia AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Senzia AI: ${errMsg}`);
     }
   }
 };

@@ -1,0 +1,28 @@
+// @generated wudysoft-api — /api/ai/simi
+import { callApi } from "@/api/wudysoft.js";
+
+const API = {
+  id: "ai/simi",
+  name: "ai-simi",
+  params: ["action"],
+  required: [],
+  primary: null,
+  image: null,
+  title: "Simi",
+  kind: "data",
+  resp: ["action", "status", "result", "state", "State"]
+};
+
+export default {
+  name: "ai-simi",
+  aliases: ["aisimi"],
+  description: "Simi (API ai)",
+  example: "ai-simi",
+  category: "AI",
+  limit: true,
+  nsfw: false,
+  cooldown: 5,
+  async execute({ ctx }) {
+    return callApi(ctx, API);
+  }
+};

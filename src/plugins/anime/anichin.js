@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/anichin/v1`,
   TIMEOUT: 45e3,
@@ -8,56 +8,12 @@ const CONFIG = {
 };
 const anichinCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "slug", "donghua"].includes(key)) key = "detail";
-    if (["episode", "ep", "e", "stream", "play"].includes(key)) key = "episode";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["schedule", "jadwal"].includes(key)) key = "schedule";
-    if (["popular", "pop", "top"].includes(key)) key = "popular";
-    if (["latest", "updates", "l"].includes(key)) key = "latest";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail && !flags.episode) {
-    const epMatch = cleanPrompt.match(/https?:\/\/[^\s]*anichin\.[^\s]+\/[^\s]*episode[^\s]*/i);
-    const detailMatch = cleanPrompt.match(/https?:\/\/[^\s]*anichin\.[^\s]+\/[^\s]+/i);
-    if (epMatch) {
-      flags.episode = epMatch[0];
-    } else if (detailMatch) {
-      flags.detail = detailMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "anichin",
   aliases: ["donghua", "achin", "anichinmoe"],
   description: "Streaming & unduh Donghua (Anime China) Subtitle Indonesia dari Anichin",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -73,8 +29,17 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Anichin`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "slug", "donghua"],
+          episode: ["episode", "ep", "e", "stream", "play"],
+          search: ["search", "s", "query", "q"],
+          schedule: ["schedule", "jadwal"],
+          popular: ["popular", "pop", "top"],
+          latest: ["latest", "updates", "l"],
+          page: ["page", "p", "pg"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *A N I C H I N  D O N G H U A*
 
@@ -110,7 +75,7 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
         const res = data?.result;
         if (!data?.status || !res) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat episode donghua. Tautan mungkin kedaluwarsa.");
+          return ctx.fail("Gagal memuat episode donghua. Tautan mungkin kedaluwarsa.");
         }
         const buttons = [];
         const topEmbed = res.stream_servers?.[0]?.embed_url || res.default_embed;
@@ -195,13 +160,13 @@ Pusat streaming & download Anime China (Donghua) Subtitle Indonesia.
 └  ◦  *Total Mirror DL* : ${downloadRows.length} Link
 
 Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navigasi & download episode.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -223,7 +188,7 @@ Gunakan tombol *Putar Video* untuk streaming atau pilih opsi di bawah untuk navi
           });
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply("❌ Gagal memuat rincian donghua. Cek kembali tautan atau slug.");
+            return ctx.fail("Gagal memuat rincian donghua. Cek kembali tautan atau slug.");
           }
           donghua = data.result;
           anichinCache.set(targetSlug, donghua);
@@ -294,13 +259,13 @@ ${donghua.synopsis ? (donghua.synopsis.length > 350 ? donghua.synopsis.slice(0, 
 
 Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
         const posterImage = donghua.thumbnail || donghua.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -311,7 +276,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -328,7 +293,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
         const schedules = data?.result;
         if (!data?.status || !schedules) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat jadwal rilis donghua.");
+          return ctx.fail("Gagal memuat jadwal rilis donghua.");
         }
         const sections = [];
         Object.entries(schedules).forEach(([day, items]) => {
@@ -340,7 +305,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             }));
             sections.push({
               title: `🗓️ HARI ${day.toUpperCase()} (${items.length} Donghua)`,
-              rows: rows
+              rows
             });
           }
         });
@@ -349,7 +314,7 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📅 PILIH JADWAL HARI INI",
-              sections: sections
+              sections
             })
           }
         ];
@@ -357,13 +322,13 @@ Klik *PILIH EPISODE NONTON* di bawah untuk menonton episode yang diinginkan!`;
 
 Jadwal tayang rilis Donghua Subtitle Indonesia setiap minggunya.
 Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis per hari!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -375,8 +340,8 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
         const page = Number(flags.page) || 1;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
-            action: action,
-            page: page
+            action,
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -388,7 +353,7 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
         }
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada donghua yang ditemukan.");
+          return ctx.fail("Tidak ada donghua yang ditemukan.");
         }
         const label = isPop ? "POPULER HARI INI" : "RILISAN TERBARU";
         const rows = list.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
@@ -404,7 +369,7 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
               sections: [
                 {
                   title: `🔥 ANICHIN (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -433,13 +398,13 @@ Silakan klik tombol *PILIH JADWAL HARI INI* di bawah untuk melihat rincian rilis
 Berikut daftar donghua pilihan pada kategori ${label}.
 Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -450,7 +415,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -460,8 +425,8 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul donghua yang ingin dicari!\nContoh: \`${prefix}anichin soul land\``
+        return ctx.fail(
+          `Masukkan judul donghua yang ingin dicari!\nContoh: \`${prefix}anichin soul land\``
         );
       }
       const page = Number(flags.page) || 1;
@@ -469,7 +434,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -477,7 +442,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
       const searchList = resSearch?.donghua_list || [];
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Donghua dengan judul "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Donghua dengan judul "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -492,7 +457,7 @@ Klik tombol di bawah untuk melihat rincian serta daftar episodenya.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -526,13 +491,13 @@ Ditemukan *${searchList.length}* judul donghua untuk kata kunci: \`${querySearch
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & episode.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -543,7 +508,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -561,7 +526,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & epi
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Anichin: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Anichin: ${errMsg}`);
     }
   }
 };

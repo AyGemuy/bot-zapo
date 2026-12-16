@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/font`,
   ENDPOINTS: {
@@ -17,44 +17,6 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 const fontCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      version: ["v", "ver", "type", "t", "provider"],
-      page: ["p", "pg"],
-      index: ["i", "idx"],
-      url: ["u", "link"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function resolveVersion(inputVer = "") {
   const v = String(inputVer).toLowerCase().trim().replace(/^v/i, "");
@@ -86,14 +48,14 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
   switch (version) {
     case "v1":
       payload = {
-        action: action,
+        action,
         query: url || query
       };
       break;
     case "v3":
       payload = {
-        query: query,
-        page: page
+        query,
+        page
       };
       break;
     case "v4":
@@ -101,37 +63,37 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
         action === "detail"
           ? {
               action: "detail",
-              url: url
+              url
             }
           : {
               action: "search",
               q: query,
-              page: page
+              page
             };
       break;
     case "v6":
       payload = {
-        query: query,
+        query,
         page: String(page)
       };
       break;
     case "v7":
       payload = {
-        query: query,
-        page: page
+        query,
+        page
       };
       break;
     case "v2":
     default:
       payload = {
-        action: action,
+        action,
         query: url || query,
-        page: page
+        page
       };
       break;
   }
   const res = await axios.post(endpoint, payload, {
-    headers: headers,
+    headers,
     timeout: CONFIG.API_TIMEOUT
   });
   const resData = res?.data;
@@ -158,8 +120,8 @@ async function callFontApi({ version = "v2", action = "search", query = "", url 
   }));
   return {
     raw: resData,
-    version: version,
-    items: items,
+    version,
+    items,
     detail:
       !Array.isArray(resData) && typeof resData === "object" ? resData?.result || resData : null
   };
@@ -172,11 +134,10 @@ export default {
   limit: true,
   example:
     "font arial\nfont bebas -v v1\nfont vintage -v v3\nfont -u https://www.dafont.com/bebas-neue.font",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -283,12 +244,12 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, `${botName} • Font Suite`, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, `${botName} • Font Suite`, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -297,7 +258,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -334,16 +295,16 @@ export default {
           `└ ◦ *Engine* : ${activeVer.toUpperCase()}\n\n` +
           `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: previewImg
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -351,17 +312,17 @@ export default {
         }
         if (downloadUrl) {
           const zipBuffer = await fetchBuffer(downloadUrl);
-          const fileName = `${fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
-          await sock.sendMessage(
+          const fileName = `${fontTitle.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}.zip`;
+          await ctx.send.to(
             ctx.id,
             {
               document: zipBuffer,
-              fileName: fileName,
+              fileName,
               mimetype: "application/zip",
               caption: `– *F O N T* : *${fontTitle}* (.zip)`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -446,7 +407,7 @@ export default {
           `_Sedang mengirim berkas font (.zip)..._\n\n` +
           `${footer}`;
         if (previewImg) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -455,15 +416,15 @@ export default {
               caption: infoText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(infoText);
         }
         const fileBuffer = await fetchBuffer(downloadUrl);
-        const cleanName = fontTitle.replace(/[^a-zA-Z0-9_-]/g, "_");
-        await sock.sendMessage(
+        const cleanName = fontTitle.replaceAll(/[^a-zA-Z0-9_-]/g, "_");
+        await ctx.send.to(
           ctx.id,
           {
             document: fileBuffer,
@@ -472,7 +433,7 @@ export default {
             caption: `– *F O N T* : *${fontTitle}* (.zip)`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -538,12 +499,12 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Font Downloader`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Font Downloader`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -552,7 +513,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

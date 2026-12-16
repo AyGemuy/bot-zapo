@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   TIMEOUT: 6e4,
   USER_AGENT:
@@ -9,13 +8,13 @@ const CONFIG = {
 };
 export default {
   name: "imagetoimageai",
-  aliases: ["imagetoimageai", "i2iai"],
+  aliases: ["i2iai"],
   description: "Generate / Transformasi Gambar AI via ImageToImageAI.",
   category: "AI",
   limit: true,
   example:
     "• Text-to-Image: imagetoimageai a cute cat in the garden --ratio 16:9\n• Image-to-Image: Reply gambar dengan caption imagetoimageai add sunglasses",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • ImageToImageAI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *I M A G E  T O  I M A G E  A I*
 
@@ -47,7 +45,7 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
    ├ \`--resolution <1k | 2k | 4k>\`
    └ \`--state <state_token>\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -85,8 +83,8 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
             imageUrlInput = uploadRes.url;
           } else {
             await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -135,7 +133,7 @@ Layanan rendering visual dan transformasi foto berbasis kecerdasan buatan.
       const returnedState = String(resObj.state || data.state || "");
       const usedModel = String(resObj.model || model || "Default");
       const usedPrompt = String(resObj.prompt || prompt);
-      let bodyText = `–  *I M A G E  T O  I M A G E  A I*
+      const bodyText = `–  *I M A G E  T O  I M A G E  A I*
 
 Proses olah visual berhasil diselesaikan.
 
@@ -163,15 +161,15 @@ Proses olah visual berhasil diselesaikan.
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: "– IMAGE TO IMAGE AI –",
           subtitle: `Model: ${usedModel} • Time: ${costTime}`,
           media: imageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -180,7 +178,7 @@ Proses olah visual berhasil diselesaikan.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -193,7 +191,7 @@ Proses olah visual berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada ImageToImageAI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada ImageToImageAI: ${errMsg}`);
     }
   }
 };

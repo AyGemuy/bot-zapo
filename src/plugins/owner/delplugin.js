@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
-import fs from "fs";
-import path from "path";
-import { simpleQuoted } from "../../lib/quoted.js";
+import fs from "node:fs";
+import path from "node:path";
+import { PLUGINS } from "@/core/paths.js";
 const CONFIG = {
   FOLDERS_PER_PAGE: 3,
   MAX_FILES_PER_FOLDER: 8
@@ -17,7 +16,7 @@ function getAllPluginFiles(dir, baseDir = dir) {
     if (stat && stat.isDirectory()) {
       results = results.concat(getAllPluginFiles(fullPath, baseDir));
     } else if (file.endsWith(".js")) {
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      const relPath = path.relative(baseDir, fullPath).replaceAll("\\", "/");
       results.push(relPath);
     }
   }
@@ -40,7 +39,7 @@ function groupFilesByFolder(fileList = []) {
 }
 
 function normalizeInputPath(rawInput = "") {
-  let clean = rawInput.trim().replace(/\\/g, "/");
+  let clean = rawInput.trim().replaceAll("\\", "/");
   if (clean.startsWith("plugins/")) {
     clean = clean.slice("plugins/".length);
   }
@@ -87,10 +86,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, " ").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, " ").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -100,13 +99,12 @@ export default {
   category: "Owner",
   owner: true,
   example: "dfp\ndfp tts/tts-rich",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Plugin Manager`;
     const userName = ctx.pushname || ctx.sender?.split("@")[0] || "Owner";
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-    const pluginsDir = path.join(process.cwd(), "plugins");
+    const pluginsDir = PLUGINS;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -122,11 +120,11 @@ export default {
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
       const allFiles = getAllPluginFiles(pluginsDir);
-      let targetPathInput = flags.path || cleanPrompt || "";
+      const targetPathInput = flags.path || cleanPrompt || "";
       if (!targetPathInput || flags.list) {
         if (!allFiles.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada file plugin yang ditemukan.");
+          return ctx.fail("Tidak ada file plugin yang ditemukan.");
         }
         await ctx.react("📁");
         const folderGroups = groupFilesByFolder(allFiles);
@@ -155,7 +153,7 @@ export default {
           };
         });
         const bodyText = `Hi ${userName}!
-Silakan pilih file plugin yang ingin Anda hapus (Hal ${page}/${totalPages}).
+Silakan pilih file plugin yang ingin kamu hapus (Hal ${page}/${totalPages}).
 
 –  *D E L E T E  P L U G I N*
 
@@ -173,7 +171,7 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
             })
           }
         ];
-        let baseCmd = `${prefix}deleteplugin`;
+        const baseCmd = `${prefix}deleteplugin`;
         if (page > 1) {
           buttons.push({
             name: "quick_reply",
@@ -203,10 +201,10 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return ctx.reply(bodyText);
         }
@@ -236,11 +234,11 @@ _Peringatan: Klik salah satu file di bawah untuk langsung menghapusnya secara pe
         );
       }
       await ctx.react("❌");
-      return ctx.reply(`❌ Plugin *"${targetPathInput}"* tidak ditemukan.`);
+      return ctx.fail(`Plugin *"${targetPathInput}"* tidak ditemukan.`);
     } catch (err) {
       console.error("[DeletePlugin Error]:", err);
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan: ${err?.message || err}`);
+      return ctx.fail(`Terjadi kesalahan: ${err?.message || err}`);
     }
   }
 };

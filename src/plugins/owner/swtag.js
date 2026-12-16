@@ -1,5 +1,4 @@
-import { app } from "../../core/state.js";
-import { getMessagePayload } from "../../core/serialize.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 app.sessions.swMentionDrafts = app.sessions.swMentionDrafts || new Map();
 
 function getFullText(m) {
@@ -27,14 +26,7 @@ function detectMedia(mtype = "", mime = "") {
   if (mtype.includes("audio") || mime.startsWith("audio/")) return "audio";
   return null;
 }
-async function sendGroupStoryWithMention(
-  sock,
-  targetJid,
-  mediaType,
-  buffer,
-  caption,
-  memberJids = []
-) {
+async function sendGrpStoryMention(sock, targetJid, mediaType, buffer, caption, memberJids = []) {
   const content = {};
   if (mediaType === "image") content.image = buffer;
   else if (mediaType === "video") content.video = buffer;
@@ -46,7 +38,7 @@ async function sendGroupStoryWithMention(
   if (typeof sock.sendStatusMentions === "function") {
     try {
       return await sock.sendStatusMentions(content, [targetJid, ...memberJids]);
-    } catch (_) {}
+    } catch {}
   }
   const contextInfo = {
     isGroupStatus: true,
@@ -65,7 +57,7 @@ async function sendGroupStoryWithMention(
     targetJid,
     {
       ...content,
-      contextInfo: contextInfo
+      contextInfo
     },
     {
       statusJidList: memberJids
@@ -104,10 +96,10 @@ async function getGroups(sock) {
           });
         }
       }
-    } catch (_) {}
+    } catch {}
   }
-  return Array.from(list.entries()).map(([jid, data]) => ({
-    jid: jid,
+  return [...list.entries()].map(([jid, data]) => ({
+    jid,
     ...data
   }));
 }
@@ -117,9 +109,9 @@ export default {
   description: "Upload status grup dengan mention seluruh member",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Khusus Owner Bot.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const rawText = (ctx.text || ctx.body || "").trim();
       const matchTo = rawText.match(/--to=([0-9\-_]+@g\.us)/i);
@@ -128,7 +120,7 @@ export default {
         ctx.react?.("⏳");
         const targetJid = matchTo[1];
         const draft = app.sessions.swMentionDrafts.get(matchId[1]);
-        if (!draft) return ctx.reply("❌ Draft kedaluwarsa atau sudah terkirim.");
+        if (!draft) return ctx.fail("Draft kedaluwarsa atau sudah terkirim.");
         let memberJids = [];
         try {
           const cached = app.caches.group?.get(targetJid)?.data;
@@ -140,11 +132,11 @@ export default {
               memberJids = meta.participants.map(p => p.jid || p.id).filter(Boolean);
             }
           }
-        } catch (_) {}
+        } catch {}
         memberJids = [
-          ...new Set(memberJids.map(j => j.split(":")[0].replace(/\D/g, "") + "@s.whatsapp.net"))
+          ...new Set(memberJids.map(j => j.split(":")[0].replaceAll(/\D/g, "") + "@s.whatsapp.net"))
         ];
-        await sendGroupStoryWithMention(
+        await sendGrpStoryMention(
           sock,
           targetJid,
           draft.mediaType,
@@ -164,11 +156,11 @@ export default {
       }
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?(swmention|swtag|statustag|statusmention)\s*/i, "")
-        .replace(/--(id|to)=\S+/gi, "")
+        .replaceAll(/--(id|to)=\S+/gi, "")
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
-      const meta = getMessagePayload(targetMsg) || {};
+      const meta = payloadOfMsg(targetMsg) || {};
       const mediaType = detectMedia(
         meta?.mtype || target.mtype || "",
         target.mimetype || meta?.msg?.mimetype
@@ -180,15 +172,15 @@ export default {
         buffer = await target.download().catch(() => null);
       }
       if (!buffer && !fullCaption) {
-        return ctx.reply("❌ Balas media/pesan atau ketik teks untuk dijadikan status mention.");
+        return ctx.fail("Balas media/pesan atau ketik teks untuk dijadikan status mention.");
       }
       ctx.react?.("⏳");
       const groups = await getGroups(sock);
-      if (!groups.length) return ctx.reply("❌ Tidak ada grup yang tersedia.");
+      if (!groups.length) return ctx.fail("Tidak ada grup yang tersedia.");
       const draftId = "swm_" + Math.random().toString(36).slice(2, 7);
       app.sessions.swMentionDrafts.set(draftId, {
-        mediaType: mediaType,
-        buffer: buffer,
+        mediaType,
+        buffer,
         caption: fullCaption
       });
       setTimeout(() => app.sessions.swMentionDrafts.delete(draftId), 3e5);
@@ -234,8 +226,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, "Mention Story Dispatcher", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, "Mention Story Dispatcher", buttons, {
           quoted: msg
         });
       } else {
@@ -247,7 +239,7 @@ export default {
     } catch (e) {
       console.error(e);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal: ${e.message || e}`);
+      ctx.fail(`Gagal: ${e.message || e}`);
     }
   }
 };

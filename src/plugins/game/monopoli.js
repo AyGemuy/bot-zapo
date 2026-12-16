@@ -1,8 +1,6 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const BOARD_TILES = [
   {
     id: 0,
@@ -406,12 +404,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.monopoly?.[chatId]) {
     delete app.db.monopoly[chatId];
@@ -419,15 +411,7 @@ function clearSession(chatId) {
   }
 }
 
-function rewardWinner(jid, name = "", prizeMoney = 25e3, prizeExp = 800) {
-  if (!jid || jid === "BOT") return;
-  initDB(jid, name);
-  app.db.user[jid].money = (Number(app.db.user[jid].money) || 0) + prizeMoney;
-  app.db.user[jid].exp = (Number(app.db.user[jid].exp) || 0) + prizeExp;
-  saveDB();
-}
-
-function cleanExpiredSessions(currentChatId = null) {
+function cleanOldSess(currentChatId = null) {
   if (!app.db?.monopoly) return;
   const now = Date.now();
   let changed = false;
@@ -449,7 +433,7 @@ function cleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function purgePlayerFromOtherSessions(playerJid) {
+function purgePlOthSess(playerJid) {
   if (!app.db?.monopoly || !playerJid) return;
   let changed = false;
   for (const [cId, session] of Object.entries(app.db.monopoly)) {
@@ -524,9 +508,11 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function getCellGridStyle(id) {
   if (id === 20) return "grid-column: 1; grid-row: 1;";
@@ -540,7 +526,7 @@ function getCellGridStyle(id) {
   return "";
 }
 
-function generateMonopolyHTML(session) {
+function genMonoHTML(session) {
   const d1 = session.lastDice?.[0] || 5;
   const d2 = session.lastDice?.[1] || 3;
   const face1 = DICE_FACES[d1] || "⚄";
@@ -924,12 +910,12 @@ function generateMonopolyHTML(session) {
 </body>
 </html>`;
 }
-async function announceMonopolyBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
-  const { buffer: imgBuffer } = await renderHtmlToImage(generateMonopolyHTML(session));
+async function tellMonoBoard(sock, ctx, chatId, session, extraLog = "", prefix = ".") {
+  const { buffer: imgBuffer } = await renderHtmlToImage(genMonoHTML(session));
   const currentPlayer = session.players.find(p => p.id === session.turn);
   const currentTile = BOARD_TILES[currentPlayer.position];
   const mentions = session.players.filter(p => p.id !== "BOT").map(p => p.id);
-  let buttons = [];
+  const buttons = [];
   if (session.subState === "WAIT_ROLL") {
     buttons.push({
       name: "quick_reply",
@@ -981,14 +967,14 @@ async function announceMonopolyBoard(sock, ctx, chatId, session, extraLog = "", 
   caption += `_Gunakan tombol di bawah untuk melangkah atau mengelola properti:_`;
   await sendCTA(sock, ctx, chatId, {
     text: caption,
-    buttons: buttons,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
-async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
+async function onMonoAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  cleanExpiredSessions();
+  cleanOldSess();
   const parts = rawText.split(/\s+/);
   const action = (parts[1] || "").toLowerCase();
   let targetChatId = parts[2];
@@ -1003,7 +989,7 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
   if (!targetChatId) targetChatId = ctx?.id || sender;
   const session = app.db.monopoly[targetChatId];
   if (!session) {
-    return ctx?.reply ? ctx.reply("❌ Tidak ada sesi Monopoli aktif yang Anda ikuti.") : null;
+    return ctx?.reply ? ctx.fail("Tidak ada sesi Monopoli aktif yang kamu ikuti.") : null;
   }
   const prefix = ctx?.prefix || ".";
   if (action === "stop" || action === "nyerah" || action === "batal") {
@@ -1032,8 +1018,8 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
   }
   if (session.state !== "PLAYING") return;
   if (session.turn !== sender) {
-    return sock.sendMessage(targetChatId, {
-      text: `⏳ Bukan giliran Anda! Giliran saat ini: @${session.turn.split("@")[0]}`,
+    return ctx.send.to(targetChatId, {
+      text: `⏳ Bukan giliran kamu! Giliran saat ini: @${session.turn.split("@")[0]}`,
       mentions: [session.turn]
     });
   }
@@ -1041,8 +1027,8 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
   const player = session.players.find(p => p.id === sender);
   if (action === "roll") {
     if (session.subState !== "WAIT_ROLL") {
-      return sock.sendMessage(targetChatId, {
-        text: "⚠️ Anda sudah melempar dadu! Ambil keputusan atau lewati giliran."
+      return ctx.send.to(targetChatId, {
+        text: "⚠️ kamu sudah melempar dadu! Ambil keputusan atau lewati giliran."
       });
     }
     const r1 = Math.floor(Math.random() * 6) + 1;
@@ -1051,7 +1037,7 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
     session.lastDice = [r1, r2];
     const prevPos = player.position;
     const newPos = (prevPos + totalRoll) % 40;
-    let passedGo = newPos < prevPos;
+    const passedGo = newPos < prevPos;
     player.position = newPos;
     let log = `@${sender.split("@")[0]} melempar dadu [ ${r1} + ${r2} = *${totalRoll}* ] ➔ maju ke petak *${BOARD_TILES[newPos].name}*.`;
     if (passedGo) {
@@ -1073,14 +1059,14 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
       if (!ownerId) {
         if (player.cash >= tile.price) {
           session.subState = "CAN_BUY";
-          log += `\n🏢 Petak belum dimiliki! Anda bisa membelinya seharga *$${tile.price}*.`;
+          log += `\n🏢 Petak belum dimiliki! Kamu bisa membelinya seharga *$${tile.price}*.`;
         } else {
           session.subState = "CAN_PASS";
-          log += `\n🏢 Uang Anda tidak cukup untuk membeli petak ini ($${tile.price}).`;
+          log += `\n🏢 Uang kamu tidak cukup untuk membeli petak ini ($${tile.price}).`;
         }
       } else if (ownerId === sender) {
         session.subState = "CAN_PASS";
-        log += `\n🏠 Anda beristirahat di properti milik sendiri.`;
+        log += `\n🏠 kamu beristirahat di properti milik sendiri.`;
       } else {
         const owner = session.players.find(p => p.id === ownerId);
         const rentFee = tile.rent;
@@ -1099,18 +1085,18 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
       session.subState = "CAN_PASS";
     }
     saveDB();
-    return await announceMonopolyBoard(sock, ctx, targetChatId, session, log, prefix);
+    return await tellMonoBoard(sock, ctx, targetChatId, session, log, prefix);
   }
   if (action === "buy") {
     if (session.subState !== "CAN_BUY") {
-      return sock.sendMessage(targetChatId, {
-        text: "❌ Anda tidak sedang berada di petak yang dapat dibeli."
+      return ctx.send.to(targetChatId, {
+        text: "❌ kamu tidak sedang berada di petak yang dapat dibeli."
       });
     }
     const tile = BOARD_TILES[player.position];
     if (player.cash < tile.price) {
-      return sock.sendMessage(targetChatId, {
-        text: `❌ Saldo tidak cukup! Butuh $${tile.price}, saldo Anda $${player.cash}.`
+      return ctx.send.to(targetChatId, {
+        text: `❌ Saldo tidak cukup! Butuh $${tile.price}, saldo kamu $${player.cash}.`
       });
     }
     player.cash -= tile.price;
@@ -1121,7 +1107,7 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
     session.turn = nextPlayer.id;
     saveDB();
     const buyLog = `🏢 @${sender.split("@")[0]} resmi membeli properti *${tile.name}* seharga *$${tile.price}*!`;
-    await announceMonopolyBoard(sock, ctx, targetChatId, session, buyLog, prefix);
+    await tellMonoBoard(sock, ctx, targetChatId, session, buyLog, prefix);
     if (session.turn === "BOT") {
       await handleBotTurn(sock, ctx, targetChatId, session);
     }
@@ -1134,7 +1120,7 @@ async function handleMonopolyAction(sock, ctx, msg, sender, rawText) {
     session.turn = nextPlayer.id;
     saveDB();
     const passLog = `@${sender.split("@")[0]} mengakhiri gilirannya.`;
-    await announceMonopolyBoard(sock, ctx, targetChatId, session, passLog, prefix);
+    await tellMonoBoard(sock, ctx, targetChatId, session, passLog, prefix);
     if (session.turn === "BOT") {
       await handleBotTurn(sock, ctx, targetChatId, session);
     }
@@ -1184,7 +1170,7 @@ async function handleBotTurn(sock, ctx, chatId, session) {
       active.turn = nextPlayer.id;
       active.subState = "WAIT_ROLL";
       saveDB();
-      await announceMonopolyBoard(sock, ctx, chatId, active, log, ctx?.prefix || ".");
+      await tellMonoBoard(sock, ctx, chatId, active, log, ctx?.prefix || ".");
     } catch (e) {
       console.error("[MONOPOLY BOT ERROR]:", e);
     }
@@ -1194,7 +1180,7 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
   clearSession(chatId);
   const players = playerIds.map(pId => {
     initDB(pId);
-    purgePlayerFromOtherSessions(pId);
+    purgePlOthSess(pId);
     return {
       id: pId,
       cash: 1500,
@@ -1207,8 +1193,8 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     sessionId: now,
     state: "PLAYING",
     subState: "WAIT_ROLL",
-    isBot: isBot,
-    players: players,
+    isBot,
+    players,
     turn: players[0].id,
     properties: {},
     lastDice: [5, 3],
@@ -1216,7 +1202,7 @@ async function startMonopolyGame(sock, ctx, chatId, playerIds, isBot = false, pr
     expireTime: now + 9e5
   };
   saveDB();
-  await announceMonopolyBoard(
+  await tellMonoBoard(
     sock,
     ctx,
     chatId,
@@ -1232,11 +1218,11 @@ export default {
   category: "Game",
   limit: true,
   example: ".monopoli | .monopoli bot | .monopoli @user",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      cleanExpiredSessions();
+      cleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -1246,25 +1232,24 @@ export default {
         ""
       ).trim();
       if (/^[.#/!]?(monopoli|monopoly|mono)\s+(roll|buy|pass|stop|nyerah)/i.test(text)) {
-        return await handleMonopolyAction(sock, ctx, msg, sender, text);
+        return await onMonoAction(sock, ctx, msg, sender, text);
       }
     } catch (e) {
       console.error("[MONOPOLY BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const bannerImage = app.config?.media?.banner1 || "https://files.catbox.moe/g2e6i5.jpg";
       initDB(sender, senderName);
-      cleanExpiredSessions(chatId);
+      cleanOldSess(chatId);
       if (/^(roll|buy|pass|stop|nyerah)/i.test(rawText)) {
-        return await handleMonopolyAction(sock, ctx, msg, sender, `${prefix}monopoli ${rawText}`);
+        return await onMonoAction(sock, ctx, msg, sender, `${prefix}monopoli ${rawText}`);
       }
       if (rawText.toLowerCase() === "stop" || rawText.toLowerCase() === "reset") {
         let activeCId = chatId;
@@ -1298,10 +1283,10 @@ export default {
             text: "🚪 Sesi permainan Monopoli telah dibersihkan.",
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada sesi Monopoli yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi Monopoli yang sedang aktif.");
       }
       if (rawText.toLowerCase() === "board" || rawText.toLowerCase() === "papan") {
         let activeCId = chatId;
@@ -1315,15 +1300,15 @@ export default {
         }
         const session = app.db.monopoly[activeCId];
         if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada permainan Monopoli yang sedang berjalan.");
+          return ctx.fail("Tidak ada permainan Monopoli yang sedang berjalan.");
         }
-        return await announceMonopolyBoard(sock, ctx, activeCId, session, "", prefix);
+        return await tellMonoBoard(sock, ctx, activeCId, session, "", prefix);
       }
       if (rawText.toLowerCase() === "bot" || rawText.toLowerCase() === "solo") {
         const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang berlangsung. Ketik `.monopoli stop` terlebih dahulu."
+          return ctx.warn(
+            "Masih ada permainan yang berlangsung. Ketik `.monopoli stop` terlebih dahulu."
           );
         }
         return await startMonopolyGame(sock, ctx, chatId, [sender, "BOT"], true, prefix);
@@ -1340,18 +1325,16 @@ export default {
           }
         ];
         return await sendCTA(sock, ctx, chatId, {
-          text: "💡 *Mode Multiplayer Monopoli membutuhkan Grup.*\nNamun Anda bisa langsung bermain Solo melawan Bot di Private Chat ini!",
+          text: "💡 *Mode Multiplayer Monopoli membutuhkan Grup.*\nNamun kamu bisa langsung bermain Solo melawan Bot di Private Chat ini!",
           buttons: pcButtons,
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       const mentioned = (ctx.mentionedJid || []).filter(id => id !== sender && !id.includes("bot"));
       if (mentioned.length > 0) {
         const existing = app.db.monopoly[chatId];
         if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Sedang ada permainan aktif. Ketik `.monopoli stop` terlebih dahulu."
-          );
+          return ctx.warn("Sedang ada permainan aktif. Ketik `.monopoli stop` terlebih dahulu.");
         }
         const participants = [sender, ...new Set(mentioned)].slice(0, 4);
         return await startMonopolyGame(sock, ctx, chatId, participants, false, prefix);
@@ -1359,13 +1342,13 @@ export default {
       const activeSession = app.db.monopoly[chatId];
       if (rawText.toLowerCase() === "join" || rawText.toLowerCase() === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply(`❌ Tidak ada lobby Monopoli yang terbuka.`);
+          return ctx.fail(`Tidak ada lobby Monopoli yang terbuka.`);
         }
         if (activeSession.players.includes(sender)) {
-          return ctx.reply("⚠️ Anda sudah terdaftar di dalam lobi ini!");
+          return ctx.warn("kamu sudah terdaftar di dalam lobi ini!");
         }
         if (activeSession.players.length >= 4) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 4 pemain)!");
+          return ctx.fail("Lobi sudah penuh (Maksimal 4 pemain)!");
         }
         activeSession.players.push(sender);
         activeSession.expireTime = Date.now() + 12e4;
@@ -1405,7 +1388,7 @@ export default {
       }
       if (rawText.toLowerCase() === "start" || rawText.toLowerCase() === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang menunggu dimulai.");
+          return ctx.fail("Tidak ada lobi yang menunggu dimulai.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -1416,17 +1399,15 @@ export default {
           );
         }
         if (activeSession.players.length < 2) {
-          return ctx.reply(
-            "❌ Minimal butuh 2 pemain untuk memulai! Atau ketik `.monopoli bot` untuk main solo lawan Bot."
+          return ctx.fail(
+            "Minimal butuh 2 pemain untuk memulai! Atau ketik `.monopoli bot` untuk main solo lawan Bot."
           );
         }
         return await startMonopolyGame(sock, ctx, chatId, activeSession.players, false, prefix);
       }
       if (activeSession) {
         if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan sedang berlangsung! Ketik `.monopoli stop` untuk berhenti."
-          );
+          return ctx.warn("Permainan sedang berlangsung! Ketik `.monopoli stop` untuk berhenti.");
         }
         let lobbyText = `📢 *LOBBY MONOPOLI MASIH TERBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Daftar Pemain (${activeSession.players.length}/4):*\n`;
         activeSession.players.forEach((p, idx) => {
@@ -1462,7 +1443,7 @@ export default {
         });
       }
       clearSession(chatId);
-      purgePlayerFromOtherSessions(sender);
+      purgePlOthSess(sender);
       app.db.monopoly[chatId] = {
         sessionId: Date.now(),
         state: "LOBBY",
@@ -1476,7 +1457,7 @@ export default {
         `🎩 *LOBBY MONOPOLY LIQUID GLASS (40 PETAK)* 🎩\n\n` +
         `• 👑 *Host:* @${sender.split("@")[0]}\n` +
         `• 👥 *Pemain:* 1/4 Terdaftar (2-4 Pemain / Lawan Bot)\n\n` +
-        `Kumpulkan properti terbaik, tarik uang sewa, dan buat lawan Anda bangkrut!\n` +
+        `Kumpulkan properti terbaik, tarik uang sewa, dan buat lawan kamu bangkrut!\n` +
         `_Batas persiapan lobi: 2 Menit._`;
       const lobbyButtons = [
         {
@@ -1513,11 +1494,11 @@ export default {
         buttons: lobbyButtons,
         image: bannerImage,
         mentions: [sender],
-        quoted: quotedMsg
+        quoted: msg
       });
     } catch (err) {
       console.error("[MONOPOLY EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kesalahan: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan: ${err.message}`);
     }
   }
 };

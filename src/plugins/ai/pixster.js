@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags, saveDB } from "@/helper/utils/util.js";
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/pixster`;
 const SESSION_TIMEOUT = 25 * 60 * 1e3;
 const CONFIG = {
@@ -25,43 +24,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["mod", "m"].includes(key)) key = "model";
-    if (["img", "image"].includes(key)) key = "media";
-    if (["tipe", "type"].includes(key)) key = "mode";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function requestPixsterAi(payload = {}) {
   const { data } = await axios.get(API_URL, {
     params: payload,
@@ -123,7 +85,7 @@ export default {
   limit: true,
   example:
     "pixster Jelaskan teori relativitas\npixster Analisis gambar ini (kirim/balas gambar)\nBalas/reply pesan bot untuk melanjutkan percakapan.",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -170,7 +132,7 @@ export default {
       const mode = activeMedia ? "vision" : "chat";
       const modelToUse = mode === "vision" ? "gemini-2.5-flash" : sessionData.model || "gpt-5-nano";
       const payload = {
-        mode: mode,
+        mode,
         prompt: userText || (activeMedia ? "Jelaskan gambar ini" : "Lanjutkan"),
         model: modelToUse,
         ...(activeMedia
@@ -190,8 +152,8 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Model: ${data?.data?.modelUsed || data?.data?.modelVersion || modelToUse}_`,
           buttons,
@@ -201,7 +163,7 @@ export default {
           }
         );
       } else if (activeMedia) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -214,7 +176,7 @@ export default {
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -232,7 +194,7 @@ export default {
       console.error("[PIXSTER BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const senderId =
@@ -247,7 +209,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -263,7 +224,9 @@ export default {
         }
         return ctx.reply("ℹ️ Tidak ada sesi aktif di percakapan ini.");
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { model: ["mod", "m"], media: ["img", "image"], mode: ["tipe", "type"] }
+      });
       const existingSession = app.db.pixsterAi[chatId];
       if (flags.setmodel) {
         const chosenModel = String(flags.setmodel).trim();
@@ -272,7 +235,7 @@ export default {
         return ctx.reply(
           `–  *P I X S T E R  A I*\n\n` +
             `┌  ◦  *Model Aktif* : \`${chosenModel}\`\n` +
-            `└  ◦  *Status* : Tersimpan ke sesi chat Anda\n\n` +
+            `└  ◦  *Status* : Tersimpan ke sesi chat kamu\n\n` +
             `_Ketik \`${prefix}pixster <pertanyaan>\` untuk mulai berbicara dengan model ini._`
         );
       }
@@ -352,7 +315,7 @@ export default {
               sections: [
                 {
                   title: `DAFTAR MODEL (Hal ${page}/${totalPages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -391,10 +354,10 @@ export default {
               button_title: `Buka Hal ${page}`
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, "", buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, "", buttons, options);
         } else {
           let fallback =
             `${bodyText}\n\n` +
@@ -433,7 +396,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
    ├ \`--media <image_url>\` (Sertakan URL gambar)
    └ \`--reset\` (Hapus riwayat sesi)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -455,7 +418,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
       const promptText =
         cleanPrompt || flags.prompt || (inputImage ? "Describe this image in detail" : "Halo");
       const payload = {
-        mode: mode,
+        mode,
         prompt: promptText,
         model: modelToUse,
         ...(inputImage
@@ -475,18 +438,18 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(
           bodyText,
           `_Model: ${data?.data?.modelUsed || data?.data?.modelVersion || modelToUse}_`,
           buttons,
           {
             media: inputImage || null,
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else if (inputImage) {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -495,17 +458,17 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -520,7 +483,7 @@ Asisten percakapan cerdas multimodal berbasis ChatGPT-5, Gemini 2.5 & Claude.
         error.response?.data?.details ||
         error.message ||
         "Gagal memproses permintaan ke Pixster AI.";
-      ctx.reply(`❌ Terjadi kendala: ${errMsg}`);
+      ctx.fail(`Terjadi kendala: ${errMsg}`);
     }
   }
 };

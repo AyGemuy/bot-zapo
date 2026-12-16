@@ -1,9 +1,9 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const MAP_BG_URL = "https://i.pinimg.com/originals/51/06/e6/5106e6ba1ea65882f09d64b2212c91bf.jpg";
 const BLUE_TILES = [6, 13, 20, 25, 34, 38];
 const RED_TILES = [2, 12, 23, 26, 40, 43];
@@ -207,12 +207,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.mathAdventure?.[chatId]) {
     delete app.db.mathAdventure[chatId];
@@ -248,7 +242,7 @@ function getTileCategory(tileNumber) {
   };
 }
 
-function generateLocalQuestion(level) {
+function genLocalQ(level) {
   const ops = level === "easy" ? ["+", "-"] : level === "hard" ? ["*", "+", "-"] : ["+", "-", "*"];
   const op = ops[Math.floor(Math.random() * ops.length)];
   let a, b, res;
@@ -335,10 +329,10 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.cta(text, finalFooter, formattedButtons, options);
 }
 
-function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveText = "") {
+function genAdvBoardHTML(currentTile, lastSolverName = "", lastMoveText = "") {
   const pos = TILE_COORDS[currentTile] || TILE_COORDS[1];
   const cat = getTileCategory(currentTile);
   return `<!DOCTYPE html>
@@ -525,15 +519,10 @@ function generateAdventureBoardHTML(currentTile, lastSolverName = "", lastMoveTe
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
-async function generateAndSendNextQuestion(
-  sock,
-  ctx,
-  chatId,
-  session,
-  extraNote = "",
-  mentions = []
-) {
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+async function genSendNextQ(sock, ctx, chatId, session, extraNote = "", mentions = []) {
   const currentTile = session.position || 1;
   const cat = getTileCategory(currentTile);
   const prefix = ctx?.prefix || ".";
@@ -551,7 +540,7 @@ async function generateAndSendNextQuestion(
     }
   } catch {}
   if (!questionStr || questionResult === null) {
-    const local = generateLocalQuestion(cat.level);
+    const local = genLocalQ(cat.level);
     questionStr = local.str;
     questionResult = local.result;
   }
@@ -560,7 +549,7 @@ async function generateAndSendNextQuestion(
   session.currentCategory = cat;
   session.expireTime = Date.now() + 6e4;
   saveDB();
-  const html = generateAdventureBoardHTML(currentTile, session.lastSolver || "", extraNote);
+  const html = genAdvBoardHTML(currentTile, session.lastSolver || "", extraNote);
   const { buffer: imgBuffer } = await renderHtmlToImage(html);
   let text = `🗺️ *PETUALANGAN MATEMATIKA BAJAK LAUT*\n\n`;
   if (extraNote) text += `📢 ${extraNote}\n\n`;
@@ -588,8 +577,8 @@ async function generateAndSendNextQuestion(
     }
   ];
   const sentMsg = await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
     mentions: mentions || []
   });
@@ -600,13 +589,13 @@ async function generateAndSendNextQuestion(
 }
 export default {
   name: "mathgame",
-  aliases: ["gamemath", "kuismath", "mathadventure", "math"],
+  aliases: ["gamemath", "kuismath", "mathadventure"],
   description:
     "Petualangan Matematika Peta Bajak Laut 46 Kotak dengan Visual Dinamis & Hadiah Tamat",
   category: "Game",
   limit: true,
   example: ".mathgame",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -628,7 +617,7 @@ export default {
       ).trim();
       const prefixList = [".", "#", "!", "/", ctx?.prefix].filter(Boolean);
       if (prefixList.some(p => userText.startsWith(p))) return;
-      const cleanInput = userText.replace(/,/g, ".").trim();
+      const cleanInput = userText.replaceAll(",", ".").trim();
       const userNumber = Number(cleanInput);
       if (isNaN(userNumber)) return;
       const isCorrect = Math.abs(userNumber - Number(session.result)) < 0.01;
@@ -666,7 +655,7 @@ export default {
         }
         saveDB();
         const note = `Benar! @${senderJid.split("@")[0]} menjawab *${session.result}* (+Rp ${cat.bonus.toLocaleString("id-ID")})! Kapal maju ke kotak ${session.position}.`;
-        await generateAndSendNextQuestion(sock, ctx, chatId, session, note, [senderJid]);
+        await genSendNextQ(sock, ctx, chatId, session, note, [senderJid]);
         return true;
       } else {
         const fb = wrongFeedback({
@@ -678,7 +667,7 @@ export default {
           name: ctx?.pushName || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text,
@@ -694,18 +683,17 @@ export default {
       console.error("[MATH ADVENTURE BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ Game Math Adventure hanya dapat dimainkan di dalam Grup!");
+        return ctx.msg("group");
       }
       const chatId = ctx.id;
       const sender = ctx.sender;
       const senderName = ctx.pushName || "Player";
       const rawText = (ctx.query || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       initDB(sender, senderName);
       if (rawText === "reset" || rawText === "nyerah" || rawText === "stop") {
         if (app.db.mathAdventure?.[chatId]) {
@@ -723,29 +711,22 @@ export default {
             text: `🏳️ Ekspedisi matematika dihentikan karena @${sender.split("@")[0]} menyerah / mereset permainan. Peta telah dibersihkan!`,
             buttons: restartButtons,
             mentions: [sender],
-            quoted: quotedMsg
+            quoted: msg
           });
         }
-        return ctx.reply("❌ Tidak ada ekspedisi matematika yang sedang berlangsung.");
+        return ctx.fail("Tidak ada ekspedisi matematika yang sedang berlangsung.");
       }
       if (rawText === "board" || rawText === "peta") {
         const session = app.db.mathAdventure?.[chatId];
         if (!session)
-          return ctx.reply(
-            `❌ Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`
-          );
-        return await generateAndSendNextQuestion(
-          sock,
-          ctx,
-          chatId,
-          session,
-          "Peta perjalanan diperbarui.",
-          [sender]
-        );
+          return ctx.fail(`Belum ada permainan aktif. Ketik \`${prefix}mathgame\` untuk memulai.`);
+        return await genSendNextQ(sock, ctx, chatId, session, "Peta perjalanan diperbarui.", [
+          sender
+        ]);
       }
       if (app.db.mathAdventure?.[chatId]) {
         const session = app.db.mathAdventure[chatId];
-        return await generateAndSendNextQuestion(
+        return await genSendNextQ(
           sock,
           ctx,
           chatId,
@@ -765,7 +746,7 @@ export default {
         expireTime: Date.now() + 6e4
       };
       saveDB();
-      await generateAndSendNextQuestion(
+      await genSendNextQ(
         sock,
         ctx,
         chatId,
@@ -775,7 +756,7 @@ export default {
       );
     } catch (err) {
       console.error("[MATHGAME ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala: ${err.message}`);
+      ctx.fail(`Terjadi kendala: ${err.message}`);
     }
   }
 };

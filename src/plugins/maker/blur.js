@@ -1,17 +1,16 @@
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 export default {
   name: "blur",
   aliases: ["makeblur", "blureffect"],
   description: "Memberikan efek blur pada gambar",
   category: "Maker",
   limit: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!isMedia) {
         return ctx.reply(`–  *B L U R  E F F E C T*
 
@@ -24,14 +23,12 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
       const buffer = await ctx.download().catch(() => null);
       if (!buffer || !Buffer.isBuffer(buffer)) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+        return ctx.fail("Gagal mengunduh gambar dari pesan.");
       }
       const uploadRes = await upload(buffer);
       if (!uploadRes?.status || !uploadRes?.url) {
         ctx.react?.("❌");
-        return ctx.reply(
-          `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
-        );
+        return ctx.fail(`Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`);
       }
       const imageUrlInput = uploadRes.url;
       const response = await axios.get(
@@ -51,14 +48,14 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
 
 ┌  ◦  *Status* : Sukses
 └  ◦  *Proses* : Selesai`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(response.data),
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       ctx.react?.("✅");
@@ -69,7 +66,7 @@ Silakan kirim atau balas gambar yang ingin diberi efek blur.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Blur Effect Error: ${errMsg}`);
+      ctx.fail(`Blur Effect Error: ${errMsg}`);
     }
   }
 };

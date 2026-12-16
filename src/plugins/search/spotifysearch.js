@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
+import { Buffer } from "node:buffer";
+
 import axios from "axios";
-import { Buffer } from "buffer";
-import { simpleQuoted } from "../../lib/quoted.js";
 
 function convertMs(ms) {
   const m = Math.floor(ms / 6e4);
@@ -26,11 +25,11 @@ async function spotifyTokenGen(client) {
     }));
 }
 async function getSpotifyToken() {
-  let t1 = await spotifyTokenGen(
+  const t1 = await spotifyTokenGen(
     "7bbae52593da45c69a27c853cc22edff:88ae1f7587384f3f83f62a279e7f87af"
   );
   if (t1.status) return t1.token;
-  let t2 = await spotifyTokenGen(
+  const t2 = await spotifyTokenGen(
     "f97b33bf590840f7ab31e7d372b1a1bf:d700cceafc7c4de483b2ec3850f97a6a"
   );
   if (t2.status) return t2.token;
@@ -38,14 +37,13 @@ async function getSpotifyToken() {
 }
 export default {
   name: "spotifysearch",
-  aliases: ["spotify-search", "spsearch", "spotify"],
+  aliases: ["spsearch"],
   description: "Mencari lagu di Spotify dengan tampilan Swipe Carousel",
   category: "Search",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -135,7 +133,7 @@ export default {
           `${prefix}spotify ${artists}`
         );
       }
-      await carousel.run(ctx.id, sock, quotedMsg);
+      await carousel.run(ctx.id, sock, msg);
       await ctx.react("✅");
     } catch (error) {
       console.error("[Spotify Search Error]:", error);

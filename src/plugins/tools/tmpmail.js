@@ -1,22 +1,22 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
+
+import { lazyRequire } from "@/helper/utils/util.js";
+
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
 const BASE_URL = `${app.config?.api?.wudysoft}/api/mails/v40`;
-const formatSize = bytes => {
+function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-};
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
+}
 export default {
   name: "tempmail",
   aliases: ["tmail", "tempemail"],
   description: "Layanan Temp Mail (Buat Email Kustom & Cek Kotak Masuk)",
   category: "Tools",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const rawText = (ctx.args || []).join(" ").trim();
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -26,12 +26,6 @@ export default {
       app.config?.media?.banner1 ||
       app.config?.media?.thumb ||
       "https://picsum.photos/seed/email/800/400";
-    const quotedMsg =
-      typeof metaQuoted === "function"
-        ? metaQuoted(ctx)
-        : typeof simpleQuoted === "function"
-          ? simpleQuoted(ctx)
-          : msg;
     const baseContextInfo = {
       mentionedJid: [ctx.sender],
       ...(app.config?.utils?.contextInfo || {
@@ -55,7 +49,7 @@ export default {
         await ctx.react("⏳");
         const res = await axios.post(BASE_URL, {
           action: "message",
-          email: email
+          email
         });
         const mails = Array.isArray(res.data?.result)
           ? res.data.result
@@ -86,7 +80,7 @@ export default {
             });
             cleanContent = $("body")
               .text()
-              .replace(/\n\s*\n\s*\n/g, "\n\n")
+              .replaceAll(/\n\s*\n\s*\n/g, "\n\n")
               .trim();
           }
           cleanContent = cleanContent || "(Pesan Kosong)";
@@ -153,9 +147,9 @@ export default {
               }
             },
             contextInfo: baseContextInfo,
-            quoted: quotedMsg
+            quoted: msg
           };
-          await ctx.sendCta(readBody, footer, readButtons, readOptions);
+          await ctx.send.cta(readBody, footer, readButtons, readOptions);
           await ctx.react("✅");
           return;
         }
@@ -207,9 +201,9 @@ export default {
               }
             },
             contextInfo: baseContextInfo,
-            quoted: quotedMsg
+            quoted: msg
           };
-          await ctx.sendCta(emptyBody, footer, emptyButtons, emptyOptions);
+          await ctx.send.cta(emptyBody, footer, emptyButtons, emptyOptions);
           return;
         }
         const mailRows = mails.map((m, i) => {
@@ -271,9 +265,9 @@ export default {
             }
           },
           contextInfo: baseContextInfo,
-          quoted: quotedMsg
+          quoted: msg
         };
-        await ctx.sendCta(listBody, footer, listButtons, listOptions);
+        await ctx.send.cta(listBody, footer, listButtons, listOptions);
         await ctx.react("✅");
         return;
       }
@@ -352,9 +346,9 @@ export default {
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
-      await ctx.sendCta(createBody, footer, createButtons, createOptions);
+      await ctx.send.cta(createBody, footer, createButtons, createOptions);
       await ctx.react("✅");
     } catch (e) {
       console.error("[TEMPMAIL ERROR]:", e);

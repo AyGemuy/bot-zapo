@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/roblox",
   TIMEOUT: 3e4,
@@ -14,17 +12,16 @@ export default {
   category: "Stalker",
   limit: true,
   example: "robloxstalk lelia_liyaa",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const username = (ctx.query || ctx.args?.join(" ") || "").trim();
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Roblox Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *R O B L O X  S T A L K*\n\n` +
-            `Silakan masukkan username Roblox yang ingin Anda periksa.\n\n` +
+            `Silakan masukkan username Roblox yang ingin kamu periksa.\n\n` +
             `┌  ◦  *Format* : ${prefix}robloxstalk <username>\n` +
             `└  ◦  *Contoh* : ${prefix}robloxstalk lelia_liyaa`
         );
@@ -38,12 +35,12 @@ export default {
       });
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Pengguna Roblox dengan username *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Pengguna Roblox dengan username *"${username}"* tidak ditemukan.`);
       }
       const d = data.data;
       const basic = d.basic_info || {};
       const avatarUrl = d.avatar?.image_url || null;
-      let caption = `–  *R O B L O X  S T A L K*
+      const caption = `–  *R O B L O X  S T A L K*
 
 Informasi profil Roblox untuk *@${basic.username || username}*.
 
@@ -94,35 +91,35 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -131,8 +128,8 @@ Informasi profil Roblox untuk *@${basic.username || username}*.
     } catch (error) {
       console.error("[Roblox Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kendala saat memeriksa profil: ${error?.message || "Internal Server Error"}`
       );
     }
   }

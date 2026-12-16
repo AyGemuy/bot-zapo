@@ -1,14 +1,11 @@
-import { app } from "../../core/state.js";
-import fs from "fs";
-import path from "path";
 import chalk from "chalk";
-import { decodeJid } from "../../core/serialize.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { decodeJid } from "@/client/serialize.js";
 
 function purgeGroupSenderKeysMemory(groupJid) {
   let clearedCount = 0;
   try {
-    const cleanId = groupJid.split("@")[0].replace(/\D/g, "");
+    const cleanId = groupJid.split("@")[0].replaceAll(/\D/g, "");
     if (app.caches.group) app.caches.group.delete(groupJid);
     if (app.jadibot.groupCache) app.jadibot.groupCache.delete(groupJid);
     if (app.caches.authKeys) {
@@ -37,10 +34,10 @@ function purgeGroupSenderKeysMemory(groupJid) {
         }
       }
     }
-  } catch (_) {}
+  } catch {}
   return clearedCount;
 }
-async function getActiveGroupsFromCache(sock) {
+async function getActGroupsCache(sock) {
   const groupsMap = new Map();
   if (sock && typeof sock.groupFetchAllParticipating === "function") {
     try {
@@ -53,7 +50,7 @@ async function getActiveGroupsFromCache(sock) {
         }
         return groupsMap;
       }
-    } catch (_) {}
+    } catch {}
   }
   if (app.caches.group) {
     for (const [jid, cacheObj] of app.caches.group.entries()) {
@@ -77,21 +74,20 @@ async function getActiveGroupsFromCache(sock) {
 }
 export default {
   name: "fixsession",
-  aliases: ["resync", "clearsession", "fixgroup", "rekeysession", "fixgc"],
+  aliases: ["resync", "fixgroup", "rekeysession", "fixgc"],
   description:
     "Deep Handshake & Reset Sender-Key khusus untuk grup yang error / pesan menunggu (Index Memory Mode).",
   category: "Owner",
   owner: true,
   example: ".fixsession (langsung di grup) | .fixsession all",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       if (typeof ctx.react === "function") await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Group Session Doctor`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const argsText = (ctx.args?.join(" ") || "").trim();
-      const recoverGroupDeep = async jid => {
+      async function recoverGroupDeep(jid) {
         try {
           const cleanId = decodeJid(jid);
           if (!cleanId.endsWith("@g.us")) return false;
@@ -104,29 +100,29 @@ export default {
           if (!meta) return false;
           try {
             await sock.sendPresenceUpdate("composing", cleanId).catch(() => {});
-            const handshakeMsg = await sock.sendMessage(cleanId, {
+            const handshakeMsg = await ctx.send.to(cleanId, {
               text: `_🔄 Resyncing session keys (Index Mode)... [${Date.now()}]_`
             });
             if (handshakeMsg?.key) {
-              await sock
-                .sendMessage(cleanId, {
+              await ctx.send
+                .to(cleanId, {
                   delete: handshakeMsg.key
                 })
                 .catch(() => {});
             }
-          } catch (_) {
+          } catch {
             await sock.sendPresenceUpdate("paused", cleanId).catch(() => {});
           }
           return {
             success: true,
-            clearedKeys: clearedKeys,
-            meta: meta
+            clearedKeys,
+            meta
           };
         } catch (err) {
           console.error(chalk.red(`[FIXSESSION GC ERROR: ${jid}]:`), err.message);
           return false;
         }
-      };
+      }
       if (
         ctx.isGroup &&
         (!argsText || argsText.toLowerCase() === "here" || argsText.toLowerCase() === "gc")
@@ -146,8 +142,8 @@ export default {
           );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            "❌ Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung."
+          return ctx.fail(
+            "Gagal mereset sesi grup ini. Pastikan bot memiliki izin dan masih bergabung."
           );
         }
       }
@@ -155,11 +151,11 @@ export default {
         await ctx.reply(
           "🔄 *Memproses perbaikan sesi untuk seluruh grup (Index Mode)...*\nMohon tunggu sejenak."
         );
-        const participatingGroups = await getActiveGroupsFromCache(sock);
-        const groupKeys = Array.from(participatingGroups.keys());
+        const participatingGroups = await getActGroupsCache(sock);
+        const groupKeys = [...participatingGroups.keys()];
         if (!groupKeys.length) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Bot saat ini tidak terdeteksi di grup manapun.");
+          return ctx.fail("Bot saat ini tidak terdeteksi di grup manapun.");
         }
         let successCount = 0;
         let failCount = 0;
@@ -194,7 +190,7 @@ export default {
           try {
             const groupInfo = await sock.groupGetInviteInfo(inviteMatch[1]);
             targetJid = groupInfo?.id ? `${groupInfo.id}@g.us` : null;
-          } catch (_) {}
+          } catch {}
         }
       }
       if (targetJid) {
@@ -210,16 +206,16 @@ export default {
           );
         } else {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`
+          return ctx.fail(
+            `Gagal memperbaiki grup \`${targetJid}\`. Pastikan bot adalah anggota grup tersebut.`
           );
         }
       }
-      const participatingGroups = await getActiveGroupsFromCache(sock);
-      const activeGroupEntries = Array.from(participatingGroups.entries());
+      const participatingGroups = await getActGroupsCache(sock);
+      const activeGroupEntries = [...participatingGroups.entries()];
       if (!activeGroupEntries.length) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Bot saat ini tidak berada di grup manapun.");
+        return ctx.fail("Bot saat ini tidak berada di grup manapun.");
       }
       const sections = [
         {
@@ -257,7 +253,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "🔧 PILIH GRUP TARGET",
-            sections: sections
+            sections
           })
         }
       ];
@@ -270,15 +266,15 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
             button_title: "Pilih Grup"
           }
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(
           `${bodyText}\n\nKetik:\n• \`${prefix}fixsession all\` (Semua Grup)\n• \`${prefix}fixsession <JID_GRUP>\` (Spesifik)`,
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -286,7 +282,7 @@ Pemulihan sesi enkripsi Signal Protocol (Index Memory Mode) khusus untuk grup Wh
     } catch (error) {
       console.error("[FIXSESSION GROUP ERROR]:", error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${error?.message || error}`);
+      ctx.fail(`Terjadi kesalahan: ${error?.message || error}`);
     }
   }
 };

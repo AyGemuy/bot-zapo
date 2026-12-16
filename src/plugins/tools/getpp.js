@@ -1,0 +1,134 @@
+import * as serialize from "@/client/serialize.js";
+export default {
+  name: "getpp",
+  aliases: ["getpic", "getavatar", "pp"],
+  description: "Mengambil foto profil pengguna dari tag, reply, atau nomor (Multi-User Supported)",
+  category: "Tools",
+  example: ".getpp @user1 @user2\n.getpp (reply pesan)\n.getpp me",
+  async execute({ sock, ctx, msg, app }) {
+    try {
+      const prefix = ctx.prefix || ".";
+      const targets = [];
+      if (Array.isArray(ctx.mentionedJid) && ctx.mentionedJid.length > 0) {
+        targets.push(...ctx.mentionedJid);
+      }
+      const quotedSender = ctx.quoted?.sender || ctx.quoted?.participant;
+      if (quotedSender) {
+        targets.push(quotedSender);
+      }
+      const rawArgs = (ctx.query || ctx.args?.join(" ") || "").trim().toLowerCase();
+      if (targets.length === 0 && (rawArgs === "me" || rawArgs === "self" || rawArgs === "saya")) {
+        targets.push(ctx.sender);
+      }
+      if (
+        targets.length === 0 &&
+        rawArgs &&
+        !["help", "--help", "-h", "bantuan"].includes(rawArgs)
+      ) {
+        const potentialNumbers = rawArgs.match(/\b\d{7,16}\b/g) || [];
+        for (const num of potentialNumbers) {
+          targets.push(`${num}@s.whatsapp.net`);
+        }
+      }
+      if (targets.length === 0 || ["help", "--help", "-h", "bantuan"].includes(rawArgs)) {
+        await ctx.react("ℹ️");
+        const guideText = `–  *G E T   P R O F I L E   P I C T U R E*
+
+Fitur untuk mengambil foto profil WhatsApp dalam resolusi tinggi/asli.
+
+┌  ◦  *Ambil PP Target (Tag/Mention)* :
+│  └ \`${prefix}getpp @user\`
+│
+├  ◦  *Multi-Target (Banyak Akun Sekaligus)* :
+│  └ \`${prefix}getpp @user1 @user2 @user3\`
+│
+├  ◦  *Ambil PP Lewat Reply Pesan* :
+│  └ Balas (reply) pesan target lalu ketik: \`${prefix}getpp\`
+│
+├  ◦  *Ambil PP Lewat Nomor HP* :
+│  └ \`${prefix}getpp 628xxxxxxxxxx\`
+│
+└  ◦  *Ambil PP Akun Sendiri* :
+   └ \`${prefix}getpp me\` atau tag akun sendiri`;
+        return ctx.reply(guideText, {
+          quoted: msg
+        });
+      }
+      await ctx.react("⏳");
+      const targetMap = new Map();
+      for (const raw of targets) {
+        let clean = serialize.decodeJid(String(raw || "").trim());
+        if (!clean) continue;
+        if (clean.endsWith("@lid")) {
+          const lidNum = clean.split("@")[0].split(":")[0];
+          const cached = app.caches.lidToPhone?.get(lidNum);
+          if (cached) {
+            clean = `${cached}@s.whatsapp.net`;
+          } else if (typeof serialize.lidToPn === "function") {
+            clean = await serialize.lidToPn(clean, sock);
+          }
+        }
+        const userKey =
+          clean.split("@")[0].split(":")[0].replaceAll(/\D/g, "") || clean.split("@")[0];
+        if (!userKey) continue;
+        const server = clean.split("@")[1] || "s.whatsapp.net";
+        const formattedJid = `${userKey}@${server}`;
+        if (targetMap.has(userKey)) {
+          if (server === "bot") {
+            targetMap.set(userKey, formattedJid);
+          }
+        } else {
+          targetMap.set(userKey, formattedJid);
+        }
+      }
+      const uniqueTargets = [...targetMap.values()];
+      let successCount = 0;
+      for (let jid of uniqueTargets) {
+        try {
+          const userNum = serialize.extractNum(jid) || jid.split("@")[0];
+          let ppUrl =
+            (await sock.profilePictureUrl(jid, "image").catch(() => null)) ||
+            (await sock.profilePictureUrl(jid, "preview").catch(() => null));
+          if (!ppUrl && jid.endsWith("@s.whatsapp.net")) {
+            const botJid = `${userNum}@bot`;
+            ppUrl =
+              (await sock.profilePictureUrl(botJid, "image").catch(() => null)) ||
+              (await sock.profilePictureUrl(botJid, "preview").catch(() => null));
+            if (ppUrl) jid = botJid;
+          }
+          if (ppUrl) {
+            await ctx.send.to(
+              ctx.from,
+              {
+                image: {
+                  url: ppUrl
+                },
+                caption: `📸 *P R O F I L E  P I C T U R E*\n\n┌  ◦  *User* : @${userNum}\n└  ◦  *JID* : ${jid}`,
+                mentions: [jid]
+              },
+              {
+                quoted: msg
+              }
+            );
+            successCount++;
+          } else {
+            await ctx.reply(
+              `❌ Tidak dapat mengambil PP untuk @${userNum} (Privasi / Tidak ada foto)`,
+              {
+                mentions: [jid],
+                quoted: msg
+              }
+            );
+          }
+        } catch (err) {
+          console.error(`[GETPP ERROR] Gagal mengambil PP untuk ${jid}:`, err.message);
+        }
+      }
+      await ctx.react(successCount > 0 ? "✅" : "❌");
+    } catch (error) {
+      console.error("[GETPP CMD ERROR]:", error);
+      await ctx.react("❌");
+      ctx.fail(`Gagal memproses: ${error?.message || error}`);
+    }
+  }
+};

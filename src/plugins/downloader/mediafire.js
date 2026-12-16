@@ -1,16 +1,17 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { formatNumber } from "@/helper/utils/util.js";
+
 const API_V3 = `${app.config?.api?.wudysoft}/api/download/mediafire/v3`;
 const API_V2 = `${app.config?.api?.wudysoft}/api/download/mediafire/v2`;
-const formatNumber = num => (typeof num === "number" ? num.toLocaleString("id-ID") : num || "0");
-const formatBytes = bytes => {
+
+function formatBytes(bytes) {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
   const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)), 10);
   if (i === 0) return `${bytes} ${sizes[i]}`;
   return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
-};
+}
 async function fetchMediafire(targetUrl) {
   try {
     const res = await axios.get(API_V3, {
@@ -72,10 +73,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -85,7 +86,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "mediafire https://www.mediafire.com/file/xxxx/contoh.zip/file",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -99,7 +100,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • MediaFire Downloader`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const targetUrl =
         flags.url ||
@@ -119,8 +119,8 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
       const data = await fetchMediafire(targetUrl);
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik."
+        return ctx.fail(
+          "Gagal memuat data MediaFire dari server. Pastikan tautan masih aktif dan publik."
         );
       }
       if (
@@ -145,13 +145,13 @@ Silakan masukkan tautan file atau folder MediaFire yang valid.
 └  ◦  *Mime* : ${mime}
 
 _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: infoCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         try {
@@ -159,24 +159,24 @@ _Sedang mengunduh dan mengirim berkas, mohon tunggu..._`;
             responseType: "arraybuffer",
             timeout: 12e4
           });
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               document: Buffer.from(fileBuffer),
-              fileName: fileName,
+              fileName,
               mimetype: mime
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           await ctx.react("✅");
           return;
-        } catch (mediaErr) {
+        } catch {
           const fallbackText = `–  *M E D I A F I R E*
 
 Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melalui tautan di bawah ini:`;
-          if (typeof ctx.sendCta === "function") {
+          if (typeof ctx.send.cta === "function") {
             const fallbackButtons = [
               {
                 name: "cta_url",
@@ -187,14 +187,14 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
                 })
               }
             ];
-            await ctx.sendCta(fallbackText, botFooter, fallbackButtons, {
+            await ctx.send.cta(fallbackText, botFooter, fallbackButtons, {
               title: `✦ MediaFire • Direct Link ✦`,
               subtitle: fileName,
-              quoted: quotedMsg
+              quoted: msg
             });
           } else {
             await ctx.reply(`${fallbackText}\n\n🔗 ${downloadUrl}`, {
-              quoted: quotedMsg
+              quoted: msg
             });
           }
           await ctx.react("⚠️");
@@ -203,9 +203,9 @@ Gagal mengirim berkas dokumen langsung ke WhatsApp. Silakan unduh langsung melal
       }
       if (data.type === "folder" || data.files || data.folders) {
         const folderName = data.name || "MediaFire Folder";
-        let directFiles = data.files || [];
+        const directFiles = data.files || [];
         const subFolders = data.folders || [];
-        let allFiles = [...directFiles];
+        const allFiles = [...directFiles];
         for (const sub of subFolders) {
           if (sub.files && Array.isArray(sub.files)) {
             allFiles.push(...sub.files);
@@ -274,7 +274,7 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
             name: "single_select",
             buttonParamsJson: JSON.stringify({
               title: "📂 PILIH FOLDER / FILE",
-              sections: sections
+              sections
             })
           }
         ];
@@ -306,10 +306,10 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
               button_title: "Buka List Folder & File"
             }
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           let fallback =
             `–  *M E D I A F I R E*\n\n` +
@@ -341,7 +341,7 @@ Pilih folder untuk membuka isinya, atau pilih berkas untuk mengunduh.`;
       if (error.response?.data) {
         errMsg = error.response.data?.message || error.response.data?.error || errMsg;
       }
-      ctx.reply(`❌ MediaFire Error: ${errMsg}`);
+      ctx.fail(`MediaFire Error: ${errMsg}`);
     }
   }
 };

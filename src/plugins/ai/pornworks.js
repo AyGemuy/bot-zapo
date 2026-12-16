@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const API_BASE = `${app.config?.api?.wudysoft}/api/ai/pornworks`;
 export default {
   name: "pornworks",
@@ -11,7 +10,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: `pornworks cute cat walk`\n• Image-to-Image: Reply gambar dengan caption `pornworks cyberpunk style`\n• Undress: Reply gambar dengan caption `pornworks --undress`",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -28,7 +27,6 @@ export default {
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         return ctx.reply(
           `🔞 *PORNWORKS AI GENERATOR & UNDRESS*\n\n` +
@@ -50,32 +48,32 @@ export default {
       let prompt = text;
       if (/--undress/i.test(prompt) || prompt.toLowerCase() === "undress") {
         isUndress = true;
-        prompt = prompt.replace(/--undress/gi, "").trim();
+        prompt = prompt.replaceAll(/--undress/gi, "").trim();
       }
       if (/--token\s+([^\s]+)/i.test(prompt)) {
         const match = prompt.match(/--token\s+([^\s]+)/i);
         if (match) token = match[1];
-        prompt = prompt.replace(/--token\s+[^\s]+/gi, "").trim();
+        prompt = prompt.replaceAll(/--token\s+[^\s]+/gi, "").trim();
       }
       let imageUrl = null;
       if (isMedia) {
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh gambar dari pesan.");
+          return ctx.fail("Gagal mengunduh gambar dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+          return ctx.fail(
+            `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
           );
         }
         imageUrl = uploadRes.url;
       }
       if (isUndress && !imageUrl) {
         await ctx.react("❌");
-        return ctx.reply("❌ Mode undress memerlukan gambar! Harap kirim/reply gambar.");
+        return ctx.fail("Mode undress memerlukan gambar! Harap kirim/reply gambar.");
       }
       let action = "generate";
       const body = {};
@@ -105,8 +103,8 @@ export default {
         (typeof data?.result === "string" ? data.result : null);
       if (!data || (data.status !== "success" && data.status !== true) || !resultImageUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
+        return ctx.fail(
+          `Gagal memproses gambar: ${data?.message || "API tidak mengembalikan hasil."}`
         );
       }
       const mode = isUndress
@@ -121,7 +119,7 @@ export default {
         `🎭 *Mode:* \`${mode}\`\n`;
       if (resData?.size) bodyText += `📐 *Size:* \`${resData.size}\`\n`;
       if (resData?.type) bodyText += `⚙️ *Type:* \`${resData.type}\`\n`;
-      bodyText += `\n_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun Anda._`;
+      bodyText += `\n_💡 Klik tombol copy di bawah untuk menyimpan sesi token akun kamu._`;
       const footerText = `${botName} • Pornworks AI`;
       const buttons = [];
       if (returnedToken) {
@@ -139,15 +137,15 @@ export default {
           }
         );
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, footerText, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footerText, buttons, {
           title: `乂 PORNWORKS AI - ${mode} 乂`,
           subtitle: `Engine: Pornworks`,
           media: resultImageUrl,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -156,7 +154,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -168,7 +166,7 @@ export default {
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Pornworks Error: ${errMsg}`);
+      ctx.fail(`Pornworks Error: ${errMsg}`);
     }
   }
 };

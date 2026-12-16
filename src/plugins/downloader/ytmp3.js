@@ -1,10 +1,10 @@
-import fs from "fs";
-import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
+import fs from "node:fs";
+import path from "node:path";
+
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-const execAsync = promisify(exec);
+
+import { toPTT } from "@/media/audio.js";
+import { TMP } from "@/core/paths.js";
 
 function extractYtId(input) {
   const match = String(input || "").match(
@@ -28,7 +28,9 @@ async function pollYtFile(apiUrl) {
       const full = fp.startsWith("http") ? fp : `${base}${fp}`;
       const check = await axios.head(full, {
         timeout: 1e4,
-        validateStatus: s => s === 200
+        validateStatus(s) {
+          return s === 200;
+        }
       });
       if (check.status === 200) {
         return {
@@ -57,7 +59,7 @@ export default {
   category: "Downloader",
   limit: true,
   example: "ytmp3 <url> atau ytmp3 voice <url>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     if (!ctx.args || !ctx.args.length) {
       return ctx.reply(`–  *Y T M P 3*
@@ -72,26 +74,25 @@ Silakan masukkan tautan audio YouTube yang valid.
     const rawUrl = ctx.args[isVoice ? 1 : 0] || "";
     const ytUrl = extractYtId(rawUrl);
     if (!ytUrl || !ytUrl.startsWith("http")) {
-      return ctx.reply(
-        "❌ Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
+      return ctx.fail(
+        "Tautan YouTube tidak valid. Pastikan link diawali dengan youtube.com atau youtu.be"
       );
     }
     let statusMsg = null;
-    const upd = async text => {
+    async function upd(text) {
       try {
         if (!statusMsg) {
           statusMsg = await ctx.reply(text);
         } else {
-          await sock.sendMessage(ctx.id, {
-            text: text,
+          await ctx.send.to(ctx.id, {
+            text,
             edit: statusMsg.key
           });
         }
       } catch {
         statusMsg = await ctx.reply(text);
       }
-    };
-    const quotedObj = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
+    }
     try {
       await upd("⏳ Sedang memproses audio YouTube, mohon tunggu...");
       const apiUrl = `https://youtubedl.siputzx.my.id/download?type=audio&url=${encodeURIComponent(ytUrl)}`;
@@ -99,7 +100,7 @@ Silakan masukkan tautan audio YouTube yang valid.
       await upd("⬇️ Mengunduh dan menyiapkan berkas audio...");
       const mp3Buf = await dlBuffer(result.fileUrl);
       const time = Date.now();
-      const tmpDir = path.resolve("./tmp/audio");
+      const tmpDir = path.join(TMP, "audio");
       if (!fs.existsSync(tmpDir)) {
         fs.mkdirSync(tmpDir, {
           recursive: true
@@ -109,37 +110,33 @@ Silakan masukkan tautan audio YouTube yang valid.
       fs.writeFileSync(mp3Path, mp3Buf);
       if (isVoice) {
         await upd("🔄 Mengonversi audio ke format Voice Note...");
-        const oggPath = path.join(tmpDir, `${time}.ogg`);
-        await execAsync(
-          `ffmpeg -i "${mp3Path}" -avoid_negative_ts make_zero -ac 1 -c:a libopus "${oggPath}"`
-        );
-        await sock.sendMessage(
+        const ogg = await toPTT(mp3Buf); // ffmpeg dulu, gagal → API
+        await ctx.send.to(
           ctx.id,
           {
-            audio: fs.readFileSync(oggPath),
+            audio: ogg,
             mimetype: "audio/ogg; codecs=opus",
             ptt: true
           },
           {
-            quoted: quotedObj
+            quoted: msg
           }
         );
-        if (fs.existsSync(oggPath)) fs.unlinkSync(oggPath);
       } else {
         const caption = `–  *Y O U T U B E*
 
 ┌  ◦  *Title* : ${result.title || "YouTube Audio"}
 └  ◦  *Link* : ${ytUrl}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: mp3Buf,
             mimetype: "audio/mpeg",
-            fileName: `${(result.title || "YouTube_Audio").replace(/[\\/:*?"<>|]/g, "")}.mp3`,
-            caption: caption
+            fileName: `${(result.title || "YouTube_Audio").replaceAll(/[\\/:*?"<>|]/g, "")}.mp3`,
+            caption
           },
           {
-            quoted: quotedObj
+            quoted: msg
           }
         );
       }

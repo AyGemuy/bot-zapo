@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 
 function parseFlags(input = "") {
   const flags = {};
@@ -37,10 +35,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -49,8 +47,8 @@ export default {
   description: "Membuat dialog retro Windows Message Box via Wudysoft API",
   category: "Maker",
   limit: true,
-  example: "msgbox chatbot --title Setuju --buttons gak;iy",
-  execute: async (sock, ctx, msg) => {
+  example: "msgbox chatbot --title Setuju --buttons tidak;iy",
+  async execute({ sock, ctx, msg, app }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -63,7 +61,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText) {
         return ctx.reply(`–  *W I N D O W S  M S G B O X*
 
@@ -81,7 +78,7 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
 │  ◦ \`--btnBg <hex>\` | \`--btnText <hex>\`
 │
 └  ◦  *Contoh* :
-   \`${prefix}msgbox chatbot --title Setuju --buttons gak;iy\`
+   \`${prefix}msgbox chatbot --title Setuju --buttons tidak;iy\`
    \`${prefix}msgbox "Simpan file ini?" --title "Konfirmasi" --buttons "Ya;Tidak;Batal" --winColor #008080\``);
       }
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -89,13 +86,13 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
       const title = flags.title || "Message";
       const buttons = flags.buttons || "OK";
       if (!text) {
-        return ctx.reply("❌ Parameter teks/pesan tidak boleh kosong.");
+        return ctx.fail("Parameter teks/pesan tidak boleh kosong.");
       }
       await ctx.react?.("⏳");
       const payload = {
-        text: text,
-        title: title,
-        buttons: buttons,
+        text,
+        title,
+        buttons,
         icon: flags.icon || "",
         font: flags.font || "tahoma",
         width: flags.width || "300",
@@ -125,14 +122,14 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
 ┌  ◦  *Title* : ${title}
 │  ◦  *Message* : ${text}
 └  ◦  *Buttons* : ${String(buttons).split(";").join(" | ")}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: Buffer.from(buffer),
           caption: captionText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react?.("✅");
@@ -143,11 +140,11 @@ Gunakan fitur ini untuk membuat dialog pop-up Windows retro.
         try {
           const parsed = JSON.parse(Buffer.from(error.response.data).toString("utf-8"));
           errMsg = parsed.error || parsed.message || errMsg;
-        } catch (_) {
+        } catch {
           errMsg = error.message;
         }
       }
-      ctx.reply(`❌ MsgBox Error: ${errMsg}`);
+      ctx.fail(`MsgBox Error: ${errMsg}`);
     }
   }
 };

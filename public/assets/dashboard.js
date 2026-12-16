@@ -6,49 +6,53 @@ const setK = (k, v) => {
 };
 let built = false;
 function build() {
-  $("#cards").innerHTML =
+  const parts = [
     kc({
       i: "wifi",
       t: "Koneksi",
       s: "Status WhatsApp",
       body: `<div class="big" data-k="conn">—</div><div class="row"><span class="badge" data-k="connBadge">…</span><span class="small mut" data-k="reason"></span></div><p class="small" data-k="acct"></p>`
-    }) +
+    }),
     kc({
       i: "clock",
       t: "Uptime",
       s: "Sejak proses start",
       body: `<div class="big" data-k="uptime">—</div><p class="small" data-k="node"></p>`
-    }) +
+    }),
     kc({
       i: "cpu",
       t: "Memori",
       s: "RSS proses",
       body: `<div class="big" data-k="mem">—</div><div class="bar"><div data-k="memBar" style="width:0"></div></div><p class="small" data-k="memSub"></p>`
-    }) +
+    }),
     kc({
       i: "database",
       t: "Data",
       s: "Isi database bot",
       body: `<div class="stat-row"><div><div class="big" data-k="users">0</div><span class="small mut">user</span></div><div><div class="big" data-k="groups">0</div><span class="small mut">grup</span></div><div><div class="big" data-k="cmds">0</div><span class="small mut">perintah</span></div></div>`
-    }) +
+    }),
     kc({
       i: "bot",
       t: "Jadibot",
       s: "Sub-bot online",
       body: `<div class="big" data-k="jadi">—</div><p class="small">online / terdaftar · <a href="/jadibot" style="color:var(--a2)">kelola</a></p>`
-    }) +
+    }),
     kc({
       i: "zap",
       t: "Mesin",
       s: "zapo-js",
       body: `<div class="big" data-k="engine">—</div><p class="small" data-k="engineSub"></p>`
-    }) +
+    }),
     kc({
       i: "link",
       t: "Web",
       s: "Dashboard HTTP",
       body: `<div class="big" data-k="web">—</div><p class="small" data-k="webSub"></p>`
-    });
+    })
+  ];
+  $("#cards").innerHTML =
+    `<div class="sec-title">Ringkasan</div><div class="grid kpi">${parts.slice(0, 4).join("")}</div>` +
+    `<div class="sec-title">Sistem</div><div class="grid kpi">${parts.slice(4).join("")}</div>`;
   built = true;
 }
 async function load() {

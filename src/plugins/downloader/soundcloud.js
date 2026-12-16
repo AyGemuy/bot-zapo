@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 
 function formatDuration(duration) {
   if (!duration || isNaN(duration)) return "-";
@@ -15,10 +13,10 @@ function formatSize(bytes) {
   if (!bytes || isNaN(bytes)) return "-";
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
+  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`;
 }
 
-function extractSoundcloudUrl(text = "") {
+function extSoundcloudUrl(text = "") {
   const match = text.match(
     /https?:\/\/(?:on\.)?soundcloud\.com\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+[^\s]*/i
   );
@@ -31,14 +29,13 @@ export default {
   category: "Downloader",
   limit: false,
   example: "soundcloud https://soundcloud.com/artist/track-name",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawText = ctx.args?.join(" ")?.trim() || ctx.text?.trim() || "";
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • SoundCloud Downloader`;
-      const scUrl = extractSoundcloudUrl(rawText);
+      const scUrl = extSoundcloudUrl(rawText);
       if (!scUrl) {
         return ctx.reply(`–  *S O U N D C L O U D*
 
@@ -91,8 +88,8 @@ Silakan masukkan tautan lagu SoundCloud yang valid.
       }
       if (!audioData || !audioData.downloadUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          "❌ Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
+        return ctx.fail(
+          "Gagal mengunduh audio. Tautan tidak valid, lagu diproteksi, atau server sedang sibuk."
         );
       }
       const infoText = `–  *S O U N D C L O U D*
@@ -120,14 +117,14 @@ Audio sedang dikirimkan ke chat.`;
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(infoText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(infoText, botFooter, buttons, {
           title: `✦ SoundCloud Music • ${audioData.title} ✦`,
           media: audioData.thumbnail || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else if (audioData.thumbnail) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.from,
           {
             image: {
@@ -136,32 +133,32 @@ Audio sedang dikirimkan ke chat.`;
             caption: infoText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(infoText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.from,
         {
           audio: {
             url: audioData.downloadUrl
           },
           mimetype: "audio/mpeg",
-          fileName: `${audioData.title.replace(/[\\/:*?"<>|]/g, "_")}.mp3`,
+          fileName: `${audioData.title.replaceAll(/[\\/:*?"<>|]/g, "_")}.mp3`,
           ptt: false
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       return await ctx.react("✅");
     } catch (error) {
       await ctx.react("❌");
-      return ctx.reply(`❌ Terjadi kesalahan pada fitur SoundCloud: ${error?.message || error}`);
+      return ctx.fail(`Terjadi kesalahan pada fitur SoundCloud: ${error?.message || error}`);
     }
   }
 };

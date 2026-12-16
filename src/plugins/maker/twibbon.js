@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   SEARCH_V1_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v1`,
   SEARCH_V2_URL: `${app.config?.api?.wudysoft}/api/search/twibbon/v2`,
@@ -11,48 +11,6 @@ const CONFIG = {
 };
 const twibbonCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      set: ["s", "select", "pilih"],
-      page: ["p", "pg", "halaman"],
-      version: ["v", "ver", "versi"],
-      v1: ["twibbonize"],
-      v2: ["twibify", "alt"],
-      limit: ["l", "numitems", "perpage"],
-      sort: ["st", "urutan"],
-      detail: ["d", "rinci"],
-      category: ["cat", "kategori"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 async function resolveAvatarBuffer(sock, ctx, msg) {
   const quotedMsg = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
   const mime = quotedMsg?.imageMessage?.mimetype || msg.message?.imageMessage?.mimetype;
@@ -82,7 +40,7 @@ async function resolveAvatarBuffer(sock, ctx, msg) {
         });
         return Buffer.from(res.data);
       }
-    } catch (_) {}
+    } catch {}
   }
   return null;
 }
@@ -93,7 +51,7 @@ export default {
   category: "Maker",
   limit: true,
   example: "twibbon hut tni --v1 -p 1 atau twibbon --set 1",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -109,7 +67,6 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Twibbon Generator`;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -119,8 +76,8 @@ export default {
         const selected = userCached.searchResults[selectIdx];
         if (!selected) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Pilihan #${flags.set} tidak ditemukan. Pilih angka antara 1 - ${userCached.searchResults.length}`
+          return ctx.fail(
+            `Pilihan #${flags.set} tidak ditemukan. Pilih angka antara 1 - ${userCached.searchResults.length}`
           );
         }
         let frameUrl = selected.frameUrl;
@@ -139,7 +96,7 @@ export default {
           "Support campaign ini!";
         userCached.activeFrame = {
           title: selected.name || selected.title || "Twibbon Campaign",
-          frameUrl: frameUrl,
+          frameUrl,
           caption: captionText,
           creator: selected.campaignCreator?.name || selected.creator?.name || "Anonymous"
         };
@@ -167,8 +124,8 @@ Balas/reply pesan ini dengan *foto/gambar*, atau ketik \`${prefix}twibbon\` samb
         const avatarBuffer = await resolveAvatarBuffer(sock, ctx, msg);
         if (!avatarBuffer) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Foto tidak ditemukan. Kirim/reply gambar atau mention pengguna untuk menggabungkan foto ke frame *"${userCached.activeFrame.title}"*.`
+          return ctx.fail(
+            `Foto tidak ditemukan. Kirim/reply gambar atau mention pengguna untuk menggabungkan foto ke frame *"${userCached.activeFrame.title}"*.`
           );
         }
         const payload = {
@@ -194,14 +151,14 @@ Balas/reply pesan ini dengan *foto/gambar*, atau ketik \`${prefix}twibbon\` samb
 
 💬 *Caption Campaign*:
 ${userCached.activeFrame.caption}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: Buffer.from(resultBuffer),
             caption: resCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         await ctx.react("✅");
@@ -209,7 +166,7 @@ ${userCached.activeFrame.caption}`;
       }
       const query = cleanPrompt || userCached?.query;
       if (!query && !flags.url) {
-        let activeInfo = userCached?.activeFrame
+        const activeInfo = userCached?.activeFrame
           ? `\n\n📌 *Frame Terpilih Sesi Ini*:\n└  *Title*: ${userCached.activeFrame.title}`
           : "";
         return ctx.reply(`–  *T W I B B O N  S E A R C H  &  M A K E R*
@@ -242,15 +199,15 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
       const limit = Number(flags.limit) || (isV2 ? 12 : 5);
       const payload = isV2
         ? {
-            query: query,
-            page: page,
+            query,
+            page,
             perPage: limit,
             sort: flags.sort || "newest"
           }
         : {
-            query: query,
-            page: page,
-            limit: limit,
+            query,
+            page,
+            limit,
             numItems: limit,
             sort: flags.sort || "support",
             category: flags.category || "FRM,BKG",
@@ -279,16 +236,16 @@ Gunakan fitur ini untuk mencari campaign Twibbon & memasang foto kamu.
       const totalItems = data?.total || data?.total_count || rawCampaigns.length;
       if (!rawCampaigns || rawCampaigns.length === 0) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Campaign Twibbon [${selectedVersion.toUpperCase()}] dengan kata kunci *"${query}"* tidak ditemukan.`
+        return ctx.fail(
+          `Campaign Twibbon [${selectedVersion.toUpperCase()}] dengan kata kunci *"${query}"* tidak ditemukan.`
         );
       }
       const totalPages = Math.ceil(totalItems / limit) || 1;
       twibbonCache.set(senderId, {
-        query: query,
+        query,
         version: selectedVersion,
         currentPage: page,
-        totalPages: totalPages,
+        totalPages,
         searchResults: rawCampaigns,
         activeFrame: userCached?.activeFrame || null
       });
@@ -371,12 +328,12 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -385,7 +342,7 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -403,7 +360,7 @@ Pilih salah satu nomor twibbon di bawah untuk menetapkan frame yang akan dipakai
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan twibbon: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan twibbon: ${errorMessage}`);
     }
   }
 };

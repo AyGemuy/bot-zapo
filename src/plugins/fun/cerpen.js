@@ -1,0 +1,155 @@
+import axios from "axios";
+
+import { parseFlags } from "@/helper/utils/util.js";
+const API_URL = `${app.config?.api?.wudysoft}/api/random/cerpen/v3`;
+
+export default {
+  name: "cerpen",
+  aliases: ["ceritapendek", "story", "cerpenku"],
+  description:
+    "Membaca dan mencari cerita pendek (Cerpen) berbagai genre secara acak atau berdasarkan judul",
+  category: "Fun",
+  limit: true,
+  example: "cerpen atau cerpen PHP atau cerpen --category Drama",
+  async execute({ sock, ctx, msg }) {
+    try {
+      let rawText = ctx.args?.join(" ")?.trim() || "";
+      if (!rawText && ctx.text) {
+        const raw = ctx.text.trim();
+        const firstWord = raw.split(/\s+/)[0].toLowerCase();
+        if (
+          firstWord.endsWith("cerpen") ||
+          firstWord.endsWith("ceritapendek") ||
+          firstWord.endsWith("story")
+        ) {
+          rawText = raw.slice(firstWord.length).trim();
+        }
+      }
+      const prefix = ctx.prefix || ".";
+      const botName = app.config?.name || "Wudysoft";
+      if (typeof ctx.react === "function") await ctx.react("📖");
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: { title: ["judul", "name"], category: ["kategori", "cat"], token: ["token_jwt"] }
+      });
+      const bodyPayload = {
+        ...(cleanPrompt
+          ? {
+              title: cleanPrompt
+            }
+          : {}),
+        ...flags
+      };
+      const { data } = await axios.post(API_URL, bodyPayload, {
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        },
+        timeout: 6e4
+      });
+      const cerpenList = data?.result || [];
+      if (!data || (data.status !== "success" && data.status !== true) || cerpenList.length === 0) {
+        if (typeof ctx.react === "function") await ctx.react("❌");
+        return ctx.reply(`–  *C E R P E N*
+
+Cerita pendek tidak ditemukan.
+
+┌  ◦  *Pencarian* : ${cleanPrompt || "Acak"}
+└  ◦  *Catatan* : Coba gunakan kata kunci atau judul lainnya.`);
+      }
+      const cerpen = cerpenList[0];
+      const judul = cerpen.judul || "Tanpa Judul";
+      const kategori = cerpen.category || "Umum";
+      const isiCerita = (cerpen.isi || "").replaceAll("\r\n", "\n").trim();
+      const likes = cerpen.likes || "0";
+      const returnedToken = data.token || "";
+      const bannerMedia =
+        app.config?.media?.banner1 ||
+        app.config?.media?.banner2 ||
+        "https://files.catbox.moe/g2e6i5.jpg";
+      const bodyText = `–  *C E R P E N*
+
+┌  ◦  *Judul* : ${judul}
+│  ◦  *Kategori* : ${kategori}
+└  ◦  *Apresiasi* : ${likes} Likes
+
+${isiCerita}
+
+Gunakan tombol di bawah untuk menyalin teks cerita lengkap atau membaca cerpen lainnya.`;
+      const footerText = `${botName} • Cerpen Library`;
+      const buttons = [
+        {
+          name: "cta_copy",
+          display_text: "📖 Salin Cerita Lengkap",
+          copy_code: `*${judul}*\nKategori: ${kategori}\n\n${isiCerita}`
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🔄 Cerpen Acak Lain",
+            id: `${prefix}cerpen`
+          })
+        }
+      ];
+      if (returnedToken) {
+        buttons.push({
+          name: "cta_copy",
+          display_text: "🔑 Salin Token Saja",
+          copy_code: returnedToken
+        });
+      }
+      buttons.push({
+        name: "quick_reply",
+        buttonParamsJson: JSON.stringify({
+          display_text: "🏠 Menu Utama",
+          id: `${prefix}menu`
+        })
+      });
+      const options = {
+        image: bannerMedia,
+        params: {
+          bottom_sheet: {
+            in_thread_buttons_limit: 2,
+            divider_indices: [1, 99],
+            list_title: `${judul} • ${kategori}`,
+            button_title: "Baca Cerita"
+          },
+          limited_time_offer: {
+            text: `✦ ${judul} (${kategori}) ✦`,
+            url: `${app.config?.api?.wudysoft || ""}`,
+            copy_code: `*${judul}*\n\n${isiCerita}`,
+            expiration_time: Date.now() + 3600 * 1e3
+          }
+        },
+        contextInfo: {
+          mentionedJid: [ctx.sender],
+          forwardingScore: 999,
+          isForwarded: true
+        },
+        quoted: msg
+      };
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, footerText, buttons, options);
+      } else {
+        await ctx.send.to(
+          ctx.id,
+          {
+            text: bodyText
+          },
+          {
+            quoted: msg
+          }
+        );
+      }
+      if (typeof ctx.react === "function") await ctx.react("✅");
+    } catch (error) {
+      console.error("[CERPEN ERROR]:", error);
+      if (typeof ctx.react === "function") await ctx.react("❌");
+      const errMsg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        (typeof error.response?.data === "string" ? error.response.data : null) ||
+        error.message;
+      ctx.fail(`Cerpen Error: ${errMsg}`);
+    }
+  }
+};

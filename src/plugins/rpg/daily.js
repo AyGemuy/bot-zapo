@@ -1,11 +1,8 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level;
+  const oldLevel = user.level;
   let expRequired = user.level * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -20,8 +17,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -269,14 +266,16 @@ function generateDailyHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "daily",
   aliases: ["hadiahHarian", "claimdaily", "claim", "harian"],
   description: "Klaim hadiah harian (Uang, EXP, Potion, Umpan & Crate) dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -351,9 +350,9 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
-        return await sock.sendMessage(
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
+        return await ctx.send.to(
           ctx.id,
           {
             text: cdText,
@@ -428,11 +427,11 @@ export default {
       db.write(app.db);
       const html = generateDailyHTML({
         playerName: userName,
-        isPremium: isPremium,
+        isPremium,
         streak: user.dailyStreak,
-        moneyGained: moneyGained,
-        expGained: expGained,
-        bonusItems: bonusItems,
+        moneyGained,
+        expGained,
+        bonusItems,
         totalBalance: user.money,
         level: user.level,
         exp: user.exp,
@@ -441,7 +440,7 @@ export default {
       const { buffer } = await renderHtmlToImage(html);
       const itemsText = bonusItems.map(i => `${i.icon} ${i.name} *(+${i.qty})*`).join(", ");
       let bodyText =
-        `Hi ${userName}!\nKlaim hadiah harian Anda berhasil diproses.\n\n` +
+        `Hi ${userName}!\nKlaim hadiah harian kamu berhasil diproses.\n\n` +
         `–  *D A I L Y  C L A I M*\n\n` +
         `┌  ◦  *Player* : @${senderNum}\n` +
         `│  ◦  *Status* : ${isPremium ? "Premium (2x Mult)" : "Free User"}\n` +
@@ -501,10 +500,10 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -517,7 +516,7 @@ export default {
       );
     } catch (err) {
       console.error("[DAILY ERROR]", err);
-      ctx.reply(`❌ Terjadi kesalahan saat klaim harian: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan saat klaim harian: ${err.message}`);
     }
   }
 };

@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const CONFIG = {
   DEFAULT_VERSION: "v53",
   TIMEOUT: 15e4,
@@ -15,7 +14,7 @@ export default {
   category: "AI",
   limit: true,
   example: "flixaritek <prompt> [--v53/--v52/--v50/--v49/--v48] [--video/--image]",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       let text = ctx.args?.join(" ")?.trim() || "";
       if (!text && ctx.text) {
@@ -29,7 +28,6 @@ export default {
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • FlixAritek AI`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!text && !isMedia) {
         const guideText = `–  *F L I X A R I T E K  A I*
 
@@ -52,7 +50,7 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
 └  ◦  *Image-to-Video (I2V)* :
    └ Reply gambar: \`${prefix}flixaritek camera zoom in --v52 --video\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("⏳");
@@ -60,15 +58,15 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const versionMatch = text.match(/--v(\d+)\b/i);
       if (versionMatch) {
         version = `v${versionMatch[1]}`;
-        text = text.replace(/--v\d+\b/gi, "").trim();
+        text = text.replaceAll(/--v\d+\b/gi, "").trim();
       }
       let outputMode = "image";
       if (/--(video|v)\b/i.test(text)) {
         outputMode = "video";
-        text = text.replace(/--(video|v)\b/gi, "").trim();
+        text = text.replaceAll(/--(video|v)\b/gi, "").trim();
       } else if (/--(image|i)\b/i.test(text)) {
         outputMode = "image";
-        text = text.replace(/--(image|i)\b/gi, "").trim();
+        text = text.replaceAll(/--(image|i)\b/gi, "").trim();
       }
       const prompt = text || "masterpiece, high quality, 4k ultra detailed";
       let mediaUrl = null;
@@ -76,14 +74,12 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
         const buffer = await ctx.download();
         if (!buffer || !Buffer.isBuffer(buffer)) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh media dari pesan.");
+          return ctx.fail("Gagal mengunduh media dari pesan.");
         }
         const uploadRes = await upload(buffer);
         if (!uploadRes?.status || !uploadRes?.url) {
           await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`
-          );
+          return ctx.fail(`Gagal mengunggah media: ${uploadRes?.message || "Server upload error"}`);
         }
         mediaUrl = uploadRes.url;
       }
@@ -107,7 +103,7 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const body = {
         action: "generate",
         mode: resolvedMode,
-        prompt: prompt
+        prompt
       };
       if (mediaUrl) {
         body.media = mediaUrl;
@@ -126,8 +122,8 @@ Layanan rendering multi-versi untuk generasi dan transformasi gambar maupun vide
       const isSuccess = data?.status === "success" || data?.status === true;
       if (!isSuccess || !resultUrl) {
         await ctx.react("❌");
-        return ctx.reply(
-          `❌ Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`
+        return ctx.fail(
+          `Gagal memproses pada versi \`${version}\`: ${data?.message || "API tidak mengembalikan file hasil."}`
         );
       }
       const jobId = data?.result?.jobId || data?.jobId || data?.result?.video_id || "-";
@@ -144,7 +140,7 @@ Proses olah media berhasil diselesaikan.
 “${prompt}”`;
       const isVideoResult = outputMode === "video" || /\.(mp4|mov|webm)/i.test(resultUrl);
       if (isVideoResult) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             video: {
@@ -154,19 +150,19 @@ Proses olah media berhasil diselesaikan.
             mimetype: "video/mp4"
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, `${botFooter} • ${version.toUpperCase()}`, [], {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, `${botFooter} • ${version.toUpperCase()}`, [], {
             title: "– FLIXARITEK AI –",
             subtitle: `Mode: ${displayType}`,
             media: resultUrl,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -175,7 +171,7 @@ Proses olah media berhasil diselesaikan.
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -189,7 +185,7 @@ Proses olah media berhasil diselesaikan.
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada FlixAritek AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada FlixAritek AI: ${errMsg}`);
     }
   }
 };

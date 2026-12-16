@@ -1,6 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { formatNumber } from "@/helper/utils/util.js";
+
 async function sendSmartAlbum(sock, jid, items = [], options = {}) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const { caption = "", quoted, albumDelay = 1500 } = options;
@@ -40,16 +41,16 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
       }
       if (typeof builder.send === "function") {
         return await builder.send(jid, {
-          quoted: quoted,
+          quoted,
           ...options
         });
       }
-    } catch (_) {}
+    } catch {}
   }
   if (typeof sock?.sendAlbumMessage === "function") {
     try {
       return await sock.sendAlbumMessage(jid, formattedList, quoted);
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -58,11 +59,11 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
         albumMessage: formattedList
       },
       {
-        albumDelay: albumDelay,
-        quoted: quoted
+        albumDelay,
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   for (let i = 0; i < formattedList.length; i++) {
     const msgPayload = formattedList[i];
     await sock.sendMessage(jid, msgPayload, {
@@ -73,23 +74,21 @@ async function sendSmartAlbum(sock, jid, items = [], options = {}) {
     }
   }
 }
-const formatNumber = num => {
-  return typeof num === "number" ? num.toLocaleString("id-ID") : num || "0";
-};
-const formatDate = timestamp => {
+
+function formatDate(timestamp) {
   if (!timestamp) return "-";
   return new Date(Number(timestamp) * 1e3).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric"
   });
-};
+}
 export default {
   name: "tiktok",
   aliases: ["tt", "ttdl", "tiktokdl"],
   description: "Download video atau foto slide TikTok tanpa watermark",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     if (!url) {
@@ -101,22 +100,21 @@ Silakan masukkan tautan video atau foto slide TikTok yang ingin diunduh.
 └  ◦  *Example* : ${prefix}tt https://vt.tiktok.com/ZSqhXE9n4/`);
     }
     if (!/(tiktok\.com|vt\.tiktok\.com)/i.test(url)) {
-      return ctx.reply("❌ Tautan TikTok tidak valid. Pastikan link diawali dengan tiktok.com");
+      return ctx.fail("Tautan TikTok tidak valid. Pastikan link diawali dengan tiktok.com");
     }
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.id || ctx.chat;
     try {
       await ctx.react("⏳");
       const res = await axios.get(`${app.config?.api?.wudysoft}/api/download/tiktok/v21`, {
         params: {
-          url: url
+          url
         },
         timeout: 3e4
       });
       const data = res.data?.data;
       if (!data) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat data TikTok dari server atau link bersifat privat.");
+        return ctx.fail("Gagal memuat data TikTok dari server atau link bersifat privat.");
       }
       const authorName = data.author?.nickname || "-";
       const authorUsername = data.author?.unique_id ? `@${data.author.unique_id}` : "-";
@@ -151,7 +149,7 @@ ${desc}`;
           url: imgUrl
         }));
         if (medias.length === 1) {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               image: {
@@ -160,13 +158,13 @@ ${desc}`;
               caption: fullCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await sendSmartAlbum(sock, targetChat, medias, {
             caption: fullCaption,
-            quoted: quotedMsg,
+            quoted: msg,
             albumDelay: 1500
           });
         }
@@ -174,9 +172,9 @@ ${desc}`;
         const videoUrl = data.hdplay || data.play || data.wmplay;
         if (!videoUrl) {
           await ctx.react("❌");
-          return ctx.reply("❌ Tautan video tanpa watermark tidak ditemukan.");
+          return ctx.fail("Tautan video tanpa watermark tidak ditemukan.");
         }
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             video: {
@@ -185,14 +183,14 @@ ${desc}`;
             caption: fullCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
       const audioUrl = data.music || data.music_info?.play;
       if (audioUrl) {
         try {
-          await sock.sendMessage(
+          await ctx.send.to(
             targetChat,
             {
               audio: {
@@ -202,16 +200,16 @@ ${desc}`;
               fileName: `${musicTitle}.mp3`
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
-        } catch (_) {}
+        } catch {}
       }
       await ctx.react("✅");
     } catch (e) {
       console.error("[TIKTOK DOWNLOADER ERROR]:", e);
       await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
     }
   }
 };

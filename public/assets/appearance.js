@@ -83,6 +83,30 @@ function themeCard() {
   });
 }
 
+// ── Galeri template menu: kartu preset per grup; klik = isi form + pratinjau, "Pakai" = simpan (sinkron dengan .setmenu di bot) ──
+let tplGroup = "";
+function templateCard() {
+  const m = D.menu,
+    entries = Object.entries(m.presets),
+    groups = [...new Set(entries.map(([, v]) => v.group))];
+  const tiles = entries
+    .filter(([, v]) => !tplGroup || v.group === tplGroup)
+    .map(
+      ([k, v]) =>
+        `<button type="button" class="tcard ${m.style === k ? "on" : ""}" data-tpl="${esc(k)}"><b>${esc(v.label)}</b><span class="mut small">${esc(v.desc)}</span><span class="mut small"><code>.setmenu ${esc(k)}</code> · ${esc(v.group)}</span></button>`
+    )
+    .join("");
+  return kc({
+    i: "list",
+    t: "Template menu",
+    s: "Pilih gaya siap pakai (lokasi, dokumen, A2UI, select, bertingkat, tombol klik) — sama dengan .setmenu di bot",
+    id: "tplCard",
+    body: `<div class="tabs" id="tplGroups" style="margin-bottom:10px"><label class="chip ${tplGroup ? "" : "on"}" data-g="">Semua</label>${groups.map(g => `<label class="chip ${tplGroup === g ? "on" : ""}" data-g="${esc(g)}">${esc(g)}</label>`).join("")}</div>
+      <div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${tiles}</div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="tplUse" disabled>Pakai template terpilih</button><span class="mut small" id="tplNote">Klik kartu untuk melihat pratinjau di bawah, lalu “Pakai”.</span></div>`
+  });
+}
+
 function menuCard() {
   const m = D.menu;
   return kc({
@@ -108,6 +132,7 @@ function menuCard() {
             `<button data-v="${k}" class="${m.header === k ? "on" : ""}">${esc(v)}</button>`
         )
         .join("")}</div></div>
+      <div class="row">${fld("m_videoUrl", "URL VIDEO / GIF (header video, kosong = banner)", m.videoUrl, "https://…/menu.mp4")}<label class="setrow" style="flex:none"><span>Putar sebagai GIF</span><span class="sw"><input type="checkbox" id="m_gif" ${m.gif ? "checked" : ""}><span></span></span></label></div>
       <div class="row">${fld("m_docName", "NAMA DOKUMEN (header dokumen)", m.docName)}${fld("m_locName", "NAMA LOKASI (header lokasi)", m.locName)}</div>
       <div class="row">${fld("m_offerText", "TEKS OFFER", m.offerText)}${fld("m_offerCode", "KODE SALIN OFFER", m.offerCode)}${fld("m_offerUrl", "URL OFFER", m.offerUrl, "https://…")}</div>
       <div class="row"><label class="field"><span>TEMA MENU</span><select id="m_theme"><option value="">Ikut tema aktif</option>${D.themes.map(t => `<option value="${esc(t.id)}" ${m.theme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
@@ -125,6 +150,38 @@ function menuCard() {
       ${fld("m_bannerUrl", "URL BANNER KUSTOM (opsional)", m.bannerUrl, "https://…")}
       <label class="setrow"><span>Tombol “All Menu”</span><span class="sw"><input type="checkbox" id="m_all" ${m.showAllMenu ? "checked" : ""}><span></span></span></label>
       <div><div class="mut small" style="margin-bottom:6px">KATEGORI DITAMPILKAN</div><div class="tabs" id="m_cats">${D.categories.map(c => `<label class="chip ${m.hiddenCategories.includes(c) ? "" : "on"}"><input type="checkbox" hidden data-c="${esc(c)}" ${m.hiddenCategories.includes(c) ? "" : "checked"}>${esc(c)}</label>`).join("")}</div></div>
+      <details class="stack" style="gap:8px" ${m.sidecar.kind !== "none" || m.sub.style !== "commands" ? "open" : ""}><summary class="mut small" style="cursor:pointer">MEDIA PENDAMPING & SUB-DAFTAR — media dikirim sebelum menu; gaya daftar perintah per kategori (list dalam list)</summary>
+        <div><div class="mut small" style="margin-bottom:6px">MEDIA PENDAMPING (pesan terpisah sebelum menu)</div><div class="seg wrap" id="mSide">${Object.entries(
+          D.menu.sidecars
+        )
+          .map(
+            ([k, v]) =>
+              `<button data-v="${k}" class="${m.sidecar.kind === k ? "on" : ""}">${esc(v)}</button>`
+          )
+          .join("")}</div></div>
+        <div class="row">${fld("m_scUrl", "URL MEDIA (kosong = banner)", m.sidecar.url, "https://…")}${fld("m_scName", "NAMA FILE (dokumen)", m.sidecar.name)}${fld("m_scCap", "CAPTION", m.sidecar.caption, "{greeting}, {name}!")}</div>
+        <div><div class="mut small" style="margin-bottom:6px">SUB-DAFTAR (isi kategori saat dipilih)</div><div class="seg wrap" id="mSub">${Object.entries(
+          D.menu.subStyles
+        )
+          .map(
+            ([k, v]) =>
+              `<button data-v="${k}" class="${m.sub.style === k ? "on" : ""}">${esc(v)}</button>`
+          )
+          .join("")}</div></div>
+        <div class="row">${fld("m_subPer", "PERINTAH PER SECTION", m.sub.perSection, "", 'type="number" min="0" max="50"')}${fld("m_subTitle", "JUDUL BARIS", m.sub.rowTitle, "{prefix}{cmd} {badges}")}${fld("m_subDesc", "DESKRIPSI BARIS", m.sub.rowDesc, "{desc}")}</div>
+        <label class="setrow"><span>Tombol navigasi (All Menu / Menu Utama) di sub-daftar</span><span class="sw"><input type="checkbox" id="m_subNav" ${m.sub.nav ? "checked" : ""}><span></span></span></label>
+        <div class="mut small">Placeholder baris: {prefix} {cmd} {desc} {badges} {category} {n}. Pengelompokan daftar utama: <code>layout.list.perSection</code> pada JSON layout.</div></details>
+      <details class="stack" id="m_adv" style="gap:8px" ${m.layout.enabled ? "open" : ""}><summary class="mut small" style="cursor:pointer">LAYOUT LANJUTAN — meniru menu “kaya” (video/musik, teks di footer, banyak daftar & tombol URL, offer, tap-target, kutipan produk)</summary>
+        <label class="setrow"><span>Aktifkan layout lanjutan</span><span class="sw"><input type="checkbox" id="m_layoutOn" ${m.layout.enabled ? "checked" : ""}><span></span></span></label>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><label class="field" style="min-width:220px"><span>PRESET (isi otomatis, lalu Simpan)</span><select id="m_preset"><option value="">— pilih preset —</option>${Object.entries(
+          m.presets
+        )
+          .map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`)
+          .join(
+            ""
+          )}</select></label><button class="btn" id="m_presetApply">Terapkan preset</button></div>
+        <label class="field"><span>LAYOUT (JSON) — textIn · music · quote · forward · offer · sheet · tap · list · selects · buttons · raw</span><textarea id="m_layout" rows="16" spellcheck="false">${esc(JSON.stringify(m.layout, null, 2))}</textarea></label>
+        <div class="mut small">Placeholder: {bot} {user} {name} {prefix} {greeting} {categories} {commands} {limit} {level} {status}; baris kategori: {icon} {name} {Name} {NAME} {count}. Bisa juga diisi di <code>config.menu</code>.</div></details>
       <label class="field"><span>TEMPLATE TEKS MENU (kosong = bawaan tema)</span><textarea id="m_tpl" rows="12" spellcheck="false" placeholder="Kosongkan untuk memakai template bawaan">${esc(m.template)}</textarea></label>
       <div class="tabs" id="m_vars">${D.placeholders.menu.map(v => `<button class="chip" data-v="{${v}}">{${v}}</button>`).join("")}</div>
       <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="saveMenu">Simpan menu</button><button class="btn" id="tplDefault">Isi template bawaan</button><button class="btn" id="tplClear">Kosongkan template</button></div>
@@ -186,8 +243,35 @@ const readMenu = () => ({
   theme: $("#m_theme").value,
   font: $("#m_font").value,
   listStyle: $("#mList .on")?.dataset.v,
-  showBadges: $("#m_badges").checked
+  showBadges: $("#m_badges").checked,
+  videoUrl: $("#m_videoUrl").value,
+  gif: $("#m_gif").checked,
+  sidecar: {
+    kind: $("#mSide .on")?.dataset.v || "none",
+    url: $("#m_scUrl").value,
+    name: $("#m_scName").value,
+    caption: $("#m_scCap").value
+  },
+  sub: {
+    style: $("#mSub .on")?.dataset.v || "commands",
+    perSection: +$("#m_subPer").value,
+    rowTitle: $("#m_subTitle").value,
+    rowDesc: $("#m_subDesc").value,
+    nav: $("#m_subNav").checked
+  },
+  layout: readLayout()
 });
+function readLayout() {
+  let l = {};
+  try {
+    l = JSON.parse($("#m_layout").value || "{}");
+    $("#m_layout").style.outline = "";
+  } catch {
+    $("#m_layout").style.outline = "2px solid #e5484d"; // JSON salah: tandai, pakai layout tersimpan
+    return D.menu.layout;
+  }
+  return { ...l, enabled: $("#m_layoutOn").checked };
+}
 let pvTimer = 0,
   pvSeq = 0;
 function previewMenu() {
@@ -216,7 +300,7 @@ function previewMenu() {
       `<div class="wa-foot">${esc(r.footer)}</div>` +
       btns;
     $("#mModeNote").textContent =
-      `Tema: ${r.theme} · Font: ${r.font}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
+      `Tema: ${r.theme} · Font: ${r.font}${r.sidecar ? ` · Media pendamping: ${r.sidecar} (dikirim sebelum menu)` : ""}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
   }, 120);
 }
 
@@ -260,6 +344,7 @@ function bind() {
     );
     if (r) {
       D = r;
+      ST = structuredClone(r.style); // tema konsol ikut berganti bila sinkron aktif
       draw();
     }
   };
@@ -302,7 +387,7 @@ function bind() {
         previewMenu();
       })
   );
-  for (const id of ["#mHeader", "#mList", "#mView"])
+  for (const id of ["#mHeader", "#mList", "#mView", "#mSide", "#mSub"])
     $$(id + " button").forEach(
       b =>
         (b.onclick = () => {
@@ -331,8 +416,63 @@ function bind() {
         previewMenu();
       })
   );
+  const applyPreset = id => {
+    const p = D.menu.presets[id];
+    if (!p) return toast?.("Pilih preset dulu");
+    const pm = p.menu,
+      on = (sel, v) =>
+        $$(sel + " button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+    on("#mMode", pm.mode || "list");
+    on("#mHeader", pm.header || "image");
+    on("#mSide", pm.sidecar?.kind || "none");
+    on("#mSub", pm.sub?.style || "commands");
+    $("#m_gif").checked = pm.gif !== false;
+    $("#m_scUrl").value = pm.sidecar?.url || "";
+    $("#m_scName").value = pm.sidecar?.name || "";
+    $("#m_scCap").value = pm.sidecar?.caption || "";
+    $("#m_subPer").value = pm.sub?.perSection ?? 8;
+    $("#m_subTitle").value = pm.sub?.rowTitle || "";
+    $("#m_subDesc").value = pm.sub?.rowDesc || "";
+    $("#m_subNav").checked = pm.sub?.nav !== false;
+    $("#m_layoutOn").checked = Boolean(pm.layout);
+    $("#m_layout").value = JSON.stringify(pm.layout || D.menu.layout, null, 2);
+    previewMenu();
+  };
+  $("#m_presetApply").onclick = () => applyPreset($("#m_preset").value);
+  let tplPick = "";
+  $$("#tplGroups .chip").forEach(
+    c =>
+      (c.onclick = () => {
+        tplGroup = c.dataset.g;
+        draw();
+      })
+  );
+  $$("#tplCard [data-tpl]").forEach(
+    b =>
+      (b.onclick = () => {
+        tplPick = b.dataset.tpl;
+        $$("#tplCard [data-tpl]").forEach(x => x.classList.toggle("edit", x === b));
+        $("#tplUse").disabled = false;
+        $("#tplNote").textContent =
+          `Terpilih: ${D.menu.presets[tplPick].label} — pratinjau ada di kartu “Tampilan & mode menu”.`;
+        applyPreset(tplPick);
+      })
+  );
+  $("#tplUse").onclick = async () => {
+    if (!tplPick) return;
+    const body = { ...readMenu(), style: tplPick };
+    const r = await run(
+      () => api("/api/custom/menu", { method: "POST", body }),
+      "Template menu dipakai"
+    );
+    if (r) {
+      D = r;
+      draw();
+    }
+  };
+  $("#m_layoutOn").addEventListener("change", previewMenu);
   $("#tplDefault").onclick = () => {
-    $("#m_tpl").value = D.menu.defaultTemplate;
+    $("#m_tpl").value = D.menu.defTpl;
     previewMenu();
   };
   $("#tplClear").onclick = () => {
@@ -362,7 +502,17 @@ function quoteCard() {
     <select data-k="kind">${Object.entries(D.quote.kinds)
       .map(([k, v]) => `<option value="${k}" ${f.kind === k ? "selected" : ""}>${esc(v)}</option>`)
       .join("")}</select>
-    <input data-k="name" placeholder="Nama pengirim" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}"><input class="wide" data-k="text" placeholder="Isi / teks" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
+    <input data-k="name" placeholder="${f.kind === "document" ? "Nama file (tanpa ekstensi)" : "Nama pengirim"}" value="${esc(f.name)}"><input data-k="number" placeholder="Nomor (kosong = bot)" value="${esc(f.number)}">${
+      f.kind === "document"
+        ? `<select data-k="ext" aria-label="Ekstensi">${(D.quote.exts || [])
+            .map(x => `<option value="${x}" ${f.ext === x ? "selected" : ""}>.${x}</option>`)
+            .join("")}</select>`
+        : ""
+    }${
+      f.kind === "document" || f.kind === "image"
+        ? `<input data-k="thumb" placeholder="URL gambar preview (kosong = bawaan)" value="${esc(f.thumb || "")}">`
+        : ""
+    }<input class="wide" data-k="text" placeholder="${f.kind === "document" || f.kind === "image" ? "Caption (opsional)" : "Isi / teks"}" value="${esc(f.text)}"><button class="btn sm danger" data-del="${i}">×</button></div>`
     )
     .join("");
   return kc({
@@ -400,6 +550,7 @@ function bindQuote() {
         el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input",
         () => {
           Q.fakes[+r.dataset.i][el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+          if (el.dataset.k === "kind") draw(); // kolom ekstensi/preview mengikuti jenis
         }
       )
     )
@@ -418,6 +569,8 @@ function bindQuote() {
       kind: "text",
       number: "",
       text: "{text}",
+      ext: "pdf",
+      thumb: "",
       enabled: true
     });
     draw();
@@ -449,7 +602,9 @@ function styleCard() {
     s: "Tema aktif + font berlaku untuk semua balasan plugin",
     id: "styleCard",
     body: `<label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTheme" ${ST.themeOnPlugins ? "checked" : ""}><span></span></span>Terapkan tema aktif ke semua plugin (judul, kotak ┌│└, bullet)</label>
-      <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
+      <label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stSync" ${ST.syncConsole ? "checked" : ""}><span></span></span>Samakan tema konsol/log dengan tema bot (ganti tema bot = log ikut berganti)</label>
+      <label class="row small" style="gap:10px;margin-bottom:12px"><span class="sw"><input type="checkbox" id="stTidy" ${ST.tidyText ? "checked" : ""}><span></span></span>Rapikan sintaks WhatsApp otomatis (**tebal** → *tebal*, judul KAPITAL, spasi/baris berlebih)</label>
+      <label class="field" style="max-width:320px;margin-bottom:12px"><span>TEMA KONSOL / LOG TERMINAL${ST.syncConsole ? " (otomatis mengikuti tema bot)" : ""}</span><select id="stConsole">${ST.consoleThemes.map(t => `<option value="${esc(t.id)}" ${ST.consoleTheme === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
       <div class="fontgrid">${fonts}</div>
       <div class="mut small" style="margin:14px 0 6px">TEMA & FONT PER KATEGORI (kosong = ikut global)</div>
       <div class="catgrid">${ST.categories
@@ -471,7 +626,13 @@ function bindStyle() {
         $$(".fontopt").forEach(x => x.classList.toggle("on", x === b));
       })
   );
-  $("#stConsole").onchange = e => (ST.consoleTheme = e.target.value);
+  $("#stConsole").onchange = e => {
+    ST.consoleTheme = e.target.value;
+    ST.syncConsole = false; // memilih manual = melepas sinkron
+    $("#stSync").checked = false;
+  };
+  $("#stSync").onchange = e => (ST.syncConsole = e.target.checked);
+  $("#stTidy").onchange = e => (ST.tidyText = e.target.checked);
   $("#stTheme").onchange = e => (ST.themeOnPlugins = e.target.checked);
   $$("[data-ct]").forEach(
     el =>
@@ -494,6 +655,8 @@ function bindStyle() {
           method: "POST",
           body: {
             consoleTheme: ST.consoleTheme,
+            syncConsole: ST.syncConsole,
+            tidyText: ST.tidyText,
             font: ST.font,
             themeOnPlugins: ST.themeOnPlugins,
             categoryThemes: ST.categoryThemes || {},
@@ -509,18 +672,229 @@ function bindStyle() {
     }
   };
 }
+/* ---------- Reaksi status & loading (mode react / edit / off) ---------- */
+let RX = null;
+const RX_ROWS = [
+  ["wait", "Menunggu", "Perintah sedang diproses", ["⏳", "⌛", "🕒", "🔄", "💭"]],
+  ["success", "Sukses", "Perintah selesai", ["✅", "☑️", "✔️", "🎉", "👍"]],
+  ["error", "Error", "Perintah gagal", ["❌", "💥", "😵", "👎"]],
+  ["warn", "Peringatan", "Input kurang / ditolak", ["⚠️", "❗", "🤔", "🙏"]],
+  ["info", "Info", "Informasi / petunjuk", ["ℹ️", "💡", "📢", "📌"]],
+  ["deny", "Ditolak", "Akses / limit ditolak", ["🚫", "⛔", "🔒", "✋"]],
+  ["search", "Mencari", "Pencarian", ["🔍", "🔎", "🕵️", "📡"]],
+  ["think", "Berpikir", "AI sedang menjawab", ["💭", "🤔", "🧠", "✨"]],
+  ["download", "Unduh", "Mengunduh / mengirim file", ["📥", "⬇️", "📦", "🚚"]]
+];
+const RX_MODES = [
+  ["react", "Reaksi emoji", "Emoji pada pesan perintah (⏳ → ✅)"],
+  ["edit", "Loading edit pesan", "Satu pesan yang di-edit: tulisan + bar animasi"],
+  ["off", "Mati", "Tanpa reaksi / loading sama sekali"]
+];
+const rxPreviewText = () => {
+  const L = RX.loading,
+    f = [...(L.fill || "")][0],
+    e = [...(L.empty || "")][0],
+    base = RX.barStyles[L.style] || RX.barStyles.block,
+    w = Math.max(4, Math.min(30, +L.width || 10)),
+    n = Math.round(w * 0.4);
+  const bar = (f || base[0]).repeat(n) + (e || base[1]).repeat(w - n);
+  return String(L.template || "")
+    .replace(/\{icon\}/g, RX.wait)
+    .replace(/\{text\}/g, L.text)
+    .replace(/\{dots\}/g, "..")
+    .replace(/\{bar\}/g, bar)
+    .replace(/\{pct\}/g, "40")
+    .replace(/\{sec\}/g, "3");
+};
+function reactionCard() {
+  const rows = RX_ROWS.map(
+    ([k, label, hint, presets]) =>
+      `<div class="rxrow"><label class="field" style="width:110px;flex:none"><span>${label.toUpperCase()}</span><input data-rx="${k}" maxlength="16" value="${esc(RX[k])}" style="font-size:1.25rem;text-align:center" autocomplete="off"></label><div class="stack" style="gap:6px;min-width:0"><span class="mut small">${hint}</span><div class="row" style="gap:6px;flex-wrap:wrap">${presets.map(e => `<button type="button" class="btn sm" data-rxp="${k}" data-e="${e}">${e}</button>`).join("")}</div></div></div>`
+  ).join("");
+  const L = RX.loading,
+    inp = (k, label, extra = "") =>
+      `<label class="field"><span>${label}</span><input data-lo="${k}" value="${esc(L[k] ?? "")}" ${extra} autocomplete="off"></label>`;
+  const finishVal = typeof L.finish === "string" ? L.finish : "delete";
+  return kc({
+    i: "sliders",
+    t: "Reaksi & Loading",
+    s: "Pilih metode indikator proses: reaksi emoji, loading edit pesan, atau mati",
+    id: "rxCard",
+    body: `<div class="field" style="margin-bottom:12px"><span>METODE</span><div class="row" style="gap:8px;flex-wrap:wrap">${RX_MODES.map(([v, l, h]) => `<label class="btn sm ${RX.mode === v ? "pri" : ""}" title="${esc(h)}" style="cursor:pointer"><input type="radio" name="rxMode" value="${v}" ${RX.mode === v ? "checked" : ""} style="display:none">${l}</label>`).join("")}</div><span class="mut small" id="rxModeHint">${esc(RX_MODES.find(m => m[0] === RX.mode)[2])}</span></div>
+      <label class="row small" style="gap:10px;margin-bottom:14px"><span class="sw"><input type="checkbox" id="rxAuto" ${RX.auto ? "checked" : ""}><span></span></span>Otomatis: bot memulai indikator saat perintah mulai & menutupnya saat selesai / gagal (untuk fitur yang belum mengatur sendiri)</label>
+      <div class="stack" style="gap:12px" id="rxEmoji">${rows}</div>
+      <div class="mut small" style="margin:12px 0">Berlaku untuk semua plugin tanpa diubah: reaksi ⏳ ✅ ❌ ⚠️ ℹ️ 🚫 🔍 💭 📥 bawaan plugin diganti emoji di atas. Emoji lain tidak diubah.</div>
+      <div id="rxLoading" class="stack" style="gap:10px;border-top:1px solid var(--line,#ffffff18);padding-top:14px">
+        <b class="small">Loading edit pesan</b>
+        <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+          ${inp("text", "TULISAN LOADING")}
+          <label class="field"><span>GAYA BAR</span><select data-lo="style">${RX.barStyleIds.map(id => `<option value="${id}" ${id === L.style ? "selected" : ""}>${id}${RX.barStyles[id] ? "  " + RX.barStyles[id].join("") : ""}</option>`).join("")}</select></label>
+          ${inp("fill", "ISI (CUSTOM / TIMPA)", 'maxlength="2"')}
+          ${inp("empty", "KOSONG (CUSTOM / TIMPA)", 'maxlength="2"')}
+          ${inp("width", "PANJANG BAR (4-30)", 'type="number" min="4" max="30"')}
+          ${inp("interval", "INTERVAL EDIT (ms, min 800)", 'type="number" min="800"')}
+          ${inp("maxEdits", "MAKS EDIT", 'type="number" min="1"')}
+          <label class="field"><span>SETELAH SELESAI</span><select data-lo="finish">${[
+            ["delete", "Hapus pesan"],
+            ["edit", "Ubah jadi teks hasil"],
+            ["keep", "Biarkan (bar 100%)"]
+          ]
+            .map(
+              ([v, l]) => `<option value="${v}" ${v === finishVal ? "selected" : ""}>${l}</option>`
+            )
+            .join("")}</select></label>
+        </div>
+        ${inp("template", "TEMPLATE  ({icon} {text} {dots} {bar} {pct} {sec})")}
+        <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+          ${["search", "think", "download"].map(k => `<label class="field"><span>TEKS ${k.toUpperCase()}</span><input data-lot="${k}" value="${esc(L.texts[k] || "")}" autocomplete="off"></label>`).join("")}
+          ${["success", "error", "warn"].map(k => `<label class="field"><span>HASIL ${k.toUpperCase()}</span><input data-lod="${k}" value="${esc(L.done[k] || "")}" autocomplete="off"></label>`).join("")}
+        </div>
+        <div><span class="mut small">PRATINJAU</span><pre id="rxPrev" style="margin:4px 0 0;white-space:pre-wrap">${esc(rxPreviewText())}</pre></div>
+      </div>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri" id="rxSave">Simpan</button><button class="btn" id="rxReset">Kembalikan bawaan</button></div>`
+  });
+}
+function bindReactions() {
+  const prev = () => ($("#rxPrev").textContent = rxPreviewText());
+  const vis = () => {
+    $("#rxEmoji").style.display = RX.mode === "off" ? "none" : "";
+    $("#rxLoading").style.display = RX.mode === "edit" ? "" : "none";
+    $("#rxModeHint").textContent = RX_MODES.find(m => m[0] === RX.mode)[2];
+    $$("label[title] > input[name=rxMode]").forEach(i =>
+      i.parentElement.classList.toggle("pri", i.checked)
+    );
+  };
+  $$("input[name=rxMode]").forEach(
+    i =>
+      (i.onchange = () => {
+        RX.mode = i.value;
+        RX.enabled = i.value !== "off";
+        vis();
+      })
+  );
+  vis();
+  $("#rxAuto").onchange = e => (RX.auto = e.target.checked);
+  $$("[data-rx]").forEach(el => (el.oninput = () => (RX[el.dataset.rx] = el.value.trim())));
+  $$("[data-rxp]").forEach(
+    b =>
+      (b.onclick = () => {
+        RX[b.dataset.rxp] = b.dataset.e;
+        $(`[data-rx="${b.dataset.rxp}"]`).value = b.dataset.e;
+        prev();
+      })
+  );
+  $$("[data-lo]").forEach(el => {
+    const h = () => {
+      RX.loading[el.dataset.lo] = el.value;
+      prev();
+    };
+    el.oninput = h;
+    el.onchange = h;
+  });
+  $$("[data-lot]").forEach(
+    el => (el.oninput = () => (RX.loading.texts[el.dataset.lot] = el.value))
+  );
+  $$("[data-lod]").forEach(el => (el.oninput = () => (RX.loading.done[el.dataset.lod] = el.value)));
+  const send = async (body, msg) => {
+    const r = await run(() => api("/api/custom/reactions", { method: "POST", body }), msg);
+    if (r) {
+      D = r;
+      RX = structuredClone(r.reactions);
+      draw();
+    }
+  };
+  $("#rxSave").onclick = () => {
+    const L = RX.loading;
+    send(
+      {
+        mode: RX.mode,
+        auto: RX.auto,
+        ...Object.fromEntries(RX_ROWS.map(([k]) => [k, RX[k]])),
+        loading: {
+          text: L.text,
+          template: L.template,
+          style: L.style,
+          fill: L.fill,
+          empty: L.empty,
+          width: L.width,
+          interval: L.interval,
+          maxEdits: L.maxEdits,
+          finish: L.finish,
+          texts: L.texts,
+          done: L.done
+        }
+      },
+      "Reaksi disimpan"
+    );
+  };
+  $("#rxReset").onclick = () => send({ reset: true }, "Reaksi dikembalikan ke bawaan");
+}
+/* ---------- Merek di pesan (author / watermark / footer) ---------- */
+let BR = null;
+const BR_ROWS = [
+  [
+    "footer",
+    "Footer bermerek",
+    "Baris kecil “nama • …” di bawah pesan tombol. Footer berisi petunjuk milik fitur tidak ikut hilang."
+  ],
+  [
+    "title",
+    "Judul & subjudul bermerek",
+    "“– nama • assistant / Bot Assistant” di header setiap pesan tombol."
+  ],
+  [
+    "forwarded",
+    "Label “Diteruskan” + nama saluran",
+    "Penanda diteruskan dari saluran bot yang menempel di setiap balasan."
+  ]
+];
+function brandCard() {
+  return kc({
+    i: "shield",
+    t: "Merek di Pesan",
+    s: "Atur seberapa banyak nama / watermark tampil — bawaan: minimal",
+    id: "brCard",
+    body: `<div class="stack" style="gap:12px">${BR_ROWS.map(
+      ([k, label, hint]) =>
+        `<label class="row" style="gap:12px;align-items:flex-start"><span class="sw"><input type="checkbox" data-br="${k}" ${BR[k] ? "checked" : ""}><span></span></span><span><b>${label}</b><br><span class="mut small">${hint}</span></span></label>`
+    ).join("")}</div>
+      <div class="mut small" style="margin:12px 0">Nama bot, footer, dan watermark diubah di menu Profil. Berlaku untuk semua plugin tanpa diubah.</div>
+      <div class="row" style="gap:8px"><button class="btn pri" id="brSave">Simpan</button><button class="btn" id="brReset">Kembalikan bawaan</button></div>`
+  });
+}
+function bindBrand() {
+  $$("[data-br]").forEach(el => (el.onchange = () => (BR[el.dataset.br] = el.checked)));
+  const send = async (body, msg) => {
+    const r = await run(() => api("/api/custom/brand", { method: "POST", body }), msg);
+    if (r) {
+      D = r;
+      BR = structuredClone(r.brand);
+      draw();
+    }
+  };
+  $("#brSave").onclick = () =>
+    send(
+      { footer: BR.footer, title: BR.title, forwarded: BR.forwarded },
+      "Pengaturan merek disimpan"
+    );
+  $("#brReset").onclick = () => send({ reset: true }, "Dikembalikan ke bawaan");
+}
 function draw() {
   $("#root").innerHTML =
-    `<div class="stack" style="gap:18px">${themeCard()}${menuCard()}${quoteCard()}${styleCard()}</div>`;
+    `<div class="stack" style="gap:18px">${themeCard()}${templateCard()}${menuCard()}${quoteCard()}${reactionCard()}${brandCard()}${styleCard()}</div>`;
   hydrateIcons($("#root"));
   bind();
   bindQuote();
+  bindReactions();
+  bindBrand();
   bindStyle();
 }
 api("/api/custom").then(d => {
   D = d;
   Q = structuredClone(d.quote);
   ST = structuredClone(d.style);
+  RX = structuredClone(d.reactions);
+  BR = structuredClone(d.brand);
   editId = d.activeTheme;
   draw();
 });

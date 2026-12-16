@@ -1,9 +1,8 @@
-import fs from "fs";
-import path from "path";
-import { exec } from "child_process";
-import util from "util";
-import { createReadStream } from "fs";
-import { simpleQuoted } from "../../lib/quoted.js";
+import { exec } from "node:child_process";
+import fs, { createReadStream } from "node:fs";
+import path from "node:path";
+import util from "node:util";
+import { TMP } from "@/core/paths.js";
 const execAsync = util.promisify(exec);
 export default {
   name: "backupscript",
@@ -11,23 +10,23 @@ export default {
   description: "Backup semua file script bot",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const root = process.cwd();
       const timestamp = Date.now();
-      const backupDir = path.join(root, "tmp");
+      const backupDir = TMP;
       fs.mkdirSync(backupDir, {
         recursive: true
       });
       const zipPath = path.join(backupDir, `script-${timestamp}.zip`);
       await ctx.reply("⏳ Membuat backup script...");
       await execAsync(
-        `cd "${root}" && zip -r "${zipPath}" . -x "node_modules/*" "session/*" ".git/*" "tmp/*" "*.log"`
+        `cd "${root}" && zip -r "${zipPath}" . -x "node_modules/*" "session/*" "session/jadibot/*" "src/storage/tmp/*" ".git/*" "*.log"`
       );
-      if (!fs.existsSync(zipPath)) return ctx.reply("❌ Backup gagal dibuat.");
+      if (!fs.existsSync(zipPath)) return ctx.fail("Backup gagal dibuat.");
       const chunks = [];
       for await (const chunk of createReadStream(zipPath)) chunks.push(chunk);
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           document: Buffer.concat(chunks),
@@ -36,13 +35,13 @@ export default {
           caption: `📦 *Script Backup*\n⏰ ${new Date(timestamp).toLocaleString("id-ID")}`
         },
         {
-          quoted: simpleQuoted(ctx)
+          quoted: msg
         }
       );
       ctx.react("✅");
       fs.unlinkSync(zipPath);
     } catch (e) {
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

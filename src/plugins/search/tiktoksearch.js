@@ -1,16 +1,13 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "tiktoksearch",
-  aliases: ["ttsearch", "tiktok-search"],
+  aliases: ["ttsearch"],
   description: "Mencari video di TikTok",
   category: "Search",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const query = (ctx.query || ctx.args?.join(" ") || "").trim();
       if (!query) {
@@ -61,16 +58,16 @@ export default {
         `│ ◦ *Comments* : ${(v.comment_count || 0).toLocaleString("id-ID")}\n` +
         `└ ◦ *Audio* : https://tikwm.com${v.music || ""}\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           video: {
             url: `https://tikwm.com${v.play}`
           },
-          caption: caption
+          caption
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

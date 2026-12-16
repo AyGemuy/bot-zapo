@@ -1,7 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { saveDB } from "@/helper/utils/util.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/loan-ai`;
 const SESSION_TIMEOUT = 20 * 60 * 1e3;
 const CONFIG = {
@@ -23,18 +23,12 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function parseFlags(input = "") {
   const flags = {};
   const flagRegex = /--([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
   let match;
   while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1];
+    const key = match[1];
     let rawVal = match[2];
     let val = true;
     if (rawVal !== undefined) {
@@ -51,10 +45,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function requestLoanAI(payload) {
@@ -68,7 +62,7 @@ async function requestLoanAI(payload) {
   return data;
 }
 
-function recordSessionMessage(chatId, messageId, updatedMessages) {
+function recSessMsg(chatId, messageId, updatedMessages) {
   if (!messageId || !chatId) return;
   initDB();
   if (!app.db.loanAi[chatId]) {
@@ -95,12 +89,12 @@ function recordSessionMessage(chatId, messageId, updatedMessages) {
 }
 export default {
   name: "loanai",
-  aliases: ["loan", "loan-ai"],
+  aliases: ["loan"],
   description: "Chat percakapan cerdas dengan Loan AI Assistant (Full DB Session Reply).",
   category: "AI",
   limit: true,
   example: "loanai jelaskan apa itu black hole\nBalas/reply pesan bot untuk melanjutkan obrolan.",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -160,12 +154,12 @@ export default {
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
           quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
@@ -181,7 +175,7 @@ export default {
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, newMsgId, currentMessages);
+        recSessMsg(chatId, newMsgId, currentMessages);
       }
       if (typeof ctx?.react === "function") await ctx.react("✨");
       return true;
@@ -189,7 +183,7 @@ export default {
       console.error("[LOAN-AI BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       initDB();
@@ -202,7 +196,6 @@ export default {
         }
       }
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (
         rawText === "--reset" ||
         rawText === "--clear" ||
@@ -232,7 +225,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
 └  ◦  *Reset Sesi* :
    └ \`${prefix}loanai --reset\``;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("💭");
@@ -247,7 +240,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         content: prompt
       });
       const payload = {
-        prompt: prompt,
+        prompt,
         messages: currentMessages,
         ...flags
       };
@@ -270,18 +263,18 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         }
       ];
       let sentMsg;
-      if (typeof ctx.sendCta === "function") {
-        sentMsg = await ctx.sendCta(bodyText, "", buttons, {
-          quoted: quotedMsg
+      if (typeof ctx.send.cta === "function") {
+        sentMsg = await ctx.send.cta(bodyText, "", buttons, {
+          quoted: msg
         });
       } else {
-        sentMsg = await sock.sendMessage(
+        sentMsg = await ctx.send.to(
           ctx.id,
           {
             text: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -291,7 +284,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
           role: "assistant",
           content: answerText
         });
-        recordSessionMessage(chatId, sentMsgId, currentMessages);
+        recSessMsg(chatId, sentMsgId, currentMessages);
       }
       await ctx.react("✨");
     } catch (error) {
@@ -302,7 +295,7 @@ Layanan asisten obrolan cerdas untuk menjawab berbagai pertanyaan dan analisis t
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Terjadi kendala pada Loan AI: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Loan AI: ${errMsg}`);
     }
   }
 };

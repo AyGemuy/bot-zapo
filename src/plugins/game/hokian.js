@@ -1,8 +1,6 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
 const processedMsgIds = new Set();
 
 function isDuplicateMessage(msgId) {
@@ -29,12 +27,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function clearSession(chatId) {
   if (app.db?.hokian?.[chatId]) {
     delete app.db.hokian[chatId];
@@ -49,9 +41,12 @@ function rewardPlayer(jid, name = "", money = 0, exp = 0) {
   app.db.user[jid].exp = Math.max(0, (Number(app.db.user[jid].exp) || 0) + exp);
   saveDB();
 }
-const renderHtmlToImage = html => renderHtml(html);
 
-function generateMysteryBoxes(totalBoxes = 16) {
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+
+function genMystBoxes(totalBoxes = 16) {
   const boxes = [
     {
       type: "BOMB",
@@ -540,6 +535,7 @@ function generateBoardHTML(session, lastActionText = "") {
 </body>
 </html>`;
 }
+
 async function sendCTA(
   sock,
   ctx,
@@ -587,18 +583,18 @@ async function sendCTA(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && (!targetId || targetId === ctx?.id)) {
+  if (typeof ctx?.send?.cta === "function" && (!targetId || targetId === ctx?.id)) {
     try {
-      return await ctx.sendCta(text, finalFooter, formattedButtons, options);
-    } catch (e) {}
+      return await ctx.send.cta(text, finalFooter, formattedButtons, options);
+    } catch {}
   }
   try {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         ...(image
           ? {
-              image: image
+              image
             }
           : {}),
         caption: text,
@@ -607,7 +603,7 @@ async function sendCTA(
           message: {
             interactiveMessage: {
               body: {
-                text: text
+                text
               },
               footer: {
                 text: finalFooter
@@ -624,25 +620,25 @@ async function sendCTA(
         quoted: quoted || undefined
       }
     );
-  } catch (e) {
+  } catch {
     if (image) {
-      return await sock.sendMessage(
+      return await ctx.send.to(
         destJid,
         {
-          image: image,
+          image,
           caption: `${text}\n\n_${finalFooter}_`,
-          mentions: mentions
+          mentions
         },
         {
           quoted: quoted || undefined
         }
       );
     }
-    return await sock.sendMessage(
+    return await ctx.send.to(
       destJid,
       {
         text: `${text}\n\n_${finalFooter}_`,
-        mentions: mentions
+        mentions
       },
       {
         quoted: quoted || undefined
@@ -650,7 +646,8 @@ async function sendCTA(
     );
   }
 }
-async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
+
+async function renderSendHokiBoard(sock, ctx, chatId, session, extraNote = "") {
   const prefix = ctx?.prefix || ".";
   const html = generateBoardHTML(session, extraNote);
   const { buffer: imgBuffer } = await renderHtmlToImage(html);
@@ -702,14 +699,14 @@ async function renderAndSendHokiBoard(sock, ctx, chatId, session, extraNote = ""
     }
   ];
   await sendCTA(sock, ctx, chatId, {
-    text: text,
-    buttons: buttons,
+    text,
+    buttons,
     image: imgBuffer,
-    mentions: mentions
+    mentions
   });
 }
 
-function getNextActiveTurnIndex(players, currentIndex) {
+function getNextActTurnIndex(players, currentIndex) {
   const total = players.length;
   for (let i = 1; i <= total; i++) {
     const nextIdx = (currentIndex + i) % total;
@@ -719,311 +716,7 @@ function getNextActiveTurnIndex(players, currentIndex) {
   }
   return -1;
 }
-export default {
-  name: "hokian",
-  aliases: ["hoki", "kotakhoki", "kotakmisteri", "minesbox"],
-  description:
-    "Game Kotak Misteri Hoki-Hokian dengan 10+ Jenis Hadiah (Shield, Radar, Jackpot, Multiplier, dsb).",
-  category: "Game",
-  limit: true,
-  example: ".hokian (Buat room), .hokian solo (Main sendiri), atau .hokian buka <nomor>",
-  before: async (msg, { sock, ctx }) => {
-    try {
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
-      if (isFromMe) return;
-      const chatId = ctx?.id || msg?.key?.remoteJid;
-      if (!chatId || !app.db?.hokian?.[chatId]) return;
-      const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      const text = (
-        ctx?.text ||
-        ctx?.query ||
-        msg?.message?.conversation ||
-        msg?.message?.extendedTextMessage?.text ||
-        ""
-      )
-        .trim()
-        .toLowerCase();
-      if (/^[.#/!]?(hokian|hoki|kotakhoki)\s+(buka|open|stop|klaim|claim)/i.test(text)) {
-        const msgId = msg?.key?.id;
-        if (isDuplicateMessage(msgId)) return;
-        const session = app.db.hokian[chatId];
-        if (!session || session.state !== "PLAYING") return;
-        const currentPlayer = session.players[session.turnIndex];
-        if (currentPlayer.id !== sender) return;
-        const prefix = ctx?.prefix || ".";
-        if (text.includes("stop") || text.includes("klaim") || text.includes("claim")) {
-          return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
-        }
-        const match = text.match(/\b(?:buka|open)\s+(\d+)\b/i);
-        if (match) {
-          const boxNum = parseInt(match[1], 10);
-          return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
-        }
-      }
-    } catch (e) {
-      console.error("[HOKIAN BEFORE ERROR]:", e);
-    }
-  },
-  execute: async (sock, ctx, msg) => {
-    try {
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const chatId = ctx.id;
-      const sender = ctx.sender;
-      const senderName = ctx.pushName || "Player";
-      const rawText = (ctx.query || "").trim().toLowerCase();
-      const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      initDB(sender, senderName);
-      const msgId = msg?.key?.id;
-      if (rawText.startsWith("buka") || rawText.startsWith("open")) {
-        if (isDuplicateMessage(msgId)) return;
-        const session = app.db.hokian[chatId];
-        if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi game hoki aktif di chat ini.");
-        }
-        const boxNum = parseInt(rawText.replace(/[^0-9]/g, ""), 10);
-        return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
-      }
-      if (rawText === "stop" || rawText === "klaim" || rawText === "claim") {
-        if (isDuplicateMessage(msgId)) return;
-        const session = app.db.hokian[chatId];
-        if (!session || session.state !== "PLAYING") {
-          return ctx.reply("❌ Tidak ada sesi game aktif.");
-        }
-        return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
-      }
-      if (rawText === "batal" || rawText === "cancel" || rawText === "reset") {
-        if (app.db.hokian[chatId]) {
-          clearSession(chatId);
-          return ctx.reply("🛑 Sesi permainan Kotak Misteri berhasil dibatalkan dan dibersihkan.");
-        }
-        return ctx.reply("❌ Tidak ada sesi yang sedang berlangsung.");
-      }
-      if (rawText === "solo" || !isGroup) {
-        const existing = app.db.hokian[chatId];
-        if (existing && existing.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset."
-          );
-        }
-        const totalBoxes = 16;
-        const boxes = generateMysteryBoxes(totalBoxes);
-        app.db.hokian[chatId] = {
-          sessionId: Date.now(),
-          state: "PLAYING",
-          isSolo: true,
-          boxes: boxes,
-          turnIndex: 0,
-          players: [
-            {
-              id: sender,
-              name: senderName,
-              status: "PLAYING",
-              accumulatedMoney: 0,
-              accumulatedExp: 0,
-              shield: 0
-            }
-          ],
-          createdAt: Date.now(),
-          expireTime: Date.now() + 6e5
-        };
-        saveDB();
-        return await renderAndSendHokiBoard(
-          sock,
-          ctx,
-          chatId,
-          app.db.hokian[chatId],
-          "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu."
-        );
-      }
-      const activeSession = app.db.hokian[chatId];
-      if (rawText === "join" || rawText === "gabung") {
-        if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang sedang terbuka. Buat dengan `.hokian`");
-        }
-        if (activeSession.players.some(p => p.id === sender)) {
-          return ctx.reply("⚠️ Kamu sudah terdaftar di lobi ini!");
-        }
-        if (activeSession.players.length >= 6) {
-          return ctx.reply("❌ Lobi sudah penuh (Maksimal 6 pemain)!");
-        }
-        activeSession.players.push({
-          id: sender,
-          name: senderName,
-          status: "PLAYING",
-          accumulatedMoney: 0,
-          accumulatedExp: 0,
-          shield: 0
-        });
-        activeSession.expireTime = Date.now() + 12e4;
-        saveDB();
-        let joinText = `🤝 @${sender.split("@")[0]} bergabung ke lobi!\n\n*Pemain Terdaftar (${activeSession.players.length}/6):*\n`;
-        activeSession.players.forEach((p, idx) => {
-          joinText += `${idx + 1}. ${p.name}\n`;
-        });
-        const lobbyButtons = [
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤝 Ikut Gabung",
-              id: `${prefix}hokian join`
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🚀 Mulai Permainan",
-              id: `${prefix}hokian start`
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🚪 Batal Lobi",
-              id: `${prefix}hokian batal`
-            })
-          }
-        ];
-        return await sendCTA(sock, ctx, chatId, {
-          text: joinText,
-          buttons: lobbyButtons,
-          mentions: activeSession.players.map(p => p.id)
-        });
-      }
-      if (rawText === "start" || rawText === "mulai") {
-        if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi yang menunggu dimulai.");
-        }
-        if (activeSession.host !== sender) {
-          return ctx.reply(
-            `❌ Hanya host @${activeSession.host.split("@")[0]} yang dapat memulai game!`,
-            {
-              mentions: [activeSession.host]
-            }
-          );
-        }
-        const totalBoxes = 16;
-        activeSession.boxes = generateMysteryBoxes(totalBoxes);
-        activeSession.state = "PLAYING";
-        activeSession.turnIndex = 0;
-        activeSession.expireTime = Date.now() + 6e5;
-        saveDB();
-        return await renderAndSendHokiBoard(
-          sock,
-          ctx,
-          chatId,
-          activeSession,
-          "🏁 Permainan Kotak Hoki Royale Resmi Dimulai!"
-        );
-      }
-      if (activeSession) {
-        if (activeSession.state === "PLAYING") {
-          return ctx.reply(
-            "⚠️ Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`."
-          );
-        }
-        let lobbyText = `📢 *LOBBY KOTAK MISTERI MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/6):*\n`;
-        activeSession.players.forEach((p, idx) => {
-          lobbyText += `${idx + 1}. ${p.name}\n`;
-        });
-        const existingButtons = [
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🤝 Ikut Gabung",
-              id: `${prefix}hokian join`
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🚀 Mulai Game",
-              id: `${prefix}hokian start`
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🚪 Batal Lobi",
-              id: `${prefix}hokian batal`
-            })
-          }
-        ];
-        return await sendCTA(sock, ctx, chatId, {
-          text: lobbyText,
-          buttons: existingButtons,
-          mentions: activeSession.players.map(p => p.id)
-        });
-      }
-      clearSession(chatId);
-      app.db.hokian[chatId] = {
-        sessionId: Date.now(),
-        state: "LOBBY",
-        host: sender,
-        isSolo: false,
-        players: [
-          {
-            id: sender,
-            name: senderName,
-            status: "PLAYING",
-            accumulatedMoney: 0,
-            accumulatedExp: 0,
-            shield: 0
-          }
-        ],
-        boxes: [],
-        createdAt: Date.now(),
-        expireTime: Date.now() + 12e4
-      };
-      saveDB();
-      const openBody =
-        `🎁 *LOBBY GAME HOKI-HOKIAN ROYALE (16 KOTAK)* 🎁\n\n` +
-        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
-        `• 👥 *Pemain:* 1 / 6 Terkumpul\n` +
-        `• 🎯 *Hadiah:* Mega Jackpot, Multiplier x3, Perisai Kebal Bom, Radar X-Ray, Daun Extra Turn, dan Koin Emas!\n\n` +
-        `_Pilih aksi melalui tombol di bawah atau ketik \`${prefix}hokian solo\` untuk main sendiri._`;
-      const lobbyButtons = [
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🤝 Gabung (Join)",
-            id: `${prefix}hokian join`
-          })
-        },
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚀 Mulai Game",
-            id: `${prefix}hokian start`
-          })
-        },
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🎮 Main Solo (Langsung)",
-            id: `${prefix}hokian solo`
-          })
-        },
-        {
-          name: "quick_reply",
-          buttonParamsJson: JSON.stringify({
-            display_text: "🚪 Tutup Lobi",
-            id: `${prefix}hokian batal`
-          })
-        }
-      ];
-      await sendCTA(sock, ctx, chatId, {
-        text: openBody,
-        buttons: lobbyButtons,
-        mentions: [sender],
-        quoted: quotedMsg
-      });
-    } catch (err) {
-      console.error("[HOKIAN EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala: ${err.message}`);
-    }
-  }
-};
+
 async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix) {
   const currentPlayer = session.players[session.turnIndex];
   if (currentPlayer.id !== sender) {
@@ -1033,10 +726,10 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
   }
   const box = session.boxes.find(b => b.id === boxNum);
   if (!box) {
-    return ctx.reply("❌ Nomor kotak tidak valid!");
+    return ctx.fail("Nomor kotak tidak valid!");
   }
   if (box.opened) {
-    return ctx.reply(`⚠️ Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
+    return ctx.warn(`Kotak #${boxNum} sudah dibuka sebelumnya! Pilih kotak lain.`);
   }
   box.opened = true;
   box.openedBy = sender;
@@ -1162,16 +855,17 @@ async function handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix)
     });
   }
   if (!givesExtraTurn || currentPlayer.status !== "PLAYING") {
-    const nextIdx = getNextActiveTurnIndex(session.players, session.turnIndex);
+    const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
     session.turnIndex = nextIdx;
   }
   saveDB();
-  await renderAndSendHokiBoard(sock, ctx, chatId, session, actionNote);
+  await renderSendHokiBoard(sock, ctx, chatId, session, actionNote);
 }
+
 async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
   const player = session.players.find(p => p.id === sender);
   if (!player || player.status !== "PLAYING") {
-    return ctx.reply("❌ Kamu tidak memiliki poin aktif untuk diklaim!");
+    return ctx.fail("Kamu tidak memiliki poin aktif untuk diklaim!");
   }
   const claimedMoney = player.accumulatedMoney;
   const claimedExp = player.accumulatedExp;
@@ -1214,8 +908,313 @@ async function handlePlayerClaim(sock, ctx, chatId, session, sender, prefix) {
       mentions: session.players.map(p => p.id)
     });
   }
-  const nextIdx = getNextActiveTurnIndex(session.players, session.turnIndex);
+  const nextIdx = getNextActTurnIndex(session.players, session.turnIndex);
   session.turnIndex = nextIdx;
   saveDB();
-  await renderAndSendHokiBoard(sock, ctx, chatId, session, claimNote);
+  await renderSendHokiBoard(sock, ctx, chatId, session, claimNote);
 }
+
+export default {
+  name: "hokian",
+  aliases: ["hoki", "kotakhoki", "kotakmisteri", "minesbox"],
+  description:
+    "Game Kotak Misteri Hoki-Hokian dengan 10+ Jenis Hadiah (Shield, Radar, Jackpot, Multiplier, dsb).",
+  category: "Game",
+  limit: true,
+  example: ".hokian (Buat room), .hokian solo (Main sendiri), atau .hokian buka <nomor>",
+  async before({ msg, sock, ctx }) {
+    try {
+      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
+      if (isFromMe) return;
+      const chatId = ctx?.id || msg?.key?.remoteJid;
+      if (!chatId || !app.db?.hokian?.[chatId]) return;
+      const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
+      const text = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      if (/^[.#/!]?(hokian|hoki|kotakhoki)\s+(buka|open|stop|klaim|claim)/i.test(text)) {
+        const msgId = msg?.key?.id;
+        if (isDuplicateMessage(msgId)) return;
+        const session = app.db.hokian[chatId];
+        if (!session || session.state !== "PLAYING") return;
+        const currentPlayer = session.players[session.turnIndex];
+        if (currentPlayer.id !== sender) return;
+        const prefix = ctx?.prefix || ".";
+        if (text.includes("stop") || text.includes("klaim") || text.includes("claim")) {
+          return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
+        }
+        const match = text.match(/\b(?:buka|open)\s+(\d+)\b/i);
+        if (match) {
+          const boxNum = parseInt(match[1], 10);
+          return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
+        }
+      }
+    } catch (e) {
+      console.error("[HOKIAN BEFORE ERROR]:", e);
+    }
+  },
+  async execute({ sock, ctx, msg }) {
+    try {
+      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
+      const chatId = ctx.id;
+      const sender = ctx.sender;
+      const senderName = ctx.pushName || "Player";
+      const rawText = (ctx.query || "").trim().toLowerCase();
+      const prefix = ctx.prefix || ".";
+      initDB(sender, senderName);
+      const msgId = msg?.key?.id;
+      if (rawText.startsWith("buka") || rawText.startsWith("open")) {
+        if (isDuplicateMessage(msgId)) return;
+        const session = app.db.hokian[chatId];
+        if (!session || session.state !== "PLAYING") {
+          return ctx.fail("Tidak ada sesi game hoki aktif di chat ini.");
+        }
+        const boxNum = parseInt(rawText.replaceAll(/[^0-9]/g, ""), 10);
+        return await handleOpenBox(sock, ctx, chatId, session, sender, boxNum, prefix);
+      }
+      if (rawText === "stop" || rawText === "klaim" || rawText === "claim") {
+        if (isDuplicateMessage(msgId)) return;
+        const session = app.db.hokian[chatId];
+        if (!session || session.state !== "PLAYING") {
+          return ctx.fail("Tidak ada sesi game aktif.");
+        }
+        return await handlePlayerClaim(sock, ctx, chatId, session, sender, prefix);
+      }
+      if (rawText === "batal" || rawText === "cancel" || rawText === "reset") {
+        if (app.db.hokian[chatId]) {
+          clearSession(chatId);
+          return ctx.reply("🛑 Sesi permainan Kotak Misteri berhasil dibatalkan dan dibersihkan.");
+        }
+        return ctx.fail("Tidak ada sesi yang sedang berlangsung.");
+      }
+      if (rawText === "solo" || !isGroup) {
+        const existing = app.db.hokian[chatId];
+        if (existing && existing.state === "PLAYING") {
+          return ctx.warn(
+            "Masih ada permainan yang sedang berlangsung! Ketik `.hokian batal` untuk mereset."
+          );
+        }
+        const totalBoxes = 16;
+        const boxes = genMystBoxes(totalBoxes);
+        app.db.hokian[chatId] = {
+          sessionId: Date.now(),
+          state: "PLAYING",
+          isSolo: true,
+          boxes,
+          turnIndex: 0,
+          players: [
+            {
+              id: sender,
+              name: senderName,
+              status: "PLAYING",
+              accumulatedMoney: 0,
+              accumulatedExp: 0,
+              shield: 0
+            }
+          ],
+          createdAt: Date.now(),
+          expireTime: Date.now() + 6e5
+        };
+        saveDB();
+        return await renderSendHokiBoard(
+          sock,
+          ctx,
+          chatId,
+          app.db.hokian[chatId],
+          "🏁 Mode Solo Dimulai! Buka kotak dan uji keberuntunganmu."
+        );
+      }
+      const activeSession = app.db.hokian[chatId];
+      if (rawText === "join" || rawText === "gabung") {
+        if (!activeSession || activeSession.state !== "LOBBY") {
+          return ctx.fail("Tidak ada lobi yang sedang terbuka. Buat dengan `.hokian`");
+        }
+        if (activeSession.players.some(p => p.id === sender)) {
+          return ctx.warn("Kamu sudah terdaftar di lobi ini!");
+        }
+        if (activeSession.players.length >= 6) {
+          return ctx.fail("Lobi sudah penuh (Maksimal 6 pemain)!");
+        }
+        activeSession.players.push({
+          id: sender,
+          name: senderName,
+          status: "PLAYING",
+          accumulatedMoney: 0,
+          accumulatedExp: 0,
+          shield: 0
+        });
+        activeSession.expireTime = Date.now() + 12e4;
+        saveDB();
+        let joinText = `🤝 @${sender.split("@")[0]} bergabung ke lobi!\n\n*Pemain Terdaftar (${activeSession.players.length}/6):*\n`;
+        activeSession.players.forEach((p, idx) => {
+          joinText += `${idx + 1}. ${p.name}\n`;
+        });
+        const lobbyButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}hokian join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚀 Mulai Permainan",
+              id: `${prefix}hokian start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal Lobi",
+              id: `${prefix}hokian batal`
+            })
+          }
+        ];
+        return await sendCTA(sock, ctx, chatId, {
+          text: joinText,
+          buttons: lobbyButtons,
+          mentions: activeSession.players.map(p => p.id)
+        });
+      }
+      if (rawText === "start" || rawText === "mulai") {
+        if (!activeSession || activeSession.state !== "LOBBY") {
+          return ctx.fail("Tidak ada lobi yang menunggu dimulai.");
+        }
+        if (activeSession.host !== sender) {
+          return ctx.reply(
+            `❌ Hanya host @${activeSession.host.split("@")[0]} yang dapat memulai game!`,
+            {
+              mentions: [activeSession.host]
+            }
+          );
+        }
+        const totalBoxes = 16;
+        activeSession.boxes = genMystBoxes(totalBoxes);
+        activeSession.state = "PLAYING";
+        activeSession.turnIndex = 0;
+        activeSession.expireTime = Date.now() + 6e5;
+        saveDB();
+        return await renderSendHokiBoard(
+          sock,
+          ctx,
+          chatId,
+          activeSession,
+          "🏁 Permainan Kotak Hoki Royale Resmi Dimulai!"
+        );
+      }
+      if (activeSession) {
+        if (activeSession.state === "PLAYING") {
+          return ctx.warn(
+            "Permainan sedang aktif! Ketik `.hokian buka <nomor>` atau `.hokian batal`."
+          );
+        }
+        let lobbyText = `📢 *LOBBY KOTAK MISTERI MASIH DIBUKA!*\n👑 Host: @${activeSession.host.split("@")[0]}\n\n*Pemain (${activeSession.players.length}/6):*\n`;
+        activeSession.players.forEach((p, idx) => {
+          lobbyText += `${idx + 1}. ${p.name}\n`;
+        });
+        const existingButtons = [
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🤝 Ikut Gabung",
+              id: `${prefix}hokian join`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚀 Mulai Game",
+              id: `${prefix}hokian start`
+            })
+          },
+          {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: "🚪 Batal Lobi",
+              id: `${prefix}hokian batal`
+            })
+          }
+        ];
+        return await sendCTA(sock, ctx, chatId, {
+          text: lobbyText,
+          buttons: existingButtons,
+          mentions: activeSession.players.map(p => p.id)
+        });
+      }
+      clearSession(chatId);
+      app.db.hokian[chatId] = {
+        sessionId: Date.now(),
+        state: "LOBBY",
+        host: sender,
+        isSolo: false,
+        players: [
+          {
+            id: sender,
+            name: senderName,
+            status: "PLAYING",
+            accumulatedMoney: 0,
+            accumulatedExp: 0,
+            shield: 0
+          }
+        ],
+        boxes: [],
+        createdAt: Date.now(),
+        expireTime: Date.now() + 12e4
+      };
+      saveDB();
+      const openBody =
+        `🎁 *LOBBY GAME HOKI-HOKIAN ROYALE (16 KOTAK)* 🎁\n\n` +
+        `• 👑 *Host:* @${sender.split("@")[0]}\n` +
+        `• 👥 *Pemain:* 1 / 6 Terkumpul\n` +
+        `• 🎯 *Hadiah:* Mega Jackpot, Multiplier x3, Perisai Kebal Bom, Radar X-Ray, Daun Extra Turn, dan Koin Emas!\n\n` +
+        `_Pilih aksi melalui tombol di bawah atau ketik \`${prefix}hokian solo\` untuk main sendiri._`;
+      const lobbyButtons = [
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🤝 Gabung (Join)",
+            id: `${prefix}hokian join`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚀 Mulai Game",
+            id: `${prefix}hokian start`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🎮 Main Solo (Langsung)",
+            id: `${prefix}hokian solo`
+          })
+        },
+        {
+          name: "quick_reply",
+          buttonParamsJson: JSON.stringify({
+            display_text: "🚪 Tutup Lobi",
+            id: `${prefix}hokian batal`
+          })
+        }
+      ];
+      await sendCTA(sock, ctx, chatId, {
+        text: openBody,
+        buttons: lobbyButtons,
+        mentions: [sender],
+        quoted: msg
+      });
+    } catch (err) {
+      console.error("[HOKIAN EXECUTE ERROR]:", err);
+      ctx.fail(`Terjadi kendala: ${err.message}`);
+    }
+  }
+};

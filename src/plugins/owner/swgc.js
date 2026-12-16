@@ -1,5 +1,4 @@
-import { app } from "../../core/state.js";
-import { getMessagePayload } from "../../core/serialize.js";
+import { payloadOfMsg } from "@/client/serialize.js";
 app.sessions.swgcDrafts = app.sessions.swgcDrafts || new Map();
 
 function getFullText(m) {
@@ -39,7 +38,7 @@ async function sendGroupStory(sock, jid, mediaType, buffer, caption) {
   if (typeof sock.sendGroupStatusMessage === "function") {
     try {
       return await sock.sendGroupStatusMessage(jid, content);
-    } catch (_) {}
+    } catch {}
   }
   return await sock.sendMessage(jid, {
     ...content,
@@ -76,11 +75,11 @@ async function getGroups(sock) {
       for (const [jid, val] of Object.entries(res)) {
         if (jid.endsWith("@g.us")) list.set(jid, val.subject || "Grup WhatsApp");
       }
-    } catch (_) {}
+    } catch {}
   }
-  return Array.from(list.entries()).map(([jid, subject]) => ({
-    jid: jid,
-    subject: subject
+  return [...list.entries()].map(([jid, subject]) => ({
+    jid,
+    subject
   }));
 }
 export default {
@@ -89,9 +88,9 @@ export default {
   description: "Upload status grup WhatsApp (CTA Select / All / Ini)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
-      if (!ctx.isOwner) return ctx.reply("❌ Khusus Owner Bot.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const rawText = (ctx.text || ctx.body || "").trim();
       const matchTo = rawText.match(/--to=([0-9\-_]+@g\.us)/i);
@@ -99,21 +98,21 @@ export default {
       if (matchTo && matchId) {
         ctx.react?.("⏳");
         const draft = app.sessions.swgcDrafts.get(matchId[1]);
-        if (!draft) return ctx.reply("❌ Draft sudah kedaluwarsa, silakan buat ulang.");
+        if (!draft) return ctx.fail("Draft sudah kedaluwarsa, silakan buat ulang.");
         await sendGroupStory(sock, matchTo[1], draft.mediaType, draft.buffer, draft.caption);
         app.sessions.swgcDrafts.delete(matchId[1]);
         ctx.react?.("✅");
-        return ctx.reply(`✅ Status grup berhasil diunggah ke \`${matchTo[1]}\``);
+        return ctx.ok(`Status grup berhasil diunggah ke \`${matchTo[1]}\``);
       }
       const isAll = /^[\\/\\.!#$]?swgc\s+all\b/i.test(rawText);
       const isHere = /^[\\/\\.!#$]?swgc\s+(ini|here|gc)\b/i.test(rawText);
       const userQuery = rawText
         .replace(/^[\\/\\.!#$]?swgc\s*(all|ini|here|gc)?\s*/i, "")
-        .replace(/--(id|to)=\S+/gi, "")
+        .replaceAll(/--(id|to)=\S+/gi, "")
         .trim();
       const target = ctx.quoted || ctx;
       const targetMsg = target.message || target.msg || target;
-      const meta = getMessagePayload(targetMsg) || {};
+      const meta = payloadOfMsg(targetMsg) || {};
       const mediaType = detectMedia(
         meta?.mtype || target.mtype || "",
         target.mimetype || meta?.msg?.mimetype
@@ -125,11 +124,11 @@ export default {
         buffer = await target.download().catch(() => null);
       }
       if (!buffer && !fullCaption) {
-        return ctx.reply("❌ Balas media/pesan atau ketik teks untuk dijadikan status grup.");
+        return ctx.fail("Balas media/pesan atau ketik teks untuk dijadikan status grup.");
       }
       if (isAll) {
         const groups = await getGroups(sock);
-        if (!groups.length) return ctx.reply("❌ Tidak ada grup terdeteksi.");
+        if (!groups.length) return ctx.fail("Tidak ada grup terdeteksi.");
         ctx.react?.("⏳");
         let success = 0;
         const BATCH = 5;
@@ -142,21 +141,21 @@ export default {
           );
         }
         ctx.react?.("✅");
-        return ctx.reply(`✅ Berhasil menyiarkan status ke *${success}/${groups.length}* grup.`);
+        return ctx.ok(`Berhasil menyiarkan status ke *${success}/${groups.length}* grup.`);
       }
       if (isHere) {
-        if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) return ctx.reply("❌ Gunakan di grup.");
+        if (!ctx.isGroup && !ctx.id?.endsWith("@g.us")) return ctx.fail("Gunakan di grup.");
         await sendGroupStory(sock, ctx.id, mediaType, buffer, fullCaption);
         ctx.react?.("✅");
-        return ctx.reply("✅ Status grup berhasil diunggah ke grup ini.");
+        return ctx.ok("Status grup berhasil diunggah ke grup ini.");
       }
       ctx.react?.("⏳");
       const groups = await getGroups(sock);
-      if (!groups.length) return ctx.reply("❌ Tidak ada daftar grup yang tersedia.");
+      if (!groups.length) return ctx.fail("Tidak ada daftar grup yang tersedia.");
       const draftId = "sw_" + Math.random().toString(36).slice(2, 7);
       app.sessions.swgcDrafts.set(draftId, {
-        mediaType: mediaType,
-        buffer: buffer,
+        mediaType,
+        buffer,
         caption: fullCaption
       });
       setTimeout(() => app.sessions.swgcDrafts.delete(draftId), 3e5);
@@ -201,8 +200,8 @@ export default {
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, "Group Story Dispatcher", buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, "Group Story Dispatcher", buttons, {
           quoted: msg
         });
       } else {
@@ -214,7 +213,7 @@ export default {
     } catch (e) {
       console.error(e);
       ctx.react?.("❌");
-      ctx.reply(`❌ Error: ${e.message || e}`);
+      ctx.fail(`Error: ${e.message || e}`);
     }
   }
 };

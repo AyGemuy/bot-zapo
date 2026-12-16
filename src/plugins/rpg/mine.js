@@ -1,5 +1,3 @@
-import { app } from "../../core/state.js";
-import db from "../../../data/db.js";
 const ORE_TABLE = [
   {
     key: "ores.stone",
@@ -84,7 +82,7 @@ function addInventoryNested(inv, dotKey, qty) {
 
 function checkLevelUp(user) {
   let isLevelUp = false;
-  let oldLevel = user.level;
+  const oldLevel = user.level;
   let expRequired = user.level * 100;
   while (user.exp >= expRequired) {
     user.exp -= expRequired;
@@ -99,8 +97,8 @@ function checkLevelUp(user) {
     expRequired = user.level * 100;
   }
   return {
-    isLevelUp: isLevelUp,
-    oldLevel: oldLevel,
+    isLevelUp,
+    oldLevel,
     newLevel: user.level
   };
 }
@@ -110,7 +108,7 @@ export default {
   description: "Menambang mineral dan bijih berharga di dalam gua",
   category: "RPG",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -170,10 +168,10 @@ Silakan istirahat sejenak sebelum menambang kembali.`;
           },
           quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(cdText, botFooter, cdButtons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(cdText, botFooter, cdButtons, options);
         }
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -282,10 +280,10 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
         },
         quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: {
@@ -300,7 +298,7 @@ HP dan Mana telah dipulihkan penuh.\n\n`;
       );
     } catch (err) {
       console.error("[MINE ERROR]", err);
-      ctx.reply(`❌ Terjadi kesalahan saat menambang: ${err.message}`);
+      ctx.fail(`Terjadi kesalahan saat menambang: ${err.message}`);
     }
   }
 };

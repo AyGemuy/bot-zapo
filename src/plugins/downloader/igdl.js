@@ -1,12 +1,10 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "igdl",
   aliases: ["ig", "instagram", "instagramdownloader"],
   description: "Download media Instagram dengan detail & CTA",
   category: "Downloader",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const url = (ctx.args[0] || ctx.query || "").trim();
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
@@ -22,15 +20,14 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
     try {
       await ctx.react("⏳");
       const res = await axios.post(`${app.config?.api?.wudysoft}/api/download/instagram/v35`, {
-        url: url
+        url
       });
       const data = res.data;
       if (!data.status || !data.result?.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Media tidak ditemukan atau akun bersifat privat.");
+        return ctx.fail("Media tidak ditemukan atau akun bersifat privat.");
       }
       const firstItem = data.result[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const igPostUrl = firstItem.shortcode
         ? `https://www.instagram.com/p/${firstItem.shortcode}/`
         : url;
@@ -84,16 +81,16 @@ Silakan masukkan tautan postingan, reels, atau carousel Instagram yang valid.
 
 ${captionText}`;
       const thumb = firstItem.thumbnail_url || firstItem.image_url || firstItem.video_thumbnail_url;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           title: `✦ Instagram Downloader ✦`,
           subtitle: firstItem.shortcode ? `@${firstItem.shortcode}` : "Instagram Media",
           media: thumb || null,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       for (let i = 0; i < data.result.length; i++) {
@@ -103,7 +100,7 @@ ${captionText}`;
             ? `–  *I N S T A G R A M*\n\n└  ◦  Slide : ${i + 1} / ${data.result.length}`
             : "";
         if (item.video_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               video: {
@@ -112,11 +109,11 @@ ${captionText}`;
               caption: mediaCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else if (item.image_url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -125,7 +122,7 @@ ${captionText}`;
               caption: mediaCaption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -133,7 +130,7 @@ ${captionText}`;
       await ctx.react("✅");
     } catch (e) {
       await ctx.react("❌");
-      ctx.reply(`❌ Error: ${e.message}`);
+      ctx.fail(`Error: ${e.message}`);
     }
   }
 };

@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/alqanime`,
   TIMEOUT: 45e3,
@@ -8,54 +8,12 @@ const CONFIG = {
 };
 const alqCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "url", "link", "slug"].includes(key)) key = "detail";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (["latest", "updates", "l"].includes(key)) key = "latest";
-    if (["ongoing", "on", "og"].includes(key)) key = "ongoing";
-    if (["popular", "pop", "top"].includes(key)) key = "popular";
-    if (["movie", "movies", "film", "m"].includes(key)) key = "movies";
-    if (["completed", "tammat", "end"].includes(key)) key = "completed";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  if (!flags.detail) {
-    const linkMatch = cleanPrompt.match(/https?:\/\/[^\s]*alqanime\.net\/[^\s]+/i);
-    if (linkMatch) {
-      flags.detail = linkMatch[0];
-    }
-  }
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "alqanime",
   aliases: ["alq", "alqa", "nime", "animeindo"],
   description: "Streaming info & unduh batch anime subtitle Indonesia dari Alqanime",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -71,8 +29,18 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Alqanime`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "url", "link", "slug"],
+          search: ["search", "s", "query", "q"],
+          page: ["page", "p", "pg"],
+          latest: ["latest", "updates", "l"],
+          ongoing: ["ongoing", "on", "og"],
+          popular: ["popular", "pop", "top"],
+          movies: ["movie", "movies", "film", "m"],
+          completed: ["completed", "tammat", "end"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *A L Q A N I M E  S T U D I O*
 
@@ -97,7 +65,7 @@ Layanan informasi & unduh berkas anime Subtitle Indonesia (Batch & Episode).
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
       if (flags.detail) {
-        let targetParam = String(flags.detail).trim();
+        const targetParam = String(flags.detail).trim();
         const isUrl = targetParam.startsWith("http");
         const cached = alqCache.get(targetParam);
         let anime = null;
@@ -118,8 +86,8 @@ Layanan informasi & unduh berkas anime Subtitle Indonesia (Batch & Episode).
           });
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal: ${data?.result || "Anime tidak ditemukan atau URL tidak valid."}`
+            return ctx.fail(
+              `Gagal: ${data?.result || "Anime tidak ditemukan atau URL tidak valid."}`
             );
           }
           anime = data.result;
@@ -184,13 +152,13 @@ ${anime.synopsis ? (anime.synopsis.length > 350 ? anime.synopsis.slice(0, 350) +
 
 ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah untuk melihat tautan mirror unduhan!" : "_Link unduhan belum tersedia untuk judul ini._"}`;
         const posterImage = anime.thumbnail || anime.cover || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: posterImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: posterImage
@@ -201,7 +169,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -218,7 +186,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
         const list = data?.result?.data || [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada data anime ongoing saat ini.");
+          return ctx.fail("Tidak ada data anime ongoing saat ini.");
         }
         const rows = list.slice(0, 15).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -233,7 +201,7 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
               sections: [
                 {
                   title: `🔥 SEDANG TAYANG (${list.length} Anime)`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -243,13 +211,13 @@ ${downloadRows.length > 0 ? "Silakan klik tombol *PILIH SERVER UNDUHAN* di bawah
 
 Ditemukan *${list.length}* anime yang sedang berlangsung (Ongoing).
 Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
-            quoted: quotedMsg
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
+            quoted: msg
           });
         } else {
           await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -260,14 +228,14 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
             action: "popular",
-            range: range
+            range
           },
           timeout: CONFIG.TIMEOUT
         });
         const list = data?.result?.data || [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Gagal memuat daftar anime populer.");
+          return ctx.fail("Gagal memuat daftar anime populer.");
         }
         const rows = list.slice(0, 15).map((item, idx) => ({
           title: `[#${item.rank || idx + 1}] ${item.title.slice(0, 24)}`,
@@ -282,7 +250,7 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
               sections: [
                 {
                   title: `🔥 POPULAR (${range.toUpperCase()})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -293,13 +261,13 @@ Klik tombol di bawah untuk memilih anime dan mendapatkan link unduhan.`;
 Berikut daftar anime paling banyak ditonton (${range}).
 Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -310,7 +278,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -330,8 +298,8 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         const page = Number(flags.page) || 1;
         const { data } = await axios.get(CONFIG.API_URL, {
           params: {
-            action: action,
-            page: page
+            action,
+            page
           },
           timeout: CONFIG.TIMEOUT
         });
@@ -339,7 +307,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
         const list = resData?.data || [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada anime yang ditemukan pada kategori ini.");
+          return ctx.fail("Tidak ada anime yang ditemukan pada kategori ini.");
         }
         const rows = list.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -354,7 +322,7 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
               sections: [
                 {
                   title: `🎬 ${label} (Halaman ${resData.current_page}/${resData.total_pages})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -386,13 +354,13 @@ Silakan klik tombol di bawah untuk rincian selengkapnya.`;
 
 Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -403,7 +371,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -413,8 +381,8 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}alqanime naruto\``
+        return ctx.fail(
+          `Masukkan judul anime yang ingin dicari!\nContoh: \`${prefix}alqanime naruto\``
         );
       }
       const page = Number(flags.page) || 1;
@@ -422,7 +390,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
         params: {
           action: "search",
           query: querySearch,
-          page: page
+          page
         },
         timeout: CONFIG.TIMEOUT
       });
@@ -430,7 +398,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
       const searchList = resSearch?.data || [];
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Anime dengan kata kunci "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Anime dengan kata kunci "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, CONFIG.ITEMS_PER_PAGE).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -445,7 +413,7 @@ Klik tombol *DAFTAR ANIME ${label}* untuk memilih anime yang ingin diunduh.`;
             sections: [
               {
                 title: `🔎 Hasil: "${querySearch}" (Hal ${resSearch.current_page}/${resSearch.total_pages})`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -479,13 +447,13 @@ Ditemukan *${searchList.length}* judul anime untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tautan unduh.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -496,7 +464,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tau
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -514,7 +482,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat rincian & tau
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Alqanime: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Alqanime: ${errMsg}`);
     }
   }
 };

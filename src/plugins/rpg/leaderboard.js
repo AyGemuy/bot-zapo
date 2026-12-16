@@ -1,14 +1,10 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const STATS_MAP = {
   cp: {
     icon: "⚡",
     label: "Combat Power",
     unit: "CP",
-    calc: u => {
+    calc(u) {
       const atk = (Number(u.atk) || 10) * 3.5;
       const def = (Number(u.def) || 5) * 4;
       const hp = (Number(u.hpMax) || 100) * 0.4;
@@ -90,7 +86,7 @@ const ALIAS_MAP = {
   defense: "def"
 };
 
-function generateLeaderboardHTML(data) {
+function genBoardHTML(data) {
   const { statLabel, unit, topFive, myRank, myVal, page, totalPages } = data;
   let podiumCardsHTML = "";
   topFive.forEach((p, idx) => {
@@ -221,7 +217,9 @@ function generateLeaderboardHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "leaderboard",
   aliases: ["lb", "top", "ranking", "topplayer", "fame"],
@@ -229,19 +227,18 @@ export default {
   category: "RPG",
   example: ".lb atau .lb money atau .lb cp -p 2",
   register: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react?.("⏳");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • RPG Engine`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const userName = ctx.pushname || ctx.sender.split("@")[0];
       const rawInput = (ctx.args?.join(" ") || ctx.text || "").trim();
       const pageMatch = rawInput.match(/(?:--page|-p)\s+(\d+)/i);
       let page = pageMatch ? parseInt(pageMatch[1], 10) : 1;
       const cleanArgs = rawInput
-        .replace(/(?:--page|-p)\s+\d+/gi, "")
+        .replaceAll(/(?:--page|-p)\s+\d+/gi, "")
         .trim()
         .split(/\s+/)
         .filter(Boolean);
@@ -254,7 +251,7 @@ export default {
       const allUsers = Object.entries(usersData).filter(([, u]) => u && typeof u === "object");
       if (allUsers.length === 0) {
         await ctx.react?.("❌");
-        return ctx.reply("❌ Belum ada data pemain yang tersimpan di database.");
+        return ctx.fail("Belum ada data pemain yang tersimpan di database.");
       }
       const sorted = allUsers
         .map(([jid, u]) => {
@@ -265,9 +262,9 @@ export default {
             val = Number(u[targetDbKey]) || 0;
           }
           return {
-            jid: jid,
+            jid,
             user: u,
-            val: val
+            val
           };
         })
         .sort((a, b) => b.val - a.val);
@@ -283,7 +280,7 @@ export default {
         const name = String(item.user.name || phone).slice(0, 18);
         return {
           rank: realRank,
-          name: name,
+          name,
           sub: `Level ${item.user.level || 1} • ${item.user.jobClass ? item.user.jobClass.toUpperCase() : "Adventurer"}`,
           val: item.val.toLocaleString("id-ID")
         };
@@ -291,14 +288,14 @@ export default {
       const myRank = sorted.findIndex(item => item.jid === ctx.sender) + 1;
       const myObj = sorted.find(item => item.jid === ctx.sender);
       const myVal = (myObj ? myObj.val : 0).toLocaleString("id-ID");
-      const html = generateLeaderboardHTML({
+      const html = genBoardHTML({
         statLabel: currentStat.label,
         unit: currentStat.unit,
         topFive: topFiveData,
-        myRank: myRank,
-        myVal: myVal,
-        page: page,
-        totalPages: totalPages
+        myRank,
+        myVal,
+        page,
+        totalPages
       });
       const { buffer } = await renderHtmlToImage(html);
       const topListText = currentPageItems
@@ -373,13 +370,13 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, botFooter, buttons, options);
       }
-      return await sock.sendMessage(
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -387,13 +384,13 @@ export default {
           mentions: [ctx.sender]
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
     } catch (err) {
       console.error("[LEADERBOARD ERROR]", err);
       await ctx.react?.("❌");
-      ctx.reply(`❌ Terjadi kendala saat memuat peringkat: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat memuat peringkat: ${err.message}`);
     }
   }
 };

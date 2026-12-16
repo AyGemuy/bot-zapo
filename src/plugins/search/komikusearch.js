@@ -1,19 +1,18 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
+
+import { lazyRequire } from "@/helper/utils/util.js";
+
 const cheerio = lazyRequire("cheerio");
-import { simpleQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
 export default {
   name: "komikusearch",
   aliases: ["komiku", "mangasearch"],
   description: "Mencari manga dan komik online di Komiku",
   category: "Search",
   example: "komikusearch one piece",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       if (!ctx.args.length) {
         const helpText =
@@ -29,7 +28,7 @@ export default {
         const q = ctx.args.slice(1).join(" ").trim();
         const url = q.startsWith("http")
           ? q
-          : "https://komiku.org/manga/" + q.replace(/\s+/g, "-").toLowerCase() + "/";
+          : "https://komiku.org/manga/" + q.replaceAll(/\s+/g, "-").toLowerCase() + "/";
         const res = await axios.get(url, {
           headers: {
             "User-Agent":
@@ -58,8 +57,8 @@ export default {
           `│ ◦ *Indonesian* : ${indo || "-"}\n` +
           `│ ◦ *Type* : ${info["Jenis Komik"] || "-"}\n` +
           `│ ◦ *Concept* : ${info["Konsep Cerita"] || "-"}\n` +
-          `│ ◦ *Author* : ${info["Pengarang"] || "-"}\n` +
-          `│ ◦ *Status* : ${info["Status"] || "-"}\n` +
+          `│ ◦ *Author* : ${info.Pengarang || "-"}\n` +
+          `│ ◦ *Status* : ${info.Status || "-"}\n` +
           `│ ◦ *Age* : ${info["Umur Pembaca"] || "-"}\n` +
           `│ ◦ *Genre* : ${genre || "-"}\n` +
           `└ ◦ *Link* : ${url}\n\n` +
@@ -67,21 +66,21 @@ export default {
           `_${desk || "Tidak ada sinopsis yang tersedia."}_\n\n` +
           `${footer}`;
         if (img) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: img
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
           await ctx.reply(caption, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         await ctx.react("✅");
@@ -114,8 +113,8 @@ export default {
       const img = el.find("img").attr("src");
       const type = el.find(".tpe1_inf").text().trim();
       const update = el.find(".kan p").text().trim();
-      const awal = el.find(".new1").eq(0).text().replace(/\s+/g, " ").trim();
-      const latest = el.find(".new1").eq(1).text().replace(/\s+/g, " ").trim();
+      const awal = el.find(".new1").eq(0).text().replaceAll(/\s+/g, " ").trim();
+      const latest = el.find(".new1").eq(1).text().replaceAll(/\s+/g, " ").trim();
       const caption =
         `– *K O M I K U*\n\n` +
         `┌ ◦ *Title* : ${title}\n` +
@@ -127,21 +126,21 @@ export default {
         `_Ketik \`${prefix}komikusearch detail ${link}\` untuk melihat informasi lengkap._\n\n` +
         `${footer}`;
       if (img) {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
               url: img
             },
-            caption: caption
+            caption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       } else {
         await ctx.reply(caption, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       await ctx.react("✅");

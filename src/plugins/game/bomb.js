@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
+import { saveDB } from "@/helper/utils/util.js";
+import { lastSent } from "@/core/scope.js";
+import { renderHtml } from "@/render/index.js";
+
 const WIRE_COLORS = [
   {
     id: "merah",
@@ -35,7 +34,10 @@ const WIRE_COLORS = [
     hex: "#eceff1"
   }
 ];
-const renderHtmlToImage = html => renderHtml(html);
+
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildBombCanvasHtml(game, statusText = "ARMED", timerSeconds = 60) {
   const cutList = game?.cutWires || [];
@@ -295,11 +297,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
 async function sendNeoxrBomb(
   sock,
   ctx,
@@ -342,11 +339,11 @@ async function sendNeoxrBomb(
     },
     quoted: quoted || undefined
   };
-  if (typeof ctx?.sendCta === "function" && targetJid === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && targetJid === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, footerText, buttons, options);
+      return await ctx.send.cta(bodyText, footerText, buttons, options);
     } catch (e) {
-      console.error("[sendNeoxrBomb ctx.sendCta error]:", e.message);
+      console.error("[sendNeoxrBomb ctx.send.cta error]:", e.message);
     }
   }
   try {
@@ -368,7 +365,7 @@ async function sendNeoxrBomb(
             }
           }
         : {};
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         ...mediaPayload,
@@ -392,38 +389,39 @@ async function sendNeoxrBomb(
         }
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   } catch (e) {
     console.error("[sendNeoxrBomb native interactive error]:", e.message);
   }
   if (imageBuffer || imageUrl) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       targetJid,
       {
         image: imageBuffer || {
           url: imageUrl
         },
         caption: `${bodyText}\n\n_${footerText}_`,
-        mentions: mentions
+        mentions
       },
       {
-        quoted: quoted
+        quoted
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     targetJid,
     {
       text: `${bodyText}\n\n_${footerText}_`,
-      mentions: mentions
+      mentions
     },
     {
-      quoted: quoted
+      quoted
     }
   );
 }
+
 async function applyWireSetup(sock, ctx, groupId, wireInput) {
   initDB();
   const game = app.db.bombs[groupId];
@@ -436,7 +434,7 @@ async function applyWireSetup(sock, ctx, groupId, wireInput) {
       wireInput.includes(w.name.toLowerCase())
   );
   if (!matchedWire) {
-    return ctx.reply("⚠️ Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
+    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
   }
   game.detonateWire = matchedWire.id;
   const remainingWires = WIRE_COLORS.filter(w => w.id !== matchedWire.id);
@@ -459,279 +457,7 @@ _Pantau grup dan biarkan anggota lain mencoba menjinakkannya!_`;
   await ctx.reply(successText);
   return await armBombInGroup(sock, ctx, groupId);
 }
-export default {
-  name: "bomb",
-  aliases: ["bom", "defuse", "pasangbom"],
-  description: "Pasang bom rahasia dengan tema Neoxr dan visual canvas realistis",
-  category: "Game",
-  limit: false,
-  before: async (msg, { sock, ctx }) => {
-    try {
-      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
-      if (isFromMe) return;
-      const isGroup = Boolean(
-        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
-      );
-      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
-      if (!senderJid) return;
-      initDB();
-      const userText = (
-        ctx?.text ||
-        ctx?.query ||
-        msg?.message?.conversation ||
-        msg?.message?.extendedTextMessage?.text ||
-        ""
-      )
-        .trim()
-        .toLowerCase();
-      if (!isGroup) {
-        const setupEntry = Object.entries(app.db.bombs).find(
-          ([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid
-        );
-        if (!setupEntry) return;
-        const [groupId, game] = setupEntry;
-        if (Date.now() > game.expireTime) {
-          delete app.db.bombs[groupId];
-          saveDB();
-          return ctx.reply("⌛ Waktu penyetelan kabel bom di private chat telah habis.");
-        }
-        const prefix = ctx?.prefix || ".";
-        if (userText.startsWith(prefix)) return;
-        return await applyWireSetup(sock, ctx, groupId, userText);
-      }
-      if (isGroup) {
-        const groupId = ctx.id;
-        const game = app.db.bombs[groupId];
-        if (!game || game.status !== "ARMED") return;
-        if (Date.now() > game.expireTime) {
-          delete app.db.bombs[groupId];
-          saveDB();
-          await distributeReward(
-            game.planterJid,
-            game.planterName,
-            null,
-            null,
-            game.bet,
-            "timeout"
-          );
-          const bombHtml = buildBombCanvasHtml(game, "TIMEOUT", 0);
-          const { buffer, url } = await renderHtmlToImage(bombHtml);
-          const timeOutText = `Hi All!
-Waktu defuse telah habis! DUAAARRRRR! 💥💥
 
-–  *B O M B  E X P L O D E D*
-
-┌  ◦  *Winner* : @${game.planterJid.split("@")[0]}
-│  ◦  *Defuse Cable* : ${WIRE_COLORS.find(w => w.id === game.defuseWire)?.name}
-└  ◦  *Status* : Kehabisan Waktu (60s)
-
-_Bom meledak dan pemasang bom memenangkan sesi ini._`;
-          const footerText = `${app.config?.footer || app.config?.name || "WudysoftBot"}`;
-          await sendNeoxrBomb(
-            sock,
-            ctx,
-            groupId,
-            timeOutText,
-            footerText,
-            [
-              {
-                name: "quick_reply",
-                display_text: "💣 Pasang Bom Baru",
-                id: `${ctx?.prefix || "."}bomb`
-              }
-            ],
-            null,
-            [game.planterJid],
-            buffer,
-            url
-          );
-          return;
-        }
-        const prefix = ctx?.prefix || ".";
-        if (userText.startsWith(prefix)) return;
-        const matchedWire = WIRE_COLORS.find(
-          w =>
-            w.id === userText ||
-            w.num === userText ||
-            userText.includes(w.id) ||
-            userText.includes(w.name.toLowerCase())
-        );
-        if (!matchedWire) return;
-        const senderName = ctx?.pushname || ctx?.pushName || "Penjinak";
-        const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-        await handleCutWire(
-          sock,
-          ctx,
-          groupId,
-          matchedWire.id,
-          senderJid,
-          senderName,
-          prefix,
-          quotedMsg
-        );
-        return true;
-      }
-    } catch (err) {
-      console.error("[BOMB BEFORE ERROR]:", err);
-    }
-  },
-  execute: async (sock, ctx, msg) => {
-    try {
-      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
-      const botName = app.config?.name || "WudysoftBot";
-      const footerText = `${app.config?.footer || botName}`;
-      const prefix = ctx?.prefix || ".";
-      const senderJid = ctx?.sender || msg?.key?.participant;
-      const senderName = ctx?.pushname || ctx?.pushName || senderJid.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
-      const args = ctx?.args || [];
-      const subCommand = (args[0] || "").trim().toLowerCase();
-      initDB(senderJid, senderName);
-      if (!isGroup) {
-        if (subCommand === "set") {
-          const setupEntry = Object.entries(app.db.bombs).find(
-            ([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid
-          );
-          if (!setupEntry) {
-            return ctx.reply("❌ Sesi penyetelan kabel tidak ditemukan atau sudah kedaluwarsa.");
-          }
-          const [groupId] = setupEntry;
-          const targetWire = (args[1] || "").trim().toLowerCase();
-          return await applyWireSetup(sock, ctx, groupId, targetWire);
-        }
-        return ctx.reply("❌ *Fitur ini hanya dapat dijalankan di dalam Grup!*");
-      }
-      const groupId = ctx.id;
-      const userData = app.db.user[senderJid];
-      if (subCommand === "cut" || subCommand === "potong") {
-        const game = app.db.bombs[groupId];
-        if (!game || game.status !== "ARMED") {
-          return ctx.reply("⚠️ Tidak ada bom aktif yang siap dijinakkan di grup ini.");
-        }
-        const targetWire = (args[1] || "").trim().toLowerCase();
-        return await handleCutWire(
-          sock,
-          ctx,
-          groupId,
-          targetWire,
-          senderJid,
-          senderName,
-          prefix,
-          quotedMsg
-        );
-      }
-      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
-        if (!app.db.bombs[groupId]) {
-          return ctx.reply("⚠️ Tidak ada sesi bom yang aktif saat ini.");
-        }
-        const game = app.db.bombs[groupId];
-        if (game.planterJid !== senderJid) {
-          return ctx.reply("❌ Hanya pemasang bom yang berhak membatalkan sesi ini.");
-        }
-        delete app.db.bombs[groupId];
-        saveDB();
-        return ctx.reply("🛑 Sesi bom berhasil dibatalkan.");
-      }
-      if (app.db.bombs[groupId]) {
-        const existing = app.db.bombs[groupId];
-        if (existing.status === "SETTING_UP") {
-          return ctx.reply(
-            `⏳ @${existing.planterJid.split("@")[0]} sedang menyetel kabel jebakan di Private Chat!`,
-            {
-              mentions: [existing.planterJid]
-            }
-          );
-        }
-        return ctx.reply("⚠️ Masih ada bom aktif di grup ini! Segera jinakkan sebelum meledak.");
-      }
-      const mentioned = ctx?.mentionedJid || [];
-      const targetJid = mentioned[0] || null;
-      let betAmount = 0;
-      for (const arg of args) {
-        const cleanNum = parseInt(arg.replace(/[^0-9]/g, ""));
-        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
-          betAmount = cleanNum;
-          break;
-        }
-      }
-      if (betAmount > 0) {
-        const pMoney = Number(userData.money) || 0;
-        if (pMoney < betAmount) {
-          return ctx.reply(
-            `❌ Saldo uangmu tidak mencukupi untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
-          );
-        }
-      }
-      await ctx.react("⏳");
-      app.db.bombs[groupId] = {
-        groupId: groupId,
-        planterJid: senderJid,
-        planterName: senderName,
-        targetJid: targetJid,
-        bet: betAmount,
-        status: "SETTING_UP",
-        detonateWire: null,
-        defuseWire: null,
-        cutWires: [],
-        expireTime: Date.now() + 60 * 1e3
-      };
-      saveDB();
-      setTimeout(async () => {
-        if (app.db.bombs[groupId]?.status === "SETTING_UP") {
-          delete app.db.bombs[groupId];
-          saveDB();
-          await sock.sendMessage(groupId, {
-            text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
-            mentions: [senderJid]
-          });
-        }
-      }, 60 * 1e3);
-      const pcButtons = WIRE_COLORS.map(w => ({
-        name: "quick_reply",
-        display_text: `${w.num}. ${w.name}`,
-        id: `${prefix}bomb set ${w.id}`
-      }));
-      const pcBody = `Hi ${senderName}!
-Silakan tentukan kabel yang dijadikan *JEBAKAN DETONATOR* rahasia.
-
-–  *W I R E  S E T T I N G*
-
-┌  ◦  *Total Kabel* : 5 Pilihan
-│  ◦  *Taruhan* : Rp ${betAmount.toLocaleString()}
-│  ◦  *Timeout PC* : 60 Detik
-└  ◦  *Sistem* : 1 Detonator, 1 Defuse, 3 Netral
-
-_Gunakan tombol di bawah atau balas chat ini dengan angka (1 - 5) / nama warna kabel._`;
-      await sendNeoxrBomb(sock, ctx, senderJid, pcBody, footerText, pcButtons);
-      const groupAnnounce = `Hi All!
-Seseorang sedang merakit bom di arena grup.
-
-–  *B O M B  I N I T I A L*
-
-┌  ◦  *Pemasang* : @${senderJid.split("@")[0]}
-${targetJid ? `│  ◦  *Target* : @${targetJid.split("@")[0]}\n` : ""}\
-│  ◦  *Hadiah Taruhan* : Rp ${(betAmount * 2).toLocaleString()}
-└  ◦  *Status* : Menunggu Pemasang Memilih Detonator
-
-_Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
-      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
-      await sock.sendMessage(
-        groupId,
-        {
-          text: groupAnnounce,
-          mentions: mentions
-        },
-        {
-          quoted: quotedMsg
-        }
-      );
-    } catch (e) {
-      console.error("[BOMB ERROR]:", e);
-      await ctx.react("❌");
-      ctx.reply(`❌ Terjadi kesalahan: ${e.message}`);
-    }
-  }
-};
 async function armBombInGroup(sock, ctx, groupId) {
   initDB();
   const game = app.db.bombs[groupId];
@@ -780,6 +506,7 @@ _Pilih dan potong kabel menggunakan tombol di bawah atau ketik nomor 1 - 5 di ch
     url
   );
 }
+
 async function handleCutWire(
   sock,
   ctx,
@@ -796,7 +523,7 @@ async function handleCutWire(
   const botName = app.config?.name || "WudysoftBot";
   const footerText = `${app.config?.footer || botName}`;
   if (defuserJid === game.planterJid) {
-    return ctx.reply("❌ Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
+    return ctx.fail("Kamu adalah pemasang bom! Biarkan peserta lain yang memotong kabel.");
   }
   if (game.targetJid && game.targetJid !== defuserJid) {
     return ctx.reply(
@@ -814,12 +541,12 @@ async function handleCutWire(
       wireInput.includes(w.name.toLowerCase())
   );
   if (!matched) {
-    return ctx.reply("⚠️ Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
+    return ctx.warn("Pilihan kabel tidak valid! Ketik angka 1 - 5 atau nama warnanya.");
   }
   const wireId = matched.id;
   if (game.cutWires.includes(wireId)) {
-    return ctx.reply(
-      `⚠️ Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
+    return ctx.warn(
+      `Kabel *${matched.name}* sudah pernah dipotong! Silakan pilih kabel yang lain.`
     );
   }
   game.cutWires.push(wireId);
@@ -879,7 +606,7 @@ _Gunakan perintah \`${prefix}bomb\` untuk memulai game kembali._`;
       "explode"
     );
     const boomText = `Hi All!
-DUAAARRRRR! Bom meledak berkeping-keping! 💥💥
+DUAAARRRRR! Bom meledak berkeping-keping! 💥
 
 –  *B O M B  D E T O N A T E D*
 
@@ -947,6 +674,7 @@ _Segera pilih kabel berikutnya sebelum timer habis!_`;
     url
   );
 }
+
 async function distributeReward(winnerJid, winnerName, loserJid, loserName, bet, type) {
   if (winnerJid) initDB(winnerJid, winnerName);
   if (loserJid) initDB(loserJid, loserName);
@@ -973,3 +701,270 @@ async function distributeReward(winnerJid, winnerName, loserJid, loserName, bet,
   saveDB();
   return text;
 }
+
+export default {
+  name: "bomb",
+  aliases: ["bom", "defuse", "pasangbom"],
+  description: "Pasang bom rahasia dengan tema Neoxr dan visual canvas realistis",
+  category: "Game",
+  limit: false,
+  async before({ msg, sock, ctx }) {
+    try {
+      const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
+      if (isFromMe) return;
+      const isGroup = Boolean(
+        ctx?.isGroup || ctx?.id?.endsWith("@g.us") || msg?.key?.remoteJid?.endsWith("@g.us")
+      );
+      const senderJid = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
+      if (!senderJid) return;
+      initDB();
+      const userText = (
+        ctx?.text ||
+        ctx?.query ||
+        msg?.message?.conversation ||
+        msg?.message?.extendedTextMessage?.text ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      if (!isGroup) {
+        const setupEntry = Object.entries(app.db.bombs).find(
+          ([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid
+        );
+        if (!setupEntry) return;
+        const [groupId, game] = setupEntry;
+        if (Date.now() > game.expireTime) {
+          delete app.db.bombs[groupId];
+          saveDB();
+          return ctx.reply("⌛ Waktu penyetelan kabel bom di private chat telah habis.");
+        }
+        const prefix = ctx?.prefix || ".";
+        if (userText.startsWith(prefix)) return;
+        return await applyWireSetup(sock, ctx, groupId, userText);
+      }
+      if (isGroup) {
+        const groupId = ctx.id;
+        const game = app.db.bombs[groupId];
+        if (!game || game.status !== "ARMED") return;
+        if (Date.now() > game.expireTime) {
+          delete app.db.bombs[groupId];
+          saveDB();
+          await distributeReward(
+            game.planterJid,
+            game.planterName,
+            null,
+            null,
+            game.bet,
+            "timeout"
+          );
+          const bombHtml = buildBombCanvasHtml(game, "TIMEOUT", 0);
+          const { buffer, url } = await renderHtmlToImage(bombHtml);
+          const timeOutText = `Hi All!
+Waktu defuse telah habis! DUAAARRRRR! 💥
+
+–  *B O M B  E X P L O D E D*
+
+┌  ◦  *Winner* : @${game.planterJid.split("@")[0]}
+│  ◦  *Defuse Cable* : ${WIRE_COLORS.find(w => w.id === game.defuseWire)?.name}
+└  ◦  *Status* : Kehabisan Waktu (60s)
+
+_Bom meledak dan pemasang bom memenangkan sesi ini._`;
+          const footerText = `${app.config?.footer || app.config?.name || "WudysoftBot"}`;
+          await sendNeoxrBomb(
+            sock,
+            ctx,
+            groupId,
+            timeOutText,
+            footerText,
+            [
+              {
+                name: "quick_reply",
+                display_text: "💣 Pasang Bom Baru",
+                id: `${ctx?.prefix || "."}bomb`
+              }
+            ],
+            lastSent(),
+            [game.planterJid],
+            buffer,
+            url
+          );
+          return;
+        }
+        const prefix = ctx?.prefix || ".";
+        if (userText.startsWith(prefix)) return;
+        const matchedWire = WIRE_COLORS.find(
+          w =>
+            w.id === userText ||
+            w.num === userText ||
+            userText.includes(w.id) ||
+            userText.includes(w.name.toLowerCase())
+        );
+        if (!matchedWire) return;
+        const senderName = ctx?.pushname || ctx?.pushName || "Penjinak";
+        await handleCutWire(sock, ctx, groupId, matchedWire.id, senderJid, senderName, prefix, msg);
+        return true;
+      }
+    } catch (err) {
+      console.error("[BOMB BEFORE ERROR]:", err);
+    }
+  },
+  async execute({ sock, ctx, msg }) {
+    try {
+      const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
+      const botName = app.config?.name || "WudysoftBot";
+      const footerText = `${app.config?.footer || botName}`;
+      const prefix = ctx?.prefix || ".";
+      const senderJid = ctx?.sender || msg?.key?.participant;
+      const senderName = ctx?.pushname || ctx?.pushName || senderJid.split("@")[0];
+      const args = ctx?.args || [];
+      const subCommand = (args[0] || "").trim().toLowerCase();
+      initDB(senderJid, senderName);
+      if (!isGroup) {
+        if (subCommand === "set") {
+          const setupEntry = Object.entries(app.db.bombs).find(
+            ([_, g]) => g.status === "SETTING_UP" && g.planterJid === senderJid
+          );
+          if (!setupEntry) {
+            return ctx.fail("Sesi penyetelan kabel tidak ditemukan atau sudah kedaluwarsa.");
+          }
+          const [groupId] = setupEntry;
+          const targetWire = (args[1] || "").trim().toLowerCase();
+          return await applyWireSetup(sock, ctx, groupId, targetWire);
+        }
+        return ctx.msg("group");
+      }
+      const groupId = ctx.id;
+      const userData = app.db.user[senderJid];
+      if (subCommand === "cut" || subCommand === "potong") {
+        const game = app.db.bombs[groupId];
+        if (!game || game.status !== "ARMED") {
+          return ctx.warn("Tidak ada bom aktif yang siap dijinakkan di grup ini.");
+        }
+        const targetWire = (args[1] || "").trim().toLowerCase();
+        return await handleCutWire(
+          sock,
+          ctx,
+          groupId,
+          targetWire,
+          senderJid,
+          senderName,
+          prefix,
+          msg
+        );
+      }
+      if (["surrender", "nyerah", "batal", "cancel"].includes(subCommand)) {
+        if (!app.db.bombs[groupId]) {
+          return ctx.warn("Tidak ada sesi bom yang aktif saat ini.");
+        }
+        const game = app.db.bombs[groupId];
+        if (game.planterJid !== senderJid) {
+          return ctx.fail("Hanya pemasang bom yang berhak membatalkan sesi ini.");
+        }
+        delete app.db.bombs[groupId];
+        saveDB();
+        return ctx.reply("🛑 Sesi bom berhasil dibatalkan.");
+      }
+      if (app.db.bombs[groupId]) {
+        const existing = app.db.bombs[groupId];
+        if (existing.status === "SETTING_UP") {
+          return ctx.reply(
+            `⏳ @${existing.planterJid.split("@")[0]} sedang menyetel kabel jebakan di Private Chat!`,
+            {
+              mentions: [existing.planterJid]
+            }
+          );
+        }
+        return ctx.warn("Masih ada bom aktif di grup ini! Segera jinakkan sebelum meledak.");
+      }
+      const mentioned = ctx?.mentionedJid || [];
+      const targetJid = mentioned[0] || null;
+      let betAmount = 0;
+      for (const arg of args) {
+        const cleanNum = parseInt(arg.replaceAll(/[^0-9]/g, ""));
+        if (!isNaN(cleanNum) && cleanNum > 0 && !arg.startsWith("@")) {
+          betAmount = cleanNum;
+          break;
+        }
+      }
+      if (betAmount > 0) {
+        const pMoney = Number(userData.money) || 0;
+        if (pMoney < betAmount) {
+          return ctx.fail(
+            `Saldo uangmu tidak mencukupi untuk taruhan *Rp ${betAmount.toLocaleString()}* (Saldo: Rp ${pMoney.toLocaleString()}).`
+          );
+        }
+      }
+      await ctx.react("⏳");
+      app.db.bombs[groupId] = {
+        groupId,
+        planterJid: senderJid,
+        planterName: senderName,
+        targetJid,
+        bet: betAmount,
+        status: "SETTING_UP",
+        detonateWire: null,
+        defuseWire: null,
+        cutWires: [],
+        expireTime: Date.now() + 60 * 1e3
+      };
+      saveDB();
+      setTimeout(async () => {
+        if (app.db.bombs[groupId]?.status === "SETTING_UP") {
+          delete app.db.bombs[groupId];
+          saveDB();
+          await ctx.send.to(
+            groupId,
+            {
+              text: `⌛ Waktu penyetelan habis! Pemasang @${senderJid.split("@")[0]} tidak menyetel bom di PC, sesi dibatalkan.`,
+              mentions: [senderJid]
+            },
+            { quoted: lastSent() }
+          );
+        }
+      }, 60 * 1e3);
+      const pcButtons = WIRE_COLORS.map(w => ({
+        name: "quick_reply",
+        display_text: `${w.num}. ${w.name}`,
+        id: `${prefix}bomb set ${w.id}`
+      }));
+      const pcBody = `Hi ${senderName}!
+Silakan tentukan kabel yang dijadikan *JEBAKAN DETONATOR* rahasia.
+
+–  *W I R E  S E T T I N G*
+
+┌  ◦  *Total Kabel* : 5 Pilihan
+│  ◦  *Taruhan* : Rp ${betAmount.toLocaleString()}
+│  ◦  *Timeout PC* : 60 Detik
+└  ◦  *Sistem* : 1 Detonator, 1 Defuse, 3 Netral
+
+_Gunakan tombol di bawah atau balas chat ini dengan angka (1 - 5) / nama warna kabel._`;
+      await sendNeoxrBomb(sock, ctx, senderJid, pcBody, footerText, pcButtons);
+      const groupAnnounce = `Hi All!
+Seseorang sedang merakit bom di arena grup.
+
+–  *B O M B  I N I T I A L*
+
+┌  ◦  *Pemasang* : @${senderJid.split("@")[0]}
+${targetJid ? `│  ◦  *Target* : @${targetJid.split("@")[0]}\n` : ""}\
+│  ◦  *Hadiah Taruhan* : Rp ${(betAmount * 2).toLocaleString()}
+└  ◦  *Status* : Menunggu Pemasang Memilih Detonator
+
+_Bot telah mengirimkan panel aktivasi ke Private Chat pemasang._`;
+      const mentions = targetJid ? [senderJid, targetJid] : [senderJid];
+      await ctx.send.to(
+        groupId,
+        {
+          text: groupAnnounce,
+          mentions
+        },
+        {
+          quoted: msg
+        }
+      );
+    } catch (e) {
+      console.error("[BOMB ERROR]:", e);
+      await ctx.react("❌");
+      ctx.fail(`Terjadi kesalahan: ${e.message}`);
+    }
+  }
+};

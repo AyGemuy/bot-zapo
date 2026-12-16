@@ -1,18 +1,8 @@
-import { app } from "../../core/state.js";
-import fs from "fs";
-import path from "path";
-import { getMessagePayload } from "../../core/serialize.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import db from "../../../data/db.js";
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+import fs from "node:fs";
+import path from "node:path";
 
-function formatSize(bytes) {
-  if (!bytes || bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-}
+import { formatSize, sleep } from "@/helper/utils/util.js";
+import { SESSION, SESSION_JADIBOT } from "@/core/paths.js";
 
 function getAvailableSessionDirs() {
   const dirs = [];
@@ -20,7 +10,7 @@ function getAvailableSessionDirs() {
     {
       id: "main",
       name: "Main Session",
-      path: path.join(process.cwd(), "session")
+      path: SESSION
     },
     {
       id: "main",
@@ -34,7 +24,7 @@ function getAvailableSessionDirs() {
       break;
     }
   }
-  const jadibotDir = path.join(process.cwd(), "jadibots");
+  const jadibotDir = SESSION_JADIBOT;
   if (fs.existsSync(jadibotDir)) {
     try {
       const subDirs = fs.readdirSync(jadibotDir);
@@ -48,12 +38,12 @@ function getAvailableSessionDirs() {
           });
         }
       }
-    } catch (_) {}
+    } catch {}
   }
   return dirs;
 }
 
-function cleanDirectorySession(targetDir, isAggressive = false) {
+function cleanDirectorySess(targetDir, isAggressive = false) {
   if (!fs.existsSync(targetDir))
     return {
       deleted: 0,
@@ -66,6 +56,7 @@ function cleanDirectorySession(targetDir, isAggressive = false) {
     "zapo.sqlite-",
     "jadibots.sqlite",
     "jadibots.sqlite-",
+    "jadibot",
     "poll-options.json",
     "registry.json",
     "creds.json",
@@ -101,12 +92,12 @@ function cleanDirectorySession(targetDir, isAggressive = false) {
           deleted++;
         }
       }
-    } catch (_) {}
+    } catch {}
   }
   return {
-    deleted: deleted,
-    corrupted: corrupted,
-    freed: freed,
+    deleted,
+    corrupted,
+    freed,
     total: files.length
   };
 }
@@ -117,10 +108,9 @@ export default {
   category: "Owner",
   owner: true,
   example: ".cleansession all | .cleansession main | .cleansession",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
-      if (!ctx.isOwner)
-        return ctx.reply("❌ Fitur ini khusus hanya dapat digunakan oleh *Owner Bot*.");
+      if (!ctx.isOwner) return ctx.msg("owner");
       const args = ctx.args || [];
       const subCommand = (args[0] || "").toLowerCase();
       const fullInput = ctx.query || args.join(" ") || ctx.text || ctx.body || "";
@@ -130,28 +120,22 @@ export default {
       const cancelId = matchCancel ? matchCancel[1] : null;
       const rawSender = ctx.sender || ctx.from || ctx.id || "";
       const senderJid = rawSender.includes("@")
-        ? rawSender.split(":")[0].replace(/[^0-9]/g, "") + "@s.whatsapp.net"
+        ? rawSender.split(":")[0].replaceAll(/[^0-9]/g, "") + "@s.whatsapp.net"
         : rawSender;
-      const userNumber = senderJid.split("@")[0].replace(/\D/g, "");
+      const userNumber = senderJid.split("@")[0].replaceAll(/\D/g, "");
       const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • Session Maintenance Dispatcher`;
-      const quotedMsg =
-        typeof metaQuoted === "function"
-          ? metaQuoted(ctx)
-          : typeof simpleQuoted === "function"
-            ? simpleQuoted(ctx)
-            : msg;
       if (cancelId) {
         ctx.react?.("🗑️");
-        return ctx.reply(
-          `✅ Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`
+        return ctx.ok(
+          `Proses maintenance pembersihan session dengan ID \`${cancelId}\` telah dibatalkan.`
         );
       }
       if (subCommand === "all" || subCommand === "semua") {
         const sessionDirs = getAvailableSessionDirs();
         if (!sessionDirs.length)
-          return ctx.reply("❌ Tidak ada direktori session aktif yang terdeteksi.");
+          return ctx.fail("Tidak ada direktori session aktif yang terdeteksi.");
         ctx.react?.("⏳");
         await ctx.reply(`🔄 *Memproses pembersihan menyeluruh (${sessionDirs.length} Sesi)...*`);
         let totalDeleted = 0;
@@ -159,7 +143,7 @@ export default {
         let totalFreed = 0;
         let totalScanned = 0;
         for (const s of sessionDirs) {
-          const res = cleanDirectorySession(s.path, true);
+          const res = cleanDirectorySess(s.path, true);
           totalScanned += res.total;
           totalDeleted += res.deleted;
           totalCorrupted += res.corrupted;
@@ -181,9 +165,9 @@ export default {
       if (["main", "utama", "self"].includes(subCommand)) {
         const sessionDirs = getAvailableSessionDirs();
         const main = sessionDirs.find(d => d.id === "main");
-        if (!main) return ctx.reply("❌ Folder sesi utama tidak ditemukan.");
+        if (!main) return ctx.fail("Folder sesi utama tidak ditemukan.");
         ctx.react?.("⏳");
-        const res = cleanDirectorySession(main.path, false);
+        const res = cleanDirectorySess(main.path, false);
         ctx.react?.("✅");
         return ctx.reply(
           `–  *C L E A N  M A I N  S E S S I O N*\n\n` +
@@ -201,9 +185,9 @@ export default {
         const target = sessionDirs.find(d => d.id === targetId);
         if (!target) {
           ctx.react?.("❌");
-          return ctx.reply("❌ Direktori target sesi tidak ditemukan atau sudah tidak aktif.");
+          return ctx.fail("Direktori target sesi tidak ditemukan atau sudah tidak aktif.");
         }
-        const res = cleanDirectorySession(target.path, true);
+        const res = cleanDirectorySess(target.path, true);
         ctx.react?.("✅");
         const successText =
           `–  *C L E A N  S E S S I O N*\n\n` +
@@ -214,7 +198,7 @@ export default {
           `│  ◦  *Ruang Dihemat* : ${formatSize(res.freed)}\n` +
           `└  ◦  *Status* : Optimal & Bersih ✅\n\n` +
           `Pemeliharaan folder session selesai tanpa memutuskan koneksi bot.`;
-        return await sock.sendMessage(
+        return await ctx.send.to(
           ctx.id,
           {
             text: successText
@@ -228,9 +212,9 @@ export default {
       const sessionDirs = getAvailableSessionDirs();
       if (!sessionDirs.length) {
         ctx.react?.("❌");
-        return ctx.reply("❌ Tidak ada folder sesi yang dapat dikelola.");
+        return ctx.fail("Tidak ada folder sesi yang dapat dikelola.");
       }
-      const generatedId = "cs_" + Math.random().toString(36).substring(2, 7);
+      const generatedId = "cs_" + Math.random().toString(36).slice(2, 7);
       const hours = new Date().getHours();
       const greeting =
         hours < 4
@@ -242,7 +226,7 @@ export default {
               : hours < 18
                 ? "Selamat Sore"
                 : "Selamat Malam";
-      let mediaOutput =
+      const mediaOutput =
         app.config?.media?.banner1 ||
         app.config?.media?.thumb ||
         app.config?.media?.banner2 ||
@@ -259,7 +243,7 @@ export default {
         let fileCount = 0;
         try {
           fileCount = fs.readdirSync(s.path).length;
-        } catch (_) {}
+        } catch {}
         rows.push({
           title: `📁 ${s.name.slice(0, 24)}`,
           description: `Total: ${fileCount} File | ID: ${s.id}`,
@@ -319,21 +303,21 @@ export default {
           }
         },
         contextInfo: baseContextInfo,
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
         await ctx.reply(bodyText, {
           mentions: [senderJid],
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       ctx.react?.("✅");
     } catch (error) {
       console.error("[CleanSession Error]:", error);
       ctx.react?.("❌");
-      ctx.reply(`❌ Gagal memproses pembersihan session: ${error?.message || error}`);
+      ctx.fail(`Gagal memproses pembersihan session: ${error?.message || error}`);
     }
   }
 };

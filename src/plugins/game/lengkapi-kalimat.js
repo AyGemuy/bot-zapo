@@ -1,11 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-import { wrongFeedback } from "../../core/game-feedback.js";
+import { lastSent } from "@/core/scope.js";
+
+import { normalizeText, saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+import { wrongFeedback } from "@/ui/game-feedback.js";
+
 const API_URL = `${app.config?.api?.wudysoft}/api/game/lengkapi-kalimat`;
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = "QUESTION") {
   const botName = app.config?.name || "WudysoftBot";
@@ -15,12 +18,12 @@ function buildLengkapiKalimatCanvasHtml(pertanyaan, displayClueOrWord, status = 
   const statusLabel = isCorrect ? "TERLENGKAPI" : isTimeout ? "TERBONGKAR" : "KATA RUMPANG";
   let sentenceDisplay = pertanyaan;
   if (isCorrect || isTimeout) {
-    sentenceDisplay = pertanyaan.replace(
+    sentenceDisplay = pertanyaan.replaceAll(
       /_{2,}/g,
       `<span class="highlight-slot solved">${displayClueOrWord.toUpperCase()}</span>`
     );
   } else {
-    sentenceDisplay = pertanyaan.replace(
+    sentenceDisplay = pertanyaan.replaceAll(
       /_{2,}/g,
       `<span class="highlight-slot pending">? ? ?</span>`
     );
@@ -230,20 +233,6 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
-function normalizeText(str) {
-  return (str || "")
-    .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function generateClue(answer) {
   const chars = answer.trim().split("");
   return chars
@@ -324,11 +313,11 @@ async function sendNeoxrLengkapi(
     quoted: quotedMsg || undefined
   };
   let sentMsg = null;
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      sentMsg = await ctx.sendCta(textContent, footerText, buttons, options);
+      sentMsg = await ctx.send.cta(textContent, footerText, buttons, options);
     } catch (e) {
-      console.error("[Lengkapi ctx.sendCta Error]:", e.message);
+      console.error("[Lengkapi ctx.send.cta Error]:", e.message);
     }
   }
   if (!sentMsg) {
@@ -344,7 +333,7 @@ async function sendNeoxrLengkapi(
               }
             }
           : {};
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           ...mediaPayload,
@@ -360,7 +349,7 @@ async function sendNeoxrLengkapi(
                   text: footerText
                 },
                 nativeFlowMessage: {
-                  buttons: buttons
+                  buttons
                 },
                 contextInfo: options.contextInfo
               }
@@ -371,11 +360,11 @@ async function sendNeoxrLengkapi(
           quoted: quotedMsg
         }
       );
-    } catch (e) {}
+    } catch {}
   }
   if (!sentMsg) {
     if (imageBuffer || imageUrl) {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           image: imageBuffer || {
@@ -388,7 +377,7 @@ async function sendNeoxrLengkapi(
         }
       );
     } else {
-      sentMsg = await sock.sendMessage(
+      sentMsg = await ctx.send.to(
         chatId,
         {
           text: `${textContent}\n\n_${footerText}_`
@@ -417,7 +406,7 @@ export default {
   category: "Game",
   limit: true,
   example: "lengkapikalimat",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -460,7 +449,7 @@ export default {
           app.db.user[senderJid].exp = (Number(app.db.user[senderJid].exp) || 0) + 100;
         }
         saveDB();
-        const completedSentence = session.pertanyaan.replace(
+        const completedSentence = session.pertanyaan.replaceAll(
           /_{2,}/g,
           `*${session.jawaban.toUpperCase()}*`
         );
@@ -486,11 +475,11 @@ Tebakan kata kamu tepat sekali! Kalimat berhasil dilengkapi.
 
 _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
         if (buffer || url) {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               image: buffer || {
-                url: url
+                url
               },
               caption: winText,
               mentions: [senderJid]
@@ -500,7 +489,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             chatId,
             {
               text: winText,
@@ -522,7 +511,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
           name: ctx?.pushName || ctx?.pushname || "Pemain"
         });
         if (typeof ctx?.react === "function") await ctx.react(fb.emoji);
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: fb.text
@@ -537,16 +526,15 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
       console.error("[LENGKAPI KALIMAT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const isGroup = Boolean(ctx?.isGroup || ctx?.id?.endsWith("@g.us"));
       if (!isGroup) {
-        return ctx.reply("❌ Fitur Lengkapi Kalimat hanya dapat dimainkan di dalam Grup.");
+        return ctx.msg("group");
       }
       const rawText = (ctx.query || ctx.text || "").trim().toLowerCase();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushName || ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       initDB();
       if (
@@ -557,7 +545,7 @@ _Ketik \`${ctx?.prefix || "."}lengkapikalimat\` untuk bermain lagi._`;
       ) {
         if (app.db.lengkapiKalimat[chatId]) {
           const session = app.db.lengkapiKalimat[chatId];
-          const completedSentence = session.pertanyaan.replace(
+          const completedSentence = session.pertanyaan.replaceAll(
             /_{2,}/g,
             `*${session.jawaban.toUpperCase()}*`
           );
@@ -579,35 +567,35 @@ Permainan telah dihentikan oleh pemain.
 
 _Gunakan perintah \`${prefix}lengkapikalimat\` untuk memulai game baru._`;
           if (buffer || url) {
-            return await sock.sendMessage(
+            return await ctx.send.to(
               chatId,
               {
                 image: buffer || {
-                  url: url
+                  url
                 },
                 caption: surrenderText
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
           }
-          return await sock.sendMessage(
+          return await ctx.send.to(
             chatId,
             {
               text: surrenderText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
-        return ctx.reply("❌ Tidak ada sesi Lengkapi Kalimat yang sedang aktif.");
+        return ctx.fail("Tidak ada sesi Lengkapi Kalimat yang sedang aktif.");
       }
       if (rawText.includes("clue") || rawText.includes("bantuan") || rawText.includes("hint")) {
         if (!app.db.lengkapiKalimat[chatId]) {
-          return ctx.reply(
-            `❌ Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}lengkapikalimat*`
+          return ctx.fail(
+            `Tidak ada game aktif. Mulai game baru dengan mengetik *${prefix}lengkapikalimat*`
           );
         }
         const session = app.db.lengkapiKalimat[chatId];
@@ -621,7 +609,7 @@ Berikut petunjuk huruf untuk melengkapi kata rumpang.
 └  ◦  *Clue* : [ ${clueText} ] (${session.jawaban.length} Karakter)
 
 _Balas langsung pesan ini dengan kata yang tepat!_`;
-        return await sendNeoxrLengkapi(sock, ctx, chatId, session, clueMsg, quotedMsg, prefix);
+        return await sendNeoxrLengkapi(sock, ctx, chatId, session, clueMsg, msg, prefix);
       }
       if (app.db.lengkapiKalimat[chatId]) {
         const session = app.db.lengkapiKalimat[chatId];
@@ -635,7 +623,7 @@ Masih ada kuis Lengkapi Kalimat yang sedang berjalan.
 └  ◦  *Clue* : [ ${clueText} ] (${session.jawaban.length} Karakter)
 
 _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
-        return await sendNeoxrLengkapi(sock, ctx, chatId, session, activeMsg, quotedMsg, prefix);
+        return await sendNeoxrLengkapi(sock, ctx, chatId, session, activeMsg, msg, prefix);
       }
       await ctx.react("⏳");
       const { data } = await axios.get(API_URL, {
@@ -646,7 +634,7 @@ _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
       });
       if (!data || !data.pertanyaan || !data.jawaban) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat kuis Lengkapi Kalimat dari server. Silakan coba lagi.");
+        return ctx.fail("Gagal memuat kuis Lengkapi Kalimat dari server. Silakan coba lagi.");
       }
       const TIMEOUT_SECONDS = 120;
       app.db.lengkapiKalimat[chatId] = {
@@ -665,7 +653,7 @@ _Balas pesan kuis sebelumnya langsung untuk menjawab._`;
           Date.now() >= app.db.lengkapiKalimat[chatId].expireTime
         ) {
           const activeSession = app.db.lengkapiKalimat[chatId];
-          const completed = activeSession.pertanyaan.replace(
+          const completed = activeSession.pertanyaan.replaceAll(
             /_{2,}/g,
             `*${activeSession.jawaban.toUpperCase()}*`
           );
@@ -687,16 +675,24 @@ Waktu menjawab kuis Lengkapi Kalimat telah habis! ⌛
 
 _Ketik \`${prefix}lengkapikalimat\` untuk bermain lagi!_`;
           if (buffer || url) {
-            await sock.sendMessage(chatId, {
-              image: buffer || {
-                url: url
+            await ctx.send.to(
+              chatId,
+              {
+                image: buffer || {
+                  url
+                },
+                caption: timeoutText
               },
-              caption: timeoutText
-            });
+              { quoted: lastSent() }
+            );
           } else {
-            await sock.sendMessage(chatId, {
-              text: timeoutText
-            });
+            await ctx.send.to(
+              chatId,
+              {
+                text: timeoutText
+              },
+              { quoted: lastSent() }
+            );
           }
         }
       }, TIMEOUT_SECONDS * 1e3);
@@ -728,7 +724,7 @@ _Balas (reply) pesan ini langsung dengan kata yang tepat!_`;
         chatId,
         app.db.lengkapiKalimat[chatId],
         questionMsg,
-        quotedMsg,
+        msg,
         prefix,
         cardBuffer,
         cardUrl
@@ -742,7 +738,7 @@ _Balas (reply) pesan ini langsung dengan kata yang tepat!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Lengkapi Kalimat Error: ${errMsg}`);
+      ctx.fail(`Lengkapi Kalimat Error: ${errMsg}`);
     }
   }
 };

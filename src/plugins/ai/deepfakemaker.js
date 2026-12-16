@@ -1,7 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { upload } from "../../lib/upload.js";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { upload } from "@/media/upload.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/ai/deepfakemaker/gen`;
 const CONFIG = {
   TIMEOUT: 9e4,
@@ -32,10 +31,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
@@ -46,7 +45,7 @@ export default {
   limit: true,
   example:
     "• Text-to-Image: deepfakemaker cybernetic samurai portrait\n• Image-to-Image: Reply gambar dengan caption: deepfakemaker add hat and sunglasses",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -58,7 +57,6 @@ export default {
       }
       const isMedia = ctx.isMedia || ctx.quoted?.isMedia;
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!rawText && !isMedia) {
         const guideText = `–  *D E E P F A K E  M A K E R*
 
@@ -75,7 +73,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
    ├ \`--mode <mode>\` (Contoh: \`--mode img2img\`)
    └ \`--body <json_string>\` (Override payload JSON penuh)`;
         return ctx.reply(guideText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -92,8 +90,8 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
             isI2I = true;
           } else {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(
-              `❌ Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
+            return ctx.fail(
+              `Gagal mengunggah gambar: ${uploadRes?.message || "Server upload error"}`
             );
           }
         }
@@ -108,7 +106,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
         }
       }
       const payload = {
-        prompt: prompt,
+        prompt,
         ...(uploadedImageUrl
           ? {
               imageUrl: uploadedImageUrl
@@ -136,7 +134,7 @@ Layanan manipulasi dan rendering visual AI (Text-to-Image & Image-to-Image).
       const imageBuffer = Buffer.from(imgRes.data);
       if (!imageBuffer || imageBuffer.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply("❌ Gambar hasil generasi kosong atau gagal diunduh.");
+        return ctx.fail("Gambar hasil generasi kosong atau gagal diunduh.");
       }
       const caption = `–  *D E E P F A K E  M A K E R*
 
@@ -148,14 +146,14 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
 –  *P R O M P T*
 
 “${prompt}”`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           image: imageBuffer,
           caption: caption.trim()
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       if (typeof ctx.react === "function") await ctx.react("✅");
@@ -172,7 +170,7 @@ Render gambar berhasil diproses oleh sistem kecerdasan buatan.
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ DeepfakeMaker Error: ${errorMessage}`);
+      ctx.fail(`DeepfakeMaker Error: ${errorMessage}`);
     }
   }
 };

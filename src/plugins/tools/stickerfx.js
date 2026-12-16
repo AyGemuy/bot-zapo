@@ -1,6 +1,5 @@
-import { app } from "../../core/state.js";
-import { writeExif } from "../../lib/exif.js";
-import { downloadMediaNode } from "../../core/serialize.js";
+import { dlNode } from "@/client/serialize.js";
+import { writeExif } from "@/media/exif.js";
 app.sessions.stickerFx = app.sessions.stickerFx || new Map();
 const STICKER_EFFECTS = {
   circle: {
@@ -89,12 +88,12 @@ export default {
   aliases: ["stikerefek", "editstiker"],
   description: "Pembuat Stiker dengan Filter Eksklusif via lib/exif Engine",
   category: "Tools",
-  execute: async (sock, ctx, msg, { args, prefix, query }) => {
+  async execute({ sock, ctx, msg, args, prefix, query }) {
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
     const sessionKey = `${ctx.chat}_${ctx.senderNumber || ctx.sender}`;
     const rawEffectInput = (args[0] || query || "").trim();
-    let effectKey = resolveEffectKey(rawEffectInput);
+    const effectKey = resolveEffectKey(rawEffectInput);
     let mediaTarget = null;
     let mime = "";
     const candidateNodes = [
@@ -126,7 +125,7 @@ export default {
     }
     if (!effectKey || !STICKER_EFFECTS[effectKey]) {
       await ctx.react("📥");
-      const downloadedBuffer = await downloadMediaNode(mediaTarget);
+      const downloadedBuffer = await dlNode(mediaTarget);
       if (!downloadedBuffer) {
         await ctx.react("❌");
         return ctx.reply(
@@ -138,7 +137,7 @@ export default {
       }
       app.sessions.stickerFx.set(sessionKey, {
         buffer: downloadedBuffer,
-        mime: mime,
+        mime,
         time: Date.now()
       });
       await ctx.react("✨");
@@ -161,15 +160,15 @@ export default {
             sections: [
               {
                 title: "PRESET EFEK VISUAL",
-                rows: rows
+                rows
               }
             ],
             has_multiple_buttons: true
           })
         }
       ];
-      if (typeof ctx.sendCta === "function") {
-        return await ctx.sendCta(bodyText, `${botName} • EXIF Studio`, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        return await ctx.send.cta(bodyText, `${botName} • EXIF Studio`, buttons, {
           quoted: msg
         });
       }
@@ -177,9 +176,7 @@ export default {
     }
     await ctx.react("⏳");
     const selected = STICKER_EFFECTS[effectKey];
-    const finalBuffer = hasValidSession
-      ? cachedSession.buffer
-      : await downloadMediaNode(mediaTarget);
+    const finalBuffer = hasValidSession ? cachedSession.buffer : await dlNode(mediaTarget);
     const finalMime = hasValidSession ? cachedSession.mime : mime;
     if (!finalBuffer) {
       await ctx.react("❌");
@@ -204,7 +201,7 @@ export default {
         selected.opts
       );
       await ctx.react("✅");
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           sticker: stickerBuffer

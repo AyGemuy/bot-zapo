@@ -1,7 +1,5 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
-const DEFAULT_BANNER = "https://data.bmkg.go.id/DataMKG/TEWS/20240101000000.mmi.jpg";
+
 const FALLBACK_BANNER = "https://files.catbox.moe/k3h2vd.jpg";
 export default {
   name: "gempa",
@@ -10,11 +8,10 @@ export default {
   category: "Info",
   example:
     "• Realtime: gempa\n• Gempa M >= 5.0: gempa --terkini\n• Gempa Dirasakan: gempa --dirasakan",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       await ctx.react("⏳");
       const prefix = ctx.prefix || ".";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const rawQuery = (ctx.query || ctx.text || "").toLowerCase().trim();
       let type = "auto";
       if (
@@ -196,21 +193,21 @@ Silakan pilih opsi dropdown di bawah untuk melihat riwayat gempa dirasakan lainn
           name: "cta_copy",
           buttonParamsJson: JSON.stringify({
             display_text: "📋 Salin Info Gempa",
-            copy_code: `Gempa BMKG: ${bodyText.replace(/\*/g, "").slice(0, 200)}...`
+            copy_code: `Gempa BMKG: ${bodyText.replaceAll("*", "").slice(0, 200)}...`
           })
         }
       ];
-      await ctx.sendCta(bodyText, footerText, buttons, {
+      await ctx.send.cta(bodyText, footerText, buttons, {
         title: titleHeader,
         subtitle: subtitleHeader,
         media: mediaUrl,
-        quoted: quotedMsg
+        quoted: msg
       });
       await ctx.react("✅");
     } catch (error) {
       console.error("[Gempa Error]", error);
       await ctx.react("❌");
-      ctx.reply(`❌ *Gagal mengambil info gempa:* ${error?.message || error}`);
+      ctx.fail(`*Gagal mengambil info gempa:* ${error?.message || error}`);
     }
   }
 };

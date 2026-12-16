@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { stickerPack } from "../../lib/pack.js";
+
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/fstik`,
   TIMEOUT: 3e4,
@@ -17,9 +16,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -28,10 +27,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -42,9 +41,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `Fstik Stickers: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -96,10 +95,10 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchStickerBuffer(fileId) {
@@ -122,13 +121,13 @@ async function fetchStickerBuffer(fileId) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -142,7 +141,7 @@ export default {
   category: "Sticker",
   limit: true,
   example: "fstik quby atau fstik quby --all atau fstik -d <file_id>",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -159,7 +158,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Fstik Engine`;
       const authorName = app.config?.author?.name || "Fstik Search";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -172,13 +170,13 @@ export default {
           categories: ["🤖"]
         };
         const sticker = await buildStickerBuffer(rawBuffer, exif);
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
-            sticker: sticker
+            sticker
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -216,8 +214,8 @@ Silakan tentukan kata kunci pencarian paket stiker.
           CONFIG.API_URL,
           {
             action: "search",
-            query: query,
-            limit: limit
+            query,
+            limit
           },
           {
             headers: {
@@ -229,7 +227,7 @@ Silakan tentukan kata kunci pencarian paket stiker.
         );
         if (!data?.ok || !data?.result?.stickerSets?.length) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Tidak ditemukan stiker untuk kata kunci: *"${query}"*`);
+          return ctx.fail(`Tidak ditemukan stiker untuk kata kunci: *"${query}"*`);
         }
         sets = data.result.stickerSets;
         totalPacksCount = data.result.totalCount || sets.length;
@@ -253,7 +251,7 @@ Silakan tentukan kata kunci pencarian paket stiker.
       const stickers = selectedSet.stickers || [];
       if (!stickers.length) {
         await ctx.react("❌");
-        return ctx.reply("❌ Paket stiker ditemukan namun tidak ada item stiker di dalamnya.");
+        return ctx.fail("Paket stiker ditemukan namun tidak ada item stiker di dalamnya.");
       }
       const setName = selectedSet.title || selectedSet.name || `${query} Pack`;
       if (flags.all) {
@@ -282,7 +280,7 @@ Sedang mengunduh ${processLimit} stiker Fstik ke dalam format Sticker Pack Whats
         }
         if (!downloadedStickers.length) {
           await ctx.react("❌");
-          return ctx.reply("❌ Gagal mengunduh berkas stiker untuk pembuatan pack.");
+          return ctx.fail("Gagal mengunduh berkas stiker untuk pembuatan pack.");
         }
         await sendSmartStickerPack(
           sock,
@@ -294,7 +292,7 @@ Sedang mengunduh ${processLimit} stiker Fstik ke dalam format Sticker Pack Whats
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react("✅");
@@ -402,12 +400,12 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -416,7 +414,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -434,7 +432,7 @@ Pilih stiker satuan melalui menu di bawah atau unduh seluruh paket stiker.`;
           errorMessage = parsed.message || parsed.error || errorMessage;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan: ${errorMessage}`);
+      ctx.fail(`Terjadi kesalahan: ${errorMessage}`);
     }
   }
 };

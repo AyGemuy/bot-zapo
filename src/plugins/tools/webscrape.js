@@ -1,17 +1,14 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 export default {
   name: "webscrape",
   aliases: ["scrapeweb", "webscraping"],
   description: "Scrape konten dari URL situs web",
   category: "Tools",
   example: "webscrape https://example.com [--text]",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) || msg : msg;
     try {
       const rawText = (ctx.query || "").trim();
       const args = rawText.split(/\s+/);
@@ -49,7 +46,7 @@ export default {
         );
       }
       const isTruncated = rawContent.length > 3500;
-      const content = rawContent.substring(0, 3500).trim();
+      const content = rawContent.slice(0, 3500).trim();
       const resultText =
         `– *W E B  S C R A P E*\n\n` +
         `┌ ◦ *URL* : ${url}\n` +
@@ -57,13 +54,13 @@ export default {
         `└ ◦ *Status* : ${isTruncated ? "Truncated (3500 Karakter)" : "Selesai"}\n\n` +
         `\`\`\`\n${content}\n\`\`\`\n\n` +
         `${footer}`;
-      await sock.sendMessage(
+      await ctx.send.to(
         ctx.id,
         {
           text: resultText
         },
         {
-          quoted: quotedMsg
+          quoted: msg
         }
       );
       await ctx.react("✅");

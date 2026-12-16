@@ -1,16 +1,15 @@
-import { app } from "../../core/state.js";
-import { performance } from "perf_hooks";
+import { performance } from "node:perf_hooks";
+
+import { lazyRequire } from "@/helper/utils/util.js";
+
 const createClient = lazyRequire("@libsql/client", "createClient");
-import db from "../../../data/db.js";
-import { simpleQuoted, metaQuoted } from "../../lib/quoted.js";
-import { lazyRequire } from "../../core/lazy.js";
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 async function getTursoStats() {
   const config = app.config?.turso;
@@ -60,16 +59,10 @@ export default {
   description: "Kelola, pantau, dan manipulasi database bot (Turso Cloud SQLite)",
   category: "Owner",
   owner: true,
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = typeof ctx.prefix === "string" ? ctx.prefix : ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg =
-      typeof metaQuoted === "function"
-        ? metaQuoted(ctx)
-        : typeof simpleQuoted === "function"
-          ? simpleQuoted(ctx)
-          : msg;
     try {
       const sub = (ctx.args?.[0] || "").toLowerCase();
       const targetParam = ctx.args?.[1];
@@ -89,7 +82,7 @@ export default {
           })} WIB\n\n` +
           `_Berkas cadangan basis data berhasil diekspor._\n\n` +
           `${footer}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             document: buffer,
@@ -98,7 +91,7 @@ export default {
             caption: docCaption
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -115,7 +108,7 @@ export default {
           `_Seluruh data memori runtime telah disinkronkan ke cloud._\n\n` +
           `${footer}`;
         return ctx.reply(syncText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "resetlimit") {
@@ -132,7 +125,7 @@ export default {
           `_Limit harian seluruh pengguna berhasil dikembalikan ke default._\n\n` +
           `${footer}`;
         return ctx.reply(resetLimitText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "deluser" || sub === "resetuser") {
@@ -140,7 +133,7 @@ export default {
         if (ctx.mentionedJid?.[0]) {
           targetJid = ctx.mentionedJid[0];
         } else if (targetParam) {
-          const cleanNum = targetParam.replace(/\D/g, "");
+          const cleanNum = targetParam.replaceAll(/\D/g, "");
           if (cleanNum.length >= 6) targetJid = `${cleanNum}@s.whatsapp.net`;
         } else if (ctx.quoted?.sender) {
           targetJid = ctx.quoted.sender;
@@ -161,7 +154,7 @@ export default {
               `${footer}`,
             {
               mentions: [targetJid],
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -176,11 +169,11 @@ export default {
           `${footer}`;
         return ctx.reply(delUserSuccess, {
           mentions: [targetJid],
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "delgroup" || sub === "resetgroup") {
-        let targetGroup = targetParam || ctx.id;
+        const targetGroup = targetParam || ctx.id;
         if (!targetGroup.endsWith("@g.us")) {
           return ctx.reply(
             `– *E R R O R*\n\n` +
@@ -207,7 +200,7 @@ export default {
           `_Seluruh konfigurasi grup berhasil di-reset ke awal._\n\n` +
           `${footer}`;
         return ctx.reply(delGroupSuccess, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (sub === "resetstats") {
@@ -223,7 +216,7 @@ export default {
           `_Seluruh riwayat statistik hit dan aktivitas perintah telah dikosongkan._\n\n` +
           `${footer}`;
         return ctx.reply(resetStatsText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -292,7 +285,7 @@ export default {
           name: "single_select",
           buttonParamsJson: JSON.stringify({
             title: "PILIH OPSI DATABASE",
-            sections: sections
+            sections
           })
         },
         {
@@ -329,13 +322,13 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Database`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Database`, buttons, options);
       } else {
         await ctx.reply(bodyText, {
-          quoted: quotedMsg
+          quoted: msg
         });
       }
       if (typeof ctx.react === "function") await ctx.react("✅");

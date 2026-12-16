@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const RECIPES = [
   {
     id: "roast_meat",
@@ -75,7 +72,7 @@ function generateKitchenHTML(data) {
   const { playerName, recipes, activeBuffs, inventory } = data;
   let recipesHTML = "";
   recipes.forEach((r, idx) => {
-    let ingList = [];
+    const ingList = [];
     let isCanCook = true;
     for (const [key, need] of Object.entries(r.ingredients)) {
       const [cat, item] = key.split(".");
@@ -95,7 +92,7 @@ function generateKitchenHTML(data) {
       </div>
     `;
   });
-  let activeBuffText =
+  const activeBuffText =
     activeBuffs.length > 0
       ? activeBuffs
           .map(b => `<span class="buff-chip">⚡ ${b.label} (${b.remain}m)</span>`)
@@ -238,7 +235,9 @@ function generateKitchenHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 
 function initDB(jid, name = "") {
   if (!app.db) app.db = {};
@@ -297,13 +296,13 @@ async function sendCookCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function") {
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
+  if (typeof ctx?.send?.cta === "function") {
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
   }
-  return await sock.sendMessage(destJid, {
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function renderKitchenHUD(user, userName) {
@@ -337,15 +336,15 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
   const userName = ctx.pushName || sender.split("@")[0];
   if (action === "make" || action === "masak") {
     if (isNaN(recipeIdx) || recipeIdx < 0 || recipeIdx >= RECIPES.length) {
-      return ctx.reply("❌ Nomor resep masakan tidak valid.");
+      return ctx.fail("Nomor resep masakan tidak valid.");
     }
     const recipe = RECIPES[recipeIdx];
     for (const [key, need] of Object.entries(recipe.ingredients)) {
       const [cat, item] = key.split(".");
       const owned = user.inventory?.[cat]?.[item] || 0;
       if (owned < need) {
-        return ctx.reply(
-          `❌ Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`
+        return ctx.fail(
+          `Bahan tidak cukup untuk memasak *${recipe.name}*!\nKamu butuh *${need}x ${item.toUpperCase()}* (Milikmu: ${owned}).`
         );
       }
     }
@@ -382,7 +381,7 @@ async function handleCookAction(sock, ctx, msg, sender, rawText) {
       `Tubuhmu terasa dipenuhi energi magis luar biasa!`;
     return await sendCookCTA(sock, ctx, ctx.id, {
       text: cookNotice,
-      buttons: buttons,
+      buttons,
       imageBuffer: hud.buffer,
       mentions: [sender]
     });
@@ -394,7 +393,7 @@ export default {
   description: "Memasak hidangan buff tempur menggunakan ikan, daging, air, dan batu bara",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -413,7 +412,7 @@ export default {
       console.error("[COOK BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
@@ -445,13 +444,13 @@ export default {
         `_Ketuk tombol di bawah untuk memasak hidangan pilihanmu:_`;
       await sendCookCTA(sock, ctx, ctx.id, {
         text: bodyText,
-        buttons: buttons,
+        buttons,
         imageBuffer: hud.buffer,
         mentions: [sender]
       });
     } catch (err) {
       console.error("[COOK EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala di dapur: ${err.message}`);
+      ctx.fail(`Terjadi kendala di dapur: ${err.message}`);
     }
   }
 };

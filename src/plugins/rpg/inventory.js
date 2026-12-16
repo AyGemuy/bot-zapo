@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const CRATE_REWARDS = {
   common: {
     name: "Common Crate",
@@ -62,7 +59,7 @@ const ARMOR_BONUS = {
   armor_crystal: 32
 };
 
-function generateInventoryHTML(data) {
+function genInventoryHTML(data) {
   const {
     playerName,
     level,
@@ -296,7 +293,9 @@ function generateInventoryHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 export default {
   name: "inventory",
   aliases: ["inv", "tas", "bag"],
@@ -304,7 +303,7 @@ export default {
     "Melihat tas inventaris, memasang perlengkapan, dan membuka peti hadiah dengan Dynamic HTML Canvas",
   category: "RPG",
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
@@ -322,7 +321,7 @@ export default {
       console.error("[INVENTORY BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       db.ensureUser(ctx.sender, ctx.pushname);
       const user = app.db.user[ctx.sender];
@@ -380,17 +379,17 @@ export default {
           db.write(app.db);
           await ctx.react("⚔️");
           return ctx.reply(
-            `–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+            `–  *E Q U I P*\n\nSenjata tempur berhasil dipasang ke slot aktif.\n\n┌  ◦  *Slot* : Weapon\n└  ◦  *Item* : ${itemKey.replaceAll("_", " ").toUpperCase()}`
           );
         } else if ((user.inventory.armor[itemKey] || 0) > 0) {
           user.equipped.armor = itemKey;
           db.write(app.db);
           await ctx.react("🛡️");
           return ctx.reply(
-            `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replace(/_/g, " ").toUpperCase()}`
+            `–  *E Q U I P*\n\nBaju zirah pelindung berhasil dipakai ke slot pertahanan.\n\n┌  ◦  *Slot* : Armor\n└  ◦  *Item* : ${itemKey.replaceAll("_", " ").toUpperCase()}`
           );
         } else {
-          return ctx.reply(`❌ Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
+          return ctx.fail(`Kamu tidak memiliki item *${itemKey}* di dalam tas.`);
         }
       }
       if (action === "open") {
@@ -401,9 +400,7 @@ export default {
           );
         }
         if ((user.inventory.crate[crateType] || 0) <= 0) {
-          return ctx.reply(
-            `❌ Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`
-          );
+          return ctx.fail(`Kamu tidak memiliki *${crateType.toUpperCase()} CRATE* di dalam tas.`);
         }
         user.inventory.crate[crateType] -= 1;
         const cfg = CRATE_REWARDS[crateType];
@@ -451,9 +448,9 @@ export default {
             mentionedJid: [ctx.sender]
           }
         };
-        if (typeof ctx.sendCta === "function")
-          return await ctx.sendCta(openText, "Wudysoft • Crate System", openButtons, options);
-        return await sock.sendMessage(
+        if (typeof ctx.send.cta === "function")
+          return await ctx.send.cta(openText, "Wudysoft • Crate System", openButtons, options);
+        return await ctx.send.to(
           ctx.id,
           {
             text: openText,
@@ -473,7 +470,7 @@ export default {
       const consumableCount =
         Object.values(user.inventory.drink || {}).reduce((a, b) => a + b, 0) +
         Object.values(user.inventory.food || {}).reduce((a, b) => a + b, 0);
-      const html = generateInventoryHTML({
+      const html = genInventoryHTML({
         playerName: userName,
         level: user.level || 1,
         exp: user.exp || 0,
@@ -483,17 +480,17 @@ export default {
         mana: user.mana || 50,
         manaMax: user.manaMax || 50,
         money: user.money || 0,
-        wpnName: wpnKey ? wpnKey.replace(/_/g, " ").toUpperCase() : "TANGAN KOSONG",
+        wpnName: wpnKey ? wpnKey.replaceAll("_", " ").toUpperCase() : "TANGAN KOSONG",
         wpnRefine: wpnRef,
-        armName: armKey ? armKey.replace(/_/g, " ").toUpperCase() : "PAKAIAN BIASA",
+        armName: armKey ? armKey.replaceAll("_", " ").toUpperCase() : "PAKAIAN BIASA",
         armRefine: armRef,
-        totalAtk: totalAtk,
-        totalDef: totalDef,
+        totalAtk,
+        totalDef,
         ores: user.inventory.ores,
         fish: user.inventory.fish,
         crates: user.inventory.crate,
         baitCount: user.inventory.nature.bait || 0,
-        consumableCount: consumableCount
+        consumableCount
       });
       const { buffer } = await renderHtmlToImage(html);
       const shortcutRows = [
@@ -574,9 +571,9 @@ export default {
           mentionedJid: [ctx.sender]
         }
       };
-      if (typeof ctx.sendCta === "function")
-        return await ctx.sendCta(bodyText, "Wudysoft • Master Backpack", buttons, options);
-      return await sock.sendMessage(
+      if (typeof ctx.send.cta === "function")
+        return await ctx.send.cta(bodyText, "Wudysoft • Master Backpack", buttons, options);
+      return await ctx.send.to(
         ctx.id,
         {
           image: buffer,
@@ -589,7 +586,7 @@ export default {
       );
     } catch (err) {
       console.error("[INVENTORY ERROR]", err);
-      ctx.reply(`❌ Terjadi kendala saat membuka tas: ${err.message}`);
+      ctx.fail(`Terjadi kendala saat membuka tas: ${err.message}`);
     }
   }
 };

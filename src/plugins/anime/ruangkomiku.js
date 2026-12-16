@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/anime/ruangkomiku`,
   TIMEOUT: 45e3,
@@ -8,47 +8,12 @@ const CONFIG = {
 };
 const comicCache = new Map();
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    if (["detail", "d", "slug", "comic"].includes(key)) key = "detail";
-    if (["chapter", "c", "baca", "read"].includes(key)) key = "chapter";
-    if (["search", "s", "query", "q"].includes(key)) key = "search";
-    if (["page", "p", "pg"].includes(key)) key = "page";
-    if (["home", "h"].includes(key)) key = "home";
-    if (["trending", "trend", "t"].includes(key)) key = "trending";
-    if (["latest", "updates", "l"].includes(key)) key = "latest";
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "ruangkomiku",
-  aliases: ["rkomik", "komiku", "bacakomik", "manga"],
+  aliases: ["rkomik", "manga"],
   description: "Cari, lihat detail info, dan baca manga/manhwa dari Ruangkomiku",
   category: "Anime",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -66,10 +31,19 @@ export default {
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = app.config?.footer || `${botName} • Ruangkomiku`;
       const userName = ctx.pushname || (ctx.sender ? ctx.sender.split("@")[0] : "User");
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, {
+        alias: {
+          detail: ["detail", "d", "slug", "comic"],
+          chapter: ["chapter", "c", "baca", "read"],
+          search: ["search", "s", "query", "q"],
+          page: ["page", "p", "pg"],
+          home: ["home", "h"],
+          trending: ["trending", "trend", "t"],
+          latest: ["latest", "updates", "l"]
+        }
+      });
       if (!rawText && !cleanPrompt && Object.keys(flags).length === 0) {
         return ctx.reply(`–  *R U A N G K O M I K U*
 
@@ -101,9 +75,7 @@ Layanan streaming & baca komik Manga/Manhwa/Manhua berbahasa Indonesia.
         });
         if (!data?.status || !data?.result) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply(
-            `❌ Gagal: ${data?.result || "Chapter tidak ditemukan atau belum rilis."}`
-          );
+          return ctx.fail(`Gagal: ${data?.result || "Chapter tidak ditemukan atau belum rilis."}`);
         }
         const res = data.result;
         const totalImages = res.total_images || res.images?.length || 0;
@@ -158,13 +130,13 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
           })
         });
         const previewImage = res.images?.[0]?.image_url || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: previewImage,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: previewImage
@@ -175,7 +147,7 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -198,7 +170,7 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
           });
           if (!data?.status || !data?.result) {
             if (typeof ctx.react === "function") await ctx.react("❌");
-            return ctx.reply(`❌ Gagal: ${data?.result || "Detail komik tidak ditemukan."}`);
+            return ctx.fail(`Gagal: ${data?.result || "Detail komik tidak ditemukan."}`);
           }
           comic = data.result;
           comicCache.set(comicSlug, comic);
@@ -275,13 +247,13 @@ Gunakan tombol di bawah untuk berpindah chapter atau melihat chapter lainnya.`;
 ${comic.synopsis ? (comic.synopsis.length > 350 ? comic.synopsis.slice(0, 350) + "..." : comic.synopsis) : "Tidak ada sinopsis."}
 
 Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: comic.cover_url,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: comic.cover_url
@@ -292,7 +264,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -311,7 +283,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
         const list = Array.isArray(data?.result) ? data.result : [];
         if (!data?.status || list.length === 0) {
           if (typeof ctx.react === "function") await ctx.react("❌");
-          return ctx.reply("❌ Tidak ada data komik yang ditemukan.");
+          return ctx.fail("Tidak ada data komik yang ditemukan.");
         }
         const rows = list.slice(0, 15).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -326,7 +298,7 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
               sections: [
                 {
                   title: `🔥 RUANGKOMIKU (${label})`,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -337,13 +309,13 @@ Klik *PILIH CHAPTER UNTUK BACA* di bawah untuk membaca!`;
 Berikut daftar ${list.length} komik pilihan terpopuler saat ini.
 Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya.`;
         const topThumbnail = list[0]?.thumbnail || null;
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, botFooter, buttons, {
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, botFooter, buttons, {
             image: topThumbnail,
-            quoted: quotedMsg
+            quoted: msg
           });
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: topThumbnail
@@ -354,7 +326,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -364,8 +336,8 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
       const querySearch = flags.search ? String(flags.search).trim() : cleanPrompt;
       if (!querySearch) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(
-          `❌ Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}ruangkomiku solo leveling\``
+        return ctx.fail(
+          `Masukkan judul komik yang ingin dicari!\nContoh: \`${prefix}ruangkomiku solo leveling\``
         );
       }
       const { data } = await axios.get(CONFIG.API_URL, {
@@ -378,7 +350,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
       const searchList = data?.result?.data || [];
       if (!data?.status || searchList.length === 0) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Komik dengan kata kunci "${querySearch}" tidak ditemukan.`);
+        return ctx.fail(`Komik dengan kata kunci "${querySearch}" tidak ditemukan.`);
       }
       const rows = searchList.slice(0, 15).map((item, idx) => ({
         title: `[#${idx + 1}] ${item.title.slice(0, 24)}`,
@@ -393,7 +365,7 @@ Silakan klik tombol di bawah untuk melihat detail informasi & membaca chapternya
             sections: [
               {
                 title: `🔎 Hasil Pencarian: "${querySearch}" (${searchList.length} ditemukan)`,
-                rows: rows
+                rows
               }
             ]
           })
@@ -406,13 +378,13 @@ Ditemukan *${searchList.length}* hasil komik untuk kata kunci: \`${querySearch}\
 
 Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat detail & chapter komik.`;
       const topThumb = searchList[0]?.thumbnail || null;
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, {
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, {
           image: topThumb,
-          quoted: quotedMsg
+          quoted: msg
         });
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: topThumb
@@ -423,7 +395,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat detail & chap
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -441,7 +413,7 @@ Silakan klik tombol *PILIH HASIL PENCARIAN* di bawah untuk melihat detail & chap
           errMsg = parsed.message || parsed.error || errMsg;
         } catch {}
       }
-      ctx.reply(`❌ Terjadi kesalahan pada Ruangkomiku: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Ruangkomiku: ${errMsg}`);
     }
   }
 };

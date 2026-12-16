@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const API_URL = `${app.config?.api?.wudysoft}/api/anime/animekill`;
 const CONFIG = {
   TIMEOUT: 3e4,
@@ -8,56 +8,18 @@ const CONFIG = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 };
 
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      search: ["s", "q", "query"],
-      id: ["anime_id", "i", "slug"],
-      episode: ["ep", "e", "eps", "ep_num"],
-      popular: ["home", "top", "pop"],
-      movie: ["mov"],
-      short: ["drama", "shortdrama"],
-      page: ["p", "pg"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 export default {
   name: "animekill",
-  aliases: ["donghua", "akill", "donghuastream", "chinanime"],
+  aliases: ["akill", "donghuastream", "chinanime"],
   description: "Streaming, detail, dan pencarian Donghua / Anime Asia via Animekill",
   category: "Anime",
   limit: true,
   example:
     "• Cari: .donghua Battle Through The Heavens\n• Detail: .donghua --id walking-the-way-all-alone\n• Streaming: .donghua --id walking-the-way-all-alone -e 1\n• Beranda Populer: .donghua --popular",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const botFooter = app.config?.footer || `${botName} • Donghua Stream Engine`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const targetChat = ctx.chat || ctx.id;
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
@@ -72,7 +34,7 @@ export default {
           rawText = raw.slice(firstWord.length).trim();
         }
       }
-      const { flags, cleanPrompt } = parseFlags(rawText);
+      const { flags, cleanPrompt } = parseFlags(rawText, { raw: true });
       const query = flags.search || cleanPrompt;
       if (flags.id && flags.episode !== undefined) {
         const animeId = String(flags.id).trim();
@@ -92,8 +54,8 @@ export default {
         const servers = Array.isArray(data?.data) ? data.data : [];
         if (!data?.status || !servers.length) {
           await ctx.react?.("❌");
-          return ctx.reply(
-            `❌ Server streaming untuk *${animeId}* Episode ${epNum} tidak ditemukan atau belum rilis.`
+          return ctx.fail(
+            `Server streaming untuk *${animeId}* Episode ${epNum} tidak ditemukan atau belum rilis.`
           );
         }
         const aliveServers = servers.filter(s => s.isAlive !== false);
@@ -147,16 +109,16 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(
             `${bodyText}\n\n🔗 *Link Video:* ${indoServer?.decodeUrl || "Direct Link"}`,
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -193,13 +155,11 @@ Pilih opsi tombol di bawah untuk memutar video atau menyalin link:`;
         const anime = detailRes?.data?.data?.animeDetails;
         if (!anime) {
           await ctx.react?.("❌");
-          return ctx.reply(`❌ Donghua dengan ID *"${animeId}"* tidak ditemukan.`);
+          return ctx.fail(`Donghua dengan ID *"${animeId}"* tidak ditemukan.`);
         }
         const episodes = epRes?.data?.data?.animeVideos || [];
         const cleanDesc = (anime.description || "Tidak ada deskripsi.").slice(0, 300);
-        const uniqueEpNums = Array.from(
-          new Set(episodes.map(e => e.episodeNumber).filter(Boolean))
-        );
+        const uniqueEpNums = [...new Set(episodes.map(e => e.episodeNumber).filter(Boolean))];
         const episodeRows = uniqueEpNums.slice(0, 20).map(num => ({
           title: `▶️ Episode ${num}`,
           id: `${prefix}donghua --id ${animeId} -e ${num}`,
@@ -268,13 +228,13 @@ Pilih episode pada menu di bawah untuk menonton.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             targetChat,
             {
               image: {
@@ -283,7 +243,7 @@ Pilih episode pada menu di bawah untuk menonton.`;
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -313,7 +273,7 @@ Pilih episode pada menu di bawah untuk menonton.`;
         }
         if (!selectedList.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat daftar Donghua beranda.");
+          return ctx.fail("Gagal memuat daftar Donghua beranda.");
         }
         const rows = selectedList.slice(0, 15).map((item, idx) => ({
           title: `[#${idx + 1}] ${item.name}`.slice(0, 24),
@@ -335,7 +295,7 @@ Rekomendasi Donghua & Anime Asia teratas di Animekill:
               sections: [
                 {
                   title: sectionTitle,
-                  rows: rows
+                  rows
                 }
               ]
             })
@@ -352,14 +312,14 @@ Rekomendasi Donghua & Anime Asia teratas di Animekill:
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -388,7 +348,7 @@ Pusat streaming dan database Donghua (3D/2D Chinese Animation) terlengkap.
       const { data } = await axios.get(API_URL, {
         params: {
           action: "search",
-          query: query
+          query
         },
         headers: {
           "User-Agent": CONFIG.USER_AGENT
@@ -398,7 +358,7 @@ Pusat streaming dan database Donghua (3D/2D Chinese Animation) terlengkap.
       const animeList = data?.data?.animelist || [];
       if (!data?.status || !animeList.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan Donghua untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan Donghua untuk kata kunci: *"${query}"*`);
       }
       const topResult = animeList[0];
       const searchRows = animeList.slice(0, 15).map((item, idx) => ({
@@ -457,13 +417,13 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       await ctx.react?.("✅");
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           targetChat,
           {
             image: {
@@ -472,7 +432,7 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -480,7 +440,7 @@ Pilih Donghua dari menu di bawah untuk membuka sinopsis dan daftar episode.`;
       console.error("[Animekill Error]:", error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kendala pada Donghua Engine: ${errMsg}`);
+      ctx.fail(`Terjadi kendala pada Donghua Engine: ${errMsg}`);
     }
   }
 };

@@ -1,7 +1,3 @@
-import { app } from "../../core/state.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import db from "../../../data/db.js";
-
 function parseFlags(input = "") {
   const flags = {};
   const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
@@ -36,23 +32,23 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 export default {
   name: "setchat",
-  aliases: ["banchat", "unbanchat", "groupban", "bangroup", "unbangroup", "chatban"],
+  aliases: ["groupban", "bangroup", "unbangroup", "chatban"],
   description: "Atur status ban/unban chat atau grup bot via CLI & CTA Bottom Sheet",
   category: "Owner",
   owner: true,
   example: "setchat ban atau setchat unban atau setchat --list atau setchat -a ban -t 123456@g.us",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       if (!ctx.isOwner) {
-        return ctx.reply("❌ Perintah ini hanya dapat diakses oleh Owner bot.");
+        return ctx.msg("owner");
       }
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -68,7 +64,6 @@ export default {
       }
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const footerText = `${botName} • Chat Access & Ban Manager`;
       const { flags, cleanPrompt } = parseFlags(rawText);
       const freeTokens = cleanPrompt.split(/\s+/).filter(Boolean);
@@ -196,10 +191,10 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          await ctx.sendCta(bodyText, footerText, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          await ctx.send.cta(bodyText, footerText, buttons, options);
         } else {
           let listText = bodyText + "\n\n";
           if (bannedJids.length) {
@@ -207,15 +202,15 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
               "*Daftar Ter-ban:*\n" + bannedJids.map((j, i) => `${i + 1}. \`${j}\``).join("\n");
           }
           await ctx.reply(listText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
       if (!targetJid) {
-        return ctx.reply(
-          "❌ Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup."
+        return ctx.fail(
+          "Target ID chat/grup tidak ditemukan. Harap sertakan ID grup atau gunakan command di dalam grup."
         );
       }
       if (typeof ctx.react === "function") await ctx.react("⏳");
@@ -238,13 +233,13 @@ Silakan pilih tindakan pada tombol menu di bawah untuk mengelola status akses ch
 └  ◦  *Otoritas* : Owner Level
 
 Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: banText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
@@ -260,25 +255,23 @@ Bot tidak akan merespon perintah apapun di dalam chat atau grup ini.`;
 └  ◦  *Otoritas* : Owner Level
 
 Bot telah diaktifkan kembali dan dapat merespon perintah seperti biasa.`;
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             text: unbanText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         if (typeof ctx.react === "function") await ctx.react("✅");
         return;
       }
-      return ctx.reply(
-        `❌ Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`
-      );
+      return ctx.fail(`Aksi tidak dikenali: *"${action}"*. Gunakan opsi \`ban\` atau \`unban\`.`);
     } catch (e) {
       console.error("[SetChat Error]:", e?.message || e);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(`❌ SetChat Error: ${e?.message || e}`);
+      ctx.fail(`SetChat Error: ${e?.message || e}`);
     }
   }
 };

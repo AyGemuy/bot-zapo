@@ -14,7 +14,7 @@
 // `sock.relayMessage`/`sock.sendMessage` resmi zapo-js (end-to-end terenkripsi seperti biasa), lalu — kalau
 // dipanggil dari grup — opsional kirim notice tanpa isi ke grup supaya anggota lain tahu ada relay tanpa bisa
 // membaca isinya sama sekali.
-import { decodeJid } from "./serialize.js";
+import { decodeJid } from "@/client/serialize.js";
 
 /**
  * @param {object} sock
@@ -27,9 +27,9 @@ import { decodeJid } from "./serialize.js";
  * @param {boolean} [opts.notice=true] - kirim notice tanpa isi ke grup setelah relay.
  * @param {string} [opts.noticeText]
  */
-export async function sPR(sock, groupJid, content, opts = {}) {
+async function sPR(sock, groupJid, content, opts = {}) {
   const mode = opts.mode === "exclude" ? "exclude" : "include";
-  const explicit = [...new Set((opts.target || []).map(decodeJid).filter(Boolean))];
+  const explicit = [...new Set((opts.target ?? []).map(decodeJid).filter(Boolean))];
   if (!explicit.length)
     throw new Error("sPR butuh minimal satu target (mention atau reply pesan).");
 
@@ -39,7 +39,7 @@ export async function sPR(sock, groupJid, content, opts = {}) {
       throw new Error("Mode --exclude hanya bisa dipakai di dalam grup.");
     const meta = await sock.groupMetadata(groupJid).catch(() => null);
     const botId = decodeJid(sock.user?.id || sock.user?.jid || "");
-    const members = (meta?.participants || []).map(p => decodeJid(p.id)).filter(Boolean);
+    const members = (meta?.participants ?? []).map(p => decodeJid(p.id)).filter(Boolean);
     targets = members.filter(j => j !== botId && !explicit.includes(j));
     if (!targets.length)
       throw new Error(
@@ -72,3 +72,5 @@ export async function sPR(sock, groupJid, content, opts = {}) {
   return { mode, targets, sent };
 }
 export default sPR;
+
+export { sPR };

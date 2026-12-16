@@ -1,12 +1,15 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import db from "../../../data/db.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { renderHtml } from "../../core/render.js";
-const API_URL = `${app.config?.api?.wudysoft}/api/fun/kahoot`;
-const renderHtmlToImage = html => renderHtml(html);
+import { lastSent } from "@/core/scope.js";
 
-function buildKahootCanvasHtml(
+import { saveDB } from "@/helper/utils/util.js";
+import { renderHtml } from "@/render/index.js";
+
+const API_URL = `${app.config?.api?.wudysoft}/api/fun/kahoot`;
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
+
+function buildKahootHtml(
   questionTitle,
   choices = [],
   qIndex = 1,
@@ -251,27 +254,21 @@ function initDB(jid = null, name = "") {
   }
 }
 
-function saveDB() {
-  if (typeof db?.write === "function" && app.db) {
-    db.write(app.db);
-  }
-}
-
 function cleanHtml(str = "") {
   return String(str)
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replaceAll(/<[^>]*>/g, "")
+    .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
     .trim();
 }
 
 function normalizeText(str = "") {
   return String(str)
     .toLowerCase()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/[^\w\s]/gi, "")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 async function sendKahootQuestion(sock, ctx, chatId, session, quotedMsg) {
@@ -352,14 +349,7 @@ _Pilih tombol di bawah atau ketik langsung huruf (A / B / C / D)!_`;
     }
   ];
   const rawImage = q.image || q.media?.[0]?.url || session.coverUrl || null;
-  const canvasHtml = buildKahootCanvasHtml(
-    questionTitle,
-    choices,
-    qIndex,
-    totalQ,
-    timeoutSec,
-    rawImage
-  );
+  const canvasHtml = buildKahootHtml(questionTitle, choices, qIndex, totalQ, timeoutSec, rawImage);
   const { buffer: cardBuffer, url: cardUrl } = await renderHtmlToImage(canvasHtml);
   const mediaSource =
     cardBuffer ||
@@ -392,9 +382,13 @@ Waktu menjawab Soal #${qIndex} telah habis! ⌛
 
 ┌  ◦  *Soal* : #${qIndex}
 └  ◦  *Kunci Jawaban* : ${correctAnsText}`;
-      await sock.sendMessage(chatId, {
-        text: timeoutMsg
-      });
+      await ctx.send.to(
+        chatId,
+        {
+          text: timeoutMsg
+        },
+        { quoted: lastSent() }
+      );
       activeSession.currentIndex++;
       if (activeSession.currentIndex < activeSession.questions.length) {
         saveDB();
@@ -414,7 +408,7 @@ Seluruh rangkaian kuis Kahoot telah selesai! 🏆
 └  ◦  *Akurasi* : ${Math.round((finalScore / totalMax) * 100)}%
 
 _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
-        await sock.sendMessage(chatId, {
+        await ctx.send.to(chatId, {
           text: gameOverMsg
         });
       }
@@ -438,15 +432,15 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
     },
     quoted: quotedMsg || undefined
   };
-  if (typeof ctx?.sendCta === "function" && chatId === ctx.id) {
+  if (typeof ctx?.send?.cta === "function" && chatId === ctx.id) {
     try {
-      return await ctx.sendCta(bodyText, botFooter, buttons, options);
+      return await ctx.send.cta(bodyText, botFooter, buttons, options);
     } catch (e) {
-      console.error("[Kahoot ctx.sendCta Error]:", e.message);
+      console.error("[Kahoot ctx.send.cta Error]:", e.message);
     }
   }
   if (mediaSource) {
-    return await sock.sendMessage(
+    return await ctx.send.to(
       chatId,
       {
         image: cardBuffer || {
@@ -459,7 +453,7 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
       }
     );
   }
-  return await sock.sendMessage(
+  return await ctx.send.to(
     chatId,
     {
       text: `${bodyText}\n\n_${botFooter}_`
@@ -471,12 +465,12 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk bermain kuis lainnya!_`;
 }
 export default {
   name: "kahootgame",
-  aliases: ["kgame", "kahoot-game", "kuiskahoot", "kahootplay"],
+  aliases: ["kgame", "kuiskahoot", "kahootplay"],
   description: "Bermain kuis interaktif Kahoot dengan visual canvas realistis bertema Neoxr",
   category: "Game",
   limit: true,
   example: "kahootgame Anime atau kahootgame --uuid <uuid>",
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const chatId = ctx?.id || msg?.key?.remoteJid;
       if (!chatId) return;
@@ -540,7 +534,7 @@ Jawaban kamu tepat sekali! (+150 EXP)
 
 ┌  ◦  *Pilihan* : ${cleanHtml(chosenChoice.answer)}
 └  ◦  *Skor Tim* : ${session.score} Poin`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: correctMsg
@@ -558,7 +552,7 @@ Jawabanmu kurang tepat.
 
 ┌  ◦  *Pilihanmu* : ${cleanHtml(chosenChoice.answer)}
 └  ◦  *Kunci Jawaban* : ${correctAnsText}`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: wrongMsg
@@ -587,7 +581,7 @@ Kuis Kahoot telah rampung seluruhnya! 🏆
 └  ◦  *Akurasi* : ${Math.round((finalScore / totalMax) * 100)}%
 
 _Ketik \`${prefix}kahootgame <topik>\` untuk tantangan kuis lainnya!_`;
-        await sock.sendMessage(
+        await ctx.send.to(
           chatId,
           {
             text: finishMsg
@@ -602,12 +596,11 @@ _Ketik \`${prefix}kahootgame <topik>\` untuk tantangan kuis lainnya!_`;
       console.error("[KAHOOT BEFORE ERROR]:", e.message);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const rawText = (ctx.query || ctx.text || "").trim();
       const prefix = ctx.prefix || ".";
       const userName = ctx.pushname || ctx.pushName || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const chatId = ctx.id;
       const botName = app.config?.name || "WudysoftBot";
       const botFooter = `${app.config?.footer || botName}`;
@@ -632,7 +625,7 @@ Sesi kuis Kahoot telah dihentikan.
           if (session.currentIndex < session.questions.length) {
             saveDB();
             await ctx.reply(`Hi ${userName}!\nSoal dilewati, memuat pertanyaan berikutnya...`);
-            await sendKahootQuestion(sock, ctx, chatId, session, quotedMsg);
+            await sendKahootQuestion(sock, ctx, chatId, session, msg);
           } else {
             const finalScore = session.score;
             delete app.db.kahoot[chatId];
@@ -675,7 +668,7 @@ Silakan tentukan topik kuis Kahoot yang ingin dimainkan.
         const entities = searchData?.entities || [];
         if (!searchData || entities.length === 0) {
           await ctx.react("❌");
-          return ctx.reply(`❌ Kuis Kahoot dengan topik "*${rawText}*" tidak ditemukan.`);
+          return ctx.fail(`Kuis Kahoot dengan topik "*${rawText}*" tidak ditemukan.`);
         }
         const quizRows = entities.slice(0, 10).map((item, idx) => {
           const c = item.card || {};
@@ -727,12 +720,12 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(selectBodyText, botFooter, selectButtons, searchOptions);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(selectBodyText, botFooter, selectButtons, searchOptions);
         }
-        return await sock.sendMessage(
+        return await ctx.send.to(
           chatId,
           {
             image: {
@@ -741,7 +734,7 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
             caption: `${selectBodyText}\n\n_${botFooter}_`
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -763,7 +756,7 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
       const questions = (kahoot.questions || []).filter(q => q.choices && q.choices.length > 0);
       if (!detailData || questions.length === 0) {
         await ctx.react("❌");
-        return ctx.reply("❌ Gagal memuat butir soal kuis dari server. Coba pilih kuis lainnya.");
+        return ctx.fail("Gagal memuat butir soal kuis dari server. Coba pilih kuis lainnya.");
       }
       app.db.kahoot[chatId] = {
         quizTitle: cleanHtml(card.title || kahoot.title || "Kahoot Game"),
@@ -775,7 +768,7 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
         expireTime: Date.now() + 3e4
       };
       saveDB();
-      await sendKahootQuestion(sock, ctx, chatId, app.db.kahoot[chatId], quotedMsg);
+      await sendKahootQuestion(sock, ctx, chatId, app.db.kahoot[chatId], msg);
       await ctx.react("🎮");
     } catch (error) {
       console.error("[KAHOOT GAME ERROR]:", error);
@@ -785,7 +778,7 @@ _Pilih salah satu kuis melalui tombol menu di bawah ini!_`;
         error.response?.data?.error ||
         (typeof error.response?.data === "string" ? error.response.data : null) ||
         error.message;
-      ctx.reply(`❌ Kahoot Game Error: ${errMsg}`);
+      ctx.fail(`Kahoot Game Error: ${errMsg}`);
     }
   }
 };

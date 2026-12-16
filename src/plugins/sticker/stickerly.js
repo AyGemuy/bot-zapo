@@ -1,8 +1,7 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { writeExif, writeExifImg, writeExifVid } from "../../lib/exif.js";
-import { simpleQuoted } from "../../lib/quoted.js";
-import { stickerPack } from "../../lib/pack.js";
+
+import * as exifMod from "@/media/exif.js";
+import { stickerPack } from "@/media/pack.js";
 const CONFIG = {
   API_URL: `${app.config?.api?.wudysoft}/api/sticker/stickerly/v1`,
   TIMEOUT: 3e4,
@@ -18,9 +17,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
   if (typeof sock?.stickerPackMessage === "function") {
     try {
       return await sock.stickerPackMessage(jid, packData, {
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   try {
     return await sock.sendMessage(
@@ -29,10 +28,10 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         stickerPack: packData
       },
       {
-        quoted: quoted
+        quoted
       }
     );
-  } catch (_) {}
+  } catch {}
   if (typeof stickerPack === "function") {
     try {
       const formattedForLib = packData.stickers.map(s => ({
@@ -43,9 +42,9 @@ async function sendSmartStickerPack(sock, jid, packData, options = {}) {
         name: packData.name,
         publisher: packData.publisher,
         description: `Sticker.ly: ${packData.name}`,
-        quoted: quoted
+        quoted
       });
-    } catch (_) {}
+    } catch {}
   }
   for (let i = 0; i < packData.stickers.length; i++) {
     const item = packData.stickers[i];
@@ -98,7 +97,7 @@ function parseFlags(input = "") {
     }
     flags[key] = val;
   }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
+  const cleanPrompt = input.replaceAll(flagRegex, "").trim();
   if (!flags.id) {
     const linkMatch = cleanPrompt.match(/sticker\.ly\/s\/([A-Za-z0-9_-]+)/i);
     if (linkMatch) {
@@ -106,8 +105,8 @@ function parseFlags(input = "") {
     }
   }
   return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
+    flags,
+    cleanPrompt
   };
 }
 async function fetchBuffer(url) {
@@ -122,13 +121,13 @@ async function fetchBuffer(url) {
 }
 async function buildStickerBuffer(buffer, exif) {
   try {
-    return await writeExif(buffer, exif);
+    return await exifMod.writeExif(buffer, exif);
   } catch {
     try {
-      return await writeExifVid(buffer, exif);
+      return await exifMod.writeExifVid(buffer, exif);
     } catch {
       try {
-        return await writeExifImg(buffer, exif);
+        return await exifMod.writeExifImg(buffer, exif);
       } catch {
         return buffer;
       }
@@ -143,7 +142,7 @@ export default {
   limit: true,
   example:
     "• Cari: .stickerly masha\n• Full Pack: .stickerly --id QJ1ZF8\n• Satuan: .stickerly --id QJ1ZF8 -i 1\n• Trending: .stickerly --trending",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       let rawText = ctx.args?.join(" ")?.trim() || "";
       if (!rawText && ctx.text) {
@@ -160,7 +159,6 @@ export default {
       const botFooter = app.config?.footer || `${botName} • Sticker.ly Engine`;
       const authorName = app.config?.author?.name || "Sticker.ly Pack";
       const userName = ctx.pushname || ctx.sender.split("@")[0];
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       const senderId =
         ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
       const { flags, cleanPrompt } = parseFlags(rawText);
@@ -176,7 +174,7 @@ export default {
         const keywords = data?.keywords || [];
         if (!keywords.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal memuat kata kunci trending dari Sticker.ly.");
+          return ctx.fail("Gagal memuat kata kunci trending dari Sticker.ly.");
         }
         const trendList = keywords
           .slice(0, 15)
@@ -219,14 +217,14 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
         await ctx.react?.("✅");
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, botFooter, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, botFooter, buttons, options);
         } else {
           return await ctx.reply(bodyText, {
-            quoted: quotedMsg
+            quoted: msg
           });
         }
       }
@@ -245,8 +243,8 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
         const prefixUrl = data?.resourceUrlPrefix || packInfo?.resourceUrlPrefix || "";
         if (!stickersList.length && !packInfo?.resourceFileNames?.length) {
           await ctx.react?.("❌");
-          return ctx.reply(
-            `❌ Paket stiker dengan ID *"${packId}"* tidak ditemukan atau bersifat privat.`
+          return ctx.fail(
+            `Paket stiker dengan ID *"${packId}"* tidak ditemukan atau bersifat privat.`
           );
         }
         const setName = packInfo?.name || "Sticker.ly Pack";
@@ -260,8 +258,8 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
           const fileName = rawFiles[targetIndex];
           if (!fileName) {
             await ctx.react?.("❌");
-            return ctx.reply(
-              `❌ Stiker nomor #${flags.index} tidak ada. Paket ini hanya memiliki ${rawFiles.length} stiker.`
+            return ctx.fail(
+              `Stiker nomor #${flags.index} tidak ada. Paket ini hanya memiliki ${rawFiles.length} stiker.`
             );
           }
           const fileUrl = `${prefixUrl}${fileName}`;
@@ -272,13 +270,13 @@ Pilih kata kunci di bawah untuk langsung mencari paket stiker.`;
             categories: ["✨"]
           };
           const stickerBuf = await buildStickerBuffer(rawBuffer, exif);
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               sticker: stickerBuf
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
           return ctx.react?.("✅");
@@ -309,7 +307,7 @@ Sedang mengunduh ${processLimit} stiker dari Sticker.ly ke dalam format Sticker 
         }
         if (!downloadedStickers.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh berkas stiker dari paket ini.");
+          return ctx.fail("Gagal mengunduh berkas stiker dari paket ini.");
         }
         await sendSmartStickerPack(
           sock,
@@ -321,7 +319,7 @@ Sedang mengunduh ${processLimit} stiker dari Sticker.ly ke dalam format Sticker 
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react?.("✅");
@@ -355,7 +353,7 @@ Jelajahi dan unduh jutaan paket stiker resmi dari Sticker.ly.
       const stickerPacks = data?.stickerPacks || [];
       if (!stickerPacks.length) {
         await ctx.react?.("❌");
-        return ctx.reply(`❌ Tidak ditemukan stiker untuk kata kunci: *"${query}"*`);
+        return ctx.fail(`Tidak ditemukan stiker untuk kata kunci: *"${query}"*`);
       }
       if (!stickerlyCache.has(senderId)) {
         stickerlyCache.set(senderId, new Map());
@@ -389,11 +387,11 @@ Sedang merakit ${processLimit} stiker dari pack *"${topPack.name}"*...`);
               data: webpBuffer,
               emojis: ["✨"]
             });
-          } catch (_) {}
+          } catch {}
         }
         if (!downloadedStickers.length) {
           await ctx.react?.("❌");
-          return ctx.reply("❌ Gagal mengunduh stiker.");
+          return ctx.fail("Gagal mengunduh stiker.");
         }
         await sendSmartStickerPack(
           sock,
@@ -405,7 +403,7 @@ Sedang merakit ${processLimit} stiker dari pack *"${topPack.name}"*...`);
             cover: downloadedStickers[0]?.data
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
         return ctx.react?.("✅");
@@ -504,12 +502,12 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, botFooter, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -518,7 +516,7 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }
@@ -527,7 +525,7 @@ Pilih paket stiker pada menu di bawah untuk mengunduh seluruh stiker.`;
       console.error("[Sticker.ly Error]:", error?.message || error);
       await ctx.react?.("❌");
       const errMsg = error.response?.data?.message || error.response?.data?.error || error.message;
-      ctx.reply(`❌ Terjadi kesalahan pada Sticker.ly: ${errMsg}`);
+      ctx.fail(`Terjadi kesalahan pada Sticker.ly: ${errMsg}`);
     }
   }
 };

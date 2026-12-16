@@ -1,6 +1,4 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
 const CONFIG = {
   BASE_URL: "https://api.deltaku.web.id/api/stalk/youtube",
   TIMEOUT: 3e4,
@@ -14,18 +12,17 @@ export default {
   category: "Stalker",
   limit: true,
   example: "ytstalk wonaaay",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg, app }) {
     try {
       const rawInput = (ctx.args?.[0] || ctx.query || "").trim();
       const username = rawInput.replace(/^@/, "");
       const prefix = ctx.prefix || ".";
       const botName = app.config?.name || "Wudysoft";
       const botFooter = app.config?.footer || `${botName} • YouTube Stalker`;
-      const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
       if (!username) {
         return ctx.reply(
           `–  *Y O U T U B E  S T A L K*\n\n` +
-            `Silakan masukkan username atau handle channel YouTube yang ingin Anda periksa.\n\n` +
+            `Silakan masukkan username atau handle channel YouTube yang ingin kamu periksa.\n\n` +
             `┌  ◦  *Format* : ${prefix}ytstalk <handle/username>\n` +
             `└  ◦  *Contoh* : ${prefix}ytstalk wonaaay`
         );
@@ -42,7 +39,7 @@ export default {
       );
       if (!data?.status || !data?.data) {
         if (typeof ctx.react === "function") await ctx.react("❌");
-        return ctx.reply(`❌ Channel YouTube dengan handle *"${username}"* tidak ditemukan.`);
+        return ctx.fail(`Channel YouTube dengan handle *"${username}"* tidak ditemukan.`);
       }
       const d = data.data;
       const ch = d.channel || {};
@@ -62,7 +59,7 @@ export default {
           .join("\n\n");
       }
       const cleanDesc = (ch.description || "Tidak ada deskripsi channel.")
-        .replace(/\r?\n|\r/g, " ")
+        .replaceAll(/\r?\n|\r/g, " ")
         .slice(0, 200)
         .trim();
       const caption = `–  *Y O U T U B E  S T A L K*
@@ -109,35 +106,35 @@ ${latestSection}`;
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
       if (avatarUrl) {
         options.image = avatarUrl;
       }
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(caption, botFooter, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(caption, botFooter, buttons, options);
       } else {
         if (avatarUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: avatarUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               text: caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -146,8 +143,8 @@ ${latestSection}`;
     } catch (error) {
       console.error("[YouTube Stalk Error]:", error?.message || error);
       if (typeof ctx.react === "function") await ctx.react("❌");
-      ctx.reply(
-        `❌ Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`
+      ctx.fail(
+        `Terjadi kendala saat memeriksa channel: ${error?.message || "Internal Server Error"}`
       );
     }
   }

@@ -1,6 +1,6 @@
-import { app } from "../../core/state.js";
 import axios from "axios";
-import { simpleQuoted } from "../../lib/quoted.js";
+
+import { parseFlags } from "@/helper/utils/util.js";
 const CONFIG = {
   BASE_URL: `${app.config?.api?.wudysoft}/api/search/gore`,
   ENDPOINTS: {
@@ -15,45 +15,6 @@ const CONFIG = {
     "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Mobile Safari/537.36"
 };
 const goreCache = new Map();
-
-function parseFlags(input = "") {
-  const flags = {};
-  const flagRegex = /(?:--|-)([a-zA-Z0-9_-]+)(?:[=\s]+("(?:\\"|[^"])*"|'(?:\\'|[^'])*'|[^\s]+))?/g;
-  let match;
-  while ((match = flagRegex.exec(input)) !== null) {
-    let key = match[1].toLowerCase();
-    let rawVal = match[2];
-    let val = true;
-    const aliasMap = {
-      version: ["v", "ver", "type", "t", "provider"],
-      page: ["p", "pg"],
-      index: ["i", "idx"],
-      url: ["u", "link"],
-      home: ["h", "latest"]
-    };
-    for (const [realKey, aliases] of Object.entries(aliasMap)) {
-      if (aliases.includes(key)) key = realKey;
-    }
-    if (rawVal !== undefined) {
-      if (
-        (rawVal.startsWith('"') && rawVal.endsWith('"')) ||
-        (rawVal.startsWith("'") && rawVal.endsWith("'"))
-      ) {
-        rawVal = rawVal.slice(1, -1);
-      }
-      if (rawVal === "true") val = true;
-      else if (rawVal === "false") val = false;
-      else if (!isNaN(rawVal) && rawVal.trim() !== "") val = Number(rawVal);
-      else val = rawVal;
-    }
-    flags[key] = val;
-  }
-  const cleanPrompt = input.replace(flagRegex, "").trim();
-  return {
-    flags: flags,
-    cleanPrompt: cleanPrompt
-  };
-}
 
 function resolveVersion(inputVer = "") {
   const v = String(inputVer).toLowerCase().trim().replace(/^v/i, "");
@@ -80,20 +41,20 @@ async function callGoreApi({ version = "v1", action = "home", query = "", url = 
     "User-Agent": CONFIG.USER_AGENT
   };
   const payload = {
-    action: action,
-    page: page,
+    action,
+    page,
     ...(query && {
-      query: query,
+      query,
       q: query,
       keyword: query
     }),
     ...(url && {
-      url: url,
+      url,
       slug: url
     })
   };
   const res = await axios.post(endpoint, payload, {
-    headers: headers,
+    headers,
     timeout: CONFIG.API_TIMEOUT
   });
   const resData = res?.data;
@@ -116,7 +77,7 @@ async function callGoreApi({ version = "v1", action = "home", query = "", url = 
   }));
   return {
     raw: resData,
-    version: version,
+    version,
     items: normalizedItems,
     detail:
       !Array.isArray(resData?.result) && typeof resData?.result === "object"
@@ -132,11 +93,10 @@ export default {
   limit: true,
   example:
     "gore accident\ngore car -v v1\ngore landslide -v v4\ngore -u https://seegore.com/video-slug",
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     const prefix = ctx.prefix || ".";
     const botName = app.config?.name || "WudysoftBot";
     const footer = app.config.footer || app.config?.footer || `_${botName}_`;
-    const quotedMsg = typeof simpleQuoted === "function" ? simpleQuoted(ctx) : msg;
     const senderId =
       ctx.sender || ctx.author || msg.key?.participant || msg.key?.remoteJid || ctx.id;
     try {
@@ -219,12 +179,12 @@ export default {
             forwardingScore: 999,
             isForwarded: true
           },
-          quoted: quotedMsg
+          quoted: msg
         };
-        if (typeof ctx.sendCta === "function") {
-          return await ctx.sendCta(bodyText, `${botName} • Gore Search`, buttons, options);
+        if (typeof ctx.send.cta === "function") {
+          return await ctx.send.cta(bodyText, `${botName} • Gore Search`, buttons, options);
         } else {
-          return await sock.sendMessage(
+          return await ctx.send.to(
             ctx.id,
             {
               image: {
@@ -233,7 +193,7 @@ export default {
               caption: bodyText
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         }
@@ -278,15 +238,15 @@ export default {
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 video: videoBuffer,
-                caption: caption,
+                caption,
                 mimetype: "video/mp4"
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
             return ctx.react("✅");
@@ -295,16 +255,16 @@ export default {
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: posterUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -390,15 +350,15 @@ export default {
         if (videoUrl) {
           try {
             const videoBuffer = await fetchBuffer(videoUrl);
-            await sock.sendMessage(
+            await ctx.send.to(
               ctx.id,
               {
                 video: videoBuffer,
-                caption: caption,
+                caption,
                 mimetype: "video/mp4"
               },
               {
-                quoted: quotedMsg
+                quoted: msg
               }
             );
             return ctx.react("✅");
@@ -407,16 +367,16 @@ export default {
           }
         }
         if (posterUrl) {
-          await sock.sendMessage(
+          await ctx.send.to(
             ctx.id,
             {
               image: {
                 url: posterUrl
               },
-              caption: caption
+              caption
             },
             {
-              quoted: quotedMsg
+              quoted: msg
             }
           );
         } else {
@@ -488,12 +448,12 @@ export default {
           forwardingScore: 999,
           isForwarded: true
         },
-        quoted: quotedMsg
+        quoted: msg
       };
-      if (typeof ctx.sendCta === "function") {
-        await ctx.sendCta(bodyText, `${botName} • Gore Suite`, buttons, options);
+      if (typeof ctx.send.cta === "function") {
+        await ctx.send.cta(bodyText, `${botName} • Gore Suite`, buttons, options);
       } else {
-        await sock.sendMessage(
+        await ctx.send.to(
           ctx.id,
           {
             image: {
@@ -502,7 +462,7 @@ export default {
             caption: bodyText
           },
           {
-            quoted: quotedMsg
+            quoted: msg
           }
         );
       }

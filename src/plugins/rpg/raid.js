@@ -1,7 +1,4 @@
-import { app } from "../../core/state.js";
-import axios from "axios";
-import db from "../../../data/db.js";
-import { renderHtml } from "../../core/render.js";
+import { renderHtml } from "@/render/index.js";
 const WEAPON_BONUS = {
   sword_stone: 8,
   sword_iron: 18,
@@ -67,7 +64,7 @@ function clearSession(chatId) {
   }
 }
 
-function checkAndCleanExpiredSessions(currentChatId = null) {
+function checkCleanOldSess(currentChatId = null) {
   if (!app.db?.raid) return;
   const now = Date.now();
   let changed = false;
@@ -89,7 +86,7 @@ function checkAndCleanExpiredSessions(currentChatId = null) {
   if (changed) saveDB();
 }
 
-function calculateRaidCombatStats(user) {
+function calcRaidFightStats(user) {
   const wpnKey = user.equipped?.weapon;
   const armKey = user.equipped?.armor;
   const wpnBase = WEAPON_BONUS[wpnKey] || 0;
@@ -109,12 +106,12 @@ function calculateRaidCombatStats(user) {
     (user.atk || 10) + wpnBase + wpnRefine * 6 + strBonus + foodAtkBonus + petAtkBonus;
   const totalDef = (user.def || 5) + armBase + armRefine * 4 + vitBonus + foodDefBonus;
   return {
-    totalAtk: totalAtk,
-    totalDef: totalDef
+    totalAtk,
+    totalDef
   };
 }
 
-function generateRaidBattleHTML(data) {
+function genRaidBattleHTML(data) {
   const { boss, bossHp, bossMaxHp, players, battleLog } = data;
   const bossHpPct = Math.max(0, Math.min(100, Math.round((bossHp / bossMaxHp) * 100)));
   let playersListHTML = "";
@@ -318,7 +315,9 @@ function generateRaidBattleHTML(data) {
 </body>
 </html>`;
 }
-const renderHtmlToImage = html => renderHtml(html);
+function renderHtmlToImage(html) {
+  return renderHtml(html);
+}
 async function sendRaidCTA(
   sock,
   ctx,
@@ -356,17 +355,17 @@ async function sendRaidCTA(
       mentionedJid: mentions || []
     }
   };
-  if (typeof ctx?.sendCta === "function")
-    return await ctx.sendCta(text, finalFooter, formattedButtons, options);
-  return await sock.sendMessage(destJid, {
+  if (typeof ctx?.send?.cta === "function")
+    return await ctx.send.cta(text, finalFooter, formattedButtons, options);
+  return await ctx.send.to(destJid, {
     image: imageBuffer || undefined,
     caption: text,
-    mentions: mentions
+    mentions
   });
 }
 async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   initDB(sender, ctx?.pushName || "");
-  checkAndCleanExpiredSessions();
+  checkCleanOldSess();
   const chatId = ctx.id;
   const session = app.db.raid[chatId];
   if (!session || session.state !== "BATTLE") return;
@@ -377,7 +376,7 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   const prefix = ctx.prefix || ".";
   const user = app.db.user[sender];
   session.expireTime = Date.now() + 3e5;
-  const { totalAtk, totalDef } = calculateRaidCombatStats(user);
+  const { totalAtk, totalDef } = calcRaidFightStats(user);
   if (action === "serang" || action === "attack") {
     const dmg = Math.max(18, Math.floor(totalAtk - session.boss.def * 0.3 + Math.random() * 14));
     session.boss.hp = Math.max(0, session.boss.hp - dmg);
@@ -396,8 +395,8 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   }
   if (action === "skill" || action === "magic") {
     if ((user.mana || 0) < 20) {
-      return ctx.reply(
-        `❌ Mana tidak mencukupi untuk Ultimate Skill! (Sisa MP: ${user.mana || 0}/${user.manaMax || 50}).`
+      return ctx.fail(
+        `Mana tidak mencukupi untuk Ultimate Skill! (Sisa MP: ${user.mana || 0}/${user.manaMax || 50}).`
       );
     }
     user.mana -= 20;
@@ -420,7 +419,7 @@ async function handleRaidAction(sock, ctx, msg, sender, rawText) {
   }
   if (action === "heal" || action === "rest") {
     if ((user.mana || 0) < 15) {
-      return ctx.reply(`❌ Mana tidak cukup untuk menyembuhkan diri! Butuh minimal 15 MP.`);
+      return ctx.fail(`Mana tidak cukup untuk menyembuhkan diri! Butuh minimal 15 MP.`);
     }
     user.mana -= 15;
     const healVal = Math.floor((user.hpMax || 100) * 0.35);
@@ -491,16 +490,16 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     return await sendRaidCTA(sock, ctx, chatId, {
       text: winText,
       buttons: endButtons,
-      mentions: mentions
+      mentions
     });
   }
   saveDB();
-  const html = generateRaidBattleHTML({
+  const html = genRaidBattleHTML({
     boss: session.boss,
     bossHp: session.boss.hp,
     bossMaxHp: session.boss.hpMax,
     players: session.players,
-    battleLog: battleLog
+    battleLog
   });
   const { buffer } = await renderHtmlToImage(html);
   const statusText =
@@ -544,7 +543,7 @@ async function checkBattleOutcome(sock, ctx, chatId, session, battleLog, prefix)
     text: statusText,
     buttons: combatButtons,
     imageBuffer: buffer,
-    mentions: mentions
+    mentions
   });
 }
 export default {
@@ -554,11 +553,11 @@ export default {
   category: "RPG",
   group: true,
   register: true,
-  before: async (msg, { sock, ctx }) => {
+  async before({ msg, sock, ctx }) {
     try {
       const isFromMe = Boolean(msg?.key?.fromMe || ctx?.isFromMe);
       if (isFromMe) return;
-      checkAndCleanExpiredSessions();
+      checkCleanOldSess();
       const sender = ctx?.sender || msg?.key?.participant || msg?.key?.remoteJid;
       const text = (
         ctx?.text ||
@@ -574,17 +573,17 @@ export default {
       console.error("[RAID BEFORE ERROR]:", e);
     }
   },
-  execute: async (sock, ctx, msg) => {
+  async execute({ sock, ctx, msg }) {
     try {
       const chatId = ctx.id;
       const sender = ctx.sender;
       const prefix = ctx.prefix || ".";
       const rawText = (ctx.query || "").trim().toLowerCase();
       initDB(sender, ctx.pushName || "");
-      checkAndCleanExpiredSessions(chatId);
+      checkCleanOldSess(chatId);
       const activeSession = app.db.raid[chatId];
       if (rawText === "stop" || rawText === "batal") {
-        if (!activeSession) return ctx.reply("❌ Tidak ada sesi Raid yang aktif di grup ini.");
+        if (!activeSession) return ctx.fail("Tidak ada sesi Raid yang aktif di grup ini.");
         if (activeSession.host !== sender) {
           return ctx.reply(
             `❌ Hanya Party Leader (@${activeSession.host.split("@")[0]}) yang bisa membatalkan!`,
@@ -598,13 +597,13 @@ export default {
       }
       if (rawText === "join" || rawText === "gabung") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Tidak ada lobi Raid yang sedang dibuka.");
+          return ctx.fail("Tidak ada lobi Raid yang sedang dibuka.");
         }
         if (activeSession.players.some(p => p.id === sender)) {
-          return ctx.reply("⚠️ Kamu sudah terdaftar di dalam party Raid!");
+          return ctx.warn("Kamu sudah terdaftar di dalam party Raid!");
         }
         if (activeSession.players.length >= 5) {
-          return ctx.reply("❌ Party Raid sudah penuh (Maksimal 5 Petualang)!");
+          return ctx.fail("Party Raid sudah penuh (Maksimal 5 Petualang)!");
         }
         activeSession.players.push({
           id: sender,
@@ -647,7 +646,7 @@ export default {
       }
       if (rawText === "start" || rawText === "mulai") {
         if (!activeSession || activeSession.state !== "LOBBY") {
-          return ctx.reply("❌ Lobi belum dibuka atau pertempuran sedang berlangsung.");
+          return ctx.fail("Lobi belum dibuka atau pertempuran sedang berlangsung.");
         }
         if (activeSession.host !== sender) {
           return ctx.reply(
@@ -674,7 +673,7 @@ export default {
         };
         activeSession.expireTime = Date.now() + 3e5;
         saveDB();
-        const html = generateRaidBattleHTML({
+        const html = genRaidBattleHTML({
           boss: activeSession.boss,
           bossHp: activeSession.boss.hp,
           bossMaxHp: activeSession.boss.hpMax,
@@ -727,8 +726,8 @@ export default {
         });
       }
       if (activeSession) {
-        return ctx.reply(
-          `⚠️ Sedang ada ekspedisi Raid aktif di grup ini (${activeSession.state}). Ketik *${prefix}raid join* untuk bergabung!`
+        return ctx.warn(
+          `Sedang ada ekspedisi Raid aktif di grup ini (${activeSession.state}). Ketik *${prefix}raid join* untuk bergabung!`
         );
       }
       clearSession(chatId);
@@ -782,7 +781,7 @@ export default {
       });
     } catch (err) {
       console.error("[RAID EXECUTE ERROR]:", err);
-      ctx.reply(`❌ Terjadi kendala pada sistem raid: ${err.message}`);
+      ctx.fail(`Terjadi kendala pada sistem raid: ${err.message}`);
     }
   }
 };
