@@ -73,7 +73,9 @@ function catCmd(c) {
 
 /** Bangun tema+font efektif untuk menu (override khusus menu, atau ikut tema/font global). */
 function resolveStyle(cfg = custom.getMenu()) {
-  const th = (cfg.theme && custom.themeById(cfg.theme)) || custom.activeTheme();
+  let th = (cfg.theme && custom.themeById(cfg.theme)) || custom.activeTheme();
+  // pratinjau realtime: tema yang sedang diedit (belum disimpan) menggantikan tema bersangkutan
+  if (cfg.__themeDraft && cfg.__themeDraft.id === th.id) th = { ...th, ...cfg.__themeDraft };
   const font = style.FONT_IDS.includes(cfg.font) ? cfg.font : custom.getStyle().font;
   return {
     th,
@@ -749,8 +751,13 @@ async function sendMenu(sock, ctx, msg, { kind = "main", cat = "" } = {}) {
 }
 
 /** Pratinjau dashboard: komposisi nyata (tema+font+header+tombol) dari draf konfigurasi, dengan data contoh. */
-function previewMenu(draft = {}, { kind = "main", cat = "" } = {}) {
+function previewMenu(draft = {}, { kind = "main", cat = "", theme = null } = {}) {
   const cfg = { ...custom.cleanMenu(draft) };
+  if (theme && typeof theme === "object") {
+    try {
+      cfg.__themeDraft = custom.normalizeTheme(theme);
+    } catch {}
+  }
   const cats = Object.fromEntries(
     Object.entries(SAMPLE_CATS).map(([k, v]) => [
       k,

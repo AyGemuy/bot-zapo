@@ -2,10 +2,11 @@ import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
 import { sameUser } from "@/client/wa/index.js";
+import { inspect } from "@/client/viewonce.js";
 
 export default {
-  name: "antiviewonce",
-  aliases: ["antivo", "antisekalilihat", "vo"],
+  name: "antiviewonce-watch", // perintahnya (.antiviewonce on/off) ditangani setgroup
+  aliases: [],
   description: "Mendeteksi dan meneruskan kembali pesan sekali lihat (View-Once) secara otomatis",
   category: "Auto",
   async execute() {},
@@ -17,31 +18,9 @@ export default {
       const isAntiViewOnce = groupData?.antiviewonce === true || app.config?.antiviewonce === true;
       if (!isAntiViewOnce) return;
       const rawMsgObj = msg?.message || ctx.rawMessage || {};
-      const innerMessage =
-        rawMsgObj?.ephemeralMessage?.message ||
-        rawMsgObj?.viewOnceMessage?.message ||
-        rawMsgObj?.viewOnceMessageV2?.message ||
-        rawMsgObj?.viewOnceMessageV2Extension?.message ||
-        rawMsgObj?.viewOnceMessageV3?.message ||
-        rawMsgObj;
-      const mediaNode =
-        innerMessage?.imageMessage ||
-        innerMessage?.videoMessage ||
-        innerMessage?.audioMessage ||
-        rawMsgObj?.imageMessage ||
-        rawMsgObj?.videoMessage ||
-        rawMsgObj?.audioMessage;
-      const isViewOnceFlag = Boolean(
-        rawMsgObj?.viewOnceMessage ||
-        rawMsgObj?.viewOnceMessageV2 ||
-        rawMsgObj?.viewOnceMessageV2Extension ||
-        rawMsgObj?.viewOnceMessageV3 ||
-        innerMessage?.viewOnceMessage ||
-        innerMessage?.viewOnceMessageV2 ||
-        innerMessage?.viewOnceMessageV3 ||
-        mediaNode?.viewOnce === true ||
-        ctx.isViewOnce === true
-      );
+      const vo = inspect(rawMsgObj); // semua lapisan pembungkus + flag viewOnce (image/video/ptv/audio)
+      const mediaNode = vo?.node;
+      const isViewOnceFlag = Boolean(vo?.isViewOnce || ctx.isViewOnce === true);
       if (!isViewOnceFlag || !mediaNode) return;
       const senderJid = msg?.key?.participant || msg?.key?.remoteJid || ctx.sender;
       const myId = sock.user?.id || sock.user?.jid || "";

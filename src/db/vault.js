@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { app } from "@/core/state.js";
+import { inspect } from "@/client/viewonce.js";
 import { hasViewOnce, mediaEntries, mediaName, unwrap } from "@/helper/utils/wa.js";
 import { DATA } from "@/core/paths.js";
 
@@ -77,13 +78,8 @@ const flushMessages = debounced(() => {
 
 /** Info View Once dari pesan mentah → { type, node } atau null. */
 function viewOnceOf(message) {
-  if (!message) return null;
-  const wrapped = hasViewOnce(message);
-  const inner = unwrap(message);
-  for (const [k, n] of mediaEntries(inner)) {
-    if (wrapped || n.viewOnce === true) return { type: mediaName(k), node: n };
-  }
-  return null;
+  const info = inspect(message); // semua lapisan pembungkus (V2Extension/V3/ephemeral/…) + flag viewOnce pada node
+  return info?.isViewOnce ? { type: info.type, node: info.node } : null;
 }
 
 /** Waktu pesan (ms): messageTimestamp WhatsApp (detik) jika ada, jika tidak waktu terima. */
@@ -299,6 +295,8 @@ async function grabVO(msg, download) {
       caption: vo.node.caption ?? "",
       seconds: vo.node.seconds ?? 0,
       ptt: Boolean(vo.node.ptt),
+      gifPlayback: Boolean(vo.node.gifPlayback),
+      fileName: vo.node.fileName ?? "",
       ext: EXT[vo.type] || "bin",
       size: buf.length,
       time: Date.now()

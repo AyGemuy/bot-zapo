@@ -8,6 +8,8 @@ import { CATEGORIES } from "@/core/categories.js";
 import * as custom from "@/core/custom.js";
 import { app } from "@/core/state.js";
 import * as tools from "@/helper/utils/tools.js";
+import * as antilink from "@/core/antilink.js";
+import { saveDB } from "@/helper/utils/util.js";
 import dbStore from "@/db/index.js";
 import * as vault from "@/db/vault.js";
 import * as compress from "@/media/compress.js";
@@ -429,7 +431,13 @@ function dataUrl(buf) {
 function jadiView(num) {
   const row = jadibot.subBots().find(b => b.number === num);
   const pending = app.jadibot.pending.get(num) || null;
-  return { ...(row || { number: num, status: pending ? "PAIRING" : "OFFLINE" }), pending };
+  return {
+    ...(row || {
+      number: num,
+      status: pending ? (pending.expired ? "EXPIRED" : "PAIRING") : "OFFLINE"
+    }),
+    pending
+  };
 }
 
 function jadibotList() {
@@ -438,7 +446,8 @@ function jadibotList() {
     pending: app.jadibot.pending.get(b.number) || null
   }));
   for (const [num, pending] of app.jadibot.pending)
-    if (!list.some(b => b.number === num)) list.push({ number: num, status: "PAIRING", pending });
+    if (!list.some(b => b.number === num))
+      list.push({ number: num, status: pending.expired ? "EXPIRED" : "PAIRING", pending });
   return { bots: list };
 }
 
@@ -469,7 +478,17 @@ async function jadibotStart({ body }) {
         });
       },
       onPairingCode(code, attempt, max) {
-        return app.jadibot.pending.set(num, { mode: "pair", code, attempt, max, at: Date.now() });
+        return app.jadibot.pending.set(num, {
+          mode: "pair",
+          code,
+          attempt,
+          max,
+          at: Date.now(),
+          expiresAt: Date.now() + 170e3
+        });
+      },
+      onExpire(kind, max) {
+        return app.jadibot.pending.set(num, { mode, expired: true, max, at: Date.now() });
       }
     });
     if (inst) app.jadibot.starting.set(num, inst);
@@ -1127,7 +1146,8 @@ function eventReset({ params }) {
 function menuPreview({ body }) {
   return previewMenu(body?.menu ?? {}, {
     kind: body?.kind === "all" ? "all" : "main",
-    cat: String(body?.cat ?? "").slice(0, 40)
+    cat: String(body?.cat ?? "").slice(0, 40),
+    theme: body?.theme
   });
 }
 
@@ -1369,12 +1389,42 @@ async function groupGet({ params }) {
     community: Boolean(meta.isCommunity),
     botAdmin: Boolean(botP?.admin),
     botMember: Boolean(botP),
+    protect: protectOf(id),
     features: Object.entries(dbg)
       .filter(([, v]) => v === true)
       .map(([k]) => k)
       .slice(0, 20),
     picture: await pictureDataUrl(s, id)
   };
+}
+
+/** Proteksi grup yang bisa diatur dari web: anti link (+ daftar link, satu per baris) dan anti view once. */
+function protectOf(id) {
+  const g = app.db?.group?.[id] ?? {};
+  return {
+    antilink: g.antilink === true,
+    antiviewonce: g.antiviewonce === true,
+    antilinkList: antilink.listOf(g),
+    antilinkTypes: antilink.typesOf(g),
+    antilinkTypeOptions: Object.entries(antilink.TYPES).map(([key, t]) => ({ key, label: t.label }))
+  };
+}
+
+function groupProtectGet({ params }) {
+  return protectOf(groupIdOf(params.id));
+}
+
+function groupProtectSet({ params, body }) {
+  const id = groupIdOf(params.id);
+  if (!app.db) bad("Database belum siap.", 503);
+  app.db.group ||= {};
+  const g = (app.db.group[id] ||= {});
+  if (typeof body?.antilink === "boolean") g.antilink = body.antilink;
+  if (typeof body?.antiviewonce === "boolean") g.antiviewonce = body.antiviewonce;
+  if (body?.antilinkTypes !== undefined) antilink.setTypes(id, body.antilinkTypes);
+  if (body?.antilinkList !== undefined) antilink.set(id, body.antilinkList); // string per baris atau array
+  saveDB();
+  return protectOf(id);
 }
 
 async function groupMembers({ params, query }) {
@@ -1643,6 +1693,8 @@ export {
   groupGet,
   groupMembers,
   groupEdit,
+  groupProtectGet,
+  groupProtectSet,
   groupPicture,
   memberAction
 };

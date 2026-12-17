@@ -14,6 +14,7 @@ import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
 import { thumb } from "@/media/thumb.js";
 import { UnifiedRich, sendUnified } from "@/client/unified.js";
+import * as ViewOnce from "@/client/viewonce.js";
 import * as richMod from "@/ui/rich.js";
 import * as loading from "@/ui/status.js";
 import * as template from "@/ui/template.js";
@@ -1810,7 +1811,9 @@ function describeQuoted(raw) {
     isMedia,
     mediaType,
     text,
-    isViewOnce: Boolean(Wa.hasViewOnce(raw) || Wa.hasViewOnce(msg) || media?.viewOnce),
+    isViewOnce: Boolean(
+      ViewOnce.isViewOnce(raw) || ViewOnce.isViewOnce(msg) || Wa.hasViewOnce(raw) || media?.viewOnce
+    ),
     isAnimated: Boolean(msg?.stickerMessage?.isAnimated || media?.isAnimated),
     fileName: media?.fileName ?? null,
     fileSize: media?.fileLength ? Number(media.fileLength) : null
@@ -2363,7 +2366,12 @@ async function smsg(sock, msg) {
       ? ctx.key?.id
       : null;
   const isViewOnce = Boolean(
-    Wa.hasViewOnce(rawMessage) || Wa.hasViewOnce(m) || mediaContent?.viewOnce || false
+    ViewOnce.isViewOnce(rawMessage) ||
+    ViewOnce.isViewOnce(m) ||
+    Wa.hasViewOnce(rawMessage) ||
+    Wa.hasViewOnce(m) ||
+    mediaContent?.viewOnce ||
+    false
   );
   ctx.mimetype = directMime || ctx.quoted?.mimetype || null;
   ctx.hasOwnMedia = directIsMedia;
@@ -3477,6 +3485,33 @@ async function smsg(sock, msg) {
       }
     );
   };
+  // ---- View Once (zapo): baca / kirim ----
+  // Kutipan WhatsApp membuang mediaKey View Once, jadi sumber dicoba berurutan: vault (disimpan saat pesan masuk) →
+  // store pesan → objek pesan itu sendiri → kutipan. Unduh & dekripsi memakai downloadMediaMessage zapo.
+  ctx.viewOnceInfo = target => ViewOnce.inspect(viewOnceSources(target ?? ctx)[0]);
+  const viewOnceSources = t => {
+    const id = t?.id || t?.key?.id;
+    const cached = id ? app.getMessage?.(id) || app.caches?.messages?.get?.(id) : null;
+    return [
+      cached?.message,
+      cached?.msg?.message,
+      t?.fakeObj?.message,
+      t?.message,
+      t?.rawMessage?.message,
+      t?.rawMessage,
+      t?.msg
+    ].filter(Boolean);
+  };
+  ctx.readViewOnce = async (target = ctx.quoted || ctx) => {
+    const id = target?.id || target?.key?.id;
+    const saved = id ? vault.vaultRead(id) : null;
+    return ViewOnce.read(viewOnceSources(target), { saved });
+  };
+  ctx.sendViewOnce = async (jid, content, options = {}) =>
+    sock.sendMessage(jid, { ...content, viewOnce: true }, options);
+  if (ctx.quoted && typeof ctx.quoted === "object") {
+    ctx.quoted.readViewOnce = () => ctx.readViewOnce(ctx.quoted);
+  }
   ctx.download = async (customMedia = null) => {
     try {
       if (customMedia) return await dlNode(customMedia);

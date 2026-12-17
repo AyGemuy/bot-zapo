@@ -276,6 +276,7 @@ let pvTimer = 0,
   pvSeq = 0;
 function previewMenu() {
   clearTimeout(pvTimer);
+  $("#mPrev")?.classList.add("busy");
   pvTimer = setTimeout(async () => {
     const seq = ++pvSeq,
       view = $("#mView .on")?.dataset.v || "main";
@@ -284,10 +285,13 @@ function previewMenu() {
       body: {
         menu: readMenu(),
         kind: view === "main" ? "main" : "all",
-        cat: view === "cat" ? "Group" : ""
+        cat: view === "cat" ? "Group" : "",
+        theme: $("#t_id") ? readTheme() : undefined // tema yang sedang diedit ikut tampil langsung
       }
     }).catch(() => null);
-    if (!r || seq !== pvSeq) return;
+    if (seq !== pvSeq) return;
+    $("#mPrev")?.classList.remove("busy");
+    if (!r) return;
     const hdr = r.headerLabel
       ? `<div class="wa-hdr wa-hdr-${esc(r.header)}">${esc(r.headerLabel)}</div>`
       : "";
@@ -301,7 +305,7 @@ function previewMenu() {
       btns;
     $("#mModeNote").textContent =
       `Tema: ${r.theme} · Font: ${r.font}${r.sidecar ? ` · Media pendamping: ${r.sidecar} (dikirim sebelum menu)` : ""}${r.header === "offer" ? " · Offer tampil sebagai penawaran terbatas di WhatsApp" : ""}`;
-  }, 120);
+  }, 40);
 }
 
 function bind() {
@@ -320,9 +324,11 @@ function bind() {
   const t = D.themes.find(x => x.id === editId);
   if (t) $("#t_style").value = t.titleStyle;
   else $("#t_style").value = "spaced";
-  $$("#themeCard input,#themeCard select").forEach(el =>
-    el.addEventListener("input", previewTheme)
-  );
+  $$("#themeCard input,#themeCard select").forEach(el => {
+    el.addEventListener("input", previewTheme);
+    el.addEventListener("input", () => $("#menuCard") && previewMenu()); // menu ikut berubah saat tema diedit
+    el.addEventListener("change", () => $("#menuCard") && previewMenu());
+  });
   previewTheme();
   $("#saveTheme").onclick = async () => {
     const body = readTheme();
@@ -403,9 +409,10 @@ function bind() {
         previewMenu();
       })
   );
-  $$("#menuCard input:not([hidden]),#menuCard textarea").forEach(el =>
-    el.addEventListener("input", previewMenu)
-  );
+  $$("#menuCard input:not([hidden]),#menuCard textarea").forEach(el => {
+    el.addEventListener("input", previewMenu);
+    el.addEventListener("change", previewMenu);
+  });
   $$("#m_vars .chip").forEach(
     c =>
       (c.onclick = () => {

@@ -1,13 +1,14 @@
 import { decodeJid } from "@/client/serialize.js";
 import * as Wa from "@/client/wa/index.js";
+import { supportsViewOnce, wrap } from "@/client/viewonce.js";
 const { proto, buildMsg } = Wa;
-const WA_DEFAULT_EPHEMERAL = 7 * 24 * 60 * 60;
 export default {
   name: "toviewonce",
   aliases: ["tovo", "setvo", "makevo", "viewonce"],
-  description: "Ubah pesan atau media apapun menjadi pesan sekali lihat (View Once).",
+  description: "Ubah foto / video / video note / audio menjadi pesan sekali lihat (View Once).",
   category: "Tools",
-  example: "Reply pesan dengan .tovo atau ketik .tovo <teks>",
+  example: "Reply foto/video/audio dengan .tovo",
+  needs: "quoted",
   async execute({ sock, ctx, msg }) {
     try {
       let targetJid = ctx.chat || ctx.id;
@@ -15,35 +16,17 @@ export default {
         targetJid = ctx.sender?.endsWith("@s.whatsapp.net") ? ctx.sender : targetJid;
       }
       targetJid = decodeJid(targetJid);
-      let innerMessage = null;
-      if (ctx.quoted) {
-        let m = ctx.quoted.fakeObj?.message || ctx.quoted.message || ctx.quoted.msg || ctx.quoted;
-        if (m?.viewOnceMessage?.message) m = m.viewOnceMessage.message;
-        if (m?.viewOnceMessageV2?.message) m = m.viewOnceMessageV2.message;
-        innerMessage = m?.message || m;
-      } else if (ctx.query) {
-        innerMessage = {
-          extendedTextMessage: {
-            text: ctx.query.trim()
-          }
-        };
-      }
-      if (!innerMessage) {
-        return ctx.fail("Reply pesan yang ingin dijadikan View Once, atau ketik: `.tovo <teks>`!");
-      }
+      const q = ctx.quoted;
+      const inner = q?.fakeObj?.message || q?.message || q?.rawMessage?.message || q?.rawMessage;
+      if (!inner || !supportsViewOnce(inner))
+        return ctx.fail(
+          "Reply foto, video, video note, atau audio yang ingin dijadikan View Once."
+        );
       await ctx.react("⏳");
-      const viewOnceContent = proto.Message.fromObject({
-        viewOnceMessage: {
-          message: innerMessage
-        }
-      });
-      const gen = await buildMsg(targetJid, viewOnceContent, {
-        quoted: msg,
-        ephemeralExpiration: WA_DEFAULT_EPHEMERAL
-      });
-      await sock.relayMessage(targetJid, gen.message, {
-        messageId: gen.key.id
-      });
+      // flag viewOnce diset pada node media (sama seperti wrapAsViewOnce zapo); media lama dipakai ulang tanpa unggah ulang
+      const { message } = wrap(inner);
+      const gen = await buildMsg(targetJid, proto.Message.fromObject(message), { quoted: msg });
+      await sock.relayMessage(targetJid, gen.message, { messageId: gen.key.id });
       await ctx.react("✅");
     } catch (error) {
       console.error("[toViewOnce Error]:", error);

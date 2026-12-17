@@ -366,7 +366,8 @@ function clean1(v, d = "", n = 8) {
   return typeof v === "string" ? v.slice(0, n) : d;
 }
 
-function upsertTheme(input) {
+/** Normalisasi input tema (tanpa menyimpan) — dipakai upsertTheme & pratinjau realtime. */
+function normalizeTheme(input = {}) {
   const id = String(input.id || input.name || "")
     .toLowerCase()
     .replaceAll(/[^a-z0-9_-]+/g, "-")
@@ -389,7 +390,12 @@ function upsertTheme(input) {
     quoteClose: clean1(input.quoteClose, base.quoteClose),
     footer: str(input.footer, 200)
   };
-  (store().themes ||= {})[id] = t;
+  return t;
+}
+
+function upsertTheme(input) {
+  const t = normalizeTheme(input);
+  (store().themes ||= {})[t.id] = t;
   save();
   return t;
 }
@@ -1256,6 +1262,7 @@ export {
   getMenu,
   setMenu,
   themeById,
+  normalizeTheme,
   getProfileCfg,
   setProfileCfg,
   applyProfile,

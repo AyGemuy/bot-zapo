@@ -1403,7 +1403,9 @@ async function zipSession(sessionDir) {
             ? cfg.welcome !== false
             : action === "remove"
               ? cfg.leave !== false && cfg.goodbye !== false
-              : cfg.detect !== false;
+              : action === "promote"
+                ? cfg.promote !== false // saklar sendiri, tidak lagi ikut "detect"
+                : cfg.demote !== false;
         if (!enabled) return;
         const jids = (participants ?? [])
           .map(p => (typeof p === "string" ? p : p?.phoneNumber || p?.id || p?.jid || ""))

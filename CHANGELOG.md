@@ -2,6 +2,43 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.14
+
+- Anti Link: **jenis link** bisa dipilih per grup — spesifik (grup/channel WhatsApp, Telegram, Discord, TikTok, Instagram, YouTube, Facebook, X/Twitter) atau **semua link**. Bawaan tetap hanya grup/channel WhatsApp. `.antilink type wa tele` · `.antilink type all` · `.antilink type reset`; di dashboard berupa kotak pilihan di bagian Proteksi. Daftar link/kata kunci kustom tetap berlaku di atasnya.
+- Perbaikan: pesan peringatan Anti Link kini memuat judul dan menyebut jenis yang dilanggar.
+
+## 2.1.13 — Anti Link kustom & Anti View Once
+
+- Anti Link: selain link undangan grup/channel WhatsApp (selalu diblokir), admin bisa menambah daftar link/kata kunci sendiri per grup — `.antilink add <link…>`, `.antilink del <no|link>`, `.antilink list`, `.antilink set <banyak link>`, `.antilink reset` (boleh banyak, pisah baris/koma/spasi). Cocok sebagian & tidak peka huruf besar/kecil (modul `src/core/antilink.js`).
+- Anti View Once kini bisa dinyalakan lewat `.antiviewonce on|off` (alias `.antivo`) dan ada di panel `.setgroup`.
+- Dashboard → Grup → Kelola: bagian **Proteksi** (saklar Anti Link & Anti View Once + kotak teks link terlarang, satu per baris). API: `GET/POST /api/groups/:id/protect`.
+- Perbaikan: alias `mute` di `.setgroup` dihapus agar tidak bentrok dengan perintah `.mute`.
+
+## 2.1.12
+
+- Event grup mengikuti saklarnya masing-masing: welcome (`welcome`), leave (`leave`/`goodbye`), **promote** (`promote`) dan **demote** (`demote`) kini punya saklar sendiri — sebelumnya keduanya ikut `detect`. `detect` hanya untuk perubahan info grup (nama, deskripsi, buka/tutup, dll.) dan permintaan bergabung; sapaan bot masuk memakai `botjoin`. Saklar per-event di dashboard (aktif/nonaktif) tetap berlaku.
+
+## 2.1.11 — View Once penuh (zapo)
+
+- Modul baru `src/client/viewonce.js`: deteksi View Once di lapisan mana pun (`viewOnceMessage`, V2, **V2Extension**, V3, di dalam ephemeral/dll, atau flag `viewOnce` pada node image/video/**ptv**/audio), unduh lewat `downloadMediaMessage` zapo, dan `wrap()` setara `wrapAsViewOnce` zapo. (zapo sendiri tidak membuka V2Extension; di sini tidak ada batas kedalaman.)
+- `serialize`: `ctx.isViewOnce` memakai deteksi baru; helper baru `ctx.readViewOnce(target?)`, `ctx.quoted.readViewOnce()`, `ctx.viewOnceInfo()`, `ctx.sendViewOnce(jid, content)`.
+- `.rvo` ditulis ulang di atas `ctx.readViewOnce` (vault → store → pesan → kutipan), mendukung video note & audio, opsi `--pm` kirim ke chat pribadi. `.tovo` kini menyetel flag `viewOnce` pada media (foto/video/video note/audio). Vault & anti-viewonce memakai deteksi yang sama.
+
+## 2.1.10
+
+- Pratinjau menu di dashboard benar-benar realtime: debounce 40 ms, semua kontrol memicu pembaruan, dan tema yang sedang diedit (belum disimpan) langsung tampil di pratinjau menu.
+- Jadibot: kode pairing/QR kedaluwarsa otomatis setelah 3x percobaan tanpa dipakai — sesi dibatalkan, status **EXPIRED** tampil di dashboard (plus hitung mundur masa berlaku kode), dan pemilik nomor diberi tahu lewat WhatsApp.
+
+## 2.1.9
+
+- Dashboard: teks tidak lagi terpecah vertikal per huruf (header tabel, kolom sempit di HP). `overflow-wrap: anywhere` → `break-word`, tabel diberi lebar minimum dengan gulir horizontal, header/tombol/badge tidak dipecah.
+- Dashboard: header kartu (judul + tombol aksi) rapi dan responsif di HP; grid tema 2 kolom, form tidak meluber.
+
+## 2.1.8
+
+- Perbaikan: pairing code jadibot tidak muncul di dashboard. Kode kini diminta langsung begitu koneksi tersambung (paralel dengan `connect()`, seperti bot utama) dengan retry, event `auth_pairing_required` jadi cadangan, dan kode diperbarui otomatis tiap ±3 menit (maks 3 percobaan).
+- `relayRich`: tanda tangan rich hanya di relay pertama; edit susulan memakai opsi dasar.
+
 ## 2.1.7
 
 - Perbaikan: `.stickeraudio` tidak lagi memakai nama perintah (isi pesan utuh) sebagai WM/pack stiker; hanya `Pack|Author` yang diketik setelah perintah, selain itu nama bot bawaan.

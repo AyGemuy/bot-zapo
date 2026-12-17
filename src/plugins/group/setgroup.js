@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import * as antilink from "@/core/antilink.js";
+
 const GROUP_FEATURES = {
   welcome: {
     name: "Welcome Message",
@@ -38,10 +40,16 @@ const GROUP_FEATURES = {
     aliases: ["antitarik", "antidel", "deleted"]
   },
   antilink: {
-    name: "Anti Link WhatsApp",
-    desc: "Hapus otomatis pesan member yang mengirim tautan undangan grup",
+    name: "Anti Link",
+    desc: "Hapus otomatis pesan berisi link: pilih jenis (grup WA, Telegram, semua link, …) + daftar buatan admin (.antilink type/add/del/list)",
     key: "antilink",
     aliases: ["antilinkgc", "linkprotect", "link"]
+  },
+  antiviewonce: {
+    name: "Anti View Once",
+    desc: "Buka & teruskan otomatis media sekali lihat (foto/video/audio) yang dikirim member",
+    key: "antiviewonce",
+    aliases: ["antivo", "antisekalilihat", "vo"]
   },
   antibot: {
     name: "Anti Bot Protection",
@@ -128,10 +136,11 @@ export default {
     "detect",
     "antidelete",
     "antilink",
+    "antiviewonce",
+    "antivo",
     "antibot",
     "antitoxic",
     "nsfw",
-    "mute",
     "setwelcome",
     "setleave",
     "level"
@@ -268,6 +277,97 @@ Silakan masukkan template pesan perpisahan member keluar.
             quoted: msg
           }
         );
+      }
+      // .antilink add <link…> | del <no|link> | list | reset — satu atau banyak link (pisah baris/koma/spasi)
+      const alTokens =
+        cmd === "antilink"
+          ? freeTokens
+          : freeTokens[0]?.toLowerCase() === "antilink"
+            ? freeTokens.slice(1)
+            : null;
+      const alSub = alTokens?.[0]?.toLowerCase();
+      if (
+        alTokens &&
+        [
+          "add",
+          "tambah",
+          "del",
+          "hapus",
+          "rm",
+          "list",
+          "daftar",
+          "reset",
+          "clear",
+          "set",
+          "type",
+          "tipe",
+          "jenis"
+        ].includes(alSub)
+      ) {
+        const rest = (ctx.query || rawText).replace(/^\s*(antilink\s+)?\S+\s*/i, "").trim();
+        const show = () =>
+          antilink.listOf(groupData).length
+            ? antilink
+                .listOf(groupData)
+                .map((e, i) => `${i + 1}. ${e}`)
+                .join("\n")
+            : "_(kosong — hanya link grup/channel WhatsApp yang diblokir)_";
+        const save = () => (typeof db.write === "function" ? db.write(app.db) : null);
+        const head = `–  *A N T I  L I N K*\n\n`;
+        const typeText = () =>
+          antilink
+            .typesOf(groupData)
+            .map(k => antilink.TYPES[k].label)
+            .join(", ") || "_(tidak ada — hanya daftar kustom)_";
+        if (["type", "tipe", "jenis"].includes(alSub)) {
+          const opts = Object.keys(antilink.TYPES).join(", ");
+          if (!rest) {
+            return ctx.reply(
+              `${head}Jenis link yang diblokir: *${typeText()}*\n\nUbah: ${prefix}antilink type <jenis…>\nPilihan: ${opts}\n(contoh: ${prefix}antilink type wa tele · ${prefix}antilink type all · ${prefix}antilink type reset)`
+            );
+          }
+          if (/^(reset|default)$/i.test(rest)) {
+            delete groupData.antilinkTypes;
+          } else if (/^(none|kosong)$/i.test(rest)) {
+            antilink.setTypes(chatId, []);
+          } else {
+            const keys = antilink.setTypes(chatId, rest);
+            if (!keys.length) return ctx.reply(`${head}Jenis tidak dikenal.\nPilihan: ${opts}`);
+          }
+          save();
+          return ctx.reply(`${head}Jenis link yang diblokir: *${typeText()}*`);
+        }
+        if (["list", "daftar"].includes(alSub))
+          return ctx.reply(
+            `${head}Jenis diblokir: *${typeText()}*\n\nLink/kata kunci tambahan:\n${show()}`
+          );
+        if (["add", "tambah"].includes(alSub)) {
+          if (!rest)
+            return ctx.reply(
+              `${head}Format: ${prefix}antilink add <link> (boleh banyak, pisah baris)`
+            );
+          const r = antilink.add(chatId, rest);
+          save();
+          return ctx.reply(
+            `${head}${r.added.length ? `Ditambahkan ${r.added.length} link.` : "Semua link sudah ada."}\n\n${show()}`
+          );
+        }
+        if (["del", "hapus", "rm"].includes(alSub)) {
+          if (!rest) return ctx.reply(`${head}Format: ${prefix}antilink del <nomor|link>`);
+          const r = antilink.del(chatId, rest.split(/\s+/)[0]);
+          save();
+          return ctx.reply(
+            `${head}${r.removed ? `Dihapus: ${r.removed}` : "Link tidak ditemukan."}\n\n${show()}`
+          );
+        }
+        if (["reset", "clear"].includes(alSub)) {
+          antilink.set(chatId, []);
+          save();
+          return ctx.reply(`${head}Daftar link dikosongkan.`);
+        }
+        antilink.set(chatId, rest); // set <banyak link>
+        save();
+        return ctx.reply(`${head}Daftar link diganti:\n${show()}`);
       }
       if (flags.help) {
         const allKeys = Object.keys(GROUP_FEATURES)

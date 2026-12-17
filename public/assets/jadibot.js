@@ -1,16 +1,24 @@
 const badge = s =>
-  `<span class="badge ${s === "ONLINE" ? "b-ok" : s === "PAIRING" ? "b-warn" : ""}">${esc(s)}</span>`;
+  `<span class="badge ${s === "ONLINE" ? "b-ok" : s === "PAIRING" ? "b-warn" : s === "EXPIRED" ? "b-err" : ""}">${esc(s)}</span>`;
 const codeTiles = c =>
   `<div class="codebox">${[...String(c)].map(ch => (ch === "-" ? '<span class="sep"></span>' : `<span class="tile">${esc(ch)}</span>`)).join("")}</div>`;
 function pendingView(p) {
   if (!p) return "";
   if (p.qr)
     return `<div class="row" style="align-items:flex-start"><div class="qr"><img alt="QR" src="${p.qr}"></div><div><b>Scan QR di WhatsApp nomor tujuan</b><p class="mut small">Percobaan ${p.attempt ?? 1}/${p.max ?? "?"} · Perangkat tertaut → Tautkan perangkat</p></div></div>`;
+  if (p.expired)
+    return `<p class="mut"><b>Kedaluwarsa.</b> Kode/QR tidak dipakai setelah ${p.max ?? 3}x percobaan, sesi dibatalkan. Tekan <b>Mulai</b> untuk mengulang.</p>`;
   if (p.code)
-    return `${codeTiles(p.code)}<p class="mut small" style="text-align:center;margin-top:10px">Masukkan di WhatsApp: Perangkat tertaut → Tautkan dengan nomor telepon (percobaan ${p.attempt ?? 1}/${p.max ?? "?"})</p>`;
+    return `${codeTiles(p.code)}<p class="mut small" style="text-align:center;margin-top:10px">Masukkan di WhatsApp: Perangkat tertaut → Tautkan dengan nomor telepon (percobaan ${p.attempt ?? 1}/${p.max ?? "?"})${p.expiresAt ? ` · berlaku <span data-exp="${p.expiresAt}">…</span>` : ""}</p>`;
   return `<p class="mut"><span class="spinner"></span> Menunggu kode dari WhatsApp…</p>`;
 }
 let pendKey = "";
+setInterval(() => {
+  for (const el of document.querySelectorAll("[data-exp]")) {
+    const s = Math.max(0, Math.round((+el.dataset.exp - Date.now()) / 1e3));
+    el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "habis";
+  }
+}, 1e3);
 async function load() {
   const d = await api("/api/jadibot");
   $("#cnt").textContent = d.bots.length;
@@ -20,7 +28,8 @@ async function load() {
         pend.number,
         pend.pending.code,
         pend.pending.qr ? 1 : 0,
-        pend.pending.attempt
+        pend.pending.attempt,
+        pend.pending.expired ? 1 : 0
       ])
     : "";
   if (key !== pendKey) {

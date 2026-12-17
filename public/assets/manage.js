@@ -338,6 +338,15 @@ function openGroup(id, { name = "", onChange } = {}) {
             <label class="btn">${ico("image")}Ganti foto<input type="file" id="g_file" accept="image/png,image/jpeg,image/webp" hidden></label>
             <button class="btn dng" id="g_delpic">${ico("trash")}Hapus foto</button></div>
         </div></div>
+      <section class="stack" style="gap:10px;margin:16px 0" id="g_prot">
+        <div class="mut small" style="font-weight:800;letter-spacing:.08em">PROTEKSI</div>
+        <label class="setrow"><span>Anti Link</span><span class="sw"><input type="checkbox" id="p_al" ${G.protect?.antilink ? "checked" : ""}><span></span></span></label>
+        <label class="setrow"><span>Anti View Once</span><span class="sw"><input type="checkbox" id="p_vo" ${G.protect?.antiviewonce ? "checked" : ""}><span></span></span></label>
+        <div class="field"><span>JENIS LINK YANG DIBLOKIR</span><div class="tabs" id="p_types">${(G.protect?.antilinkTypeOptions || []).map(o => `<label class="chip ${G.protect.antilinkTypes.includes(o.key) ? "on" : ""}"><input type="checkbox" data-t="${esc(o.key)}" ${G.protect.antilinkTypes.includes(o.key) ? "checked" : ""}> ${esc(o.label)}</label>`).join("")}</div></div>
+        <label class="field"><span>LINK / KATA KUNCI TAMBAHAN (satu per baris — domain, alamat, atau kata kunci)</span><textarea id="p_list" rows="5" placeholder="contoh.com&#10;t.me/grupku&#10;judi" spellcheck="false">${esc((G.protect?.antilinkList || []).join("\n"))}</textarea></label>
+        <div class="mut small">Aktifkan saklar Anti Link agar jenis & daftar di atas diterapkan. Admin & owner tidak terkena.</div>
+        <div><button class="btn pri" id="p_save">${ico("check")}Simpan proteksi</button></div>
+      </section>
       <div class="tiles">${[
         ["Anggota", fmtN(G.size)],
         ["Admin", fmtN(G.admins)],
@@ -366,6 +375,33 @@ function openGroup(id, { name = "", onChange } = {}) {
       if (r) {
         touched();
         load();
+      }
+    };
+    $$("#p_types input", d.body).forEach(i => {
+      i.onchange = () => {
+        if (i.checked && i.dataset.t === "all")
+          $$("#p_types input", d.body).forEach(x => (x.checked = x === i)); // "semua" mencakup yang lain
+        else if (i.checked) $("#p_types input[data-t=all]", d.body).checked = false;
+        $$("#p_types input", d.body).forEach(x =>
+          x.parentElement.classList.toggle("on", x.checked)
+        );
+      };
+    });
+    $("#p_save", d.body).onclick = async () => {
+      const body = {
+        antilink: $("#p_al", d.body).checked,
+        antiviewonce: $("#p_vo", d.body).checked,
+        antilinkList: $("#p_list", d.body).value,
+        antilinkTypes: $$("#p_types input:checked", d.body).map(i => i.dataset.t)
+      };
+      const r = await run(
+        () => api(`/api/groups/${gid}/protect`, { method: "POST", body }),
+        "Proteksi disimpan"
+      );
+      if (r) {
+        G.protect = r;
+        $("#p_list", d.body).value = r.antilinkList.join("\n");
+        touched();
       }
     };
     $("#g_file", d.body).onchange = async e => {

@@ -131,7 +131,7 @@ h1,
 h2,
 h3,
 h4 {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 code {
   font-family: var(--font-mono);
@@ -1523,6 +1523,22 @@ tbody tr:last-child td {
 }
 .tw {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+/* tabel tidak boleh menyempit sampai teks terpecah per huruf: beri lebar minimum, gulir horizontal di layar sempit */
+.tw table {
+  min-width: 640px;
+}
+th {
+  white-space: nowrap;
+}
+td:first-child {
+  white-space: nowrap;
+}
+td .row,
+td .btn,
+td button {
+  white-space: nowrap;
 }
 .empty {
   color: var(--muted);
@@ -2505,7 +2521,7 @@ i[data-ico] {
 .sys-s {
   font-size: 0.76rem;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .sys-it .pill {
   display: inline-flex;
@@ -2977,14 +2993,14 @@ i[data-ico] {
 .dlg-t h3 {
   margin: 0;
   font-size: 1.05rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .dlg-t small {
   display: block;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .dlg-b {
   overflow: auto;
@@ -3018,7 +3034,7 @@ i[data-ico] {
   display: block;
   margin-top: 2px;
   font-size: 0.95rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .act-card {
   border: 1px solid var(--border);
@@ -3144,5 +3160,81 @@ i[data-ico] {
   margin: 6px 0 2px;
 }
 .ftree-file.dim {
+  opacity: 0.55;
+}
+
+/* cegah teks vertikal: flex/grid item boleh menyempit tanpa memecah kata per huruf */
+.row > *,
+.kc-head > *,
+header > div {
+  min-width: 0;
+}
+.btn,
+button,
+.badge,
+.pill,
+.chip,
+.kc-badge {
+  white-space: nowrap;
+  word-break: normal;
+}
+
+/* ---- kartu: header yang rapi & responsif (judul tidak terhimpit tombol aksi) ---- */
+.kc-head {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.kc-titles {
+  flex: 1 1 180px;
+}
+.kc-titles h3,
+.kc-titles small {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.kc-actions {
+  margin-left: auto;
+}
+@media (max-width: 560px) {
+  .kc-head {
+    padding: 12px 16px;
+  }
+  .kc-actions {
+    flex: 1 0 100%;
+    margin-left: 40px; /* sejajar dengan judul, di bawah ikon */
+  }
+  .kc-actions .btn {
+    flex: 0 0 auto;
+  }
+  .kc-body {
+    padding: 16px;
+  }
+  .tgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tcard {
+    padding: 12px;
+    min-width: 0;
+  }
+  .tcard * {
+    overflow-wrap: break-word;
+  }
+  .col2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .row > .field {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
+/* pratinjau menu: redup sebentar saat memuat ulang (realtime) */
+#mPrev {
+  transition: opacity 0.15s;
+}
+#mPrev.busy {
   opacity: 0.55;
 }

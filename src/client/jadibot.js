@@ -147,6 +147,10 @@ function sessionReady(number) {
 }
 
 function closeSock(instance) {
+  if (instance) {
+    instance.stopped = true;
+    clearTimeout(instance.pairRefresh);
+  }
   if (!instance || !instance.sock) return;
   try {
     if (instance.sock.user?.jid) poolDel(instance.sock.user.jid);
@@ -262,13 +266,41 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
     failAttempts: 0
   };
   const isRegistered = Boolean(savedCreds?.meJid);
-  if (!isRegistered && mode === "pair" && typeof options.onPairingCode === "function") {
-    sock.client.once("auth_pairing_required", async () => {
+  // Kedaluwarsa: setelah MAX_ATTEMPTS (3x) kode/QR tidak dipakai, sesi dibatalkan & dibersihkan, dashboard diberi tahu.
+  function expireSession(kind) {
+    clearTimeout(botInstance.pairRefresh);
+    closeSock(botInstance);
+    deleteJadiBot(cleanNum);
+    try {
+      options.onExpire?.(kind, MAX_ATTEMPTS);
+    } catch {}
+  }
+  // Pairing code: diminta LANGSUNG begitu transport tersambung (paralel dengan connect()), persis seperti bot utama.
+  // Event auth_pairing_required hanya cadangan — sebelumnya cuma itu yang dipakai (sekali, `once`), sehingga kode
+  // tidak pernah muncul bila event datang sebelum listener terpasang atau tidak dikirim sama sekali.
+  let pairAsked = false;
+  let pairRefresh = null;
+  const wantsPair = !isRegistered && mode === "pair" && typeof options.onPairingCode === "function";
+  const stillPairing = () =>
+    wantsPair && botInstance.status !== "ONLINE" && !botInstance.stopped && !sessionReadyNow();
+  const sessionReadyNow = () => Boolean(sock.authState?.creds?.me || sock.user?.id);
+  async function notifyExpired(kind) {
+    expireSession(kind);
+    await actualParentSock
+      ?.sendMessage(targetPhoneJid, {
+        text: `–  *P A I R I N G  E X P I R E D*\n\nKode pairing kedaluwarsa setelah ${MAX_ATTEMPTS}x percobaan tanpa dipakai.\nSesi dibatalkan. Ketik *.jadibot pair* untuk mencoba lagi.`
+      })
+      .catch(() => {});
+  }
+  async function askPairingCode() {
+    if (!wantsPair || pairAsked) return;
+    pairAsked = true;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30e3 && botInstance.status !== "ONLINE" && !botInstance.stopped) {
       try {
         botInstance.pairAttempts += 1;
         if (botInstance.pairAttempts > MAX_ATTEMPTS) {
-          closeSock(botInstance);
-          deleteJadiBot(cleanNum);
+          expireSession("pair");
           await parentSock
             ?.sendMessage(targetPhoneJid, {
               text: `–  *P A I R I N G  L I M I T*\n\nBatas percobaan pairing (3/3) telah habis tanpa respon.\nSesi otomatis dibatalkan. Ketik *.jadibot pair* untuk mencoba lagi.`
@@ -279,9 +311,33 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
         let code = await sock.requestPairingCode(cleanNum);
         code = code?.match(/.{1,4}/g)?.join("-") || code;
         options.onPairingCode(code, botInstance.pairAttempts, MAX_ATTEMPTS);
+        // kode kedaluwarsa ±3 menit: minta yang baru selama belum login (dibatasi MAX_ATTEMPTS)
+        clearTimeout(pairRefresh);
+        pairRefresh = botInstance.pairRefresh = setTimeout(() => {
+          pairAsked = false;
+          if (!stillPairing()) return;
+          // kode ke-3 pun kedaluwarsa tanpa dipakai → sesi expired
+          if (botInstance.pairAttempts >= MAX_ATTEMPTS) return void notifyExpired("pair");
+          askPairingCode().catch(() => {});
+        }, 170e3);
+        pairRefresh.unref?.();
+        return;
       } catch (err) {
-        console.error(chalk.red(`[JADIBOT PAIR ERROR: ${cleanNum}]`), err.message);
+        botInstance.pairAttempts = Math.max(0, botInstance.pairAttempts - 1);
+        if (!/connect|credential|not ready|closed/i.test(String(err?.message || err))) {
+          console.error(chalk.red(`[JADIBOT PAIR ERROR: ${cleanNum}]`), err?.message || err);
+          break;
+        }
+        await new Promise(r => setTimeout(r, 250));
       }
+    }
+    pairAsked = false; // gagal/timeout → auth_pairing_required di bawah jadi cadangan
+  }
+  if (wantsPair) {
+    sock.client.on("auth_pairing_required", () => {
+      askPairingCode().catch(e =>
+        console.error(chalk.red(`[JADIBOT PAIR ERROR: ${cleanNum}]`), e?.message || e)
+      );
     });
   }
   sock.ev.on("creds.update", async () => {
@@ -310,8 +366,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
         console.log(
           chalk.gray(`[ JADIBOT ] `) + chalk.yellow(`Batas scan QR code tercapai: ${cleanNum}`)
         );
-        closeSock(botInstance);
-        deleteJadiBot(cleanNum);
+        expireSession("qr");
         await actualParentSock
           ?.sendMessage(targetPhoneJid, {
             text: `–  *Q R  L I M I T*\n\nQR code tidak dipindai setelah 3x percobaan.\nSesi dibatalkan. Ketik *.jadibot qr* untuk mengulang.`
@@ -541,6 +596,7 @@ async function startJadiBot(parentSock, senderJid, options = {}) {
       }
     }
   });
+  askPairingCode().catch(() => {}); // paralel dengan connect()
   try {
     await sock.connect();
   } catch (e) {

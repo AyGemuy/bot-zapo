@@ -272,9 +272,13 @@ async function relayRich(sock, jid, fullMsg, options = {}) {
   const hasRich =
     !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
     !!fullMsg.message?.interactiveMessage?.bloksWidget;
-  if (hasRich)
-    relayOpts.additionalNodes = wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options));
-  await sock.relayMessage(jid, fullMsg.message, relayOpts);
+  // tanda tangan rich hanya di relay pertama; edit susulan memakai opsi dasar (sama seperti relayRichMessage acuan)
+  await sock.relayMessage(jid, fullMsg.message, {
+    ...relayOpts,
+    ...(hasRich
+      ? { additionalNodes: wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options)) }
+      : {})
+  });
   if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
     try {
       const editMsg = wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
@@ -282,8 +286,8 @@ async function relayRich(sock, jid, fullMsg, options = {}) {
         messageId: newMsgId(sock, jid)
       });
       await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
-    } catch (e) {
-      console.warn("[rich] edit susulan gagal:", e?.message || e);
+    } catch {
+      // edit susulan bersifat opsional: kegagalannya tidak boleh menggagalkan pengiriman utama
     }
   }
   return fullMsg;

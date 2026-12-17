@@ -1,4 +1,5 @@
 import { runScoped } from "@/core/scope.js";
+import * as antilink from "@/core/antilink.js";
 import chalk from "chalk";
 
 import * as serialize from "@/client/serialize.js";
@@ -862,15 +863,18 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
   }
   if (isGroup && groupData?.antilink && !isOwner && !ctx.isAdmin) {
-    const linkRegex =
-      /(https?:\/\/)?(chat\.whatsapp\.com\/[0-9A-Za-z]{20,24}|whatsapp\.com\/channel\/[0-9A-Za-z]{20,24})/i;
-    if (linkRegex.test(textBody)) {
+    const linkHit = antilink.match(textBody, groupData);
+    if (linkHit) {
       if (ctx.isBotAdmin) {
         await ctx.delete().catch(() => {});
       }
       return ctx.reply(
         `–  *A N T I - L I N K*\n\n` +
-          `Maaf @${senderNumber}, dilarang membagikan link grup atau channel di grup ini!`,
+          (linkHit.kind === "wa"
+            ? `Maaf @${senderNumber}, dilarang membagikan link grup atau channel di grup ini!`
+            : linkHit.kind === "all"
+              ? `Maaf @${senderNumber}, dilarang membagikan link apa pun di grup ini!`
+              : `Maaf @${senderNumber}, link *${linkHit.entry}* dilarang di grup ini!`),
         {
           mentions: [userPhoneJid]
         }

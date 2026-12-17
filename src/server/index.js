@@ -75,6 +75,8 @@ const ROUTES = [
   ["GET", "/api/groups/:id", api.groupGet],
   ["GET", "/api/groups/:id/members", api.groupMembers],
   ["POST", "/api/groups/:id/edit", api.groupEdit],
+  ["GET", "/api/groups/:id/protect", api.groupProtectGet],
+  ["POST", "/api/groups/:id/protect", api.groupProtectSet],
   ["POST", "/api/groups/:id/picture", api.groupPicture],
   ["POST", "/api/groups/:id/members/:action", api.memberAction],
   ["GET", "/api/users", api.users],
