@@ -1,4 +1,4 @@
-<p align="center"><img src="public/assets/banner.svg" alt="Wudysoft" width="100%" /></p>
+<p align="center"><img src="public/src/img/banner.svg" alt="Wudysoft" width="100%" /></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/zapo--js-1.12-b86bff?style=flat-square" alt="zapo-js" />
@@ -39,7 +39,7 @@ Data lama (`src/storage/data/database.json`)? `npm run migrate` sekali.
 ```
 index.js            titik masuk → src/app.js
 session/            sesi WhatsApp (kunci perangkat, jangan dibagikan); sesi jadibot di session/jadibot/
-public/             dashboard web (HTML + assets)
+public/             dashboard web (HTML; aset di public/src/{css,js,img,vendor})
 scripts/            skrip bantu (migrate, generator API, plugin-template.js)
 src/
   alias.js          alias "@/" → src/, "@plugins/" → src/plugins/  (satu berkas)

@@ -3,4 +3,4 @@ node_modules
 src/storage
 database
 *.min.js
-public/assets/vendor
+public/src/vendor

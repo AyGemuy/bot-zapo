@@ -216,15 +216,15 @@ async function route(req, res) {
       connected: Boolean(app.runtime.connection.status === "open")
     });
 
-  if (p.startsWith("/assets/")) {
-    // mendukung subfolder (assets/vendor/…), tetapi tidak boleh keluar dari folder assets
+  if (p.startsWith("/src/")) {
+    // mendukung subfolder (src/vendor/…), tetapi tidak boleh keluar dari folder src
     let rel;
     try {
-      rel = decodeURIComponent(p.slice("/assets/".length));
+      rel = decodeURIComponent(p.slice("/src/".length));
     } catch {
       rel = "";
     }
-    const root = path.join(WEB_DIR, "assets");
+    const root = path.join(WEB_DIR, "src");
     const file = path.resolve(root, rel);
     if (!rel || rel.includes("\0") || !file.startsWith(root + path.sep)) {
       res.writeHead(404, SECURITY);

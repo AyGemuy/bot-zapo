@@ -5,11 +5,11 @@ async function load() {
   const d = await api(
     `/api/users?page=${page}&q=${encodeURIComponent($("#q").value)}&filter=${$("#flt").value}`
   );
-  page = d.page;
-  pages = d.pages;
+  page = d.page ?? 1;
+  pages = d.pages ?? 1;
   $("#cnt").textContent =
-    `${d.total} user · ${d.premium} premium · ${d.banned} banned · ${d.owners} owner`;
-  $("#pg").textContent = `${page} / ${pages}`;
+    `${d.total ?? 0} user · ${d.premium ?? 0} premium · ${d.banned ?? 0} banned · ${d.owners ?? 0} owner`;
+  $("#pg").textContent = `${page ?? 1} / ${pages ?? 1}`;
   $("#prev").disabled = page <= 1;
   $("#next").disabled = page >= pages;
   const tb = $("#rows");

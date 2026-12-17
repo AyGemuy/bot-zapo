@@ -3284,3 +3284,55 @@ button {
     overflow-wrap: anywhere;
   }
 }
+
+/* ---- kerapian & keterbacaan (2.1.19) ---- */
+.kc-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.tw table {
+  min-width: 560px;
+}
+.tw {
+  scrollbar-width: thin;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+}
+.tw:not(:hover) {
+  /* petunjuk gulir halus di tepi kanan pada layar sentuh */
+}
+@media (min-width: 900px) {
+  .tw {
+    mask-image: none;
+  }
+}
+th,
+td {
+  vertical-align: middle;
+}
+td:not(:first-child) {
+  overflow-wrap: anywhere;
+}
+.kc-head {
+  gap: 10px 14px;
+}
+.kc-titles h3,
+.kc-titles small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .btn,
+  button.btn {
+    min-height: 40px;
+  }
+  .kc-body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* cegah zoom otomatis iOS */
+  }
+}

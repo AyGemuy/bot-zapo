@@ -2,10 +2,20 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.20
+
+- Aset web dipisah ke `public/src/{css,js,img,vendor}` (sebelumnya `public/assets`); URL kini `/src/…`, server dan HTML diperbarui.
+
+## 2.1.19
+
+- Web: badge membungkus, tabel punya petunjuk gulir, input 16px di HP, tombol 40px, ringkasan user tidak menampilkan "undefined".
+
 ## 2.1.18
+
 - Log `[GATE]` menjelaskan alasan pesan non-owner diabaikan (mode self, banchat/mute).
 
 ## 2.1.17
+
 - Tombol: 2+ tombol balasan cepat otomatis dilipat jadi satu daftar single_select ("Pilih Aksi"); URL/salin tetap tombol biasa.
 - Pesan level-up dipadatkan (tanpa dekorasi panjang, tanpa tombol Profile/Inventory ganda).
 - Web: aturan anti keluar batas (media, tabel, kode, grid, tombol) dan perapian layar HP.
