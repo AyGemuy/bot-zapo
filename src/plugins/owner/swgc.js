@@ -32,7 +32,7 @@ async function sendGroupStory(sock, jid, mediaType, buffer, caption) {
   else if (mediaType === "video") content.video = buffer;
   else if (mediaType === "audio") {
     content.audio = buffer;
-    content.ptt = false;
+    content.ptt = true; // voice note: tampil dengan waveform (prepMedia menormalkan ke opus & menghitung waveform)
   } else content.text = caption || "";
   if (caption && mediaType !== "audio") content.caption = caption;
   if (typeof sock.sendGroupStatusMessage === "function") {

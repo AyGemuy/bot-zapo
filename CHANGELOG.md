@@ -2,6 +2,23 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.18
+- Log `[GATE]` menjelaskan alasan pesan non-owner diabaikan (mode self, banchat/mute).
+
+## 2.1.17
+- Tombol: 2+ tombol balasan cepat otomatis dilipat jadi satu daftar single_select ("Pilih Aksi"); URL/salin tetap tombol biasa.
+- Pesan level-up dipadatkan (tanpa dekorasi panjang, tanpa tombol Profile/Inventory ganda).
+- Web: aturan anti keluar batas (media, tabel, kode, grid, tombol) dan perapian layar HP.
+
+## 2.1.16 — Rich edit & View Once membaca file (zapo)
+
+- **Rich**: `additionalNodes` (mis. `<bot biz_bot="1"/>`) selama ini diabaikan oleh `relayMessage`, jadi tanda tangan bot & edit susulan tidak sampai. Kini `src/client/wa/stanza.js` membungkus `WaMessageClient.publishNode` zapo (kelas asli, `zapo-js/message`) sehingga node tambahan benar-benar masuk ke stanza `<message>` (diuji lewat WaMessageClient dengan transport palsu). Berlaku untuk `relayMessage`/`sendMessage` dengan `additionalNodes`.
+- **View Once**: vault mengunduh lewat `downloadMediaMessage` zapo (error kini tercatat, bukan diam), `ctx.readViewOnce` ikut mencari di store pesan persisten, dan `dlNode` menelusuri semua lapisan pembungkus (termasuk V2Extension).
+
+## 2.1.15
+
+- Perbaikan: audio di `.swgc` (status grup) tidak punya waveform. Jalur kirim mentah (status grup, relay) melewati pipeline media zapo; kini `prepMedia` memproses audio sendiri — normalisasi voice note ke opus/ogg, waveform 64 titik, dan durasi — dan `.swgc` mengirim audio sebagai voice note (`ptt`).
+
 ## 2.1.14
 
 - Anti Link: **jenis link** bisa dipilih per grup — spesifik (grup/channel WhatsApp, Telegram, Discord, TikTok, Instagram, YouTube, Facebook, X/Twitter) atau **semua link**. Bawaan tetap hanya grup/channel WhatsApp. `.antilink type wa tele` · `.antilink type all` · `.antilink type reset`; di dashboard berupa kotak pilihan di bagian Proteksi. Daftar link/kata kunci kustom tetap berlaku di atasnya.

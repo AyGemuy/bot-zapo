@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { app } from "@/core/state.js";
-import { inspect } from "@/client/viewonce.js";
+import { download as zapoDownload, inspect } from "@/client/viewonce.js";
 import { hasViewOnce, mediaEntries, mediaName, unwrap } from "@/helper/utils/wa.js";
 import { DATA } from "@/core/paths.js";
 
@@ -79,7 +79,7 @@ const flushMessages = debounced(() => {
 /** Info View Once dari pesan mentah → { type, node } atau null. */
 function viewOnceOf(message) {
   const info = inspect(message); // semua lapisan pembungkus (V2Extension/V3/ephemeral/…) + flag viewOnce pada node
-  return info?.isViewOnce ? { type: info.type, node: info.node } : null;
+  return info?.isViewOnce ? { type: info.type, node: info.node, info } : null;
 }
 
 /** Waktu pesan (ms): messageTimestamp WhatsApp (detik) jika ada, jika tidak waktu terima. */
@@ -283,7 +283,14 @@ async function grabVO(msg, download) {
   const size = Number(vo.node.fileLength ?? 0);
   if (size > c.maxFileMB * 1048576) return null;
   try {
-    const buf = await download({ [`${vo.type}Message`]: vo.node }, vo.type);
+    // unduh lewat downloadMediaMessage zapo (error tampil jelas); dlNode lama hanya cadangan
+    let buf = null;
+    try {
+      buf = (await zapoDownload(vo.info)).buffer;
+    } catch (e) {
+      console.warn(`[VAULT] unduh zapo gagal (${id}): ${e?.message || e}`);
+      buf = await download?.({ [`${vo.type}Message`]: vo.node }, vo.type);
+    }
     if (!buf?.length) return null;
     const meta = {
       id,

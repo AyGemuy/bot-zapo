@@ -1,3 +1,4 @@
+import { withStanzaNodes } from "@/client/wa/stanza.js";
 import { noteSent } from "@/core/scope.js";
 import { registerStyler } from "@/helper/utils/util.js";
 import { stripBrand } from "@/ui/brand.js";
@@ -85,6 +86,12 @@ function splitContext(content, options) {
 
 /* ---------- saluran pengiriman bersama ---------- */
 async function dispatch(sock, jid, zcontent, zopts = {}, extra = {}) {
+  return withStanzaNodes(extra.additionalNodes, () =>
+    dispatchRaw(sock, jid, zcontent, zopts, extra)
+  );
+}
+
+async function dispatchRaw(sock, jid, zcontent, zopts = {}, extra = {}) {
   const client = sock.client;
   if (utils.isStatusJid(jid)) {
     return client.status.send({
@@ -388,7 +395,10 @@ async function sendMessage(sock, jid, content, options = {}) {
   const to = normTarget(jid);
   const t = await translate(sock, to, content, options);
   try {
-    const result = await dispatch(sock, to, t.zcontent, t.zopts, t);
+    const result = await dispatch(sock, to, t.zcontent, t.zopts, {
+      ...t,
+      additionalNodes: options.additionalNodes ?? t.additionalNodes
+    });
     const id = result?.id || t.id;
     const message = sock._takeOutgoing(id) || (t.zcontent?.type ? {} : t.zcontent);
     const sent = toWebMsg(sock, to, id, message, result);
@@ -403,7 +413,13 @@ async function relayMessage(sock, jid, message, opts = {}) {
   const to = normTarget(jid);
   const id = opts.messageId || utils.newId(sock.user?.id);
   const body = message?.message && message?.key ? message.message : message;
-  const result = await dispatch(sock, to, body, { id }, { statusJidList: opts.statusJidList });
+  const result = await dispatch(
+    sock,
+    to,
+    body,
+    { id },
+    { statusJidList: opts.statusJidList, additionalNodes: opts.additionalNodes }
+  );
   noteSent({ key: { remoteJid: to, fromMe: true, id: result?.id || id }, message: body });
   return result?.id || id;
 }

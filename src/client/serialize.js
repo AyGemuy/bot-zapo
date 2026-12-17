@@ -1586,6 +1586,9 @@ async function dlNode(target, customType = null) {
       return results.length === 1 ? results[0] : results;
     }
     mediaNode = Wa.unwrap(mediaNode) ?? mediaNode;
+    // pembungkus yang tidak dikenal unwrapMessage zapo (mis. viewOnceMessageV2Extension) ditelusuri semua lapisan
+    const deep = ViewOnce.inspect(target);
+    if (deep?.node && !Wa.mediaEntries(mediaNode)[0]) mediaNode = { [deep.key]: deep.node };
     let detectedType = null;
     const [mediaKey, mediaInner] = Wa.mediaEntries(mediaNode)[0] ?? [];
     if (mediaKey) {
@@ -3491,9 +3494,13 @@ async function smsg(sock, msg) {
   ctx.viewOnceInfo = target => ViewOnce.inspect(viewOnceSources(target ?? ctx)[0]);
   const viewOnceSources = t => {
     const id = t?.id || t?.key?.id;
-    const cached = id ? app.getMessage?.(id) || app.caches?.messages?.get?.(id) : null;
+    // cache RAM → store persisten (tetap ada setelah restart; menyimpan mediaKey pesan asli)
+    const cached = id
+      ? app.caches?.messages?.get?.(id) || app.getMessage?.(id) || vault.getMessage(id)
+      : null;
     return [
       cached?.message,
+      cached?.rawMessage,
       cached?.msg?.message,
       t?.fakeObj?.message,
       t?.message,

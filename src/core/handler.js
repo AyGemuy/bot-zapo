@@ -466,6 +466,14 @@ async function refreshAdmins(sock, ctx, chatId) {
   } catch {}
 }
 /** Perintah yang tetap dilayani di chat yang di-banchat/mute (pembuka kunci + ban/unban). */
+const _gateSeen = new Map();
+/** Catatan alasan pesan non-owner diabaikan (maks 1x/menit per alasan) agar "bot diam" mudah dilacak. */
+function gateNote(msg) {
+  const now = Date.now();
+  if (now - (_gateSeen.get(msg) || 0) < 6e4) return;
+  _gateSeen.set(msg, now);
+  console.log(`[GATE] ${msg}`);
+}
 const LOCK_EXEMPT = new Set([
   "banchat",
   "unbanchat",
@@ -899,7 +907,12 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     }
   }
   // mode self: hanya owner (dan akun bot sendiri) yang dilayani; mode public: semua orang
-  if (app.config?.self === true && !isOwner) return;
+  if (app.config?.self === true && !isOwner) {
+    gateNote(
+      `${senderNumber} diabaikan: MODE SELF aktif → ketik .mode public (owner) atau matikan "self" di dashboard`
+    );
+    return;
+  }
   let command = null;
   const groupPrefix = isGroup && groupData?.prefix ? [groupData.prefix] : null;
   const prefixConfig = groupPrefix || app.config?.prefix || ["!", ".", "/", "#"];
@@ -966,7 +979,13 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
     const chatRow = app.db?.group?.[chatId];
     const isLocked = () => chatRow?.bans === true || chatRow?.mute === true;
     if (isLocked() && chatRow?.banTimer?.active) await app.runtime?.banTimerCheck?.(sock, chatId);
-    if (isLocked() && !(command && LOCK_EXEMPT.has(String(ctx.cmd || "").toLowerCase()))) return;
+    if (isLocked() && !(command && LOCK_EXEMPT.has(String(ctx.cmd || "").toLowerCase()))) {
+      if (command)
+        gateNote(
+          `${ctx.cmd} dari ${senderNumber} diabaikan: chat ini sedang banchat/mute (.unbanchat / .unmute)`
+        );
+      return;
+    }
   }
   if (command && app.config?.maintenance === true && !isOwner) {
     return ctx.reply(brand.botMsg("maintenance"));
@@ -1405,17 +1424,12 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
         const botName = app.config?.name || "Neoxr Bot";
         const prefix = ctx.prefix || ".";
         const bodyText =
-          `“ Selamat kepada @${senderNumber}, level karakter kamu berhasil meningkat! ”\n\n` +
-          `┌  ◦  *User* : @${senderNumber}\n` +
-          `│  ◦  *Level* : Lv. ${oldLevel} ➔ *Lv. ${newLevel}*\n` +
-          `│  ◦  *Role/Rank* : \`${rankName}\`\n` +
-          `└  ◦  *Progress* : +${needed} EXP\n\n` +
-          `–  *A T T R I B U T E S*\n\n` +
-          `┌  ◦  *Max HP* : +20 (${userData.hpMax})\n` +
-          `│  ◦  *Max Mana* : +10 (${userData.manaMax})\n` +
-          `│  ◦  *Attack* : +3 (${userData.atk})\n` +
-          `└  ◦  *Defense* : +2 (${userData.def})\n\n` +
-          `_Gunakan tombol di bawah untuk memeriksa profil status atau petualangan kamu._`;
+          `🎉 Selamat @${senderNumber}, naik level!\n\n` +
+          `*Level* : Lv. ${oldLevel} ➔ *Lv. ${newLevel}*\n` +
+          `*Rank* : ${rankName}\n` +
+          `*EXP* : +${needed}\n\n` +
+          `HP +20 (${userData.hpMax}) • Mana +10 (${userData.manaMax}) • ATK +3 (${userData.atk}) • DEF +2 (${userData.def})\n\n` +
+          `_Pilih aksi di daftar bawah._`;
         const listSections = [
           {
             title: `– MENU RPG (${rankName.toUpperCase()})`,
@@ -1457,22 +1471,8 @@ async function onMsgRun(sock, msg, ctx, { cmd }) {
           {
             name: "single_select",
             buttonParamsJson: JSON.stringify({
-              title: `📂 DAFTAR AKSI (LV. ${newLevel})`,
+              title: `Pilih Aksi (Lv. ${newLevel})`,
               sections: listSections
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "👤 Profile",
-              id: `${prefix}profile`
-            })
-          },
-          {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: "🎒 Inventory",
-              id: `${prefix}inv`
             })
           }
         ];

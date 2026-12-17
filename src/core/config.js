@@ -51,7 +51,7 @@ app.config = {
   // Pairing WhatsApp: cukup isi nomor bot di sini (format internasional, mis. "628123456789"), lalu `npm run start`.
   // Kode pairing otomatis muncul di console + halaman /start dashboard. mode: "code" (default) atau "qr".
   pairing: {
-    number: "6283124694738",
+    number: "",
     mode: "code"
   },
   // Menu: umumnya diatur di dashboard › Tampilan › Menu (dashboard menimpa kunci yang disimpan di sana).
@@ -79,7 +79,7 @@ app.config = {
   //   auto: true = bot sendiri memulai indikator saat perintah mulai dan menutupnya saat selesai/gagal
   react: {
     mode: "react",
-    auto: true,
+    auto: false,
     wait: "⏳",
     success: "✅",
     error: "❌",
@@ -96,7 +96,7 @@ app.config = {
       // {icon} emoji wait · {text} tulisan · {dots} titik animasi · {bar} bar · {pct} persen · {sec} detik
       template: "{icon} *{text}*{dots}\n{bar} {pct}%",
       // gaya bar: block ▰▱ · solid █░ · shade ▓░ · dot ●○ · square ■□ · diamond ◆◇ · star ★☆ · line ━─ · slim ▮▯ · pill ▬▭ · arrow ▶▷ · green/blue/red (emoji) · custom (isi fill & empty)
-      style: "dot",
+      style: "block",
       fill: "",
       empty: "",
       width: 10,
@@ -119,9 +119,9 @@ app.config = {
   anticall: true,
   anticallBlock: false,
   antiBot: false,
-  defaultLimit: 30,
+  defaultLimit: 20,
   limit: {
-    free: 30,
+    free: 20,
     premium: Infinity
   },
   media: {

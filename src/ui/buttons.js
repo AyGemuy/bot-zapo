@@ -261,16 +261,10 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
       .map(x => (x.kind === "raw" ? (x.n.raw ?? x.n) : x.p ? mk(x.n.name, x.p) : x.n));
   }
   const keep = new Set(raw.concat(cta.slice(0, INLINE_MAX)));
-  const room = Math.max(INLINE_MAX - keep.size - (sel ? 1 : 0), 0);
+  // 2+ tombol balasan (atau sudah ada daftar) → semuanya masuk satu daftar single_select; 1 tombol tetap langsung
   let fold = [];
-  if (quick.length <= room || (!sel && quick.length <= INLINE_MAX - keep.size)) {
-    quick.forEach(q => keep.add(q));
-  } else {
-    // sisakan satu slot untuk daftar bila belum ada
-    const inline = Math.max(room - (sel ? 0 : 1), 0);
-    quick.slice(0, inline).forEach(q => keep.add(q));
-    fold = quick.slice(inline);
-  }
+  if (quick.length >= 2 || (sel && quick.length)) fold = quick;
+  else quick.forEach(q => keep.add(q));
   if (fold.length) {
     const rows = fold.map(q => ({
       header: "",
@@ -281,7 +275,7 @@ function tidyButtons(list = [], { fold: doFold = true } = {}) {
     if (!sel) {
       sel = {
         n: mk("single_select", {}),
-        p: { title: "Pilihan Lain", sections: [{ title: "Pilihan", highlight_label: "", rows }] },
+        p: { title: "Pilih Aksi", sections: [{ title: "Pilihan", highlight_label: "", rows }] },
         kind: "select",
         i: Number.MAX_SAFE_INTEGER
       };

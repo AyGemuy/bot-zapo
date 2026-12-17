@@ -7,6 +7,7 @@ import axios from "axios";
 import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
 import { Jimp } from "jimp";
 import { downloadMediaMessage } from "zapo-js";
+import { app } from "@/core/state.js";
 import * as utils from "@/helper/utils/wa.js";
 import { proto } from "@/helper/utils/wa.js";
 
@@ -165,6 +166,37 @@ async function thumb(buf) {
  * Setara prepMedia: mengunggah media dan mengembalikan Proto.IMessage
  * berisi `imageMessage` / `videoMessage` / ... lengkap dengan kunci enkripsi.
  */
+/** Voice note: normalisasi opus (bila ptt), waveform 64 titik & durasi lewat media processor zapo. Gagal → diabaikan. */
+async function prepVoice(r, { ptt, mime, waveform, seconds }) {
+  const out = {};
+  const proc = app.stores?.mediaProcessor;
+  if (!proc) return out;
+  try {
+    if (ptt && !/ogg/i.test(mime) && proc.normalizeVoiceNote) {
+      const stream = await proc.normalizeVoiceNote(r.media);
+      if (stream) {
+        const chunks = [];
+        for await (const c of stream) chunks.push(Buffer.from(c));
+        const buf = Buffer.concat(chunks);
+        if (buf.length > 100) {
+          r.media = new Uint8Array(buf);
+          out.mime = "audio/ogg; codecs=opus";
+        }
+      }
+    }
+    if ((waveform === undefined || seconds === undefined) && proc.computeWaveform) {
+      const w = await proc.computeWaveform(r.media);
+      if (w?.waveform?.length) {
+        out.waveform = w.waveform;
+        if (w.durationSeconds) out.seconds = Math.max(1, Math.round(w.durationSeconds));
+      }
+    }
+  } catch (e) {
+    console.warn("[audio] waveform/normalisasi dilewati:", e?.message || e);
+  }
+  return out;
+}
+
 async function prepMedia(message, options = {}) {
   const kind = MEDIA_KINDS.find(k => message?.[k] != null);
   if (!kind) throw new Error("Invalid media type");
@@ -193,7 +225,14 @@ async function prepMedia(message, options = {}) {
   const src = message[kind];
   const r = await mediaSrc(src);
   try {
-    const mime = mimetype || r.mimetype || DEFAULT_MIME[kind];
+    let mime = mimetype || r.mimetype || DEFAULT_MIME[kind];
+    // Jalur mentah (status grup, relay, dll.) melewati pipeline media zapo, jadi voice note harus diproses di sini:
+    // normalisasi ke opus/ogg, hitung gelombang suara (waveform) dan durasi — tanpa waveform WhatsApp menampilkan bar kosong.
+    let audioExtra = {};
+    if (kind === "audio" && (Buffer.isBuffer(r.media) || r.media instanceof Uint8Array)) {
+      audioExtra = await prepVoice(r, { ptt, mime, waveform: rest.waveform, seconds });
+      if (audioExtra.mime) mime = audioExtra.mime;
+    }
     const up = await uploadRetry(client, r.media, {
       type: kind === "audio" && ptt ? "ptt" : kind,
       mimetype: mime
@@ -215,6 +254,8 @@ async function prepMedia(message, options = {}) {
     if (ptt !== undefined) node.ptt = !!ptt;
     if (gifPlayback !== undefined) node.gifPlayback = !!gifPlayback;
     if (seconds !== undefined) node.seconds = seconds;
+    else if (audioExtra.seconds) node.seconds = audioExtra.seconds;
+    if (audioExtra.waveform && rest.waveform === undefined) node.waveform = audioExtra.waveform;
     if (width !== undefined) node.width = width;
     if (height !== undefined) node.height = height;
     if (viewOnce) node.viewOnce = true;
@@ -329,6 +370,7 @@ async function dlMedia(m, type = "buffer") {
 }
 
 export {
+  prepVoice,
   setClient,
   getClient,
   mediaSrc,
