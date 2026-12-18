@@ -164,3 +164,12 @@ Tiap endpoint `pages/api` yang belum punya plugin dibuatkan **satu berkas plugin
 ```
 
 Perbarui setelah API berubah: `npm i && npm run gen:api <folder pages/api> && npm run gen:api-plugins`. Di plugin sendiri: `const f = ctx.flags({ v: 65, hd: false })`.
+
+## Situs publik (docs, playground, paste)
+
+| Alamat                       | Fungsi                                                    |
+| ---------------------------- | --------------------------------------------------------- |
+| `/docs`, `/docs/<path>`      | Katalog API seperti folder/file (grid/daftar, pagination) |
+| `/playground?path=ai/acepal` | Coba endpoint (jalankan butuh login)                      |
+| `/paste`, `/p/<kode>`        | Berbagi kode (buat butuh login, lihat publik)             |
+| `/og/*.png`                  | Gambar pratinjau tautan per halaman                       |

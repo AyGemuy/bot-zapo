@@ -10,6 +10,7 @@ import * as logger from "@/ui/console.js";
 import * as api from "@/server/api.js";
 import { HttpError } from "@/server/api.js";
 import * as auth from "@/server/auth.js";
+import * as site from "@/server/site.js";
 import { PUBLIC } from "@/core/paths.js";
 
 const WEB_DIR = PUBLIC;
@@ -232,6 +233,9 @@ async function route(req, res) {
     }
     return serveFile(res, file, true);
   }
+  // situs publik: docs, playground, paste, gambar OG (+ API baca-saja & aksi ber-login miliknya)
+  if (await site.handle(req, res, url, p, { SECURITY, sendJson, readBody, clientIp })) return;
+
   if (p === "/api/login" && req.method === "POST") {
     const ip = clientIp(req);
     if (!auth.loginAllowed(ip))
@@ -269,14 +273,27 @@ async function route(req, res) {
     return sendJson(res, 200, { ok: true }, { "Set-Cookie": auth.clearCookie() });
 
   if (PAGES[p]) {
+    const meta = site.pageMeta(p);
     if (p !== "/login" && !auth.isAuthed(req)) {
-      res.writeHead(302, { Location: "/login" });
+      // crawler pratinjau tautan (WhatsApp/Telegram/…) mendapat meta halaman; manusia diarahkan ke login
+      if (site.BOT_UA.test(req.headers["user-agent"] || ""))
+        return site.crawlerStub(req, res, meta, SECURITY);
+      res.writeHead(302, {
+        Location: p === "/" ? "/login" : `/login?next=${encodeURIComponent(p)}`
+      });
       return res.end();
     }
-    return serveFile(res, path.join(WEB_DIR, PAGES[p]), false);
+    return site.servePage(req, res, PAGES[p], 200, meta, SECURITY);
   }
 
   if (!p.startsWith("/api/")) {
+    // 404 bertema (HTML) + meta/OG khusus
+    if (
+      req.method === "GET" &&
+      /text\/html|\*\/\*/.test(req.headers.accept || "*/*") &&
+      !/\.\w{2,5}$/.test(p)
+    )
+      return site.servePage(req, res, "404.html", 404, site.pageMeta("/404"), SECURITY);
     res.writeHead(404, SECURITY);
     return res.end("Not found");
   }

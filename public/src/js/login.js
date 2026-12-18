@@ -1,9 +1,14 @@
 const go = async () => {
   let dest = "/";
+  const nx = new URLSearchParams(location.search).get("next");
+  const safeNext = nx && /^\/[\w\-./?=&%]*$/.test(nx) && !nx.startsWith("//") ? nx : null;
   try {
     const ss = await api("/api/session");
     if (!ss.registered && ss.connection.status !== "open") dest = "/start";
-  } catch {}
+    else if (safeNext) dest = safeNext;
+  } catch {
+    if (safeNext) dest = safeNext;
+  }
   const card = $("#authcard");
   if (window.gsap && card && !/jsdom/i.test(navigator.userAgent) && !LITE)
     gsap.to(card, {

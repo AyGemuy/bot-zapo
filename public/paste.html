@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Paste Kode</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/css/style.css" />
+    <link rel="stylesheet" href="/src/css/site.css" />
+    <script src="/src/js/theme.js"></script>
+  </head>
+  <body>
+    <header id="nav" class="st-nav"></header>
+    <main class="st-wrap">
+      <section class="st-hero">
+        <h1>Paste Kode</h1>
+        <p>Bagikan cuplikan kode lewat tautan. Pratinjau tautan menampilkan potongan kodenya.</p>
+      </section>
+      <div id="auth"></div>
+      <div class="st-two">
+        <section class="st-panel">
+          <h3>Paste baru</h3>
+          <form id="form" class="st-form" autocomplete="off">
+            <div class="st-field">
+              <label for="title">Judul</label
+              ><input id="title" maxlength="80" placeholder="mis. server.js" />
+            </div>
+            <div class="st-row">
+              <div class="st-field" style="flex: 1 1 140px">
+                <label for="lang">Bahasa</label
+                ><select id="lang"></select>
+              </div>
+              <div class="st-field" style="flex: 1 1 140px">
+                <label for="exp">Kedaluwarsa</label>
+                <select id="exp">
+                  <option value="never">Tidak pernah</option>
+                  <option value="1h">1 jam</option>
+                  <option value="1d">1 hari</option>
+                  <option value="7d">7 hari</option>
+                  <option value="30d">30 hari</option>
+                </select>
+              </div>
+            </div>
+            <div class="st-field">
+              <label for="code">Kode <span id="cnt">0 baris</span></label>
+              <textarea
+                id="code"
+                class="st-ta"
+                spellcheck="false"
+                placeholder="Tempel kode di sini…"
+              ></textarea>
+            </div>
+            <div class="st-row">
+              <button class="btn pri" id="go" type="submit">Bagikan</button
+              ><button class="btn" id="clr" type="button">Kosongkan</button>
+            </div>
+          </form>
+        </section>
+        <section class="st-panel">
+          <h3>Pratinjau</h3>
+          <div id="prev"><p class="st-meta">Pratinjau dengan highlight muncul di sini.</p></div>
+          <h3 style="margin-top: 22px">Paste terbaru</h3>
+          <div id="mine" class="st-list-p">
+            <p class="st-meta">Masuk untuk melihat daftar paste.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="/src/js/site.js"></script>
+    <script src="/src/js/paste.js"></script>
+  </body>
+</html>

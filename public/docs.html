@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Dokumentasi API</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/css/style.css" />
+    <link rel="stylesheet" href="/src/css/site.css" />
+    <script src="/src/js/theme.js"></script>
+  </head>
+  <body>
+    <header id="nav" class="st-nav"></header>
+    <main class="st-wrap">
+      <section class="st-hero">
+        <h1>Dokumentasi API</h1>
+        <p id="sub">
+          Jelajahi endpoint seperti folder dan file. Pilih file lalu coba langsung di playground.
+        </p>
+      </section>
+      <div class="st-crumbs" id="crumbs"></div>
+      <div class="st-bar">
+        <input
+          class="grow"
+          id="q"
+          type="search"
+          placeholder="Cari endpoint atau parameter di folder ini…"
+          autocomplete="off"
+        />
+        <select id="size" aria-label="Jumlah per halaman">
+          <option value="12">12 / hal</option>
+          <option value="24" selected>24 / hal</option>
+          <option value="48">48 / hal</option>
+          <option value="96">96 / hal</option>
+        </select>
+        <div class="st-seg" role="group" aria-label="Tampilan">
+          <button id="vgrid" type="button" aria-label="Grid"></button>
+          <button id="vlist" type="button" aria-label="Daftar"></button>
+        </div>
+      </div>
+      <p class="st-meta" id="meta"></p>
+      <div id="items" class="st-items grid"></div>
+      <div id="pager" class="st-pager"></div>
+    </main>
+    <div class="st-sheet" id="sheet">
+      <div class="bg" id="sbg"></div>
+      <aside class="pn" id="spn"></aside>
+    </div>
+    <script src="/src/js/site.js"></script>
+    <script src="/src/js/docs.js"></script>
+  </body>
+</html>

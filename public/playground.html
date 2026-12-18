@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Playground API</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/css/style.css" />
+    <link rel="stylesheet" href="/src/css/site.css" />
+    <script src="/src/js/theme.js"></script>
+  </head>
+  <body>
+    <header id="nav" class="st-nav"></header>
+    <main class="st-wrap">
+      <section class="st-hero">
+        <h1>Playground API</h1>
+        <p id="sub">Pilih endpoint, isi parameter, lalu jalankan dan lihat hasilnya.</p>
+      </section>
+      <div id="auth"></div>
+      <div id="pick" class="st-panel" hidden>
+        <h3>Pilih endpoint</h3>
+        <input
+          id="pq"
+          type="search"
+          placeholder="Cari endpoint, mis. ai/chat atau prompt…"
+          autocomplete="off"
+          style="width: 100%"
+        />
+        <div id="pres" class="st-list-p"></div>
+      </div>
+      <div id="work" class="st-two" hidden>
+        <section class="st-panel">
+          <div class="st-row" style="justify-content: space-between; margin-bottom: 10px">
+            <h3 id="ttl" style="margin: 0; overflow-wrap: anywhere"></h3>
+            <a id="adoc" class="st-stat" href="/docs">Docs</a>
+          </div>
+          <form id="form" class="st-form" autocomplete="off"></form>
+          <div class="st-row" style="margin-top: 14px">
+            <button class="btn pri" id="run" type="button">Jalankan</button>
+            <button class="btn" id="ccurl" type="button">Salin cURL</button>
+            <button class="btn" id="curl" type="button">Salin URL</button>
+            <a class="btn" id="chg" href="/playground">Ganti endpoint</a>
+          </div>
+        </section>
+        <section class="st-panel">
+          <h3>Hasil</h3>
+          <div id="res">
+            <p class="st-meta">Belum dijalankan. Tekan Jalankan atau Ctrl+Enter.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="/src/js/site.js"></script>
+    <script src="/src/js/playground.js"></script>
+  </body>
+</html>

@@ -2,6 +2,13 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.21
+
+- Situs publik baru: **/docs** (katalog API sebagai pohon folder/file bertingkat sesuai path, tampilan grid/daftar, pencarian, pagination, panel detail, tombol "Coba" ke playground), **/playground?path=…** (form dari parameter, jalankan lewat proxy server, pratinjau JSON/gambar/audio/video), **/paste** + **/p/:kode** (berbagi kode, highlight, nomor baris, #L5, raw/unduh/kedaluwarsa), dan halaman **404** bertema.
+- Meta/OG per halaman: setiap halaman dashboard, docs (per folder/endpoint), playground, paste, dan 404 punya judul, deskripsi, dan gambar OG 1200×630 sendiri (templat sama, warna/ikon berbeda). Paste menampilkan cuplikan kodenya di gambar pratinjau. Crawler (WhatsApp/Telegram/dll.) mendapat meta halaman login-wajib tanpa membocorkan isinya.
+- Membuat paste dan menjalankan endpoint tetap wajib login dashboard; login mendukung `?next=`.
+- Gambar OG dirender lewat ffmpeg (librsvg), cadangan jimp; tanpa sharp.
+
 ## 2.1.20
 
 - Aset web dipisah ke `public/src/{css,js,img,vendor}` (sebelumnya `public/assets`); URL kini `/src/…`, server dan HTML diperbarui.
