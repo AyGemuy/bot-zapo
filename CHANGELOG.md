@@ -1,5 +1,15 @@
 # Changelog
 
+## Rich native (anti "WhatsApp tidak bisa memverifikasi keamanan media ini")
+
+- Semua rich (`AIRich`, `ctx.card`, `ctx.answer`, `UnifiedRich`/`ctx.unified`) kini dikirim **native**: `botForwardedMessage → richResponseMessage.submessages` saja (`forwardOrigin: 5`, `botJid` acuan), **tanpa** `unifiedResponse`, `messageContextInfo/botMetadata`, node `<bot>`, maupun edit susulan — persis format `relayMessage` acuan yang tampil normal.
+- Judul → baris tebal, footer → baris miring; tautan/CTA, saran, sumber, produk, post → teks; video → pesan video biasa setelah bubble; `UnifiedRich` → bubble teks + media biasa.
+- Rich HTML (minigame, ping, yttest, `ctx.send.html`) tetap format lama karena tak punya padanan submessage.
+- `ctaToSpec`: pesan ber-tombol tetap memakai tombol interaktif asli.
+- Matikan: env `RICH_NATIVE=0`; ganti bot jid: `RICH_BOT_JID`.
+- Perbaikan: `.listowner` (method `addCopyAction` tidak ada), `addLatex` menerima objek.
+
+
 Ringkas, terbaru di atas.
 
 ## 2.1.22

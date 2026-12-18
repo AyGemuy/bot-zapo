@@ -173,6 +173,7 @@ function ctaToSpec(body, footer, buttons, options = {}) {
   const text = String(body || "").trim();
   if (!text || text.length > 6000) return null;
   const list = Array.isArray(buttons) ? buttons : [];
+  if (list.length) return null; // rich native tidak punya tombol/pil → pakai tombol interaktif asli
   const links = [],
     suggest = [];
   let copy = false;

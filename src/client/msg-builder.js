@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 import * as wa from "@/client/wa/index.js";
+import { hasUnified, nativeForward, nativeOn, readable, sectionsHaveHtml } from "@/client/rich-native.js";
 import { editEnvelope, hasRichPayload, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 import { lazyRequire, styleOutgoing } from "@/helper/utils/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
@@ -1530,6 +1531,7 @@ class AIRich extends BaseBuilder {
     this._sections = [];
     this._richResponseSources = [];
     this._pendingUploads = [];
+    this._attachments = []; // media (video) dikirim sebagai pesan biasa setelah bubble rich
   }
   static newLayout(name, data, extra = {}) {
     return {
@@ -1571,7 +1573,7 @@ class AIRich extends BaseBuilder {
     });
     this._submessages.push({
       messageType: 2,
-      messageText: extractedIE.text
+      messageText: readable(text)
     });
     if (this._sections.length > 0) {
       const last = this._sections.at(-1);
@@ -1632,7 +1634,7 @@ class AIRich extends BaseBuilder {
       messageType: 4,
       tableMetadata: {
         title: meta.title,
-        rows: meta.rows
+        rows: meta.rows.map(r => ({ ...r, items: r.items.map(readable) }))
       }
     });
     this._sections.push(
@@ -1654,6 +1656,12 @@ class AIRich extends BaseBuilder {
     if (sources.every(item => typeof item === "string")) {
       sources = [sources];
     }
+    this._submessages.push({
+      messageType: 2,
+      messageText: sources
+        .map(([, url, text]) => `🔗 ${text ? `${text}: ` : ""}${url ?? ""}`.trim())
+        .join("\n")
+    });
     const source = sources.map(([icon, url, text]) => ({
       source_type: "THIRD_PARTY",
       source_display_name: text ?? "",
@@ -1800,7 +1808,7 @@ class AIRich extends BaseBuilder {
     });
     return this;
   }
-  addVideo(videoUrl, { autoFill = true } = {}) {
+  addVideo(videoUrl, { autoFill = false } = {}) {
     function isObjectVideo(v) {
       return v && typeof v === "object" && v.url;
     }
@@ -1814,12 +1822,12 @@ class AIRich extends BaseBuilder {
       throw new TypeError("videoUrl must be string | buffer | object | array");
     }
     const items = Array.isArray(videoUrl) ? videoUrl : [videoUrl];
-    this._submessages.push({
-      messageType: 2,
-      messageText: "[ CANNOT_LOAD_VIDEO ]"
-    });
     items.forEach(item => {
       const isObject = isObjectVideo(item);
+      this._attachments.push({
+        kind: "video",
+        src: Buffer.isBuffer(item) ? item : isObject ? item.url : { url: item }
+      });
       const url = isObject
         ? Toolkit.resolveMedia(this.#client, item.url ?? "", "video")
         : Toolkit.resolveMedia(this.#client, item, "video");
@@ -1889,11 +1897,21 @@ class AIRich extends BaseBuilder {
     )) {
       throw new TypeError("Product items must be an object or an array of objects");
     }
+    const items = Array.isArray(data) ? data : [data];
     this._submessages.push({
       messageType: 2,
-      messageText: "[ CANNOT_LOAD_PRODUCT ]"
+      messageText: items
+        .map(it =>
+          [
+            `🛍️ **${it.title ?? ""}**${it.brand ? ` — ${it.brand}` : ""}`,
+            it.sale_price ? `${it.sale_price} (normal ${it.price ?? "-"})` : it.price,
+            it.product_url ?? it.url
+          ]
+            .filter(Boolean)
+            .join("\n")
+        )
+        .join("\n\n")
     });
-    const items = Array.isArray(data) ? data : [data];
     const product = items.map(item => ({
       title: item.title,
       brand: item.brand,
@@ -1937,7 +1955,18 @@ class AIRich extends BaseBuilder {
     const posts = Array.isArray(data) ? data : [data];
     this._submessages.push({
       messageType: 2,
-      messageText: "[ CANNOT_LOAD_POST ]"
+      messageText: posts
+        .map(p =>
+          [
+            `**${p.title ?? ""}**${p.username ? ` (${p.username})` : ""}`,
+            p.subtitle,
+            p.post_caption ?? p.caption,
+            p.post_url ?? p.url
+          ]
+            .filter(Boolean)
+            .join("\n")
+        )
+        .join("\n\n")
     });
     const primitives = posts.map(p => ({
       title: p.title ?? "",
@@ -2004,6 +2033,10 @@ class AIRich extends BaseBuilder {
             __typename: "GenAIFollowUpSuggestionPillPrimitive"
           }
         ];
+    this._submessages.push({
+      messageType: 2,
+      messageText: `💡 ${suggest.map(x => x.prompt_text).join(" • ")}`
+    });
     const type = layout ?? (suggest.length === 1 ? "Single" : scroll ? "HScroll" : "ActionRow");
     this._sections.push(
       AIRich.newLayout(type, type === "Single" ? suggest[0] : suggest, {
@@ -2042,10 +2075,6 @@ class AIRich extends BaseBuilder {
   addSpacer(spacing = 1) {
     if (typeof spacing !== "number" || spacing < 0)
       throw new TypeError("addSpacer(spacing) requires a non-negative number");
-    this._submessages.push({
-      messageType: 2,
-      messageText: `spasi ${spacing}`
-    });
     this._sections.push(
       AIRich.newLayout("Single", {
         spacing,
@@ -2055,6 +2084,8 @@ class AIRich extends BaseBuilder {
     return this;
   }
   addLatex(expression) {
+    if (expression && typeof expression === "object")
+      expression = expression.expression ?? expression.latex ?? "";
     if (typeof expression !== "string" || !expression)
       throw new TypeError("addLatex(expression) requires a non-empty string");
     this._submessages.push({
@@ -2200,6 +2231,10 @@ class AIRich extends BaseBuilder {
   }
   addFooterAction(actions) {
     const items = Array.isArray(actions) ? actions : [actions];
+    this._submessages.push({
+      messageType: 2,
+      messageText: items.map(item => `🔗 ${item.text}: ${item.url}`).join("\n")
+    });
     const primitives = items.map(item => ({
       cta_text: item.text,
       cta_type: item.type ?? "OPEN_URL",
@@ -2324,15 +2359,18 @@ class AIRich extends BaseBuilder {
     quotedParticipant,
     ...options
   } = {}) {
+    const native = nativeOn(options);
     const forward = forwarded
-      ? {
-          forwardingScore: 1,
-          isForwarded: true,
-          forwardedAiBotMessageInfo: {
-            botJid: "0@bot"
-          },
-          forwardOrigin: 4
-        }
+      ? native
+        ? nativeForward()
+        : {
+            forwardingScore: 1,
+            isForwarded: true,
+            forwardedAiBotMessageInfo: {
+              botJid: "0@bot"
+            },
+            forwardOrigin: 4
+          }
       : {};
     const notif = notification
       ? {
@@ -2362,6 +2400,27 @@ class AIRich extends BaseBuilder {
         ]
       : [...(await awaitAll(this._sections))];
     const richResponseSources = await awaitAll(this._richResponseSources);
+    if (native && !sectionsHaveHtml(sections)) {
+      // NATIVE: submessages saja (persis relayMessage acuan) — tanpa unifiedResponse/botMetadata/edit.
+      const subs = await awaitAll(this._submessages);
+      const out = [];
+      if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
+      out.push(...subs);
+      if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
+      if (!out.length) out.push({ messageType: 2, messageText: " " });
+      return {
+        ...this._extraPayload,
+        botForwardedMessage: {
+          message: {
+            richResponseMessage: {
+              messageType: 1,
+              submessages: out,
+              contextInfo: { ...forward, ...qObj, ...this._contextInfo }
+            }
+          }
+        }
+      };
+    }
     return wa.signContent(
       {
         messageContextInfo: {
@@ -2418,7 +2477,15 @@ class AIRich extends BaseBuilder {
       userJid: this.#client.user?.id,
       ...options
     });
-    return await relayRich(this.#client, jid, fullMsg, options);
+    const sent = await relayRich(this.#client, jid, fullMsg, options);
+    for (const a of this._attachments) {
+      try {
+        await this.#client.sendMessage(jid, { [a.kind]: a.src }, { quoted: options.quoted });
+      } catch (e) {
+        console.warn("[rich] lampiran gagal:", e?.message || e);
+      }
+    }
+    return sent;
   }
   async run(jid, sock, options = {}) {
     return this.send(jid, options);

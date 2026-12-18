@@ -151,9 +151,6 @@ export default {
         ]);
       });
       rich.addTable(tableRows, `📋 Direktori Owner (${uniqueOwners.length} Kontak)`);
-      if (mainAuthorNum) {
-        rich.addCopyAction(`+${mainAuthorNum}`, `📋 Salin Nomor (+${mainAuthorNum})`);
-      }
       rich.addFooterAction({
         text: `💬 Chat Developer (+${mainAuthorNum})`,
         url: `https://wa.me/${mainAuthorNum}?text=Halo%20${encodeURIComponent(mainAuthorName)},%20saya%20pengguna%20bot%20${encodeURIComponent(botName)}`

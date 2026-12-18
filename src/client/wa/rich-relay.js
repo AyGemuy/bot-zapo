@@ -2,17 +2,17 @@
 // Alur (sama dengan relayRichMessage acuan): relay pesan apa adanya → relay EDIT (id baru, botForwardedMessage→protocolMessage
 // MESSAGE_EDIT menunjuk id pesan pertama) sehingga bubble tidak menampilkan "verifikasi signature".
 import * as wa from "@/client/wa/index.js";
+import { hasUnified } from "@/client/rich-native.js";
 
+// rich NATIVE (submessages saja) tidak butuh signature/edit; hanya unifiedResponse (HTML) & bloks yang butuh
 const hasRichPayload = m =>
   Boolean(
-    m?.botForwardedMessage?.message?.richResponseMessage ||
-    m?.richResponseMessage ||
+    hasUnified(m) ||
     m?.interactiveMessage?.bloksWidget ||
     m?.viewOnceMessage?.message?.interactiveMessage?.bloksWidget
   );
 // tanda tangan (signature) hanya untuk richResponseMessage, bukan bloks
-const needsSignature = m =>
-  Boolean(m?.botForwardedMessage?.message?.richResponseMessage || m?.richResponseMessage);
+const needsSignature = m => hasUnified(m);
 
 const newMsgId = (sock, jid) =>
   typeof wa.newId === "function"

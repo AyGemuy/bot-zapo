@@ -149,12 +149,7 @@ Fitur AI untuk menjawab soal matematika, sains, fisika, atau kimia dari foto soa
           if (builder) {
             builder.addText(solution);
             for (const item of latexExpressions) {
-              builder.addLatex({
-                expression: item.expression,
-                imageUrl: item.imageUrl,
-                width: item.width || 300,
-                height: item.height || 60
-              });
+              builder.addLatex(item.expression);
             }
             if (typeof builder.setQuoted === "function" && msg) {
               builder.setQuoted(msg);

@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
+import { nativeForward, nativeOn } from "@/client/rich-native.js";
 import { editEnvelope, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 
 const KINDS = ["audio", "image", "video", "document"];
@@ -244,8 +245,69 @@ class UnifiedRich {
     );
   }
 
-  /** Kirim: relay pesan lalu relay EDIT susulan (menghilangkan verifikasi signature di bubble). */
+  /** Bubble rich NATIVE (teks saja, persis format relayMessage acuan); media dikirim sebagai pesan biasa. */
+  #nativeContent(options = {}) {
+    const q = options.quoted;
+    const quoted = q?.key
+      ? {
+          stanzaId: q.key.id,
+          participant: q.key.participant || q.participant || q.key.remoteJid,
+          quotedType: 0,
+          quotedMessage: q.message ?? undefined
+        }
+      : {};
+    const out = [];
+    if (this._title) out.push({ messageType: 2, messageText: `**${this._title}**` });
+    for (const t of this._intro) out.push({ messageType: 2, messageText: t });
+    if (!this._intro.length && !this._title && this._items.length)
+      out.push({ messageType: 2, messageText: "📎 Media" });
+    if (this._footer) out.push({ messageType: 2, messageText: `_${this._footer}_` });
+    if (!out.length) out.push({ messageType: 2, messageText: " " });
+    return {
+      botForwardedMessage: {
+        message: {
+          richResponseMessage: {
+            messageType: 1,
+            submessages: out,
+            contextInfo: {
+              ...(options.forwarded === false ? {} : nativeForward()),
+              ...quoted,
+              ...this._contextInfo
+            }
+          }
+        }
+      }
+    };
+  }
+
+  /** Kirim media (audio/gambar/video/dokumen) sebagai pesan biasa setelah bubble rich. */
+  async #sendMedia(jid, options = {}) {
+    for (const it of this._items) {
+      const content = {
+        [it.kind]: it.src,
+        ...(it.mimetype ? { mimetype: it.mimetype } : {}),
+        ...(it.kind === "document" ? { fileName: it.name || it.fileName || "file" } : {}),
+        ...(it.caption && it.kind !== "audio" ? { caption: it.caption } : {})
+      };
+      try {
+        await this.#sock.sendMessage(jid, content, { quoted: options.quoted });
+      } catch (e) {
+        console.warn("[unified] media gagal terkirim:", e?.message || e);
+      }
+    }
+  }
+
+  /** Kirim: native (bubble teks + media biasa) — atau format lama (unifiedResponse + edit susulan) bila RICH_NATIVE=0. */
   async send(jid, options = {}) {
+    if (nativeOn(options)) {
+      const fullMsg = wa.buildMsg(jid, this.#nativeContent(options), {
+        userJid: this.#sock.user?.id,
+        ...options
+      });
+      await relayRich(this.#sock, jid, fullMsg, options);
+      await this.#sendMedia(jid, options);
+      return fullMsg;
+    }
     const content = await this.build(jid, options);
     const fullMsg = wa.buildMsg(jid, content, { userJid: this.#sock.user?.id, ...options });
     await relayRich(this.#sock, jid, fullMsg, options);
@@ -256,14 +318,17 @@ class UnifiedRich {
   async edit(jid, key, options = {}) {
     const id = key?.id ?? key;
     if (!id) throw new Error("key/id pesan yang diedit wajib");
-    const content = await this.build(jid, options);
+    const native = nativeOn(options);
+    const content = native ? this.#nativeContent(options) : await this.build(jid, options);
     const editMsg = wa.buildMsg(jid, editEnvelope(jid, id, content), {
       userJid: this.#sock.user?.id,
       messageId: newMsgId(this.#sock, jid)
     });
     const relayOpts = {
       messageId: editMsg.key.id,
-      additionalNodes: wa.signNodes(options.additionalNodes, wa.richSignOn(options))
+      additionalNodes: native
+        ? options.additionalNodes
+        : wa.signNodes(options.additionalNodes, wa.richSignOn(options))
     };
     await this.#sock.relayMessage(jid, editMsg.message, relayOpts);
     return editMsg;
