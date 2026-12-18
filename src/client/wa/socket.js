@@ -12,6 +12,7 @@ import { attachEvents } from "@/client/wa/events.js";
 import { installExtras } from "@/client/wa/extras.js";
 import * as messages from "@/client/wa/messages.js";
 import { downloadMediaMessage } from "@/client/wa/messages.js";
+import { relayRichMessage } from "@/client/wa/rich-relay.js";
 import * as send from "@/client/wa/send.js";
 import * as jidMod from "@/helper/utils/wa.js";
 import { newId } from "@/helper/utils/wa.js";
@@ -312,6 +313,9 @@ class WaSocket {
     /* -------- pengiriman -------- */
     def("sendMessage", (jid, content, options) => send.sendMessage(S, jid, content, options ?? {}));
     def("relayMessage", (jid, message, opts) => send.relayMessage(S, jid, message, opts ?? {}));
+    def("relayRichMessage", (jid, fullMsg, options) =>
+      relayRichMessage(S, jid, fullMsg, options ?? {})
+    );
     def("album", (jid, items, o) => send.sendAlbum(S, jid, items, o ?? {}));
     def("sendAlbumMessage", (jid, items, o) => send.sendAlbum(S, jid, items, o ?? {}));
     def("sendStatusMentions", (content, jids = []) =>

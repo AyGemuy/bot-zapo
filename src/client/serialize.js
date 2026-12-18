@@ -14,6 +14,7 @@ import * as brand from "@/ui/brand.js";
 import * as buttonsMod from "@/ui/buttons.js";
 import { thumb } from "@/media/thumb.js";
 import { UnifiedRich, sendUnified } from "@/client/unified.js";
+import { relayRich } from "@/client/wa/rich-relay.js";
 import * as ViewOnce from "@/client/viewonce.js";
 import * as richMod from "@/ui/rich.js";
 import * as loading from "@/ui/status.js";
@@ -642,46 +643,17 @@ async function relayUi(sock, jid, message, options = {}, retries = 2) {
         ]
       }
     ];
-    const relayOpts = {
-      messageId,
-      useCachedGroupMetadata: options.useCachedGroupMetadata,
-      statusJidList: options.statusJidList,
-      additionalNodes: options.additionalNodes || (isInteractive ? defaultBizNodes : undefined),
-      ...options
-    };
-    const hasRich = Boolean(
-      message?.botForwardedMessage?.message?.richResponseMessage ||
-      message?.richResponseMessage ||
-      finalMessage?.botForwardedMessage?.message?.richResponseMessage
-    );
-    if (hasRich)
-      relayOpts.additionalNodes = Wa.signNodes(relayOpts.additionalNodes, Wa.richSignOn(options));
-    const result = await sock.relayMessage(targetJid, finalMessage, relayOpts);
-    if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
-      try {
-        const editContent = proto.Message.fromObject({
-          botForwardedMessage: {
-            message: {
-              protocolMessage: {
-                key: { remoteJid: targetJid, fromMe: true, id: relayOpts.messageId },
-                type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-                editedMessage: finalMessage
-              }
-            }
-          }
-        });
-        const editMsg = buildMsg(targetJid, editContent, {
-          userJid: sock.user?.id,
-          messageId: newId?.(sock.user?.id || targetJid) ?? newId1?.()
-        });
-        await sock.relayMessage(targetJid, editMsg.message, {
-          ...relayOpts,
-          messageId: editMsg.key.id
-        });
-      } catch (e) {
-        console.warn("[rich] edit susulan gagal:", e?.message || e);
+    // relay + edit susulan untuk rich/bloks lewat implementasi bersama
+    await relayRich(
+      sock,
+      targetJid,
+      { key: { remoteJid: targetJid, fromMe: true, id: messageId }, message: finalMessage },
+      {
+        ...options,
+        additionalNodes: options.additionalNodes || (isInteractive ? defaultBizNodes : undefined)
       }
-    }
+    );
+    const result = messageId;
     return result;
   } catch (err) {
     const errorMsg = String(err?.message ?? "").toLowerCase();

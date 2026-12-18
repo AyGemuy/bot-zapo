@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 import * as wa from "@/client/wa/index.js";
+import { editEnvelope, hasRichPayload, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 import { lazyRequire, styleOutgoing } from "@/helper/utils/util.js";
 import * as mediaFfmpeg from "@/media/ffmpeg.js";
 import { thumb } from "@/media/thumb.js";
@@ -234,64 +235,7 @@ async function awaitAll(input) {
   }
   return deep(await input);
 }
-const newMsgId = (sock, jid) =>
-  typeof wa.newId === "function"
-    ? wa.newId(sock.user?.id || jid)
-    : crypto.randomBytes(16).toString("hex").toUpperCase();
-const hasRichPayload = m =>
-  Boolean(
-    m?.botForwardedMessage?.message?.richResponseMessage ||
-    m?.richResponseMessage ||
-    m?.interactiveMessage?.bloksWidget
-  );
-const editEnvelope = (jid, id, message) =>
-  wa.proto.Message.fromObject({
-    botForwardedMessage: {
-      message: {
-        protocolMessage: {
-          key: { remoteJid: jid, fromMe: true, id },
-          type: wa.proto.Message.ProtocolMessage.Type.MESSAGE_EDIT,
-          editedMessage: message
-        }
-      }
-    }
-  });
-
-/**
- * Rich: relay pesan apa adanya, lalu relay EDIT (id baru) yang menunjuk id pesan pertama —
- * edit inilah yang menghilangkan "verifikasi signature" pada bubble rich.
- */
-async function relayRich(sock, jid, fullMsg, options = {}) {
-  const relayOpts = {
-    messageId: fullMsg.key.id,
-    useCachedGroupMetadata: options.useCachedGroupMetadata,
-    statusJidList: options.statusJidList,
-    additionalNodes: options.additionalNodes,
-    ...(options.relayOptions ?? {})
-  };
-  const hasRich =
-    !!fullMsg.message?.botForwardedMessage?.message?.richResponseMessage ||
-    !!fullMsg.message?.interactiveMessage?.bloksWidget;
-  // tanda tangan rich hanya di relay pertama; edit susulan memakai opsi dasar (sama seperti relayRichMessage acuan)
-  await sock.relayMessage(jid, fullMsg.message, {
-    ...relayOpts,
-    ...(hasRich
-      ? { additionalNodes: wa.signNodes(relayOpts.additionalNodes, wa.richSignOn(options)) }
-      : {})
-  });
-  if (options.bypassDownload !== false && (options.forceRichEdit || hasRich)) {
-    try {
-      const editMsg = wa.buildMsg(jid, editEnvelope(jid, fullMsg.key.id, fullMsg.message), {
-        userJid: sock.user?.id,
-        messageId: newMsgId(sock, jid)
-      });
-      await sock.relayMessage(jid, editMsg.message, { ...relayOpts, messageId: editMsg.key.id });
-    } catch {
-      // edit susulan bersifat opsional: kegagalannya tidak boleh menggagalkan pengiriman utama
-    }
-  }
-  return fullMsg;
-}
+// relay rich: lihat client/wa/rich-relay.js (relay + edit susulan, satu implementasi untuk semua jalur)
 class Toolkit {
   constructor() {}
   static extractIE(text, { extract = true, hyperlink = true, citation = true, latex = true } = {}) {

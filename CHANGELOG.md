@@ -2,6 +2,9 @@
 
 Ringkas, terbaru di atas.
 
+## 2.1.22
+- Relay rich disatukan di `client/wa/rich-relay.js` (`relayRichMessage`: relay lalu EDIT susulan `botForwardedMessage→MESSAGE_EDIT`): dipakai serialize (`relayUi`), msg-builder, unified/airich, a2ui (bloks), dan tersedia sebagai `sock.relayRichMessage(jid, fullMsg, opts)`. Signature hanya untuk richResponseMessage.
+
 ## 2.1.21
 
 - Situs publik baru: **/docs** (katalog API sebagai pohon folder/file bertingkat sesuai path, tampilan grid/daftar, pencarian, pagination, panel detail, tombol "Coba" ke playground), **/playground?path=…** (form dari parameter, jalankan lewat proxy server, pratinjau JSON/gambar/audio/video), **/paste** + **/p/:kode** (berbagi kode, highlight, nomor baris, #L5, raw/unduh/kedaluwarsa), dan halaman **404** bertema.

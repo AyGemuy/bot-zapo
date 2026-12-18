@@ -5,7 +5,7 @@
 import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
-import { editEnvelope, newMsgId, relayRich } from "@/client/msg-builder.js";
+import { editEnvelope, newMsgId, relayRich } from "@/client/wa/rich-relay.js";
 
 const KINDS = ["audio", "image", "video", "document"];
 const MIME = {

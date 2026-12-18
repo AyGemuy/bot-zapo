@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 
 import * as wa from "@/client/wa/index.js";
+import { relayRich } from "@/client/wa/rich-relay.js";
 function bizNode(message) {
   const content = wa.unwrap(message, {
     skip: ["botForwardedMessage", "groupMentionedMessage"],
@@ -446,10 +447,7 @@ async function sendA2UIWidget(
       quoted
     }
   );
-  await client.relayMessage(msg.key.remoteJid, msg.message, {
-    messageId: msg.key.id,
-    additionalNodes: [bizNode(msg.message)]
-  });
+  await relayRich(client, msg.key.remoteJid, msg, { additionalNodes: [bizNode(msg.message)] });
   return msg;
 }
 export { A2UI, sendA2UIWidget, bizNode };
